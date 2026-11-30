@@ -278,7 +278,8 @@ impl<'a> SentenceReader<'a> {
             _ => level + 1,
         };
         let mut reader = |slot: &str, from: usize, to: usize| {
-            self.slot_expression(tokens, from, to, slot_level(slot), key, slot)
+            let case = slot_case(self.language, template, slot);
+            self.slot_expression(tokens, from, to, slot_level(slot), case.as_deref())
                 .map(Slot::Expression)
         };
         let mut slots = Self::match_template(template, tokens, start, end, &mut reader)?;
@@ -384,8 +385,9 @@ impl<'a> SentenceReader<'a> {
         }
         for key in super::collection_templates::KEYS {
             for template in self.language.variants(key) {
-                let mut reader =
-                    |slot: &str, from: usize, to: usize| self.slot(tokens, slot, from, to);
+                let mut reader = |slot: &str, from: usize, to: usize| {
+                    self.slot(tokens, slot, from, to, template)
+                };
                 if let Some(slots) = Self::match_template(template, tokens, start, end, &mut reader)
                 {
                     return collection_node(key, slots);
@@ -394,8 +396,9 @@ impl<'a> SentenceReader<'a> {
         }
         for key in ARRAY_KEYS {
             for template in self.language.variants(key) {
-                let mut reader =
-                    |slot: &str, from: usize, to: usize| self.slot(tokens, slot, from, to);
+                let mut reader = |slot: &str, from: usize, to: usize| {
+                    self.slot(tokens, slot, from, to, template)
+                };
                 if let Some(slots) = Self::match_template(template, tokens, start, end, &mut reader)
                 {
                     return array_node(key, slots);
@@ -404,8 +407,9 @@ impl<'a> SentenceReader<'a> {
         }
         for key in ["answer-query", "answer-deferred-query"] {
             for template in self.language.variants(key) {
-                let mut reader =
-                    |slot: &str, from: usize, to: usize| self.slot(tokens, slot, from, to);
+                let mut reader = |slot: &str, from: usize, to: usize| {
+                    self.slot(tokens, slot, from, to, template)
+                };
                 if let Some(slots) = Self::match_template(template, tokens, start, end, &mut reader)
                 {
                     return query_node(key, slots);
@@ -441,11 +445,10 @@ impl<'a> SentenceReader<'a> {
         from: usize,
         to: usize,
         level: usize,
-        key: &str,
-        slot: &str,
+        case: Option<&str>,
     ) -> Option<Node> {
         let expression = self.expression(tokens, from, to, level);
-        let Some(case) = slot_case(self.language, key, slot) else {
+        let Some(case) = case else {
             return expression;
         };
         if expression
@@ -454,7 +457,7 @@ impl<'a> SentenceReader<'a> {
         {
             return expression;
         }
-        let normalized = normalize(&tokens[from..to], self.language, &case);
+        let normalized = normalize(&tokens[from..to], self.language, case);
         Self::new(self.language).expression(&normalized, 0, normalized.len(), level)
     }
 
@@ -495,24 +498,24 @@ impl<'a> SentenceReader<'a> {
         Some(result)
     }
 
-    fn slot(&self, tokens: &[Token], slot: &str, from: usize, to: usize) -> Option<Slot> {
-        self.slot_for(tokens, slot, from, to, "")
-    }
-
-    fn slot_for(
+    fn slot(
         &self,
         tokens: &[Token],
         slot: &str,
         from: usize,
         to: usize,
-        key: &str,
+        template: &[Token],
     ) -> Option<Slot> {
+        let case = slot_case(self.language, template, slot);
         if NAME_SLOTS.contains(&slot) {
-            return if to - from == 1 {
-                self.read_name(tokens.get(from)).map(Slot::Name)
-            } else {
-                None
+            if to - from != 1 {
+                return None;
+            }
+            let token = match case.as_deref() {
+                Some(case) => normalize(&tokens[from..to], self.language, case).remove(0),
+                None => tokens[from].clone(),
             };
+            return self.read_name(Some(&token)).map(Slot::Name);
         }
         if slot == "parameters" {
             return self.names(tokens, from, to).map(Slot::Names);
@@ -520,12 +523,12 @@ impl<'a> SentenceReader<'a> {
         if slot == "elements" {
             return self.arguments(tokens, from, to).map(Slot::Arguments);
         }
-        if PRIMARY_SLOTS.contains(&slot) {
-            return self
-                .expression(tokens, from, to, level_index("primary"))
-                .map(Slot::Expression);
-        }
-        self.slot_expression(tokens, from, to, 0, key, slot)
+        let level = if PRIMARY_SLOTS.contains(&slot) {
+            level_index("primary")
+        } else {
+            0
+        };
+        self.slot_expression(tokens, from, to, level, case.as_deref())
             .map(Slot::Expression)
     }
 
@@ -540,7 +543,7 @@ impl<'a> SentenceReader<'a> {
         for key in keys {
             for template in self.language.variants(key) {
                 let mut reader = |slot: &str, from: usize, to: usize| {
-                    self.slot_for(&tokens, slot, from, to, key)
+                    self.slot(&tokens, slot, from, to, template)
                 };
                 if let Some(slots) =
                     Self::match_template(template, &tokens, 0, tokens.len(), &mut reader)

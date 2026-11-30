@@ -64,7 +64,7 @@ fn fill(language: &Language, key: &str, slots: &Slots) -> Result<Vec<Token>, Str
         tokens.extend(agree(
             value,
             language,
-            slot_case(language, key, &token.value),
+            slot_case(language, template, &token.value),
         ));
     }
     Ok(tokens)
@@ -526,8 +526,10 @@ impl Writer<'_> {
             }
             "IndexAssignment" => {
                 let index = child(statement, "index")?;
+                // The array is read, so its name agrees like any other operand.
+                let array = write_name(statement.str("name").unwrap_or_default(), self.language);
                 let slots = Slots::from([
-                    ("name", self.name(statement.str("name"))),
+                    ("name", vec![reference(array)]),
                     (
                         "index",
                         write_expression(index, self.language, level_index("primary"))?,

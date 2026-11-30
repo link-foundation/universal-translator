@@ -1,11 +1,27 @@
-// Grammatical cases belong to template slots, while names and constants keep
-// their neutral identity. The same inflection tables serve reading and writing.
+// The words a wording places before a slot govern its grammatical case, while
+// names and constants keep their neutral identity. The same inflection tables
+// serve reading and writing.
 import { grammarOf } from './vocabulary.js';
 
 const grammar = (language) => grammarOf(language.base ?? language.id);
 
-export const slotCase = (language, template, slot) =>
-  grammar(language).slotCases.get(`${template}.${slot}`);
+// The case governed by the longest declared phrase that ends right before the
+// slot at `index` of a compiled template; a slot follows no phrase at the start
+// of a template or after another slot.
+export function slotCase(language, template, index) {
+  const { governs } = grammar(language);
+  const words = [];
+  for (let at = index - 1; at >= 0 && template[at].type === 'word'; at -= 1) {
+    words.unshift(template[at].value.toLowerCase());
+  }
+  for (let from = 0; from < words.length; from += 1) {
+    const grammaticalCase = governs.get(words.slice(from).join(' '));
+    if (grammaticalCase) {
+      return grammaticalCase;
+    }
+  }
+  return undefined;
+}
 
 export function inflect(word, language, grammaticalCase) {
   const rules = grammar(language);
@@ -39,6 +55,9 @@ export function lemma(word, language, grammaticalCase) {
   );
 }
 
+// A name joined from several words keeps its spelling: without the part of
+// speech of each word, inflecting every part would garble verbs such as the
+// first part of "является-простое".
 export function agree(tokens, language, grammaticalCase) {
   grammaticalCase ??= 'nominative';
   return tokens.map((token) =>
@@ -46,10 +65,9 @@ export function agree(tokens, language, grammaticalCase) {
       ? {
           ...token,
           grammaticalCase,
-          value: String(token.value)
-            .split(language.nameJoiner)
-            .map((part) => inflect(part, language, grammaticalCase))
-            .join(language.nameJoiner),
+          value: String(token.value).includes(language.nameJoiner)
+            ? token.value
+            : inflect(String(token.value), language, grammaticalCase),
         }
       : token
   );
@@ -57,13 +75,10 @@ export function agree(tokens, language, grammaticalCase) {
 
 export function normalize(tokens, language, grammaticalCase) {
   return tokens.map((token) => {
-    if (token.type !== 'word') {
+    if (token.type !== 'word' || token.value.includes(language.nameJoiner)) {
       return token;
     }
-    const value = token.value
-      .split(language.nameJoiner)
-      .map((part) => lemma(part.toLowerCase(), language, grammaticalCase))
-      .join(language.nameJoiner);
+    const value = lemma(token.value.toLowerCase(), language, grammaticalCase);
     return { ...token, value, folded: value.toLowerCase() };
   });
 }

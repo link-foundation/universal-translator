@@ -46,7 +46,7 @@ function fill(language, key, slots) {
   if (!template) {
     throw new Error(`${language.id} has no "${key}" template`);
   }
-  return template.flatMap((token) => {
+  return template.flatMap((token, index) => {
     if (token.type !== 'slot') {
       return [token];
     }
@@ -56,7 +56,7 @@ function fill(language, key, slots) {
         `Template "${key}" of ${language.id} uses {${token.value}}`
       );
     }
-    return agree(value, language, slotCase(language, key, token.value));
+    return agree(value, language, slotCase(language, template, index));
   });
 }
 
@@ -446,8 +446,9 @@ class Writer {
           value: this.expression(statement.value),
         });
       case 'IndexAssignment':
+        // The array is read, so its name agrees like any other operand.
         return this.sentence(depth, 'set-element', {
-          name: name(statement.name),
+          name: [{ ...name(statement.name)[0], reference: true }],
           index: this.expression(statement.index, levelIndex.primary),
           value: this.expression(statement.value),
         });

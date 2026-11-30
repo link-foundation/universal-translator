@@ -52,9 +52,13 @@ pub struct Grammar {
     pub object_endings: Vec<(String, String)>,
     /// Nominative -> accusative forms of single words, in the order of the file.
     pub object_forms: Vec<(String, String)>,
-    pub slot_cases: Vec<(String, String)>,
-    pub genitive_endings: Vec<(String, String)>,
-    pub genitive_forms: Vec<(String, String)>,
+    /// Governing phrase -> the grammatical case of the slot right after it.
+    pub governs: Vec<(String, String)>,
+    /// Case -> nominative endings and their forms in that case
+    /// ("<case>-endings"; the accusative keeps "object-endings").
+    pub case_endings: Vec<(String, Vec<(String, String)>)>,
+    /// Case -> nominative words and their forms in that case.
+    pub case_forms: Vec<(String, Vec<(String, String)>)>,
     pub of_genitive: bool,
     /// Longer endings first, so the shortest stem is tried last.
     pub endings: Vec<String>,
@@ -69,9 +73,9 @@ impl Default for Grammar {
             verb_forms: Vec::new(),
             object_endings: Vec::new(),
             object_forms: Vec::new(),
-            slot_cases: Vec::new(),
-            genitive_endings: Vec::new(),
-            genitive_forms: Vec::new(),
+            governs: Vec::new(),
+            case_endings: Vec::new(),
+            case_forms: Vec::new(),
             of_genitive: false,
             endings: Vec::new(),
             spaced: true,
@@ -137,6 +141,25 @@ static GRAMMARS: LazyLock<Result<HashMap<String, Grammar>, String>> = LazyLock::
                     .map(|(from, to)| (from.to_lowercase(), to.to_lowercase()))
                     .collect()
             };
+            // "<case>-forms" and "<case>-endings" map a nominative word or
+            // ending to that case, in the order of the file.
+            let case_tables = |kind: &str| -> Vec<(String, Vec<(String, String)>)> {
+                let suffix = format!("-{kind}");
+                let mut names: Vec<&str> = values_of(language)
+                    .iter()
+                    .map(|field| label_of(field))
+                    .filter(|field| field.ends_with(&suffix) && *field != format!("verb{suffix}"))
+                    .collect();
+                names.dedup();
+                names
+                    .into_iter()
+                    .map(|field| {
+                        let case = field.strip_suffix(&suffix).unwrap_or(field);
+                        let case = if case == "object" { "accusative" } else { case };
+                        (case.to_owned(), pairs(field))
+                    })
+                    .collect()
+            };
             let mut object_endings = pairs("object-endings");
             object_endings.sort_by_key(|(ending, _)| std::cmp::Reverse(ending.chars().count()));
             let mut endings = fields.get("endings").cloned().unwrap_or_default();
@@ -150,9 +173,9 @@ static GRAMMARS: LazyLock<Result<HashMap<String, Grammar>, String>> = LazyLock::
                     verb_forms: fields.get("verb-forms").cloned().unwrap_or_default(),
                     object_endings,
                     object_forms: pairs("object-forms"),
-                    slot_cases: pairs("slot-cases"),
-                    genitive_endings: pairs("genitive-endings"),
-                    genitive_forms: pairs("genitive-forms"),
+                    governs: pairs("governs"),
+                    case_endings: case_tables("endings"),
+                    case_forms: case_tables("forms"),
                     of_genitive: first("of-genitive").as_deref() == Some("yes"),
                     endings,
                     spaced: first("spaced").as_deref() != Some("no"),

@@ -96,7 +96,12 @@ export class SentenceReader {
         if (levels0[stop] !== levels0[start] && stop !== end) {
           continue;
         }
-        const value = slot(current.value, position, stop);
+        const value = slot(
+          current.value,
+          position,
+          stop,
+          slotCase(this.language, template, templateIndex)
+        );
         if (value !== undefined) {
           captured[current.value] = value;
           if (step(templateIndex + 1, stop)) {
@@ -151,8 +156,13 @@ export class SentenceReader {
       }
       return slot === 'left' && associativity === 'left' ? level : level + 1;
     };
-    const slots = this.match(template, tokens, start, end, (slot, from, to) =>
-      this.slotExpression(tokens, from, to, slotLevel(slot), key, slot)
+    const slots = this.match(
+      template,
+      tokens,
+      start,
+      end,
+      (slot, from, to, grammaticalCase) =>
+        this.slotExpression(tokens, from, to, slotLevel(slot), grammaticalCase)
     );
     if (!slots) {
       return undefined;
@@ -262,7 +272,8 @@ export class SentenceReader {
           tokens,
           start,
           end,
-          (slot, from, to) => this.slot(tokens, slot, from, to, key)
+          (slot, from, to, grammaticalCase) =>
+            this.slot(tokens, slot, from, to, grammaticalCase)
         );
         if (slots) {
           return structuredNode(key, slots);
@@ -297,9 +308,8 @@ export class SentenceReader {
 
   // ---- sentences ----
 
-  slotExpression(tokens, from, to, level, key, slot) {
+  slotExpression(tokens, from, to, level, grammaticalCase) {
     const expression = this.expression(tokens, from, to, level);
-    const grammaticalCase = slotCase(this.language, key, slot);
     if (
       !grammaticalCase ||
       (expression && !['Name', 'Boolean'].includes(expression.kind))
@@ -352,9 +362,15 @@ export class SentenceReader {
     return result;
   }
 
-  slot(tokens, slot, from, to, key) {
+  slot(tokens, slot, from, to, grammaticalCase) {
     if (nameSlots.has(slot)) {
-      return to - from === 1 ? this.readName(tokens[from]) : undefined;
+      if (to - from !== 1) {
+        return undefined;
+      }
+      const [token] = grammaticalCase
+        ? normalize([tokens[from]], this.language, grammaticalCase)
+        : [tokens[from]];
+      return this.readName(token);
     }
     if (slot === 'parameters') {
       return this.names(tokens, from, to);
@@ -362,10 +378,8 @@ export class SentenceReader {
     if (slot === 'elements') {
       return this.arguments(tokens, from, to);
     }
-    if (primarySlots.has(slot)) {
-      return this.expression(tokens, from, to, levelIndex.primary);
-    }
-    return this.slotExpression(tokens, from, to, 0, key, slot);
+    const level = primarySlots.has(slot) ? levelIndex.primary : 0;
+    return this.slotExpression(tokens, from, to, level, grammaticalCase);
   }
 
   // The first template among `keys` that matches the whole sentence.
@@ -379,7 +393,8 @@ export class SentenceReader {
           tokens,
           0,
           tokens.length,
-          (slot, from, to) => this.slot(tokens, slot, from, to, key)
+          (slot, from, to, grammaticalCase) =>
+            this.slot(tokens, slot, from, to, grammaticalCase)
         );
         if (slots) {
           return { key, slots };

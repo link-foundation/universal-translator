@@ -36,6 +36,48 @@ fn grammatical_case_preserves_constant_and_variable_identity() {
     );
 }
 
+/// The words before a slot govern its case, so each profile inflects a slot
+/// by its own wording of the template.
+#[test]
+fn inflects_each_slot_by_the_words_that_govern_it() {
+    let source = "digits = [1, 2]\ncount = len(digits)\ndigits[0] = count\nreturn False\n";
+    let expected = to(source, "python", "python");
+    for (id, text) in [
+        (
+            "russian",
+            "Создать цифры со значением список (1, 2).\nСоздать количество со значением длина цифр.\nИзменить элемент 0 списка цифры на количество.\nВернуть ложь.\n",
+        ),
+        (
+            "minimal-russian",
+            "Есть цифры, это эти вещи (1, 2).\nЕсть количество, это сколько частей в цифрах.\nПосле этого часть 0 из цифр будет количество.\nОтвет будет неправда.\n",
+        ),
+    ] {
+        assert_eq!(to(source, "python", id), text, "{id}");
+        assert_eq!(to(text, id, "python"), expected, "{id}");
+    }
+    let remainder =
+        "const divisor = 3;\nlet number = 9;\nif (number % divisor === 0) {\n  number = 1;\n}\n";
+    let russian = to(remainder, "javascript", "russian");
+    assert!(
+        russian.contains("число по модулю делителя равно 0"),
+        "{russian}"
+    );
+    assert_eq!(
+        to(&russian, "russian", "javascript"),
+        to(remainder, "javascript", "javascript")
+    );
+}
+
+#[test]
+fn keeps_the_nominative_after_a_word_that_governs_no_case() {
+    let python = to(
+        "Если 1 меньше чем число, сделать это:\n  Вернуть ложь.\n",
+        "russian",
+        "python",
+    );
+    assert!(python.contains("if 1 < number:"), "{python}");
+}
+
 #[test]
 fn round_trips_array_reads_and_writes_through_every_shipped_profile() {
     let source = "values = [1, 2]\nvalues[1 - 1] = values[1] + 3\nprint(values[0])\n";

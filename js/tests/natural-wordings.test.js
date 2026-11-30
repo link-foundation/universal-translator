@@ -244,6 +244,41 @@ describe('grammatical case in controlled algorithms', () => {
       translate('if divisor <= number:\n    return True\n', 'python', 'russian')
     ).toContain('не больше числа');
   });
+
+  // The words before a slot govern its case, so each profile inflects a slot
+  // by its own wording of the template.
+  it('inflects each slot by the words that govern it', () => {
+    const source =
+      'digits = [1, 2]\ncount = len(digits)\ndigits[0] = count\nreturn False\n';
+    const expected = translate(source, 'python', 'python');
+    const words = {
+      russian:
+        'Создать цифры со значением список (1, 2).\nСоздать количество со значением длина цифр.\nИзменить элемент 0 списка цифры на количество.\nВернуть ложь.\n',
+      'minimal-russian':
+        'Есть цифры, это эти вещи (1, 2).\nЕсть количество, это сколько частей в цифрах.\nПосле этого часть 0 из цифр будет количество.\nОтвет будет неправда.\n',
+    };
+    for (const [id, text] of Object.entries(words)) {
+      expect(translate(source, 'python', id)).toBe(text);
+      expect(translate(text, id, 'python')).toBe(expected);
+    }
+    const remainder =
+      'const divisor = 3;\nlet number = 9;\nif (number % divisor === 0) {\n  number = 1;\n}\n';
+    const russian = translate(remainder, 'javascript', 'russian');
+    expect(russian).toContain('число по модулю делителя равно 0');
+    expect(translate(russian, 'russian', 'javascript')).toBe(
+      translate(remainder, 'javascript', 'javascript')
+    );
+  });
+
+  it('keeps the nominative after a word that governs no case', () => {
+    expect(
+      translate(
+        'Если 1 меньше чем число, сделать это:\n  Вернуть ложь.\n',
+        'russian',
+        'python'
+      )
+    ).toContain('if 1 < number:');
+  });
 });
 
 describe('everyday English wordings', () => {

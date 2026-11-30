@@ -19,7 +19,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.5 Compose controlled prose and comment agreement
 
-- [ ] Generalize recursive expressions and clauses beyond the verified Russian grammatical cases while preserving referent identity.
+- [ ] Generalize recursive expressions and clauses beyond the verified Russian grammatical cases while preserving referent identity. The words of each wording govern the case of the slot after them, so profiles inflect by their own wordings. [Agreement case study](case-studies/issue-16/AGREEMENT.md)
 - [ ] Compose natural and formal terms from a recursive ontology and grammar, replacing the task-specific patterns in the natural standards.
 - [ ] Audit qualified terms, inflection and ambiguous clause boundaries in both translation engines and every applicable edition.
 
