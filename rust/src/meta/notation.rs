@@ -87,7 +87,7 @@ fn main_field(kind: &str) -> Option<&'static str> {
 }
 
 /// The order in which child nodes are read; other fields follow by name.
-const CHILD_ORDER: [&str; 36] = [
+const CHILD_ORDER: [&str; 37] = [
     "comments",
     "source",
     "condition",
@@ -122,6 +122,7 @@ const CHILD_ORDER: [&str; 36] = [
     "success",
     "finalizer",
     "mainComments",
+    "mainParameters",
     "main",
     "otherwise",
 ];

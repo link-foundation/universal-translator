@@ -75,6 +75,23 @@ export function prototypeLength(parser) {
   return end && parser.is(';', end + 1) ? end + 2 : 0;
 }
 
+// Remove and return the parameter name from its declaration words. In a
+// C-family parameter list, `char *args[]` adjusts to `char **args`.
+function takeParameterName(syntax, words) {
+  const charPointerArray =
+    ['c', 'cpp'].includes(syntax.id) &&
+    words.length === 5 &&
+    words[0] === 'char' &&
+    words[1] === '*' &&
+    words[3] === '[' &&
+    words[4] === ']';
+  if (!charPointerArray) {
+    return words.pop();
+  }
+  const [name] = words.splice(2, 3, '*');
+  return name;
+}
+
 export const withAnnotations = (Base) =>
   class extends Base {
     annotations() {
@@ -124,7 +141,7 @@ export const withAnnotations = (Base) =>
             words.push(this.next().value);
           }
         }
-        const name = words.pop();
+        const name = takeParameterName(this.syntax, words);
         const cppType = cppQualifiedParameter(this.syntax, words);
         parameters.push({
           name,
