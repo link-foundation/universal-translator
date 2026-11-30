@@ -147,7 +147,7 @@ static GRAMMARS: LazyLock<Result<HashMap<String, Grammar>, String>> = LazyLock::
                 let suffix = format!("-{kind}");
                 let mut names: Vec<&str> = values_of(language)
                     .iter()
-                    .map(|field| label_of(field))
+                    .map(label_of)
                     .filter(|field| field.ends_with(&suffix) && *field != format!("verb{suffix}"))
                     .collect();
                 names.dedup();
