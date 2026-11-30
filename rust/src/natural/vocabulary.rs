@@ -55,7 +55,7 @@ pub struct Grammar {
     /// Governing phrase -> the grammatical case of the slot right after it.
     pub governs: Vec<(String, String)>,
     /// Case -> nominative endings and their forms in that case
-    /// ("<case>-endings"; the accusative keeps "object-endings").
+    /// (`<case>-endings`; the accusative keeps `object-endings`).
     pub case_endings: Vec<(String, Vec<(String, String)>)>,
     /// Case -> nominative words and their forms in that case.
     pub case_forms: Vec<(String, Vec<(String, String)>)>,
