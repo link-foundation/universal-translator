@@ -32,6 +32,11 @@ import {
 import { emitProgram, requireNativeEntrySupport } from './formal/emitter.js';
 import { requireRecordSupport } from './formal/record-model.js';
 import {
+  defineSupportGroup,
+  requireConceptSupport,
+  unsupportedConcepts as unsupportedConceptsOf,
+} from './meta/ontology.js';
+import {
   emitMachine,
   machineTargetIds,
   machineTargets,
@@ -204,6 +209,11 @@ function checkTarget(to, mode, commonLibrary) {
     languageSyntax(to);
   }
 }
+
+// The target groups the support declarations (data/ontology/support.lino)
+// may name besides single languages.
+defineSupportGroup('machine', machineTargetIds);
+defineSupportGroup('grammar', grammarLanguageIds);
 
 // Machine code is read and written as whole programs only.
 const involvesMachineCode = (from, to) =>
@@ -455,6 +465,28 @@ function binaryMethods(typeMachine, writeMeta) {
   };
 }
 
+// Write an adapted program in a language, a machine target or words, once
+// the target is checked to support every concept the program needs.
+function writeTarget(stages, adapted, to, from) {
+  const natural = isNaturalLanguage(to);
+  const machine = machineTargetIds.includes(to);
+  requireNativeEntrySupport(adapted, to);
+  requireRecordSupport(adapted, to, !natural && !machine);
+  const readBack =
+    from !== undefined && splitVersion(from).id === splitVersion(to).id;
+  if (!natural && !readBack) {
+    // Words can describe any program, and a language can write back what
+    // was read from it; another language cannot write every concept.
+    requireConceptSupport(adapted, to);
+  }
+  if (natural) {
+    return stages.writeNatural(adapted, to);
+  }
+  return machine
+    ? stages.emitMachineCode(adapted, to)
+    : stages.emit(adapted, to);
+}
+
 export function createGrammarTranslator(settings = {}) {
   const {
     understanding = understandingRules,
@@ -466,7 +498,7 @@ export function createGrammarTranslator(settings = {}) {
   } = settings;
   const { trace, withoutTrace } = scopedTrace(reportTrace);
   const stages = buildStages(settings);
-  const { parse, infer, emit, emitMachineCode } = stages;
+  const { parse, infer, emit } = stages;
   const typeMachine = createMachineTyper(stages, meaning, trace);
   // Rules given as data (see translation/custom-rules.js).
   const custom = compileCustomRules(rules);
@@ -560,23 +592,22 @@ export function createGrammarTranslator(settings = {}) {
     return kept ?? writeMeta(toMeta(source, from), to, { ...options, from });
   }
 
+  // The capabilities a program needs that a target does not support
+  // (data/ontology/support.lino): what `translate` would refuse, with the
+  // reason, or an empty list when the target writes the whole program.
+  const unsupportedConcepts = (source, from, to, options = {}) =>
+    unsupportedConceptsOf(
+      adapt(toMeta(source, from), to, { ...options, from }),
+      to
+    );
+
   // Write an adapted program in a language, a machine target or words.
-  const write = (adapted, to) => custom.output(writeTarget(adapted, to), to);
+  const write = (adapted, to, from) =>
+    custom.output(writeTarget(stages, adapted, to, from), to);
   const emitText = (adapted, to) => custom.output(emit(adapted, to), to);
 
-  function writeTarget(adapted, to) {
-    const natural = isNaturalLanguage(to);
-    const machine = machineTargetIds.includes(to);
-    requireNativeEntrySupport(adapted, to);
-    requireRecordSupport(adapted, to, !natural && !machine);
-    if (natural) {
-      return stages.writeNatural(adapted, to);
-    }
-    return machine ? emitMachineCode(adapted, to) : emit(adapted, to);
-  }
-
   function writeMeta(meta, to, options = {}) {
-    return write(adapt(meta, to, options), to);
+    return write(adapt(meta, to, options), to, options.from);
   }
 
   // A meta program given from outside may be written in its general form
@@ -611,6 +642,7 @@ export function createGrammarTranslator(settings = {}) {
     ...binaryMethods(typeMachine, writeMeta),
     fromMeta,
     translate: styledText(translate),
+    unsupportedConcepts,
     translatePartial,
     translateCandidates,
     parsePartial: partial.parsePartial,

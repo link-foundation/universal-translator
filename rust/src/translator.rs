@@ -20,7 +20,7 @@ pub use crate::Mode;
 use crate::formal::{common_library, languages, rules};
 use crate::meta::{self, GrammarError, Node, Rule, Settings, Trace, Value, apply_rules, library};
 use crate::natural;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use crate::comment_language::{self, CommentTranslator};
 use crate::custom_rules::CustomRules;
@@ -534,7 +534,7 @@ impl Translator {
     ) -> Result<String, GrammarError> {
         let complete = self.complete_meta(meta, to, from);
         let adapted = self.adapt(&complete, to, from, options)?;
-        self.write(&adapted, to)
+        self.write_from(&adapted, to, from)
     }
 
     /// A meta program given from outside may be written in its general
@@ -637,6 +637,34 @@ impl Translator {
 
     /// Write an adapted program in a language, a machine target or words.
     pub fn write(&self, adapted: &Node, to: &str) -> Result<String, GrammarError> {
+        self.write_from(adapted, to, None)
+    }
+
+    /// The capabilities a program needs that a target does not support
+    /// (data/ontology/support.lino): what [`Translator::translate`] would
+    /// refuse, each with its reason, or an empty list when the target writes
+    /// the whole program.
+    pub fn unsupported_concepts(
+        &self,
+        source: &str,
+        from: &str,
+        to: &str,
+        options: Options,
+    ) -> Result<Vec<(String, &'static str)>, GrammarError> {
+        let meta = self.to_meta(source, from)?;
+        let adapted = self.adapt(&meta, to, Some(from), options)?;
+        Ok(meta::ontology::unsupported_concepts(&adapted, to, support_groups()))
+    }
+
+    /// [`Translator::write`] for a program read from a source language: a
+    /// language writes back what was read from it without the support check
+    /// another target needs.
+    pub fn write_from(
+        &self,
+        adapted: &Node,
+        to: &str,
+        from: Option<&str>,
+    ) -> Result<String, GrammarError> {
         if natural::is_natural_language(to) || machine_target_ids().contains(&to) {
             crate::formal::emitter::require_native_entry_support(adapted, to)?;
             if !adapted.nodes("definitions").is_empty() {
@@ -644,6 +672,13 @@ impl Translator {
                     "Record definitions cannot be emitted in {to}"
                 )));
             }
+        }
+        let read_back = from.is_some_and(|from| split_version(from).0 == split_version(to).0);
+        if !natural::is_natural_language(to) && !read_back {
+            // Words can describe any program, and a language can write back
+            // what was read from it; another language cannot write every
+            // concept.
+            meta::ontology::require_concept_support(adapted, to, support_groups())?;
         }
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
@@ -806,7 +841,7 @@ impl Translator {
             meta = meta::integer_arithmetic::normalize_machine_integer_zero(meta);
         }
         let adapted = self.adapt(&meta, to, Some(from), options)?;
-        styled(self.write(&adapted, to)?, to, options.style)
+        styled(self.write_from(&adapted, to, Some(from))?, to, options.style)
     }
 
     /// The translation as the emitter writes it.
@@ -833,8 +868,26 @@ impl Translator {
         }
         let meta = self.to_meta(source, from)?;
         let adapted = self.adapt(&meta, to, Some(from), options)?;
-        self.write(&adapted, to)
+        self.write_from(&adapted, to, Some(from))
     }
+}
+
+/// The groups of targets the support declarations (data/ontology/support.lino)
+/// may name.
+pub fn support_groups() -> meta::ontology::Groups<'static> {
+    static GROUPS: LazyLock<[(&str, Vec<&str>); 2]> = LazyLock::new(|| {
+        [
+            ("machine", machine_target_ids()),
+            ("grammar", languages::language_ids()),
+        ]
+    });
+    static VIEW: LazyLock<[(&str, &[&str]); 2]> = LazyLock::new(|| {
+        [
+            (GROUPS[0].0, GROUPS[0].1.as_slice()),
+            (GROUPS[1].0, GROUPS[1].1.as_slice()),
+        ]
+    });
+    &*VIEW
 }
 
 /// The identifiers of the languages the translator reads and writes, in

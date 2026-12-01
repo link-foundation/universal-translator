@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::Mode;
+use universal_translator::{Mode, Options};
 use universal_translator::formal::languages::Convention;
 use universal_translator::formal::lowering::{Instruction, lower_program};
 use universal_translator::formal::names::{name_words, spell_name};
@@ -938,6 +938,25 @@ fn matches_every_golden_file_for_all_targets() {
         let task = task.as_str();
         let meta = translator.to_meta(&source(task), "javascript").unwrap();
         for target in &targets {
+            // A pair the support declarations (data/ontology/support.lino)
+            // decline has no golden: the writer refuses it with the reason.
+            let declined = translator
+                .unsupported_concepts(&source(task), "javascript", target, Options::default())
+                .unwrap();
+            if let Some((concept, reason)) = declined.first() {
+                assert!(
+                    !golden(task, target).exists(),
+                    "{task} -> {target} is declined ({concept}) but has a golden"
+                );
+                let error = translator
+                    .from_meta(&meta, target, Some("javascript"), Mode::ContextDependent)
+                    .expect_err("declined");
+                assert_eq!(
+                    error.to_string(),
+                    format!("{target} does not support {concept}: {reason}")
+                );
+                continue;
+            }
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::ContextDependent)
                 .unwrap_or_else(|error| panic!("{task} -> {target}: {error}"));
@@ -949,6 +968,33 @@ fn matches_every_golden_file_for_all_targets() {
     assert!(mismatches.is_empty(), "golden mismatches: {mismatches:?}");
 }
 
+/// Every file under `examples/programs/translated` is the golden of a pair
+/// the translator writes: none is left over from a pair now declined.
+#[test]
+fn every_golden_file_belongs_to_a_written_pair() {
+    let translator = Translator::new();
+    for task in tasks() {
+        let task = task.as_str();
+        let folder = programs().join("translated").join(task);
+        let mut found = 0;
+        for entry in fs::read_dir(&folder).expect("the task goldens") {
+            let name = entry.expect("a golden").file_name();
+            let name = name.to_string_lossy();
+            let target = language_ids()
+                .into_iter()
+                .chain(machine_target_ids())
+                .find(|target| name == format!("{task}.{}", extension(target)))
+                .unwrap_or_else(|| panic!("{task}: {name} is not the golden of a target"));
+            let declined = translator
+                .unsupported_concepts(&source(task), "javascript", target, Options::default())
+                .unwrap();
+            assert!(declined.is_empty(), "{task} -> {target} is declined but has a golden");
+            found += 1;
+        }
+        assert!(found > 0, "{task} has no golden");
+    }
+}
+
 // ---- meaning is preserved ----
 
 #[test]
@@ -958,6 +1004,13 @@ fn every_translation_returns_to_the_same_meta_program() {
         let task = task.as_str();
         let meta = translator.to_meta(&source(task), "javascript").unwrap();
         for language in language_ids() {
+            if !translator
+                .unsupported_concepts(&source(task), "javascript", language, Options::default())
+                .unwrap()
+                .is_empty()
+            {
+                continue; // Declined by the support declarations.
+            }
             let target = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::ContextDependent)
                 .unwrap();
@@ -1283,7 +1336,8 @@ fn short_circuits_conditions_with_jumps() {
 }
 
 #[test]
-fn refuses_programs_it_cannot_lower() {
+fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
+    // data/ontology/support.lino names the capability and the reason.
     let translator = Translator::new();
     let error = translator
         .translate(
@@ -1293,7 +1347,10 @@ fn refuses_programs_it_cannot_lower() {
             Mode::ContextDependent,
         )
         .unwrap_err();
-    assert!(error.to_string().contains("cannot lower"), "{error}");
+    assert!(
+        error.to_string().contains("nasm does not support text-variable"),
+        "{error}"
+    );
 }
 
 // ---- comments inside indented blocks ----

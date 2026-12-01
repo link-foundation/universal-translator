@@ -727,16 +727,26 @@ export function expandCompoundAssignment(program, { from } = {}) {
   });
 }
 
-// PHP's "." operator joins text: the same concept as an interpolation.
+// PHP's "." operator, R's `paste0(...)` and Go's `fmt.Sprintf(...)` join
+// text: the same concept as an interpolation.
 export function concatenationOperator(program, { from } = {}) {
-  const call = from && languageSyntax(from).concatenateCall;
+  const syntax = from ? languageSyntax(from) : {};
+  const call = syntax.concatenateCall;
+  const format = syntax.formatCall;
   return rewrite(program, (current) => {
     const joined =
       current.kind === 'Binary' && current.operator === 'concatenate'
         ? [current.left, current.right]
         : current.kind === 'Call' && current.callee === call
           ? current.arguments
-          : undefined;
+          : current.kind === 'Call' &&
+              current.callee === format &&
+              current.arguments[0]?.kind === 'Text'
+            ? readPercentFormat(
+                current.arguments[0].value,
+                current.arguments.slice(1)
+              )
+            : undefined;
     if (!joined) {
       return current;
     }

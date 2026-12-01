@@ -1077,13 +1077,22 @@ fn flatten_parts(parts: &[Option<&Node>]) -> Vec<Node> {
         .collect()
 }
 
-/// PHP's "." operator and R's `paste0(...)` join text: the same concept as
-/// an interpolation.
+/// PHP's "." operator, R's `paste0(...)` and Go's `fmt.Sprintf(...)` join
+/// text: the same concept as an interpolation.
 pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
-    let call = language_syntax(&settings.from)
-        .ok()
-        .and_then(|syntax| syntax.concatenate_call);
+    let syntax = language_syntax(&settings.from).ok();
+    let call = syntax.as_ref().and_then(|syntax| syntax.concatenate_call);
+    let format = syntax.as_ref().and_then(|syntax| syntax.format_call);
     rewrite(program, |current| {
+        if current.is("Call") && format.is_some() && current.str("callee") == format {
+            let arguments = current.nodes("arguments");
+            if let Some((first, values)) = arguments.split_first() {
+                if let Some(format) = text_value(first) {
+                    let values: Vec<Node> = values.iter().map(|value| (*value).clone()).collect();
+                    return parts_to_value(read_percent_format(format, &values));
+                }
+            }
+        }
         if current.is("Binary") && current.str("operator") == Some("concatenate") {
             return parts_to_value(flatten_parts(&[
                 current.node("left"),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'test-anywhere';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { programFiles } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
@@ -130,6 +131,13 @@ describe('grammar translator: meaning is preserved', () => {
     it(`${program.file} returns to the same meta program from every language`, () => {
       const meta = translator.toMeta(read(program), 'javascript');
       for (const language of grammarLanguageIds) {
+        // A pair the support declarations decline is refused, not written.
+        if (
+          translator.unsupportedConcepts(read(program), 'javascript', language)
+            .length
+        ) {
+          continue;
+        }
         const target = translator.fromMeta(meta, language, {
           from: 'javascript',
         });
@@ -306,6 +314,27 @@ describe('shared golden translations', () => {
       expect(readFileSync(path, 'utf8')).toBe(text);
     }
   });
+
+  it('has no file for a pair the support declarations decline', async () => {
+    const { declinedTranslations, expectedTranslations } =
+      await import('../../examples/programs/write-translations.mjs');
+    const expected = new Set(expectedTranslations().map(({ path }) => path));
+    const folder = 'examples/programs/translated';
+    for (const task of readdirSync(folder)) {
+      for (const file of readdirSync(join(folder, task))) {
+        expect(expected.has(resolve(folder, task, file))).toBe(true);
+      }
+    }
+    // Every declined pair names a declared capability with its reason, and
+    // the translator refuses it with that reason.
+    for (const { task, target, concept, reason } of declinedTranslations()) {
+      expect(reason.length).toBeGreaterThan(0);
+      const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
+      expect(() => translator.translate(source, 'javascript', target)).toThrow(
+        `${target} does not support ${concept}: ${reason}`
+      );
+    }
+  });
 });
 
 describe('machine targets', () => {
@@ -363,10 +392,11 @@ describe('machine targets', () => {
     ]);
   });
 
-  it('refuses programs it cannot lower', () => {
+  it('refuses programs it cannot lower, with the declared reason', () => {
+    // data/ontology/support.lino names the capability and the reason.
     expect(() =>
       translator.translate('let name = "Ada";\n', 'javascript', 'nasm')
-    ).toThrow('cannot lower');
+    ).toThrow('nasm does not support text-variable');
   });
 });
 
