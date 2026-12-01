@@ -112,6 +112,13 @@ describe('Equivalence of the example programs', () => {
     it(`holds from JavaScript to ${to}`, () => {
       for (const file of programs) {
         const source = readFileSync(new URL(file, directory), 'utf8');
+        // A pair the support declarations decline is refused, not written.
+        if (translator.unsupportedConcepts(source, 'javascript', to).length) {
+          expect(() => translator.translate(source, 'javascript', to)).toThrow(
+            `${to} does not support`
+          );
+          continue;
+        }
         const result = checkEquivalence(translator, {
           source,
           from: 'javascript',
@@ -151,6 +158,13 @@ describe('Round trip of the example programs through Rust', () => {
   )) {
     it(`keeps ${file}`, () => {
       const source = readFileSync(new URL(file, directory), 'utf8');
+      if (translator.unsupportedConcepts(source, 'javascript', 'rust').length) {
+        // Declined by the support declarations: refused, not written.
+        expect(() => translate(source, 'javascript', 'rust')).toThrow(
+          'rust does not support'
+        );
+        return;
+      }
       const rust = translate(source, 'javascript', 'rust');
       const back = translate(rust, 'rust', 'javascript');
       const result = checkEquivalence(translator, {

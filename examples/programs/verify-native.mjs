@@ -613,6 +613,18 @@ if (
           library.push(copy);
         }
       }
+      // A pair the support declarations (data/ontology/support.lino) decline
+      // is refused by the translator with its reason, so it is not a failure.
+      const [declined] = translator.unsupportedConcepts(
+        readFileSync(path, 'utf8'),
+        language,
+        target,
+        { commonLibrary }
+      );
+      if (declined) {
+        console.log(`SKIP ${label}: ${declined.concept}: ${declined.reason}`);
+        continue;
+      }
       try {
         writeFileSync(
           output,

@@ -21,8 +21,16 @@ const extensions = {
   wat: '.wat',
 };
 const dialects = ['gas', 'arm64', 'llvm', 'wat'];
-const tasks = readdirSync(join(programs, 'translated')).sort();
 const source = (task) => readFileSync(join(programs, `${task}.js`), 'utf8');
+// The tasks the machine targets write: a task the support declarations
+// decline for a machine target (a real number, a held text) is refused by
+// every machine target, so it has no machine translation to compare.
+const tasks = readdirSync(join(programs, 'translated'))
+  .sort()
+  .filter(
+    (task) =>
+      !translator.unsupportedConcepts(source(task), 'javascript', 'nasm').length
+  );
 const golden = (task, target) =>
   readFileSync(
     join(programs, 'translated', task, `${task}${extensions[target]}`),

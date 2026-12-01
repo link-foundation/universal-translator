@@ -94,6 +94,16 @@ fn every_example_reads_back_and_writes_the_same_text() {
         assert_eq!(specialize(generalize(meta.clone())), meta, "{path:?}");
         let general = generalize(meta);
         for to in ["python", "c", "rust", "english"] {
+            if !translator
+                .unsupported_concepts(&text, "javascript", to, Default::default())
+                .expect("the declined concepts")
+                .is_empty()
+            {
+                // Declined by the support declarations: refused either way.
+                assert!(translator.from_meta(&general, to, Some("javascript"), Default::default()).is_err());
+                assert!(translator.translate(&text, "javascript", to, Default::default()).is_err());
+                continue;
+            }
             assert_eq!(
                 translator
                     .from_meta(&general, to, Some("javascript"), Default::default())

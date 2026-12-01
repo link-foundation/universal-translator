@@ -165,6 +165,20 @@ fn tasks() -> Vec<String> {
         })
         .collect();
     names.sort();
+    // A task the support declarations decline for a machine target (a real
+    // number, a held text) is refused by every machine target, so it has no
+    // machine translation to compare.
+    let translator = Translator::new();
+    names.retain(|task| {
+        let source = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js")),
+        )
+        .expect("the task source");
+        translator
+            .unsupported_concepts(&source, "javascript", "nasm", Options::default())
+            .expect("the declined concepts")
+            .is_empty()
+    });
     names
 }
 

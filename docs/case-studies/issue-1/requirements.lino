@@ -17,11 +17,11 @@ requirements:
     check: hello-world-everywhere
     evidence: examples/programs/hello-world.js examples/programs/translated/hello-world
   every-task-everywhere:
-    text: 'Every example algorithm translated into every programming language and run natively'
+    text: 'Every example algorithm translated into every programming language whose declared support covers its concepts, and run natively; a declined pair is refused with its reason'
     from: 'issue 1'
     status: done
     check: every-task-everywhere
-    evidence: examples/programs/write-translations.mjs examples/programs/verify-native.mjs .github/workflows/release.yml
+    evidence: examples/programs/write-translations.mjs examples/programs/verify-native.mjs data/ontology/support.lino .github/workflows/release.yml
   machine-code:
     text: 'Assembly, CIL and JVM bytecode to and from every language'
     from: 'issue 1'

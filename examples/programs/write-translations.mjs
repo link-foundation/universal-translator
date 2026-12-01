@@ -17,20 +17,51 @@ import { extensions, programFiles } from './verify-native.mjs';
 const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
 
-export function expectedTranslations() {
+/**
+ * Every (task, target) pair the translator declines, with the capability
+ * and the reason (data/ontology/support.lino). Such a pair has no expected
+ * file: the translator refuses it in both implementations.
+ */
+export function declinedTranslations() {
   return programFiles()
     .filter(({ language }) => language === 'javascript')
     .flatMap(({ path, task }) =>
-      [...grammarLanguageIds, ...machineTargetIds].map((target) => ({
-        task,
-        target,
-        path: join(folder, 'translated', task, `${task}${extensions[target]}`),
-        text: translator.translate(
-          readFileSync(path, 'utf8'),
-          'javascript',
-          target
-        ),
-      }))
+      [...grammarLanguageIds, ...machineTargetIds].flatMap((target) => {
+        const source = readFileSync(path, 'utf8');
+        return translator
+          .unsupportedConcepts(source, 'javascript', target)
+          .map(({ concept, reason }) => ({ task, target, concept, reason }));
+      })
+    );
+}
+
+/** Whether a (task, target) pair is declined, by the declarations. */
+export function isDeclined(task, target, declined = declinedTranslations()) {
+  return declined.some((pair) => pair.task === task && pair.target === target);
+}
+
+export function expectedTranslations() {
+  const declined = declinedTranslations();
+  return programFiles()
+    .filter(({ language }) => language === 'javascript')
+    .flatMap(({ path, task }) =>
+      [...grammarLanguageIds, ...machineTargetIds]
+        .filter((target) => !isDeclined(task, target, declined))
+        .map((target) => ({
+          task,
+          target,
+          path: join(
+            folder,
+            'translated',
+            task,
+            `${task}${extensions[target]}`
+          ),
+          text: translator.translate(
+            readFileSync(path, 'utf8'),
+            'javascript',
+            target
+          ),
+        }))
     );
 }
 

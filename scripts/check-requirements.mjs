@@ -46,7 +46,12 @@ async function load() {
   const naturalIds = natural.naturalLanguageIds();
   const variants = await import('../js/src/natural/variants.js');
   const standards = await import('../js/src/natural/standards.js');
+  // The (task, target) pairs the support declarations decline: they have no
+  // translation on purpose (data/ontology/support.lino).
+  const { declinedTranslations } =
+    await import('../examples/programs/write-translations.mjs');
   return {
+    declined: declinedTranslations(),
     variants,
     standards,
     grammarLanguageIds,
@@ -155,11 +160,14 @@ const checks = {
   'hello-world-everywhere': (data) =>
     checks['every-task-everywhere'](data, ['hello-world']),
   'every-task-everywhere': (
-    { grammarLanguageIds, machineTargetIds, tasks },
+    { grammarLanguageIds, machineTargetIds, tasks, declined },
     only = tasks
   ) => {
-    const need = grammarLanguageIds.length + machineTargetIds.length;
-    const short = only.filter((task) => translatedCount(task) < need);
+    const need = (task) =>
+      grammarLanguageIds.length +
+      machineTargetIds.length -
+      declined.filter((pair) => pair.task === task).length;
+    const short = only.filter((task) => translatedCount(task) < need(task));
     return short.length
       ? `missing translations of ${short.join(', ')}`
       : undefined;

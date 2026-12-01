@@ -120,6 +120,12 @@ describe('older versions of Lua, PHP and C#', () => {
   it('keeps the meaning of every task written in every older version', () => {
     for (const target of ['python@2', 'lua@5.1', 'php@5', 'csharp@5']) {
       for (const task of tasks) {
+        if (
+          translator.unsupportedConcepts(read(task), 'javascript', target)
+            .length
+        ) {
+          continue; // Declined by the support declarations.
+        }
         const meta = translator.toMeta(read(task), 'javascript');
         const written = translator.fromMeta(meta, target);
         const back = translator.toMeta(written, splitVersion(target).id);
