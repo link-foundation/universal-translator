@@ -1315,6 +1315,10 @@ class BaseParser {
         parts.push(expression);
       }
     }
+    // `""` in Ruby or PHP is an empty text, not an empty interpolation.
+    if (parts.length === 0) {
+      return text('');
+    }
     if (
       parts.length === 1 &&
       parts[0].kind === 'Text' &&

@@ -280,6 +280,9 @@ export const languages = {
     functionKeyword: 'func',
     operators: braceOperators,
     print: { line: 'fmt.Println' },
+    // A call that builds text from a percent format, as the writer spells
+    // an interpolation.
+    formatCall: 'fmt.Sprintf',
     entryPoint: 'main-function',
     typed: 'suffix',
     types: { integer: 'int', text: 'string', boolean: 'bool', nothing: '' },

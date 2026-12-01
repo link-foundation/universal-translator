@@ -1471,6 +1471,10 @@ impl Parser {
                 }
             }
         }
+        // `""` in Ruby or PHP is an empty text, not an empty interpolation.
+        if parts.is_empty() {
+            return Ok(text(""));
+        }
         if parts.len() == 1 && parts[0].is("Text") && self.syntax.id != "python" {
             return Ok(parts.remove(0));
         }

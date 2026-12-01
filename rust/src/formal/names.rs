@@ -293,7 +293,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "lean",
-        "abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure return section show structure syntax then theorem this true universe variable where while with default main commonlibrary",
+        "abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary",
     ),
     (
         "rocq",

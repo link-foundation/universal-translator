@@ -220,6 +220,9 @@ pub struct Syntax {
     pub integer_division: Option<IntegerDivision>,
     /// A call that joins text, such as R's `paste0`.
     pub concatenate_call: Option<&'static str>,
+    /// A call that builds text from a percent format, such as Go's
+    /// `fmt.Sprintf`.
+    pub format_call: Option<&'static str>,
     /// Spellings of `true` and `false` where they differ.
     pub words: Option<(&'static str, &'static str)>,
     pub else_if: Option<&'static str>,
@@ -419,6 +422,7 @@ pub(super) const JAVASCRIPT: Syntax = Syntax {
     // spelling of integer division is set on the JavaScript entries only.
     integer_division: None,
     concatenate_call: None,
+    format_call: None,
     words: None,
     else_if: None,
     braced_else_if: None,
@@ -649,6 +653,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         declarations: &["var"],
         function_keyword: Some("func"),
         print_line: "fmt.Println",
+        format_call: Some("fmt.Sprintf"),
         typed: Typed::Suffix,
         types: Some(Types {
             nothing: "",
