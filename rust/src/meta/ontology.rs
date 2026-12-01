@@ -56,7 +56,10 @@ fn entries_of(source: &str, root: &str) -> Result<Vec<Entry>, String> {
                 .map(|link| {
                     (
                         label_of(link).to_owned(),
-                        values_of(link).iter().map(|v| label_of(v).to_owned()).collect(),
+                        values_of(link)
+                            .iter()
+                            .map(|v| label_of(v).to_owned())
+                            .collect(),
                     )
                 })
                 .collect(),
@@ -195,7 +198,9 @@ impl Ontology {
                 }
                 let field = node && inherited.contains(key) && !relation(key);
                 if !field && !relation(key) {
-                    report(format!("key {key} is neither a relation nor a carried field"));
+                    report(format!(
+                        "key {key} is neither a relation nor a carried field"
+                    ));
                     continue;
                 }
                 if field && values.len() != 1 {
@@ -296,7 +301,7 @@ fn is_dotted(word: &str) -> bool {
 }
 
 fn head_of(word: &str) -> &str {
-    word.split(|c| c == '.' || c == ':').next().unwrap_or_default()
+    word.split(['.', ':']).next().unwrap_or_default()
 }
 
 /// Whether a word has a shape, given the names the program declares with a
@@ -330,8 +335,9 @@ fn declared_names(nodes: &[Node]) -> BTreeSet<String> {
     let mut declared = BTreeSet::new();
     let mut ranging = BTreeSet::new();
     for node in nodes {
-        if let Some((_, name_field, type_field)) =
-            DECLARING_FIELDS.iter().find(|(kind, ..)| *kind == node.kind)
+        if let Some((_, name_field, type_field)) = DECLARING_FIELDS
+            .iter()
+            .find(|(kind, ..)| *kind == node.kind)
             && let Some(name) = node.str(name_field)
             && meta_typed(node, *type_field)
         {
@@ -366,7 +372,11 @@ fn is_empty(value: Option<&Value>) -> bool {
     }
 }
 
-fn capabilities_of(node: &Node, present: &BTreeSet<String>, declared: &BTreeSet<String>) -> Vec<String> {
+fn capabilities_of(
+    node: &Node,
+    present: &BTreeSet<String>,
+    declared: &BTreeSet<String>,
+) -> Vec<String> {
     let ontology = ontology();
     let mut found = Vec::new();
     for term in ontology.terms_under("capability") {
@@ -405,10 +415,10 @@ pub fn terms_of(meta: &Node) -> BTreeSet<String> {
     walk(meta, |node| {
         nodes.push(node.clone());
         present.insert(node.kind.clone());
-        if matches!(node.kind.as_str(), "Binary" | "Unary") {
-            if let Some(operator) = node.str("operator") {
-                present.insert(operator.to_owned());
-            }
+        if matches!(node.kind.as_str(), "Binary" | "Unary")
+            && let Some(operator) = node.str("operator")
+        {
+            present.insert(operator.to_owned());
         }
         for field in TYPE_FIELDS {
             if let Some(Value::Text(text)) = node.get(field) {
@@ -484,7 +494,11 @@ pub fn unsupported_reason(capability: &str, target: &str, groups: Groups) -> Opt
 }
 
 /// The capabilities a program needs that a target does not support.
-pub fn unsupported_concepts(meta: &Node, target: &str, groups: Groups) -> Vec<(String, &'static str)> {
+pub fn unsupported_concepts(
+    meta: &Node,
+    target: &str,
+    groups: Groups,
+) -> Vec<(String, &'static str)> {
     terms_of(meta)
         .into_iter()
         .filter_map(|term| unsupported_reason(&term, target, groups).map(|reason| (term, reason)))
@@ -537,7 +551,8 @@ mod tests {
 
     #[test]
     fn a_member_of_a_declared_value_is_an_unknown_member() {
-        let member = Node::new("Print").with("value", Node::new("Name").with("name", "values.length"));
+        let member =
+            Node::new("Print").with("value", Node::new("Name").with("name", "values.length"));
         let declared = Node::new("Declaration")
             .with("name", "values")
             .with("type", "array<integer>");

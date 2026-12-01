@@ -9,7 +9,7 @@ use universal_translator::meta::ontology::{
     ontology, terms_of, unsupported_concepts, unsupported_reason, validate_support,
 };
 use universal_translator::translator::{languages, support_groups};
-use universal_translator::{Options, Translator};
+use universal_translator::{Mode, Options, Translator};
 
 fn example(task: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js"));
@@ -49,26 +49,112 @@ fn covers_every_term_the_example_programs_use() {
 #[test]
 fn names_only_capabilities_targets_and_groups_each_with_a_reason() {
     let targets: Vec<&str> = languages().iter().map(|language| language.id).collect();
-    assert_eq!(validate_support(&targets, support_groups()), Vec::<String>::new());
+    assert_eq!(
+        validate_support(&targets, support_groups()),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
 fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
     let translator = Translator::new();
     let source = "const half = 7 / 2;\nconsole.log(half);\n";
-    assert!(unsupported_reason("real-number", "bash", support_groups())
-        .is_some_and(|reason| reason.contains("integers")));
-    assert!(unsupported_reason("real-number", "nasm", support_groups())
-        .is_some_and(|reason| reason.contains("integers")));
-    assert_eq!(unsupported_reason("real-number", "python", support_groups()), None);
+    assert!(
+        unsupported_reason("real-number", "bash", support_groups())
+            .is_some_and(|reason| reason.contains("integers"))
+    );
+    assert!(
+        unsupported_reason("real-number", "nasm", support_groups())
+            .is_some_and(|reason| reason.contains("integers"))
+    );
+    assert_eq!(
+        unsupported_reason("real-number", "python", support_groups()),
+        None
+    );
     let error = translator
         .translate(source, "javascript", "bash", Mode::default())
         .expect_err("declined");
-    assert!(error.to_string().starts_with("bash does not support real-number"), "{error}");
-    assert!(translator
-        .translate(source, "javascript", "python", Mode::default())
-        .unwrap()
-        .contains("half = 7 / 2"));
+    assert!(
+        error
+            .to_string()
+            .starts_with("bash does not support real-number"),
+        "{error}"
+    );
+    assert!(
+        translator
+            .translate(source, "javascript", "python", Mode::default())
+            .unwrap()
+            .contains("half = 7 / 2")
+    );
+}
+
+#[test]
+fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
+    let translator = Translator::new();
+    let declined = |source: &str, from: &str, to: &str| {
+        translator
+            .unsupported_concepts(source, from, to, Options::default())
+            .unwrap()
+            .into_iter()
+            .map(|(concept, _)| concept)
+            .collect::<Vec<_>>()
+    };
+    // A statement fragment: the same refusal as the whole program.
+    let real = "x = 3.75\nprint(x)\n";
+    let error = translator
+        .translate_fragment(real, "python", "bash", Options::default())
+        .expect_err("declined");
+    assert!(
+        error
+            .to_string()
+            .starts_with("bash does not support real-number: "),
+        "{error}"
+    );
+    let error = translator
+        .translate(real, "python", "bash", Mode::default())
+        .expect_err("declined");
+    assert!(
+        error
+            .to_string()
+            .starts_with("bash does not support real-number: "),
+        "{error}"
+    );
+    // Several declined capabilities are listed by name, so both engines
+    // refuse with the same first one.
+    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\n";
+    assert_eq!(
+        declined(text, "python", "bash"),
+        ["text-indexing", "text-length"]
+    );
+    let error = translator
+        .translate(text, "python", "bash", Mode::default())
+        .expect_err("declined");
+    assert!(
+        error
+            .to_string()
+            .starts_with("bash does not support text-indexing: "),
+        "{error}"
+    );
+    // A language writes back what was read from it, and words describe
+    // any program: nothing is declined, as a program or as a fragment.
+    let member = "values = [1, 2]\nprint(values.foo)\n";
+    assert_eq!(declined(member, "python", "python"), Vec::<String>::new());
+    assert_eq!(declined(member, "python", "english"), Vec::<String>::new());
+    assert!(
+        translator
+            .translate_fragment(member, "python", "python", Options::default())
+            .unwrap()
+            .contains("values.foo")
+    );
+    let error = translator
+        .translate(member, "python", "ruby", Mode::default())
+        .expect_err("declined");
+    assert!(
+        error
+            .to_string()
+            .starts_with("ruby does not support unknown-member: "),
+        "{error}"
+    );
 }
 
 #[test]
@@ -86,12 +172,19 @@ fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
     let error = translator
         .translate(source, "javascript", "python", Mode::default())
         .expect_err("declined");
-    assert!(error.to_string().starts_with("python does not support unknown-member"), "{error}");
+    assert!(
+        error
+            .to_string()
+            .starts_with("python does not support unknown-member"),
+        "{error}"
+    );
     // A language writes back what was read from it.
-    assert!(translator
-        .translate(source, "javascript", "javascript", Mode::default())
-        .unwrap()
-        .contains("stack.push(2);"));
+    assert!(
+        translator
+            .translate(source, "javascript", "javascript", Mode::default())
+            .unwrap()
+            .contains("stack.push(2);")
+    );
 }
 
 #[test]
@@ -116,11 +209,18 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
     let error = translator
         .translate(&repeat, "javascript", "rust", Mode::default())
         .expect_err("declined");
-    assert!(error.to_string().starts_with("rust does not support text-building: "), "{error}");
-    assert!(translator
-        .translate(&repeat, "javascript", "lean", Mode::default())
-        .unwrap()
-        .contains("repeat_ "));
+    assert!(
+        error
+            .to_string()
+            .starts_with("rust does not support text-building: "),
+        "{error}"
+    );
+    assert!(
+        translator
+            .translate(&repeat, "javascript", "lean", Mode::default())
+            .unwrap()
+            .contains("repeat_ ")
+    );
 
     // Real arithmetic is declined where a target has none or prints it
     // differently.

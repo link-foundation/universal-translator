@@ -121,7 +121,9 @@ fn holds_for_the_example_programs() {
                     .translate(&source, "javascript", to, Mode::default())
                     .expect_err("declined");
                 assert!(
-                    error.to_string().contains(&format!("{to} does not support")),
+                    error
+                        .to_string()
+                        .contains(&format!("{to} does not support")),
                     "{error}"
                 );
                 continue;

@@ -739,6 +739,8 @@ pub fn translate_fragment(
             "Machine targets hold whole programs only, not {kind} on their own ({to})"
         )));
     }
+    // A fragment is refused as a whole program is.
+    translator.require_support(&adapted, to, Some(from))?;
     write_between_markers(translator, &adapted, kind, to)
 }
 

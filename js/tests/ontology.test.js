@@ -129,6 +129,43 @@ describe('the declared support of the targets', () => {
     expect(declined(temperature, 'c')).toEqual([]);
   });
 
+  it('refuses a fragment as it refuses a program, by the first name', () => {
+    // A statement fragment: the same refusal as the whole program.
+    const real = 'x = 3.75\nprint(x)\n';
+    expect(() => translator.translateFragment(real, 'python', 'bash')).toThrow(
+      'bash does not support real-number'
+    );
+    expect(() => translator.translate(real, 'python', 'bash')).toThrow(
+      'bash does not support real-number'
+    );
+    // Several declined capabilities are listed by name, so both engines
+    // refuse with the same first one.
+    const text = 'word = "abc"\nprint(len(word))\nprint(word[0])\n';
+    expect(
+      translator
+        .unsupportedConcepts(text, 'python', 'bash')
+        .map(({ concept }) => concept)
+    ).toEqual(['text-indexing', 'text-length']);
+    expect(() => translator.translate(text, 'python', 'bash')).toThrow(
+      'bash does not support text-indexing'
+    );
+    // A language writes back what was read from it, and words describe
+    // any program: nothing is declined, as a program or as a fragment.
+    const member = 'values = [1, 2]\nprint(values.foo)\n';
+    expect(translator.unsupportedConcepts(member, 'python', 'python')).toEqual(
+      []
+    );
+    expect(translator.unsupportedConcepts(member, 'python', 'english')).toEqual(
+      []
+    );
+    expect(translator.translateFragment(member, 'python', 'python')).toContain(
+      'values.foo'
+    );
+    expect(() => translator.translate(member, 'python', 'ruby')).toThrow(
+      'ruby does not support unknown-member'
+    );
+  });
+
   it('refuses a member of a declared value no reading resolved', () => {
     const source = 'const stack = [1];\nstack.push(2);\n';
     expect(

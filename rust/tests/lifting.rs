@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::{Mode, Options};
 use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::translator::{Translator, machine_target_ids};
+use universal_translator::{Mode, Options};
 
 /// Every task with goldens under `examples/programs/translated`.
 fn tasks() -> Vec<String> {

@@ -467,18 +467,28 @@ function binaryMethods(typeMachine, writeMeta) {
 
 // Write an adapted program in a language, a machine target or words, once
 // the target is checked to support every concept the program needs.
+// Whether the support declarations apply: words can describe any program,
+// and a language can write back what was read from it; another language
+// cannot write every concept.
+function supportApplies(to, from) {
+  const readBack =
+    from !== undefined && splitVersion(from).id === splitVersion(to).id;
+  return !isNaturalLanguage(to) && !readBack;
+}
+
+// Refuse a program the target cannot write faithfully.
+function requireSupport(adapted, to, from) {
+  if (supportApplies(to, from)) {
+    requireConceptSupport(adapted, to);
+  }
+}
+
 function writeTarget(stages, adapted, to, from) {
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
   requireNativeEntrySupport(adapted, to);
   requireRecordSupport(adapted, to, !natural && !machine);
-  const readBack =
-    from !== undefined && splitVersion(from).id === splitVersion(to).id;
-  if (!natural && !readBack) {
-    // Words can describe any program, and a language can write back what
-    // was read from it; another language cannot write every concept.
-    requireConceptSupport(adapted, to);
-  }
+  requireSupport(adapted, to, from);
   if (natural) {
     return stages.writeNatural(adapted, to);
   }
@@ -596,10 +606,12 @@ export function createGrammarTranslator(settings = {}) {
   // (data/ontology/support.lino): what `translate` would refuse, with the
   // reason, or an empty list when the target writes the whole program.
   const unsupportedConcepts = (source, from, to, options = {}) =>
-    unsupportedConceptsOf(
-      adapt(toMeta(source, from), to, { ...options, from }),
-      to
-    );
+    supportApplies(to, from)
+      ? unsupportedConceptsOf(
+          adapt(toMeta(source, from), to, { ...options, from }),
+          to
+        )
+      : [];
 
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from) =>
@@ -624,6 +636,7 @@ export function createGrammarTranslator(settings = {}) {
     adapt,
     write,
     emit: emitText,
+    requireSupport,
   });
   const partial = createPartialTranslator({ ...fragments, translateProse });
 

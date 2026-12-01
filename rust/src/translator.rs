@@ -651,9 +651,37 @@ impl Translator {
         to: &str,
         options: Options,
     ) -> Result<Vec<(String, &'static str)>, GrammarError> {
+        if !Self::support_applies(to, Some(from)) {
+            return Ok(Vec::new());
+        }
         let meta = self.to_meta(source, from)?;
         let adapted = self.adapt(&meta, to, Some(from), options)?;
-        Ok(meta::ontology::unsupported_concepts(&adapted, to, support_groups()))
+        Ok(meta::ontology::unsupported_concepts(
+            &adapted,
+            to,
+            support_groups(),
+        ))
+    }
+
+    /// Whether the support declarations apply: words can describe any
+    /// program, and a language can write back what was read from it;
+    /// another language cannot write every concept.
+    fn support_applies(to: &str, from: Option<&str>) -> bool {
+        let read_back = from.is_some_and(|from| split_version(from).0 == split_version(to).0);
+        !natural::is_natural_language(to) && !read_back
+    }
+
+    /// Refuse a program the target cannot write faithfully.
+    pub(crate) fn require_support(
+        &self,
+        adapted: &Node,
+        to: &str,
+        from: Option<&str>,
+    ) -> Result<(), GrammarError> {
+        if Self::support_applies(to, from) {
+            meta::ontology::require_concept_support(adapted, to, support_groups())?;
+        }
+        Ok(())
     }
 
     /// [`Translator::write`] for a program read from a source language: a
@@ -673,13 +701,7 @@ impl Translator {
                 )));
             }
         }
-        let read_back = from.is_some_and(|from| split_version(from).0 == split_version(to).0);
-        if !natural::is_natural_language(to) && !read_back {
-            // Words can describe any program, and a language can write back
-            // what was read from it; another language cannot write every
-            // concept.
-            meta::ontology::require_concept_support(adapted, to, support_groups())?;
-        }
+        self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
         } else if languages::language_syntax(to)?.machine {
@@ -841,7 +863,11 @@ impl Translator {
             meta = meta::integer_arithmetic::normalize_machine_integer_zero(meta);
         }
         let adapted = self.adapt(&meta, to, Some(from), options)?;
-        styled(self.write_from(&adapted, to, Some(from))?, to, options.style)
+        styled(
+            self.write_from(&adapted, to, Some(from))?,
+            to,
+            options.style,
+        )
     }
 
     /// The translation as the emitter writes it.

@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 
 use super::tokens::{Spelling, Token, fold, tokenize};
-pub(crate) use crate::meta::links::{label_of, parse_root, values_of};
 use crate::meta::links::Link;
+pub(crate) use crate::meta::links::{label_of, parse_root, values_of};
 
 /// The embedded data/natural/*.lino files, in file name order.
 pub const SOURCES: &[(&str, &str)] = &[

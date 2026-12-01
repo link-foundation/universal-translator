@@ -418,7 +418,8 @@ export function unsupportedReason(capability, target) {
   return undefined;
 }
 
-// The capabilities a program needs that a target does not support.
+// The capabilities a program needs that a target does not support, by
+// name, so both engines refuse with the same first one.
 export function unsupportedConcepts(meta, target) {
   const found = [];
   for (const term of termsOf(meta)) {
@@ -427,7 +428,7 @@ export function unsupportedConcepts(meta, target) {
       found.push({ concept: term, reason });
     }
   }
-  return found;
+  return found.sort((a, b) => (a.concept < b.concept ? -1 : 1));
 }
 
 // Refuse a program a target cannot write faithfully.

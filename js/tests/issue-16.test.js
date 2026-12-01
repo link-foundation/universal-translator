@@ -57,8 +57,9 @@ describe('issue 16 regression cases', () => {
   });
 
   it('declares an array mutable in Rust when its JavaScript binding is const', () => {
+    // `values.push(3)` is an unresolved member, which every target refuses.
     const source =
-      'const values = [1, 2];\nvalues.push(3);\nconsole.log(values.length);\n';
+      'const values = [1, 2];\nvalues[0] = 3;\nconsole.log(values.length);\n';
     expect(
       translator.translateFragment(source, 'javascript', 'rust')
     ).toContain('let mut values: Vec<i64>');
