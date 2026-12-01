@@ -13,8 +13,8 @@
 // interpreter when it is not called lua, OBJC_CC and OBJC_FLAGS the
 // Objective-C compiler when it is not gcc, DC the D compiler when it is not
 // gdc. The checks run in parallel worker
-// processes, one per CPU unless --jobs=N says otherwise; each worker takes
-// every Nth check (--shard=K/N).
+// processes, one per CPU unless --jobs=N says otherwise; the targets of each
+// task are dealt to the workers in turn (--shard=K/N).
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -527,6 +527,17 @@ export function programFiles() {
 }
 
 // Run the checks in `jobs` worker processes and stream their output.
+/**
+ * The shard that checks a (task, target) pair, by the position of each in
+ * its list. The deal starts one shard further along for each task, so a
+ * target is checked by every shard in turn: when the number of targets is
+ * a multiple of the shards, a target always falls to the same shard, and
+ * the slow compilers of a few targets then queue on one worker while the
+ * others sit idle.
+ */
+export const shardOf = (taskIndex, targetIndex, shards) =>
+  (taskIndex + targetIndex) % shards;
+
 function runShards(jobs) {
   const script = fileURLToPath(import.meta.url);
   const options = process.argv.slice(2);
@@ -562,7 +573,6 @@ if (
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const options = process.argv.slice(2);
   const [shard, shards] = optionValue(options, 'shard').split('/').map(Number);
-  let index = -1;
   const requireAll = options.includes('--require-all');
   const commonLibrary = options.includes('--common-library');
   const tasks = optionValue(options, 'tasks')?.split(',');
@@ -572,15 +582,16 @@ if (
   );
   const work = mkdtempSync(join(tmpdir(), 'grammar-native-'));
   let failures = 0;
+  let taskIndex = -1;
   for (const { path, file, task, language } of programFiles()) {
     if (tasks && !tasks.includes(task)) {
       continue;
     }
+    taskIndex += 1;
     // The expected output is the output of the JavaScript program for the task.
     const expected = runners.javascript.run(join(folder, `${task}.js`));
-    for (const target of targets) {
-      index += 1;
-      if (index % shards !== shard) {
+    for (const [targetIndex, target] of targets.entries()) {
+      if (shardOf(taskIndex, targetIndex, shards) !== shard) {
         continue;
       }
       const runner = runners[target];

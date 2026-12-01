@@ -91,6 +91,15 @@ research recommends over degrade-with-a-marker or opaque pass-through: the
 declared reason is the evidence the rest of the system can act on, and the
 tests, the golden writer and the native check all consume the same list.
 
+The native check itself ran past its budget once for a reason of its own:
+it deals the (task, target) pairs to one worker process per CPU by the
+position of the pair, and with 40 targets on a 4-CPU runner a target always
+fell to the same worker, so one worker compiled every Kotlin, Scala and C#
+program alone for the last three minutes while the other three sat idle.
+The deal now starts one worker further along for each task (`shardOf` in
+`examples/programs/verify-native.mjs`), and a test checks that every target
+reaches every worker.
+
 ## Decision 3: the shared files are the parity contract between the engines
 
 The JavaScript and Rust engines read the same data files: the ontology, the
