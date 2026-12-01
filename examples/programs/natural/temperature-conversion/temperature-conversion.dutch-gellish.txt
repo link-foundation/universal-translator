@@ -1,0 +1,11 @@
+Opmerking: Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit is gedefinieerd als een procedure met invoer celsius:
+  De procedure heeft als resultaat celsius maal 9.0 gedeeld door 5.0 plus 32.0.
+
+To-celsius is gedefinieerd als een procedure met invoer fahrenheit:
+  De procedure heeft als resultaat (fahrenheit min 32.0) maal 5.0 gedeeld door 9.0.
+
+De uitvoer heeft als volgende regel to-fahrenheit toegepast op (37.5).
+De uitvoer heeft als volgende regel to-fahrenheit toegepast op (-17.5).
+De uitvoer heeft als volgende regel to-celsius toegepast op (99.5).
+De uitvoer heeft als volgende regel to-celsius toegepast op (0.5).

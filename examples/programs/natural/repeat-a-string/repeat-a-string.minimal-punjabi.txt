@@ -1,0 +1,9 @@
+ਨੋਟ: Repeat a text a given number of times
+ਕੋਈ repeat ਨੂੰ text ਅਤੇ ਗਿਣਤੀ ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ:
+  Result ਹੈ, ਉਹ “” ਹੈ।
+  ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ ਗਿਣਤੀ ਘਟਾਓ 1 ਤੱਕ ਇਹ ਕਰੋ:
+    ਇਸ ਤੋਂ ਬਾਅਦ result result ਤੋਂ ਬਾਅਦ text ਹੈ।
+  ਜਵਾਬ result ਹੈ।
+
+Repeat (“ha”, 5) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Repeat (“*”, 3) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

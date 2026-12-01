@@ -1,0 +1,11 @@
+// Repeat a text a given number of times
+function repeat(text, count) {
+  let result = '';
+  for (let index = 0; index < count; index++) {
+    result += text;
+  }
+  return result;
+}
+
+console.log(repeat('ha', 5));
+console.log(repeat('*', 3));

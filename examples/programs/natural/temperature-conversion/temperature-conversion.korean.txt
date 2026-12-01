@@ -1,0 +1,11 @@
+참고: Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit 을 celsius 로 정의한다:
+  Celsius 곱하기 9.0 나누기 5.0 더하기 32.0 을 돌려준다.
+
+To-celsius 을 fahrenheit 로 정의한다:
+  (fahrenheit 빼기 32.0) 곱하기 5.0 나누기 9.0 을 돌려준다.
+
+To-fahrenheit (37.5) 을 쓰고 줄을 바꾼다.
+To-fahrenheit (-17.5) 을 쓰고 줄을 바꾼다.
+To-celsius (99.5) 을 쓰고 줄을 바꾼다.
+To-celsius (0.5) 을 쓰고 줄을 바꾼다.

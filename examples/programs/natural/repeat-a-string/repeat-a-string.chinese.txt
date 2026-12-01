@@ -1,0 +1,9 @@
+注：Repeat a text a given number of times
+定义 repeat 使用 text 和 数量：
+  创建 result 值 为 “”。
+  对 每个 索引 从 0 到 数量 减 1 重复 这些：
+    把 result 改 为 result 接 text。
+  返回 result。
+
+输出 repeat (“ha”， 5) 并 换行。
+输出 repeat (“*”， 3) 并 换行。

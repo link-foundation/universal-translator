@@ -1,0 +1,9 @@
+Hinweis: Repeat a text a given number of times
+Definiere repeat mit text und Anzahl:
+  Erzeuge result mit dem Wert „“.
+  Für jedes Index von 0 bis Anzahl minus 1 wiederhole dies:
+    Ändere result auf result gefolgt von text.
+  Gib result zurück.
+
+Schreibe repeat von („ha“, 5) und beende die Zeile.
+Schreibe repeat von („*“, 3) und beende die Zeile.

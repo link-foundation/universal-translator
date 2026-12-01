@@ -1,0 +1,9 @@
+ملاحظة: Repeat a text a given number of times
+هكذا يفعل شخص repeat مع text و تعداد:
+  يوجد result وهو «».
+  لكل فهرس من 0 إلى تعداد ناقص 1 افعل هذا:
+    بعد هذا result هو result ثم text.
+  الجواب هو result.
+
+قل repeat («ha»، 5) في سطر واحد.
+قل repeat («*»، 3) في سطر واحد.

@@ -1,0 +1,11 @@
+Hinweis: Convert temperatures between Celsius and Fahrenheit
+So tut jemand to-fahrenheit mit celsius:
+  Die Antwort ist celsius mal 9.0 geteilt durch 5.0 plus 32.0.
+
+So tut jemand to-celsius mit fahrenheit:
+  Die Antwort ist (fahrenheit minus 32.0) mal 5.0 geteilt durch 9.0.
+
+Sage to-fahrenheit von (37.5) auf einer Zeile.
+Sage to-fahrenheit von (-17.5) auf einer Zeile.
+Sage to-celsius von (99.5) auf einer Zeile.
+Sage to-celsius von (0.5) auf einer Zeile.

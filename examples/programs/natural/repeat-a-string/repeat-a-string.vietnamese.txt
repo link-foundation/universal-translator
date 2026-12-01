@@ -1,0 +1,9 @@
+Ghi chú: Repeat a text a given number of times
+Định nghĩa repeat với text và số_lượng:
+  Tạo result với giá trị “”.
+  Với mỗi chỉ_số từ 0 đến số_lượng trừ 1, lặp lại điều này:
+    Đổi result thành result nối với text.
+  Trả về result.
+
+Viết repeat của (“ha”, 5) và xuống dòng.
+Viết repeat của (“*”, 3) và xuống dòng.

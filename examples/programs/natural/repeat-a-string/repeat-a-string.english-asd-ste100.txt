@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+Procedure repeat with text and count:
+  Set result to “”.
+  For each index from 0 to count minus 1, do these steps:
+    Change result to result then text.
+  Return result.
+
+Write line repeat of (“ha”, 5).
+Write line repeat of (“*”, 3).

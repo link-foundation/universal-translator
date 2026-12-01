@@ -1,0 +1,9 @@
+Opmerking: Repeat a text a given number of times
+Repeat is gedefinieerd als een procedure met invoer text en aantal:
+  Result is geclassificeerd als een variabele met beginwaarde “”.
+  Voor elke index van 0 tot en met aantal min 1 wordt het volgende herhaald:
+    Result heeft als nieuwe waarde result samengevoegd met text.
+  De procedure heeft als resultaat result.
+
+De uitvoer heeft als volgende regel repeat toegepast op (“ha”, 5).
+De uitvoer heeft als volgende regel repeat toegepast op (“*”, 3).

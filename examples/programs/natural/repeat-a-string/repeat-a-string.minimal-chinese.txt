@@ -1,0 +1,9 @@
+注：Repeat a text a given number of times
+某人 这样 用 text 和 数量 做 repeat：
+  有 result 它 是 “”。
+  对 所有 索引 从 0 到 数量 减 1 做 这个：
+    这 以后 result 是 result 然后 text。
+  答案 是 result。
+
+说 repeat (“ha”， 5) 在 一 行 上。
+说 repeat (“*”， 3) 在 一 行 上。

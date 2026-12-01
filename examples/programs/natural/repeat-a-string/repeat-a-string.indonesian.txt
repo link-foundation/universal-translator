@@ -1,0 +1,9 @@
+Catatan: Repeat a text a given number of times
+Definisikan repeat dengan text dan hitungan:
+  Buat result dengan nilai “”.
+  Untuk setiap indeks dari 0 sampai hitungan dikurangi 1, ulangi ini:
+    Ubah result menjadi result diikuti text.
+  Kembalikan result.
+
+Tulis repeat dari (“ha”, 5) dan akhiri baris.
+Tulis repeat dari (“*”, 3) dan akhiri baris.

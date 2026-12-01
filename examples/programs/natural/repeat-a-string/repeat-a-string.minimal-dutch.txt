@@ -1,0 +1,9 @@
+Opmerking: Repeat a text a given number of times
+Zo doet iemand repeat met text en aantal:
+  Er is result, het is “”.
+  Voor alle index van 0 tot en met aantal min 1, doe dit:
+    Hierna is result result daarna text.
+  Het antwoord is result.
+
+Zeg repeat van (“ha”, 5) op één regel.
+Zeg repeat van (“*”, 3) op één regel.

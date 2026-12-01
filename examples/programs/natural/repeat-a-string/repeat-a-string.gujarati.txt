@@ -1,0 +1,9 @@
+નોંધ: Repeat a text a given number of times
+Repeat ને text અને ગણતરી વડે વ્યાખ્યાયિત કરો:
+  Result ને કિંમત “” સાથે બનાવો.
+  દરેક અનુક્રમ માટે 0 થી ગણતરી ઓછા 1 સુધી આ ફરી કરો:
+    Result ને result પછી text માં બદલો.
+  Result પાછું આપો.
+
+Repeat (“ha”, 5) લખો અને લીટી પૂરી કરો.
+Repeat (“*”, 3) લખો અને લીટી પૂરી કરો.

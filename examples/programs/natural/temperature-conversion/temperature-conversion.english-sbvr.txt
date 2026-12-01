@@ -1,0 +1,11 @@
+Note: Convert temperatures between Celsius and Fahrenheit
+Rule to-fahrenheit with celsius is defined as follows:
+  It is obligatory that the result is celsius times 9.0 divided by 5.0 plus 32.0.
+
+Rule to-celsius with fahrenheit is defined as follows:
+  It is obligatory that the result is (fahrenheit minus 32.0) times 5.0 divided by 9.0.
+
+It is obligatory that the output shows to-fahrenheit of (37.5) as a line.
+It is obligatory that the output shows to-fahrenheit of (-17.5) as a line.
+It is obligatory that the output shows to-celsius of (99.5) as a line.
+It is obligatory that the output shows to-celsius of (0.5) as a line.

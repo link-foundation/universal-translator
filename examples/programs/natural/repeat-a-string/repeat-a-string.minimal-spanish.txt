@@ -1,0 +1,9 @@
+Nota: Repeat a text a given number of times
+Así es como alguien hace repeat con text y cantidad:
+  Hay result, es «».
+  Para todos los índice desde 0 hasta cantidad menos 1, hacer esto:
+    Después de esto, result es result después text.
+  La respuesta es result.
+
+Decir repeat de («ha», 5) en una línea.
+Decir repeat de («*», 3) en una línea.

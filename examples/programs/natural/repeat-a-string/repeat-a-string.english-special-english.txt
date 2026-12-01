@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+Here is how to find repeat from text and count:
+  Start result at “”.
+  For each index from 0 to count minus 1, do this:
+    Change result to result then text.
+  Return result.
+
+Show repeat of (“ha”, 5) on a line.
+Show repeat of (“*”, 3) on a line.

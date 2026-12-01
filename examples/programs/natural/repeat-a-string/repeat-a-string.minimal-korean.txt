@@ -1,0 +1,9 @@
+참고: Repeat a text a given number of times
+누군가 repeat 을 text 및 개수 로 이렇게 한다:
+  Result 이 있다, 그것은 “” 이다.
+  모든 색인 에 대해 0 부터 개수 빼기 1 까지 이것을 한다:
+    이후 result 은 result 그 다음 text 이다.
+  답은 result 이다.
+
+Repeat (“ha”, 5) 을 한 줄에 말한다.
+Repeat (“*”, 3) 을 한 줄에 말한다.

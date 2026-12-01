@@ -1,0 +1,11 @@
+注：Convert temperatures between Celsius and Fahrenheit
+某人 这样 用 celsius 做 to-fahrenheit：
+  答案 是 celsius 乘 9.0 除以 5.0 加 32.0。
+
+某人 这样 用 fahrenheit 做 to-celsius：
+  答案 是 (fahrenheit 减 32.0) 乘 5.0 除以 9.0。
+
+说 to-fahrenheit (37.5) 在 一 行 上。
+说 to-fahrenheit (-17.5) 在 一 行 上。
+说 to-celsius (99.5) 在 一 行 上。
+说 to-celsius (0.5) 在 一 行 上。

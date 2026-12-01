@@ -1,0 +1,11 @@
+ملاحظة: Convert temperatures between Celsius and Fahrenheit
+عرّف to-fahrenheit باستخدام celsius:
+  أعد celsius مضروبا في 9.0 مقسوما على 5.0 زائد 32.0.
+
+عرّف to-celsius باستخدام fahrenheit:
+  أعد (fahrenheit ناقص 32.0) مضروبا في 5.0 مقسوما على 9.0.
+
+اكتب to-fahrenheit (37.5) ثم أنه السطر.
+اكتب to-fahrenheit (-17.5) ثم أنه السطر.
+اكتب to-celsius (99.5) ثم أنه السطر.
+اكتب to-celsius (0.5) ثم أنه السطر.

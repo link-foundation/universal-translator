@@ -1,0 +1,9 @@
+หมายเหตุ: Repeat a text a given number of times
+นี่ คือ วิธี ที่ คน ทำ repeat ด้วย text และ จำนวน:
+  มี result ซึ่ง เป็น “”.
+  สำหรับ ทุก ดัชนี จาก 0 ถึง จำนวน ลบ 1 ทำ อย่าง นี้:
+    หลัง จาก นี้ result เป็น result แล้ว text.
+  คำตอบ คือ result.
+
+พูด repeat (“ha”, 5) ใน บรรทัด เดียว.
+พูด repeat (“*”, 3) ใน บรรทัด เดียว.

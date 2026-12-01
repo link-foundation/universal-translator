@@ -1,0 +1,11 @@
+Lura: Convert temperatures between Celsius and Fahrenheit
+Ayyana to-fahrenheit da celsius:
+  Mayar da celsius sau 9.0 raba da 5.0 ƙari 32.0.
+
+Ayyana to-celsius da fahrenheit:
+  Mayar da (fahrenheit ragi 32.0) sau 5.0 raba da 9.0.
+
+Rubuta to-fahrenheit na (37.5) kuma ka gama layi.
+Rubuta to-fahrenheit na (-17.5) kuma ka gama layi.
+Rubuta to-celsius na (99.5) kuma ka gama layi.
+Rubuta to-celsius na (0.5) kuma ka gama layi.

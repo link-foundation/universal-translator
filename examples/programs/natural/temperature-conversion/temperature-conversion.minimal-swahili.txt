@@ -1,0 +1,11 @@
+Kumbuka: Convert temperatures between Celsius and Fahrenheit
+Hivi ndivyo mtu anavyofanya to-fahrenheit kwa celsius:
+  Jibu ni celsius mara 9.0 gawanya kwa 5.0 jumlisha 32.0.
+
+Hivi ndivyo mtu anavyofanya to-celsius kwa fahrenheit:
+  Jibu ni (fahrenheit toa 32.0) mara 5.0 gawanya kwa 9.0.
+
+Sema to-fahrenheit ya (37.5) kwenye mstari mmoja.
+Sema to-fahrenheit ya (-17.5) kwenye mstari mmoja.
+Sema to-celsius ya (99.5) kwenye mstari mmoja.
+Sema to-celsius ya (0.5) kwenye mstari mmoja.

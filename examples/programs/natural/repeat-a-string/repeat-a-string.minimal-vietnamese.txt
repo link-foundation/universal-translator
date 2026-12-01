@@ -1,0 +1,9 @@
+Ghi chú: Repeat a text a given number of times
+Đây là cách ai đó làm repeat với text và số_lượng:
+  Có result, nó là “”.
+  Với mọi chỉ_số từ 0 đến số_lượng trừ 1, làm điều này:
+    Sau đó, result là result rồi text.
+  Câu trả lời là result.
+
+Nói repeat của (“ha”, 5) trên một dòng.
+Nói repeat của (“*”, 3) trên một dòng.

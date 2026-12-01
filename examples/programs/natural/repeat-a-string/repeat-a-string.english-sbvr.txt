@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+Rule repeat with text and count is defined as follows:
+  It is obligatory that result_ is initially “”.
+  For each index from 0 to count minus 1 the following applies:
+    It is obligatory that result_ becomes result_ followed by text.
+  It is obligatory that the result is result_.
+
+It is obligatory that the output shows repeat of (“ha”, 5) as a line.
+It is obligatory that the output shows repeat of (“*”, 3) as a line.

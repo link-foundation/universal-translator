@@ -1,0 +1,9 @@
+टिप्पणी: Repeat a text a given number of times
+कोई text और गिनती के साथ repeat ऐसे करता है:
+  एक result है, यह है “”।
+  हर सूचकांक के लिए 0 से गिनती घटा 1 तक यह करें:
+    इसके बाद result अब result फिर text है।
+  जवाब है result।
+
+Repeat (“ha”, 5) एक पंक्ति में कहें।
+Repeat (“*”, 3) एक पंक्ति में कहें।

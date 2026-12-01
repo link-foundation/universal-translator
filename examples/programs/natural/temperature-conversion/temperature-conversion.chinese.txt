@@ -1,0 +1,11 @@
+注：Convert temperatures between Celsius and Fahrenheit
+定义 to-fahrenheit 使用 celsius：
+  返回 celsius 乘 9.0 除以 5.0 加 32.0。
+
+定义 to-celsius 使用 fahrenheit：
+  返回 (fahrenheit 减 32.0) 乘 5.0 除以 9.0。
+
+输出 to-fahrenheit (37.5) 并 换行。
+输出 to-fahrenheit (-17.5) 并 换行。
+输出 to-celsius (99.5) 并 换行。
+输出 to-celsius (0.5) 并 换行。

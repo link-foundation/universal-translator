@@ -1,0 +1,11 @@
+Lura: Convert temperatures between Celsius and Fahrenheit
+Haka wani yake yin to-fahrenheit da celsius:
+  Amsar ita ce celsius sau 9.0 raba da 5.0 ƙari 32.0.
+
+Haka wani yake yin to-celsius da fahrenheit:
+  Amsar ita ce (fahrenheit ragi 32.0) sau 5.0 raba da 9.0.
+
+Faɗi to-fahrenheit na (37.5) a layi ɗaya.
+Faɗi to-fahrenheit na (-17.5) a layi ɗaya.
+Faɗi to-celsius na (99.5) a layi ɗaya.
+Faɗi to-celsius na (0.5) a layi ɗaya.

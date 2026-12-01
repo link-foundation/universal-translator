@@ -1,0 +1,11 @@
+Примітка: Convert temperatures between Celsius and Fahrenheit
+Так хтось робить to-fahrenheit з celsius:
+  Відповіддю є celsius помножити на 9.0 поділити на 5.0 плюс 32.0.
+
+Так хтось робить to-celsius з fahrenheit:
+  Відповіддю є (fahrenheit мінус 32.0) помножити на 5.0 поділити на 9.0.
+
+Сказати to-fahrenheit від (37.5) в одному рядку.
+Сказати to-fahrenheit від (-17.5) в одному рядку.
+Сказати to-celsius від (99.5) в одному рядку.
+Сказати to-celsius від (0.5) в одному рядку.

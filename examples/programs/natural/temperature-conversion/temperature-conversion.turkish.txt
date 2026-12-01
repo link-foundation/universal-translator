@@ -1,0 +1,11 @@
+Not: Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit işlevini celsius ile tanımla:
+  Celsius çarpı 9.0 bölü 5.0 artı 32.0 döndür.
+
+To-celsius işlevini fahrenheit ile tanımla:
+  (fahrenheit eksi 32.0) çarpı 5.0 bölü 9.0 döndür.
+
+To-fahrenheit (37.5) yaz ve satırı bitir.
+To-fahrenheit (-17.5) yaz ve satırı bitir.
+To-celsius (99.5) yaz ve satırı bitir.
+To-celsius (0.5) yaz ve satırı bitir.

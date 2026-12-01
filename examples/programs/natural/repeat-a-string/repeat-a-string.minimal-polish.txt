@@ -1,0 +1,9 @@
+Uwaga: Repeat a text a given number of times
+Tak ktoś robi repeat z text i licznik:
+  Jest result, to jest „”.
+  Dla wszystkich indeks od 0 do licznik minus 1, zrobić to:
+    Po tym result jest result potem text.
+  Odpowiedzią jest result.
+
+Powiedzieć repeat dla („ha”, 5) w jednej linii.
+Powiedzieć repeat dla („*”, 3) w jednej linii.

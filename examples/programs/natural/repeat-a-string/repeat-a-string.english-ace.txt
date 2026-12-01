@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+The procedure repeat takes text and count:
+  There is a variable result whose value is “”.
+  For every index from 0 to count minus 1 the program does the following:
+    The value of result becomes result followed by text.
+  The procedure returns result.
+
+The program writes a line that contains repeat of (“ha”, 5).
+The program writes a line that contains repeat of (“*”, 3).

@@ -1,0 +1,9 @@
+टीप: Repeat a text a given number of times
+कोणीतरी repeat हे text आणि मोजणी सह असे करते:
+  Result आहे, ते “” आहे.
+  सर्व निर्देशांक साठी 0 पासून मोजणी वजा 1 पर्यंत हे करा:
+    यानंतर result हे result नंतर text आहे.
+  उत्तर result आहे.
+
+Repeat (“ha”, 5) एका ओळीवर म्हणा.
+Repeat (“*”, 3) एका ओळीवर म्हणा.

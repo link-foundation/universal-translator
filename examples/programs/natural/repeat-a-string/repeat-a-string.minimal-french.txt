@@ -1,0 +1,9 @@
+Remarque : Repeat a text a given number of times
+Voici comment quelqu’un fait repeat avec text et compte:
+  Il y a result, c'est «».
+  Pour tous les indice de 0 à compte moins 1, faire ceci:
+    Après ceci, result est result puis text.
+  La réponse est result.
+
+Dire repeat de («ha», 5) sur une ligne.
+Dire repeat de («*», 3) sur une ligne.

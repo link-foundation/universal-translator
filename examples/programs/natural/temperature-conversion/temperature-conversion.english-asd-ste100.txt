@@ -1,0 +1,11 @@
+Note: Convert temperatures between Celsius and Fahrenheit
+Procedure to-fahrenheit with celsius:
+  Return celsius times 9.0 divided by 5.0 plus 32.0.
+
+Procedure to-celsius with fahrenheit:
+  Return (fahrenheit minus 32.0) times 5.0 divided by 9.0.
+
+Write line to-fahrenheit of (37.5).
+Write line to-fahrenheit of (-17.5).
+Write line to-celsius of (99.5).
+Write line to-celsius of (0.5).

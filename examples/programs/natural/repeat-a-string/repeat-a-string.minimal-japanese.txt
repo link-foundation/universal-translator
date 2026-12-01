@@ -1,0 +1,9 @@
+注：Repeat a text a given number of times
+誰か が repeat を text と 個数 で こう する：
+  Result が ある、 それ は 「」 だ。
+  全て の 添字 について 0 から 個数 引く 1 まで これ を する：
+    この 後 result は result それから text だ。
+  答え は result だ。
+
+Repeat (「ha」、 5) を 一つ の 行 に 言う。
+Repeat (「*」、 3) を 一つ の 行 に 言う。

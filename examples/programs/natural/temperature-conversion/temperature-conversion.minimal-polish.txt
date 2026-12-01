@@ -1,0 +1,11 @@
+Uwaga: Convert temperatures between Celsius and Fahrenheit
+Tak ktoś robi to-fahrenheit z celsius:
+  Odpowiedzią jest celsius razy 9.0 podzielone przez 5.0 plus 32.0.
+
+Tak ktoś robi to-celsius z fahrenheit:
+  Odpowiedzią jest (fahrenheit minus 32.0) razy 5.0 podzielone przez 9.0.
+
+Powiedzieć to-fahrenheit dla (37.5) w jednej linii.
+Powiedzieć to-fahrenheit dla (-17.5) w jednej linii.
+Powiedzieć to-celsius dla (99.5) w jednej linii.
+Powiedzieć to-celsius dla (0.5) w jednej linii.

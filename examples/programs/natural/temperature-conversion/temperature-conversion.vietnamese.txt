@@ -1,0 +1,11 @@
+Ghi chú: Convert temperatures between Celsius and Fahrenheit
+Định nghĩa to-fahrenheit với celsius:
+  Trả về celsius nhân 9.0 chia 5.0 cộng 32.0.
+
+Định nghĩa to-celsius với fahrenheit:
+  Trả về (fahrenheit trừ 32.0) nhân 5.0 chia 9.0.
+
+Viết to-fahrenheit của (37.5) và xuống dòng.
+Viết to-fahrenheit của (-17.5) và xuống dòng.
+Viết to-celsius của (99.5) và xuống dòng.
+Viết to-celsius của (0.5) và xuống dòng.
