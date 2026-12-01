@@ -315,16 +315,40 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
 
 /// A spelled name that does not collide with a reserved word of the language.
 pub fn avoid_reserved(spelled: String, language: &str) -> String {
-    let lower = spelled.to_lowercase();
-    let reserved = RESERVED_WORDS
-        .iter()
-        .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower));
-    // Ada names cannot end with an underscore.
-    let suffix = if language == "ada" { "_Value" } else { "_" };
-    if reserved {
-        format!("{spelled}{suffix}")
+    if is_reserved(&spelled, language) {
+        format!("{spelled}{}", reserved_suffix(language))
     } else {
         spelled
+    }
+}
+
+/// The reserved word a spelled name was written for: Nim's `resultValue`
+/// and Ada's `Result_Value` read back as `result`. A name whose stem is not
+/// reserved keeps its suffix.
+pub fn restore_reserved(spelled: &str, language: &str) -> String {
+    let stem = spelled
+        .strip_suffix(reserved_suffix(language))
+        .unwrap_or_default();
+    if is_reserved(stem, language) {
+        stem.to_owned()
+    } else {
+        spelled.to_owned()
+    }
+}
+
+fn is_reserved(spelled: &str, language: &str) -> bool {
+    let lower = spelled.to_lowercase();
+    RESERVED_WORDS
+        .iter()
+        .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower))
+}
+
+/// Ada and Nim names cannot end with an underscore.
+fn reserved_suffix(language: &str) -> &'static str {
+    match language {
+        "ada" => "_Value",
+        "nim" => "Value",
+        _ => "_",
     }
 }
 

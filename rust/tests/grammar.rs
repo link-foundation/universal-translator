@@ -2,7 +2,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::{Mode, Options};
 use universal_translator::formal::languages::Convention;
 use universal_translator::formal::lowering::{Instruction, lower_program};
 use universal_translator::formal::names::{name_words, spell_name};
@@ -12,6 +11,7 @@ use universal_translator::meta::{Node, rewrite};
 use universal_translator::translator::{
     Translator, language_ids, machine_target_ids, meaning_difference,
 };
+use universal_translator::{Mode, Options};
 
 #[test]
 fn c_entry_point_retains_argument_bindings_and_types() {
@@ -58,6 +58,38 @@ fn c_entry_point_retains_argument_bindings_and_types() {
             .to_string()
             .contains("C entry-point parameters require a mapping for python")
     );
+}
+
+#[test]
+fn reads_a_renamed_reserved_identifier_back_as_the_original_name() {
+    let translator = Translator::new();
+    let nim = translator
+        .translate(
+            "let result = 1;\nconsole.log(result);\n",
+            "javascript",
+            "nim",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(nim.contains("resultValue"), "{nim}");
+    assert!(!nim.contains("result_"), "{nim}");
+    let back = translator
+        .translate(&nim, "nim", "javascript", Mode::default())
+        .unwrap();
+    assert!(back.contains("const result = 1;"), "{back}");
+    let ada = translator
+        .translate(
+            "let delay = 1;\nconsole.log(delay);\n",
+            "javascript",
+            "ada",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(ada.contains("Delay_Value"), "{ada}");
+    let back = translator
+        .translate(&ada, "ada", "javascript", Mode::default())
+        .unwrap();
+    assert!(back.contains("const delay = 1;"), "{back}");
 }
 
 #[test]
@@ -988,7 +1020,10 @@ fn every_golden_file_belongs_to_a_written_pair() {
             let declined = translator
                 .unsupported_concepts(&source(task), "javascript", target, Options::default())
                 .unwrap();
-            assert!(declined.is_empty(), "{task} -> {target} is declined but has a golden");
+            assert!(
+                declined.is_empty(),
+                "{task} -> {target} is declined but has a golden"
+            );
             found += 1;
         }
         assert!(found > 0, "{task} has no golden");
@@ -1348,7 +1383,9 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
         )
         .unwrap_err();
     assert!(
-        error.to_string().contains("nasm does not support text-variable"),
+        error
+            .to_string()
+            .contains("nasm does not support text-variable"),
         "{error}"
     );
 }

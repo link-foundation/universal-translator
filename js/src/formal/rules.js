@@ -31,6 +31,7 @@ import {
   nameWords,
   neutralName,
   renameDeclared,
+  restoreReserved,
   spellName,
 } from './names.js';
 import {
@@ -880,8 +881,11 @@ export function integerDivisionCalls(program, { from } = {}) {
 }
 
 // `greatest_common_divisor` and `greatestCommonDivisor` are one name.
-export function neutralNames(program) {
-  return renameDeclared(program, neutralName);
+export function neutralNames(program, { from } = {}) {
+  const language = from && splitVersion(from).id;
+  return renameDeclared(program, (identifier) =>
+    neutralName(language ? restoreReserved(identifier, language) : identifier)
+  );
 }
 
 // `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`

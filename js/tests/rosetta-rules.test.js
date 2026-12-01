@@ -12,6 +12,19 @@ describe('Rosetta Code translation rules', () => {
     expect(r).not.toMatch(/\bnext <-/);
   });
 
+  it('reads a renamed reserved identifier back as the original name', () => {
+    const nim = to('let result = 1;\nconsole.log(result);\n', 'nim');
+    expect(nim).toContain('resultValue');
+    expect(nim).not.toMatch(/result_/);
+    const back = translator.translate(nim, 'nim', 'javascript');
+    expect(back).toContain('const result = 1;');
+    const ada = to('let delay = 1;\nconsole.log(delay);\n', 'ada');
+    expect(ada).toContain('Delay_Value');
+    expect(translator.translate(ada, 'ada', 'javascript')).toContain(
+      'const delay = 1;'
+    );
+  });
+
   it('includes stdbool.h when C code uses bool', () => {
     const c = to(
       'function isEven(n) {\n  return n % 2 === 0;\n}\nconsole.log(isEven(4));\n',

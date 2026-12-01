@@ -131,7 +131,7 @@ export function renameDeclared(program, rename) {
 }
 
 // Words each language reserves. A declared name spelled as one of them gets a
-// trailing underscore, which `nameWords` drops again when reading it back.
+// suffix, which `restoreReserved` drops again when reading it back.
 const reservedLists = {
   javascript:
     'break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
@@ -187,14 +187,23 @@ export const reservedWords = Object.fromEntries(
   ])
 );
 
-// Ada names cannot end with an underscore.
-const reservedSuffixes = { ada: '_Value' };
+// Ada and Nim names cannot end with an underscore.
+const reservedSuffixes = { ada: '_Value', nim: 'Value' };
 
 // A spelled name that does not collide with a reserved word of the language.
 export function avoidReserved(spelled, language) {
   return reservedWords[language]?.has(spelled.toLowerCase())
     ? `${spelled}${reservedSuffixes[language] ?? '_'}`
     : spelled;
+}
+
+// The reserved word a spelled name was written for: Nim's `resultValue` and
+// Ada's `Result_Value` read back as `result`. A name whose stem is not
+// reserved keeps its suffix.
+export function restoreReserved(spelled, language) {
+  const suffix = reservedSuffixes[language] ?? '_';
+  const stem = spelled.endsWith(suffix) ? spelled.slice(0, -suffix.length) : '';
+  return reservedWords[language]?.has(stem.toLowerCase()) ? stem : spelled;
 }
 
 // Languages whose names are ASCII letters, digits and underscores only (or

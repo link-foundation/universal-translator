@@ -15,7 +15,8 @@ use super::for_each::{expand_for_each, raise_for_each};
 use super::languages::{Blocks, ImmutableParameters, IntegerDivision, Syntax, language_syntax};
 use super::lifting::counting_loops;
 use super::names::{
-    ascii_name, avoid_reserved, name_words, neutral_name, rename_declared, spell_name,
+    ascii_name, avoid_reserved, name_words, neutral_name, rename_declared, restore_reserved,
+    spell_name,
 };
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
@@ -74,7 +75,9 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("dropSourceDetails", |program, _| {
             drop_source_details(program)
         }),
-        rule("neutralNames", |program, _| neutral_names(program)),
+        rule("neutralNames", |program, settings| {
+            neutral_names(program, &settings.from)
+        }),
     ]
 }
 
@@ -1086,11 +1089,11 @@ pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
     rewrite(program, |current| {
         if current.is("Call") && format.is_some() && current.str("callee") == format {
             let arguments = current.nodes("arguments");
-            if let Some((first, values)) = arguments.split_first() {
-                if let Some(format) = text_value(first) {
-                    let values: Vec<Node> = values.iter().map(|value| (*value).clone()).collect();
-                    return parts_to_value(read_percent_format(format, &values));
-                }
+            if let Some((first, values)) = arguments.split_first()
+                && let Some(format) = text_value(first)
+            {
+                let values: Vec<Node> = values.iter().map(|value| (*value).clone()).collect();
+                return parts_to_value(read_percent_format(format, &values));
             }
         }
         if current.is("Binary") && current.str("operator") == Some("concatenate") {
@@ -1251,8 +1254,11 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
 }
 
 /// `greatest_common_divisor` and `greatestCommonDivisor` are one name.
-pub fn neutral_names(program: Node) -> Node {
-    rename_declared(program, |identifier, _| neutral_name(identifier))
+pub fn neutral_names(program: Node, from: &str) -> Node {
+    let language = split_version(from).0;
+    rename_declared(program, |identifier, _| {
+        neutral_name(&restore_reserved(identifier, language))
+    })
 }
 
 // ---------------------------------------------------------------------------
