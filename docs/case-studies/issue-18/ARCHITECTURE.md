@@ -79,7 +79,12 @@ translation time of the Bun suite past its budget.
 
 `unsupportedConcepts(source, from, to)` returns the list of `{ concept,
 reason }` the target declines for a program; `translate` throws
-`<target> does not support <concept>: <reason>` for the first one. Words can
+`<target> does not support <concept>: <reason>` for the first one.
+`unsupportedConceptsOfMeta(meta, to, { from })` answers the same question
+for a program already read, so the golden writer and the tests read each
+example once and ask about every target: reading was four fifths of the
+cost of listing the declined pairs, and the Deno suite ran past its budget
+while every test file read every program once per target. Words can
 describe any program and a language can write back what it read, so the
 check runs for every other target only. This is the refuse policy the
 research recommends over degrade-with-a-marker or opaque pass-through: the

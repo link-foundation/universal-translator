@@ -22,10 +22,20 @@ const tasks = readdirSync('examples/programs')
   .filter((file) => file.endsWith('.js'))
   .map((file) => file.slice(0, -3));
 const read = (task) => readFileSync(`examples/programs/${task}.js`, 'utf8');
-// Whether the support declarations decline a task for a target.
+// Whether the support declarations decline a task for a target; a task is
+// read once.
+const translator = createTranslator();
+const metas = new Map();
+const metaOf = (task) => {
+  if (!metas.has(task)) {
+    metas.set(task, translator.toMeta(read(task), 'javascript'));
+  }
+  return metas.get(task);
+};
 const declined = (task, target) =>
-  createTranslator().unsupportedConcepts(read(task), 'javascript', target)
-    .length > 0;
+  translator.unsupportedConceptsOfMeta(metaOf(task), target, {
+    from: 'javascript',
+  }).length > 0;
 const to = (target) => translate(SOURCE, 'javascript', target);
 
 describe('versions of popular languages', () => {

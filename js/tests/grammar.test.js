@@ -133,8 +133,9 @@ describe('grammar translator: meaning is preserved', () => {
       for (const language of grammarLanguageIds) {
         // A pair the support declarations decline is refused, not written.
         if (
-          translator.unsupportedConcepts(read(program), 'javascript', language)
-            .length
+          translator.unsupportedConceptsOfMeta(meta, language, {
+            from: 'javascript',
+          }).length
         ) {
           continue;
         }

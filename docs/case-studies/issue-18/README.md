@@ -46,7 +46,8 @@ no comments and no sub-issues. The earlier requirements live in
   target, group or way of translating (the common library route), the
   capabilities a writer does not express and why.
   `unsupportedConcepts(source, from, to, options)` lists what `translate`
-  would refuse; `translate` refuses with the declared reason.
+  would refuse, `unsupportedConceptsOfMeta(meta, to, options)` the same for
+  a program read once; `translate` refuses with the declared reason.
 - Two Rosetta Code tasks are new example programs: `temperature-conversion`
   (real numbers) and `repeat-a-string` (text held in a variable and built in
   a loop). The coverage tracker now counts 11 of 15 algorithm categories

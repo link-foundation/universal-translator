@@ -270,4 +270,30 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
     assert_eq!(declined("lean"), ["real-printing"]);
     assert_eq!(declined("rust"), Vec::<String>::new());
     assert_eq!(declined("c"), Vec::<String>::new());
+
+    // A program read once is asked about every target with the same
+    // answer, and writes back into its own language.
+    let meta = translator.to_meta(&temperature, "javascript").unwrap();
+    for to in ["nasm", "lean", "rust", "c", "javascript"] {
+        assert_eq!(
+            translator
+                .unsupported_concepts_of_meta(&meta, to, Some("javascript"), Options::default())
+                .unwrap(),
+            translator
+                .unsupported_concepts(&temperature, "javascript", to, Options::default())
+                .unwrap(),
+            "{to}"
+        );
+    }
+    assert_eq!(
+        translator
+            .unsupported_concepts_of_meta(
+                &meta,
+                "javascript",
+                Some("javascript"),
+                Options::default()
+            )
+            .unwrap(),
+        Vec::<(String, &str)>::new()
+    );
 }

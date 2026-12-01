@@ -679,10 +679,24 @@ impl Translator {
         options: Options,
     ) -> Result<Vec<(String, &'static str)>, GrammarError> {
         let meta = self.to_meta(source, from)?;
+        self.unsupported_concepts_of_meta(&meta, to, Some(from), options)
+    }
+
+    /// The capabilities a program read by [`Translator::to_meta`] needs
+    /// that a translation does not support: what [`Translator::from_meta`]
+    /// would refuse, with the reason. A program is read once and asked
+    /// about every target.
+    pub fn unsupported_concepts_of_meta(
+        &self,
+        meta: &Node,
+        to: &str,
+        from: Option<&str>,
+        options: Options,
+    ) -> Result<Vec<(String, &'static str)>, GrammarError> {
         let route = if options.common_library && !natural::is_natural_language(to) {
-            let settings = Self::settings_of(to, Some(from), options)?;
+            let settings = Self::settings_of(to, from, options)?;
             meta::ontology::unsupported_concepts(
-                &self.transform(&meta, &settings),
+                &self.transform(meta, &settings),
                 to,
                 support_groups(),
                 meta::ontology::COMMON_LIBRARY_ROUTE,
@@ -690,12 +704,12 @@ impl Translator {
         } else {
             Vec::new()
         };
-        let own = if Self::support_applies(to, Some(from)) {
+        let own = if Self::support_applies(to, from) {
             let plain = Options {
                 common_library: false,
                 ..options
             };
-            let adapted = self.adapt(&meta, to, Some(from), plain)?;
+            let adapted = self.adapt(meta, to, from, plain)?;
             meta::ontology::unsupported_concepts(
                 &adapted,
                 to,

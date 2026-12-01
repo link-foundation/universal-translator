@@ -183,7 +183,9 @@ describe('every task in every natural language', () => {
         if (!declined.has(key)) {
           declined.set(
             key,
-            translator.unsupportedConcepts(text, language, target).length > 0
+            translator.unsupportedConceptsOfMeta(meta, target, {
+              from: language,
+            }).length > 0
           );
         }
         // A pair the support declarations decline is refused, not written.

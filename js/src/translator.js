@@ -630,27 +630,31 @@ export function createGrammarTranslator(settings = {}) {
     return kept ?? writeMeta(toMeta(source, from), to, { ...options, from });
   }
 
-  // The capabilities a program needs that a translation does not support
-  // (data/ontology/support.lino): what `translate` would refuse, with the
-  // reason, or an empty list when the whole program can be written. The
-  // common library route is checked before the target, so its refusals
-  // come first.
-  const unsupportedConcepts = (source, from, to, options = {}) => {
-    const meta = toMeta(source, from);
+  // The capabilities a program read by `toMeta` needs that a translation
+  // does not support (data/ontology/support.lino): what `fromMeta` would
+  // refuse, with the reason, or an empty list when the whole program can be
+  // written. The common library route is checked before the target, so its
+  // refusals come first. A program is read once and asked about every
+  // target.
+  const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
     const { commonLibrary = false, ...rest } = options;
     const route =
       commonLibrary && !isNaturalLanguage(to)
         ? unsupportedConceptsOf(
-            transform(meta, settingsOf(to, { ...options, from })),
+            transform(meta, settingsOf(to, options)),
             to,
             commonLibraryRoute
           )
         : [];
-    const own = supportApplies(to, from)
-      ? unsupportedConceptsOf(adapt(meta, to, { ...rest, from }), to)
+    const own = supportApplies(to, options.from)
+      ? unsupportedConceptsOf(adapt(meta, to, rest), to)
       : [];
     return routeFirst(route, own);
   };
+
+  // What `translate` would refuse, with the reason.
+  const unsupportedConcepts = (source, from, to, options = {}) =>
+    unsupportedConceptsOfMeta(toMeta(source, from), to, { ...options, from });
 
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from) =>
@@ -695,6 +699,7 @@ export function createGrammarTranslator(settings = {}) {
     fromMeta,
     translate: styledText(translate),
     unsupportedConcepts,
+    unsupportedConceptsOfMeta,
     translatePartial,
     translateCandidates,
     parsePartial: partial.parsePartial,
