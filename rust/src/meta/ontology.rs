@@ -352,14 +352,16 @@ fn declared_names(nodes: &[Node]) -> BTreeSet<String> {
     declared.difference(&ranging).cloned().collect()
 }
 
-fn satisfies(node: &Node, field: &str, condition: &str, declared: &BTreeSet<String>) -> bool {
-    let held = node.get(field);
-    if ontology().reaches(condition, "shape") {
-        return has_shape(condition, held, declared);
+fn satisfies(node: &Node, refinement: &Refinement, declared: &BTreeSet<String>) -> bool {
+    let held = node.get(refinement.field);
+    if refinement.shape {
+        return has_shape(refinement.condition, held, declared);
     }
     match held {
-        Some(Value::Text(text)) => text == condition,
-        Some(Value::Node(inner)) => inner.kind == condition || inner.str("type") == Some(condition),
+        Some(Value::Text(text)) => text == refinement.condition,
+        Some(Value::Node(inner)) => {
+            inner.kind == refinement.condition || inner.str("type") == Some(refinement.condition)
+        }
         _ => false,
     }
 }
@@ -372,35 +374,85 @@ fn is_empty(value: Option<&Value>) -> bool {
     }
 }
 
+/// One `with` refinement of a capability: the field, the type or shape it
+/// must yield, and whether the condition is a shape.
+struct Refinement {
+    field: &'static str,
+    condition: &'static str,
+    shape: bool,
+}
+
+/// A capability as a rule over one node, read from its entry once: the
+/// kinds it means, its refinements, the fields it is `without`, and the
+/// terms whose presence evidences it. Reading the entries for every node of
+/// every program made the support check cost more than the translation.
+struct CapabilityRule {
+    term: &'static str,
+    kinds: &'static [String],
+    refinements: Vec<Refinement>,
+    exclusions: Vec<&'static str>,
+    evidence: Vec<&'static str>,
+}
+
+static CAPABILITY_RULES: LazyLock<Vec<CapabilityRule>> = LazyLock::new(|| {
+    let ontology = ontology();
+    ontology
+        .terms_under("capability")
+        .into_iter()
+        .map(|term| {
+            let entry = &ontology.entries[term];
+            let means = entry.first("means");
+            CapabilityRule {
+                term,
+                kinds: means,
+                refinements: entry
+                    .values("with")
+                    .into_iter()
+                    .map(|values| Refinement {
+                        field: &values[0],
+                        condition: &values[1],
+                        shape: ontology.reaches(&values[1], "shape"),
+                    })
+                    .collect(),
+                exclusions: entry
+                    .values("without")
+                    .into_iter()
+                    .map(|values| values[0].as_str())
+                    .collect(),
+                evidence: means
+                    .iter()
+                    .filter(|meant| !ontology.reaches(meant, "node"))
+                    .map(String::as_str)
+                    .collect(),
+            }
+        })
+        .collect()
+});
+
 fn capabilities_of(
     node: &Node,
     present: &BTreeSet<String>,
     declared: &BTreeSet<String>,
 ) -> Vec<String> {
-    let ontology = ontology();
     let mut found = Vec::new();
-    for term in ontology.terms_under("capability") {
-        let entry = &ontology.entries[term];
-        let means = entry.first("means");
-        let refinements: Vec<&[String]> = entry
-            .values("with")
-            .into_iter()
-            .filter(|values| node.get(&values[0]).is_some())
+    for rule in CAPABILITY_RULES.iter() {
+        let refinements: Vec<&Refinement> = rule
+            .refinements
+            .iter()
+            .filter(|refinement| node.get(refinement.field).is_some())
             .collect();
-        let by_kind = means.iter().any(|kind| kind == &node.kind)
-            && (entry.values("with").is_empty() || !refinements.is_empty())
+        let by_kind = rule.kinds.iter().any(|kind| kind == &node.kind)
+            && (rule.refinements.is_empty() || !refinements.is_empty())
             && refinements
                 .iter()
-                .all(|values| satisfies(node, &values[0], &values[1], declared))
-            && entry
-                .values("without")
+                .all(|refinement| satisfies(node, refinement, declared))
+            && rule
+                .exclusions
                 .iter()
-                .all(|values| is_empty(node.get(&values[0])));
-        let by_term = means
-            .iter()
-            .any(|term| !ontology.reaches(term, "node") && present.contains(term));
+                .all(|field| is_empty(node.get(field)));
+        let by_term = rule.evidence.iter().any(|term| present.contains(*term));
         if by_kind || by_term {
-            found.push(term.to_owned());
+            found.push(rule.term.to_owned());
         }
     }
     found
@@ -479,39 +531,81 @@ pub fn is_support_group(name: &str, groups: Groups) -> bool {
     name == "all" || groups.iter().any(|(group, _)| *group == name)
 }
 
-/// The reason a target does not support a capability.
-pub fn unsupported_reason(capability: &str, target: &str, groups: Groups) -> Option<&'static str> {
+/// The ways of a translation a declaration may name besides a target or a
+/// group: the common library route replaces every print with library calls.
+pub const SUPPORT_WAYS: &[&str] = &["common-library"];
+
+/// The declarations that apply to a translation: those of the target and of
+/// the groups holding it, unless the target writes back what was read from
+/// it (`read_back`), and those of the ways the translation takes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Route<'a> {
+    pub read_back: bool,
+    pub ways: &'a [&'a str],
+}
+
+/// The declarations of the common library route: a print becomes library
+/// calls, so the route is refused what the library cannot write, even by
+/// the language the program was read from.
+pub const COMMON_LIBRARY_ROUTE: Route<'static> = Route {
+    read_back: true,
+    ways: &["common-library"],
+};
+
+impl Route<'_> {
+    fn applies(&self, key: &str, target: &str, groups: Groups) -> bool {
+        self.ways.contains(&key)
+            || (!self.read_back && (key == target || in_group(key, target, groups)))
+    }
+}
+
+/// The reason a declaration declines a capability for a translation, or
+/// `None`. The target's own declaration wins over a group's.
+pub fn unsupported_reason(
+    capability: &str,
+    target: &str,
+    groups: Groups,
+    route: Route,
+) -> Option<&'static str> {
     let (_, targets) = support_declarations()
         .iter()
         .find(|(name, _)| name == capability)?;
-    if let Some((_, reason)) = targets.iter().find(|(name, _)| name == target) {
+    if !route.read_back
+        && let Some((_, reason)) = targets.iter().find(|(name, _)| name == target)
+    {
         return Some(reason);
     }
     targets
         .iter()
-        .find(|(group, _)| in_group(group, target, groups))
+        .find(|(key, _)| route.applies(key, target, groups))
         .map(|(_, reason)| reason.as_str())
 }
 
-/// The capabilities a program needs that a target does not support.
+/// The capabilities a program needs that a translation does not support,
+/// each with its reason, by name (a `BTreeSet` orders them), so both
+/// engines refuse with the same first one.
 pub fn unsupported_concepts(
     meta: &Node,
     target: &str,
     groups: Groups,
+    route: Route,
 ) -> Vec<(String, &'static str)> {
     terms_of(meta)
         .into_iter()
-        .filter_map(|term| unsupported_reason(&term, target, groups).map(|reason| (term, reason)))
+        .filter_map(|term| {
+            unsupported_reason(&term, target, groups, route).map(|reason| (term, reason))
+        })
         .collect()
 }
 
-/// Refuse a program a target cannot write faithfully.
+/// Refuse a program a translation cannot write faithfully.
 pub fn require_concept_support(
     meta: &Node,
     target: &str,
     groups: Groups,
+    route: Route,
 ) -> Result<(), super::GrammarError> {
-    match unsupported_concepts(meta, target, groups).first() {
+    match unsupported_concepts(meta, target, groups, route).first() {
         Some((concept, reason)) => Err(super::GrammarError::new(format!(
             "{target} does not support {concept}: {reason}"
         ))),
@@ -519,8 +613,6 @@ pub fn require_concept_support(
     }
 }
 
-/// The problems of the support declarations against the ontology and the
-/// known targets.
 pub fn validate_support(targets: &[&str], groups: Groups) -> Vec<String> {
     let ontology = ontology();
     let mut problems = Vec::new();
@@ -529,8 +621,13 @@ pub fn validate_support(targets: &[&str], groups: Groups) -> Vec<String> {
             problems.push(format!("{capability} is not a capability of the ontology"));
         }
         for (target, reason) in entries {
-            if !is_support_group(target, groups) && !targets.contains(&target.as_str()) {
-                problems.push(format!("{capability}: {target} is not a target or a group"));
+            if !is_support_group(target, groups)
+                && !SUPPORT_WAYS.contains(&target.as_str())
+                && !targets.contains(&target.as_str())
+            {
+                problems.push(format!(
+                    "{capability}: {target} is not a target, a group or a way"
+                ));
             }
             if reason.is_empty() {
                 problems.push(format!("{capability}: {target} needs a reason"));
@@ -558,7 +655,7 @@ mod tests {
             .with("type", "array<integer>");
         let program = Node::new("Program").with("main", vec![declared, member.clone()]);
         assert!(terms_of(&program).contains("unknown-member"));
-        assert!(unsupported_reason("unknown-member", "python", &[]).is_some());
+        assert!(unsupported_reason("unknown-member", "python", &[], Route::default()).is_some());
         // A member of an undeclared value (a library call) is kept as written.
         let library = Node::new("Program").with("main", vec![member]);
         assert!(!terms_of(&library).contains("unknown-member"));

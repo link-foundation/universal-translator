@@ -558,16 +558,13 @@ impl Translator {
         apply_rules((self.stages.infer)(special), &self.meaning, &settings)
     }
 
-    /// Run the custom layers and the context rules for a target. A natural
-    /// target receives the transformed program, since it has no syntax to
-    /// adapt to.
-    pub fn adapt(
-        &self,
-        meta: &Node,
+    /// The settings of the rules for a target: the rules adapt to the
+    /// language; only writing depends on its version.
+    fn settings_of(
         to: &str,
         from: Option<&str>,
         options: Options,
-    ) -> Result<Node, GrammarError> {
+    ) -> Result<Settings, GrammarError> {
         let natural = natural::is_natural_language(to);
         if natural && options.common_library {
             return Err(GrammarError::new(format!(
@@ -593,25 +590,54 @@ impl Translator {
         // Words carry no syntax of their own, so a program read from words
         // is adapted as if it had been written in the target language.
         let from = from.filter(|from| !natural::is_natural_language(from));
-        // The rules adapt to the language; only writing depends on its
-        // version.
-        let settings = Settings {
+        Ok(Settings {
             from: split_version(from.unwrap_or(to)).0.to_owned(),
             to: split_version(to).0.to_owned(),
             target: to.to_owned(),
             mode: options.mode,
-        };
-        // Custom layers are meta -> meta transformations, so they see the
-        // target independent program; context rules then adapt it.
-        let mut transformed = self
-            .layers
+        })
+    }
+
+    /// The program after the custom layers and the meta layers: meta -> meta
+    /// transformations, which see the target independent program before the
+    /// context rules adapt it to the target.
+    fn transform(&self, meta: &Node, settings: &Settings) -> Node {
+        self.layers
             .iter()
             .chain(&self.rules.layers())
             .fold(meta.clone(), |current, layer| {
-                apply_rules(current, layer, &settings)
-            });
-        // The common library route is one more meta layer, run last.
+                apply_rules(current, layer, settings)
+            })
+    }
+
+    /// Refuse a program the common library route cannot write faithfully.
+    fn require_route_support(transformed: &Node, to: &str) -> Result<(), GrammarError> {
+        meta::ontology::require_concept_support(
+            transformed,
+            to,
+            support_groups(),
+            meta::ontology::COMMON_LIBRARY_ROUTE,
+        )
+    }
+
+    /// Run the custom layers and the context rules for a target. A natural
+    /// target receives the transformed program, since it has no syntax to
+    /// adapt to.
+    pub fn adapt(
+        &self,
+        meta: &Node,
+        to: &str,
+        from: Option<&str>,
+        options: Options,
+    ) -> Result<Node, GrammarError> {
+        let natural = natural::is_natural_language(to);
+        let settings = Self::settings_of(to, from, options)?;
+        let mut transformed = self.transform(meta, &settings);
+        // The common library route is one more meta layer, run last; the
+        // declarations naming the route refuse the program before it is
+        // taken.
         if options.common_library {
+            Self::require_route_support(&transformed, to)?;
             transformed = common_library::use_common_library(transformed)?;
         }
         let transformed = self.in_identifier_language(transformed, options)?;
@@ -640,10 +666,11 @@ impl Translator {
         self.write_from(adapted, to, None)
     }
 
-    /// The capabilities a program needs that a target does not support
+    /// The capabilities a program needs that a translation does not support
     /// (data/ontology/support.lino): what [`Translator::translate`] would
-    /// refuse, each with its reason, or an empty list when the target writes
-    /// the whole program.
+    /// refuse, each with its reason, or an empty list when the whole program
+    /// can be written. The common library route is checked before the
+    /// target, so its refusals come first.
     pub fn unsupported_concepts(
         &self,
         source: &str,
@@ -651,16 +678,39 @@ impl Translator {
         to: &str,
         options: Options,
     ) -> Result<Vec<(String, &'static str)>, GrammarError> {
-        if !Self::support_applies(to, Some(from)) {
-            return Ok(Vec::new());
-        }
         let meta = self.to_meta(source, from)?;
-        let adapted = self.adapt(&meta, to, Some(from), options)?;
-        Ok(meta::ontology::unsupported_concepts(
-            &adapted,
-            to,
-            support_groups(),
-        ))
+        let route = if options.common_library && !natural::is_natural_language(to) {
+            let settings = Self::settings_of(to, Some(from), options)?;
+            meta::ontology::unsupported_concepts(
+                &self.transform(&meta, &settings),
+                to,
+                support_groups(),
+                meta::ontology::COMMON_LIBRARY_ROUTE,
+            )
+        } else {
+            Vec::new()
+        };
+        let own = if Self::support_applies(to, Some(from)) {
+            let plain = Options {
+                common_library: false,
+                ..options
+            };
+            let adapted = self.adapt(&meta, to, Some(from), plain)?;
+            meta::ontology::unsupported_concepts(
+                &adapted,
+                to,
+                support_groups(),
+                meta::ontology::Route::default(),
+            )
+        } else {
+            Vec::new()
+        };
+        let mut found = route.clone();
+        found.extend(
+            own.into_iter()
+                .filter(|(concept, _)| route.iter().all(|(first, _)| first != concept)),
+        );
+        Ok(found)
     }
 
     /// Whether the support declarations apply: words can describe any
@@ -679,7 +729,12 @@ impl Translator {
         from: Option<&str>,
     ) -> Result<(), GrammarError> {
         if Self::support_applies(to, from) {
-            meta::ontology::require_concept_support(adapted, to, support_groups())?;
+            meta::ontology::require_concept_support(
+                adapted,
+                to,
+                support_groups(),
+                meta::ontology::Route::default(),
+            )?;
         }
         Ok(())
     }

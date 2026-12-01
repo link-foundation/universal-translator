@@ -6,7 +6,8 @@ use std::fs;
 use std::path::Path;
 
 use universal_translator::meta::ontology::{
-    ontology, terms_of, unsupported_concepts, unsupported_reason, validate_support,
+    COMMON_LIBRARY_ROUTE, Route, ontology, terms_of, unsupported_concepts, unsupported_reason,
+    validate_support,
 };
 use universal_translator::translator::{languages, support_groups};
 use universal_translator::{Mode, Options, Translator};
@@ -47,11 +48,37 @@ fn covers_every_term_the_example_programs_use() {
 }
 
 #[test]
-fn names_only_capabilities_targets_and_groups_each_with_a_reason() {
+fn names_only_capabilities_targets_groups_and_ways_each_with_a_reason() {
     let targets: Vec<&str> = languages().iter().map(|language| language.id).collect();
     assert_eq!(
         validate_support(&targets, support_groups()),
         Vec::<String>::new()
+    );
+    assert!(
+        validate_support(&[], support_groups())
+            .contains(&"real-number: bash is not a target, a group or a way".to_owned())
+    );
+}
+
+#[test]
+fn declares_what_a_way_of_translating_cannot_write() {
+    let route = COMMON_LIBRARY_ROUTE;
+    assert!(
+        unsupported_reason("real-printing", "javascript", support_groups(), route)
+            .is_some_and(|reason| reason.contains("no write for a real"))
+    );
+    assert_eq!(
+        unsupported_reason(
+            "real-printing",
+            "javascript",
+            support_groups(),
+            Route::default()
+        ),
+        None
+    );
+    assert_eq!(
+        unsupported_reason("real-number", "bash", support_groups(), route),
+        None
     );
 }
 
@@ -60,15 +87,15 @@ fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
     let translator = Translator::new();
     let source = "const half = 7 / 2;\nconsole.log(half);\n";
     assert!(
-        unsupported_reason("real-number", "bash", support_groups())
+        unsupported_reason("real-number", "bash", support_groups(), Route::default())
             .is_some_and(|reason| reason.contains("integers"))
     );
     assert!(
-        unsupported_reason("real-number", "nasm", support_groups())
+        unsupported_reason("real-number", "nasm", support_groups(), Route::default())
             .is_some_and(|reason| reason.contains("integers"))
     );
     assert_eq!(
-        unsupported_reason("real-number", "python", support_groups()),
+        unsupported_reason("real-number", "python", support_groups(), Route::default()),
         None
     );
     let error = translator
@@ -163,10 +190,16 @@ fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
     let source = "const stack = [1];\nstack.push(2);\n";
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert_eq!(
-        unsupported_concepts(&meta, "python", support_groups()),
+        unsupported_concepts(&meta, "python", support_groups(), Route::default()),
         vec![(
             "unknown-member".to_owned(),
-            unsupported_reason("unknown-member", "python", support_groups()).unwrap()
+            unsupported_reason(
+                "unknown-member",
+                "python",
+                support_groups(),
+                Route::default()
+            )
+            .unwrap()
         )]
     );
     let error = translator

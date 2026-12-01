@@ -43,9 +43,10 @@ no comments and no sub-issues. The earlier requirements live in
   any term that is not defined. The test
   `defines every term by links to other terms` runs in both engines.
 - The support contract is data: `data/ontology/support.lino` declares, per
-  target, the capabilities a writer does not express and why.
-  `unsupportedConcepts(source, from, to)` lists what `translate` would refuse;
-  `translate` refuses with the declared reason.
+  target, group or way of translating (the common library route), the
+  capabilities a writer does not express and why.
+  `unsupportedConcepts(source, from, to, options)` lists what `translate`
+  would refuse; `translate` refuses with the declared reason.
 - Two Rosetta Code tasks are new example programs: `temperature-conversion`
   (real numbers) and `repeat-a-string` (text held in a variable and built in
   a loop). The coverage tracker now counts 11 of 15 algorithm categories

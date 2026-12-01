@@ -301,9 +301,9 @@ function declaredNames(nodes) {
 
 // Whether a node satisfies one `with` refinement: the field yields the type
 // or its word has the shape.
-function satisfies(node, [field, condition], declared) {
+function satisfies(node, { field, condition, shape }, declared) {
   const held = node[field];
-  if (reaches(condition, 'shape')) {
+  if (shape) {
     return shapes[condition]?.(held, declared) ?? false;
   }
   if (typeof held === 'string') {
@@ -314,28 +314,51 @@ function satisfies(node, [field, condition], declared) {
 
 const empty = (value) => value === undefined || value === null || value === '';
 
+let rules;
+
+// Every capability as a rule over one node, read from its entry once: the
+// kinds it means, its `with` refinements (with whether the condition is a
+// shape), the fields it is `without`, and the terms whose presence evidences
+// it. Reading the entries for every node of every program made the support
+// check cost more than the translation itself.
+function capabilityRules() {
+  if (!rules) {
+    rules = termsUnder('capability').map((term) => {
+      const entry = ontology().get(term);
+      const means = firstValues(entry, 'means');
+      return {
+        term,
+        kinds: means,
+        refinements: valuesOf(entry, 'with').map(([field, condition]) => ({
+          field,
+          condition,
+          shape: reaches(condition, 'shape'),
+        })),
+        exclusions: valuesOf(entry, 'without').map(([field]) => field),
+        evidence: means.filter((meant) => !reaches(meant, 'node')),
+      };
+    });
+  }
+  return rules;
+}
+
 // The capabilities (derived concepts) a node evidences.
 function capabilitiesOf(node, present, declared) {
   const found = [];
-  for (const term of termsUnder('capability')) {
-    const entry = ontology().get(term);
-    const means = firstValues(entry, 'means');
-    const refinements = valuesOf(entry, 'with').filter(
-      ([field]) => node[field] !== undefined
+  for (const rule of capabilityRules()) {
+    const refinements = rule.refinements.filter(
+      ({ field }) => node[field] !== undefined
     );
-    const exclusions = valuesOf(entry, 'without');
     const byKind =
-      means.includes(node.kind) &&
-      (!valuesOf(entry, 'with').length || refinements.length) &&
+      rule.kinds.includes(node.kind) &&
+      (!rule.refinements.length || refinements.length) &&
       refinements.every((refinement) =>
         satisfies(node, refinement, declared)
       ) &&
-      exclusions.every(([field]) => empty(node[field]));
-    const byTerm = means.some(
-      (term) => !reaches(term, 'node') && present.has(term)
-    );
+      rule.exclusions.every((field) => empty(node[field]));
+    const byTerm = rule.evidence.some((term) => present.has(term));
     if (byKind || byTerm) {
-      found.push(term);
+      found.push(rule.term);
     }
   }
   return found;
@@ -401,29 +424,41 @@ export function defineSupportGroup(name, members) {
   groups[name] = (target) => members.includes(target);
 }
 
-// The reason a target does not support a capability, or undefined.
-export function unsupportedReason(capability, target) {
+// The ways of a translation a declaration may name besides a target or a
+// group: the common library route replaces every print with library calls.
+export const supportWays = ['common-library'];
+
+// The declarations that apply to a translation: those of the target and of
+// the groups holding it, unless the target writes back what was read from
+// it (`readBack`), and those of the ways the translation takes.
+const applies = (key, target, { readBack = false, ways = [] }) =>
+  ways.includes(key) ||
+  (!readBack && (key === target || groups[key]?.(target)));
+
+// The reason a declaration declines a capability for a translation, or
+// undefined. The target's own declaration wins over a group's.
+export function unsupportedReason(capability, target, route = {}) {
   const targets = supportDeclarations().get(capability);
   if (!targets) {
     return undefined;
   }
-  if (targets.has(target)) {
+  if (!route.readBack && targets.has(target)) {
     return targets.get(target);
   }
-  for (const [group, reason] of targets) {
-    if (groups[group]?.(target)) {
+  for (const [key, reason] of targets) {
+    if (applies(key, target, route)) {
       return reason;
     }
   }
   return undefined;
 }
 
-// The capabilities a program needs that a target does not support, by
+// The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
-export function unsupportedConcepts(meta, target) {
+export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   for (const term of termsOf(meta)) {
-    const reason = unsupportedReason(term, target);
+    const reason = unsupportedReason(term, target, route);
     if (reason !== undefined) {
       found.push({ concept: term, reason });
     }
@@ -431,9 +466,9 @@ export function unsupportedConcepts(meta, target) {
   return found.sort((a, b) => (a.concept < b.concept ? -1 : 1));
 }
 
-// Refuse a program a target cannot write faithfully.
-export function requireConceptSupport(meta, target) {
-  const [first] = unsupportedConcepts(meta, target);
+// Refuse a program a translation cannot write faithfully.
+export function requireConceptSupport(meta, target, route = {}) {
+  const [first] = unsupportedConcepts(meta, target, route);
   if (first) {
     throw new Error(
       `${target} does not support ${first.concept}: ${first.reason}`
@@ -450,8 +485,14 @@ export function validateSupport(targets) {
       problems.push(`${capability} is not a capability of the ontology`);
     }
     for (const [target, reason] of entries) {
-      if (!groups[target] && !targets.includes(target)) {
-        problems.push(`${capability}: ${target} is not a target or a group`);
+      if (
+        !groups[target] &&
+        !supportWays.includes(target) &&
+        !targets.includes(target)
+      ) {
+        problems.push(
+          `${capability}: ${target} is not a target, a group or a way`
+        );
       }
       if (!reason) {
         problems.push(`${capability}: ${target} needs a reason`);

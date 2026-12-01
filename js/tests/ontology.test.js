@@ -81,8 +81,20 @@ describe('the ontology of the meta language', () => {
 });
 
 describe('the declared support of the targets', () => {
-  it('names only capabilities, targets and groups, each with a reason', () => {
+  it('names only capabilities, targets, groups and ways, each with a reason', () => {
     expect(validateSupport(targets)).toEqual([]);
+    expect(validateSupport([])).toContain(
+      'real-number: bash is not a target, a group or a way'
+    );
+  });
+
+  it('declares what a way of translating cannot write', () => {
+    const route = { readBack: true, ways: ['common-library'] };
+    expect(unsupportedReason('real-printing', 'javascript', route)).toContain(
+      'no write for a real'
+    );
+    expect(unsupportedReason('real-printing', 'javascript')).toBe(undefined);
+    expect(unsupportedReason('real-number', 'bash', route)).toBe(undefined);
   });
 
   it('refuses a real number for a target without real arithmetic', () => {

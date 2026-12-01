@@ -59,13 +59,23 @@ text-building:
   rust: 'The writer spells every text as &str, while a text built at run time is an owned String'
 ```
 
-A target is a language id or a group (`machine`, `all`); the groups are
-declared in code (`defineSupportGroup`) and validated with the file. The
+A target is a language id, a group (`machine`, `all`) or a way of
+translating (`common-library`); the groups and the ways are declared in code
+(`defineSupportGroup`, `supportWays`) and validated with the file. A way is
+checked on the program before the route is taken, and it applies even when
+the program is written back into the language it was read from: the common
+library has no write for a real, so `temperature-conversion` is refused
+under `--common-library` for every target, JavaScript included, instead of
+the library layer failing on a value it cannot write. The
 capabilities a program needs are derived from the typed meta program by
 `termsOf`, which walks the nodes and names the capability each term implies
 (a real literal or a real-typed expression implies `real-number`; a text in
 a variable implies `text-variable`; a concatenation outside a print implies
-`text-building`; a member nothing resolved implies `unknown-member`).
+`text-building`; a member nothing resolved implies `unknown-member`). The
+capability rules (the kinds, refinements, exclusions and evidence of every
+`capability` term) are read from the ontology once and kept, since the
+first version scanned the whole ontology for every node and tripled the
+translation time of the Bun suite past its budget.
 
 `unsupportedConcepts(source, from, to)` returns the list of `{ concept,
 reason }` the target declines for a program; `translate` throws
@@ -142,6 +152,7 @@ closed.
 | ------------------------------------------------- | ---------- |
 | Terms in `concepts.lino`                          | 184        |
 | Capabilities in `support.lino`                    | 8          |
+| Groups and ways in `support.lino`                 | 2 / 1      |
 | Example programs                                  | 24         |
 | Grammar languages / machine targets               | 33 / 7     |
 | Declined (task, target) pairs, each with a reason | 27         |

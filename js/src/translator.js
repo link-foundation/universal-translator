@@ -483,6 +483,17 @@ function requireSupport(adapted, to, from) {
   }
 }
 
+// The declarations of the common library route: a print becomes library
+// calls, so the route is refused what the library cannot write, even by the
+// language the program was read from.
+const commonLibraryRoute = { readBack: true, ways: ['common-library'] };
+
+// Refuse a program the common library route cannot write faithfully.
+function requireRouteSupport(transformed, to) {
+  requireConceptSupport(transformed, to, commonLibraryRoute);
+  return transformed;
+}
+
 function writeTarget(stages, adapted, to, from) {
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
@@ -496,6 +507,35 @@ function writeTarget(stages, adapted, to, from) {
     ? stages.emitMachineCode(adapted, to)
     : stages.emit(adapted, to);
 }
+
+// The settings of the rules for a target: the rules adapt to the language;
+// only writing depends on its version.
+function settingsOf(to, options = {}) {
+  const {
+    from = to,
+    mode = 'context-dependent',
+    commonLibrary = false,
+  } = options;
+  checkTarget(to, mode, commonLibrary);
+  // Words carry no syntax of their own, so a program read from words is
+  // adapted as if it had been written in the target language.
+  return {
+    from: splitVersion(isNaturalLanguage(from) ? to : from).id,
+    to: splitVersion(to).id,
+    // The target with its version, for the rules that depend on it.
+    target: to,
+    mode,
+  };
+}
+
+// The refusals of the route first, then those of the target it does not
+// already name.
+const routeFirst = (route, own) => [
+  ...route,
+  ...own.filter(({ concept }) =>
+    route.every((found) => found.concept !== concept)
+  ),
+];
 
 export function createGrammarTranslator(settings = {}) {
   const {
@@ -544,40 +584,28 @@ export function createGrammarTranslator(settings = {}) {
     return typed;
   }
 
+  // The program after the custom layers and the meta layers: meta -> meta
+  // transformations, which see the target independent program before the
+  // context rules adapt it to the target.
+  const transform = (meta, settings) =>
+    metaLayers.reduce(
+      (current, layer) => applyRules(current, layer, settings),
+      meta
+    );
+
   // Run the custom layers and the context rules for a target. A natural
   // target receives the transformed program, since it has no syntax to
   // adapt to.
   function adapt(meta, to, options = {}) {
-    const {
-      from = to,
-      mode = 'context-dependent',
-      commonLibrary = false,
-    } = options;
-    checkTarget(to, mode, commonLibrary);
+    const { commonLibrary = false } = options;
+    const settings = settingsOf(to, options);
     const natural = isNaturalLanguage(to);
-    // Words carry no syntax of their own, so a program read from words is
-    // adapted as if it had been written in the target language.
-    // The rules adapt to the language; only writing depends on its version.
-    const settings = {
-      from: splitVersion(isNaturalLanguage(from) ? to : from).id,
-      to: splitVersion(to).id,
-      // The target with its version, for the rules that depend on it.
-      target: to,
-      mode,
-    };
-    // Custom layers are meta -> meta transformations, so they see the target
-    // independent program; context rules then adapt it to the target.
-    // The common library route is one more meta layer, run last.
-    const allLayers = commonLibrary
-      ? [...metaLayers, [useCommonLibrary]]
-      : metaLayers;
-    const transformed = inIdentifierLanguage(
-      allLayers.reduce(
-        (current, layer) => applyRules(current, layer, settings),
-        meta
-      ),
-      options
-    );
+    // The common library route is one more meta layer, run last; the
+    // declarations naming the route refuse the program before it is taken.
+    const routed = commonLibrary
+      ? useCommonLibrary(requireRouteSupport(transform(meta, settings), to))
+      : transform(meta, settings);
+    const transformed = inIdentifierLanguage(routed, options);
     trace('transformed', transformed);
     const ordered = ['python', 'javascript', 'typescript'].includes(settings.to)
       ? raiseEvaluationOrder(transformed)
@@ -602,16 +630,27 @@ export function createGrammarTranslator(settings = {}) {
     return kept ?? writeMeta(toMeta(source, from), to, { ...options, from });
   }
 
-  // The capabilities a program needs that a target does not support
+  // The capabilities a program needs that a translation does not support
   // (data/ontology/support.lino): what `translate` would refuse, with the
-  // reason, or an empty list when the target writes the whole program.
-  const unsupportedConcepts = (source, from, to, options = {}) =>
-    supportApplies(to, from)
-      ? unsupportedConceptsOf(
-          adapt(toMeta(source, from), to, { ...options, from }),
-          to
-        )
+  // reason, or an empty list when the whole program can be written. The
+  // common library route is checked before the target, so its refusals
+  // come first.
+  const unsupportedConcepts = (source, from, to, options = {}) => {
+    const meta = toMeta(source, from);
+    const { commonLibrary = false, ...rest } = options;
+    const route =
+      commonLibrary && !isNaturalLanguage(to)
+        ? unsupportedConceptsOf(
+            transform(meta, settingsOf(to, { ...options, from })),
+            to,
+            commonLibraryRoute
+          )
+        : [];
+    const own = supportApplies(to, from)
+      ? unsupportedConceptsOf(adapt(meta, to, { ...rest, from }), to)
       : [];
+    return routeFirst(route, own);
+  };
 
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from) =>
