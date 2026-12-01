@@ -372,6 +372,46 @@ export declare const ruleStages: readonly [
 /** A meta program (or fragment) as indented Links Notation: one line per
  * node, its kind and plain fields first, child nodes indented below. */
 export declare function formatMeta(program: unknown): string;
+/** One entry of the ontology (data/ontology/concepts.lino): a term and its
+ * keys, in file order. A key may repeat. */
+export interface OntologyEntry {
+  id: string;
+  keys: ReadonlyArray<{ key: string; values: readonly string[] }>;
+}
+/** The ontology of the meta language: every term with its entry. */
+export declare function ontology(): Map<string, OntologyEntry>;
+/** All fields a node kind carries, including the inherited ones. */
+export declare function fieldsOf(kind: string): string[];
+/** The sort (type, operator, node or sort term) a field of a node kind holds. */
+export declare function fieldSort(
+  kind: string,
+  field: string
+): string | undefined;
+/** The problems of the ontology; empty when every term is formally defined. */
+export declare function validateOntology(): string[];
+/** The terms of the ontology a typed meta program uses: its node kinds,
+ * operators, types and the capabilities derived from them. */
+export declare function termsOf(meta: unknown): Set<string>;
+/** The reason a target does not support a capability
+ * (data/ontology/support.lino), or undefined when it does. */
+export declare function unsupportedReason(
+  capability: string,
+  target: string
+): string | undefined;
+/** The capabilities a program needs that a target does not support. */
+export declare function unsupportedConcepts(
+  meta: unknown,
+  target: string
+): Array<{ concept: string; reason: string }>;
+/** Throw `<target> does not support <capability>: <reason>` for the first
+ * capability of the program the target does not support. */
+export declare function requireConceptSupport(
+  meta: unknown,
+  target: string
+): void;
+/** The problems of the support declarations against the ontology and the
+ * given targets; empty when every declaration is sound. */
+export declare function validateSupport(targets: readonly string[]): string[];
 /** Concepts of the meta language -> calls to its standard library. */
 export declare function generalize<T>(tree: T): T;
 /** Calls to the standard library of the meta language -> concepts. */

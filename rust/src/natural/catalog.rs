@@ -10,9 +10,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 
-use links_notation::LiNo;
-
 use super::tokens::{Spelling, Token, fold, tokenize};
+pub(crate) use crate::meta::links::{label_of, parse_root, values_of};
 use crate::meta::links::Link;
 
 /// The embedded data/natural/*.lino files, in file name order.
@@ -505,36 +504,11 @@ impl Language {
     }
 }
 
-/// The name of a link, or the text of a reference.
-pub(crate) fn label_of(link: &Link) -> &str {
-    match link {
-        LiNo::Ref(reference) => reference,
-        LiNo::Link { id, .. } => id.as_deref().unwrap_or_default(),
-    }
-}
-
-/// The values of a link (empty for a reference).
-pub(crate) fn values_of(link: &Link) -> &[Link] {
-    match link {
-        LiNo::Ref(_) => &[],
-        LiNo::Link { values, .. } => values,
-    }
-}
-
 pub(crate) fn plain(values: &[Link]) -> Vec<String> {
     values
         .iter()
         .map(|value| label_of(value).to_owned())
         .collect()
-}
-
-/// The first root link of a Links Notation document.
-pub(crate) fn parse_root(source: &str) -> Result<Link, String> {
-    links_notation::parse_lino_to_links(source)
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .next()
-        .ok_or_else(|| "An empty document".to_owned())
 }
 
 fn read_description(source: &str) -> Result<Description, String> {

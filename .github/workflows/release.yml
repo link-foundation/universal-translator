@@ -467,6 +467,10 @@ jobs:
           node scripts/build-natural-sources.mjs --check
           node examples/programs/write-natural.mjs --check
 
+      - name: Check the ontology data and its embedded copy
+        run: |
+          node scripts/build-ontology-sources.mjs --check
+
       # Test driven: fails while any requirement of issue 1 is neither done
       # (with its evidence and check) nor reported as blocked with a reason.
       - name: Check the requirements of issue 1

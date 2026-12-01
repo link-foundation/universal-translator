@@ -1,0 +1,140 @@
+//! The ontology of the meta language and the declared support of the
+//! targets, as the translator applies them. The same cases as
+//! js/tests/ontology.test.js.
+
+use std::fs;
+use std::path::Path;
+
+use universal_translator::meta::ontology::{
+    ontology, terms_of, unsupported_concepts, unsupported_reason, validate_support,
+};
+use universal_translator::translator::{languages, support_groups};
+use universal_translator::{Options, Translator};
+
+fn example(task: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js"));
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+#[test]
+fn defines_every_term_by_links_to_other_terms() {
+    assert_eq!(ontology().validate(), Vec::<String>::new());
+    assert!(ontology().terms().count() > 150);
+    for term in ontology().terms() {
+        assert!(ontology().reaches(term, "concept"), "{term}");
+    }
+}
+
+#[test]
+fn covers_every_term_the_example_programs_use() {
+    let translator = Translator::new();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs");
+    let mut undefined = Vec::new();
+    for entry in fs::read_dir(folder).expect("examples") {
+        let path = entry.expect("entry").path();
+        if path.extension().and_then(|it| it.to_str()) != Some("js") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).expect("read");
+        let meta = translator.to_meta(&text, "javascript").expect("meta");
+        for term in terms_of(&meta) {
+            if !ontology().has(&term) {
+                undefined.push(format!("{}: {term}", path.display()));
+            }
+        }
+    }
+    assert_eq!(undefined, Vec::<String>::new());
+}
+
+#[test]
+fn names_only_capabilities_targets_and_groups_each_with_a_reason() {
+    let targets: Vec<&str> = languages().iter().map(|language| language.id).collect();
+    assert_eq!(validate_support(&targets, support_groups()), Vec::<String>::new());
+}
+
+#[test]
+fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
+    let translator = Translator::new();
+    let source = "const half = 7 / 2;\nconsole.log(half);\n";
+    assert!(unsupported_reason("real-number", "bash", support_groups())
+        .is_some_and(|reason| reason.contains("integers")));
+    assert!(unsupported_reason("real-number", "nasm", support_groups())
+        .is_some_and(|reason| reason.contains("integers")));
+    assert_eq!(unsupported_reason("real-number", "python", support_groups()), None);
+    let error = translator
+        .translate(source, "javascript", "bash", Mode::default())
+        .expect_err("declined");
+    assert!(error.to_string().starts_with("bash does not support real-number"), "{error}");
+    assert!(translator
+        .translate(source, "javascript", "python", Mode::default())
+        .unwrap()
+        .contains("half = 7 / 2"));
+}
+
+#[test]
+fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
+    let translator = Translator::new();
+    let source = "const stack = [1];\nstack.push(2);\n";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        unsupported_concepts(&meta, "python", support_groups()),
+        vec![(
+            "unknown-member".to_owned(),
+            unsupported_reason("unknown-member", "python", support_groups()).unwrap()
+        )]
+    );
+    let error = translator
+        .translate(source, "javascript", "python", Mode::default())
+        .expect_err("declined");
+    assert!(error.to_string().starts_with("python does not support unknown-member"), "{error}");
+    // A language writes back what was read from it.
+    assert!(translator
+        .translate(source, "javascript", "javascript", Mode::default())
+        .unwrap()
+        .contains("stack.push(2);"));
+}
+
+#[test]
+fn lists_what_a_translation_would_refuse_with_the_reason() {
+    let translator = Translator::new();
+    let repeat = example("repeat-a-string");
+    let declined = |to: &str| {
+        translator
+            .unsupported_concepts(&repeat, "javascript", to, Options::default())
+            .unwrap()
+            .into_iter()
+            .map(|(concept, _)| concept)
+            .collect::<Vec<_>>()
+    };
+    // A text built at run time and kept in a variable.
+    assert_eq!(declined("rust"), ["text-building"]);
+    assert_eq!(declined("c"), ["text-building"]);
+    assert_eq!(declined("nasm"), ["text-variable"]);
+    assert_eq!(declined("python"), Vec::<String>::new());
+    assert_eq!(declined("lean"), Vec::<String>::new());
+    // A declined pair is refused with its reason; a written pair runs.
+    let error = translator
+        .translate(&repeat, "javascript", "rust", Mode::default())
+        .expect_err("declined");
+    assert!(error.to_string().starts_with("rust does not support text-building: "), "{error}");
+    assert!(translator
+        .translate(&repeat, "javascript", "lean", Mode::default())
+        .unwrap()
+        .contains("repeat_ "));
+
+    // Real arithmetic is declined where a target has none or prints it
+    // differently.
+    let temperature = example("temperature-conversion");
+    let declined = |to: &str| {
+        translator
+            .unsupported_concepts(&temperature, "javascript", to, Options::default())
+            .unwrap()
+            .into_iter()
+            .map(|(concept, _)| concept)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(declined("nasm"), ["real-number"]);
+    assert_eq!(declined("lean"), ["real-printing"]);
+    assert_eq!(declined("rust"), Vec::<String>::new());
+    assert_eq!(declined("c"), Vec::<String>::new());
+}

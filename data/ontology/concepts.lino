@@ -1,0 +1,785 @@
+ontology:
+  concept:
+    is: concept
+    gloss: 'the root term: everything the meta language names reaches concept by following is'
+  relation:
+    is: concept
+    gloss: 'a key an entry of this file may carry; its values are terms of this file, except the prose of gloss'
+  is:
+    is: relation
+    gloss: 'the parent term of an entry'
+  gloss:
+    is: relation
+    gloss: 'optional prose for readers; never load-bearing'
+  carries:
+    is: relation
+    gloss: 'the fields a node kind carries, each defined as a field'
+  field:
+    is: relation
+    gloss: 'a key of a node kind named in its carries list; its value is the sort the field holds'
+  operands:
+    is: relation
+    gloss: 'the sorts of the operands of an operator'
+  yields:
+    is: relation
+    gloss: 'the type an operator or an expression produces'
+  element:
+    is: relation
+    gloss: 'the type of the elements of a container type'
+  means:
+    is: relation
+    gloss: 'the terms a derived concept is recognized from'
+  surface:
+    is: relation
+    gloss: 'the language whose surface syntax a node copies instead of a language-independent concept'
+  with:
+    is: relation
+    gloss: 'a refinement of means: a field of the node followed by the type it must yield, the kind of node it must hold, or the shape its word must have'
+  without:
+    is: relation
+    gloss: 'a refinement of means: a field the node must leave empty'
+  shape:
+    is: concept
+    gloss: 'a property of a word'
+  dotted:
+    is: shape
+    gloss: 'a word that contains a period, such as std::puts or stack.push'
+  member-of-declared:
+    is: dotted
+    gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+  sort:
+    is: concept
+    gloss: 'what a field of a node may hold'
+  word:
+    is: sort
+    gloss: 'a plain name or text datum'
+  truth:
+    is: sort
+    gloss: 'a yes or no datum'
+  count:
+    is: sort
+    gloss: 'a whole-number datum'
+  node:
+    is: sort
+    gloss: 'any node'
+  expression:
+    is: node
+    yields: type
+  statement:
+    is: node
+  block:
+    is: statement
+    carries: statements
+    statements: statements
+    gloss: 'a node holding a run of statements'
+  expressions:
+    is: sort
+    element: expression
+  statements:
+    is: sort
+    element: statement
+  nodes:
+    is: sort
+    element: node
+  words:
+    is: sort
+    element: word
+  parameters:
+    is: sort
+    element: Parameter
+  type:
+    is: concept
+    gloss: 'what a value is; a sort as well, since fields such as type hold one'
+  any:
+    is: type
+    gloss: 'any type; used where an operator accepts every value'
+  integer:
+    is: type
+    gloss: 'a 64-bit signed whole number'
+  real:
+    is: type
+    gloss: 'a 64-bit binary floating-point number'
+  number:
+    is: type
+    gloss: 'integer or real'
+  text:
+    is: type
+    gloss: 'a sequence of characters'
+  boolean:
+    is: type
+  nothing:
+    is: type
+    gloss: 'the type of a function that returns no value'
+  array:
+    is: type
+    element: integer
+    gloss: 'a fixed-length, 0-based container of integers'
+  'array<text>':
+    is: array
+    element: text
+  'array<real>':
+    is: array
+    element: real
+  set:
+    is: type
+    element: text
+  'set<text>':
+    is: set
+    element: text
+  sequence:
+    is: type
+    element: object
+    gloss: 'a deferred query result'
+  object:
+    is: type
+    gloss: 'a value whose type the reading did not settle'
+  record:
+    is: type
+    gloss: 'a value built from named fields'
+  function:
+    is: type
+    gloss: 'a value that can be called'
+  language:
+    is: concept
+    gloss: 'a formal language the translator reads or writes'
+  cpp:
+    is: language
+  c:
+    is: language
+  sql:
+    is: language
+  objc:
+    is: language
+  lean:
+    is: language
+  vb:
+    is: language
+  operator:
+    is: concept
+  binary-operator:
+    is: operator
+  unary-operator:
+    is: operator
+  add:
+    is: binary-operator
+    operands: number number
+    yields: number
+  subtract:
+    is: binary-operator
+    operands: number number
+    yields: number
+  multiply:
+    is: binary-operator
+    operands: number number
+    yields: number
+  divide:
+    is: binary-operator
+    operands: integer integer
+    yields: integer
+    gloss: 'division that truncates toward zero'
+  floorDivide:
+    is: binary-operator
+    operands: integer integer
+    yields: integer
+    gloss: 'division that rounds toward negative infinity'
+  realDivide:
+    is: binary-operator
+    operands: number number
+    yields: real
+  remainder:
+    is: binary-operator
+    operands: integer integer
+    yields: integer
+    gloss: 'the remainder of divide, with the sign of the dividend'
+  modulo:
+    is: binary-operator
+    operands: integer integer
+    yields: integer
+    gloss: 'the remainder of floorDivide, with the sign of the divisor'
+  power:
+    is: binary-operator
+    operands: number number
+    yields: number
+  equal:
+    is: binary-operator
+    operands: any any
+    yields: boolean
+  notEqual:
+    is: binary-operator
+    operands: any any
+    yields: boolean
+  less:
+    is: binary-operator
+    operands: number number
+    yields: boolean
+  lessOrEqual:
+    is: binary-operator
+    operands: number number
+    yields: boolean
+  greater:
+    is: binary-operator
+    operands: number number
+    yields: boolean
+  greaterOrEqual:
+    is: binary-operator
+    operands: number number
+    yields: boolean
+  and:
+    is: binary-operator
+    operands: boolean boolean
+    yields: boolean
+  or:
+    is: binary-operator
+    operands: boolean boolean
+    yields: boolean
+  concatenate:
+    is: binary-operator
+    operands: text text
+    yields: text
+  stream:
+    is: binary-operator
+    operands: any any
+    yields: any
+    surface: cpp
+    gloss: 'the << of an output stream expression'
+  negate:
+    is: unary-operator
+    operands: number
+    yields: number
+  not:
+    is: unary-operator
+    operands: boolean
+    yields: boolean
+  Program:
+    is: node
+    carries: comments imports definitions functions main mainComments
+    comments: statements
+    imports: statements
+    definitions: nodes
+    functions: nodes
+    main: statements
+    mainComments: statements
+  SourceProgram:
+    is: node
+    carries: language syntax items
+    language: word
+    syntax: word
+    items: nodes
+    gloss: 'a program kept with the syntax it was read in'
+  Statements:
+    is: node
+    carries: statements
+    statements: statements
+    gloss: 'a run of statements read as a fragment'
+  Sequence:
+    is: node
+    carries: statements
+    statements: statements
+  Block:
+    is: block
+  Import:
+    is: statement
+    carries: text
+    text: word
+  Class:
+    is: node
+    carries: name form items
+    name: word
+    form: word
+    items: nodes
+  Documentation:
+    is: node
+    carries: value
+    value: word
+  Code:
+    is: node
+    carries: language program
+    language: word
+    program: node
+  GrammarSource:
+    is: node
+    carries: id
+    id: word
+  reading:
+    is: node
+    gloss: 'a record of how a text was read: concrete syntax, prose and tokens'
+  ConcreteSyntax:
+    is: reading
+  Prose:
+    is: reading
+  Paragraph:
+    is: reading
+  Sentence:
+    is: reading
+  Word:
+    is: reading
+  Token:
+    is: reading
+  Production:
+    is: reading
+  Error:
+    is: reading
+  List:
+    is: reading
+  Unit:
+    is: reading
+  Always:
+    is: reading
+  Function:
+    is: node
+    carries: name parameters returnType body comments
+    name: word
+    parameters: parameters
+    returnType: type
+    body: block
+    comments: statements
+  Parameter:
+    is: node
+    carries: name type
+    name: word
+    type: type
+  Parameters:
+    is: node
+    carries: names
+    names: words
+  RecordDefinition:
+    is: node
+    carries: name parameters fields comments constructorComments
+    name: word
+    parameters: words
+    fields: nodes
+    comments: statements
+    constructorComments: statements
+  RecordField:
+    is: node
+    carries: name parameter
+    name: word
+    parameter: word
+  Method:
+    is: node
+    carries: name receiver
+    name: word
+    receiver: expression
+  Annotation:
+    is: statement
+    carries: expression
+    expression: expression
+  Declaration:
+    is: statement
+    carries: name type value mutable
+    name: word
+    type: type
+    value: expression
+    mutable: truth
+  Assignment:
+    is: statement
+    carries: name operator value
+    name: word
+    operator: word
+    value: expression
+  If:
+    is: statement
+    carries: condition then otherwise
+    condition: expression
+    then: block
+    otherwise: block
+  While:
+    is: statement
+    carries: condition body update
+    condition: expression
+    body: block
+    update: statement
+  CountingLoop:
+    is: statement
+    carries: variable start end body
+    variable: word
+    start: expression
+    end: expression
+    body: block
+    gloss: 'the end is exclusive'
+  ForEach:
+    is: statement
+    carries: variable array body type
+    variable: word
+    array: expression
+    body: block
+    type: type
+  Return:
+    is: statement
+    carries: value implicit
+    value: expression
+    implicit: truth
+  Print:
+    is: statement
+    carries: value newline fromLibrary
+    value: expression
+    newline: truth
+    fromLibrary: truth
+  Evaluate:
+    is: statement
+    carries: expression
+    expression: expression
+  Throw:
+    is: statement
+    carries: value mode
+    value: expression
+    mode: word
+  Try:
+    is: statement
+    carries: body handlers finalizer success
+    body: block
+    handlers: nodes
+    finalizer: block
+    success: block
+  Catch:
+    is: node
+    carries: name type body
+    name: word
+    type: type
+    body: block
+  Comment:
+    is: statement
+    carries: text trailing block
+    text: word
+    trailing: word
+    block: truth
+  Blank:
+    is: statement
+    carries: lines
+    lines: count
+  IndexAssignment:
+    is: statement
+    carries: name index value
+    name: word
+    index: expression
+    value: expression
+  PropertyAssignment:
+    is: statement
+    carries: object property value
+    object: expression
+    property: word
+    value: expression
+  SetInsert:
+    is: statement
+    carries: collection value
+    collection: expression
+    value: expression
+  Skip:
+    is: statement
+  Update:
+    is: expression
+    carries: operand delta prefix
+    operand: expression
+    delta: count
+    prefix: truth
+  Number:
+    is: expression
+    carries: value type
+    value: count
+    type: number
+  Text:
+    is: expression
+    carries: value type
+    value: word
+    type: text
+  Boolean:
+    is: expression
+    carries: value
+    value: truth
+  Null:
+    is: expression
+    yields: object
+  Name:
+    is: expression
+    carries: name parts type
+    name: word
+    parts: words
+    type: type
+  Interpolation:
+    is: expression
+    carries: parts type
+    parts: expressions
+    type: text
+  Binary:
+    is: expression
+    carries: operator left right type
+    operator: binary-operator
+    left: expression
+    right: expression
+    type: type
+  Unary:
+    is: expression
+    carries: operator operand type
+    operator: unary-operator
+    operand: expression
+    type: type
+  Call:
+    is: expression
+    carries: callee arguments library type
+    callee: word
+    arguments: expressions
+    library: word
+    type: type
+  Lambda:
+    is: expression
+    carries: parameters body
+    parameters: parameters
+    body: expression
+    yields: function
+  BlockLambda:
+    is: expression
+    carries: parameters body
+    parameters: parameters
+    body: block
+    yields: function
+  ArrayLiteral:
+    is: expression
+    carries: elements type
+    elements: expressions
+    type: array
+  NewArray:
+    is: expression
+    carries: length fill
+    length: expression
+    fill: expression
+    yields: array
+  Index:
+    is: expression
+    carries: array index type
+    array: expression
+    index: expression
+    type: type
+  Length:
+    is: expression
+    carries: array type
+    array: expression
+    type: integer
+  Question:
+    is: expression
+    carries: aspect subject
+    aspect: word
+    subject: expression
+  Query:
+    is: expression
+    carries: source variable condition projection eager
+    source: expression
+    variable: word
+    condition: expression
+    projection: expression
+    eager: truth
+  RecordConstruction:
+    is: expression
+    carries: record arguments
+    record: word
+    arguments: expressions
+    yields: record
+  RecordFieldRead:
+    is: expression
+    carries: object property type
+    object: expression
+    property: word
+    type: type
+  AssignmentExpression:
+    is: expression
+    carries: name value type
+    name: word
+    value: expression
+    type: type
+  ExpressionSequence:
+    is: expression
+    carries: steps value type
+    steps: statements
+    value: expression
+    type: type
+  ProcessArguments:
+    is: expression
+    carries: includeProgram
+    includeProgram: truth
+    yields: 'array<text>'
+  SetLiteral:
+    is: expression
+    carries: elements order
+    elements: expressions
+    order: word
+    yields: 'set<text>'
+  NamedArgument:
+    is: expression
+    carries: name value
+    name: word
+    value: expression
+  ToReal:
+    is: expression
+    carries: operand type
+    operand: expression
+    type: real
+  Grouped:
+    is: expression
+    carries: expression
+    expression: expression
+    surface: vb
+  SizeOf:
+    is: expression
+    carries: operand
+    operand: expression
+    surface: c
+  Dereference:
+    is: expression
+    carries: operand
+    operand: expression
+    surface: c
+  Message:
+    is: expression
+    carries: receiver selector arguments
+    receiver: expression
+    selector: word
+    arguments: expressions
+    surface: objc
+  ArrayType:
+    is: expression
+    surface: lean
+  Building:
+    is: expression
+    carries: literal at
+    literal: expression
+    at: count
+    gloss: 'an array literal under construction while machine code is lifted'
+  Sub:
+    is: node
+    surface: vb
+  CppStringLiteral:
+    is: expression
+    carries: raw
+    raw: word
+    surface: cpp
+  CppCharacter:
+    is: expression
+    carries: raw
+    raw: word
+    surface: cpp
+  CppCharacterConcat:
+    is: expression
+    carries: type
+    type: text
+    surface: cpp
+  CppIntegralCast:
+    is: expression
+    carries: castType operand
+    castType: word
+    operand: expression
+    surface: cpp
+  CppInitializerList:
+    is: expression
+    carries: direct elements
+    direct: truth
+    elements: expressions
+    surface: cpp
+  CppDirectInitializer:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    surface: cpp
+  CppTemplateCall:
+    is: expression
+    carries: callee arguments
+    callee: word
+    arguments: expressions
+    surface: cpp
+  SqlBinary:
+    is: expression
+    carries: left operator right
+    left: expression
+    operator: word
+    right: expression
+    surface: sql
+  SqlUnary:
+    is: expression
+    carries: operand operator
+    operand: expression
+    operator: word
+    surface: sql
+  SqlBetween:
+    is: expression
+    carries: lower upper value
+    lower: expression
+    upper: expression
+    value: expression
+    surface: sql
+  SqlIn:
+    is: expression
+    carries: choices value
+    choices: expressions
+    value: expression
+    surface: sql
+  SqlTruth:
+    is: expression
+    carries: operand
+    operand: expression
+    surface: sql
+  SqlRelation:
+    is: expression
+    carries: parts
+    parts: words
+    surface: sql
+  capability:
+    is: concept
+    gloss: 'a concept a program uses that a target may or may not be able to write; recognized from the terms under means'
+  real-number:
+    is: capability
+    means: real realDivide ToReal
+  real-printing:
+    is: capability
+    means: Print
+    with: value real
+  real-array:
+    is: capability
+    means: 'array<real>'
+  text-value:
+    is: capability
+    means: text Text Interpolation concatenate
+  text-variable:
+    is: capability
+    means: Declaration Parameter
+    with: type text
+    gloss: 'a variable or parameter that holds a text, rather than a text that is only printed'
+  text-building:
+    is: capability
+    means: Declaration Assignment Return
+    with: value Interpolation
+    gloss: 'a text built at run time: an interpolation kept in a variable or returned, rather than printed'
+  text-length:
+    is: capability
+    means: Length
+    with: array text
+  text-indexing:
+    is: capability
+    means: Index
+    with: array text
+  function-value:
+    is: capability
+    means: function Lambda BlockLambda
+    gloss: 'a function used as a value: a lambda, or a name of a function passed or called through a parameter'
+  record-value:
+    is: capability
+    means: record RecordDefinition RecordConstruction RecordFieldRead PropertyAssignment
+  set-value:
+    is: capability
+    means: set SetLiteral SetInsert
+  exception:
+    is: capability
+    means: Throw Try Catch
+  process-arguments:
+    is: capability
+    means: ProcessArguments
+  query:
+    is: capability
+    means: Query
+  question:
+    is: capability
+    means: Question
+  unknown-member:
+    is: capability
+    means: Name Call
+    with: name member-of-declared
+    with: callee member-of-declared
+    without: library
+    gloss: 'a member of a declared value, or a call of one, that no reading rule resolved, such as values.length or stack.push; a member of an unknown receiver (std::puts, factory().first) is kept as written'
