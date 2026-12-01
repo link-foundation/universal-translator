@@ -149,7 +149,9 @@ describe('every task in every natural language', () => {
 
   it('reads every text back to the same meaning', () => {
     for (const { meta, text, language, task } of texts) {
-      const back = readNatural(text, language);
+      // The translator types what the sentences read: prose has one
+      // division, which the operand types make real or whole again.
+      const back = translator.toMeta(text, language);
       const same = sameMeaning(meta, back);
       expect([task, language, same || meaningDifference(meta, back)]).toEqual([
         task,
@@ -174,6 +176,13 @@ describe('every task in every natural language', () => {
       ['russian', 'chinese', 'minimal-english'].includes(language)
     )) {
       for (const target of grammarLanguageIds) {
+        // A pair the support declarations decline is refused, not written.
+        if (translator.unsupportedConcepts(text, language, target).length) {
+          expect(() => translator.translate(text, language, target)).toThrow(
+            `${target} does not support`
+          );
+          continue;
+        }
         // Every natural version of a task shares its reference program.
         const key = `${task}/${target}`;
         if (!references.has(key)) {

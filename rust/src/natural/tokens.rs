@@ -77,6 +77,16 @@ impl Token {
             grammatical_case: None,
         }
     }
+
+    /// A real literal: a whole value is spelled with a decimal point.
+    pub fn real(value: f64) -> Self {
+        let mut token = Token::number(value);
+        if value.fract() == 0.0 && value.abs() < 1e21 {
+            token.value.push_str(".0");
+        }
+        token.real = true;
+        token
+    }
 }
 
 /// Zero-width (non-)joiners belong to words, as in Persian "می\u{200c}شود".

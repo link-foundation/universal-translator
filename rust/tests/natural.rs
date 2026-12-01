@@ -223,7 +223,9 @@ fn every_task_in_every_natural_language() {
             )),
             Err(error) => failures.push(format!("{task} {language}: {error}")),
         }
-        match read_natural(&expected, language) {
+        // The translator types what the sentences read: prose has one
+        // division, which the operand types make real or whole again.
+        match translator.to_meta(&expected, language) {
             Ok(back) => {
                 if let Some(difference) = meaning_difference(meta, &back) {
                     failures.push(format!("{task} {language}: read back {difference}"));

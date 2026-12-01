@@ -253,9 +253,15 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
         return fill(language, key, &slots);
     }
     match expression.kind.as_str() {
-        "Number" => Ok(vec![Token::number(
-            expression.number("value").unwrap_or_default(),
-        )]),
+        "Number" => {
+            let value = expression.number("value").unwrap_or_default();
+            // A whole real is spelled 9.0, so it reads back as a real.
+            Ok(vec![if expression.str("type") == Some("real") {
+                Token::real(value)
+            } else {
+                Token::number(value)
+            }])
+        }
         "Text" => Ok(vec![Token::new(
             Kind::Text,
             expression.str("value").unwrap_or_default(),
