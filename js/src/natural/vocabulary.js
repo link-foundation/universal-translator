@@ -63,6 +63,21 @@ export function vocabularyConcepts() {
 
 let grammars;
 
+// "<case>-forms" and "<case>-endings" fields map a nominative word or ending
+// to that case; the accusative keeps its historical "object-" field names.
+function caseTables(fields, kind) {
+  return new Map(
+    Object.entries(fields)
+      .filter(
+        ([field]) => field.endsWith(`-${kind}`) && field !== `verb-${kind}`
+      )
+      .map(([field, values]) => {
+        const name = field.slice(0, -kind.length - 1);
+        return [name === 'object' ? 'accusative' : name, pairsOf(values)];
+      })
+  );
+}
+
 // The grammar of a base language (every field is optional).
 export function grammarOf(base) {
   if (!grammars) {
@@ -88,6 +103,9 @@ export function grammarOf(base) {
             verbForms: fields['verb-forms'] ?? [],
             objectEndings: pairsOf(fields['object-endings'] ?? []),
             objectForms: pairsOf(fields['object-forms'] ?? []),
+            governs: pairsOf(fields.governs ?? []),
+            caseEndings: caseTables(fields, 'endings'),
+            caseForms: caseTables(fields, 'forms'),
             ofGenitive: fields['of-genitive']?.[0] === 'yes',
             endings,
             spaced: fields.spaced?.[0] !== 'no',
@@ -101,6 +119,9 @@ export function grammarOf(base) {
       verbForms: [],
       objectEndings: new Map(),
       objectForms: new Map(),
+      governs: new Map(),
+      caseEndings: new Map(),
+      caseForms: new Map(),
       ofGenitive: false,
       endings: [],
       spaced: true,

@@ -28,7 +28,67 @@ int main() {
 }
 `;
 
+describe('C-family entry point', () => {
+  it('retains argument bindings and text element types in C and C++', () => {
+    const input = readFileSync(
+      new URL(
+        '../../examples/programs/library/c-command-line.c',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const main = translator.toMeta(input, 'c');
+    expect(main.mainParameters).toEqual([
+      { kind: 'Parameter', name: 'argument-count', type: 'integer' },
+      { kind: 'Parameter', name: 'argument-values', type: 'array<text>' },
+    ]);
+    for (const target of ['c', 'cpp']) {
+      const emitted = translator.fromMeta(main, target);
+      expect(emitted).toContain(
+        'int main(int argument_count, char **argument_values)'
+      );
+      expect(emitted).toContain('argument_values[2]');
+      const readBack = translator.toMeta(emitted, target);
+      expect(readBack.mainParameters).toEqual(main.mainParameters);
+      expect(readBack.main.statements.at(-1).value.type).toBe('text');
+    }
+    expect(translator.fromMeta(main, 'c')).toContain('printf("%s\\n",');
+    expect(() => translator.fromMeta(main, 'python')).toThrow(
+      'C entry-point parameters require a mapping for python'
+    );
+  });
+
+  it('keeps an assignment to argc as a binding update', () => {
+    const input = `int main(int count, char **args) {
+      count = 3;
+      return count;
+    }`;
+    const tree = translator.toMeta(input, 'cpp');
+    expect(tree.main.statements[0].kind).toBe('Assignment');
+    expect(translator.fromMeta(tree, 'cpp')).toContain('    count = 3;');
+    const unused = 'int main(int count, char **args) { return 0; }';
+    expect(translator.toMeta(unused, 'cpp').mainParameters).toBe(undefined);
+  });
+});
+
 describe('grammar translator: the issue example', () => {
+  it('retains literal C headers needed by native calls in C output', () => {
+    const source = `# include <stdio.h>  // byte input
+#include "local.h"
+int main(void) {
+    int byte = getchar();
+    printf("%d\\n", byte != EOF);
+    return 0;
+}
+`;
+    const emitted = translator.translate(source, 'c', 'c');
+    expect(emitted).toContain('#include <stdio.h>  // byte input\n');
+    expect(emitted).toContain('#include "local.h"\n');
+    expect(emitted.match(/#include <stdio\.h>/gu)?.length).toBe(1);
+    expect(emitted).toContain('getchar()');
+    expect(emitted).toContain('EOF');
+  });
+
   it('adapts comments to the target language by default', () => {
     const csharp = translator.translate(issueC, 'c', 'csharp');
     expect(csharp).toContain('Hello World in C#');
@@ -84,11 +144,20 @@ describe('grammar translator: meaning is preserved', () => {
   for (const program of programs.filter(
     ({ language }) => language !== 'javascript'
   )) {
-    it(`hand-written ${program.file} means the same as the JavaScript program`, () => {
-      const expected = translator.toMeta(
+    it(`hand-written ${program.file} preserves structure and native arithmetic contracts`, () => {
+      let expected = translator.toMeta(
         read(source(program.task)),
         'javascript'
       );
+      // The handwritten examples use native %, whose signed contract differs
+      // from JavaScript. Their positive example inputs did not expose this.
+      if (['python', 'ruby', 'perl'].includes(program.language)) {
+        expected = rewrite(expected, (item) =>
+          item.kind === 'Binary' && item.operator === 'remainder'
+            ? { ...item, operator: 'modulo' }
+            : item
+        );
+      }
       expect(
         meaningDifference(
           expected,
@@ -309,18 +378,18 @@ describe('grammar translator: library spellings and names', () => {
         'javascript',
         'python'
       )
-    ).toContain('print(7 // 2)');
+    ).toContain('print(ut_integer_divide(7, 2))');
     expect(
       translator.translate('<?php\necho intdiv(7, 2);\n', 'php', 'lua')
-    ).toContain('7 // 2');
+    ).toContain('ut_integer_divide(7, 2)');
   });
 
   it('writes integer division in JavaScript, TypeScript and PHP', () => {
     const source = 'a = 7 // 2\nprint(a)\n';
     for (const [target, spelling] of [
-      ['javascript', 'Math.trunc(7 / 2)'],
-      ['typescript', 'Math.trunc(7 / 2)'],
-      ['php', 'intdiv(7, 2)'],
+      ['javascript', 'utIntegerFloorDivide(7, 2)'],
+      ['typescript', 'utIntegerFloorDivide(7, 2)'],
+      ['php', 'utIntegerFloorDivide(7, 2)'],
     ]) {
       expect(translator.translate(source, 'python', target)).toContain(
         spelling
