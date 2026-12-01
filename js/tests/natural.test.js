@@ -172,19 +172,28 @@ describe('every task in every natural language', () => {
 
   it('translates every text to every programming language', () => {
     const references = new Map();
+    // What a target declines depends on the task, not on the words it is
+    // read from, so the declarations are consulted once per task and target.
+    const declined = new Map();
     for (const { text, language, task, meta } of texts.filter(({ language }) =>
       ['russian', 'chinese', 'minimal-english'].includes(language)
     )) {
       for (const target of grammarLanguageIds) {
+        const key = `${task}/${target}`;
+        if (!declined.has(key)) {
+          declined.set(
+            key,
+            translator.unsupportedConcepts(text, language, target).length > 0
+          );
+        }
         // A pair the support declarations decline is refused, not written.
-        if (translator.unsupportedConcepts(text, language, target).length) {
+        if (declined.get(key)) {
           expect(() => translator.translate(text, language, target)).toThrow(
             `${target} does not support`
           );
           continue;
         }
         // Every natural version of a task shares its reference program.
-        const key = `${task}/${target}`;
         if (!references.has(key)) {
           const source = translator.fromMeta(meta, target);
           references.set(key, {
