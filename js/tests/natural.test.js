@@ -215,6 +215,20 @@ describe('every task in every natural language', () => {
     }
   });
 
+  it('spells a real past 1e21 with its exponent and reads it back', () => {
+    const program = 'const x = 1e21;\nconsole.log(x / 1e-7);\n';
+    const words = translator.translate(program, 'javascript', 'english');
+    expect(words).toContain('1e+21');
+    expect(words).toContain('1e-7');
+    expect(words).not.toContain('.0');
+    expect(
+      sameMeaning(
+        translator.toMeta(words, 'english'),
+        translator.toMeta(program, 'javascript')
+      )
+    ).toBe(true);
+  });
+
   it('translates programming languages to words through the translator', () => {
     const python = readFileSync(
       'examples/programs/translated/factorial/factorial.py',

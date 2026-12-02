@@ -75,11 +75,20 @@ function readNumber(source, index) {
       end += 1;
     }
   }
+  // An exponent spells a large or a small real: 1e+21, 1e-7.
+  const exponent = /^[eE][+-]?\d/.test(source.slice(end, end + 3));
+  if (exponent) {
+    end += /^[eE][+-]/.test(source.slice(end, end + 2)) ? 2 : 1;
+    while (end < source.length && digit.test(source[end])) {
+      end += 1;
+    }
+  }
   const value = Number(source.slice(index, end));
   return {
-    token: real
-      ? { type: 'number', value, real: true }
-      : { type: 'number', value },
+    token:
+      real || exponent
+        ? { type: 'number', value, real: true }
+        : { type: 'number', value },
     end,
   };
 }

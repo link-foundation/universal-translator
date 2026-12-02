@@ -530,11 +530,23 @@ fn json_string(text: &str) -> String {
 }
 
 /// A number spelled the way JavaScript's `String(number)` spells it for the
-/// values programs use: integers without a fraction, `0` for negative zero.
+/// values programs use: integers without a fraction, `0` for negative zero,
+/// an exponent past 1e21 and below 1e-6.
 pub fn format_number(value: f64) -> String {
     if value == 0.0 {
-        "0".into()
-    } else if value.fract() == 0.0 && value.abs() < 1e21 {
+        return "0".into();
+    }
+    if value.abs() >= 1e21 || value.abs() < 1e-6 {
+        // JavaScript spells such a real with an exponent: 1e+21, 1.5e-7.
+        let spelled = format!("{value:e}");
+        return match spelled.split_once('e') {
+            Some((mantissa, exponent)) if !exponent.starts_with('-') => {
+                format!("{mantissa}e+{exponent}")
+            }
+            _ => spelled,
+        };
+    }
+    if value.fract() == 0.0 {
         format!("{value:.0}")
     } else {
         value.to_string()
@@ -595,4 +607,31 @@ pub fn meaning_difference(left: &Node, right: &Node) -> Option<String> {
 
 pub fn same_meaning(left: &Node, right: &Node) -> bool {
     meaning_difference(left, right).is_none()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_number;
+
+    #[test]
+    fn spells_a_number_as_javascript_does() {
+        let cases = [
+            (1e21, "1e+21"),
+            (1.5e21, "1.5e+21"),
+            (-1e21, "-1e+21"),
+            (1e20, "100000000000000000000"),
+            (1e-6, "0.000001"),
+            (1e-7, "1e-7"),
+            (1.5e-7, "1.5e-7"),
+            (-2.5e-8, "-2.5e-8"),
+            (0.1, "0.1"),
+            (3.75, "3.75"),
+            (-0.0, "0"),
+            (100.0, "100"),
+            (1e300, "1e+300"),
+        ];
+        for (value, spelled) in cases {
+            assert_eq!(format_number(value), spelled, "{value}");
+        }
+    }
 }
