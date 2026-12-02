@@ -36,7 +36,11 @@ const translator = createGrammarTranslator();
 // The common library implementation of each language.
 export const libraryFiles = {
   javascript: 'common-library.mjs',
-  typescript: ['common-library.ts', 'common-library.mjs'],
+  typescript: [
+    'common-library.ts',
+    'common-library.mjs',
+    'common-library.d.mts',
+  ],
   python: 'common_library.py',
   ruby: 'common_library.rb',
   lua: 'common_library.lua',

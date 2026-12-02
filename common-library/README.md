@@ -51,7 +51,9 @@ per collection when translating to Rust.
 Import the common library to identify calls when reading source. The
 writer adds the destination library import for collection calls. The
 `commonLibrary` option also routes output through the common library.
-TypeScript uses both `common-library.ts` and `common-library.mjs`.
+TypeScript uses `common-library.ts` and `common-library.mjs` with the
+declarations in `common-library.d.mts`. TypeScript callers can supply an
+element type when creating a collection, as in `mapCreate<number>()`.
 
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.

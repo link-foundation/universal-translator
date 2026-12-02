@@ -1,0 +1,23 @@
+export function printLine(text: string): void;
+export function writeText(text: string): void;
+export function writeInteger(integer: number): void;
+export function endLine(): void;
+
+export function mapCreate<T = any>(): Map<string, T>;
+export function mapSet<T>(map: Map<string, T>, key: string, value: T): void;
+export function mapGet<T>(map: Map<string, T>, key: string): T;
+export function mapHas<T>(map: Map<string, T>, key: string): boolean;
+export function mapKeys<T>(map: Map<string, T>): string[];
+export function mapSize<T>(map: Map<string, T>): number;
+
+export function stackCreate<T = any>(): T[];
+export function stackPush<T>(stack: T[], value: T): void;
+export function stackPop<T>(stack: T[]): T;
+export function stackPeek<T>(stack: T[]): T;
+export function stackSize<T>(stack: T[]): number;
+
+export function queueCreate<T = any>(): T[];
+export function queueEnqueue<T>(queue: T[], value: T): void;
+export function queueDequeue<T>(queue: T[]): T;
+export function queuePeek<T>(queue: T[]): T;
+export function queueSize<T>(queue: T[]): number;
