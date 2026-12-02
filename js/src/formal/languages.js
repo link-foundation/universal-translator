@@ -1,4 +1,4 @@
-import { machineTargets } from './machine.js';
+import { machineTargets } from './machine-targets.js';
 import { rocqRuntime } from './rocq-runtime.js';
 import { mergeSyntax, splitVersion, versionSyntax } from './versions.js';
 
