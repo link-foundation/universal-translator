@@ -33,6 +33,7 @@ const keywords = new Set([
 // The meta types of Lean's type spellings.
 const metaTypes = {
   Int: 'integer',
+  Float: 'real',
   String: 'text',
   Bool: 'boolean',
   Unit: 'nothing',
@@ -387,7 +388,7 @@ const statementEmitter = (Base) =>
       switch (statement.kind) {
         case 'Print':
           return this.line(
-            `IO.${statement.newline ? 'println' : 'print'} ${this.expression(statement.value, 8)}`
+            `IO.${statement.newline ? 'println' : 'print'} ${this.printed(statement.value, 8)}`
           );
         case 'Evaluate': {
           // A value nobody reads is bound to _.
@@ -532,7 +533,7 @@ const emitter = (Base) =>
         .map((part) =>
           part.kind === 'Text'
             ? this.escape(part.value, { format: 'escaped-braces' })
-            : `{${this.expression(part)}}`
+            : `{${this.printed(part)}}`
         )
         .join('');
       return `s!"${written}"`;

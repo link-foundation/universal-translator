@@ -542,11 +542,16 @@ class Lexer {
   }
 
   number() {
-    const number = /^\d+(\.\d+)?([eE][+-]?\d+)?/.exec(this.rest());
+    // Fortran writes the exponent of a double precision real with d: 1.5d-7.
+    const pattern =
+      this.syntax.id === 'fortran'
+        ? /^\d+(\.\d+)?([eEdD][+-]?\d+)?/
+        : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
+    const number = pattern.exec(this.rest());
     if (!number) {
       return false;
     }
-    this.push('number', number[0]);
+    this.push('number', number[0].replace(/d/i, 'e'));
     this.index += number[0].length;
     // R writes integers as 1L and Scala long ones.
     const suffix = this.syntax.numberSuffix ?? this.syntax.longSuffix;

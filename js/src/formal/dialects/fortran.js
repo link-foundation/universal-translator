@@ -423,7 +423,7 @@ const statementEmitter = (Base) =>
   class FortranStatementEmitter extends Base {
     print({ value, newline }) {
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
-      const items = parts.map((part) => this.expression(part)).join(', ');
+      const items = parts.map((part) => this.printed(part)).join(', ');
       return newline
         ? `print ${format}, ${items}`
         : `write (*, ${format}, advance='no') ${items}`;
@@ -588,6 +588,7 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      this.nameRealPrinter(program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -602,7 +603,9 @@ const emitter = (Base) =>
       this.line();
       this.comments(program, 'mainComments');
       this.body(program.main);
-      if (program.functions.length) {
+      // The routine that writes a real is the last internal procedure.
+      const routine = this.realPrinterLines();
+      if (program.functions.length + routine.length) {
         this.depth -= 1;
         this.line();
         this.line('contains');
@@ -613,6 +616,10 @@ const emitter = (Base) =>
           }
           this.functionDefinition(item);
         });
+        if (routine.length) {
+          this.line();
+          routine.forEach((line) => this.line(line));
+        }
       }
       this.depth -= 1;
       this.line('end program main');

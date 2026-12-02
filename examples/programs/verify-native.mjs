@@ -153,7 +153,7 @@ const run = (command, args, options = {}) => {
   return result.stdout;
 };
 
-function available(command) {
+export function available(command) {
   if (command === 'jasmin' && jasmin) {
     return available('java');
   }
@@ -197,7 +197,7 @@ function dotnet(file, library) {
 }
 
 // How to run a single source file in each language.
-const runners = {
+export const runners = {
   javascript: { tool: 'node', run: (file) => run('node', [file]) },
   typescript: {
     tool: 'deno',

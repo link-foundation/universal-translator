@@ -237,7 +237,7 @@ const emitter = (Base) =>
 
     print({ value, newline }) {
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
-      const written = parts.map((part) => this.expression(part)).join(', ');
+      const written = parts.map((part) => this.printed(part)).join(', ');
       return `${newline ? 'WriteLn' : 'Write'}(${written});`;
     }
 
