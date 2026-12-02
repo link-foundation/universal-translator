@@ -32,7 +32,7 @@ import {
   lowerEvaluationOrder,
   raiseEvaluationOrder,
 } from './meta/evaluation-order.js';
-import { emitProgram, requireNativeEntrySupport } from './formal/emitter.js';
+import { emitProgram } from './formal/emitter.js';
 import { supportsRecords } from './formal/record-model.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
@@ -52,7 +52,10 @@ import { readWasmBinary } from './formal/machine-reader-wasm-binary.js';
 import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
-import { adaptNativeCProgram } from './formal/cpp-library.js';
+import {
+  adaptNativeCProgram,
+  requireNativeEntrySupport,
+} from './formal/cpp-library.js';
 import { splitVersion, versionsOf } from './formal/versions.js';
 import {
   isNaturalLanguage,

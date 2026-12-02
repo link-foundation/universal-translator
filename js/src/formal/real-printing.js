@@ -114,6 +114,19 @@ export function recognizeRealPrinting(program, { from } = {}) {
     ].map(spelled)
   );
   const read = rewrite(rest, (current) => {
+    if (current.kind === 'BuiltTextJoin') {
+      return { ...current, parts: current.parts.map(unwrap) };
+    }
+    if (current.kind === 'Binary' && current.operator === 'concatenate') {
+      return {
+        ...current,
+        left: unwrap(current.left),
+        right: unwrap(current.right),
+      };
+    }
+    if (current.kind === 'BuiltTextPart') {
+      return { ...current, value: unwrap(current.value) };
+    }
     if (current.kind === 'Print') {
       return { ...current, value: unwrap(current.value) };
     }

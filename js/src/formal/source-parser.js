@@ -3,6 +3,7 @@ import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
 import { textOperationSource } from './text-operations.js';
+import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
 import {
   concreteParser,
@@ -11,10 +12,11 @@ import {
 import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
-  const textLibrary = textOperationSource(source, syntax);
-  const sqlLibrary = sqlValueSource(textLibrary.source, syntax);
+  const textOperations = textOperationSource(source, syntax);
+  const sqlLibrary = sqlValueSource(textOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const library = objpakSource(realLibrary.source, syntax.id, syntax);
+  const textLibrary = textBuildingSource(realLibrary.source, syntax);
+  const library = objpakSource(textLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(tokens, syntax),
@@ -37,16 +39,20 @@ export function parseSource(source, syntax, LanguageParser) {
     tree.realPrintingBindings = realLibrary.bindings;
   }
   if (textLibrary.bindings.length) {
-    tree.textOperationBindings = textLibrary.bindings;
+    tree.textBuildingBindings = textLibrary.bindings;
+  }
+  if (textOperations.bindings.length) {
+    tree.textOperationBindings = textOperations.bindings;
   }
   registerOrigins(tree, locations, source);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
       ![
         ...library.definitions,
-        ...textLibrary.definitions,
+        ...textOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
+        ...textLibrary.definitions,
       ].some(
         ([start, end]) => rawSpan && rawSpan[0] >= start && rawSpan[1] <= end
       )
@@ -57,7 +63,8 @@ export function parseSource(source, syntax, LanguageParser) {
       [library, undefined],
       [sqlLibrary, 'sqlValueLibrary'],
       [realLibrary, 'realPrintingLibrary'],
-      [textLibrary, 'textOperationLibrary'],
+      [textLibrary, 'textBuildingLibrary'],
+      [textOperations, 'textOperationLibrary'],
     ].reduce(
       (concrete, [entry, kind]) =>
         objpakConcrete(concrete, source, entry.definitions, kind),

@@ -13,13 +13,6 @@ support:
     common-library: 'The common library writes a text or an integer; it has no write for a real'
   text-variable:
     machine: 'Machine targets lower integers and booleans; a text is printed, never held'
-  text-building:
-    c: 'The writer has no text interpolation outside a print'
-    objc: 'The writer has no text interpolation outside a print'
-    pascal: 'The writer has no text interpolation outside a print'
-    fortran: 'The writer has no text interpolation outside a print'
-    ada: 'The writer has no text interpolation outside a print'
-    zig: 'The writer has no text interpolation outside a print'
   text-length:
     machine: 'The machine writer has no text value or UTF-8 scalar traversal'
     writer-text-length: 'The writer has no Unicode scalar length lowering'

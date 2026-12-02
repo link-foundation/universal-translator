@@ -52,21 +52,31 @@ fn declaration<'a>(
         .bytes()
         .take_while(u8::is_ascii_digit)
         .count();
-    let (name, after) = named.split_at(base.len() + digits);
-    if after.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
-        return None;
-    }
-    Some((start, name))
+    Some((start, &named[..base.len() + digits]))
 }
 
 /// Find each routine the writer emitted, so that the parser reads the
 /// program alone, and tell which names call it.
 pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
+    find_runtime(
+        source,
+        syntax,
+        ROUTINES.get(syntax.id),
+        base_name(syntax.id),
+    )
+}
+
+pub(super) fn find_runtime(
+    source: &str,
+    syntax: &Syntax,
+    routine: Option<&String>,
+    base: Option<&str>,
+) -> LibrarySource {
     let mut library = LibrarySource {
         bindings: vec![],
         definitions: vec![],
     };
-    let (Some(routine), Some(base)) = (ROUTINES.get(syntax.id), base_name(syntax.id)) else {
+    let (Some(routine), Some(base)) = (routine, base) else {
         return library;
     };
     let mut lines = routine.lines();
@@ -92,7 +102,7 @@ pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
 }
 
 /// The names of a program as one spelling.
-fn names_of(program: &Node, spelled: impl Fn(&str) -> String) -> HashSet<String> {
+pub(super) fn names_of(program: &Node, spelled: impl Fn(&str) -> String) -> HashSet<String> {
     let mut used = HashSet::new();
     let mut add = |name: &str| {
         used.insert(spelled(name.split('.').next().unwrap_or_default()));
@@ -160,14 +170,22 @@ fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
         .collect();
     rewrite(program, |mut current| {
         let list = match current.kind.as_str() {
-            "Print" => {
+            "Print" | "BuiltTextPart" => {
                 if let Some(value) = current.node("value").filter(|value| wraps(value)) {
                     let value = value.nodes("arguments")[0].clone();
                     current.set("value", value);
                 }
                 return current;
             }
-            "Interpolation" => "parts",
+            "Interpolation" | "BuiltTextJoin" => "parts",
+            "Binary" if current.str("operator") == Some("concatenate") => {
+                for key in ["left", "right"] {
+                    if let Some(value) = current.node(key).filter(|value| wraps(value)) {
+                        current.set(key, value.nodes("arguments")[0].clone());
+                    }
+                }
+                return current;
+            }
             "Call"
                 if print_calls
                     .contains(&spelling(syntax, current.str("callee").unwrap_or_default())) =>
@@ -191,7 +209,11 @@ pub(crate) fn validate(tree: &Node, syntax: &Syntax) -> Result<()> {
     if bindings.is_empty() {
         return Ok(());
     }
-    let read = unwrapped(tree.clone(), &bindings, syntax);
+    let read = unwrapped(
+        super::text_building::recognize_native(tree.clone(), syntax.id),
+        &bindings,
+        syntax,
+    );
     let used = names_of(&read, |name| spelling(syntax, name));
     if bindings
         .iter()

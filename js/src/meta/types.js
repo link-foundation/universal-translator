@@ -461,7 +461,7 @@ function returnType(signature, returns) {
   if (values.includes('real')) {
     return 'real';
   }
-  return signature.returnType ?? values[0];
+  return values[0] ?? signature.returnType;
 }
 
 export function inferTypes({ nativeByteText, ...input }) {
@@ -490,9 +490,9 @@ export function inferTypes({ nativeByteText, ...input }) {
     signatures.get(item.name).declared = known(item.returnType);
   }
   let current = program;
-  // Recursive functions need a few rounds before every type settles.
+  // Revisit source declarations so a provisional type does not become declared.
   for (let round = 0; round < 4; round += 1) {
-    const functions = current.functions.map((item) => {
+    const functions = program.functions.map((item) => {
       const signature = signatures.get(item.name);
       const scope = new Map();
       item.parameters.forEach((parameter, index) => {
@@ -509,11 +509,11 @@ export function inferTypes({ nativeByteText, ...input }) {
       return inheritOrigin({ ...item, body }, item);
     });
     const top = new Map();
-    for (const { name, type } of current.mainParameters ?? []) {
+    for (const { name, type } of program.mainParameters ?? []) {
       bindType(top, name, type);
     }
-    top.reals = reals('main', current.main);
-    const main = typeBlock(current.main, top, signatures, []);
+    top.reals = reals('main', program.main);
+    const main = typeBlock(program.main, top, signatures, []);
     current = { ...current, functions, main };
     const sites = callSiteTypes(current, signatures);
     for (const [callee, types] of sites) {

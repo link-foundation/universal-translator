@@ -284,7 +284,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "fortran",
-        "allocatable call character contains do else end exit function if implicit integer intent logical mod module none print program recursive result return stop subroutine then use value while write main",
+        "allocatable call character contains do else end exit function if implicit integer intent logical mod module none print program recursive repeat result return stop subroutine then use value while write main",
     ),
     (
         "ada",

@@ -3,19 +3,19 @@ unit CommonLibrary;
 
 interface
 
-procedure PrintLine(Text: String);
-procedure WriteText(Text: String);
+procedure PrintLine(Text: AnsiString);
+procedure WriteText(Text: AnsiString);
 procedure WriteInteger(Integer: Int64);
 procedure EndLine;
 
 implementation
 
-procedure PrintLine(Text: String);
+procedure PrintLine(Text: AnsiString);
 begin
     WriteLn(Text);
 end;
 
-procedure WriteText(Text: String);
+procedure WriteText(Text: AnsiString);
 begin
     Write(Text);
 end;

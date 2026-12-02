@@ -32,7 +32,11 @@ import { languageSyntax } from './languages.js';
 import { splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
-import { cppFileItems, nativeImportKey } from './cpp-library.js';
+import {
+  cppFileItems,
+  nativeImportKey,
+  requireNativeEntrySupport,
+} from './cpp-library.js';
 import { withArrays } from './array-spellings.js';
 import { writePower } from './power.js';
 import { writeQuestion, writePropertyAccess } from './questions.js';
@@ -40,6 +44,11 @@ import { writeDocumentationAssignment } from './documentation.js';
 import { withQueryWriter } from './query-writer.js';
 import { withObjpakWriter } from './objpak-writer.js';
 import { withSqlValueWriter } from './sql-values.js';
+import {
+  cTextInterpolation,
+  cTextPrelude,
+  prepareCText,
+} from './text-building.js';
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
@@ -546,6 +555,8 @@ class BaseEmitter {
               : this.expression(part, 6)
           )
           .join(' .. ');
+      case 'c':
+        return cTextInterpolation(this, parts);
       case 'cpp':
         this.uses.add('string');
         return parts
@@ -559,16 +570,8 @@ class BaseEmitter {
                 : `std::to_string(${this.expression(part)})`
           )
           .join(' + ');
-      case 'java': {
-        const pieces = parts.map((part) =>
-          part.kind === 'Text'
-            ? this.quote(part.value)
-            : this.expression(part, 6)
-        );
-        return parts[0].kind === 'Text'
-          ? pieces.join(' + ')
-          : ['""', ...pieces].join(' + ');
-      }
+      case 'java':
+        return joinJavaText(this, parts);
       default:
         throw new Error(
           `${this.syntax.label} has no text interpolation in this translator`
@@ -1121,6 +1124,7 @@ class BaseEmitter {
   }
 
   program(program) {
+    prepareCText(this, program);
     prepareCallableWriter(this, program);
     prepareTextOperations(this, program);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
@@ -1234,14 +1238,31 @@ class BaseEmitter {
         (line) => !imported.has(nativeImportKey(line))
       )
     );
+    cTextPrelude(this, lines);
     if (lines.length && lines.at(-1) !== '') {
       lines.push('');
     }
     // Objective-C includes each header once with #import.
     return this.syntax.id === 'objc'
-      ? lines.map((line) => line.replace(/^#include\b/, '#import'))
+      ? lines.map((line) =>
+          line === '#include <stdarg.h>'
+            ? line
+            : line.replace(/^#include\b/, '#import')
+        )
       : lines;
   }
+}
+
+function joinJavaText(emitter, parts) {
+  const values = parts.map((part) =>
+    part.kind === 'Text'
+      ? emitter.quote(part.value)
+      : emitter.expression(part, 6)
+  );
+  if (parts[0]?.kind !== 'Text') {
+    values.unshift('""');
+  }
+  return values.join(' + ');
 }
 
 // Languages that embed expressions in a double-quoted literal between two
@@ -1303,25 +1324,6 @@ export function emitProgram(program, languageId) {
     checkRecordReferences(program);
   }
   return mappedEmitter(new LanguageEmitter(syntax)).program(program);
-}
-
-export function requireNativeEntrySupport(program, target) {
-  if (!program.mainParameters?.length) {
-    return;
-  }
-  if (!['c', 'cpp'].includes(splitVersion(target).id)) {
-    throw new Error(`C entry-point parameters require a mapping for ${target}`);
-  }
-  const [count, vector] = program.mainParameters;
-  if (
-    program.mainParameters.length !== 2 ||
-    count.type !== 'integer' ||
-    vector.type !== 'array<text>'
-  ) {
-    throw new Error(
-      'C entry point requires an integer count and a text vector'
-    );
-  }
 }
 
 // Languages with a program layout of their own (Fortran, Pascal, Ada,

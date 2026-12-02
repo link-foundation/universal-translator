@@ -103,6 +103,8 @@ pub(crate) struct Emitter {
     pub(crate) sql_value_name: String,
     /// The name of the routine that writes a real as a text.
     pub(crate) real_printer: String,
+    pub(crate) text_builder: String,
+    pub(crate) built_text: bool,
     pub(crate) text_operations: Vec<(&'static str, String)>,
     pub(crate) syntax: Syntax,
     pub(crate) unit: &'static str,
@@ -168,6 +170,8 @@ impl Emitter {
             objpak_name: String::new(),
             sql_value_name: String::new(),
             real_printer: String::new(),
+            text_builder: String::new(),
+            built_text: false,
             text_operations: Vec::new(),
             syntax,
             unit,
@@ -255,6 +259,13 @@ impl Emitter {
         }
         if let Some(written) = self.array_type_name(meta) {
             return written;
+        }
+        if meta == "text" && self.built_text {
+            match self.id() {
+                "pascal" => return "AnsiString".into(),
+                "ada" => return "Unbounded_String".into(),
+                _ => {}
+            }
         }
         if meta == "text" && self.id() == "cpp" {
             self.uses.insert("string");
@@ -1493,6 +1504,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     super::objpak_writer::prepare(&mut emitter, program);
     super::sql_values::prepare_emitter(&mut emitter, program);
     super::real_printing::prepare_emitter(&mut emitter, program);
+    super::text_building::prepare_emitter(&mut emitter, program);
     super::text_operations::prepare(&mut emitter, program);
     if emitter.syntax.id == "csharp" {
         emitter.program(&super::query_writer::csharp_query_names(program.clone()))

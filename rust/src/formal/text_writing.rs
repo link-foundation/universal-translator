@@ -135,6 +135,7 @@ impl Emitter {
                 ))
             }
             "lua" => self.joined(parts, " .. "),
+            "c" | "objc" => super::text_building::c_interpolation(self, parts),
             "cpp" => {
                 self.uses.insert("string");
                 let pieces = parts
