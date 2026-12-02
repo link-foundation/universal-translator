@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+### Minor Changes
+
+- 219e3f9: Print a real as the shortest text that reads back as the same real in Fortran, Pascal, Ada and Lean, as JavaScript prints it (`3.75`, `-40`, `98.6`, `1e+21`, `1e-7`). The writer emits a routine of the target's own (`real_text`, `RealText`, `Real_Text`, `realText`, kept in `data/runtime/real-printing.json`) only when a program prints a real, names it as no name of the program is written, and the reader drops it again, so a translation reads back to the same program; a routine that is redefined or called outside a printed text is refused. The four `real-printing` lines leave `data/ontology/support.lino`, `temperature-conversion` is translated into the four targets and run natively, and `examples/printing/reals` holds sample programs whose translations are compiled and compared with the output of JavaScript. Also read a Fortran `d` exponent (`1.5d-7`), a Lean `Float` as a real, a Pascal comment after a `forward` heading, and write an Ada real literal with an exponent as `1.0e+21`. The Rust engine now reads an embedded library with the symbols of the language itself (the tick of an Ada attribute), and spells a whole real past 2^53 with the shortest digits that read back (`123456789012345680000`), as the JavaScript engine does.
+
 ## 0.19.0
 
 ### Minor Changes
