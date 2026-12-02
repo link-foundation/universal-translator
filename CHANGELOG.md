@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+
+### Minor Changes
+
+- 24c0d97: Add callable signatures, functions passed and returned as values, and lexical closures in the JavaScript and Rust translators. Include four Rosetta Code examples with native verification and shared translations.
+
 ## 0.20.0
 
 ### Minor Changes
