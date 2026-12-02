@@ -12,6 +12,7 @@
   (data (i32.const 9) "output.txt")
 
   (func $main (export "main")
+    ;; @types _ text
     (local $contents i64)
     i32.const 0
     i32.const 9

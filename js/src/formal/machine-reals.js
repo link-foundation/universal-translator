@@ -90,21 +90,24 @@ export function realBranchRules(operandLines, branchLines, label) {
   );
 }
 
-// These formats store values as bits or opaque pointers in their stack
-// slots. Record the real types that their storage declarations cannot show.
-export function machineTypeComment(item, prefix) {
-  const types = item.slotTypes.map((type) =>
-    ['real', 'array<real>'].includes(type) ? type : '_'
+// Store types that the machine representation does not distinguish.
+export function machineTypeComment(item, prefix, managed = false) {
+  const hidden = managed
+    ? ['text', 'array<text>']
+    : ['real', 'array<real>', 'text', 'array<text>'];
+  const types = [item.returnType, ...item.slotTypes].map((type) =>
+    hidden.includes(type) ? type : '_'
   );
-  const result = item.returnType === 'real' ? 'real' : '_';
-  return result === 'real' || types.some((type) => type !== '_')
-    ? [`${prefix} @types ${[result, ...types].join(' ')}`]
+  return types.some((type) => type !== '_')
+    ? [`${prefix} @types ${types.join(' ')}`]
     : [];
 }
 
 export function readMachineTypes(lines) {
   const index = lines.findIndex((line) =>
-    /^(?:;;?|#|\/\/) @types (?:real|_)(?: (?:real|array<real>|_))*$/.test(line)
+    /^(?:;;?|#|\/\/) @types(?: (?:real|text|array<(?:real|text)>|_))+$/.test(
+      line
+    )
   );
   if (index < 0) {
     return { lines, types: {} };
@@ -113,7 +116,7 @@ export function readMachineTypes(lines) {
   return {
     lines: lines.filter((_, position) => position !== index),
     types: {
-      returnType,
+      returnType: returnType === '_' ? undefined : returnType,
       slotTypes: slotTypes.map((type) => (type === '_' ? undefined : type)),
     },
   };

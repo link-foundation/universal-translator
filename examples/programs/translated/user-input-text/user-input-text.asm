@@ -18,6 +18,7 @@ main:
     push rbp
     mov rbp, rsp
     sub rsp, 16
+; @types _ text
     call ut_bridge_read_line
     push rax
     pop rax

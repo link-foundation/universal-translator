@@ -26,6 +26,7 @@ repeat:
     sub rsp, 32
     mov %$text, rdi
     mov %$count, rsi
+; @types text text _ text _
     lea rdi, [text_0]
     mov rsi, 0
     call ut_bridge_text_value

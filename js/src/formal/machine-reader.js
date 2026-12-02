@@ -462,9 +462,11 @@ export function readCil(source) {
         ? parameterList.split(',').map((item) => item.trim().split(' '))
         : [];
     const end = rest.indexOf('}', index);
-    const body = rest
-      .slice(index + 2, end)
-      .filter((item) => !/^\.(entrypoint|maxstack)/.test(item));
+    const { lines: body, types } = readMachineTypes(
+      rest
+        .slice(index + 2, end)
+        .filter((item) => !/^\.(entrypoint|maxstack)/.test(item))
+    );
     const locals = [];
     if (body[0]?.startsWith('.locals')) {
       const list = body.shift().match(/^\.locals init \((.*)\)$/)[1];
@@ -490,8 +492,10 @@ export function readCil(source) {
       slotNames: [...parameters, ...locals].map(([, name]) =>
         name.replace(/^'|'$/g, '')
       ),
-      slotTypes: [...parameters, ...locals].map(([type]) => cilMetaType(type)),
-      returnType: cilMetaType(returnType),
+      slotTypes: [...parameters, ...locals].map(
+        ([type], slot) => types.slotTypes?.[slot] ?? cilMetaType(type)
+      ),
+      returnType: types.returnType ?? cilMetaType(returnType),
       returns,
       comments: pending,
       code,
@@ -634,9 +638,9 @@ export function readJvm(source) {
     const isMain = methodName === 'main';
     const base = isMain ? 1 : 0;
     const end = rest.indexOf('.end method', index);
-    const body = rest
-      .slice(index + 1, end)
-      .filter((item) => !/^\.limit/.test(item));
+    const { lines: body, types } = readMachineTypes(
+      rest.slice(index + 1, end).filter((item) => !/^\.limit/.test(item))
+    );
     const slotNames = [];
     const slotTypes = [];
     while (body[0]?.startsWith('.var')) {
@@ -644,7 +648,8 @@ export function readJvm(source) {
         .shift()
         .match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
       slotNames[(Number(number) - base) / 2] = jasminVariable(slotName);
-      slotTypes[(Number(number) - base) / 2] = jvmMetaType(descriptor);
+      const slot = (Number(number) - base) / 2;
+      slotTypes[slot] = types.slotTypes?.[slot] ?? jvmMetaType(descriptor);
     }
     if (
       isMain &&
@@ -658,7 +663,7 @@ export function readJvm(source) {
       parameterCount: isMain ? 0 : (descriptor.match(/[JD]/g) ?? []).length,
       slotNames,
       slotTypes,
-      returnType: jvmMetaType(result),
+      returnType: types.returnType ?? jvmMetaType(result),
       returns: result !== 'V',
       comments: pending,
       code: readInstructions(body, jvmRules(slotOf), 'jvm'),

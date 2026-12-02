@@ -9,6 +9,7 @@
   (memory (export "memory") 256)
 
   (func $main (export "main")
+    ;; @types _ text
     (local $line i64)
     call $ut.read_line
     local.set $line

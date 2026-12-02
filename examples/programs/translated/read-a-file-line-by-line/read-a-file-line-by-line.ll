@@ -12,6 +12,7 @@ declare i64 @ut_host_text_value(ptr, i64)
 
 define i32 @main() {
 entry.0:
+  ; @types _ array<text> _ text
   %lines.addr = alloca ptr
   %index.addr = alloca i64
   %line.addr = alloca i64

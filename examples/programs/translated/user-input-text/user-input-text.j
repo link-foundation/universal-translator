@@ -7,6 +7,7 @@
     .limit stack 5
     .limit locals 3
     .var 1 is line J
+    ; @types _ text
     invokestatic MachineHostIO/read_line()J
     lstore 1
     lload 1

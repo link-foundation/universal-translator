@@ -11,7 +11,7 @@ use super::machine_reader_shared::{
     procedure, program, read_error, read_instructions, resolve_results, rule, trimmed_lines,
 };
 use super::machine_reader_shared::{
-    real_arithmetic, real_bits, real_comparisons, real_types, typed_procedure,
+    machine_types, real_arithmetic, real_bits, real_comparisons, typed_procedure,
 };
 use super::machine_reals::{arm_condition, native_source, x86_jump};
 use crate::emission_map::cloned_source_lines;
@@ -204,7 +204,7 @@ struct Finished<'a> {
     raw: Vec<Option<Instruction>>,
     target: &'a str,
     marker: &'a str,
-    real: bool,
+    return_type: String,
     types: Vec<String>,
 }
 
@@ -225,7 +225,7 @@ fn finish_function(parts: Finished) -> Result<Procedure> {
             parts.comments,
             code,
         ),
-        parts.real,
+        parts.return_type,
         parts.types,
     ))
 }
@@ -499,7 +499,7 @@ fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) ->
     }
     let mut instructions =
         crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
-    let (real, types) = real_types(&mut instructions);
+    let (return_type, types) = machine_types(&mut instructions);
     let raw = read_instructions(&instructions, &gas_rules(&name, texts, &slots), "gas")?;
     finish_function(Finished {
         name: &name,
@@ -507,7 +507,7 @@ fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) ->
         symbols,
         parameter_count,
         raw,
-        real,
+        return_type,
         types,
         target: "gas",
         marker: "pushq %rax",
@@ -767,7 +767,7 @@ fn read_arm64_function(
     }
     let mut instructions =
         crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
-    let (real, types) = real_types(&mut instructions);
+    let (return_type, types) = machine_types(&mut instructions);
     let raw = read_instructions(&instructions, &arm_rules(&name, texts, &slots), "arm64")?;
     finish_function(Finished {
         name: &name,
@@ -775,7 +775,7 @@ fn read_arm64_function(
         symbols,
         parameter_count,
         raw,
-        real,
+        return_type,
         types,
         target: "arm64",
         marker: "str x0, [sp, #-16]!",

@@ -118,27 +118,21 @@ pub(super) fn opposite(relation: &str) -> &'static str {
     }
 }
 
-/// Write the real slot types hidden by a bits or pointer representation.
-pub(super) fn type_comment(item: &Procedure, prefix: &str) -> Option<String> {
-    let result = if item.returns_real { "real" } else { "_" };
-    let slots = item
-        .slot_types
-        .iter()
+/// Store types that the machine representation does not distinguish.
+pub(super) fn type_comment(item: &Procedure, prefix: &str, managed: bool) -> Option<String> {
+    let types = [&item.return_type]
+        .into_iter()
+        .chain(&item.slot_types)
         .map(|kind| match kind.as_str() {
-            "real" | "array<real>" => kind.as_str(),
+            "text" | "array<text>" => kind.as_str(),
+            "real" | "array<real>" if !managed => kind.as_str(),
             _ => "_",
         })
         .collect::<Vec<_>>();
-    (item.returns_real || slots.iter().any(|kind| *kind != "_")).then(|| {
-        format!(
-            "{prefix} @types {}",
-            [result]
-                .into_iter()
-                .chain(slots)
-                .collect::<Vec<_>>()
-                .join(" ")
-        )
-    })
+    types
+        .iter()
+        .any(|kind| *kind != "_")
+        .then(|| format!("{prefix} @types {}", types.join(" ")))
 }
 
 pub(super) fn native_source<'a>(source: &'a str, language: &str) -> std::borrow::Cow<'a, str> {

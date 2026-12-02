@@ -271,7 +271,11 @@ impl<'a> LlvmFunction<'a> {
             .join(", ");
         let callee = self.calls[name];
         if callee.returns {
-            let kind = if callee.returns_real { "double" } else { "i64" };
+            let kind = if callee.return_type == "real" {
+                "double"
+            } else {
+                "i64"
+            };
             self.define(&format!("call {kind} @{name}({arguments})"), kind);
         } else {
             self.emit(&format!("call void @{name}({arguments})"), false);
@@ -396,7 +400,7 @@ impl<'a> LlvmFunction<'a> {
             Instruction::Call(name, count) => self.call(name, *count),
             Instruction::Return => {
                 let value = self.pop();
-                let kind = if self.item.returns_real {
+                let kind = if self.item.return_type == "real" {
                     "double"
                 } else {
                     "i64"
@@ -503,7 +507,7 @@ impl<'a> LlvmFunction<'a> {
         };
         let result = if is_main {
             "i32"
-        } else if item.returns_real {
+        } else if item.return_type == "real" {
             "double"
         } else if item.returns {
             "i64"
@@ -513,7 +517,7 @@ impl<'a> LlvmFunction<'a> {
         let mut lines: SourceLines = comments(";", &item.comments, "");
         lines.push(format!("define {result} @{}({parameters}) {{", item.name));
         lines.push("entry.0:".into());
-        lines.extend(type_comment(item, ";").map(|line| format!("  {line}")));
+        lines.extend(type_comment(item, ";", false).map(|line| format!("  {line}")));
         for (slot, name) in item.slot_names.iter().enumerate() {
             lines.push(format!("  %{name}.addr = alloca {}", self.slot_type(slot)));
         }

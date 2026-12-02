@@ -11,6 +11,7 @@ declare void @ut_host_start(i32, ptr)
 
 define i32 @main(i32 %argc, ptr %argv) {
 entry.0:
+  ; @types _ array<text> _ text
   %arguments_list.addr = alloca ptr
   %index.addr = alloca i64
   %argument.addr = alloca i64

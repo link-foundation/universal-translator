@@ -594,7 +594,8 @@ function readLlvmFunction(header, comments, lines, texts) {
     slotNames: [...slots.keys()],
     slotTypes: metadata.types.slotTypes ?? slotTypes,
     returns: ['i64', 'double'].includes(result),
-    returnType: result === 'double' ? 'real' : 'integer',
+    returnType:
+      metadata.types.returnType ?? (result === 'double' ? 'real' : 'integer'),
     comments,
     code,
   };

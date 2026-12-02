@@ -20,6 +20,7 @@ repeat:
     mov x29, sp
     str x0, [x29, #repeat.text]
     str x1, [x29, #repeat.count]
+// @types text text _ text _
     adrp x0, text_0
     add x0, x0, :lo12:text_0
     ldr x1, =0

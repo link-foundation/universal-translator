@@ -78,7 +78,7 @@ pub struct Procedure {
     /// Whether each slot holds an array, in slot order.
     pub slot_arrays: Vec<bool>,
     pub slot_types: Vec<String>,
-    pub returns_real: bool,
+    pub return_type: String,
     pub returns: bool,
     pub max_depth: i64,
     pub comments: Vec<String>,
@@ -786,10 +786,11 @@ impl<'a> FunctionLowering<'a> {
             .iter()
             .map(|kind| kind.starts_with("array"))
             .collect();
-        let returns_real = self
+        let return_type = self
             .functions
             .get(&self.name)
-            .is_some_and(|signature| signature.kind == "real");
+            .map(|signature| signature.kind.clone())
+            .unwrap_or_default();
         crate::emission_map::register_instructions(&self.code, self.origins);
         Procedure {
             name: self.name,
@@ -798,7 +799,7 @@ impl<'a> FunctionLowering<'a> {
             slot_names,
             slot_arrays,
             slot_types,
-            returns_real,
+            return_type,
             returns: self.returns,
             max_depth: self.max_depth,
             comments,

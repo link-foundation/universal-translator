@@ -13,6 +13,7 @@
         .entrypoint
         .maxstack 2
         .locals init (int64 contents)
+        // @types _ text
         ldstr "input.txt"
         call int64 [MachineHostIO]MachineHostIO::text_value(string)
         call int64 [MachineHostIO]MachineHostIO::read_file(int64)

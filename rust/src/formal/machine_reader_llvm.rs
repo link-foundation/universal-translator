@@ -17,7 +17,7 @@ use super::machine_reader_shared::{
     Result, decode_bytes, group, integer, leading_comments, pattern_regex, procedure, program,
     read_error, trimmed_lines,
 };
-use super::machine_reader_shared::{real_arithmetic, real_bits, real_types, typed_procedure};
+use super::machine_reader_shared::{machine_types, real_arithmetic, real_bits, typed_procedure};
 use super::machine_reals::native_source;
 use crate::emission_map::{
     Origins, active_origins, clone_source_line, current, line_origins, register_instructions,
@@ -713,7 +713,10 @@ fn read_llvm_function(
         }
     }
     let set: HashSet<String> = parameters.iter().cloned().collect();
-    let (_, types) = real_types(&mut body);
+    let (mut return_type, types) = machine_types(&mut body);
+    if return_type.is_empty() && result == "double" {
+        return_type = "real".into();
+    }
     let code = LlvmBody::new(&body, texts, &slots, &set).read()?;
     Ok(typed_procedure(
         procedure(
@@ -724,7 +727,7 @@ fn read_llvm_function(
             comments,
             code,
         ),
-        result == "double",
+        return_type,
         types,
     ))
 }

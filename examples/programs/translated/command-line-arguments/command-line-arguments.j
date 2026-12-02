@@ -9,6 +9,7 @@
     .var 1 is argumentsList [J
     .var 3 is index J
     .var 5 is argument J
+    ; @types _ array<text> _ text
     aload_0
     invokestatic MachineHostIO/start([Ljava/lang/String;)V
     ldc2_w 0

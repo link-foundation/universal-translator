@@ -13,6 +13,7 @@ main:
     stp x29, x30, [sp, #-16]!
     sub sp, sp, #16
     mov x29, sp
+// @types _ text
     bl ut_host_read_line
     str x0, [sp, #-16]!
     ldr x0, [sp], #16

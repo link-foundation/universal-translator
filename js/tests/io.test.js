@@ -36,7 +36,7 @@ describe('program input and output', () => {
       'cil',
       'jvm',
     ]) {
-      for (const task of ioFixtures.keys()) {
+      for (const task of [...ioFixtures.keys(), 'repeat-a-string']) {
         const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
         const meta = translator.toMeta(source, 'javascript');
         const output = translator.fromMeta(meta, target, {

@@ -14,7 +14,7 @@ use super::machine_reader_shared::{
     ReadRule, Result, decode_bytes, fixed, group, integer, leading_comments, pattern_regex,
     procedure, program, read_error, read_instructions, rule, trimmed_lines, without_results,
 };
-use super::machine_reader_shared::{exact, float, real_arithmetic, real_types, typed_procedure};
+use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
 use crate::emission_map::{clone_source_line, include_source_line};
 use crate::meta::GrammarError;
 
@@ -471,7 +471,7 @@ fn read_wat_function(
             body.push(clone_source_line(line));
         }
     }
-    let (real, types) = real_types(&mut body);
+    let (return_type, types) = machine_types(&mut body);
     let (labels, instructions) = strip_frame(&body);
     let frame = Frame {
         texts,
@@ -491,7 +491,7 @@ fn read_wat_function(
             comments,
             without_results(code),
         ),
-        real,
+        return_type,
         types,
     ))
 }

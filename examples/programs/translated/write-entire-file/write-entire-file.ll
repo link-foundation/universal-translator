@@ -13,6 +13,7 @@ declare i64 @ut_host_write_file(i64, i64)
 
 define i32 @main() {
 entry.0:
+  ; @types _ text
   %contents.addr = alloca i64
   %t.1 = call i64 @ut_host_text_value(ptr @text.0, i64 9)
   %t.2 = call i64 @ut_host_read_file(i64 %t.1)

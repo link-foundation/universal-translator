@@ -9,6 +9,7 @@
     .var 1 is lines [J
     .var 3 is index J
     .var 5 is line J
+    ; @types _ array<text> _ text
     ldc "input.txt"
     invokestatic MachineHostIO/text_value(Ljava/lang/String;)J
     invokestatic MachineHostIO/read_file_lines(J)[J

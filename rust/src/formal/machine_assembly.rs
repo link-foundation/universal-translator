@@ -142,7 +142,7 @@ fn gas_function(
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Gas.entry());
     }
-    body.extend(type_comment(item, "#"));
+    body.extend(type_comment(item, "#", false));
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
@@ -447,7 +447,7 @@ fn arm_function(
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Arm64.entry());
     }
-    body.extend(type_comment(item, "//"));
+    body.extend(type_comment(item, "//", false));
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {

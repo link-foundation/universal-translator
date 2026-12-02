@@ -13,6 +13,7 @@ main:
     pushq %rbp
     movq %rsp, %rbp
     subq $16, %rsp
+# @types _ text
     call ut_bridge_read_line
     pushq %rax
     popq %rax

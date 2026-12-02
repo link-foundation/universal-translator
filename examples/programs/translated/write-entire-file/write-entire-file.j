@@ -7,6 +7,7 @@
     .limit stack 7
     .limit locals 3
     .var 1 is contents J
+    ; @types _ text
     ldc "input.txt"
     invokestatic MachineHostIO/text_value(Ljava/lang/String;)J
     invokestatic MachineHostIO/read_file(J)J

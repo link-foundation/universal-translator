@@ -12,6 +12,7 @@
 
   ;; Repeat a text a given number of times
   (func $repeat (param $text i64) (param $count i64) (result i64)
+    ;; @types text text _ text _
     (local $result i64)
     (local $index i64)
     (local $.pc i32)

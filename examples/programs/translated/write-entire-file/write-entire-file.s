@@ -15,6 +15,7 @@ main:
     pushq %rbp
     movq %rsp, %rbp
     subq $16, %rsp
+# @types _ text
     leaq text_0(%rip), %rdi
     movq $9, %rsi
     call ut_bridge_text_value

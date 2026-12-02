@@ -1190,8 +1190,8 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
     for (item, (parameters, body)) in machine.functions.iter().zip(lifted) {
         let return_type = if !item.returns {
             "nothing"
-        } else if item.returns_real {
-            "real"
+        } else if matches!(item.return_type.as_str(), "text" | "real") {
+            &item.return_type
         } else if boolean_functions.contains(&neutral_name(&item.name)) {
             "boolean"
         } else {

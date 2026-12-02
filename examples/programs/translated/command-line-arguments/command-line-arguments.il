@@ -13,6 +13,7 @@
         .entrypoint
         .maxstack 2
         .locals init (int64[] argumentsList, int64 index, int64 argument)
+        // @types _ array<text> _ text
         ldarg 0
         call void [MachineHostIO]MachineHostIO::start(string[])
         ldc.i8 0

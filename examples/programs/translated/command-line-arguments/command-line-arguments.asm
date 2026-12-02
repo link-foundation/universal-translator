@@ -22,6 +22,7 @@ main:
     mov rbp, rsp
     sub rsp, 32
     call ut_bridge_start
+; @types _ array<text> _ text
     push 0
     pop rdi
     call ut_bridge_process_arguments

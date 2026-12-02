@@ -22,7 +22,8 @@ use super::machine_reader_shared::{
     read_error, read_instructions, resolve_results, rule, trimmed_lines, without_results,
 };
 use super::machine_reader_shared::{
-    exact, float, real_arithmetic, real_bits, real_comparisons, real_types, typed_procedure,
+    exact, float, machine_types, merge_slot_types, real_arithmetic, real_bits, real_comparisons,
+    typed_procedure,
 };
 use super::machine_reader_wasm::read_wat;
 use super::machine_reals::{native_source, opposite, x86_jump};
@@ -343,7 +344,7 @@ fn read_nasm_procedure(
         .unwrap_or(lines.len());
     let mut body =
         crate::emission_map::cloned_source_lines(lines.get(index..end).unwrap_or_default());
-    let (real, types) = real_types(&mut body);
+    let (return_type, types) = machine_types(&mut body);
     let raw = read_instructions(&body, &nasm_rules(texts, &slots), "nasm")?;
     // "call f; push rax" is a call whose result stays on the stack. A call
     // without "push rax" is a call to a procedure that returns nothing.
@@ -358,7 +359,7 @@ fn read_nasm_procedure(
             comments,
             code,
         ),
-        real,
+        return_type,
         types,
     ))
 }
@@ -634,8 +635,13 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             .filter(|item| !directive.is_match(item))
             .map(|line| clone_source_line(line))
             .collect();
+        let (return_type, types) = machine_types(&mut body);
         let mut slot_names = parameters.clone();
-        let mut slot_types = cil_types(parameter_list).collect::<Vec<_>>();
+        let mut slot_types = if host_entry {
+            Vec::new()
+        } else {
+            cil_types(parameter_list).collect::<Vec<_>>()
+        };
         if body.first().is_some_and(|line| line.starts_with(".locals")) {
             let first = body.remove(0);
             let list = locals_line
@@ -662,8 +668,12 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
                 std::mem::take(&mut pending),
                 without_results(code),
             ),
-            group(&found, 1) == "float64",
-            slot_types,
+            if return_type.is_empty() {
+                cil_type(group(&found, 1))
+            } else {
+                return_type
+            },
+            merge_slot_types(slot_types, types),
         ));
         index = end + 1;
     }
@@ -848,6 +858,16 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
     rules
 }
 
+fn jvm_meta_type(spelling: &str) -> String {
+    match spelling {
+        "D" => "real",
+        "[D" => "array<real>",
+        "[J" => "array",
+        _ => "integer",
+    }
+    .to_owned()
+}
+
 /// Read Jasmin source written in the style of the JVM writer.
 pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
@@ -885,6 +905,7 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             .filter(|item| !item.starts_with(".limit"))
             .map(|line| clone_source_line(line))
             .collect();
+        let (return_type, declared_types) = machine_types(&mut body);
         let mut named: Vec<Option<String>> = Vec::new();
         let mut types = Vec::new();
         while body.first().is_some_and(|line| line.starts_with(".var")) {
@@ -902,13 +923,7 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 types.resize(slot + 1, String::new());
             }
             named[slot] = Some(jasmin_variable(group(&declared, 2)).to_owned());
-            types[slot] = match group(&declared, 3) {
-                "D" => "real",
-                "[D" => "array<real>",
-                "[J" => "array",
-                _ => "integer",
-            }
-            .to_owned();
+            types[slot] = jvm_meta_type(group(&declared, 3));
         }
         if is_main && body.starts_with(&ManagedAbi::Jvm.entry()) {
             body.drain(..2);
@@ -930,8 +945,12 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 std::mem::take(&mut pending),
                 without_results(code),
             ),
-            group(&found, 3) == "D",
-            types,
+            if return_type.is_empty() {
+                jvm_meta_type(group(&found, 3))
+            } else {
+                return_type
+            },
+            merge_slot_types(types, declared_types),
         ));
         index = end + 1;
     }

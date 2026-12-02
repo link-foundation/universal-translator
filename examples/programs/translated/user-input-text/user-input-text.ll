@@ -10,6 +10,7 @@ declare i64 @ut_host_read_line()
 
 define i32 @main() {
 entry.0:
+  ; @types _ text
   %line.addr = alloca i64
   %t.1 = call i64 @ut_host_read_line()
   store i64 %t.1, ptr %line.addr

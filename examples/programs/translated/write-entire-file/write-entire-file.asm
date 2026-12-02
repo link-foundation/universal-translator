@@ -21,6 +21,7 @@ main:
     push rbp
     mov rbp, rsp
     sub rsp, 16
+; @types _ text
     lea rdi, [text_0]
     mov rsi, 9
     call ut_bridge_text_value

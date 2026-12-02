@@ -13,6 +13,7 @@ declare i64 @ut_host_text_value(ptr, i64)
 ; Repeat a text a given number of times
 define i64 @repeat(i64 %text, i64 %count) {
 entry.0:
+  ; @types text text _ text _
   %text.addr = alloca i64
   %count.addr = alloca i64
   %result.addr = alloca i64

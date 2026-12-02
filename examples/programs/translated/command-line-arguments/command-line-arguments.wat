@@ -12,6 +12,7 @@
   (export "allocate_array" (func $new_array))
 
   (func $main (export "main")
+    ;; @types _ array<text> _ text
     (local $arguments_list i64)
     (local $index i64)
     (local $argument i64)

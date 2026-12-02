@@ -209,7 +209,7 @@ pub(super) fn procedure(
         slot_count: slot_names.len(),
         slot_arrays: vec![false; slot_names.len()],
         slot_types: Vec::new(),
-        returns_real: false,
+        return_type: String::new(),
         slot_names,
         returns,
         max_depth: 0,
@@ -289,28 +289,42 @@ pub(super) fn real_comparisons() -> impl Iterator<Item = (&'static str, bool)> {
     })
 }
 
-pub(super) fn real_types(lines: &mut Vec<String>) -> (bool, Vec<String>) {
-    let prefix = pattern_regex(r"^(?:;;?|#|//) @types (real|_)((?: (?:real|array<real>|_))*)$");
+pub(super) fn machine_types(lines: &mut Vec<String>) -> (String, Vec<String>) {
+    let prefix =
+        pattern_regex(r"^(?:;;?|#|//) @types((?: (?:real|text|array<(?:real|text)>|_))+)$");
     let Some(index) = lines.iter().position(|line| prefix.is_match(line)) else {
-        return (false, Vec::new());
+        return (String::new(), Vec::new());
     };
     let line = lines.remove(index);
     let captures = prefix.captures(&line).expect("matched type declaration");
-    let types = group(&captures, 2)
-        .split_whitespace()
-        .map(|kind| {
-            if kind == "_" {
-                String::new()
-            } else {
-                kind.to_owned()
-            }
-        })
-        .collect();
-    (group(&captures, 1) == "real", types)
+    let mut types = group(&captures, 1).split_whitespace().map(|kind| {
+        if kind == "_" {
+            String::new()
+        } else {
+            kind.to_owned()
+        }
+    });
+    (types.next().unwrap_or_default(), types.collect())
 }
 
-pub(super) fn typed_procedure(mut item: Procedure, real: bool, types: Vec<String>) -> Procedure {
-    item.returns_real = real;
+pub(super) fn merge_slot_types(
+    mut abi_types: Vec<String>,
+    machine_types: Vec<String>,
+) -> Vec<String> {
+    for (abi_type, kind) in abi_types.iter_mut().zip(machine_types) {
+        if !kind.is_empty() {
+            *abi_type = kind;
+        }
+    }
+    abi_types
+}
+
+pub(super) fn typed_procedure(
+    mut item: Procedure,
+    return_type: String,
+    types: Vec<String>,
+) -> Procedure {
+    item.return_type = return_type;
     item.slot_types = types;
     item
 }

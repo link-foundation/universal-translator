@@ -117,7 +117,7 @@ fn nasm_procedure(
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Nasm.entry());
     }
-    body.extend(type_comment(item, ";"));
+    body.extend(type_comment(item, ";", false));
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
@@ -450,7 +450,7 @@ fn jvm_type(kind: &str) -> &'static str {
 }
 
 fn cil_result(item: &Procedure) -> &'static str {
-    if item.returns_real {
+    if item.return_type == "real" {
         "float64"
     } else if item.returns {
         "int64"
@@ -502,6 +502,7 @@ fn cil_method(
     if !locals.is_empty() {
         body.push(format!(".locals init ({})", locals.join(", ")));
     }
+    body.extend(type_comment(item, "//", true));
     if host_entry {
         body.extend(ManagedAbi::Cil.entry());
     }
@@ -804,6 +805,7 @@ fn jvm_method(
         let kind = jvm_type(&item.slot_types[index]);
         format!(".var {} is {} {kind}", slot(index), jasmin_name(name))
     }));
+    body.extend(type_comment(item, ";", true));
     let descriptor = |callee: &str| {
         descriptors
             .get(callee)
@@ -870,7 +872,7 @@ fn jvm_method(
                 body.push(format!("invokestatic Program/{}", descriptor(callee)));
             }
             Instruction::Return => body.push(
-                if item.returns_real {
+                if item.return_type == "real" {
                     "dreturn"
                 } else {
                     "lreturn"
@@ -951,7 +953,7 @@ fn write_jvm(program: &LoweredProgram) -> String {
                     .take(item.parameter_count)
                     .map(|kind| jvm_type(kind))
                     .collect::<String>(),
-                if item.returns_real {
+                if item.return_type == "real" {
                     "D"
                 } else if item.returns {
                     "J"

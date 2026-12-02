@@ -495,6 +495,7 @@ function cilMethod(item, signatures, initializeArguments) {
     ...(isMain ? ['.entrypoint'] : []),
     `.maxstack ${Math.max(item.maxDepth, 1)}`,
     ...(locals.length ? [`.locals init (${locals.join(', ')})`] : []),
+    ...machineTypeComment(item, '//', true),
     ...(hostEntry ? managedHostEntry('cil') : []),
   ];
   for (const instruction of item.code) {
@@ -688,6 +689,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
       (slotName, index) =>
         `.var ${slot(index)} is ${jasminName(slotName)} ${jvmType(item.slotTypes[index])}`
     ),
+    ...machineTypeComment(item, ';', true),
     ...(isMain && initializeArguments ? managedHostEntry('jvm') : []),
   ];
   for (const instruction of item.code) {

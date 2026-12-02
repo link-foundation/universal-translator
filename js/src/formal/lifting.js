@@ -930,8 +930,8 @@ export function liftProgram(machine) {
     if (!item.returns) {
       return 'nothing';
     }
-    if (item.returnType === 'real') {
-      return 'real';
+    if (['real', 'text'].includes(item.returnType)) {
+      return item.returnType;
     }
     return booleanFunctions.has(neutralName(item.name)) ? 'boolean' : 'integer';
   };

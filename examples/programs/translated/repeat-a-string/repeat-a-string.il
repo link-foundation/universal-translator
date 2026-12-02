@@ -11,6 +11,7 @@
     {
         .maxstack 2
         .locals init (int64 result, int64 index)
+        // @types text text _ text _
         ldstr ""
         call int64 [MachineHostIO]MachineHostIO::text_value(string)
         stloc 0

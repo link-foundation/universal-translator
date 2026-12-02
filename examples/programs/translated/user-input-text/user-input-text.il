@@ -13,6 +13,7 @@
         .entrypoint
         .maxstack 1
         .locals init (int64 line)
+        // @types _ text
         call int64 [MachineHostIO]MachineHostIO::read_line()
         stloc 0
         ldloc 0

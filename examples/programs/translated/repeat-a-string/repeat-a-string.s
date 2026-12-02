@@ -20,6 +20,7 @@ repeat:
     subq $32, %rsp
     movq %rdi, repeat.text(%rbp)
     movq %rsi, repeat.count(%rbp)
+# @types text text _ text _
     leaq text_0(%rip), %rdi
     movq $0, %rsi
     call ut_bridge_text_value

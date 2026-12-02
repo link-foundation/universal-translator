@@ -15,6 +15,7 @@ main:
     stp x29, x30, [sp, #-16]!
     sub sp, sp, #16
     mov x29, sp
+// @types _ text
     adrp x0, text_0
     add x0, x0, :lo12:text_0
     ldr x1, =9

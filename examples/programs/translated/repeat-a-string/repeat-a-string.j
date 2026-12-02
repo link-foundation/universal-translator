@@ -9,6 +9,7 @@
     .var 2 is count J
     .var 4 is result J
     .var 6 is index J
+    ; @types text text _ text _
     ldc ""
     invokestatic MachineHostIO/text_value(Ljava/lang/String;)J
     lstore 4

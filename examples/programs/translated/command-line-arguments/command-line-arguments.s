@@ -16,6 +16,7 @@ main:
     movq %rsp, %rbp
     subq $32, %rsp
     call ut_bridge_start
+# @types _ array<text> _ text
     pushq $0
     popq %rdi
     call ut_bridge_process_arguments

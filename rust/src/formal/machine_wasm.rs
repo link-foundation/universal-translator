@@ -490,7 +490,7 @@ impl<'a> WatFunction<'a> {
             "  (func ${}{exported}{parameters}{result}",
             item.name
         ));
-        lines.extend(type_comment(item, ";;").map(|line| format!("    {line}")));
+        lines.extend(type_comment(item, ";;", false).map(|line| format!("    {line}")));
         lines.extend(
             self.declarations()
                 .into_iter()
