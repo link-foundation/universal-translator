@@ -247,3 +247,7 @@ path = "rust/tests/sql_values.rs"
 [[test]]
 name = "ontology"
 path = "rust/tests/ontology.rs"
+
+[[test]]
+name = "real_printing"
+path = "rust/tests/real_printing.rs"

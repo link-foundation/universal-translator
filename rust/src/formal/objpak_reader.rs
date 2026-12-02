@@ -3,13 +3,12 @@ use super::objpak_runtime;
 use super::parser::{Parsed, Parser};
 use super::{
     languages::{Blocks, Syntax},
-    lexer::{Token, TokenType, tokenize},
+    lexer::{Token, TokenType, tokenize, with_symbols},
 };
 use crate::meta::{GrammarError, Node, name};
 
 fn library_tokens(source: &str, syntax: &Syntax) -> Result<Vec<Token>, GrammarError> {
-    let mut lexical = syntax.clone();
-    lexical.symbols = &[">>>", "^", "~"];
+    let lexical = with_symbols(syntax, &[">>>", "^", "~"]);
     let normalized;
     let source = if matches!(syntax.id, "javascript" | "typescript") {
         normalized = source.replace(['\u{2028}', '\u{2029}'], "\n");
@@ -96,8 +95,7 @@ pub(crate) fn top_level(source: &str, start: usize, syntax: &Syntax) -> bool {
     if start > 0 && !matches!(source.as_bytes()[start - 1], b'\r' | b'\n') {
         return false;
     }
-    let mut lexical = syntax.clone();
-    lexical.symbols = &["^", "~"];
+    let lexical = with_symbols(syntax, &["^", "~"]);
     let Ok(tokens) = tokenize(&source[..start], &lexical) else {
         return false;
     };
@@ -209,13 +207,11 @@ pub(crate) fn concrete(
     language: &str,
     tokens: &[Token],
     productions: Vec<Node>,
-    library: &LibrarySource,
-    sql_library: &LibrarySource,
+    libraries: [(&LibrarySource, &str); 3],
 ) -> Node {
-    let ranges = library
-        .definitions
+    let ranges = libraries
         .iter()
-        .chain(&sql_library.definitions)
+        .flat_map(|(library, _)| &library.definitions)
         .map(|&(start, end)| {
             (
                 source[..start].chars().count(),
@@ -236,11 +232,8 @@ pub(crate) fn concrete(
         crate::concrete_syntax::concrete_syntax(source, language, &tokens, productions);
     let mut children = syntax.node_list("children");
     let mut productions = syntax.node_list("productions");
-    for (definitions, rule) in [
-        (&library.definitions, "objpakLibrary"),
-        (&sql_library.definitions, "sqlValueLibrary"),
-    ] {
-        for &(start, end) in definitions {
+    for (library, rule) in libraries {
+        for &(start, end) in &library.definitions {
             children = children
                 .into_iter()
                 .flat_map(|child| {

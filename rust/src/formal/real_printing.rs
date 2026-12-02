@@ -1,0 +1,294 @@
+//! A printed real is the shortest text that reads back as the same real, in
+//! every target. Where the target's own output prints seventeen digits, an
+//! exponent or six fixed decimals, the writer emits a routine that prints it,
+//! and the reader drops that routine again.
+use super::emitter::{Emitter, Result};
+use super::languages::{Syntax, language_syntax};
+use super::numbers::is_real;
+use super::objpak_reader::{LibrarySource, library_end, top_level};
+use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+static ROUTINES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/real-printing.json"))
+        .expect("real printing runtime data")
+});
+
+/// The name the routine has unless the program has a name like it.
+fn base_name(id: &str) -> Option<&'static str> {
+    match id {
+        "fortran" => Some("real_text"),
+        "pascal" => Some("RealText"),
+        "ada" => Some("Real_Text"),
+        "lean" => Some("realText"),
+        _ => None,
+    }
+}
+
+/// The name of the routine declared at `comment`, with the start of its
+/// line: its comment line and its heading, at any indentation.
+fn declaration<'a>(
+    source: &'a str,
+    comment: usize,
+    length: usize,
+    heading: &str,
+    base: &str,
+) -> Option<(usize, &'a str)> {
+    let start = source[..comment].rfind(['\n', '\r']).map_or(0, |at| at + 1);
+    if !source[start..comment]
+        .chars()
+        .all(|c| c == ' ' || c == '\t')
+    {
+        return None;
+    }
+    let rest = &source[comment + length..];
+    let rest = rest
+        .strip_prefix("\r\n")
+        .or_else(|| rest.strip_prefix('\n'))?;
+    let named = rest.trim_start_matches([' ', '\t']).strip_prefix(heading)?;
+    let digits = named
+        .strip_prefix(base)?
+        .bytes()
+        .take_while(u8::is_ascii_digit)
+        .count();
+    let (name, after) = named.split_at(base.len() + digits);
+    if after.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
+        return None;
+    }
+    Some((start, name))
+}
+
+/// Find each routine the writer emitted, so that the parser reads the
+/// program alone, and tell which names call it.
+pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
+    let mut library = LibrarySource {
+        bindings: vec![],
+        definitions: vec![],
+    };
+    let (Some(routine), Some(base)) = (ROUTINES.get(syntax.id), base_name(syntax.id)) else {
+        return library;
+    };
+    let mut lines = routine.lines();
+    let comment = lines.next().unwrap_or_default();
+    let heading = lines
+        .next()
+        .and_then(|line| line.split("$TEXT$").next())
+        .unwrap_or_default();
+    for (at, _) in source.match_indices(comment) {
+        let Some((start, name)) = declaration(source, at, comment.len(), heading, base) else {
+            continue;
+        };
+        if !top_level(source, start, syntax) {
+            continue;
+        }
+        let Some(end) = library_end(source, start, &routine.replace("$TEXT$", name), syntax) else {
+            continue;
+        };
+        library.bindings.push(name.to_owned());
+        library.definitions.push((start, end));
+    }
+    library
+}
+
+/// The names of a program as one spelling.
+fn names_of(program: &Node, spelled: impl Fn(&str) -> String) -> HashSet<String> {
+    let mut used = HashSet::new();
+    let mut add = |name: &str| {
+        used.insert(spelled(name.split('.').next().unwrap_or_default()));
+    };
+    walk(program, |current| {
+        if let Some(name) = current.str("name") {
+            add(name);
+        }
+        if let Some(variable) = current.str("variable") {
+            add(variable);
+        }
+        if current.is("Call") {
+            add(current.str("callee").unwrap_or_default());
+        }
+        if current.is("Lambda") {
+            for parameter in current.texts("parameters") {
+                add(&parameter);
+            }
+        }
+        if current.is("Function") {
+            for parameter in current.nodes("parameters") {
+                add(parameter.str("name").unwrap_or_default());
+            }
+        }
+    });
+    used
+}
+
+/// Fortran, Pascal and Ada do not tell a capital from a small letter.
+fn spelling(syntax: &Syntax, name: &str) -> String {
+    if syntax.case_insensitive {
+        name.to_lowercase()
+    } else {
+        name.to_owned()
+    }
+}
+
+/// `print *, real_text(ratio)` prints the real `ratio`: the routine is how the
+/// target spells the print, so the meta program holds the value alone.
+fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
+    let bindings: HashSet<String> = bindings.iter().map(|name| spelling(syntax, name)).collect();
+    let wraps = |value: &Node| {
+        value.is("Call")
+            && bindings.contains(&spelling(syntax, value.str("callee").unwrap_or_default()))
+            && value.nodes("arguments").len() == 1
+    };
+    let unwrap = |values: Vec<&Node>| -> Vec<Node> {
+        values
+            .into_iter()
+            .map(|value| {
+                if wraps(value) {
+                    value.nodes("arguments")[0].clone()
+                } else {
+                    value.clone()
+                }
+            })
+            .collect()
+    };
+    // Pascal's WriteLn is still a call here; its arguments are what it prints.
+    let print_calls: HashSet<String> = syntax
+        .print_calls
+        .iter()
+        .flat_map(|calls| calls.line.iter().chain(calls.text))
+        .map(|name| spelling(syntax, name))
+        .collect();
+    rewrite(program, |mut current| {
+        let list = match current.kind.as_str() {
+            "Print" => {
+                if let Some(value) = current.node("value").filter(|value| wraps(value)) {
+                    let value = value.nodes("arguments")[0].clone();
+                    current.set("value", value);
+                }
+                return current;
+            }
+            "Interpolation" => "parts",
+            "Call"
+                if print_calls
+                    .contains(&spelling(syntax, current.str("callee").unwrap_or_default())) =>
+            {
+                "arguments"
+            }
+            _ => return current,
+        };
+        if current.nodes(list).into_iter().any(wraps) {
+            let values = unwrap(current.nodes(list));
+            current.set(list, values);
+        }
+        current
+    })
+}
+
+/// A rule cannot refuse a program, so the parser asks before the rules run:
+/// the routine is only the spelling of a printed real.
+pub(crate) fn validate(tree: &Node, syntax: &Syntax) -> Result<()> {
+    let bindings = tree.texts("realPrintingBindings");
+    if bindings.is_empty() {
+        return Ok(());
+    }
+    let read = unwrapped(tree.clone(), &bindings, syntax);
+    let used = names_of(&read, |name| spelling(syntax, name));
+    if bindings
+        .iter()
+        .any(|binding| used.contains(&spelling(syntax, binding)))
+    {
+        return Err(GrammarError::new(
+            "Real printing routine is redefined or used outside a printed text",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn recognize(mut program: Node, settings: &Settings) -> Node {
+    let bindings = program.texts("realPrintingBindings");
+    if bindings.is_empty() {
+        return program;
+    }
+    program.remove("realPrintingBindings");
+    match language_syntax(&settings.from) {
+        Ok(syntax) => unwrapped(program, &bindings, &syntax),
+        Err(_) => program,
+    }
+}
+
+/// The routine gets a name no name of the program is written as: a target
+/// spells `realText` in its own convention (real_text, Real_Text), so the
+/// names are compared without their capitals and underscores.
+pub(crate) fn prepare_emitter(e: &mut Emitter, program: &Node) {
+    let Some(base) = base_name(e.id()) else {
+        return;
+    };
+    let plain = |name: &str| name.to_lowercase().replace('_', "");
+    let used = names_of(program, plain);
+    let mut name = base.to_owned();
+    let mut count = 2;
+    while used.contains(&plain(&name)) {
+        name = format!("{base}{count}");
+        count += 1;
+    }
+    e.real_printer = name;
+}
+
+fn routine_name(e: &Emitter) -> Option<String> {
+    let base = base_name(e.id())?;
+    Some(if e.real_printer.is_empty() {
+        base.to_owned()
+    } else {
+        e.real_printer.clone()
+    })
+}
+
+/// A printed value as the target writes it: a real goes through the routine.
+pub(crate) fn printed(e: &mut Emitter, part: &Node, parent: f64) -> Result<String> {
+    let Some(name) = routine_name(e).filter(|_| is_real(part)) else {
+        return e.expression_in(part, parent);
+    };
+    e.uses.insert("real-printing");
+    if e.id() == "lean" {
+        let written = format!("{name} {}", e.expression_in(part, 8.0)?);
+        return Ok(if parent > 6.0 {
+            format!("({written})")
+        } else {
+            written
+        });
+    }
+    let written = e.expression(part)?;
+    Ok(if e.id() == "ada" {
+        format!("{name} ({written})")
+    } else {
+        format!("{name}({written})")
+    })
+}
+
+/// The lines of the routine, when a real is printed.
+pub(crate) fn routine_lines(e: &Emitter) -> Vec<String> {
+    if !e.uses.contains("real-printing") {
+        return vec![];
+    }
+    let (Some(routine), Some(name)) = (ROUTINES.get(e.id()), routine_name(e)) else {
+        return vec![];
+    };
+    routine
+        .replace("$TEXT$", &name)
+        .trim_end()
+        .lines()
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Pascal and Lean define a routine before the functions that call it.
+pub(crate) fn prelude(e: &Emitter, lines: &mut Vec<String>) {
+    if !matches!(e.id(), "pascal" | "lean") {
+        return;
+    }
+    let routine = routine_lines(e);
+    if !routine.is_empty() {
+        lines.extend(routine);
+        lines.push(String::new());
+    }
+}

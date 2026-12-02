@@ -6,6 +6,8 @@ use super::comment_syntax::block_comment_end;
 pub use super::languages::InterpolationStyle;
 use super::languages::{Blocks, Syntax};
 use crate::meta::GrammarError;
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 const SYMBOLS: [&str; 55] = [
     "...", "..<", "..=", "===", "!==", "**", "//=", "//", "<<", ">>", "::", "->", "=>", ":=", "==",
@@ -202,6 +204,26 @@ pub fn block_comment_text(raw: &str, column: usize) -> String {
     } else {
         text.trim().to_owned()
     }
+}
+
+/// The syntax with more symbols than the language has of its own, read before
+/// them: the text of an embedded library holds `^` and `~` in any language,
+/// beside the symbols of the language itself (the tick of an Ada attribute).
+pub(crate) fn with_symbols(syntax: &Syntax, symbols: &'static [&'static str]) -> Syntax {
+    type Joined = HashMap<Vec<&'static str>, &'static [&'static str]>;
+    // A language has a few such lists, so each is built and kept once.
+    static JOINED: LazyLock<Mutex<Joined>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+    let mut lexical = syntax.clone();
+    lexical.symbols = if syntax.symbols.is_empty() {
+        symbols
+    } else {
+        let joined: Vec<_> = symbols.iter().chain(syntax.symbols).copied().collect();
+        let mut known = JOINED.lock().unwrap_or_else(PoisonError::into_inner);
+        *known
+            .entry(joined)
+            .or_insert_with_key(|joined| Box::leak(joined.clone().into_boxed_slice()))
+    };
+    lexical
 }
 
 pub fn tokenize(source: &str, syntax: &Syntax) -> Result<Vec<Token>, GrammarError> {
@@ -749,8 +771,13 @@ impl<'a> Lexer<'a> {
                 length += 1 + fraction;
             }
         }
-        length += exponent(&rest[length..]);
-        let value = self.slice(self.index, self.index + length);
+        // Fortran writes the exponent of a double precision real with d: 1.5d-7.
+        let fortran = self.syntax.id == "fortran";
+        length += exponent(&rest[length..], fortran);
+        let mut value = self.slice(self.index, self.index + length);
+        if fortran {
+            value = value.replacen(['d', 'D'], "e", 1);
+        }
         self.push(TokenType::Number, &value);
         self.index += length;
         let suffix = self.syntax.number_suffix.or(self.syntax.long_suffix);
@@ -839,8 +866,10 @@ fn interpolation_style(syntax: &Syntax, quote: char, prefix: Option<&str>) -> In
 }
 
 /// The length of the exponent (`e3`, `E-2`) that starts `rest`, or 0.
-fn exponent(rest: &[char]) -> usize {
-    if !matches!(rest.first(), Some('e' | 'E')) {
+fn exponent(rest: &[char], double: bool) -> usize {
+    if !matches!(rest.first(), Some('e' | 'E'))
+        && !(double && matches!(rest.first(), Some('d' | 'D')))
+    {
         return 0;
     }
     let sign = usize::from(matches!(rest.get(1), Some('+' | '-')));

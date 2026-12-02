@@ -547,10 +547,23 @@ pub fn format_number(value: f64) -> String {
         };
     }
     if value.fract() == 0.0 {
-        format!("{value:.0}")
+        whole_number(value)
     } else {
         value.to_string()
     }
+}
+
+/// A whole real as JavaScript spells it: the shortest digits that read back
+/// as the same real, then zeros (123456789012345680000, where the real itself
+/// is 123456789012345683968).
+fn whole_number(value: f64) -> String {
+    let spelled = format!("{value:e}");
+    let places = spelled.split_once('e').and_then(|(mantissa, exponent)| {
+        let digits = mantissa.replace('.', "");
+        let length = exponent.parse::<usize>().ok()? + 1 + usize::from(value < 0.0);
+        (digits.len() <= length).then(|| format!("{digits:0<length$}"))
+    });
+    places.unwrap_or_else(|| format!("{value:.0}"))
 }
 
 fn difference(a: Option<&Value>, b: Option<&Value>, path: &str) -> Option<String> {
@@ -628,6 +641,11 @@ mod tests {
             (3.75, "3.75"),
             (-0.0, "0"),
             (100.0, "100"),
+            (-40.0, "-40"),
+            // The shortest digits that read back, not the digits of the real.
+            (1.234_567_890_123_456_8e20, "123456789012345680000"),
+            (-1.234_567_890_123_456_8e20, "-123456789012345680000"),
+            (9_007_199_254_740_992.0, "9007199254740992"),
             (1e300, "1e+300"),
         ];
         for (value, spelled) in cases {

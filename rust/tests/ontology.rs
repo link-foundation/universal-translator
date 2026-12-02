@@ -267,7 +267,10 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
             .collect::<Vec<_>>()
     };
     assert_eq!(declined("nasm"), ["real-number"]);
-    assert_eq!(declined("lean"), ["real-printing"]);
+    // A target that prints a real through a routine of its own writes it.
+    for target in ["fortran", "pascal", "ada", "lean"] {
+        assert_eq!(declined(target), Vec::<String>::new(), "{target}");
+    }
     assert_eq!(declined("rust"), Vec::<String>::new());
     assert_eq!(declined("c"), Vec::<String>::new());
 
