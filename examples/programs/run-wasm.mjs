@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Assemble a WebAssembly text file with wat2wasm (WABT; WAT2WASM names the
 // executable when it is not on PATH) and run its exported main function. The
-// host provides the print_integer, print_text and print_newline imports and
-// writes what they print to standard output.
+// host provides the program's output and optional stdin, file and argument
+// operations.
 //
 //   node examples/programs/run-wasm.mjs program.wat
 
@@ -11,8 +11,14 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  readFile,
+  readFileLines,
+  readLine,
+  writeFile,
+} from '../../common-library/common-library.mjs';
 
-export async function runWat(file) {
+export async function runWat(file, options) {
   const directory = mkdtempSync(join(tmpdir(), 'wat-'));
   try {
     const binary = join(directory, 'program.wasm');
@@ -24,39 +30,97 @@ export async function runWat(file) {
     if (assembled.status !== 0) {
       throw new Error(assembled.stderr || String(assembled.error));
     }
-    return await runWasm(readFileSync(binary));
+    return await runWasm(readFileSync(binary), options);
   } finally {
     rmSync(directory, { recursive: true });
   }
 }
 
-export async function runWasm(bytes) {
+function hostOperations(exports, write, args, decoder) {
+  const values = [];
+  const handles = new Map();
+  const text = (handle) => {
+    const value = values[Number(handle)];
+    if (value === undefined) {
+      throw new Error('Invalid WebAssembly text handle');
+    }
+    return value;
+  };
+  const intern = (value) => {
+    if (!handles.has(value)) {
+      handles.set(value, BigInt(values.length));
+      values.push(value);
+    }
+    return handles.get(value);
+  };
+  const array = (items) => {
+    const { memory, array_heap, allocate_array } = exports.current;
+    const required = (array_heap.value >>> 0) + 8 * (items.length + 1);
+    const extra = required - memory.buffer.byteLength;
+    if (extra > 0) {
+      memory.grow(Math.ceil(extra / 65536));
+    }
+    const offset = allocate_array(BigInt(items.length), 0n);
+    const view = new DataView(memory.buffer, Number(offset), items.length * 8);
+    items.forEach((value, index) => {
+      view.setBigInt64(index * 8, intern(value), true);
+    });
+    return offset;
+  };
+
+  return {
+    print_text_value: (value) => write(text(value)),
+    text_value: (address, length) =>
+      intern(
+        decoder.decode(
+          new Uint8Array(exports.current.memory.buffer, address, length)
+        )
+      ),
+    join_text: (left, right) => intern(text(left) + text(right)),
+    show_integer: (value) => intern(String(value)),
+    ...(args && {
+      read_line: () => intern(readLine()),
+      read_file: (path) => intern(readFile(text(path))),
+      read_file_lines: (path) => array(readFileLines(text(path))),
+      write_file: (path, value) => {
+        writeFile(text(path), text(value));
+        return 0n;
+      },
+      process_arguments: (includeProgram) =>
+        array(args.slice(includeProgram ? 0 : 1)),
+    }),
+  };
+}
+
+export async function runWasm(bytes, { args, sink } = {}) {
   let output = '';
-  const host = {};
-  const decoder = new globalThis.TextDecoder();
+  const exports = {};
+  const write =
+    sink ??
+    ((text) => {
+      output += text;
+    });
+  const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
   const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
     env: {
-      print_integer: (value) => {
-        output += String(value);
-      },
-      print_real: (value) => {
-        output += Object.is(value, -0) ? '-0' : String(value);
-      },
-      print_text: (address, length) => {
-        output += decoder.decode(
-          new Uint8Array(host.memory.buffer, address, length)
-        );
-      },
-      print_newline: () => {
-        output += '\n';
-      },
+      print_integer: (value) => write(String(value)),
+      print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
+      print_text: (address, length) =>
+        write(
+          decoder.decode(
+            new Uint8Array(exports.current.memory.buffer, address, length)
+          )
+        ),
+      print_newline: () => write('\n'),
+      ...hostOperations(exports, write, args, decoder),
     },
   });
-  host.memory = instance.exports.memory;
-  instance.exports.main();
+  exports.current = instance.exports;
+  exports.current.main();
   return output;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.stdout.write(await runWat(process.argv[2]));
+  const args = process.argv.slice(2);
+  await runWat(args[0], { args, sink: (text) => process.stdout.write(text) });
 }

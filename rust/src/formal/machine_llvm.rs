@@ -7,7 +7,9 @@
 use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::HashMap;
 
-use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
+use super::machine_io::HostIo;
+use super::machine_native_io::{self, symbol};
 use super::machine_reals::{floating_operator, native_runtime, real_bits, type_comment, uses};
 use super::machine_shared::{all_functions, comments, creates_arrays, printable};
 use crate::meta::{GrammarError, format_number};
@@ -72,6 +74,24 @@ struct LlvmFunction<'a> {
     terminated: bool,
     label_types: HashMap<String, Vec<&'static str>>,
     spilled: Vec<String>,
+    initialize_arguments: bool,
+}
+
+fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
+    match name {
+        "start" => ("void", vec!["i32", "ptr"]),
+        "text_value" => ("i64", vec!["ptr", "i64"]),
+        "print_text_value" => ("void", vec!["i64"]),
+        _ => {
+            let operation = HostIo::from_name(name).expect("known host operation");
+            let result = if matches!(operation, HostIo::ProcessArguments | HostIo::ReadFileLines) {
+                "ptr"
+            } else {
+                "i64"
+            };
+            (result, vec!["i64"; operation.parameters()])
+        }
+    }
 }
 
 fn spill_address(kind: &str, index: usize) -> String {
@@ -87,6 +107,7 @@ impl<'a> LlvmFunction<'a> {
         item: &'a Procedure,
         calls: &'a HashMap<&'a str, &'a Procedure>,
         texts: &'a mut Vec<String>,
+        initialize_arguments: bool,
     ) -> Self {
         LlvmFunction {
             item,
@@ -99,6 +120,7 @@ impl<'a> LlvmFunction<'a> {
             terminated: false,
             label_types: HashMap::new(),
             spilled: Vec::new(),
+            initialize_arguments,
         }
     }
 
@@ -128,7 +150,7 @@ impl<'a> LlvmFunction<'a> {
         let kind = &self.item.slot_types[slot];
         match kind.as_str() {
             "real" => "double",
-            "array" | "array<real>" => "ptr",
+            "array" | "array<real>" | "array<text>" => "ptr",
             _ => "i64",
         }
     }
@@ -249,10 +271,37 @@ impl<'a> LlvmFunction<'a> {
             .join(", ");
         let callee = self.calls[name];
         if callee.returns {
-            let kind = if callee.returns_real { "double" } else { "i64" };
+            let kind = if callee.return_type == "real" {
+                "double"
+            } else {
+                "i64"
+            };
             self.define(&format!("call {kind} @{name}({arguments})"), kind);
         } else {
             self.emit(&format!("call void @{name}({arguments})"), false);
+        }
+    }
+
+    fn host_call(&mut self, name: &str, provided: Option<Vec<String>>) {
+        let (result, types) = host_signature(name);
+        let values = provided.unwrap_or_else(|| {
+            self.stack
+                .split_off(self.stack.len() - types.len())
+                .into_iter()
+                .map(|operand| operand.value)
+                .collect()
+        });
+        let arguments = types
+            .iter()
+            .zip(values)
+            .map(|(kind, value)| format!("{kind} {value}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let call = format!("call {result} @{}({arguments})", symbol(name));
+        if result == "void" {
+            self.emit(&call, false);
+        } else {
+            self.define(&call, result);
         }
     }
 
@@ -278,6 +327,15 @@ impl<'a> LlvmFunction<'a> {
 
     fn instruction(&mut self, instruction: &Instruction) {
         match instruction {
+            Instruction::TextValue(text) => {
+                let name = self.text_name(text);
+                self.host_call(
+                    "text_value",
+                    Some(vec![format!("@{name}"), text.len().to_string()]),
+                );
+            }
+            Instruction::PrintTextValue => self.host_call("print_text_value", None),
+            Instruction::HostIo(operation) => self.host_call(operation.name(), None),
             Instruction::Comment(text) => {
                 self.lines
                     .extend(comments(";", std::slice::from_ref(text), "  "));
@@ -315,7 +373,7 @@ impl<'a> LlvmFunction<'a> {
                 let value = self.pop();
                 self.emit(&format!("store {kind} {value}, ptr {address}"), false);
             }
-            Instruction::Pop => {
+            Instruction::Pop | Instruction::PopArray => {
                 self.pop();
             }
             Instruction::Arithmetic(name) => {
@@ -342,7 +400,7 @@ impl<'a> LlvmFunction<'a> {
             Instruction::Call(name, count) => self.call(name, *count),
             Instruction::Return => {
                 let value = self.pop();
-                let kind = if self.item.returns_real {
+                let kind = if self.item.return_type == "real" {
                     "double"
                 } else {
                     "i64"
@@ -436,15 +494,20 @@ impl<'a> LlvmFunction<'a> {
             self.emit("unreachable", true);
         }
         let names = &item.slot_names[..item.parameter_count];
-        let parameters = names
-            .iter()
-            .enumerate()
-            .map(|(slot, name)| format!("{} %{name}", self.slot_type(slot)))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let host_entry = is_main && self.initialize_arguments;
+        let parameters = if host_entry {
+            "i32 %argc, ptr %argv".to_owned()
+        } else {
+            names
+                .iter()
+                .enumerate()
+                .map(|(slot, name)| format!("{} %{name}", self.slot_type(slot)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         let result = if is_main {
             "i32"
-        } else if item.returns_real {
+        } else if item.return_type == "real" {
             "double"
         } else if item.returns {
             "i64"
@@ -454,7 +517,7 @@ impl<'a> LlvmFunction<'a> {
         let mut lines: SourceLines = comments(";", &item.comments, "");
         lines.push(format!("define {result} @{}({parameters}) {{", item.name));
         lines.push("entry.0:".into());
-        lines.extend(type_comment(item, ";").map(|line| format!("  {line}")));
+        lines.extend(type_comment(item, ";", false).map(|line| format!("  {line}")));
         for (slot, name) in item.slot_names.iter().enumerate() {
             lines.push(format!("  %{name}.addr = alloca {}", self.slot_type(slot)));
         }
@@ -472,6 +535,12 @@ impl<'a> LlvmFunction<'a> {
             lines.push(format!(
                 "  store {} %{name}, ptr %{name}.addr",
                 self.slot_type(slot)
+            ));
+        }
+        if host_entry {
+            lines.push(format!(
+                "  call void @{}(i32 %argc, ptr %argv)",
+                symbol("start")
             ));
         }
         lines.extend(self.lines);
@@ -507,15 +576,17 @@ const LLVM_NEW_ARRAY: [&str; 21] = [
 ];
 
 pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
+    require_platform_io(program, "llvm")?;
     let mut texts = Vec::new();
     let calls = program
         .functions
         .iter()
         .map(|item| (item.name.as_str(), item))
         .collect();
+    let host = machine_native_io::calls(program);
     let mut functions = Vec::new();
     for item in all_functions(program) {
-        functions.push(LlvmFunction::new(item, &calls, &mut texts).write());
+        functions.push(LlvmFunction::new(item, &calls, &mut texts, host.contains("start")).write());
     }
     let constant = |name: &str, text: &str| {
         format!(
@@ -528,6 +599,10 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         lines.push(String::new());
     }
     lines.push("declare i32 @printf(ptr, ...)".into());
+    lines.extend(host.into_iter().map(|name| {
+        let (result, types) = host_signature(name);
+        format!("declare {result} @{}({})", symbol(name), types.join(", "))
+    }));
     if creates_arrays(program) {
         lines.push("declare ptr @malloc(i64)".into());
     }

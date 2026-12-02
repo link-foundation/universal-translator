@@ -23,9 +23,7 @@ fn tasks() -> Vec<String> {
         })
         .collect();
     names.sort();
-    // A task the support declarations decline for a machine target (a real
-    // number, a held text) is refused by every machine target, so it has no
-    // machine translation to compare.
+    // The pairwise comparisons require a golden file in every dialect.
     let translator = Translator::new();
     names.retain(|task| {
         let source = programs().join(format!("{task}.js"));
@@ -35,10 +33,12 @@ fn tasks() -> Vec<String> {
             programs().join("callables").join(format!("{task}.js"))
         };
         let source = read(source);
-        translator
-            .unsupported_concepts(&source, "javascript", "nasm", Options::default())
-            .expect("the declined concepts")
-            .is_empty()
+        machine_target_ids().into_iter().all(|target| {
+            translator
+                .unsupported_concepts(&source, "javascript", target, Options::default())
+                .expect("the declined concepts")
+                .is_empty()
+        })
     });
     names
 }

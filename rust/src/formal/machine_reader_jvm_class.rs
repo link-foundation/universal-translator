@@ -534,7 +534,7 @@ impl<'pool> MainBody<'_, 'pool> {
                         slot_count: self.slot_names.len(),
                         slot_arrays: vec![false; self.slot_names.len()],
                         slot_types: Vec::new(),
-                        returns_real: false,
+                        return_type: String::new(),
                         slot_names: self.slot_names,
                         returns: false,
                         max_depth: self.stack_limit as i64,

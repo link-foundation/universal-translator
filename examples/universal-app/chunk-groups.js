@@ -3,7 +3,7 @@
 // browser keeps the others cached across releases. A group must not import
 // a group that imports it back (Vite warns about a circular chunk): the
 // machine backends import the shared formal and meta chunk. Their language
-// descriptions belong to that shared chunk, which uses them for grammar rules.
+// descriptions and I/O operation definitions are shared with the grammar rules.
 // Runtime templates and ontology sources contain only data and form a chunk.
 // Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
@@ -26,7 +26,7 @@ const chunkGroups = [
   ],
   [
     'translator-machine',
-    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!targets\.)[^\\/]+)?|lowering)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io)\.)[^\\/]+)?|lowering)\.js$/,
   ],
   [
     'translator-formal-data',

@@ -1,6 +1,9 @@
 import { objpakRuntime } from './objpak-runtime.js';
 
 function processArguments(writer, expression) {
+  if (expression.callee) {
+    return `${expression.callee}(${writer.expression({ kind: 'Boolean', value: Boolean(expression.includeProgram) })})`;
+  }
   if (writer.syntax.id === 'objc') {
     writer.uses.add('objpak-set');
     return `${writer.objpakName}(${writer.objpakNativeCount}, ${writer.objpakNativeArgs}, ${expression.includeProgram ? 1 : 0})`;

@@ -1,0 +1,77 @@
+// Copy the entire input file to a new file without changing its bytes.
+
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "input.txt"
+text_1: .asciz "output.txt"
+
+    .text
+.type main, %function
+main:
+    .set main.contents, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+// @types _ text
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =9
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_read_file
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.contents]
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =10
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.contents]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_write_file
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

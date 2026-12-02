@@ -1,4 +1,4 @@
--- Standard-output operations of the common library for Lean.
+-- Standard input, standard output, files and arguments for Lean.
 
 namespace CommonLibrary
 
@@ -10,5 +10,29 @@ def writeInteger (integer : Int) : IO Unit := IO.print integer
 
 -- Lean calls a function without parameters with the unit value: endLine ().
 def endLine (_ : Unit) : IO Unit := IO.println ""
+
+def readLine (_ : Unit) : IO String := do
+  let line ← (← IO.getStdin).getLine
+  if line.back != '\n' then
+    return line
+  let line := (line.dropEnd 1).copy
+  return if line.back == '\r' then (line.dropEnd 1).copy else line
+
+def readFile (path : String) : IO String := IO.FS.readFile path
+
+def readFileLines (path : String) : IO (Array String) := IO.FS.lines path
+
+def writeFile (path contents : String) : IO Unit := IO.FS.writeFile path contents
+
+initialize invocationArguments : IO.Ref (Array String) ← IO.mkRef #[]
+
+def setProcessArguments (args : List String) : IO Unit :=
+  invocationArguments.set args.toArray
+
+def processArguments (includeProgram : Bool) : IO (Array String) := do
+  let args ← invocationArguments.get
+  if includeProgram then
+    return #[toString (← IO.appPath)] ++ args
+  return args
 
 end CommonLibrary

@@ -1,0 +1,14 @@
+{
+  "ReadLine": { "name": "read-line", "parameters": [], "result": "text" },
+  "ReadFile": { "name": "read-file", "parameters": ["path"], "result": "text" },
+  "ReadFileLines": {
+    "name": "read-file-lines",
+    "parameters": ["path"],
+    "result": "array<text>"
+  },
+  "WriteFile": {
+    "name": "write-file",
+    "parameters": ["path", "contents"],
+    "result": "nothing"
+  }
+}

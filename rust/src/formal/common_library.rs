@@ -249,11 +249,9 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
 }
 
 /// Read library calls as neutral collection operations and print statements.
-pub fn recognize_common_library(program: Node) -> Node {
-    let imported = program
-        .texts("imports")
-        .iter()
-        .any(|line| is_library_import(line))
+pub fn recognize_common_library(program: Node, language: &str) -> Node {
+    let imports = program.texts("imports");
+    let imported = imports.iter().any(|line| is_library_import(line))
         || program
             .node("main")
             .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load));
@@ -278,6 +276,11 @@ pub fn recognize_common_library(program: Node) -> Node {
             let callee = current.str("callee").unwrap_or_default();
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
+            if !own_functions.contains(callee)
+                && let Some(io) = super::io::recognize(&current, &imports, language, &operation)
+            {
+                return io;
+            }
             if !own_functions.contains(callee)
                 && let Some(spec) = OPERATIONS.get(&operation)
             {
@@ -325,7 +328,18 @@ pub fn recognize_common_library(program: Node) -> Node {
         let statements: Vec<Node> = main
             .node_list("statements")
             .into_iter()
-            .filter(|statement| !is_library_load(statement))
+            .enumerate()
+            .filter(|(index, statement)| {
+                !is_library_load(statement)
+                    && !(language == "lean"
+                        && *index == 0
+                        && imports.iter().any(|line| line == "import CommonLibrary")
+                        && statement
+                            .node("expression")
+                            .and_then(|expr| expr.str("callee"))
+                            == Some("CommonLibrary.setProcessArguments"))
+            })
+            .map(|(_, statement)| statement)
             .collect();
         main.set("statements", statements);
         merged.set("main", main);
@@ -374,7 +388,19 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     let convention = syntax.naming_convention(Role::Function);
     let prefix = library_prefix(&settings.to);
     let operation = |node: &Node| -> Option<String> {
-        let neutral = if node.is("CollectionCall") {
+        let neutral = if let Some(io) = crate::meta::io::OPERATIONS.get(&node.kind) {
+            if settings.to == "rocq" {
+                return None;
+            }
+            io.name.as_str()
+        } else if node.is("ProcessArguments")
+            && super::io::library_arguments(
+                &settings.to,
+                node.flag("includeProgram").unwrap_or(false),
+            )
+        {
+            "process-arguments"
+        } else if node.is("CollectionCall") {
             node.str("operation")?
         } else if uses_library && node.is("Call") && node.str("library") == Some("common") {
             node.str("callee")?

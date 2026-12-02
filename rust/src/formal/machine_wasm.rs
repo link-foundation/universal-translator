@@ -6,10 +6,11 @@
 //! the blocks through a br_table on the label number. A value on the stack at
 //! a jump or a label is kept in a "$.stack.N" local, because a block starts
 //! with an empty stack. The host provides print_integer, print_text and
-//! print_newline.
+//! print_newline and optional I/O imports. Runtime text values are opaque
+//! i64 handles that the host interns by text content.
 
 use crate::emission_map::{SourceLines, active_instruction};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::machine_reals::{floating_operator, real_literal, type_comment, uses};
 
@@ -54,13 +55,16 @@ fn stack_effect(instruction: &Instruction) -> i64 {
         Instruction::Push(_)
         | Instruction::PushReal(_)
         | Instruction::Load(_)
-        | Instruction::Dup => 1,
+        | Instruction::Dup
+        | Instruction::TextValue(_) => 1,
         Instruction::Store(_)
         | Instruction::Pop
+        | Instruction::PopArray
         | Instruction::Arithmetic(_)
         | Instruction::RealArithmetic(_)
         | Instruction::Return
         | Instruction::PrintInteger
+        | Instruction::PrintTextValue
         | Instruction::PrintReal
         | Instruction::NewArray
         | Instruction::NewRealArray
@@ -68,6 +72,7 @@ fn stack_effect(instruction: &Instruction) -> i64 {
         | Instruction::LoadRealElement => -1,
         // compare_jump already consumes operands before recording branch depths.
         Instruction::StoreElement | Instruction::StoreRealElement => -3,
+        Instruction::HostIo(op) => 1 - op.parameters() as i64,
         _ => 0,
     }
 }
@@ -286,12 +291,12 @@ impl<'a> WatFunction<'a> {
         self.terminated = false;
     }
 
-    fn print_text(&mut self, text: &str) {
+    fn literal_text(&mut self, text: &str, callee: &str) {
         let (offset, length) = self.texts.place(text);
         self.add(vec![
             format!("i32.const {offset}"),
             format!("i32.const {length}"),
-            "call $print_text".into(),
+            format!("call ${callee}"),
         ]);
     }
 
@@ -353,11 +358,17 @@ impl<'a> WatFunction<'a> {
             }
             Instruction::Return | Instruction::ReturnNothing => vec!["return".into()],
             Instruction::PrintText(text) => {
-                self.print_text(text);
+                self.literal_text(text, "print_text");
                 Vec::new()
             }
+            Instruction::TextValue(text) => {
+                self.literal_text(text, "ut.text_value");
+                Vec::new()
+            }
+            Instruction::HostIo(op) => vec![format!("call $ut.{}", op.name())],
+            Instruction::PrintTextValue => vec!["call $ut.print_text_value".into()],
             Instruction::Push(value) => vec![format!("i64.const {}", format_number(*value))],
-            Instruction::Pop => vec!["drop".into()],
+            Instruction::Pop | Instruction::PopArray => vec!["drop".into()],
             Instruction::Arithmetic(name) => vec![wat_arithmetic(name).into()],
             Instruction::Negate => ["i64.const -1", "i64.xor", "i64.const 1", "i64.add"]
                 .map(String::from)
@@ -479,7 +490,7 @@ impl<'a> WatFunction<'a> {
             "  (func ${}{exported}{parameters}{result}",
             item.name
         ));
-        lines.extend(type_comment(item, ";;").map(|line| format!("    {line}")));
+        lines.extend(type_comment(item, ";;", false).map(|line| format!("    {line}")));
         lines.extend(
             self.declarations()
                 .into_iter()
@@ -547,13 +558,41 @@ const WAT_NEW_ARRAY: [&str; 43] = [
     "",
 ];
 
+fn host_imports(program: &LoweredProgram) -> BTreeMap<&'static str, String> {
+    let mut imports = BTreeMap::new();
+    for instruction in all_functions(program).flat_map(|item| &item.code) {
+        match instruction {
+            Instruction::TextValue(_) => {
+                imports.insert("text_value", "(param i32 i32) (result i64)".to_owned());
+            }
+            Instruction::PrintTextValue => {
+                imports.insert("print_text_value", "(param i64)".to_owned());
+            }
+            Instruction::HostIo(op) => {
+                let parameters = op.parameters();
+                let arguments = if parameters == 0 {
+                    String::new()
+                } else {
+                    format!("(param{}) ", " i64".repeat(parameters))
+                };
+                imports.insert(op.name(), format!("{arguments}(result i64)"));
+            }
+            _ => {}
+        }
+    }
+    imports
+}
+
 pub fn write_wat(program: &LoweredProgram) -> Result<String> {
     let mut texts = Texts::default();
     let calls = returns_by_name(program);
     let functions: Vec<SourceLines> = all_functions(program)
         .map(|item| WatFunction::new(item, &calls, &mut texts).write())
         .collect();
-    let arrays = creates_arrays(program);
+    let imports = host_imports(program);
+    let text_arrays =
+        imports.contains_key("read_file_lines") || imports.contains_key("process_arguments");
+    let arrays = creates_arrays(program) || text_arrays;
     let heap = texts.size.div_ceil(8) * 8;
     let mut lines: SourceLines = comments(";;", &program.comments, "");
     if !program.comments.is_empty() {
@@ -568,15 +607,24 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         [
             "  (import \"env\" \"print_text\" (func $print_text (param i32 i32)))",
             "  (import \"env\" \"print_newline\" (func $print_newline))",
-            "  (memory (export \"memory\") 256)",
         ]
         .map(String::from),
     );
+    for (name, signature) in imports {
+        lines.push(format!(
+            "  (import \"env\" \"{name}\" (func $ut.{name} {signature}))"
+        ));
+    }
+    lines.push("  (memory (export \"memory\") 256)".into());
     for (text, offset, _) in &texts.entries {
         lines.push(format!("  (data (i32.const {offset}) {})", wat_text(text)));
     }
     if arrays {
         lines.push(format!("  (global $heap (mut i32) (i32.const {heap}))"));
+    }
+    if text_arrays {
+        lines.push("  (export \"array_heap\" (global $heap))".into());
+        lines.push("  (export \"allocate_array\" (func $new_array))".into());
     }
     lines.push(String::new());
     for (index, function) in functions.into_iter().enumerate() {

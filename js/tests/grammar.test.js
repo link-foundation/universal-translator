@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -301,6 +302,7 @@ describe('grammar translator: replaceable rule layers', () => {
       'copyReassignedParameters',
       'expandArrayFills',
       'expandForEach',
+      'lowerTextEquality',
       'spellNames',
       'spellCommonLibrary',
     ]);
@@ -418,9 +420,15 @@ describe('machine targets', () => {
 
   it('refuses programs it cannot lower, with the declared reason', () => {
     // data/ontology/support.lino names the capability and the reason.
-    expect(() =>
-      translator.translate('let name = "Ada";\n', 'javascript', 'nasm')
-    ).toThrow('nasm does not support text-variable');
+    assert.throws(
+      () =>
+        translator.translate(
+          'const first = (value) => value; const copy = first; console.log(copy(1));\n',
+          'javascript',
+          'nasm'
+        ),
+      /nasm does not support function-value/
+    );
   });
 });
 

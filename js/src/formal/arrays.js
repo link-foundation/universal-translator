@@ -220,6 +220,15 @@ const lengthCalls = new Set([
 // Properties and methods that return the length of their receiver.
 const lengthMembers = new Set(['length', 'Length', 'size', 'count', 'len']);
 
+function arrayBinding(current) {
+  return (
+    ['Declaration', 'Assignment'].includes(current.kind) &&
+    (isArrayValue(current.value) ||
+      ['ReadFileLines', 'ProcessArguments'].includes(current.value?.kind) ||
+      current.type?.startsWith('array'))
+  );
+}
+
 // The names a program declares with an array value or type, or indexes (a
 // fragment may use an array it does not declare).
 function arrayNames(program, fixedArrays) {
@@ -228,11 +237,7 @@ function arrayNames(program, fixedArrays) {
     if (current.cppFixedArray) {
       fixedArrays.add(current.name);
     }
-    if (
-      ['Declaration', 'Assignment'].includes(current.kind) &&
-      (isArrayValue(current.value) ||
-        ['array', 'array<real>'].includes(current.type))
-    ) {
+    if (arrayBinding(current)) {
       names.add(current.name);
     }
     if (current.kind === 'Index' && current.array?.kind === 'Name') {

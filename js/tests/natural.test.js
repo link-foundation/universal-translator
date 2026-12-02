@@ -139,9 +139,11 @@ describe('controlled natural languages', () => {
 
 describe('every task in every natural language', () => {
   it('matches every file under examples/programs/natural', () => {
-    const tasks = programFiles({ callables: false, collections: false }).filter(
-      ({ language }) => language === 'javascript'
-    );
+    const tasks = programFiles({
+      callables: false,
+      collections: false,
+      io: false,
+    }).filter(({ language }) => language === 'javascript');
     expect(texts.length).toBe(tasks.length * naturalLanguageIds().length);
     for (const { path, text } of texts) {
       expect(readFileSync(path, 'utf8')).toBe(text);

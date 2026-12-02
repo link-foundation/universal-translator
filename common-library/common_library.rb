@@ -73,3 +73,26 @@ def queue_peek(values)
 end
 
 alias queue_size map_size
+
+def read_line
+  ($stdin.gets("\n") || +"").sub(/\r?\n\z/, "").force_encoding(Encoding::UTF_8)
+end
+
+def read_file(path)
+  File.binread(path).force_encoding(Encoding::UTF_8)
+end
+
+def read_file_lines(path)
+  File.foreach(path, "\n", mode: "rb").map do |line|
+    line.sub(/\r?\n\z/, "").force_encoding(Encoding::UTF_8)
+  end
+end
+
+def write_file(path, contents)
+  File.binwrite(path, contents.encode(Encoding::UTF_8))
+  nil
+end
+
+def process_arguments(include_program)
+  include_program ? [$PROGRAM_NAME, *ARGV] : ARGV.dup
+end

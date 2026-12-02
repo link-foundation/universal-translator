@@ -108,11 +108,13 @@ fn library_node(mut current: Node, scope: &Scope) -> Node {
         && let Some(expression) = current.node("expression")
         && expression.is("Message")
         && expression.str("selector") == Some("do:")
-        && expression
-            .node("receiver")
-            .and_then(|r| source_type(&library_node(r.clone(), scope), scope))
-            .as_deref()
-            == Some("set<text>")
+        && matches!(
+            expression
+                .node("receiver")
+                .and_then(|r| source_type(&library_node(r.clone(), scope), scope))
+                .as_deref(),
+            Some("set<text>" | "array<text>")
+        )
         && let Some(lambda) = expression.nodes("arguments").first()
         && lambda.is("BlockLambda")
         && lambda.texts("parameters").len() == 1

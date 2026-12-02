@@ -1339,6 +1339,7 @@ fn lets_callers_remove_or_decorate_a_rule() {
             "copyReassignedParameters",
             "expandArrayFills",
             "expandForEach",
+            "lowerTextEquality",
             "spellNames",
             "spellCommonLibrary"
         ]
@@ -1445,7 +1446,7 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     let translator = Translator::new();
     let error = translator
         .translate(
-            "let name = \"Ada\";\n",
+            "const first = (value) => value; const copy = first; console.log(copy(1));\n",
             "javascript",
             "nasm",
             Mode::ContextDependent,
@@ -1454,7 +1455,7 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     assert!(
         error
             .to_string()
-            .contains("nasm does not support text-variable"),
+            .contains("nasm does not support function-value"),
         "{error}"
     );
 }

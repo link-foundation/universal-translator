@@ -10,6 +10,7 @@ pub(crate) mod evaluation_order;
 pub mod for_each;
 pub mod imprecision;
 pub(crate) mod integer_arithmetic;
+pub(crate) mod io;
 pub mod library;
 pub mod links;
 pub mod notation;

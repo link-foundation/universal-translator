@@ -18,6 +18,7 @@
 // Usage: node examples/universal-app/e2e/translate.e2e.mjs <url> [screenshot.png]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { previewEditorsReady } from '../preview-readiness.mjs';
 
 async function loadChromium() {
   try {
@@ -558,13 +559,20 @@ async function linksTheEditors() {
     locale: 'en-GB',
   });
   const tab = await fresh.newPage();
+  const editorDownload = Promise.withResolvers();
   tab.on('pageerror', (error) => errors.push(error.message));
   try {
-    await tab.goto(url);
-    await tab.waitForSelector('#source-text .monaco-editor', {
+    await tab.route('**/assets/editor.api-*.js', async (route) => {
+      await editorDownload.promise;
+      await route.continue();
+    });
+    await tab.goto(url, { waitUntil: 'domcontentloaded' });
+    await tab.locator('#translator-title').waitFor();
+    assert.equal(await tab.evaluate(previewEditorsReady), false);
+    editorDownload.resolve();
+    await tab.waitForFunction(previewEditorsReady, undefined, {
       timeout: 60000,
     });
-    await tab.waitForSelector('#target-text .monaco-editor');
     assert.equal(await tab.getAttribute('html', 'data-editor'), 'monaco');
     await wrapsInFreshMonaco(tab);
     // The options are below both editors.
@@ -592,6 +600,7 @@ async function linksTheEditors() {
     await linkedCommentHeaders(tab);
     await linkedSublineRegions(tab);
   } finally {
+    editorDownload.resolve();
     await fresh.close();
   }
 }

@@ -16,7 +16,8 @@ import { isReal, realText, realValue, withRealOperands } from '../numbers.js';
 import { rocqReals } from '../rocq-runtime.js';
 import { mappedLine } from '../../translation/emission-map.js';
 import { functionSignature } from '../../meta/callables.js';
-import { laterCalls, name, node, walk } from '../../meta/tree.js';
+import { ioOperations } from '../../meta/io.js';
+import { laterCalls, name, node, rewrite, walk } from '../../meta/tree.js';
 import {
   blankNode,
   commentNode,
@@ -64,11 +65,50 @@ const metaTypes = {
   bool: 'boolean',
   unit: 'nothing',
   'list Z': 'array',
+  'list string': 'array<text>',
   'Action unit unit': 'nothing',
 };
 
 // Marks `tt`, the argument of a function without parameters.
 const unitArgument = { kind: 'Unit' };
+
+const ioBindings = new Map(
+  [...ioOperations].map(([kind, spec]) => [
+    kind,
+    `HostIO.${spec.name.replaceAll('-', '_')}`,
+  ])
+);
+ioBindings.set('ProcessArguments', 'HostIO.process_arguments');
+
+const inputPrefix = 'ut_io_value_';
+const inputActions = new Set([
+  ...[...ioBindings.values()].map((binding) => binding.slice('HostIO.'.length)),
+  'result',
+  'and_values',
+  'or_values',
+]);
+const hasHostIo = (program, effects) => {
+  let usesIo = false;
+  walk(program, ({ kind, callee }) => {
+    usesIo ||=
+      ioBindings.has(kind) || (kind === 'Call' && effects?.has(callee));
+  });
+  return usesIo;
+};
+
+function hostFunctions(functions) {
+  const effects = new Set();
+  let count;
+  do {
+    count = effects.size;
+    for (const { name: identifier, body } of functions) {
+      if (!effects.has(identifier) && hasHostIo(body, effects)) {
+        effects.add(identifier);
+      }
+    }
+  } while (count !== effects.size);
+  return effects;
+}
 
 // The comparisons, which Rocq spells with a question mark.
 const comparisons = {
@@ -104,6 +144,7 @@ const rocqBinaryOperators = {
     ])
   ),
   'Bool.eqb': 'equal',
+  'String.eqb': 'equal',
   'Z.quot': 'divide',
   'Z.rem': 'remainder',
 };
@@ -151,15 +192,26 @@ const controlParser = (Base) =>
         this.expect(')');
         return statement;
       }
-      if (this.accept('loop_while')) {
+      const effectful =
+        this.is('HostIO') && this.is('.', 1) && this.is('loop_while_io', 2);
+      if (effectful || this.accept('loop_while')) {
+        if (effectful) {
+          this.position += 3;
+        }
         this.expect('(');
         this.expect('fun');
         this.pattern();
         this.expect('=>');
-        const condition = this.expression();
+        const condition = effectful ? this.inputValue() : this.expression();
         this.expect(')');
         const { body } = this.loopBody(false);
         return node('While', { condition, body });
+      }
+      if (this.is('HostIO') && this.is('.', 1) && this.is('for_each_text', 2)) {
+        this.position += 3;
+        const array = this.atom();
+        const { variable, body } = this.loopBody(true);
+        return node('ForEach', { variable, array, body });
       }
       this.expect('for_range');
       const start = this.atom();
@@ -188,9 +240,13 @@ const controlParser = (Base) =>
       this.expect('then');
       const then = this.sequence();
       this.expect('else');
+      const inputs = new Map();
+      while (this.inputBinding(inputs)) {
+        // A guarded alternative can bind inputs before testing its condition.
+      }
       let otherwise;
       if (this.is('if')) {
-        otherwise = this.ifStatement();
+        otherwise = this.resolveInputs(this.ifStatement(), inputs);
       } else {
         const block = this.sequence();
         otherwise = block.statements.length ? block : undefined;
@@ -206,6 +262,7 @@ const statementParser = (Base) =>
     // a `stop` that is not followed by more statements.
     sequence() {
       const statements = [];
+      const inputs = new Map();
       while (this.peek().type !== 'end') {
         const token = this.peek();
         if (token.type === 'comment') {
@@ -217,7 +274,7 @@ const statementParser = (Base) =>
           this.state();
           break;
         } else if (this.accept('stop')) {
-          const value = this.expression();
+          const value = this.resolveInputs(this.expression(), inputs);
           statements.push(
             node('Return', {
               value: value === unitArgument ? undefined : value,
@@ -226,11 +283,61 @@ const statementParser = (Base) =>
           if (!this.accept(';;')) {
             break;
           }
-        } else {
-          statements.push(this.statement());
+        } else if (!this.inputBinding(inputs)) {
+          statements.push(this.resolveInputs(this.statement(), inputs));
         }
       }
       return node('Block', { statements });
+    }
+
+    resolveInputs(tree, inputs) {
+      return inputs.size
+        ? rewrite(tree, (part) =>
+            part.kind === 'Name' ? (inputs.get(part.name) ?? part) : part
+          )
+        : tree;
+    }
+
+    inputBinding(inputs) {
+      if (
+        !this.peek().value.startsWith(inputPrefix) ||
+        !this.is('<-', 1) ||
+        !this.is('HostIO', 2) ||
+        !this.is('.', 3) ||
+        !inputActions.has(this.peek(4).value)
+      ) {
+        return false;
+      }
+      const variable = this.next().value;
+      this.expect('<-');
+      let action;
+      const operation = { and_values: 'and', or_values: 'or' }[
+        this.peek(2).value
+      ];
+      if (operation) {
+        this.position += 3;
+        this.expect('(');
+        const left = this.inputValue();
+        this.expect(')');
+        this.expect('(');
+        const right = this.inputValue();
+        this.expect(')');
+        action = node('Binary', { operator: operation, left, right });
+      } else {
+        action = this.expression();
+      }
+      inputs.set(variable, this.resolveInputs(action, inputs));
+      this.expect(';;');
+      return true;
+    }
+
+    inputValue() {
+      const inputs = new Map();
+      while (this.inputBinding(inputs)) {
+        // Each action binds the value used by the remaining expression.
+      }
+      this.expect('pure');
+      return this.resolveInputs(this.atom(), inputs);
     }
 
     statement() {
@@ -245,6 +352,11 @@ const statementParser = (Base) =>
       }
       if (this.accept('call')) {
         const expression = this.atom();
+        this.expect(';;');
+        return node('Evaluate', { expression });
+      }
+      if (this.is('HostIO') && this.is('.', 1) && this.is('write_file', 2)) {
+        const expression = this.expression();
         this.expect(';;');
         return node('Evaluate', { expression });
       }
@@ -333,6 +445,9 @@ const expressionParser = (Base) =>
       while (this.startsAtom()) {
         values.push(this.atom());
       }
+      if (['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)) {
+        values.shift();
+      }
       return this.application(
         head.name,
         values.filter((value) => value !== unitArgument)
@@ -341,9 +456,6 @@ const expressionParser = (Base) =>
 
     // The runtime functions the emitter writes for meta operations.
     application(callee, values) {
-      if (['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)) {
-        values = values.slice(1);
-      }
       const [first, second] = values;
       const operator = rocqBinaryOperators[callee];
       if (operator) {
@@ -355,11 +467,14 @@ const expressionParser = (Base) =>
         case 'PrimFloat.opp':
           return readRealNegation(first);
         case 'show':
+        case 'HostIO.result':
           return first;
         case 'item':
+        case 'HostIO.text_item':
         case 'real_item':
           return node('Index', { array: first, index: second });
         case 'size':
+        case 'HostIO.text_size':
         case 'real_size':
           return node('Length', { array: first });
         case 'filled':
@@ -463,7 +578,8 @@ const parser = (Base) =>
         words.push(this.next().value);
       }
       const spelled = words.join(' ');
-      return metaTypes[spelled] ?? spelled;
+      const result = /^Action \( (.+?) \) \(/u.exec(spelled)?.[1];
+      return metaTypes[result ?? spelled] ?? spelled;
     }
 
     // Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the
@@ -558,9 +674,158 @@ function stateSpellings(variables) {
   return { binder: `'${tuple} <- `, pattern: `'${tuple}`, value: tuple };
 }
 
+// Host actions produce values through monadic binds.
+const ioEmitter = (Base) =>
+  class RocqIOEmitter extends Base {
+    ioAction(expression) {
+      if (expression.kind === 'Call') {
+        return `HostIO.result ${this.expression(expression, 8)}`;
+      }
+      const values =
+        expression.kind === 'ProcessArguments'
+          ? [node('Boolean', { value: expression.includeProgram })]
+          : expression.arguments;
+      return this.application(ioBindings.get(expression.kind), values, 0);
+    }
+
+    bindInputs(statement) {
+      const bound = { ...statement };
+      const fields = ['index', 'value', 'expression', 'start', 'end', 'array'];
+      if (statement.kind === 'If') {
+        fields.push('condition');
+      }
+      for (const field of fields) {
+        if (bound[field]) {
+          bound[field] = this.bindExpression(
+            bound[field],
+            (line) => this.line(line),
+            statement.kind === 'Evaluate' && field === 'expression'
+          );
+        }
+      }
+      return bound;
+    }
+
+    // Bind host actions in evaluation order. A guarded operand owns its binds.
+    bindExpression(expression, line, directWrite = false) {
+      if (Array.isArray(expression)) {
+        return expression.map((item) => this.bindExpression(item, line));
+      }
+      if (!expression?.kind) {
+        return expression;
+      }
+      let action;
+      if (
+        expression.kind === 'Binary' &&
+        ['and', 'or'].includes(expression.operator) &&
+        hasHostIo(expression.right, this.ioFunctions)
+      ) {
+        action = `HostIO.${expression.operator}_values (${this.inputValue(expression.left)}) (${this.inputValue(expression.right)})`;
+      } else {
+        expression = Object.fromEntries(
+          Object.entries(expression).map(([field, value]) => [
+            field,
+            this.bindExpression(value, line),
+          ])
+        );
+        if (
+          (ioBindings.has(expression.kind) &&
+            (!directWrite || expression.kind !== 'WriteFile')) ||
+          (expression.kind === 'Call' &&
+            this.ioFunctions.has(expression.callee))
+        ) {
+          action = this.ioAction(expression);
+        }
+      }
+      if (!action) {
+        return expression;
+      }
+      let variable;
+      do {
+        variable = `${inputPrefix}${++this.inputCount}`;
+      } while (this.usedNames.has(variable));
+      line(`${variable} <- ${action} ;;`);
+      return node('RocqBoundValue', { name: variable, type: expression.type });
+    }
+
+    inputValue(expression) {
+      const lines = [];
+      const value = this.bindExpression(expression, (line) => lines.push(line));
+      lines.push(`pure (${this.expression(value)})`);
+      return lines.join(' ');
+    }
+  };
+
+// Control flow passes updated variables as action state.
+const controlEmitter = (Base) =>
+  class RocqControlEmitter extends ioEmitter(Base) {
+    ifStatement(statement) {
+      const state = stateSpellings(
+        alwaysReturns(statement)
+          ? []
+          : assignedVariables({ statements: [statement] })
+      );
+      this.line(
+        `${state.binder}(if ${this.expression(statement.condition)} then`
+      );
+      this.action(statement.then, state.value);
+      let rest = statement.otherwise;
+      while (rest?.kind === 'If') {
+        if (hasHostIo(rest.condition, this.ioFunctions)) {
+          this.line('else');
+          this.depth += 1;
+          const value = this.bindExpression(rest.condition, (line) =>
+            this.line(line)
+          );
+          this.line(`if ${this.expression(value)} then`);
+          this.depth -= 1;
+        } else {
+          this.line(`else if ${this.expression(rest.condition)} then`);
+        }
+        this.action(rest.then, state.value);
+        rest = rest.otherwise;
+      }
+      this.line('else');
+      this.action(rest, state.value);
+      this.append(') ;;');
+    }
+
+    whileStatement({ condition, body }) {
+      const state = stateSpellings(assignedVariables(body));
+      const effectful = this.hostIo && hasHostIo(condition, this.ioFunctions);
+      const loop = effectful ? 'HostIO.loop_while_io' : 'loop_while';
+      const check = effectful
+        ? this.inputValue(condition)
+        : this.expression(condition);
+      this.line(
+        `${state.binder}${loop} (fun ${state.pattern} => ${check}) (fun ${state.pattern} =>`
+      );
+      this.action(body, state.value);
+      this.append(`) ${state.value} ;;`);
+    }
+
+    countingLoop({ variable, start, end, body }) {
+      const state = stateSpellings(assignedVariables(body));
+      this.line(
+        `${state.binder}for_range ${this.expression(start, 8)} ${this.expression(end, 8)} (fun ${variable} ${state.pattern} =>`
+      );
+      this.action(body, state.value);
+      this.append(`) ${state.value} ;;`);
+    }
+
+    forEachLoop({ variable, array, body }) {
+      const state = stateSpellings(assignedVariables(body));
+      this.line(
+        `${state.binder}HostIO.for_each_text ${this.expression(array, 8)} (fun ${variable} ${state.pattern} =>`
+      );
+      this.action(body, state.value);
+      this.append(`) ${state.value} ;;`);
+    }
+  };
+
 // Statements of an action.
 const statementEmitter = (Base) =>
-  class RocqStatementEmitter extends Base {
+  class RocqStatementEmitter extends controlEmitter(Base) {
     constructor(syntax) {
       super(syntax);
       this.unit = '  ';
@@ -607,20 +872,16 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
+      if (this.hostIo) {
+        statement = this.bindInputs(statement);
+      }
       switch (statement.kind) {
         case 'Print':
           return this.line(
             `${statement.newline ? 'print_line' : 'print'} ${this.printed(statement.value)} ;;`
           );
-        case 'Evaluate': {
-          // A value nobody reads is bound to _.
-          const { expression } = statement;
-          return this.line(
-            expression.type && expression.type !== 'nothing'
-              ? `let _ := ${this.expression(expression)} in`
-              : `call ${this.expression(expression, 8)} ;;`
-          );
-        }
+        case 'Evaluate':
+          return this.evaluate(statement.expression);
         case 'Return':
           return this.line(
             `stop ${statement.value ? this.expression(realValue(statement.value, this.returnType, this.syntax), 8) : 'tt'}${statement.final ? '' : ' ;;'}`
@@ -639,9 +900,26 @@ const statementEmitter = (Base) =>
           return this.whileStatement(statement);
         case 'CountingLoop':
           return this.countingLoop(statement);
+        case 'ForEach':
+          return this.forEachLoop(statement);
         default:
           return super.statement(statement);
       }
+    }
+
+    evaluate(expression) {
+      if (expression.kind === 'WriteFile') {
+        return this.line(`${this.ioAction(expression)} ;;`);
+      }
+      // A value nobody reads is bound to _.
+      const producesValue =
+        expression.kind === 'RocqBoundValue' ||
+        (expression.type && expression.type !== 'nothing');
+      return this.line(
+        producesValue
+          ? `let _ := ${this.expression(expression)} in`
+          : `call ${this.expression(expression, 8)} ;;`
+      );
     }
 
     indexAssignment({ name: array, index, value }) {
@@ -675,45 +953,6 @@ const statementEmitter = (Base) =>
           : (defaultValues[type] ?? defaultValues.integer));
       return `let ${variable} : ${this.type(type)} := ${this.expression(realValue(initial, type, this.syntax))} in`;
     }
-
-    ifStatement(statement) {
-      const state = stateSpellings(
-        alwaysReturns(statement)
-          ? []
-          : assignedVariables({ statements: [statement] })
-      );
-      this.line(
-        `${state.binder}(if ${this.expression(statement.condition)} then`
-      );
-      this.action(statement.then, state.value);
-      let rest = statement.otherwise;
-      while (rest?.kind === 'If') {
-        this.line(`else if ${this.expression(rest.condition)} then`);
-        this.action(rest.then, state.value);
-        rest = rest.otherwise;
-      }
-      this.line('else');
-      this.action(rest, state.value);
-      this.append(') ;;');
-    }
-
-    whileStatement({ condition, body }) {
-      const state = stateSpellings(assignedVariables(body));
-      this.line(
-        `${state.binder}loop_while (fun ${state.pattern} => ${this.expression(condition)}) (fun ${state.pattern} =>`
-      );
-      this.action(body, state.value);
-      this.append(`) ${state.value} ;;`);
-    }
-
-    countingLoop({ variable, start, end, body }) {
-      const state = stateSpellings(assignedVariables(body));
-      this.line(
-        `${state.binder}for_range ${this.expression(start, 8)} ${this.expression(end, 8)} (fun ${variable} ${state.pattern} =>`
-      );
-      this.action(body, state.value);
-      this.append(`) ${state.value} ;;`);
-    }
   };
 
 // Expressions: applications, operators and lists.
@@ -732,6 +971,8 @@ const applicationEmitter = (Base) =>
 
     arrayExpression(expression, parent) {
       switch (expression.kind) {
+        case 'RocqBoundValue':
+          return expression.name;
         case 'ArrayLiteral':
           return `[${expression.elements.map((element) => this.expression(realValue(element, realArray(expression) ? 'real' : undefined, this.syntax))).join('; ')}]`;
         case 'NewArray':
@@ -749,13 +990,21 @@ const applicationEmitter = (Base) =>
           );
         case 'Index':
           return this.application(
-            realArray(expression.array) ? 'real_item' : 'item',
+            this.hostIo && expression.array.type === 'array<text>'
+              ? 'HostIO.text_item'
+              : realArray(expression.array)
+                ? 'real_item'
+                : 'item',
             [expression.array, expression.index],
             parent
           );
         case 'Length':
           return this.application(
-            realArray(expression.array) ? 'real_size' : 'size',
+            this.hostIo && expression.array.type === 'array<text>'
+              ? 'HostIO.text_size'
+              : realArray(expression.array)
+                ? 'real_size'
+                : 'size',
             [expression.array],
             parent
           );
@@ -862,6 +1111,9 @@ const expressionEmitter = (Base) =>
       if (operator === 'equal' && left.type === 'boolean') {
         return this.application('Bool.eqb', [left, right], parent);
       }
+      if (operator === 'equal' && left.type === 'text') {
+        return this.application('String.eqb', [left, right], parent);
+      }
       if (operator === 'notEqual') {
         return this.applied(
           `negb (${this.binary({ ...expression, operator: 'equal' }, 0)})`,
@@ -897,6 +1149,10 @@ const expressionEmitter = (Base) =>
 
 const emitter = (Base) =>
   class RocqEmitter extends expressionEmitter(Base) {
+    type(meta) {
+      return meta === 'array<text>' ? 'list string' : super.type(meta);
+    }
+
     expression(expression, parent = 0) {
       if (expression.kind === 'Interpolation') {
         const written = this.interpolation(expression.parts);
@@ -922,9 +1178,14 @@ const emitter = (Base) =>
         .join(' ');
       const opening = definition ? 'Definition' : first ? 'Fixpoint' : 'with';
       const struct = definition ? '' : ` {struct ${parameters[0].name}}`;
-      return this.procedure(item)
-        ? `${opening} ${item.name} ${written}${struct} : Action unit unit := (`
-        : `${opening} ${item.name} ${written}${struct} : ${this.type(item.returnType)} := value (`;
+      const signature = `${opening} ${item.name} ${written}${struct}`;
+      if (this.procedure(item)) {
+        return `${signature} : Action unit unit := (`;
+      }
+      const result = this.type(item.returnType);
+      return this.ioFunctions.has(item.name)
+        ? `${signature} : Action (${result}) (${result}) := (`
+        : `${signature} : ${result} := value (`;
     }
 
     // The statements of a function body; the last one ends the action.
@@ -962,6 +1223,16 @@ const emitter = (Base) =>
     // Functions up to the last one called before its definition are one
     // group; the functions after it stand on their own.
     program(program) {
+      this.hostIo = hasHostIo(program);
+      this.ioFunctions = hostFunctions(program.functions);
+      this.usedNames = new Set();
+      this.inputCount = 0;
+      if (this.hostIo) {
+        walk(program, ({ name: identifier, variable }) => {
+          this.usedNames.add(identifier);
+          this.usedNames.add(variable);
+        });
+      }
       this.functions = new Map(
         program.functions.map((item) => [item.name, item])
       );
@@ -993,7 +1264,8 @@ const emitter = (Base) =>
           )
           .map((item) => item.name)
       );
-      return `${this.syntax.header}\n${real ? `${rocqReals}\n\n` : ''}${super.program(program)}`;
+      const hostLibrary = this.hostIo ? 'Load common_library_io.\n\n' : '';
+      return `${this.syntax.header}\n${hostLibrary}${real ? `${rocqReals}\n\n` : ''}${super.program(program)}`;
     }
 
     main(program) {
@@ -1001,11 +1273,16 @@ const emitter = (Base) =>
       this.current = undefined;
       this.returnType = undefined;
       this.comments(program, 'mainComments');
-      this.line('Definition main : Action unit unit := (');
+      const argument = this.hostIo ? ' (_ : unit)' : '';
+      this.line(`Definition main${argument} : Action unit unit := (`);
       this.functionBody(program.main, 'pure tt');
       this.append(').');
       this.line();
-      this.line('Eval vm_compute in run main.');
+      this.line(
+        this.hostIo
+          ? 'Extraction "extracted.ml" main.'
+          : 'Eval vm_compute in run main.'
+      );
     }
   };
 

@@ -9,7 +9,7 @@ use universal_translator::meta::ontology::{
     COMMON_LIBRARY_ROUTE, Route, ontology, terms_of, unsupported_concepts, unsupported_reason,
     validate_support,
 };
-use universal_translator::translator::{languages, support_groups};
+use universal_translator::translator::{languages, meaning_difference, support_groups};
 use universal_translator::{Mode, Options, Translator};
 
 fn example(task: &str) -> String {
@@ -45,6 +45,85 @@ fn covers_every_term_the_example_programs_use() {
         }
     }
     assert_eq!(undefined, Vec::<String>::new());
+}
+
+#[test]
+fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
+    let translator = Translator::new();
+    for (task, capability) in [
+        ("user-input-text", "standard-input"),
+        ("read-a-file-line-by-line", "file-io"),
+        ("write-entire-file", "file-io"),
+        ("command-line-arguments", "process-arguments"),
+    ] {
+        let meta = translator.to_meta(&example(task), "javascript").unwrap();
+        assert!(terms_of(&meta).contains(capability), "{task}");
+        for language in [
+            "lean", "rocq", "wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm", "english",
+            "japanese", "spanish",
+        ] {
+            let written = translator
+                .from_meta(&meta, language, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = translator.to_meta(&written, language).unwrap();
+            assert_eq!(
+                meaning_difference(&meta, &back),
+                None,
+                "{task} in {language}"
+            );
+        }
+    }
+}
+
+#[test]
+fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
+    let translator = Translator::new();
+    for source in [
+        include_str!("../../experiments/lean-io-short-circuit.js"),
+        include_str!("../../experiments/rocq-io-flow.js"),
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let rocq = translator
+            .from_meta(&meta, "rocq", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(rocq.contains("Extraction \"extracted.ml\" main."));
+        let back = translator.to_meta(&rocq, "rocq").unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None);
+    }
+}
+
+#[test]
+fn machine_targets_round_trip_equality_of_host_io_text() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/rocq-io-flow.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for language in ["wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm"] {
+        let written = translator
+            .from_meta(&meta, language, Some("javascript"), Mode::default())
+            .unwrap_or_else(|error| panic!("{language}: {error}"));
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{language}");
+    }
+}
+
+#[test]
+fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/lean-io-short-circuit.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let lean = translator
+        .from_meta(&meta, "lean", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(
+        lean.contains("_root_.andM (do return shouldRead)"),
+        "{lean}"
+    );
+    assert!(
+        lean.contains("_root_.orM (do return !shouldRead)"),
+        "{lean}"
+    );
+    let back = translator.to_meta(&lean, "lean").unwrap();
+    assert_eq!(meaning_difference(&meta, &back), None);
 }
 
 #[test]
@@ -348,18 +427,14 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
         );
     }
     assert_eq!(declined("rust"), Vec::<String>::new());
-    assert_eq!(declined("nasm"), ["text-variable"]);
+    assert_eq!(declined("cil"), Vec::<String>::new());
     assert_eq!(declined("python"), Vec::<String>::new());
     assert_eq!(declined("lean"), Vec::<String>::new());
-    // A declined pair is refused with its reason; a written pair runs.
-    let error = translator
-        .translate(&repeat, "javascript", "nasm", Mode::default())
-        .expect_err("declined");
     assert!(
-        error
-            .to_string()
-            .starts_with("nasm does not support text-variable: "),
-        "{error}"
+        translator
+            .translate(&repeat, "javascript", "cil", Mode::default())
+            .unwrap()
+            .contains("MachineHostIO::join_text")
     );
     assert!(
         translator

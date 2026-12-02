@@ -1,8 +1,13 @@
 // Technical operation names stay quoted inside the language's own expression
 // syntax. Profiles can supply their own phrases without changing vocabulary.
 import { node, number } from './tree.js';
+import { ioOperations } from './io.js';
 import { sqlBinaryOperators, sqlUnaryOperators } from './sql-values.js';
+const ioByName = new Map(
+  [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
+);
 export const collectionKeys = [
+  ...ioByName.keys(),
   'process-arguments',
   'objpak-string-set',
   'set-insert',
@@ -16,6 +21,9 @@ export const collectionKeys = [
   'sql-truth',
 ];
 const slots = {
+  ...Object.fromEntries(
+    [...ioByName].map(([key, { parameters }]) => [key, parameters])
+  ),
   'process-arguments': ['includeProgram'],
   'objpak-string-set': [],
   'set-insert': ['collection', 'value'],
@@ -63,6 +71,12 @@ function updateNode(key, values) {
 }
 
 export function collectionNode(key, values) {
+  const operation = ioByName.get(key);
+  if (operation) {
+    return node(operation.kind, {
+      arguments: operation.parameters.map((parameter) => values[parameter]),
+    });
+  }
   switch (key) {
     case 'sql-null':
       return node('Null');
@@ -92,6 +106,18 @@ export function collectionNode(key, values) {
   }
 }
 export function collectionPhrase(expression) {
+  const operation = ioOperations.get(expression.kind);
+  if (operation) {
+    return {
+      key: operation.name,
+      slots: Object.fromEntries(
+        operation.parameters.map((parameter, index) => [
+          parameter,
+          expression.arguments[index],
+        ])
+      ),
+    };
+  }
   switch (expression.kind) {
     case 'Null':
       return { key: 'sql-null', slots: {} };

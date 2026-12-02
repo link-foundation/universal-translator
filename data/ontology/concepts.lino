@@ -692,6 +692,30 @@ ontology:
     carries: includeProgram
     includeProgram: truth
     yields: 'array<text>'
+    gloss: 'a snapshot of the command-line arguments in order, optionally preceded by the program name'
+  IOOperation:
+    is: expression
+    carries: arguments
+    arguments: expressions
+  ReadLine:
+    is: IOOperation
+    yields: text
+    gloss: 'read one UTF-8 line from standard input without its LF or CRLF terminator; at EOF return empty text'
+  ReadFile:
+    is: IOOperation
+    signatureParameters: text
+    yields: text
+    gloss: 'read the entire UTF-8 file at the given path, including any line terminators'
+  ReadFileLines:
+    is: IOOperation
+    signatureParameters: text
+    yields: 'array<text>'
+    gloss: 'read the UTF-8 lines at the given path in order, without LF or CRLF terminators; a final terminator adds no extra line'
+  WriteFile:
+    is: IOOperation
+    signatureParameters: text text
+    yields: nothing
+    gloss: 'create or replace the file at the first given path with the second given text encoded as UTF-8'
   SetLiteral:
     is: expression
     carries: elements order
@@ -892,6 +916,12 @@ ontology:
   process-arguments:
     is: capability
     means: ProcessArguments
+  standard-input:
+    is: capability
+    means: ReadLine
+  file-io:
+    is: capability
+    means: ReadFile ReadFileLines WriteFile
   query:
     is: capability
     means: Query

@@ -13,6 +13,8 @@ use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine::jasmin_variable;
+use super::machine_managed_io::ManagedAbi;
+use super::machine_native_io::NativeAbi;
 use super::machine_reader_assembly::{read_arm64, read_gas};
 use super::machine_reader_llvm::read_llvm;
 use super::machine_reader_shared::{
@@ -20,7 +22,8 @@ use super::machine_reader_shared::{
     read_error, read_instructions, resolve_results, rule, trimmed_lines, without_results,
 };
 use super::machine_reader_shared::{
-    exact, float, real_arithmetic, real_bits, real_comparisons, real_types, typed_procedure,
+    exact, float, machine_types, merge_slot_types, real_arithmetic, real_bits, real_comparisons,
+    typed_procedure,
 };
 use super::machine_reader_wasm::read_wat;
 use super::machine_reals::{native_source, opposite, x86_jump};
@@ -91,7 +94,8 @@ fn nasm_rules<'a>(
             .copied()
             .ok_or_else(|| GrammarError::new(format!("Unknown stack slot \"{name}\"")))
     };
-    let mut rules = vec![
+    let mut rules = NativeAbi::Nasm.rules(texts);
+    rules.extend(vec![
         rule(&[r"^; ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -150,7 +154,7 @@ fn nasm_rules<'a>(
             vec![Instruction::ArrayLength],
         ),
         fixed(&[r"^add rsp, 8$"], vec![Instruction::Pop]),
-    ];
+    ]);
     let operands = ["pop rcx", "pop rax", "movq xmm0, rax", "movq xmm1, rcx"];
     let result = ["movq rax, xmm0", "push rax"];
     let mut reals = vec![
@@ -331,13 +335,16 @@ fn read_nasm_procedure(
         parameter_count += 1;
         index += 1;
     }
+    if name == "main" && lines.get(index) == Some(&NativeAbi::Nasm.entry()) {
+        index += 1;
+    }
     let end = lines
         .iter()
         .rposition(|line| line == "%pop")
         .unwrap_or(lines.len());
     let mut body =
         crate::emission_map::cloned_source_lines(lines.get(index..end).unwrap_or_default());
-    let (real, types) = real_types(&mut body);
+    let (return_type, types) = machine_types(&mut body);
     let raw = read_instructions(&body, &nasm_rules(texts, &slots), "nasm")?;
     // "call f; push rax" is a call whose result stays on the stack. A call
     // without "push rax" is a call to a procedure that returns nothing.
@@ -352,7 +359,7 @@ fn read_nasm_procedure(
             comments,
             code,
         ),
-        real,
+        return_type,
         types,
     ))
 }
@@ -443,7 +450,8 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_integer = format!(r"^{console}Write\(int64\)$");
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
-    vec![
+    let mut rules = ManagedAbi::Cil.rules(cil_string);
+    rules.extend(vec![
         rule(&[r"^ldc\.r8 (\S+)$"], |m| {
             Ok(Some(vec![Some(Instruction::PushReal(float(group(
                 &m[0], 1,
@@ -547,7 +555,8 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
                 Instruction::ReturnNothing
             }],
         ),
-    ]
+    ]);
+    rules
 }
 
 /// The second word of each comma separated "type name" item.
@@ -609,7 +618,8 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
         let returns = group(&found, 1) != "void";
         let method_name = group(&found, 2);
         let parameter_list = group(&found, 3);
-        let parameters = if parameter_list.is_empty() {
+        let host_entry = method_name == "Main" && parameter_list == "string[] args";
+        let parameters = if parameter_list.is_empty() || host_entry {
             Vec::new()
         } else {
             declared_names(parameter_list)
@@ -625,8 +635,13 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             .filter(|item| !directive.is_match(item))
             .map(|line| clone_source_line(line))
             .collect();
+        let (return_type, types) = machine_types(&mut body);
         let mut slot_names = parameters.clone();
-        let mut slot_types = cil_types(parameter_list).collect::<Vec<_>>();
+        let mut slot_types = if host_entry {
+            Vec::new()
+        } else {
+            cil_types(parameter_list).collect::<Vec<_>>()
+        };
         if body.first().is_some_and(|line| line.starts_with(".locals")) {
             let first = body.remove(0);
             let list = locals_line
@@ -635,6 +650,9 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
                 .ok_or_else(|| read_error("cil", &first, "unknown locals"))?;
             slot_names.extend(declared_names(&list));
             slot_types.extend(cil_types(&list));
+        }
+        if host_entry && body.starts_with(&ManagedAbi::Cil.entry()) {
+            body.drain(..2);
         }
         let code = read_instructions(&body, &cil_rules(parameters.len(), returns), "cil")?;
         items.push(typed_procedure(
@@ -650,8 +668,12 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
                 std::mem::take(&mut pending),
                 without_results(code),
             ),
-            group(&found, 1) == "float64",
-            slot_types,
+            if return_type.is_empty() {
+                cil_type(group(&found, 1))
+            } else {
+                return_type
+            },
+            merge_slot_types(slot_types, types),
         ));
         index = end + 1;
     }
@@ -698,7 +720,8 @@ fn jvm_string(literal: &str) -> String {
 fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
     let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
-    vec![
+    let mut rules = ManagedAbi::Jvm.rules(jvm_string);
+    rules.extend(vec![
         rule(&[r"(?i)^ldc2_w (-?\d+\.\d+(?:e[+-]?\d+)?)$"], |m| {
             Ok(Some(vec![Some(Instruction::PushReal(float(group(
                 &m[0], 1,
@@ -772,6 +795,7 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
             vec![Instruction::NewArray],
         ),
         fixed(&[r"^pop2$"], vec![Instruction::Pop]),
+        fixed(&[r"^pop$"], vec![Instruction::PopArray]),
         rule(&[r"^(ladd|lsub|lmul|ldiv|lrem)$"], |m| {
             Ok(arithmetic(group(&m[0], 1))
                 .map(|operation| vec![Some(Instruction::Arithmetic(operation))]))
@@ -830,7 +854,18 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
             &[out, r"^invokevirtual java/io/PrintStream/println\(\)V$"],
             vec![Instruction::PrintNewline],
         ),
-    ]
+    ]);
+    rules
+}
+
+fn jvm_meta_type(spelling: &str) -> String {
+    match spelling {
+        "D" => "real",
+        "[D" => "array<real>",
+        "[J" => "array",
+        _ => "integer",
+    }
+    .to_owned()
 }
 
 /// Read Jasmin source written in the style of the JVM writer.
@@ -870,6 +905,7 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             .filter(|item| !item.starts_with(".limit"))
             .map(|line| clone_source_line(line))
             .collect();
+        let (return_type, declared_types) = machine_types(&mut body);
         let mut named: Vec<Option<String>> = Vec::new();
         let mut types = Vec::new();
         while body.first().is_some_and(|line| line.starts_with(".var")) {
@@ -887,13 +923,10 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 types.resize(slot + 1, String::new());
             }
             named[slot] = Some(jasmin_variable(group(&declared, 2)).to_owned());
-            types[slot] = match group(&declared, 3) {
-                "D" => "real",
-                "[D" => "array<real>",
-                "[J" => "array",
-                _ => "integer",
-            }
-            .to_owned();
+            types[slot] = jvm_meta_type(group(&declared, 3));
+        }
+        if is_main && body.starts_with(&ManagedAbi::Jvm.entry()) {
+            body.drain(..2);
         }
         let code = read_instructions(&body, &jvm_rules(base), "jvm")?;
         items.push(typed_procedure(
@@ -912,8 +945,12 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 std::mem::take(&mut pending),
                 without_results(code),
             ),
-            group(&found, 3) == "D",
-            types,
+            if return_type.is_empty() {
+                jvm_meta_type(group(&found, 3))
+            } else {
+                return_type
+            },
+            merge_slot_types(types, declared_types),
         ));
         index = end + 1;
     }

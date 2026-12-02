@@ -196,7 +196,13 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<St
             fixed_arrays.extend(current.str("name").map(str::to_owned));
         }
         if (current.is("Declaration") || current.is("Assignment"))
-            && (is_array_value(current.node("value")) || current.str("type") == Some("array"))
+            && (is_array_value(current.node("value"))
+                || current
+                    .node("value")
+                    .is_some_and(|value| value.is("ReadFileLines") || value.is("ProcessArguments"))
+                || current
+                    .str("type")
+                    .is_some_and(|kind| kind.starts_with("array")))
         {
             names.extend(current.str("name").map(str::to_owned));
         }

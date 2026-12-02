@@ -2,6 +2,8 @@
 #![allow(dead_code)]
 
 use std::collections::{BTreeMap, VecDeque};
+use std::fs::{self, File};
+use std::io::{self, BufRead, BufReader};
 
 pub fn print_line(text: &str) {
     print!("{text}\n");
@@ -81,4 +83,40 @@ pub fn queue_peek<T: Clone>(values: &VecDeque<T>) -> T {
 
 pub fn queue_size<T>(values: &VecDeque<T>) -> i64 {
     values.len() as i64
+}
+
+pub fn read_line() -> String {
+    let mut line = String::new();
+    io::stdin()
+        .read_line(&mut line)
+        .expect("Read standard input");
+    if line.ends_with('\n') {
+        line.pop();
+        if line.ends_with('\r') {
+            line.pop();
+        }
+    }
+    line
+}
+
+pub fn read_file(path: &str) -> String {
+    fs::read_to_string(path).expect("Read UTF-8 file")
+}
+
+pub fn read_file_lines(path: &str) -> Vec<String> {
+    let file = File::open(path).expect("Open UTF-8 file");
+    BufReader::new(file)
+        .lines()
+        .collect::<io::Result<_>>()
+        .expect("Read UTF-8 lines")
+}
+
+pub fn write_file(path: &str, contents: &str) {
+    fs::write(path, contents).expect("Write UTF-8 file");
+}
+
+pub fn process_arguments(include_program: bool) -> Vec<String> {
+    std::env::args()
+        .skip(usize::from(!include_program))
+        .collect()
 }

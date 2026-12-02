@@ -112,4 +112,6 @@ export function resolveResults(raw, target, line) {
 
 // The text that bytes spell.
 export const decodeBytes = (bytes) =>
-  new globalThis.TextDecoder().decode(Uint8Array.from(bytes));
+  new globalThis.TextDecoder('utf-8', { ignoreBOM: true }).decode(
+    Uint8Array.from(bytes)
+  );

@@ -228,6 +228,8 @@ impl Emitter {
             ("array<text>", "rust") => "Vec<String>",
             ("array<text>", "kotlin" | "dart") => "List<String>",
             ("array<text>", "swift") => "[String]",
+            ("array<text>", "lean") => "Array String",
+            ("array<text>", "rocq") => "list string",
             _ => return None,
         };
         if self.id() == "cpp" {

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Translate every program in this folder into every grammar language, run
 // the original and each translation with the native toolchain, and compare
-// standard output. Languages whose toolchain is missing are reported as
+// standard output and any declared written files. Languages whose toolchain is missing are reported as
 // skipped, never as passed.
 //
 //   node examples/programs/verify-native.mjs [--require-all]
-//     [--common-library] [--tasks=task,task] [language ...]
+//     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
 //
 // --require-all turns a missing toolchain into a failure. --common-library
 // translates with the common library route and copies the library file from
@@ -19,16 +19,24 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   writeFileSync,
   mkdirSync,
+  rmSync,
 } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createGrammarTranslator } from '../../js/src/translator.js';
+import {
+  compareExecution,
+  ioFixtures,
+  observeFiles,
+  prepareExecution,
+} from './io-fixtures.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
@@ -71,10 +79,21 @@ export const libraryFiles = {
   matlab: 'common_library.m',
   zig: 'common_library.zig',
   lean: 'CommonLibrary.lean',
-  rocq: 'common_library.v',
+  rocq: ['common_library.v', 'common_library_io.v', 'rocq_host_io.ml'],
   gml: 'common_library.gml',
 };
 const libraryFolder = join(folder, '..', '..', 'common-library');
+
+function copyLibraries(directory, target) {
+  return [libraryFiles[target]]
+    .flat()
+    .filter(Boolean)
+    .map((name) => {
+      const copy = join(directory, name);
+      copyFileSync(join(libraryFolder, name), copy);
+      return copy;
+    });
+}
 
 export const extensions = {
   javascript: '.js',
@@ -137,10 +156,12 @@ const lua = process.env.LUA || 'lua';
 const d = process.env.DC || 'gdc';
 const nim = process.env.NIM || 'nim';
 const objc = process.env.OBJC_CC || 'gcc';
+const objpakBuild = join(folder, '../../experiments/build-objpak.sh');
 const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
 const rocq = process.env.ROCQ || 'rocq';
+const ocamlfind = process.env.OCAMLFIND || 'ocamlfind';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
 const run = (command, args, options = {}) => {
@@ -156,6 +177,24 @@ const run = (command, args, options = {}) => {
   }
   return result.stdout;
 };
+
+function machineHostSources(file) {
+  const source = readFileSync(file, 'utf8');
+  return /^\s*(?:extern ut_host_|call ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
+    source
+  )
+    ? [join(libraryFolder, 'machine_host_io.c')]
+    : [];
+}
+
+const execute = (command, args, execution, options) =>
+  execution
+    ? run(command, [...args, ...execution.args], {
+        ...options,
+        cwd: execution.cwd,
+        input: execution.input,
+      })
+    : run(command, args, options);
 
 export function available(command) {
   if (command === 'jasmin' && jasmin) {
@@ -202,13 +241,37 @@ function dotnet(file, library) {
 
 // How to run a single source file in each language.
 export const runners = {
-  javascript: { tool: 'node', run: (file) => run('node', [file]) },
+  javascript: {
+    tool: 'node',
+    run: (file, _library, execution) => execute('node', [file], execution),
+  },
   typescript: {
     tool: 'deno',
-    run: (file) => run('deno', ['run', '--quiet', file]),
+    run: (file, _library, execution) =>
+      execute(
+        'deno',
+        [
+          'run',
+          '--quiet',
+          ...(execution
+            ? [
+                `--allow-read=${execution.cwd}`,
+                `--allow-write=${execution.cwd}`,
+              ]
+            : []),
+          file,
+        ],
+        execution
+      ),
   },
-  python: { tool: 'python3', run: (file) => run('python3', [file]) },
-  ruby: { tool: 'ruby', run: (file) => run('ruby', [file]) },
+  python: {
+    tool: 'python3',
+    run: (file, _library, execution) => execute('python3', [file], execution),
+  },
+  ruby: {
+    tool: 'ruby',
+    run: (file, _library, execution) => execute('ruby', [file], execution),
+  },
   // Lua's require searches LUA_PATH, so the program's folder is added.
   lua: {
     tool: lua,
@@ -238,9 +301,9 @@ export const runners = {
   },
   rust: {
     tool: 'rustc',
-    run: (file) => (
+    run: (file, _library, execution) => (
       run('rustc', ['-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+      execute(`${file}.out`, [], execution)
     ),
   },
   java: {
@@ -303,7 +366,28 @@ export const runners = {
   // -fobjc-runtime=gcc and the runtime headers on its include path.
   objc: {
     tool: objc,
-    run: (file) => (
+    run: (file, _library, execution) => {
+      if (execution) {
+        const prefix = run('bash', [objpakBuild]).trim();
+        const env = {
+          ...process.env,
+          PATH: `${prefix}/bin:${process.env.PATH}`,
+        };
+        run(
+          'objc',
+          [
+            '-q',
+            '-U_FORTIFY_SOURCE',
+            '-D_FORTIFY_SOURCE=0',
+            '-O0',
+            file,
+            '-o',
+            `${file}.out`,
+          ],
+          { cwd: dirname(file), env }
+        );
+        return execute(`${file}.out`, [], execution, { env });
+      }
       run(objc, [
         ...objcFlags,
         '-x',
@@ -316,9 +400,9 @@ export const runners = {
         '-o',
         `${file}.out`,
         file,
-      ]),
-      run(`${file}.out`, [])
-    ),
+      ]);
+      return run(`${file}.out`, []);
+    },
   },
   // DC names another D compiler with GDC's options, such as LDC's ldc2
   // (which takes -w and -of= instead).
@@ -429,7 +513,7 @@ export const runners = {
   // loop variable that the body never reads is not worth a warning.
   lean: {
     tool: lean,
-    run: (file, library) => {
+    run: (file, library, execution) => {
       const options = {
         cwd: dirname(file),
         env: { ...process.env, LEAN_PATH: dirname(file) },
@@ -437,9 +521,10 @@ export const runners = {
       if (library.length > 0) {
         run(lean, ['-o', 'CommonLibrary.olean', 'CommonLibrary.lean'], options);
       }
-      return run(
+      return execute(
         lean,
         ['-Dlinter.unusedVariables=false', '--run', file],
+        execution,
         options
       );
     },
@@ -448,38 +533,113 @@ export const runners = {
   // its output as a string, which the last command evaluates and prints.
   rocq: {
     tool: rocq,
-    run: (file) =>
-      rocqOutput(run(rocq, ['compile', file], { cwd: dirname(file) })),
+    run: (file, _library, execution) => {
+      const cwd = dirname(file);
+      const printed = run(rocq, ['compile', file], { cwd });
+      if (!existsSync(join(cwd, 'extracted.ml'))) {
+        return rocqOutput(printed);
+      }
+      writeFileSync(
+        join(cwd, 'run.ml'),
+        'let () = ignore (Extracted.main () "")\n'
+      );
+      const program = join(cwd, 'program');
+      run(
+        ocamlfind,
+        [
+          'ocamlopt',
+          '-thread',
+          '-package',
+          'rocq-runtime.kernel',
+          '-linkpkg',
+          'rocq_host_io.ml',
+          'extracted.mli',
+          'extracted.ml',
+          'run.ml',
+          '-o',
+          program,
+        ],
+        { cwd }
+      );
+      return execute(program, [], execution, { cwd });
+    },
   },
   // No command-line runtime: GameMaker runs GML only inside its IDE and its
   // game runner, so the translations are checked by reading them back.
   gml: { unavailable: 'GameMaker runs GML only inside its IDE' },
   nasm: {
     tool: 'nasm',
-    run: (file) => (
+    run: (file, _libraries, io) => (
       run('nasm', ['-f', 'elf64', '-o', `${file}.o`, file]),
-      run('gcc', ['-o', `${file}.out`, `${file}.o`]),
-      run(`${file}.out`, [])
+      run('gcc', [
+        '-o',
+        `${file}.out`,
+        `${file}.o`,
+        ...machineHostSources(file),
+      ]),
+      execute(`${file}.out`, [], io)
     ),
   },
   gas: {
     tool: 'gcc',
-    run: (file) => (
-      run('gcc', ['-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+    run: (file, _libraries, io) => (
+      run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file)]),
+      execute(`${file}.out`, [], io)
     ),
   },
   arm64: {
     tool: arm64Cc,
-    run: (file) => (
-      run(arm64Cc, ['-static', '-x', 'assembler', '-o', `${file}.out`, file]),
-      arm64 ? run(`${file}.out`, []) : run(arm64Run, [`${file}.out`])
+    run: (file, _libraries, io) => (
+      run(arm64Cc, [
+        '-static',
+        '-x',
+        'assembler',
+        '-o',
+        `${file}.out`,
+        file,
+        '-x',
+        'none',
+        ...machineHostSources(file),
+      ]),
+      arm64
+        ? execute(`${file}.out`, [], io)
+        : execute(arm64Run, [`${file}.out`], io)
     ),
   },
   cil: {
     tool: ilasm,
-    run: (file) => {
-      const assembly = join(dirname(file), 'Program.dll');
+    run: (file, _libraries, io) => {
+      const cwd = dirname(file);
+      const assembly = join(cwd, 'Program.dll');
+      if (
+        readFileSync(file, 'utf8').includes('.assembly extern MachineHostIO')
+      ) {
+        const project = join(cwd, 'host');
+        mkdirSync(project, { recursive: true });
+        writeFileSync(
+          join(project, 'MachineHostIO.csproj'),
+          `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>${dotnetFramework()}</TargetFramework></PropertyGroup></Project>`
+        );
+        copyFileSync(
+          join(libraryFolder, 'MachineHostIO.cs'),
+          join(project, 'MachineHostIO.cs')
+        );
+        const output = join(project, 'out');
+        run('dotnet', [
+          'build',
+          '-o',
+          output,
+          '--nologo',
+          '-v',
+          'quiet',
+          '--disable-build-servers',
+          project,
+        ]);
+        copyFileSync(
+          join(output, 'MachineHostIO.dll'),
+          join(cwd, 'MachineHostIO.dll')
+        );
+      }
       run(ilasm, ['-dll', '-quiet', `-output=${assembly}`, file]);
       const version = run('dotnet', ['--list-runtimes'])
         .split('\n')
@@ -495,22 +655,38 @@ export const runners = {
           },
         })
       );
-      return run('dotnet', [assembly]);
+      return execute('dotnet', [assembly], io);
     },
   },
   jvm: {
     tool: 'jasmin',
-    run: (file) => (
+    run: (file, _libraries, io) => {
+      const cwd = dirname(file);
+      if (readFileSync(file, 'utf8').includes('invokestatic MachineHostIO/')) {
+        run('javac', ['-d', cwd, join(libraryFolder, 'MachineHostIO.java')]);
+      }
       jasmin
-        ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', dirname(file), file])
-        : run('jasmin', ['-d', dirname(file), file]),
-      run('java', ['-cp', dirname(file), 'Program'])
-    ),
+        ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', cwd, file])
+        : run('jasmin', ['-d', cwd, file]);
+      return execute('java', ['-cp', cwd, 'Program'], io);
+    },
   },
-  llvm: { tool: lli, run: (file) => run(lli, [file]) },
+  llvm: {
+    tool: lli,
+    run: (file, _libraries, io) => {
+      const sources = machineHostSources(file);
+      if (sources.length === 0) {
+        return execute(lli, [file], io);
+      }
+      const runtime = join(dirname(file), 'machine_host_io.so');
+      run('gcc', ['-shared', '-fPIC', '-o', runtime, ...sources]);
+      return execute(lli, [`--dlopen=${runtime}`, file], io);
+    },
+  },
   wat: {
     tool: wat2wasm,
-    run: (file) => run('node', [join(folder, 'run-wasm.mjs'), file]),
+    run: (file, _libraries, io) =>
+      execute('node', [join(folder, 'run-wasm.mjs'), file], io),
   },
 };
 
@@ -525,7 +701,11 @@ export const collectionTasks = new Set([
 ]);
 
 // The JavaScript programs, formal-only fixtures and idiomatic hand-written versions.
-export function programFiles({ callables = true, collections = true } = {}) {
+export function programFiles({
+  callables = true,
+  collections = true,
+  io = true,
+} = {}) {
   const listed = (directory) =>
     readdirSync(join(folder, directory))
       .filter((file) => languageOf(file) && !file.endsWith('.mjs'))
@@ -537,7 +717,9 @@ export function programFiles({ callables = true, collections = true } = {}) {
       }));
   return [
     ...listed('.').filter(
-      ({ task }) => collections || !collectionTasks.has(task)
+      ({ task }) =>
+        (collections || !collectionTasks.has(task)) &&
+        (io || !ioFixtures.has(task))
     ),
     ...listed('hand-written'),
     ...(callables ? listed('callables') : []),
@@ -594,6 +776,7 @@ if (
   const requireAll = options.includes('--require-all');
   const commonLibrary = options.includes('--common-library');
   const tasks = optionValue(options, 'tasks')?.split(',');
+  const binary = optionValue(options, 'translator');
   const chosen = options.filter((option) => !option.startsWith('--'));
   const targets = (chosen.length ? chosen : Object.keys(extensions)).filter(
     (target) => !commonLibrary || libraryFiles[target]
@@ -601,86 +784,114 @@ if (
   const work = mkdtempSync(join(tmpdir(), 'grammar-native-'));
   let failures = 0;
   let taskIndex = -1;
-  for (const { path, file, task, language } of programFiles()) {
-    if (tasks && !tasks.includes(task)) {
-      continue;
-    }
-    taskIndex += 1;
-    // The expected output is the output of the JavaScript program for the task.
-    const expected = runners.javascript.run(
-      language === 'javascript' ? path : join(folder, `${task}.js`)
-    );
-    const source = readFileSync(path, 'utf8');
-    for (const [targetIndex, target] of targets.entries()) {
-      if (shardOf(taskIndex, targetIndex, shards) !== shard) {
+  try {
+    for (const { path, file, task, language } of programFiles()) {
+      if (tasks && !tasks.includes(task)) {
         continue;
       }
-      const runner = runners[target];
-      const label = `${file} -> ${target}`;
-      // Declined pairs need no toolchain. The golden tests check the refusal.
-      const [declined] = translator.unsupportedConcepts(
-        source,
-        language,
-        target,
-        {
+      taskIndex += 1;
+      const fixture = ioFixtures.get(task);
+      const original = join(work, `${task}-original`);
+      const expected = {
+        stdout: runners.javascript.run(
+          language === 'javascript' ? path : join(folder, `${task}.js`),
+          [],
+          fixture && prepareExecution(original, fixture)
+        ),
+        files: fixture ? observeFiles(original, fixture) : [],
+      };
+      const source = readFileSync(path, 'utf8');
+      const meta = translator.toMeta(source, language);
+      for (const [targetIndex, target] of targets.entries()) {
+        if (shardOf(taskIndex, targetIndex, shards) !== shard) {
+          continue;
+        }
+        const runner = runners[target];
+        const label = `${file} -> ${target}`;
+        // Declined pairs need no toolchain. The golden tests check the refusal.
+        const [declined] = translator.unsupportedConceptsOfMeta(meta, target, {
           commonLibrary,
+          from: language,
+        });
+        if (declined) {
+          console.log(`SKIP ${label}: ${declined.concept}: ${declined.reason}`);
+          continue;
         }
-      );
-      if (declined) {
-        console.log(`SKIP ${label}: ${declined.concept}: ${declined.reason}`);
-        continue;
-      }
-      // A language with no runtime outside its own environment is skipped
-      // everywhere, so it does not count as missing.
-      if (runner.unavailable) {
-        console.log(`SKIP ${label}: ${runner.unavailable}`);
-        continue;
-      }
-      if (!available(runner.tool)) {
-        console.log(`SKIP ${label}: ${runner.tool} is not installed`);
-        failures += requireAll ? 1 : 0;
-        continue;
-      }
-      const directory = join(work, `${task}-${language}-${target}`);
-      mkdirSync(directory, { recursive: true });
-      // Swift allows top-level code only in main.swift when several
-      // files are compiled together.
-      const output = join(
-        directory,
-        { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
-          `program${extensions[target]}`
-      );
-      const library = [];
-      if (commonLibrary || collectionTasks.has(task)) {
-        for (const name of [libraryFiles[target]].flat()) {
-          const copy = join(directory, name);
-          copyFileSync(join(libraryFolder, name), copy);
-          library.push(copy);
+        // A language with no runtime outside its own environment is skipped
+        // everywhere, so it does not count as missing.
+        if (runner.unavailable) {
+          console.log(`SKIP ${label}: ${runner.unavailable}`);
+          continue;
         }
-      }
-      try {
-        writeFileSync(
-          output,
-          translator.translate(source, language, target, {
-            commonLibrary,
-          })
+        if (!available(runner.tool)) {
+          console.log(`SKIP ${label}: ${runner.tool} is not installed`);
+          failures += requireAll ? 1 : 0;
+          continue;
+        }
+        const directory = join(work, `${task}-${language}-${target}`);
+        mkdirSync(directory, { recursive: true });
+        // Swift allows top-level code only in main.swift when several
+        // files are compiled together.
+        const output = join(
+          directory,
+          { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
+            `program${extensions[target]}`
         );
-        // Header and module libraries are found by the compiler itself.
-        const sources = ['c', 'cpp', 'objc', 'rust', 'pascal', 'ada'].includes(
-          target
-        )
-          ? []
-          : library;
-        const actual = runner.run(output, sources);
-        if (actual !== expected) {
-          throw new Error(`output differs:\n${actual}`);
+        const library =
+          commonLibrary || collectionTasks.has(task) || fixture
+            ? copyLibraries(directory, target)
+            : [];
+        try {
+          writeFileSync(
+            output,
+            binary
+              ? run(
+                  resolve(binary),
+                  [
+                    'translate',
+                    language,
+                    target,
+                    '-',
+                    '--all-or-nothing',
+                    ...(commonLibrary ? ['--common-library'] : []),
+                  ],
+                  { input: source }
+                )
+              : translator.fromMeta(meta, target, {
+                  commonLibrary,
+                  from: language,
+                })
+          );
+          // Header and module libraries are found by the compiler itself.
+          const sources = [
+            'c',
+            'cpp',
+            'objc',
+            'rust',
+            'pascal',
+            'ada',
+          ].includes(target)
+            ? []
+            : library;
+          const actual = runner.run(
+            output,
+            sources,
+            fixture && prepareExecution(directory, fixture)
+          );
+          compareExecution(
+            expected,
+            actual,
+            fixture ? observeFiles(directory, fixture) : []
+          );
+          console.log(`PASS ${label}`);
+        } catch (error) {
+          failures += 1;
+          console.log(`FAIL ${label}: ${error.message}`);
         }
-        console.log(`PASS ${label}`);
-      } catch (error) {
-        failures += 1;
-        console.log(`FAIL ${label}: ${error.message}`);
       }
     }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
   process.exitCode = failures ? 1 : 0;
 }

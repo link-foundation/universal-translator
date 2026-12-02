@@ -28,6 +28,9 @@ import {
 import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
 
+import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+import { managedHostEntry, managedHostRules } from './machine-managed-io.js';
+
 import {
   floatingArithmetic,
   nativeRealSource,
@@ -145,6 +148,7 @@ function nasmRules(texts, slots) {
   const operands = ['pop rcx', 'pop rax', 'movq xmm0, rax', 'movq xmm1, rcx'];
   const result = ['movq rax, xmm0', 'push rax'];
   return [
+    ...nativeIoRules('nasm', texts),
     [
       [/^mov rax, (0x[0-9a-f]+)$/i, exact('push rax')],
       ([, bits]) => [['push-real', parseRealBits(bits)]],
@@ -282,6 +286,9 @@ function readNasmProcedure(name, comments, lines, texts) {
     parameterCount += 1;
     index += 1;
   }
+  if (name === 'main' && lines[index] === nativeIoEntry('nasm')) {
+    index += 1;
+  }
   const end = lines.lastIndexOf('%pop');
   const { lines: instructions, types } = readMachineTypes(
     lines.slice(index, end)
@@ -352,6 +359,7 @@ function cilRules(parameterCount) {
     kind.endsWith('arg') ? Number(index) : parameterCount + Number(index);
   const console = 'call void \\[System\\.Console\\]System\\.Console::';
   return [
+    ...managedHostRules('cil', cilString),
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc\.i8 (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [[/^ldc\.r8 (\S+)$/], ([, value]) => [['push-real', Number(value)]]],
@@ -447,17 +455,28 @@ export function readCil(source) {
       continue;
     }
     const [, returnType, methodName, parameterList] = header;
-    const parameters = parameterList
-      ? parameterList.split(',').map((item) => item.trim().split(' '))
-      : [];
+    const hostEntry =
+      methodName === 'Main' && parameterList === 'string[] args';
+    const parameters =
+      parameterList && !hostEntry
+        ? parameterList.split(',').map((item) => item.trim().split(' '))
+        : [];
     const end = rest.indexOf('}', index);
-    const body = rest
-      .slice(index + 2, end)
-      .filter((item) => !/^\.(entrypoint|maxstack)/.test(item));
+    const { lines: body, types } = readMachineTypes(
+      rest
+        .slice(index + 2, end)
+        .filter((item) => !/^\.(entrypoint|maxstack)/.test(item))
+    );
     const locals = [];
     if (body[0]?.startsWith('.locals')) {
       const list = body.shift().match(/^\.locals init \((.*)\)$/)[1];
       locals.push(...list.split(',').map((item) => item.trim().split(' ')));
+    }
+    if (
+      hostEntry &&
+      managedHostEntry('cil').every((line, i) => line === body[i])
+    ) {
+      body.splice(0, 2);
     }
     const returns = returnType !== 'void';
     const code = mapOrigins(
@@ -473,8 +492,10 @@ export function readCil(source) {
       slotNames: [...parameters, ...locals].map(([, name]) =>
         name.replace(/^'|'$/g, '')
       ),
-      slotTypes: [...parameters, ...locals].map(([type]) => cilMetaType(type)),
-      returnType: cilMetaType(returnType),
+      slotTypes: [...parameters, ...locals].map(
+        ([type], slot) => types.slotTypes?.[slot] ?? cilMetaType(type)
+      ),
+      returnType: types.returnType ?? cilMetaType(returnType),
       returns,
       comments: pending,
       code,
@@ -500,6 +521,7 @@ function jvmString(literal) {
 function jvmRules(slotOf) {
   const out = /^getstatic java\/lang\/System\/out Ljava\/io\/PrintStream;$/;
   return [
+    ...managedHostRules('jvm', jvmString),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc2_w (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
@@ -550,6 +572,7 @@ function jvmRules(slotOf) {
     [[/^arraylength$/, /^i2l$/], () => [['array-length']]],
     [[/^invokestatic Program\/newArray\(JJ\)\[J$/], () => [['new-array']]],
     [[/^pop2$/], () => [['pop']]],
+    [[/^pop$/], () => [['pop', true]]],
     [
       [/^(ladd|lsub|lmul|ldiv|lrem)$/],
       ([, operation]) => [['arithmetic', jvmArithmetic[operation]]],
@@ -615,9 +638,9 @@ export function readJvm(source) {
     const isMain = methodName === 'main';
     const base = isMain ? 1 : 0;
     const end = rest.indexOf('.end method', index);
-    const body = rest
-      .slice(index + 1, end)
-      .filter((item) => !/^\.limit/.test(item));
+    const { lines: body, types } = readMachineTypes(
+      rest.slice(index + 1, end).filter((item) => !/^\.limit/.test(item))
+    );
     const slotNames = [];
     const slotTypes = [];
     while (body[0]?.startsWith('.var')) {
@@ -625,7 +648,14 @@ export function readJvm(source) {
         .shift()
         .match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
       slotNames[(Number(number) - base) / 2] = jasminVariable(slotName);
-      slotTypes[(Number(number) - base) / 2] = jvmMetaType(descriptor);
+      const slot = (Number(number) - base) / 2;
+      slotTypes[slot] = types.slotTypes?.[slot] ?? jvmMetaType(descriptor);
+    }
+    if (
+      isMain &&
+      managedHostEntry('jvm').every((line, i) => line === body[i])
+    ) {
+      body.splice(0, 2);
     }
     const slotOf = (number) => (Number(number) - base) / 2;
     items.push({
@@ -633,7 +663,7 @@ export function readJvm(source) {
       parameterCount: isMain ? 0 : (descriptor.match(/[JD]/g) ?? []).length,
       slotNames,
       slotTypes,
-      returnType: jvmMetaType(result),
+      returnType: types.returnType ?? jvmMetaType(result),
       returns: result !== 'V',
       comments: pending,
       code: readInstructions(body, jvmRules(slotOf), 'jvm'),

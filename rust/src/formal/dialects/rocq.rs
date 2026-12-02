@@ -14,7 +14,7 @@
 //! result of a function that returns one, and a procedure is the action
 //! itself. The last command evaluates `run main`, which Rocq prints.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::shared::{blank_node, comment_node, default_value, each_statement};
 use super::{EmitterDialect, ParserDialect};
@@ -22,7 +22,10 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::numbers::{is_real, real_value, with_real_operands};
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{Node, binary, block, callables::function_signature, later_calls, name, walk};
+use crate::meta::{
+    GrammarError, Node, Value, binary, block, callables::function_signature, later_calls, name,
+    rewrite, walk,
+};
 
 pub(crate) struct Rocq;
 
@@ -33,6 +36,15 @@ const KEYWORDS: [&str; 11] = [
 
 /// Marks `tt`, the argument of a function without parameters.
 const UNIT_ARGUMENT: &str = "Unit";
+const INPUT_PREFIX: &str = "ut_io_value_";
+
+fn io_spelling(kind: &str) -> Option<String> {
+    if kind == "ProcessArguments" {
+        return Some("HostIO.process_arguments".into());
+    }
+    let operation = &crate::meta::io::OPERATIONS.get(kind)?.name;
+    Some(format!("HostIO.{}", operation.replace('-', "_")))
+}
 
 /// The comparisons, which Rocq spells with a question mark.
 pub(crate) fn comparison(operator: &str) -> Option<&'static str> {
@@ -51,12 +63,17 @@ fn empty() -> Node {
 
 /// The meta type of a Rocq type spelling.
 fn meta_type(spelled: &str) -> String {
+    let spelled = spelled
+        .strip_prefix("Action ( ")
+        .and_then(|action| action.split_once(" ) (").map(|(result, _)| result))
+        .unwrap_or(spelled);
     match spelled {
         "Z" => "integer",
         "string" => "text",
         "bool" => "boolean",
         "unit" | "Action unit unit" => "nothing",
         "list Z" => "array",
+        "list string" => "array<text>",
         "list float" => "array<real>",
         "float" => "real",
         other => other,
@@ -133,16 +150,33 @@ fn control(p: &mut Parser) -> Parsed {
         p.expect(")")?;
         return Ok(statement);
     }
-    if p.accept("loop_while") {
+    let effectful = p.is("HostIO") && p.is_at(".", 1) && p.is_at("loop_while_io", 2);
+    if effectful || p.accept("loop_while") {
+        if effectful {
+            p.position += 3;
+        }
         p.expect("(")?;
         p.expect("fun")?;
         pattern(p)?;
         p.expect("=>")?;
-        let condition = p.expression()?;
+        let condition = if effectful {
+            input_value(p)?
+        } else {
+            p.expression()?
+        };
         p.expect(")")?;
         let (_, body) = loop_body(p, false)?;
         return Ok(Node::new("While")
             .with("condition", condition)
+            .with("body", body));
+    }
+    if p.is("HostIO") && p.is_at(".", 1) && p.is_at("for_each_text", 2) {
+        p.position += 3;
+        let array = atom(p)?;
+        let (variable, body) = loop_body(p, true)?;
+        return Ok(Node::new("ForEach")
+            .with("array", array)
+            .with_opt("variable", variable)
             .with("body", body));
     }
     p.expect("for_range")?;
@@ -180,8 +214,10 @@ fn if_statement(p: &mut Parser) -> Parsed {
     p.expect("then")?;
     let then = sequence(p)?;
     p.expect("else")?;
+    let mut inputs = HashMap::new();
+    while input_binding(p, &mut inputs)? {}
     let otherwise = if p.is("if") {
-        Some(if_statement(p)?)
+        Some(resolve_inputs(if_statement(p)?, &inputs))
     } else {
         Some(sequence(p)?).filter(|block| !block.nodes("statements").is_empty())
     };
@@ -195,6 +231,7 @@ fn if_statement(p: &mut Parser) -> Parsed {
 /// `stop` that is not followed by more statements.
 fn sequence(p: &mut Parser) -> Parsed {
     let mut statements = Vec::new();
+    let mut inputs: HashMap<String, Node> = HashMap::new();
     while p.kind(0) != TokenType::End {
         match p.kind(0) {
             TokenType::Comment => {
@@ -210,7 +247,7 @@ fn sequence(p: &mut Parser) -> Parsed {
                 break;
             }
             _ if p.accept("stop") => {
-                let value = p.expression()?;
+                let value = resolve_inputs(p.expression()?, &inputs);
                 statements.push(Node::new("Return").with_opt(
                     "value",
                     Some(value).filter(|value| !value.is(UNIT_ARGUMENT)),
@@ -219,10 +256,75 @@ fn sequence(p: &mut Parser) -> Parsed {
                     break;
                 }
             }
-            _ => statements.push(p.statement()?),
+            _ => {
+                if !input_binding(p, &mut inputs)? {
+                    statements.push(resolve_inputs(p.statement()?, &inputs));
+                }
+            }
         }
     }
     Ok(block(statements))
+}
+
+fn input_binding(p: &mut Parser, inputs: &mut HashMap<String, Node>) -> Parsed<bool> {
+    let member = p.value(4);
+    let known = matches!(
+        member,
+        "result" | "and_values" | "or_values" | "process_arguments"
+    ) || crate::meta::io::OPERATIONS
+        .values()
+        .any(|operation| operation.name.replace('-', "_") == member);
+    if !p.value(0).starts_with(INPUT_PREFIX)
+        || !p.is_at("<-", 1)
+        || !p.is_at("HostIO", 2)
+        || !p.is_at(".", 3)
+        || !known
+    {
+        return Ok(false);
+    }
+    let variable = p.next_value()?;
+    p.expect("<-")?;
+    let operation = match p.value(2) {
+        "and_values" => Some("and"),
+        "or_values" => Some("or"),
+        _ => None,
+    };
+    let action = if let Some(operation) = operation {
+        p.position += 3;
+        p.expect("(")?;
+        let left = input_value(p)?;
+        p.expect(")")?;
+        p.expect("(")?;
+        let right = input_value(p)?;
+        p.expect(")")?;
+        binary(operation, left, right)
+    } else {
+        p.expression()?
+    };
+    inputs.insert(variable, resolve_inputs(action, inputs));
+    p.expect(";;")?;
+    Ok(true)
+}
+
+fn input_value(p: &mut Parser) -> Parsed {
+    let mut inputs = HashMap::new();
+    while input_binding(p, &mut inputs)? {}
+    p.expect("pure")?;
+    Ok(resolve_inputs(atom(p)?, &inputs))
+}
+
+fn resolve_inputs(expression: Node, inputs: &HashMap<String, Node>) -> Node {
+    if inputs.is_empty() {
+        return expression;
+    }
+    rewrite(expression, |part| {
+        if part.is("Name")
+            && let Some(bound) = part.str("name").and_then(|name| inputs.get(name))
+        {
+            return bound.clone();
+        }
+        part
+    })
 }
 
 /// let x : Z := v in, let x := v in and let _ := f x in.
@@ -374,14 +476,14 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
             .with("operator", "negate")
             .with("operand", first)
             .with("type", "real"),
-        "Bool.eqb" => binary("equal", first, second()),
+        "Bool.eqb" | "String.eqb" => binary("equal", first, second()),
         "Z.quot" => binary("divide", first, second()),
         "Z.rem" => binary("remainder", first, second()),
-        "show" => first,
-        "item" | "real_item" => Node::new("Index")
+        "show" | "HostIO.result" => first,
+        "item" | "real_item" | "HostIO.text_item" => Node::new("Index")
             .with("array", first)
             .with("index", second()),
-        "size" | "real_size" => Node::new("Length").with("array", first),
+        "size" | "real_size" | "HostIO.text_size" => Node::new("Length").with("array", first),
         "filled" | "real_filled" => {
             let array = Node::new("NewArray")
                 .with("length", first)
@@ -492,6 +594,11 @@ impl ParserDialect for Rocq {
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
         }
+        if p.is("HostIO") && p.is_at(".", 1) && p.is_at("write_file", 2) {
+            let expression = p.expression()?;
+            p.expect(";;")?;
+            return Ok(Node::new("Evaluate").with("expression", expression));
+        }
         binder(p)?;
         let statement = control(p)?;
         p.expect(";;")?;
@@ -532,6 +639,149 @@ struct Writing {
     structural: Vec<String>,
     current: String,
     return_type: String,
+    used_names: HashSet<String>,
+    input_count: usize,
+    host_io: bool,
+    io_functions: HashSet<String>,
+}
+
+fn host_primitive(node: &Node) -> bool {
+    node.is("ProcessArguments") || crate::meta::io::OPERATIONS.contains_key(&node.kind)
+}
+
+fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
+    node.is("Call")
+        && node
+            .str("callee")
+            .is_some_and(|callee| functions.contains(callee))
+}
+
+fn has_host_io(program: &Node, functions: &HashSet<String>) -> bool {
+    let mut found = false;
+    walk(program, |part| {
+        found |= host_primitive(part) || host_call(part, functions)
+    });
+    found
+}
+
+fn host_functions(functions: &[Node]) -> HashSet<String> {
+    let mut effects = HashSet::new();
+    loop {
+        let count = effects.len();
+        for item in functions {
+            if let Some(name) = item.str("name").filter(|name| !effects.contains(*name))
+                && has_host_io(item, &effects)
+            {
+                effects.insert(name.to_owned());
+            }
+        }
+        if count == effects.len() {
+            return effects;
+        }
+    }
+}
+
+fn io_action(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if expression.is("Call") {
+        return Ok(format!(
+            "HostIO.result {}",
+            e.expression_in(expression, 8.0)?
+        ));
+    }
+    let callee = io_spelling(&expression.kind)
+        .ok_or_else(|| GrammarError::new(format!("Unknown {} action", expression.kind)))?;
+    if expression.is("ProcessArguments") {
+        let value =
+            Node::new("Boolean").with("value", expression.flag("includeProgram").unwrap_or(false));
+        return call(e, &callee, &[&value], 0.0);
+    }
+    call(e, &callee, &expression.nodes("arguments"), 0.0)
+}
+
+fn bind_inputs(e: &mut Emitter, statement: &Node) -> Result<Node> {
+    let mut bound = statement.clone();
+    let mut fields = vec!["index", "value", "expression", "start", "end", "array"];
+    if statement.is("If") {
+        fields.push("condition");
+    }
+    for field in fields {
+        if let Some(value) = statement.node(field) {
+            let mut lines = Vec::new();
+            let direct_write = statement.is("Evaluate") && field == "expression";
+            let value = bind_expression(e, value.clone(), &mut lines, direct_write)?;
+            for line in lines {
+                e.line(&line);
+            }
+            bound = bound.with(field, value);
+        }
+    }
+    Ok(bound)
+}
+
+fn bind_value(e: &mut Emitter, value: Value, lines: &mut Vec<String>) -> Result<Value> {
+    match value {
+        Value::Node(node) => bind_expression(e, node, lines, false).map(Value::Node),
+        Value::List(items) => items
+            .into_iter()
+            .map(|item| bind_value(e, item, lines))
+            .collect::<Result<Vec<_>>>()
+            .map(Value::List),
+        other => Ok(other),
+    }
+}
+
+fn bind_expression(
+    e: &mut Emitter,
+    mut expression: Node,
+    lines: &mut Vec<String>,
+    direct_write: bool,
+) -> Result<Node> {
+    let guarded = expression
+        .str("operator")
+        .filter(|operator| matches!(*operator, "and" | "or"));
+    let action = if expression.is("Binary")
+        && let Some(operator) = guarded
+        && has_host_io(
+            field(&expression, "right")?,
+            &e.state::<Writing>().io_functions,
+        ) {
+        let left = input_expression(e, field(&expression, "left")?)?;
+        let right = input_expression(e, field(&expression, "right")?)?;
+        format!("HostIO.{operator}_values ({left}) ({right})")
+    } else {
+        let fields = std::mem::take(&mut expression.fields);
+        for (field, value) in fields {
+            expression
+                .fields
+                .insert(field, bind_value(e, value, lines)?);
+        }
+        if (host_primitive(&expression) && (!direct_write || !expression.is("WriteFile")))
+            || host_call(&expression, &e.state::<Writing>().io_functions)
+        {
+            io_action(e, &expression)?
+        } else {
+            return Ok(expression);
+        }
+    };
+    let writing = e.state::<Writing>();
+    let variable = loop {
+        writing.input_count += 1;
+        let variable = format!("{INPUT_PREFIX}{}", writing.input_count);
+        if !writing.used_names.contains(&variable) {
+            break variable;
+        }
+    };
+    lines.push(format!("{variable} <- {action} ;;"));
+    Ok(Node::new("RocqBoundValue")
+        .with("name", variable)
+        .with_opt("type", expression.str("type").map(str::to_owned)))
+}
+
+fn input_expression(e: &mut Emitter, expression: &Node) -> Result<String> {
+    let mut lines = Vec::new();
+    let value = bind_expression(e, expression.clone(), &mut lines, false)?;
+    lines.push(format!("pure ({})", e.expression(&value)?));
+    Ok(lines.join(" "))
 }
 
 /// The variables a block assigns that it did not declare, in order: the
@@ -684,8 +934,22 @@ fn if_statement_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     action(e, statement.node("then"), &ending)?;
     let mut rest = statement.node("otherwise");
     while let Some(next) = rest.filter(|next| next.is("If")) {
-        let condition = e.expression(field(next, "condition")?)?;
-        e.line(&format!("else if {condition} then"));
+        let value = field(next, "condition")?;
+        if has_host_io(value, &e.state::<Writing>().io_functions) {
+            let mut lines = Vec::new();
+            let value = bind_expression(e, value.clone(), &mut lines, false)?;
+            e.line("else");
+            e.depth += 1;
+            for line in lines {
+                e.line(&line);
+            }
+            let condition = e.expression(&value)?;
+            e.line(&format!("if {condition} then"));
+            e.depth -= 1;
+        } else {
+            let condition = e.expression(value)?;
+            e.line(&format!("else if {condition} then"));
+        }
         action(e, next.node("then"), &ending)?;
         rest = next.node("otherwise");
     }
@@ -698,9 +962,14 @@ fn if_statement_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
 fn while_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
     let state = state_spellings(&assigned_variables(body));
-    let condition = e.expression(field(statement, "condition")?)?;
+    let value = field(statement, "condition")?;
+    let (callee, condition) = if has_host_io(value, &e.state::<Writing>().io_functions) {
+        ("HostIO.loop_while_io", input_expression(e, value)?)
+    } else {
+        ("loop_while", e.expression(value)?)
+    };
     e.line(&format!(
-        "{}loop_while (fun {} => {condition}) (fun {} =>",
+        "{}{callee} (fun {} => {condition}) (fun {} =>",
         state.binder, state.pattern, state.pattern
     ));
     action(e, Some(body), &format!("pure {}", state.value))?;
@@ -716,6 +985,20 @@ fn counting_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let end = e.expression_in(field(statement, "end")?, 8.0)?;
     e.line(&format!(
         "{}for_range {start} {end} (fun {variable} {} =>",
+        state.binder, state.pattern
+    ));
+    action(e, Some(body), &format!("pure {}", state.value))?;
+    append(e, &format!(") {} ;;", state.value));
+    Ok(())
+}
+
+fn for_each_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
+    let body = field(statement, "body")?;
+    let state = state_spellings(&assigned_variables(body));
+    let variable = statement.str("variable").unwrap_or_default();
+    let array = e.expression_in(field(statement, "array")?, 8.0)?;
+    e.line(&format!(
+        "{}HostIO.for_each_text {array} (fun {variable} {} =>",
         state.binder, state.pattern
     ));
     action(e, Some(body), &format!("pure {}", state.value))?;
@@ -851,7 +1134,11 @@ fn signature(e: &mut Emitter, item: &Node, first: bool, definition: bool) -> Str
         format!("{head} : Action unit unit := (")
     } else {
         let returns = e.type_name(item.str("returnType").unwrap_or_default());
-        format!("{head} : {returns} := value (")
+        if e.state::<Writing>().io_functions.contains(function_name) {
+            format!("{head} : Action ({returns}) ({returns}) := (")
+        } else {
+            format!("{head} : {returns} := value (")
+        }
     }
 }
 
@@ -867,6 +1154,7 @@ impl EmitterDialect for Rocq {
                 let written = e.interpolation(&parts)?;
                 Ok(parenthesized(written, parent))
             }
+            "RocqBoundValue" => Ok(expression.str("name").unwrap_or_default().into()),
             "Unary" if expression.str("operator") == Some("negate") && is_real(expression) => {
                 call(e, "PrimFloat.opp", &[field(expression, "operand")?], parent)
             }
@@ -943,29 +1231,27 @@ impl EmitterDialect for Rocq {
             "Index" => {
                 let array = field(expression, "array")?;
                 let index = field(expression, "index")?;
-                call(
-                    e,
-                    if real_array(array) {
+                let callee =
+                    if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
+                        "HostIO.text_item"
+                    } else if real_array(array) {
                         "real_item"
                     } else {
                         "item"
-                    },
-                    &[array, index],
-                    parent,
-                )
+                    };
+                call(e, callee, &[array, index], parent)
             }
             "Length" => {
                 let array = field(expression, "array")?;
-                call(
-                    e,
-                    if real_array(array) {
+                let callee =
+                    if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
+                        "HostIO.text_size"
+                    } else if real_array(array) {
                         "real_size"
                     } else {
                         "size"
-                    },
-                    &[array],
-                    parent,
-                )
+                    };
+                call(e, callee, &[array], parent)
             }
             _ => e.base_expression_in(expression, parent),
         }
@@ -985,6 +1271,9 @@ impl EmitterDialect for Rocq {
         match operator {
             "equal" if left.str("type") == Some("boolean") => {
                 return call(e, "Bool.eqb", &[left, right], parent);
+            }
+            "equal" if left.str("type") == Some("text") => {
+                return call(e, "String.eqb", &[left, right], parent);
             }
             "divide" => return call(e, "Z.quot", &[left, right], parent),
             "remainder" => return call(e, "Z.rem", &[left, right], parent),
@@ -1027,6 +1316,13 @@ impl EmitterDialect for Rocq {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        let bound;
+        let statement = if e.state::<Writing>().host_io {
+            bound = bind_inputs(e, statement)?;
+            &bound
+        } else {
+            statement
+        };
         match statement.kind.as_str() {
             "Print" => {
                 let printer = if statement.flag("newline") == Some(true) {
@@ -1040,7 +1336,11 @@ impl EmitterDialect for Rocq {
             "Evaluate" => {
                 // A value nobody reads is bound to _.
                 let expression = field(statement, "expression")?;
-                let line = if expression.str("type").is_some_and(|kind| kind != "nothing") {
+                let line = if expression.is("WriteFile") {
+                    format!("{} ;;", io_action(e, expression)?)
+                } else if expression.is("RocqBoundValue")
+                    || expression.str("type").is_some_and(|kind| kind != "nothing")
+                {
                     format!("let _ := {} in", e.expression(expression)?)
                 } else {
                     format!("call {} ;;", e.expression_in(expression, 8.0)?)
@@ -1099,6 +1399,7 @@ impl EmitterDialect for Rocq {
             "If" => if_statement_lines(e, statement)?,
             "While" => while_lines(e, statement)?,
             "CountingLoop" => counting_lines(e, statement)?,
+            "ForEach" => for_each_lines(e, statement)?,
             _ => e.base_statement(statement)?,
         }
         Ok(())
@@ -1144,7 +1445,20 @@ impl EmitterDialect for Rocq {
     /// group; the functions after it stand on their own.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         e.unit = "  ";
+        let host_io = has_host_io(program, &HashSet::new());
         let functions = program.node_list("functions");
+        let state = e.state::<Writing>();
+        state.host_io = host_io;
+        state.io_functions = host_functions(&functions);
+        if host_io {
+            walk(program, |part| {
+                for field in ["name", "variable"] {
+                    if let Some(name) = part.str(field) {
+                        state.used_names.insert(name.into());
+                    }
+                }
+            });
+        }
         let names: Vec<String> = functions
             .iter()
             .map(|item| item.str("name").unwrap_or_default().to_owned())
@@ -1181,14 +1495,19 @@ impl EmitterDialect for Rocq {
                 || item.str("operator") == Some("realDivide");
         });
         let written = e.base_program(program)?;
+        let library = if host_io {
+            "Load common_library_io.\n\n"
+        } else {
+            ""
+        };
         let header = e.syntax.header.unwrap_or_default();
         if real {
             Ok(format!(
-                "{header}\n{}\n\n{written}",
+                "{header}\n{library}{}\n\n{written}",
                 crate::formal::rocq_runtime::rocq_reals()
             ))
         } else {
-            Ok(format!("{header}\n{written}"))
+            Ok(format!("{header}\n{library}{written}"))
         }
     }
 
@@ -1198,11 +1517,19 @@ impl EmitterDialect for Rocq {
         writing.current.clear();
         writing.return_type.clear();
         e.comments(program, "mainComments");
-        e.line("Definition main : Action unit unit := (");
+        let host_io = e.state::<Writing>().host_io;
+        let argument = if host_io { " (_ : unit)" } else { "" };
+        e.line(&format!(
+            "Definition main{argument} : Action unit unit := ("
+        ));
         action(e, Some(field(program, "main")?), "pure tt")?;
         append(e, ").");
         e.line("");
-        e.line("Eval vm_compute in run main.");
+        e.line(if host_io {
+            "Extraction \"extracted.ml\" main."
+        } else {
+            "Eval vm_compute in run main."
+        });
         Ok(())
     }
 }

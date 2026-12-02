@@ -34,4 +34,9 @@ export {
   queueDequeue,
   queuePeek,
   queueSize,
+  readLine,
+  readFile,
+  readFileLines,
+  writeFile,
+  processArguments,
 } from './common-library.mjs';

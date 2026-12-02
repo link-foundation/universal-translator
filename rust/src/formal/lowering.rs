@@ -17,14 +17,13 @@
 //! array-length    (array → length)                 index, value → )
 //! ```
 //!
-//! Integers are 64-bit. Text exists only as literal parts of printed values,
-//! so every program that prints text, integers and their interpolations and
-//! computes with integer functions, loops and conditions can be lowered.
-//! Arrays of integers live in local slots; an array literal is a new array
-//! of zeros whose elements are stored one by one.
+//! Integers are 64-bit. Machine runtimes provide text handles and host I/O.
+//! Arrays live in local slots. An array literal is a new array of zeros
+//! whose elements are stored one by one.
 
 use std::collections::HashMap;
 
+use super::machine_io::HostIo;
 use crate::meta::GrammarError;
 use crate::meta::Node;
 
@@ -38,6 +37,7 @@ pub enum Instruction {
     Load(usize),
     Store(usize),
     Pop,
+    PopArray,
     Arithmetic(&'static str),
     RealArithmetic(&'static str),
     RealNegate,
@@ -52,6 +52,9 @@ pub enum Instruction {
     PrintInteger,
     PrintReal,
     PrintText(String),
+    PrintTextValue,
+    TextValue(String),
+    HostIo(HostIo),
     PrintNewline,
     NewArray,
     NewRealArray,
@@ -75,7 +78,7 @@ pub struct Procedure {
     /// Whether each slot holds an array, in slot order.
     pub slot_arrays: Vec<bool>,
     pub slot_types: Vec<String>,
-    pub returns_real: bool,
+    pub return_type: String,
     pub returns: bool,
     pub max_depth: i64,
     pub comments: Vec<String>,
@@ -88,6 +91,27 @@ pub struct LoweredProgram {
     pub comments: Vec<String>,
     pub functions: Vec<Procedure>,
     pub main: Procedure,
+}
+
+pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Result<()> {
+    let instructions = program
+        .functions
+        .iter()
+        .chain(std::iter::once(&program.main))
+        .flat_map(|procedure| &procedure.code);
+    if !super::machine_io::supports(target)
+        && instructions.into_iter().any(|instruction| {
+            matches!(
+                instruction,
+                Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_)
+            )
+        })
+    {
+        return Err(GrammarError::new(format!(
+            "{target} has no machine runtime for host I/O"
+        )));
+    }
+    Ok(())
 }
 
 type Result<T> = std::result::Result<T, GrammarError>;
@@ -147,6 +171,15 @@ fn compound(operator: &str) -> Option<&'static str> {
     }
 }
 
+fn is_array_value(value: &Node) -> bool {
+    matches!(
+        value.kind.as_str(),
+        "ArrayLiteral" | "NewArray" | "ReadFileLines" | "ProcessArguments"
+    ) || value
+        .str("type")
+        .is_some_and(|kind| kind.starts_with("array"))
+}
+
 fn field<'a>(node: &'a Node, key: &str) -> Result<&'a Node> {
     node.node(key)
         .ok_or_else(|| unsupported(&format!("a {} without {key}", node.kind)))
@@ -162,6 +195,7 @@ struct FunctionLowering<'a> {
     name: String,
     returns: bool,
     functions: &'a HashMap<String, Signature>,
+    host_io: bool,
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
@@ -178,6 +212,7 @@ impl<'a> FunctionLowering<'a> {
         parameters: &[&Node],
         returns: bool,
         functions: &'a HashMap<String, Signature>,
+        host_io: bool,
     ) -> Self {
         let mut slots = HashMap::new();
         for (index, parameter) in parameters.iter().enumerate() {
@@ -187,6 +222,7 @@ impl<'a> FunctionLowering<'a> {
             name: name.to_owned(),
             returns,
             functions,
+            host_io,
             parameter_count: parameters.len(),
             slots,
             types: parameters
@@ -215,13 +251,16 @@ impl<'a> FunctionLowering<'a> {
             Instruction::Push(_)
             | Instruction::PushReal(_)
             | Instruction::Load(_)
-            | Instruction::Dup => 1,
+            | Instruction::Dup
+            | Instruction::TextValue(_) => 1,
             Instruction::Store(_)
             | Instruction::Pop
+            | Instruction::PopArray
             | Instruction::Arithmetic(_)
             | Instruction::RealArithmetic(_)
             | Instruction::Return
             | Instruction::PrintInteger
+            | Instruction::PrintTextValue
             | Instruction::PrintReal
             | Instruction::NewArray
             | Instruction::NewRealArray
@@ -229,6 +268,7 @@ impl<'a> FunctionLowering<'a> {
             | Instruction::LoadRealElement => -1,
             Instruction::CompareJump(..) | Instruction::CompareRealJump(..) => -2,
             Instruction::StoreElement | Instruction::StoreRealElement => -3,
+            Instruction::HostIo(op) => 1 - op.parameters() as i64,
             Instruction::Call(callee, count) => {
                 let returns = self
                     .functions
@@ -345,7 +385,11 @@ impl<'a> FunctionLowering<'a> {
                 let expression = field(node, "expression")?;
                 self.value(expression)?;
                 if !expression.is("Call") || self.returns_value(expression) {
-                    self.emit(Instruction::Pop);
+                    self.emit(if is_array_value(expression) {
+                        Instruction::PopArray
+                    } else {
+                        Instruction::Pop
+                    });
                 }
             }
             kind => return Err(unsupported(&format!("the {kind} statement"))),
@@ -436,7 +480,10 @@ impl<'a> FunctionLowering<'a> {
         for part in parts {
             if part.is("Text") {
                 let text = part.str("value").unwrap_or_default();
-                if !text.is_empty() {
+                if self.host_io && text.contains('\0') {
+                    self.emit(Instruction::TextValue(text.to_owned()));
+                    self.emit(Instruction::PrintTextValue);
+                } else if !text.is_empty() {
                     self.emit(Instruction::PrintText(text.to_owned()));
                 }
             } else if matches!(part.str("type"), Some("integer" | "real")) {
@@ -446,6 +493,9 @@ impl<'a> FunctionLowering<'a> {
                 } else {
                     Instruction::PrintInteger
                 });
+            } else if self.host_io && part.str("type") == Some("text") {
+                self.value(part)?;
+                self.emit(Instruction::PrintTextValue);
             } else {
                 let kind = part.str("type").unwrap_or("untyped");
                 return Err(unsupported(&format!("printing a {kind} value")));
@@ -475,6 +525,58 @@ impl<'a> FunctionLowering<'a> {
         Ok(())
     }
 
+    fn host_value(&mut self, node: &Node) -> Result<()> {
+        match node.kind.as_str() {
+            "Text" => self.emit(Instruction::TextValue(
+                node.str("value").unwrap_or_default().into(),
+            )),
+            "Interpolation" => {
+                let parts = node.nodes("parts");
+                if let Some((first, rest)) = parts.split_first() {
+                    self.text_part(first)?;
+                    for part in rest {
+                        self.text_part(part)?;
+                        self.emit(Instruction::HostIo(HostIo::JoinText));
+                    }
+                } else {
+                    self.emit(Instruction::TextValue(String::new()));
+                }
+            }
+            "ProcessArguments" => {
+                let flag = node.flag("includeProgram").unwrap_or(false);
+                self.emit(Instruction::Push(f64::from(u8::from(flag))));
+                self.emit(Instruction::HostIo(HostIo::ProcessArguments));
+            }
+            kind => {
+                let operation = HostIo::from_kind(kind)
+                    .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
+                for argument in node.nodes("arguments") {
+                    self.value(argument)?;
+                }
+                self.emit(Instruction::HostIo(operation));
+            }
+        }
+        Ok(())
+    }
+
+    fn text_part(&mut self, part: &Node) -> Result<()> {
+        self.value(part)?;
+        match part.str("type") {
+            Some("integer") => self.emit(Instruction::HostIo(HostIo::ShowInteger)),
+            Some("text") => {}
+            None if part.is("Number") => self.emit(Instruction::HostIo(HostIo::ShowInteger)),
+            _ if part.is("Text") => {}
+            kind => {
+                return Err(unsupported(&format!(
+                    "combining a {} value with text",
+                    kind.unwrap_or("untyped")
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Push a value on the machine stack.
     fn value(&mut self, node: &Node) -> Result<()> {
         match node.kind.as_str() {
             "Number" => {
@@ -527,6 +629,15 @@ impl<'a> FunctionLowering<'a> {
                     self.boolean_value(node)?;
                 }
             }
+            "Binary"
+                if self.host_io
+                    && node.str("operator") == Some("add")
+                    && node.str("type") == Some("text") =>
+            {
+                self.text_part(field(node, "left")?)?;
+                self.text_part(field(node, "right")?)?;
+                self.emit(Instruction::HostIo(HostIo::JoinText));
+            }
             "Binary" => match arithmetic(node.str("operator").unwrap_or_default()) {
                 Some(operation) => {
                     let real = node.str("type") == Some("real");
@@ -566,6 +677,7 @@ impl<'a> FunctionLowering<'a> {
                 self.value(field(node, "array")?)?;
                 self.emit(Instruction::ArrayLength);
             }
+            _ if self.host_io => self.host_value(node)?,
             kind => return Err(unsupported(&format!("a {kind} value"))),
         }
         Ok(())
@@ -595,6 +707,14 @@ impl<'a> FunctionLowering<'a> {
         if node.is("Binary") && is_relation(operator) {
             let left = field(node, "left")?;
             let right = field(node, "right")?;
+            if left.str("type") == Some("text") || right.str("type") == Some("text") {
+                if !matches!(operator, "equal" | "notEqual") {
+                    return Err(unsupported("ordering text"));
+                }
+                if left.str("type") != right.str("type") {
+                    return Err(unsupported("comparing text with another type"));
+                }
+            }
             let real = [left, right]
                 .iter()
                 .any(|side| side.str("type") == Some("real"));
@@ -631,7 +751,11 @@ impl<'a> FunctionLowering<'a> {
             }
         } else {
             self.value(node)?;
-            self.emit(Instruction::Push(0.0));
+            if self.host_io && node.str("type") == Some("text") {
+                self.emit(Instruction::TextValue(String::new()));
+            } else {
+                self.emit(Instruction::Push(0.0));
+            }
             let chosen = if jump_when { "notEqual" } else { "equal" };
             self.emit(Instruction::CompareJump(chosen, target.to_owned()));
         }
@@ -662,10 +786,11 @@ impl<'a> FunctionLowering<'a> {
             .iter()
             .map(|kind| kind.starts_with("array"))
             .collect();
-        let returns_real = self
+        let return_type = self
             .functions
             .get(&self.name)
-            .is_some_and(|signature| signature.kind == "real");
+            .map(|signature| signature.kind.clone())
+            .unwrap_or_default();
         crate::emission_map::register_instructions(&self.code, self.origins);
         Procedure {
             name: self.name,
@@ -674,7 +799,7 @@ impl<'a> FunctionLowering<'a> {
             slot_names,
             slot_arrays,
             slot_types,
-            returns_real,
+            return_type,
             returns: self.returns,
             max_depth: self.max_depth,
             comments,
@@ -686,6 +811,11 @@ impl<'a> FunctionLowering<'a> {
 /// Lower a typed meta program (after the context rules) to stack machine
 /// code.
 pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
+    lower_for_target(program, "")
+}
+
+pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredProgram> {
+    let host_io = super::machine_io::supports(target);
     let items = program.nodes("functions");
     let functions: HashMap<String, Signature> = items
         .iter()
@@ -721,6 +851,7 @@ pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
             if let Some(kind) = parameter.str("type")
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
+                && !(host_io && kind == "text")
             {
                 return Err(unsupported(&format!(
                     "the {kind} parameter \"{}\"",
@@ -735,12 +866,17 @@ pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
         let returns = functions
             .get(name)
             .is_some_and(|signature| signature.returns);
-        let mut lowering =
-            FunctionLowering::new(name, &item.nodes("parameters"), returns, &functions);
+        let mut lowering = FunctionLowering::new(
+            name,
+            &item.nodes("parameters"),
+            returns,
+            &functions,
+            host_io,
+        );
         lowering.block(field(item, "body")?)?;
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
-    let mut main = FunctionLowering::new("main", &[], false, &functions);
+    let mut main = FunctionLowering::new("main", &[], false, &functions, host_io);
     main.block(field(program, "main")?)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),

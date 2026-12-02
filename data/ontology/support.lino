@@ -5,28 +5,32 @@ support:
     writer-array-growth: 'The target writer uses fixed-size arrays or has no growable-array lowering'
   common-collections:
     writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
+  standard-input:
+    writer-io: 'The target has no runtime binding for reading standard input'
+  file-io:
+    writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
+  process-arguments:
+    writer-process-arguments: 'The target has no writer for a text array of command-line arguments'
   real-number:
     bash: 'Bash arithmetic works with integers only'
   real-printing:
     common-library: 'The common library writes a text or an integer; it has no write for a real'
-  text-variable:
-    machine: 'Machine targets lower integers and booleans; a text is printed, never held'
   text-length:
-    machine: 'The machine writer has no text value or UTF-8 scalar traversal'
+    machine: 'The machine writers have length for arrays only'
     writer-text-length: 'The writer has no Unicode scalar length lowering'
   text-indexing:
-    machine: 'The machine writer has no text values to hold the selected scalar'
+    machine: 'The machine writers have indexing for arrays only'
     writer-text-indexing: 'The writer has no scalar-to-text indexing lowering'
   text-substring:
-    machine: 'The machine writer has no text values to hold a substring'
+    machine: 'The machine writers have no Unicode scalar substring lowering'
     writer-text-substring: 'The writer has no Unicode scalar substring lowering'
   text-character-iteration:
     c: 'The C writer has no array of owned one-scalar strings'
     objc: 'The Objective-C writer has no array of owned one-scalar strings'
-    machine: 'The machine writer has no array of text values for Unicode scalar iteration'
+    machine: 'The machine writers have no Unicode scalar iteration lowering'
     writer-text-character-iteration: 'The writer has no sequence of one-scalar text values'
   text-comparison:
-    machine: 'The machine writer has no text values to compare in Unicode scalar order'
+    machine: 'The machine writers have no Unicode scalar order comparison'
     writer-text-comparison: 'The writer has no Unicode scalar order comparison'
   text-embedded-nul:
     c: 'The C writer represents text as a NUL-terminated string'

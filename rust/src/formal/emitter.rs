@@ -365,6 +365,9 @@ impl Emitter {
                 super::records::write_expression(self, expression)
             }
             "CollectionCall" => super::collection_writer::write(self, expression),
+            "ReadLine" | "ReadFile" | "ReadFileLines" | "WriteFile" => {
+                super::io::write(self, expression)
+            }
             "Text" => Ok(self.quote(expression.str("value").unwrap_or_default())),
             "Boolean" => {
                 let value = expression.flag("value").unwrap_or(false);
@@ -1101,7 +1104,10 @@ impl Emitter {
     /// variable, its type and the array filled in.
     pub(crate) fn for_each_loop(&mut self, statement: &Node) -> Result<()> {
         if self.syntax.id == "objc"
-            && statement.node("array").and_then(|a| a.str("type")) == Some("set<text>")
+            && matches!(
+                statement.node("array").and_then(|a| a.str("type")),
+                Some("set<text>" | "array<text>")
+            )
         {
             return super::objpak_objc::for_each(self, statement);
         }

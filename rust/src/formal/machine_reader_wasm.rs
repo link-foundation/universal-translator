@@ -4,16 +4,17 @@
 //! undone first: the blocks that end at the labels, the dispatch loop with its
 //! br_table, and the "$.stack.N" locals that carry the stack across a jump.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use regex::Captures;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_io::HostIo;
 use super::machine_reader_shared::{
     ReadRule, Result, decode_bytes, fixed, group, integer, leading_comments, pattern_regex,
     procedure, program, read_error, read_instructions, rule, trimmed_lines, without_results,
 };
-use super::machine_reader_shared::{exact, float, real_arithmetic, real_types, typed_procedure};
+use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
 use crate::emission_map::{clone_source_line, include_source_line};
 use crate::meta::GrammarError;
 
@@ -142,6 +143,7 @@ struct Frame<'a> {
     labels: &'a [String],
     returns: bool,
     counts: &'a HashMap<String, usize>,
+    io: &'a HashSet<String>,
 }
 
 fn compare_jumps<'a>(labels: &'a [String]) -> Vec<ReadRule<'a>> {
@@ -293,6 +295,7 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
         labels,
         returns,
         counts,
+        io,
     } = *frame;
     let slot_of = move |name: &str| slot_names.iter().position(|known| known == name);
     let mut rules = vec![
@@ -398,6 +401,36 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
                 one(Instruction::PrintText(text))
             },
         ),
+        rule(&[r"^call \$ut\.print_text_value$"], move |_| {
+            if io.contains("print_text_value") {
+                one(Instruction::PrintTextValue)
+            } else {
+                Ok(None)
+            }
+        }),
+        rule(
+            &[
+                r"^i32\.const (\d+)$",
+                r"^i32\.const (\d+)$",
+                r"^call \$ut\.text_value$",
+            ],
+            move |m| {
+                let key = format!("{}:{}", group(&m[0], 1), group(&m[1], 1));
+                match texts.get(&key) {
+                    Some(text) if io.contains("text_value") => {
+                        one(Instruction::TextValue(text.clone()))
+                    }
+                    _ => Ok(None),
+                }
+            },
+        ),
+        rule(&[r"^call \$ut\.(\w+)$"], move |m| {
+            let name = group(&m[0], 1);
+            match HostIo::from_name(name).filter(|_| io.contains(name)) {
+                Some(operation) => one(Instruction::HostIo(operation)),
+                None => Ok(None),
+            }
+        }),
         rule(&[r"^call \$(\S+)$"], move |m| {
             let name = group(&m[0], 1);
             one(Instruction::Call(
@@ -416,6 +449,7 @@ fn read_wat_function(
     lines: &[String],
     texts: &HashMap<String, String>,
     counts: &HashMap<String, usize>,
+    io: &HashSet<String>,
 ) -> Result<Procedure> {
     let name = group(found, 1);
     let returns = found.get(3).is_some();
@@ -437,7 +471,7 @@ fn read_wat_function(
             body.push(clone_source_line(line));
         }
     }
-    let (real, types) = real_types(&mut body);
+    let (return_type, types) = machine_types(&mut body);
     let (labels, instructions) = strip_frame(&body);
     let frame = Frame {
         texts,
@@ -445,6 +479,7 @@ fn read_wat_function(
         labels: &labels,
         returns,
         counts,
+        io,
     };
     let code = read_instructions(&instructions, &wat_rules(&frame), "wat")?;
     Ok(typed_procedure(
@@ -456,7 +491,7 @@ fn read_wat_function(
             comments,
             without_results(code),
         ),
-        real,
+        return_type,
         types,
     ))
 }
@@ -468,7 +503,14 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
     let texts = wat_texts(&rest);
     let header = pattern_regex(HEADER);
     let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut io = HashSet::new();
+    let imported = pattern_regex(r#"^\(import "env" "(\w+)" \(func \$ut\.(\w+)[ )]"#);
     for line in &rest {
+        if let Some(found) = imported.captures(line)
+            && group(&found, 1) == group(&found, 2)
+        {
+            io.insert(group(&found, 1).to_owned());
+        }
         if let Some(found) = header.captures(line) {
             counts.insert(
                 group(&found, 1).to_owned(),
@@ -500,6 +542,7 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
                 &rest[index + 1..end],
                 &texts,
                 &counts,
+                &io,
             )?);
             index = end;
         } else if !line.is_empty() {

@@ -7,13 +7,15 @@
 //! Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
 //! an array index becomes a natural number with Int.toNat.
 
+use std::collections::HashSet;
+
 use super::shared::{comment_node, default_value};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
-use crate::meta::{GrammarError, Node, block, later_calls, name};
+use crate::meta::{GrammarError, Node, block, later_calls, name, walk};
 
 pub(crate) struct Lean;
 
@@ -32,6 +34,11 @@ fn empty() -> Node {
 
 /// The meta type of a Lean type spelling.
 fn meta_type(spelled: &str) -> String {
+    let spelled = spelled.strip_prefix("IO ").unwrap_or(spelled);
+    let spelled = spelled
+        .strip_prefix("( ")
+        .and_then(|inner| inner.strip_suffix(" )"))
+        .unwrap_or(spelled);
     match spelled {
         "Int" => "integer",
         "Float" => "real",
@@ -39,6 +46,7 @@ fn meta_type(spelled: &str) -> String {
         "Bool" => "boolean",
         "Unit" | "IO Unit" => "nothing",
         "Array Int" => "array",
+        "Array String" => "array<text>",
         "Array Float" => "array<real>",
         other => other,
     }
@@ -229,6 +237,8 @@ fn application(callee: String, values: Vec<Node>) -> Node {
             .with("right", right.unwrap_or(Node::new("Number")))
     };
     match callee.as_str() {
+        "_root_.andM" => binary("and", first, values.next()),
+        "_root_.orM" => binary("or", first, values.next()),
         "Int.tdiv" => binary("divide", first, values.next()),
         "Int.tmod" => binary("remainder", first, values.next()),
         "Int.toNat" => first,
@@ -255,6 +265,10 @@ fn atom(p: &mut Parser) -> Parsed {
     if p.accept("(") {
         if p.accept(")") {
             return Ok(Node::new(UNIT_ARGUMENT));
+        }
+        p.accept("←");
+        if p.accept("do") {
+            p.expect("return")?;
         }
         let inner = p.expression()?;
         if p.accept(":") {
@@ -393,6 +407,42 @@ impl ParserDialect for Lean {
 #[derive(Default)]
 struct Writing {
     mutual: bool,
+    io_functions: HashSet<String>,
+    process_arguments: bool,
+}
+
+fn io_expression(node: &Node) -> bool {
+    node.is("ProcessArguments") || crate::meta::io::result(&node.kind).is_some()
+}
+
+fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
+    let mut found = false;
+    walk(expression, |node| {
+        found |= io_expression(node)
+            || (node.is("Call")
+                && node
+                    .str("callee")
+                    .is_some_and(|callee| effects.contains(callee)));
+    });
+    found
+}
+
+fn effectful_functions(program: &Node) -> HashSet<String> {
+    let mut effects = HashSet::new();
+    loop {
+        let before = effects.len();
+        for function in program.nodes("functions") {
+            let Some(name) = function.str("name").filter(|name| !effects.contains(*name)) else {
+                continue;
+            };
+            if uses_io(function, &effects) {
+                effects.insert(name.to_owned());
+            }
+        }
+        if effects.len() == before {
+            return effects;
+        }
+    }
 }
 
 fn indented(e: &mut Emitter, body: &Node) -> Result<()> {
@@ -481,13 +531,38 @@ fn if_chain(e: &mut Emitter, statement: &Node) -> Result<()> {
 
 impl EmitterDialect for Lean {
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        let callee = expression.str("callee").unwrap_or_default();
+        if io_expression(expression) {
+            let include = Node::new("Boolean")
+                .with("value", expression.flag("includeProgram").unwrap_or(false));
+            let args = if expression.is("ProcessArguments") {
+                vec![&include]
+            } else {
+                expression.nodes("arguments")
+            };
+            let written = call(e, callee, &args, 0.0)?;
+            return Ok(if expression.is("WriteFile") {
+                written
+            } else {
+                format!("(← {written})")
+            });
+        }
         match expression.kind.as_str() {
-            "Call" => call(
-                e,
-                expression.str("callee").unwrap_or_default(),
-                &expression.nodes("arguments"),
-                parent,
-            ),
+            "Call" => {
+                let lift = expression.str("type") != Some("nothing")
+                    && e.state::<Writing>().io_functions.contains(callee);
+                let written = call(
+                    e,
+                    callee,
+                    &expression.nodes("arguments"),
+                    if lift { 0.0 } else { parent },
+                )?;
+                Ok(if lift {
+                    format!("(← {written})")
+                } else {
+                    written
+                })
+            }
             "ArrayLiteral" => Ok(format!(
                 "#[{}]",
                 expression
@@ -528,6 +603,19 @@ impl EmitterDialect for Lean {
 
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         let spelled = match expression.str("operator") {
+            Some(operator @ ("and" | "or")) => {
+                let right = field(expression, "right")?;
+                if uses_io(right, &e.state::<Writing>().io_functions) {
+                    // A nested action would otherwise run before the pure boolean operator.
+                    let action = if operator == "and" { "andM" } else { "orM" };
+                    let left = e.expression(field(expression, "left")?)?;
+                    let right = e.expression(right)?;
+                    return Ok(format!(
+                        "(← _root_.{action} (do return {left}) (do return {right}))"
+                    ));
+                }
+                return e.base_binary(expression, parent);
+            }
             Some("divide") => "Int.tdiv",
             Some("remainder") => "Int.tmod",
             _ => return e.base_binary(expression, parent),
@@ -637,7 +725,16 @@ impl EmitterDialect for Lean {
             format!("partial def {function_name} {list} : IO Unit := do")
         } else {
             let returns = e.type_name(item.str("returnType").unwrap_or_default());
-            format!("partial def {function_name} {list} : {returns} := Id.run do")
+            if e.state::<Writing>().io_functions.contains(function_name) {
+                let returns = if returns.contains(' ') {
+                    format!("({returns})")
+                } else {
+                    returns
+                };
+                format!("partial def {function_name} {list} : IO {returns} := do")
+            } else {
+                format!("partial def {function_name} {list} : {returns} := Id.run do")
+            }
         }
     }
 
@@ -665,7 +762,12 @@ impl EmitterDialect for Lean {
     /// group.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         e.unit = "  ";
-        e.state::<Writing>().mutual = !later_calls(&program.node_list("functions")).is_empty();
+        let state = e.state::<Writing>();
+        state.mutual = !later_calls(&program.node_list("functions")).is_empty();
+        state.io_functions = effectful_functions(program);
+        walk(program, |node| {
+            state.process_arguments |= node.is("ProcessArguments")
+        });
         e.base_program(program)
     }
 
@@ -678,7 +780,20 @@ impl EmitterDialect for Lean {
             e.lines.insert(last, "end".to_owned());
         }
         e.comments(program, "mainComments");
-        e.line("def main : IO Unit := do");
-        indented(e, field(program, "main")?)
+        let main = field(program, "main")?;
+        if e.state::<Writing>().process_arguments {
+            let used = crate::meta::for_each::used_names(main, &[]);
+            let mut args = "utArguments".to_owned();
+            while used.contains(&args) {
+                args.push('_');
+            }
+            e.line(&format!("def main ({args} : List String) : IO Unit := do"));
+            e.depth += 1;
+            e.line(&format!("CommonLibrary.setProcessArguments {args}"));
+            e.depth -= 1;
+        } else {
+            e.line("def main : IO Unit := do");
+        }
+        indented(e, main)
     }
 }

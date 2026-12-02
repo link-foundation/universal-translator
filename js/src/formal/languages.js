@@ -822,7 +822,7 @@ export const languages = {
     quotes: ['"'],
     interpolation: [{ prefix: 's!', quote: '"', style: 'braces' }],
     declarations: ['let'],
-    symbols: ['...<'],
+    symbols: ['...<', '←'],
     assignment: ':=',
     compoundAssignment: false,
     operators: { ...braceOperators, concatenate: '++' },

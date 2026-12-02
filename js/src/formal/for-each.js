@@ -13,7 +13,11 @@ export function expandForEach(program, { to, target = to }) {
   return lowerForEach(
     program,
     (loop) =>
-      (native || (to === 'objc' && loop.array.type === 'set<text>')) &&
+      (native ||
+        (to === 'rocq' &&
+          ['ReadFileLines', 'ProcessArguments'].includes(loop.array.kind)) ||
+        (to === 'objc' &&
+          ['set<text>', 'array<text>'].includes(loop.array.type))) &&
       isPlain(loop)
   );
 }

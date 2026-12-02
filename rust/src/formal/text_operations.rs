@@ -236,3 +236,25 @@ pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
             .unwrap_or(node)
     })
 }
+
+// Lean and Rocq use native string equality. Machine runtimes intern text, so
+// their handle equality also compares the exact contents.
+pub(super) fn lower_equality(program: Node, to: &str) -> Node {
+    if !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
+        return program;
+    }
+    rewrite(program, |mut node| {
+        if node.is("Binary")
+            && matches!(node.str("operator"), Some("equal" | "notEqual"))
+            && let Some(compare) = node.node("left").filter(|left| left.is("TextCompare"))
+            && node
+                .node("right")
+                .is_some_and(|right| right.is("Number") && right.number("value") == Some(0.0))
+            && let Ok([left, right]) = <[Node; 2]>::try_from(compare.node_list("arguments"))
+        {
+            node.set("left", left);
+            node.set("right", right);
+        }
+        node
+    })
+}

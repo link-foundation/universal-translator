@@ -1,4 +1,5 @@
 import {
+  lowerTextEquality,
   recognizeTextHelpers,
   recognizeTextReceivers,
 } from './text-operations.js';
@@ -1007,8 +1008,8 @@ export const understandingRules = [
   concatenationOperator,
   recognizeOwnedTexts,
   integerDivisionCalls,
-  recognizeArrays,
   recognizeCommonLibrary,
+  recognizeArrays,
   recognizePrint,
   dropTextConversions,
   dropEmptyStatements,
@@ -1223,6 +1224,7 @@ export const contextRules = [
   copyReassignedParameters,
   expandArrayFills,
   expandForEach,
+  lowerTextEquality,
   spellNames,
   spellCommonLibrary,
 ];

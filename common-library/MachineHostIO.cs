@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+
+/// Host bindings for programs emitted as CIL.
+public static class MachineHostIO
+{
+    private static readonly List<string> Texts = new();
+    private static readonly Dictionary<string, long> Handles = new(StringComparer.Ordinal);
+    private static readonly Encoding Utf8 = new UTF8Encoding(false);
+    private static readonly StreamReader Input = new(Console.OpenStandardInput(), Utf8, false);
+    private static string[] Arguments = Array.Empty<string>();
+
+    public static void start(string[] args)
+    {
+        Arguments = args;
+    }
+
+    public static long text_value(string value)
+    {
+        if (!Handles.TryGetValue(value, out long handle))
+        {
+            handle = Texts.Count;
+            Texts.Add(value);
+            Handles.Add(value, handle);
+        }
+        return handle;
+    }
+
+    private static string Text(long handle) => Texts[checked((int)handle)];
+
+    public static long join_text(long left, long right) => text_value(Text(left) + Text(right));
+    public static long show_integer(long value) => text_value(value.ToString(CultureInfo.InvariantCulture));
+    public static void print_text_value(long value) => Console.Write(Text(value));
+
+    public static long read_line()
+    {
+        Console.Out.Flush();
+        StringBuilder line = new();
+        for (int next; (next = Input.Read()) != -1;)
+        {
+            if (next == '\n')
+            {
+                if (line.Length > 0 && line[^1] == '\r') line.Length--;
+                break;
+            }
+            line.Append((char)next);
+        }
+        return text_value(line.ToString());
+    }
+
+    public static long read_file(long path) => text_value(Utf8.GetString(File.ReadAllBytes(Text(path))));
+
+    public static long[] read_file_lines(long path)
+    {
+        string contents = Text(read_file(path));
+        if (contents.Length == 0) return Array.Empty<long>();
+        string[] parts = contents.Split('\n');
+        long[] lines = new long[parts.Length - (contents[^1] == '\n' ? 1 : 0)];
+        for (int index = 0; index < lines.Length; index++)
+        {
+            string line = parts[index];
+            if (index + 1 < parts.Length && line.Length > 0 && line[^1] == '\r')
+            {
+                line = line[..^1];
+            }
+            lines[index] = text_value(line);
+        }
+        return lines;
+    }
+
+    public static long write_file(long path, long contents)
+    {
+        File.WriteAllBytes(Text(path), Utf8.GetBytes(Text(contents)));
+        return 0;
+    }
+
+    public static long[] process_arguments(long includeProgram)
+    {
+        int first = includeProgram == 0 ? 0 : 1;
+        long[] values = new long[Arguments.Length + first];
+        if (first == 1) values[0] = text_value(Environment.GetCommandLineArgs()[0]);
+        for (int index = 0; index < Arguments.Length; index++)
+        {
+            values[index + first] = text_value(Arguments[index]);
+        }
+        return values;
+    }
+}

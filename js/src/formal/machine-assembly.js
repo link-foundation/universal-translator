@@ -21,6 +21,7 @@ import {
   returnsByName,
   utf8,
 } from './machine-shared.js';
+import { nativeHostCalls, nativeIoEmitter } from './machine-native-io.js';
 
 // A string for ".asciz": printable ASCII stays readable, everything else is
 // an octal escape.
@@ -96,6 +97,7 @@ const gasArguments = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 // Each function names its stack slots with symbols, such as
 // "remainder.divisor", so the names cannot clash with labels or functions.
 function gasFunction(item, texts) {
+  const io = nativeIoEmitter('gas', texts);
   const symbol = (slot) => `${slotSymbol(item, slot)}(%rbp)`;
   const frame = Math.ceil(item.slotCount / 2) * 16;
   if (item.parameterCount > gasArguments.length) {
@@ -114,8 +116,12 @@ function gasFunction(item, texts) {
   for (let index = 0; index < item.parameterCount; index += 1) {
     body.push(`movq %${gasArguments[index]}, ${symbol(index)}`);
   }
+  if (item.name === 'main' && item.host.includes('start')) {
+    body.push(io.entry);
+  }
   body.push(...machineTypeComment(item, '#'));
   const instructions = {
+    ...io.operations,
     comment: (text) => comments('#', [text]),
     push: (value) =>
       Math.abs(value) < 2 ** 31
@@ -257,9 +263,10 @@ const gasNewArray = [
 
 export function writeGas(program) {
   const { texts, label } = textLabels();
+  const host = nativeHostCalls(program);
   const calls = returnsByName(program);
   const functions = allFunctions(program).map((item) =>
-    gasFunction({ ...item, calls }, label)
+    gasFunction({ ...item, calls, host }, label)
   );
   const helper = (name, load) => [
     `${name}:`,
@@ -283,6 +290,7 @@ export function writeGas(program) {
       '    .text',
       ...functions.flatMap((lines) => [...lines, '']),
       ...(createsArrays(program) ? gasNewArray : []),
+      ...nativeIoEmitter('gas', label).complete(host),
       ...helper('print_integer', ['movq %rdi, %rsi']),
       '',
       ...helper('print_text', ['movq %rdi, %rsi']),
@@ -321,6 +329,7 @@ const armPush = 'str x0, [sp, #-16]!';
 const armPop = (register) => `ldr ${register}, [sp], #16`;
 
 function armFunction(item, texts) {
+  const io = nativeIoEmitter('arm64', texts);
   const offset = (slot) => `[x29, #${slotSymbol(item, slot)}]`;
   const frame = Math.ceil(item.slotCount / 2) * 16;
   if (item.parameterCount > 8) {
@@ -343,8 +352,12 @@ function armFunction(item, texts) {
   for (let index = 0; index < item.parameterCount; index += 1) {
     body.push(`str x${index}, ${offset(index)}`);
   }
+  if (item.name === 'main' && item.host.includes('start')) {
+    body.push(io.entry);
+  }
   body.push(...machineTypeComment(item, '//'));
   const instructions = {
+    ...io.operations,
     comment: (text) => comments('//', [text]),
     push: (value) => [
       value >= -65536 && value <= 65535
@@ -470,9 +483,10 @@ const armNewArray = [
 
 export function writeArm64(program) {
   const { texts, label } = textLabels();
+  const host = nativeHostCalls(program);
   const calls = returnsByName(program);
   const functions = allFunctions(program).map((item) =>
-    armFunction({ ...item, calls }, label)
+    armFunction({ ...item, calls, host }, label)
   );
   const helper = (name, load) => [
     `${name}:`,

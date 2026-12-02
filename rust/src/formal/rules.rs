@@ -60,10 +60,10 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::rust_texts::recognize_owned_texts,
         ),
         rule("integerDivisionCalls", integer_division_calls),
-        rule("recognizeArrays", recognize_arrays),
-        rule("recognizeCommonLibrary", |program, _| {
-            recognize_common_library(program)
+        rule("recognizeCommonLibrary", |program, settings| {
+            recognize_common_library(program, &settings.from)
         }),
+        rule("recognizeArrays", recognize_arrays),
         rule("recognizePrint", recognize_print),
         rule("dropTextConversions", drop_text_conversions),
         rule("dropEmptyStatements", drop_empty_statements),
@@ -125,6 +125,9 @@ pub fn context_rules() -> Vec<Rule> {
         rule("copyReassignedParameters", copy_reassigned_parameters),
         rule("expandArrayFills", expand_array_fills),
         rule("expandForEach", expand_for_each),
+        rule("lowerTextEquality", |program, settings| {
+            super::text_operations::lower_equality(program, &settings.to)
+        }),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
     ]

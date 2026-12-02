@@ -5,6 +5,7 @@ import {
   usesNativeByteText,
 } from '../meta/text-operations.js';
 import { number, rewrite, walk } from '../meta/tree.js';
+import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
 const marker = 'Universal Translator Unicode scalar operation:';
@@ -228,6 +229,28 @@ export function recognizeTextReceivers(program, { from } = {}) {
     }
     if (current.kind === 'Index') {
       return textOperation('TextItem', [current.array, current.index]);
+    }
+    return current;
+  });
+}
+
+// Lean and Rocq use native string equality. Machine runtimes intern text, so
+// their handle equality also compares the exact contents.
+export function lowerTextEquality(program, { to }) {
+  if (to !== 'lean' && to !== 'rocq' && !machineTargetIds.includes(to)) {
+    return program;
+  }
+  return rewrite(program, (current) => {
+    if (
+      current.kind === 'Binary' &&
+      ['equal', 'notEqual'].includes(current.operator) &&
+      current.left.kind === 'TextCompare' &&
+      current.left.arguments?.length === 2 &&
+      current.right.kind === 'Number' &&
+      current.right.value === 0
+    ) {
+      const [left, right] = current.left.arguments;
+      return { ...current, left, right };
     }
     return current;
   });

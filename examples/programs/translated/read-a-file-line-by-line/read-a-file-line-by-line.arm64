@@ -1,0 +1,109 @@
+// Print each line of a UTF-8 file.
+
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "input.txt"
+
+    .text
+.type main, %function
+main:
+    .set main.lines, 0
+    .set main.index, 8
+    .set main.line, 16
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #32
+    mov x29, sp
+// @types _ array<text> _ text
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =9
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_read_file_lines
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.lines]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.index]
+.Lmain_L1:
+    ldr x0, [x29, #main.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.lines]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    ldr x0, [x0, #-8]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ge .Lmain_L2
+    ldr x0, [x29, #main.lines]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.index]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    ldr x0, [x0, x1, lsl #3]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.line]
+    ldr x0, [x29, #main.line]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    ldr x0, [x29, #main.index]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.index]
+    b .Lmain_L1
+.Lmain_L2:
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

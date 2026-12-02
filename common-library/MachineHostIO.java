@@ -1,0 +1,101 @@
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Host bindings for programs emitted as Jasmin JVM bytecode. */
+public final class MachineHostIO {
+    private static final ArrayList<String> texts = new ArrayList<>();
+    private static final Map<String, Long> handles = new HashMap<>();
+    private static final BufferedReader input = new BufferedReader(
+        new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    private static String[] arguments = new String[0];
+
+    private MachineHostIO() {}
+
+    public static void start(String[] args) {
+        arguments = args;
+    }
+
+    public static long text_value(String value) {
+        Long handle = handles.get(value);
+        if (handle == null) {
+            handle = (long) texts.size();
+            texts.add(value);
+            handles.put(value, handle);
+        }
+        return handle;
+    }
+
+    private static String text(long handle) {
+        return texts.get(Math.toIntExact(handle));
+    }
+
+    public static long join_text(long left, long right) {
+        return text_value(text(left) + text(right));
+    }
+
+    public static long show_integer(long value) {
+        return text_value(Long.toString(value));
+    }
+
+    public static void print_text_value(long value) {
+        System.out.print(text(value));
+    }
+
+    public static long read_line() throws IOException {
+        System.out.flush();
+        StringBuilder line = new StringBuilder();
+        for (int next; (next = input.read()) != -1;) {
+            if (next == '\n') {
+                int length = line.length();
+                if (length > 0 && line.charAt(length - 1) == '\r') {
+                    line.setLength(length - 1);
+                }
+                break;
+            }
+            line.append((char) next);
+        }
+        return text_value(line.toString());
+    }
+
+    public static long read_file(long path) throws IOException {
+        return text_value(Files.readString(Path.of(text(path)), StandardCharsets.UTF_8));
+    }
+
+    public static long[] read_file_lines(long path) throws IOException {
+        String contents = text(read_file(path));
+        if (contents.isEmpty()) return new long[0];
+        String[] parts = contents.split("\n", -1);
+        boolean terminated = contents.endsWith("\n");
+        long[] lines = new long[parts.length - (terminated ? 1 : 0)];
+        for (int index = 0; index < lines.length; index++) {
+            String line = parts[index];
+            if (index + 1 < parts.length && line.endsWith("\r")) {
+                line = line.substring(0, line.length() - 1);
+            }
+            lines[index] = text_value(line);
+        }
+        return lines;
+    }
+
+    public static long write_file(long path, long contents) throws IOException {
+        Files.writeString(Path.of(text(path)), text(contents), StandardCharsets.UTF_8);
+        return 0;
+    }
+
+    public static long[] process_arguments(long includeProgram) {
+        int first = includeProgram == 0 ? 0 : 1;
+        long[] values = new long[arguments.length + first];
+        if (first == 1) values[0] = text_value("Program");
+        for (int index = 0; index < arguments.length; index++) {
+            values[index + first] = text_value(arguments[index]);
+        }
+        return values;
+    }
+}

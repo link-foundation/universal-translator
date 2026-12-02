@@ -1,0 +1,144 @@
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz ""
+text_1: .asciz "ha"
+text_2: .asciz "*"
+
+    .text
+// Repeat a text a given number of times
+.type repeat, %function
+repeat:
+    .set repeat.text, 0
+    .set repeat.count, 8
+    .set repeat.result, 16
+    .set repeat.index, 24
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #32
+    mov x29, sp
+    str x0, [x29, #repeat.text]
+    str x1, [x29, #repeat.count]
+// @types text text _ text _
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =0
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #repeat.result]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #repeat.index]
+.Lrepeat_L1:
+    ldr x0, [x29, #repeat.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #repeat.count]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ge .Lrepeat_L2
+    ldr x0, [x29, #repeat.result]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #repeat.text]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_join_text
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #repeat.result]
+    ldr x0, [x29, #repeat.index]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #repeat.index]
+    b .Lrepeat_L1
+.Lrepeat_L2:
+    ldr x0, [x29, #repeat.result]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+.size repeat, .-repeat
+
+.type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =2
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #5
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl repeat
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    adrp x0, text_2
+    add x0, x0, :lo12:text_2
+    ldr x1, =1
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #3
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl repeat
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

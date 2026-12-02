@@ -7,10 +7,12 @@
 // Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
 // an array index becomes a natural number with Int.toNat.
 
-import { laterCalls, name, node } from '../../meta/tree.js';
+import { laterCalls, name, node, walk } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 import { commentNode, defaultValues } from './shared.js';
 import { realValue } from '../numbers.js';
+import { ioOperations } from '../../meta/io.js';
+import { usedNames } from '../../meta/for-each.js';
 
 // Words that end an application: `if f x then`, `for i in ... do`.
 const keywords = new Set([
@@ -39,6 +41,7 @@ const metaTypes = {
   Unit: 'nothing',
   'IO Unit': 'nothing',
   'Array Int': 'array',
+  'Array String': 'array<text>',
   'Array Float': 'array<real>',
 };
 
@@ -215,6 +218,13 @@ const expressionParser = (Base) =>
     application(callee, values) {
       const [first, second] = values;
       switch (callee) {
+        case '_root_.andM':
+        case '_root_.orM':
+          return node('Binary', {
+            operator: callee === '_root_.andM' ? 'and' : 'or',
+            left: first,
+            right: second,
+          });
         case 'Int.tdiv':
           return node('Binary', {
             operator: 'divide',
@@ -246,6 +256,10 @@ const expressionParser = (Base) =>
       if (this.accept('(')) {
         if (this.accept(')')) {
           return unitArgument;
+        }
+        this.accept('←');
+        if (this.accept('do')) {
+          this.expect('return');
         }
         const inner = this.expression();
         if (this.accept(':')) {
@@ -333,7 +347,11 @@ const parser = (Base) =>
         }
       }
       this.expect(':');
-      const returnType = this.typeUntil(':=');
+      const spelled = this.typeUntil(':=');
+      const inner = /^IO (?:\( (.*) \)|(.*))$/u.exec(spelled);
+      const returns = inner && (inner[1] ?? inner[2]);
+      const returnType =
+        (returns && (metaTypes[returns] ?? returns)) || spelled;
       this.expect(':=');
       if (this.accept('Id')) {
         this.expect('.');
@@ -462,6 +480,55 @@ const statementEmitter = (Base) =>
     }
   };
 
+function usesIo(expression, effects) {
+  let found = false;
+  walk(expression, (current) => {
+    found ||=
+      ioOperations.has(current.kind) ||
+      current.kind === 'ProcessArguments' ||
+      (current.kind === 'Call' && effects?.has(current.callee));
+  });
+  return found;
+}
+
+function effectfulFunctions(functions) {
+  const effects = new Set();
+  let count;
+  do {
+    count = effects.size;
+    for (const item of functions) {
+      if (!effects.has(item.name) && usesIo(item.body, effects)) {
+        effects.add(item.name);
+      }
+    }
+  } while (effects.size > count);
+  return effects;
+}
+
+function entryArgumentName(main) {
+  const used = usedNames(main);
+  let args = 'utArguments';
+  while (used.has(args)) {
+    args += '_';
+  }
+  return args;
+}
+
+function ioApplication(writer, expression) {
+  if (
+    !ioOperations.has(expression.kind) &&
+    expression.kind !== 'ProcessArguments'
+  ) {
+    return undefined;
+  }
+  const values =
+    expression.kind === 'ProcessArguments'
+      ? [node('Boolean', { value: expression.includeProgram })]
+      : expression.arguments;
+  const written = writer.application(expression.callee, values, 0);
+  return expression.kind === 'WriteFile' ? written : `(← ${written})`;
+}
+
 const emitter = (Base) =>
   class LeanEmitter extends statementEmitter(Base) {
     // An array index is a natural number.
@@ -486,14 +553,27 @@ const emitter = (Base) =>
       return this.applied(`${callee} ${written}`, parent);
     }
 
+    type(meta) {
+      return meta === 'array<text>' ? 'Array String' : super.type(meta);
+    }
+
     expression(expression, parent = 0) {
+      const effect = ioApplication(this, expression);
+      if (effect) {
+        return effect;
+      }
       switch (expression.kind) {
-        case 'Call':
-          return this.application(
+        case 'Call': {
+          const lift =
+            this.ioFunctions?.has(expression.callee) &&
+            expression.type !== 'nothing';
+          const written = this.application(
             expression.callee,
             expression.arguments,
-            parent
+            lift ? 0 : parent
           );
+          return lift ? `(← ${written})` : written;
+        }
         case 'ArrayLiteral':
           return `#[${expression.elements.map((element) => this.expression(realValue(element, expression.type === 'array<real>' ? 'real' : undefined, this.syntax))).join(', ')}]`;
         case 'NewArray':
@@ -514,17 +594,20 @@ const emitter = (Base) =>
     }
 
     binary(expression, parent) {
-      const spelled = { divide: 'Int.tdiv', remainder: 'Int.tmod' }[
-        expression.operator
-      ];
+      const { operator, left, right } = expression;
+      if (
+        (operator === 'and' || operator === 'or') &&
+        usesIo(right, this.ioFunctions)
+      ) {
+        // A nested action would otherwise run before the pure boolean operator.
+        const action = operator === 'and' ? 'andM' : 'orM';
+        return `(← _root_.${action} (do return ${this.expression(left)}) (do return ${this.expression(right)}))`;
+      }
+      const spelled = { divide: 'Int.tdiv', remainder: 'Int.tmod' }[operator];
       if (!spelled) {
         return super.binary(expression, parent);
       }
-      return this.application(
-        spelled,
-        [expression.left, expression.right],
-        parent
-      );
+      return this.application(spelled, [left, right], parent);
     }
 
     // s!"text {value}": a brace in the text is escaped.
@@ -548,9 +631,13 @@ const emitter = (Base) =>
             )
             .join(' ')
         : '(_ : Unit)';
-      return this.procedure(item)
-        ? `partial def ${item.name} ${parameters} : IO Unit := do`
-        : `partial def ${item.name} ${parameters} : ${this.type(item.returnType)} := Id.run do`;
+      if (this.procedure(item)) {
+        return `partial def ${item.name} ${parameters} : IO Unit := do`;
+      }
+      const result = this.type(item.returnType);
+      return this.ioFunctions?.has(item.name)
+        ? `partial def ${item.name} ${parameters} : IO ${result.includes(' ') ? `(${result})` : result} := do`
+        : `partial def ${item.name} ${parameters} : ${result} := Id.run do`;
     }
 
     procedure(item) {
@@ -573,10 +660,14 @@ const emitter = (Base) =>
       }
     }
 
-    // Functions that call a function defined after them are one mutual
-    // group.
     program(program) {
       const mutual = laterCalls(program.functions).length > 0;
+      this.ioFunctions = effectfulFunctions(program.functions);
+      walk(program, (current) => {
+        if (current.kind === 'ProcessArguments') {
+          this.processArguments = true;
+        }
+      });
       return super.program(
         mutual ? { ...program, mutualGroup: true } : program
       );
@@ -590,7 +681,17 @@ const emitter = (Base) =>
         this.lines.splice(this.lines.length - 1, 0, 'end');
       }
       this.comments(program, 'mainComments');
-      this.line('def main : IO Unit := do');
+      const args = entryArgumentName(program.main);
+      this.line(
+        this.processArguments
+          ? `def main (${args} : List String) : IO Unit := do`
+          : 'def main : IO Unit := do'
+      );
+      if (this.processArguments) {
+        this.depth += 1;
+        this.line(`CommonLibrary.setProcessArguments ${args}`);
+        this.depth -= 1;
+      }
       this.indented(program.main);
     }
   };

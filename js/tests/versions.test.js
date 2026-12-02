@@ -63,6 +63,15 @@ describe('programming language versions', () => {
     ).toBe(translateFragment('print("a" + 1)', 'python', 'javascript'));
   });
 
+  it('declines host I/O that requires Python 3 when writing Python 2', () => {
+    expect(() =>
+      translate(read('user-input-text'), 'javascript', 'python@2')
+    ).toThrow('python@2 does not support standard-input');
+    expect(() =>
+      translate(read('write-entire-file'), 'javascript', 'python@2')
+    ).toThrow('python@2 does not support file-io');
+  });
+
   it('keeps the meaning of every supported task written in Python 2', () => {
     const target = 'python@2';
     for (const task of tasks) {

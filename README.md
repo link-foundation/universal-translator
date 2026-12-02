@@ -76,13 +76,32 @@ decorated. The common library in `common-library/` only hides differences
 between standard libraries, such as printing. `--common-library` translates
 every print into a call to it.
 
-Every program in `examples/programs` has been translated into every target
-in `examples/programs/translated`. These shared files are what the JavaScript
-and Rust tests check against. `node examples/programs/verify-native.mjs`
-compiles and runs each translation with its native toolchain, and CI runs it
-with `--require-all`. GameMaker Language has no runtime outside the
-GameMaker IDE, so its translations are only checked by reading them back
-into the same meta program.
+The supported translations of the programs in `examples/programs` are in
+`examples/programs/translated`. Both engines check their output against these
+files. `node examples/programs/verify-native.mjs` runs each translation with
+its native toolchain, and CI runs it with `--require-all`. The input and file
+examples run in temporary directories with fixed stdin, arguments and input
+files. The verifier compares standard output and the exact bytes written to
+the declared output files. GameMaker Language has no runtime outside the
+GameMaker IDE, so its translations are checked by reading them back into the
+same meta program.
+
+JavaScript, TypeScript, Python, Ruby, Rust, Lean, and Rocq use the accompanying
+common-library files to read stdin and read or write UTF-8 files. Reading lines
+removes LF and CRLF terminators, and reading stdin at EOF returns an empty
+string. Whole-file reads preserve line endings and writes replace the file.
+Run WebAssembly text with WABT and
+`node examples/programs/run-wasm.mjs program.wat [arguments...]`.
+The runner supplies stdin, files, and arguments through WebAssembly host imports.
+Native Linux assembly and LLVM IR translations link with
+`common-library/machine_host_io.c` using the System V x86-64 or AArch64 ABI.
+The [native verifier](examples/programs/verify-native.mjs) provides the matching
+assembler and linker commands, including loading the runtime with `lli`.
+CIL and Jasmin JVM translations run with `common-library/MachineHostIO.cs`
+and `common-library/MachineHostIO.java`, respectively. The native verifier
+compiles the matching library and places it alongside the generated program.
+Rocq programs that use host I/O run through OCaml extraction. See the
+[Rocq execution instructions](common-library/README.md#rocq-host-io).
 
 ## Translate a statement or a function on its own
 

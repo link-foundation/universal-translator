@@ -85,6 +85,8 @@ export function builtTexts(program) {
 function isBuiltText(value, variables, returning) {
   switch (value?.kind) {
     case 'Interpolation':
+    case 'ReadLine':
+    case 'ReadFile':
     case 'TextItem':
     case 'TextSlice':
       return true;

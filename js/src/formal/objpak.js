@@ -65,7 +65,7 @@ function libraryIteration(current, scope) {
   const receiver = libraryNode(message.receiver, scope);
   const lambda = message.arguments[0];
   if (
-    sourceType(receiver, scope) !== 'set<text>' ||
+    !['set<text>', 'array<text>'].includes(sourceType(receiver, scope)) ||
     lambda?.kind !== 'BlockLambda' ||
     lambda.parameters.length !== 1
   ) {
