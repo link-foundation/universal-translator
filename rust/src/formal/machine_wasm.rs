@@ -12,6 +12,14 @@
 use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use super::machine_reals::{floating_operator, real_literal, type_comment, uses};
+
+const REAL_OPERANDS: [&str; 4] = [
+    "local.set $.real",
+    "f64.reinterpret_i64",
+    "local.get $.real",
+    "f64.reinterpret_i64",
+];
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_shared::{
     all_functions, comments, creates_arrays, label_names, printable, returns_by_name,
@@ -45,6 +53,7 @@ fn wat_arithmetic(operation: &str) -> &'static str {
 fn stack_effect(instruction: &Instruction) -> i64 {
     match instruction {
         Instruction::Push(_)
+        | Instruction::PushReal(_)
         | Instruction::Load(_)
         | Instruction::Dup
         | Instruction::TextValue(_) => 1,
@@ -52,13 +61,17 @@ fn stack_effect(instruction: &Instruction) -> i64 {
         | Instruction::Pop
         | Instruction::PopArray
         | Instruction::Arithmetic(_)
+        | Instruction::RealArithmetic(_)
         | Instruction::Return
         | Instruction::PrintInteger
         | Instruction::PrintTextValue
+        | Instruction::PrintReal
         | Instruction::NewArray
-        | Instruction::LoadElement => -1,
+        | Instruction::NewRealArray
+        | Instruction::LoadElement
+        | Instruction::LoadRealElement => -1,
         // compare_jump already consumes operands before recording branch depths.
-        Instruction::StoreElement => -3,
+        Instruction::StoreElement | Instruction::StoreRealElement => -3,
         Instruction::HostIo(op) => 1 - op.parameters() as i64,
         _ => 0,
     }
@@ -108,7 +121,9 @@ fn has_backward_jump(item: &Procedure) -> bool {
             section += 1;
             false
         }
-        Instruction::Jump(label) | Instruction::CompareJump(_, label) => number(label) <= section,
+        Instruction::Jump(label)
+        | Instruction::CompareJump(_, label)
+        | Instruction::CompareRealJump(_, label, _) => number(label) <= section,
         _ => false,
     })
 }
@@ -215,7 +230,7 @@ impl<'a> WatFunction<'a> {
         self.terminated = true;
     }
 
-    fn compare_jump(&mut self, relation: &str, label: &str) {
+    fn compare_jump(&mut self, relation: &str, label: &str, when: Option<bool>) {
         self.change(-2);
         let depth = self.depth;
         self.record_depth(label);
@@ -228,7 +243,21 @@ impl<'a> WatFunction<'a> {
         } else {
             Vec::new()
         };
-        let mut lines = vec![wat_relation(relation).to_owned()];
+        let mut lines = if let Some(when) = when {
+            self.helpers.insert(".real");
+            let mut lines = REAL_OPERANDS.map(String::from).to_vec();
+            lines.push(
+                wat_relation(relation)
+                    .replace("i64.", "f64.")
+                    .replace("_s", ""),
+            );
+            if !when {
+                lines.push("i32.eqz".into());
+            }
+            lines
+        } else {
+            vec![wat_relation(relation).into()]
+        };
         if kept {
             lines.push("local.set $.cond".into());
             lines.extend(self.spill(depth));
@@ -286,8 +315,46 @@ impl<'a> WatFunction<'a> {
                 Vec::new()
             }
             Instruction::CompareJump(relation, name) => {
-                self.compare_jump(relation, name);
+                self.compare_jump(relation, name, None);
                 Vec::new()
+            }
+            Instruction::CompareRealJump(relation, name, when) => {
+                self.compare_jump(relation, name, Some(*when));
+                Vec::new()
+            }
+            Instruction::PushReal(value) => vec![
+                format!(
+                    "f64.const {}",
+                    real_literal(*value)
+                        .replace(".0e", "e")
+                        .trim_end_matches(".0")
+                ),
+                "i64.reinterpret_f64".into(),
+            ],
+            Instruction::ToReal => ["f64.convert_i64_s", "i64.reinterpret_f64"]
+                .map(String::from)
+                .to_vec(),
+            Instruction::RealNegate => ["f64.reinterpret_i64", "f64.neg", "i64.reinterpret_f64"]
+                .map(String::from)
+                .to_vec(),
+            Instruction::RealArithmetic(operation) => {
+                self.helpers.insert(".real");
+                let mut lines = REAL_OPERANDS.map(String::from).to_vec();
+                lines.push(if *operation == "remainder" {
+                    "call $real_remainder".into()
+                } else {
+                    format!("f64.{}", floating_operator(operation))
+                });
+                lines.push("i64.reinterpret_f64".into());
+                lines
+            }
+            Instruction::PrintReal => ["f64.reinterpret_i64", "call $print_real"]
+                .map(String::from)
+                .to_vec(),
+            Instruction::LoadRealElement => {
+                ["i64.add", "i32.wrap_i64", "f64.load", "i64.reinterpret_f64"]
+                    .map(String::from)
+                    .to_vec()
             }
             Instruction::Return | Instruction::ReturnNothing => vec!["return".into()],
             Instruction::PrintText(text) => {
@@ -309,7 +376,7 @@ impl<'a> WatFunction<'a> {
             Instruction::Call(name, _) => vec![format!("call ${name}")],
             Instruction::PrintInteger => vec!["call $print_integer".into()],
             Instruction::PrintNewline => vec!["call $print_newline".into()],
-            Instruction::NewArray => vec!["call $new_array".into()],
+            Instruction::NewArray | Instruction::NewRealArray => vec!["call $new_array".into()],
             Instruction::Dup => {
                 self.helpers.insert(".dup");
                 vec!["local.tee $.dup".into(), "local.get $.dup".into()]
@@ -318,17 +385,22 @@ impl<'a> WatFunction<'a> {
             Instruction::LoadElement => ["i64.add", "i32.wrap_i64", "i64.load"]
                 .map(String::from)
                 .to_vec(),
-            Instruction::StoreElement => {
+            Instruction::StoreElement | Instruction::StoreRealElement => {
                 self.helpers.insert(".value");
-                [
+                let mut lines = [
                     "local.set $.value",
                     "i64.add",
                     "i32.wrap_i64",
                     "local.get $.value",
-                    "i64.store",
                 ]
                 .map(String::from)
-                .to_vec()
+                .to_vec();
+                if *instruction == Instruction::StoreRealElement {
+                    lines.extend(["f64.reinterpret_i64", "f64.store"].map(String::from));
+                } else {
+                    lines.push("i64.store".into());
+                }
+                lines
             }
             Instruction::ArrayLength => ["i64.const 8", "i64.sub", "i32.wrap_i64", "i64.load"]
                 .map(String::from)
@@ -380,7 +452,7 @@ impl<'a> WatFunction<'a> {
             .iter()
             .map(|name| format!("(local ${name} i64)"))
             .collect();
-        for name in [".pc", ".cond", ".dup", ".value"] {
+        for name in [".pc", ".cond", ".dup", ".value", ".real"] {
             if self.helpers.contains(name) {
                 let kind = if name == ".pc" || name == ".cond" {
                     "i32"
@@ -418,6 +490,7 @@ impl<'a> WatFunction<'a> {
             "  (func ${}{exported}{parameters}{result}",
             item.name
         ));
+        lines.extend(type_comment(item, ";;").map(|line| format!("    {line}")));
         lines.extend(
             self.declarations()
                 .into_iter()
@@ -525,10 +598,13 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
     if !program.comments.is_empty() {
         lines.push(String::new());
     }
+    lines.push("(module".into());
+    lines.push("  (import \"env\" \"print_integer\" (func $print_integer (param i64)))".into());
+    if uses(program, &Instruction::PrintReal) {
+        lines.push("  (import \"env\" \"print_real\" (func $print_real (param f64)))".into());
+    }
     lines.extend(
         [
-            "(module",
-            "  (import \"env\" \"print_integer\" (func $print_integer (param i64)))",
             "  (import \"env\" \"print_text\" (func $print_text (param i32 i32)))",
             "  (import \"env\" \"print_newline\" (func $print_newline))",
         ]
@@ -564,6 +640,13 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
                 .iter()
                 .map(|line| (*line).to_owned()),
         );
+    }
+    if uses(program, &Instruction::RealArithmetic("remainder")) {
+        let runtime: String =
+            serde_json::from_str(include_str!("../../../data/runtime/wasm-remainder.json"))
+                .expect("valid WebAssembly remainder runtime");
+        lines.push(String::new());
+        lines.extend(runtime.lines().map(str::to_owned));
     }
     lines.push(")".into());
     lines.push(String::new());

@@ -57,10 +57,10 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::rust_texts::recognize_owned_texts,
         ),
         rule("integerDivisionCalls", integer_division_calls),
-        rule("recognizeArrays", recognize_arrays),
         rule("recognizeCommonLibrary", |program, settings| {
             recognize_common_library(program, &settings.from)
         }),
+        rule("recognizeArrays", recognize_arrays),
         rule("recognizePrint", recognize_print),
         rule("dropTextConversions", drop_text_conversions),
         rule("dropEmptyStatements", drop_empty_statements),

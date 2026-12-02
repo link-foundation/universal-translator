@@ -1,0 +1,7 @@
+ملاحظة: Real array values retain their fractional part when stored and read.
+أنشئ measurements بالقيمة القائمة (1.0، 2.5).
+غيّر العنصر 0 في measurements إلى العنصر 0 في measurements زائد 2.75.
+غيّر العنصر 1 في measurements إلى العنصر 1 في measurements ناقص 43.
+اكتب طول measurements ثم أنه السطر.
+اكتب العنصر 0 في measurements ثم أنه السطر.
+اكتب العنصر 1 في measurements ثم أنه السطر.

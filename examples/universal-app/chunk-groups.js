@@ -1,9 +1,10 @@
 // One 1.2 MB bundle made Vite warn on every build. Each group below is
 // below the 500 kB warning limit and changes on its own schedule, so a
 // browser keeps the others cached across releases. A group must not import
-// a group that imports it back (Vite warns about a circular chunk): formal
-// and meta share a chunk that the rest of js/src uses. Native runtime
-// templates contain only data and form a separate chunk.
+// a group that imports it back (Vite warns about a circular chunk): the
+// machine backends import the shared formal and meta chunk. Their language
+// descriptions belong to that shared chunk, which uses them for grammar rules.
+// Native runtime templates contain only data and form a separate chunk.
 // Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
 // each other, allowing parsers and writers to share their positions. Prose
@@ -22,6 +23,10 @@ const chunkGroups = [
   [
     'translator-source',
     /[\\/]js[\\/]src[\\/]translation[\\/](comment-syntax|concrete-syntax|source-syntax|source-origins|source-spans|emission-map|layout)\.js$/,
+  ],
+  [
+    'translator-machine',
+    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!targets\.)[^\\/]+)?|lowering)\.js$/,
   ],
   ['translator-runtime', /[\\/]data[\\/]runtime[\\/][^\\/]+\.json$/],
   ['translator-formal', /[\\/]js[\\/]src[\\/](formal|meta)[\\/]/],

@@ -7,6 +7,12 @@
 import { machineIoParameters } from './machine-io.js';
 import { machineHostSymbol, nativeHostCalls } from './machine-native-io.js';
 import {
+  machineTypeComment,
+  floatingOperator,
+  nativeRealRuntime,
+  realBits,
+} from './machine-reals.js';
+import {
   allFunctions,
   mapInstructions,
   renderMachine,
@@ -14,7 +20,6 @@ import {
   createsArrays,
   hex,
   printable,
-  returnsByName,
   utf8,
 } from './machine-shared.js';
 
@@ -36,6 +41,17 @@ const llvmArithmetic = {
 
 // A constant string and its size: printable ASCII stays readable, other
 // bytes are hexadecimal escapes. Every string ends with a zero byte.
+function realPredicate(relation, when) {
+  return {
+    equal: ['oeq', 'une'],
+    notEqual: ['une', 'oeq'],
+    less: ['olt', 'uge'],
+    lessOrEqual: ['ole', 'ugt'],
+    greater: ['ogt', 'ule'],
+    greaterOrEqual: ['oge', 'ult'],
+  }[relation][when ? 0 : 1];
+}
+
 export function llvmText(text) {
   const bytes = utf8(text);
   const body = bytes
@@ -101,7 +117,12 @@ class LlvmFunction {
   }
 
   slotType(slot) {
-    return this.item.slotTypes?.[slot] === 'array' ? 'ptr' : 'i64';
+    const type = this.item.slotTypes[slot];
+    return type === 'real'
+      ? 'double'
+      : type.startsWith('array')
+        ? 'ptr'
+        : 'i64';
   }
 
   slotAddress(slot) {
@@ -109,7 +130,7 @@ class LlvmFunction {
   }
 
   spillAddress(type, index) {
-    return type === 'ptr' ? `%stack.ptr.${index}` : `%stack.${index}`;
+    return type === 'i64' ? `%stack.${index}` : `%stack.${type}.${index}`;
   }
 
   push(value, type = 'i64') {
@@ -165,12 +186,14 @@ class LlvmFunction {
     this.restore(types);
   }
 
-  compareJump(relation, label) {
+  compareJump(relation, label, when) {
     const right = this.pop();
     const left = this.pop();
     const condition = this.temporary();
     this.emit(
-      `${condition} = icmp ${llvmRelations[relation]} i64 ${left}, ${right}`
+      when === undefined
+        ? `${condition} = icmp ${llvmRelations[relation]} i64 ${left}, ${right}`
+        : `${condition} = fcmp ${realPredicate(relation, when)} double ${left}, ${right}`
     );
     this.save(label);
     const types = this.stack.map(({ type }) => type);
@@ -183,9 +206,13 @@ class LlvmFunction {
 
   call(name, count) {
     const values = this.stack.splice(this.stack.length - count);
-    const arguments_ = values.map(({ value }) => `i64 ${value}`).join(', ');
-    if (this.calls.get(name)) {
-      this.define(`call i64 @${name}(${arguments_})`);
+    const arguments_ = values
+      .map(({ value, type }) => `${type} ${value}`)
+      .join(', ');
+    const callee = this.calls.get(name);
+    if (callee.returns) {
+      const type = callee.returnType === 'real' ? 'double' : 'i64';
+      this.define(`call ${type} @${name}(${arguments_})`, type);
     } else {
       this.emit(`call void @${name}(${arguments_})`);
     }
@@ -209,9 +236,9 @@ class LlvmFunction {
     }
   }
 
-  element(array, index) {
+  element(array, index, type) {
     const address = this.temporary();
-    this.emit(`${address} = getelementptr i64, ptr ${array}, i64 ${index}`);
+    this.emit(`${address} = getelementptr ${type}, ptr ${array}, i64 ${index}`);
     return address;
   }
 
@@ -219,6 +246,17 @@ class LlvmFunction {
     const write = {
       comment: ([text]) => this.lines.push(...comments(';', [text], '  ')),
       push: ([value]) => this.push(String(value)),
+      'push-real': ([value]) => this.push(realBits(value), 'double'),
+      'to-real': () =>
+        this.define(`sitofp i64 ${this.pop()} to double`, 'double'),
+      'real-arithmetic': ([name]) => {
+        const right = this.pop();
+        this.define(
+          `f${floatingOperator[name]} double ${this.pop()}, ${right}`,
+          'double'
+        );
+      },
+      'real-negate': () => this.define(`fneg double ${this.pop()}`, 'double'),
       load: ([slot]) =>
         this.define(
           `load ${this.slotType(slot)}, ptr ${this.slotAddress(slot)}`,
@@ -241,10 +279,18 @@ class LlvmFunction {
         this.emit(`br label %${name}`, true);
       },
       'compare-jump': ([relation, name]) => this.compareJump(relation, name),
+      'compare-real-jump': ([relation, name, when]) =>
+        this.compareJump(relation, name, when),
       call: ([name, count]) => this.call(name, count),
-      return: () => this.emit(`ret i64 ${this.pop()}`, true),
+      return: () =>
+        this.emit(
+          `ret ${this.item.returnType === 'real' ? 'double' : 'i64'} ${this.pop()}`,
+          true
+        ),
       'return-nothing': () =>
         this.emit(this.item.name === 'main' ? 'ret i32 0' : 'ret void', true),
+      'print-real': () =>
+        this.emit(`call void @ut_print_real(double ${this.pop()})`),
       'print-integer': () =>
         this.emit(`${printf}(ptr @integer_format, i64 ${this.pop()})`),
       'print-text': ([text]) =>
@@ -257,23 +303,30 @@ class LlvmFunction {
       'print-text-value': () => this.hostCall('print_text_value'),
       'host-io': ([name]) => this.hostCall(name),
       'print-newline': () => this.emit(`${printf}(ptr @newline_format)`),
-      'new-array': () => {
+      'new-array': ([real]) => {
         const fill = this.pop();
+        const type = real ? 'double' : 'i64';
+        const helper = real ? 'new_real_array' : 'new_array';
         const length = this.pop();
-        this.define(`call ptr @new_array(i64 ${length}, i64 ${fill})`, 'ptr');
+        this.define(
+          `call ptr @${helper}(i64 ${length}, ${type} ${fill})`,
+          'ptr'
+        );
       },
       dup: () => this.stack.push({ ...this.stack.at(-1), reload: -1 }),
       'element-index': () => {},
-      'load-element': () => {
+      'load-element': ([real]) => {
+        const type = real ? 'double' : 'i64';
         const index = this.pop();
-        const address = this.element(this.pop(), index);
-        this.define(`load i64, ptr ${address}`);
+        const address = this.element(this.pop(), index, type);
+        this.define(`load ${type}, ptr ${address}`, type);
       },
-      'store-element': () => {
+      'store-element': ([real]) => {
+        const type = real ? 'double' : 'i64';
         const value = this.pop();
         const index = this.pop();
-        const address = this.element(this.pop(), index);
-        this.emit(`store i64 ${value}, ptr ${address}`);
+        const address = this.element(this.pop(), index, type);
+        this.emit(`store ${type} ${value}, ptr ${address}`);
       },
       'array-length': () => {
         const address = this.temporary();
@@ -301,23 +354,33 @@ class LlvmFunction {
       ? 'i32 %argc, ptr %argv'
       : item.slotNames
           .slice(0, item.parameterCount)
-          .map((name) => `i64 %${name}`)
+          .map((name, slot) => `${this.slotType(slot)} %${name}`)
           .join(', ');
-    const result = isMain ? 'i32' : item.returns ? 'i64' : 'void';
+    const result = isMain
+      ? 'i32'
+      : item.returnType === 'real'
+        ? 'double'
+        : item.returns
+          ? 'i64'
+          : 'void';
     return [
       ...comments(';', item.comments),
       `define ${result} @${item.name}(${parameters}) {`,
       'entry.0:',
+      ...machineTypeComment(item, ';').map((line) => `  ${line}`),
       ...item.slotNames.map(
         (name, slot) => `  %${name}.addr = alloca ${this.slotType(slot)}`
       ),
       ...[...this.spilled].map(
         (address) =>
-          `  ${address} = alloca ${address.startsWith('%stack.ptr') ? 'ptr' : 'i64'}`
+          `  ${address} = alloca ${{ ptr: 'ptr', double: 'double' }[address.split('.')[1]] ?? 'i64'}`
       ),
       ...item.slotNames
         .slice(0, item.parameterCount)
-        .map((name) => `  store i64 %${name}, ptr %${name}.addr`),
+        .map(
+          (name, slot) =>
+            `  store ${this.slotType(slot)} %${name}, ptr %${name}.addr`
+        ),
       ...(hostEntry
         ? [`  call void @${machineHostSymbol('start')}(i32 %argc, ptr %argv)`]
         : []),
@@ -361,10 +424,16 @@ export function writeLlvm(program) {
     }
     return texts.get(text);
   };
-  const calls = returnsByName(program);
+  const calls = new Map(program.functions.map((item) => [item.name, item]));
   const host = nativeHostCalls(program);
   const functions = allFunctions(program).map((item) =>
     new LlvmFunction(item, calls, textName, host.includes('start')).write()
+  );
+  const realArrays = allFunctions(program).some((item) =>
+    item.code.some(([operation, real]) => operation === 'new-array' && real)
+  );
+  const integerArrays = allFunctions(program).some((item) =>
+    item.code.some(([operation, real]) => operation === 'new-array' && !real)
   );
   const constant = (name, text) =>
     `@${name} = private unnamed_addr constant ${llvmText(text)}`;
@@ -385,7 +454,19 @@ export function writeLlvm(program) {
       ...[...texts].map(([text, name]) => constant(name, text)),
       '',
       ...functions.flatMap((lines) => [...lines, '']),
-      ...(createsArrays(program) ? llvmNewArray : []),
+      ...(integerArrays ? llvmNewArray : []),
+      ...(realArrays
+        ? llvmNewArray.map((line) =>
+            line
+              .replace('@new_array', '@new_real_array')
+              .replaceAll('i64 %fill', 'double %fill')
+              .replace(
+                'getelementptr i64, ptr %elements',
+                'getelementptr double, ptr %elements'
+              )
+          )
+        : []),
+      ...nativeRealRuntime(program, 'llvm'),
     ],
     'llvm'
   ).replace(/\n+$/, '\n');

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // A printed real is the shortest text that reads back as the same real.
-// Fortran, Pascal, Ada and Lean print a real through a routine the writer
-// emits; this check compiles each program of reals/ in these four targets
-// and compares what it prints with what the JavaScript program prints.
+// Compile each program of reals/ on the targets with shortest real
+// formatting and compare the output with JavaScript.
 //
 //   node examples/printing/verify-reals.mjs [--require-all] [language ...]
 //   node examples/printing/verify-reals.mjs --write
@@ -24,14 +23,16 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createGrammarTranslator } from '../../js/src/translator.js';
+import { machineTargetIds } from '../../js/src/formal/machine.js';
 import { available, extensions, runners } from '../programs/verify-native.mjs';
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), 'reals');
+const operations = join(dirname(folder), 'real-machine-operators.js');
 export const realPrintingTargets = ['fortran', 'pascal', 'ada', 'lean'];
 
 // Every program of reals/ in every target: the path of the committed
 // translation and the text the translator writes for it.
-export function expectedRealTranslations() {
+export function expectedRealTranslations(targets = realPrintingTargets) {
   const translator = createGrammarTranslator();
   return readdirSync(folder)
     .filter((file) => file.endsWith('.js'))
@@ -39,7 +40,7 @@ export function expectedRealTranslations() {
     .flatMap((file) => {
       const task = basename(file, '.js');
       const source = readFileSync(join(folder, file), 'utf8');
-      return realPrintingTargets.map((target) => ({
+      return targets.map((target) => ({
         task,
         target,
         program: join(folder, file),
@@ -75,7 +76,22 @@ function main(options) {
   const work = mkdtempSync(join(tmpdir(), 'real-printing-'));
   let failures = stale.length;
   try {
-    for (const { task, target, program, text } of translations) {
+    const additionalTargets = [...machineTargetIds, 'rocq'].filter(
+      (target) => chosen.length === 0 || chosen.includes(target)
+    );
+    const source = readFileSync(operations, 'utf8');
+    const translator = createGrammarTranslator();
+    const cases = [
+      ...translations,
+      ...expectedRealTranslations(additionalTargets),
+      ...additionalTargets.map((target) => ({
+        task: basename(operations, '.js'),
+        target,
+        program: operations,
+        text: translator.translate(source, 'javascript', target),
+      })),
+    ];
+    for (const { task, target, program, text } of cases) {
       if (chosen.length && !chosen.includes(target)) {
         continue;
       }

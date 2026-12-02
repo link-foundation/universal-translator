@@ -3,6 +3,14 @@
 // as (AAPCS64, libc printf). Both mirror the NASM writer in machine.js.
 
 import {
+  machineTypeComment,
+  armRealCondition,
+  floatingOperator,
+  nativeRealRuntime,
+  realBits,
+  x86RealJump,
+} from './machine-reals.js';
+import {
   allFunctions,
   mapInstructions,
   mappedText,
@@ -111,6 +119,7 @@ function gasFunction(item, texts) {
   if (item.name === 'main' && item.host.includes('start')) {
     body.push(io.entry);
   }
+  body.push(...machineTypeComment(item, '#'));
   const instructions = {
     ...io.operations,
     comment: (text) => comments('#', [text]),
@@ -118,6 +127,41 @@ function gasFunction(item, texts) {
       Math.abs(value) < 2 ** 31
         ? [`pushq $${value}`]
         : [`movabsq $${value}, %rax`, 'pushq %rax'],
+    'push-real': (value) => [`movabsq $${realBits(value)}, %rax`, 'pushq %rax'],
+    'to-real': () => [
+      'popq %rax',
+      'cvtsi2sdq %rax, %xmm0',
+      'movq %xmm0, %rax',
+      'pushq %rax',
+    ],
+    'real-arithmetic': (operation) => [
+      'popq %rcx',
+      'popq %rax',
+      'movq %rax, %xmm0',
+      'movq %rcx, %xmm1',
+      ...(operation === 'remainder'
+        ? [
+            'movq %rsp, %r11',
+            'andq $-16, %rsp',
+            'pushq %r11',
+            'subq $8, %rsp',
+            'call ut_real_remainder',
+            'movq 8(%rsp), %rsp',
+          ]
+        : [`${floatingOperator[operation]}sd %xmm1, %xmm0`]),
+      'movq %xmm0, %rax',
+      'pushq %rax',
+    ],
+    'real-negate': () => ['btcq $63, (%rsp)'],
+    'compare-real-jump': (relation, label, when) => [
+      'popq %rcx',
+      'popq %rax',
+      'movq %rax, %xmm0',
+      'movq %rcx, %xmm1',
+      'ucomisd %xmm1, %xmm0',
+      ...x86RealJump(relation, jumpLabel(item, label), when, true),
+    ],
+    'print-real': () => ['popq %rax', 'movq %rax, %xmm0', 'call ut_print_real'],
     load: (slot) => [`pushq ${symbol(slot)}`],
     store: (slot) => ['popq %rax', `movq %rax, ${symbol(slot)}`],
     pop: () => ['addq $8, %rsp'],
@@ -253,6 +297,7 @@ export function writeGas(program) {
       '',
       ...helper('print_newline', []),
       '',
+      ...nativeRealRuntime(program, 'gas'),
       '    .section .note.GNU-stack,"",@progbits',
       '',
     ],
@@ -310,6 +355,7 @@ function armFunction(item, texts) {
   if (item.name === 'main' && item.host.includes('start')) {
     body.push(io.entry);
   }
+  body.push(...machineTypeComment(item, '//'));
   const instructions = {
     ...io.operations,
     comment: (text) => comments('//', [text]),
@@ -319,6 +365,29 @@ function armFunction(item, texts) {
         : `ldr x0, =${value}`,
       armPush,
     ],
+    'push-real': (value) => [`ldr x0, =${realBits(value)}`, armPush],
+    'to-real': () => [armPop('x0'), 'scvtf d0, x0', 'fmov x0, d0', armPush],
+    'real-arithmetic': (operation) => [
+      armPop('x1'),
+      armPop('x0'),
+      'fmov d0, x0',
+      'fmov d1, x1',
+      operation === 'remainder'
+        ? 'bl ut_real_remainder'
+        : `f${floatingOperator[operation]} d0, d0, d1`,
+      'fmov x0, d0',
+      armPush,
+    ],
+    'real-negate': () => ['ldr d0, [sp]', 'fneg d0, d0', 'str d0, [sp]'],
+    'compare-real-jump': (relation, label, when) => [
+      armPop('x1'),
+      armPop('x0'),
+      'fmov d0, x0',
+      'fmov d1, x1',
+      'fcmp d0, d1',
+      `b.${armRealCondition(relation, when)} ${jumpLabel(item, label)}`,
+    ],
+    'print-real': () => [armPop('d0'), 'bl ut_print_real'],
     load: (slot) => [`ldr x0, ${offset(slot)}`, armPush],
     store: (slot) => [armPop('x0'), `str x0, ${offset(slot)}`],
     pop: () => ['add sp, sp, #16'],
@@ -446,6 +515,7 @@ export function writeArm64(program) {
       '',
       ...helper('print_newline', []),
       '',
+      ...nativeRealRuntime(program, 'arm64'),
       '    .section .note.GNU-stack,"",%progbits',
       '',
     ],

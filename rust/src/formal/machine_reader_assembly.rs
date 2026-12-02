@@ -10,6 +10,10 @@ use super::machine_reader_shared::{
     ReadRule, Result, decode_bytes, exact, fixed, group, integer, leading_comments, pattern_regex,
     procedure, program, read_error, read_instructions, resolve_results, rule, trimmed_lines,
 };
+use super::machine_reader_shared::{
+    real_arithmetic, real_bits, real_comparisons, real_types, typed_procedure,
+};
+use super::machine_reals::{arm_condition, native_source, x86_jump};
 use crate::emission_map::cloned_source_lines;
 use crate::meta::GrammarError;
 
@@ -200,23 +204,29 @@ struct Finished<'a> {
     raw: Vec<Option<Instruction>>,
     target: &'a str,
     marker: &'a str,
+    real: bool,
+    types: Vec<String>,
 }
 
 fn finish_function(parts: Finished) -> Result<Procedure> {
     let code = resolve_results(parts.raw, parts.target, parts.marker)?;
     let returns = code.contains(&Instruction::Return);
     let prefix = parts.name.len() + 1;
-    Ok(procedure(
-        parts.name.to_owned(),
-        parts.parameter_count,
-        parts
-            .symbols
-            .iter()
-            .map(|symbol| symbol[prefix..].to_owned())
-            .collect(),
-        returns,
-        parts.comments,
-        code,
+    Ok(typed_procedure(
+        procedure(
+            parts.name.to_owned(),
+            parts.parameter_count,
+            parts
+                .symbols
+                .iter()
+                .map(|symbol| symbol[prefix..].to_owned())
+                .collect(),
+            returns,
+            parts.comments,
+            code,
+        ),
+        parts.real,
+        parts.types,
     ))
 }
 
@@ -230,7 +240,7 @@ fn local_label<'a>(label: &'a str, name: &str) -> Option<&'a str> {
 fn call_rule<'a>(patterns: Vec<String>, count: usize) -> ReadRule<'a> {
     rule(&patterns, move |m| {
         let callee = group(&m[count], 1);
-        if callee.starts_with("print_") {
+        if matches!(callee, "print_integer" | "print_text" | "print_newline") {
             return Ok((count == 1 && callee == "print_integer")
                 .then(|| vec![Some(Instruction::PrintInteger)]));
         }
@@ -259,6 +269,74 @@ fn gas_rules<'a>(
     slots: &'a HashMap<String, usize>,
 ) -> Vec<ReadRule<'a>> {
     let slot = slot_lookup(slots);
+    let operands = [
+        "popq %rcx",
+        "popq %rax",
+        "movq %rax, %xmm0",
+        "movq %rcx, %xmm1",
+    ];
+    let result = ["movq %xmm0, %rax", "pushq %rax"];
+    let mut real_rules = vec![
+        rule(
+            &[r"(?i)^movabsq \$(0x[0-9a-f]{16}), %rax$", r"^pushq %rax$"],
+            |m| {
+                Ok(Some(vec![Some(Instruction::PushReal(real_bits(group(
+                    &m[0], 1,
+                ))?))]))
+            },
+        ),
+        fixed(
+            &["popq %rax", "cvtsi2sdq %rax, %xmm0", result[0], result[1]].map(exact),
+            vec![Instruction::ToReal],
+        ),
+        fixed(&[exact("btcq $63, (%rsp)")], vec![Instruction::RealNegate]),
+        fixed(
+            &["popq %rax", "movq %rax, %xmm0", "call ut_print_real"].map(exact),
+            vec![Instruction::PrintReal],
+        ),
+    ];
+    let mut arithmetic = operands.map(exact).to_vec();
+    arithmetic.push(r"^(add|sub|mul|div)sd %xmm1, %xmm0$".into());
+    arithmetic.extend(result.map(exact));
+    real_rules.push(rule(&arithmetic, |m| {
+        Ok(Some(vec![Some(Instruction::RealArithmetic(
+            real_arithmetic(group(&m[4], 1)),
+        ))]))
+    }));
+    let remainder = operands
+        .into_iter()
+        .chain([
+            "movq %rsp, %r11",
+            "andq $-16, %rsp",
+            "pushq %r11",
+            "subq $8, %rsp",
+            "call ut_real_remainder",
+            "movq 8(%rsp), %rsp",
+        ])
+        .chain(result)
+        .map(exact)
+        .collect::<Vec<_>>();
+    real_rules.push(fixed(
+        &remainder,
+        vec![Instruction::RealArithmetic("remainder")],
+    ));
+    for (relation, when) in real_comparisons() {
+        let written = x86_jump(relation, "", when, true);
+        let mut lines = operands.map(exact).to_vec();
+        lines.push(exact("ucomisd %xmm1, %xmm0"));
+        lines.extend(written[..written.len() - 1].iter().map(|line| exact(line)));
+        lines.push(r"^jnz \.L(\w+)$".into());
+        real_rules.push(rule(&lines, move |m| {
+            let target = group(m.last().expect("branch pattern"), 1);
+            Ok(local_label(target, name).map(|target| {
+                vec![Some(Instruction::CompareRealJump(
+                    relation,
+                    target.into(),
+                    when,
+                ))]
+            }))
+        }));
+    }
     let mut rules = NativeAbi::Gas.rules(texts);
     rules.extend(vec![
         rule(&[r"^# ?(.*)$"], |m| {
@@ -383,6 +461,7 @@ fn gas_rules<'a>(
         rules.push(call_rule(patterns, count));
     }
     rules.push(rule(&[exact("pushq %rax")], |_| Ok(Some(vec![None]))));
+    rules.splice(0..0, real_rules);
     rules
 }
 
@@ -418,17 +497,18 @@ fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) ->
     if name == "main" && body.get(index) == Some(&NativeAbi::Gas.entry()) {
         index += 1;
     }
-    let raw = read_instructions(
-        body.get(index..).unwrap_or_default(),
-        &gas_rules(&name, texts, &slots),
-        "gas",
-    )?;
+    let mut instructions =
+        crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
+    let (real, types) = real_types(&mut instructions);
+    let raw = read_instructions(&instructions, &gas_rules(&name, texts, &slots), "gas")?;
     finish_function(Finished {
         name: &name,
         comments,
         symbols,
         parameter_count,
         raw,
+        real,
+        types,
         target: "gas",
         marker: "pushq %rax",
     })
@@ -436,7 +516,8 @@ fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) ->
 
 /// Read x86-64 GNU as (AT&T) source written in the style of the gas writer.
 pub fn read_gas(source: &str) -> Result<LoweredProgram> {
-    let lines = trimmed_lines(source);
+    let source = native_source(source, "gas");
+    let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "#", r"^\.globl main$");
     let texts = assembly_texts(&rest);
     let items = assembly_functions(&rest, "#", "gas")?
@@ -461,6 +542,71 @@ fn arm_rules<'a>(
         patterns.extend(arm_epilogue());
         patterns
     };
+    let operands = [
+        arm_pop("x1"),
+        arm_pop("x0"),
+        exact("fmov d0, x0"),
+        exact("fmov d1, x1"),
+    ];
+    let mut real_rules = vec![
+        rule(
+            &[r"(?i)^ldr x0, =(0x[0-9a-f]{16})$".to_owned(), arm_push()],
+            |m| {
+                Ok(Some(vec![Some(Instruction::PushReal(real_bits(group(
+                    &m[0], 1,
+                ))?))]))
+            },
+        ),
+        fixed(
+            &[
+                arm_pop("x0"),
+                exact("scvtf d0, x0"),
+                exact("fmov x0, d0"),
+                arm_push(),
+            ],
+            vec![Instruction::ToReal],
+        ),
+        fixed(
+            &["ldr d0, [sp]", "fneg d0, d0", "str d0, [sp]"].map(exact),
+            vec![Instruction::RealNegate],
+        ),
+        fixed(
+            &[arm_pop("d0"), exact("bl ut_print_real")],
+            vec![Instruction::PrintReal],
+        ),
+    ];
+    let mut arithmetic = operands.to_vec();
+    arithmetic.extend([
+        r"^f(add|sub|mul|div) d0, d0, d1$".to_owned(),
+        exact("fmov x0, d0"),
+        arm_push(),
+    ]);
+    real_rules.push(rule(&arithmetic, |m| {
+        Ok(Some(vec![Some(Instruction::RealArithmetic(
+            real_arithmetic(group(&m[4], 1)),
+        ))]))
+    }));
+    arithmetic[4] = exact("bl ut_real_remainder");
+    real_rules.push(fixed(
+        &arithmetic,
+        vec![Instruction::RealArithmetic("remainder")],
+    ));
+    for (relation, when) in real_comparisons() {
+        let mut lines = operands.to_vec();
+        lines.extend([
+            exact("fcmp d0, d1"),
+            format!(r"^b\.{} \.L(\w+)$", arm_condition(relation, when)),
+        ]);
+        real_rules.push(rule(&lines, move |m| {
+            Ok(local_label(group(&m[5], 1), name).map(|target| {
+                vec![Some(Instruction::CompareRealJump(
+                    relation,
+                    target.into(),
+                    when,
+                ))]
+            }))
+        }));
+    }
     let mut rules = NativeAbi::Arm64.rules(texts);
     rules.extend(vec![
         rule(&[r"^// ?(.*)$"], |m| {
@@ -582,6 +728,7 @@ fn arm_rules<'a>(
         rules.push(call_rule(patterns, count));
     }
     rules.push(rule(&[arm_push()], |_| Ok(Some(vec![None]))));
+    rules.splice(0..0, real_rules);
     rules
 }
 
@@ -618,17 +765,18 @@ fn read_arm64_function(
     if name == "main" && body.get(index) == Some(&NativeAbi::Arm64.entry()) {
         index += 1;
     }
-    let raw = read_instructions(
-        body.get(index..).unwrap_or_default(),
-        &arm_rules(&name, texts, &slots),
-        "arm64",
-    )?;
+    let mut instructions =
+        crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
+    let (real, types) = real_types(&mut instructions);
+    let raw = read_instructions(&instructions, &arm_rules(&name, texts, &slots), "arm64")?;
     finish_function(Finished {
         name: &name,
         comments,
         symbols,
         parameter_count,
         raw,
+        real,
+        types,
         target: "arm64",
         marker: "str x0, [sp, #-16]!",
     })
@@ -636,7 +784,8 @@ fn read_arm64_function(
 
 /// Read AArch64 GNU as source written in the style of the arm64 writer.
 pub fn read_arm64(source: &str) -> Result<LoweredProgram> {
-    let lines = trimmed_lines(source);
+    let source = native_source(source, "arm64");
+    let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.global main$");
     let texts = assembly_texts(&rest);
     let items = assembly_functions(&rest, "//", "arm64")?

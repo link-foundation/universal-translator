@@ -26,6 +26,26 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 
+import {
+  floatingArithmetic,
+  nativeRealSource,
+  parseRealBits,
+  readMachineTypes,
+} from './machine-reals.js';
+
+const realPredicates = {
+  oeq: ['equal', true],
+  une: ['notEqual', true],
+  olt: ['less', true],
+  ole: ['lessOrEqual', true],
+  ogt: ['greater', true],
+  oge: ['greaterOrEqual', true],
+  uge: ['less', false],
+  ugt: ['lessOrEqual', false],
+  ule: ['greater', false],
+  ult: ['greaterOrEqual', false],
+};
+
 const llvmRelations = relationsByJump({
   equal: 'eq',
   notEqual: 'ne',
@@ -117,6 +137,9 @@ class LlvmBody {
   }
 
   operand(token) {
+    if (/^0x[0-9a-f]{16}$/i.test(token)) {
+      return { kind: 'push-real', value: parseRealBits(token) };
+    }
     if (/^-?\d+$/.test(token)) {
       return { kind: 'push', value: integer(token) };
     }
@@ -168,17 +191,25 @@ class LlvmBody {
   emit(node) {
     const write = {
       push: () => this.code.push(['push', node.value]),
+      'push-real': () => this.code.push(['push-real', node.value]),
+      'to-real': () => {
+        this.emit(node.value);
+        this.code.push(['to-real']);
+      },
       temp: () => this.emitTemporary(node.name),
       onstack: () => this.attachLast(sourceOrigin(node)),
       load: () => this.code.push(['load', node.slot]),
       binary: () => {
         this.emit(node.left);
         this.emit(node.right);
-        this.code.push(['arithmetic', node.operation]);
+        this.code.push([
+          node.real ? 'real-arithmetic' : 'arithmetic',
+          node.operation,
+        ]);
       },
       negate: () => {
         this.emit(node.value);
-        this.code.push(['negate']);
+        this.code.push([node.real ? 'real-negate' : 'negate']);
       },
       call: () => {
         node.args.forEach((argument) => this.emit(argument));
@@ -195,11 +226,11 @@ class LlvmBody {
       },
       'new-array': () => {
         node.args.forEach((argument) => this.emit(argument));
-        this.code.push(['new-array']);
+        this.code.push([node.real ? 'new-real-array' : 'new-array']);
       },
       'load-element': () => {
         this.element(node.address);
-        this.code.push(['load-element']);
+        this.code.push([node.real ? 'load-real-element' : 'load-element']);
       },
       'array-length': () => {
         this.emit(node.array);
@@ -257,8 +288,8 @@ class LlvmBody {
     ) {
       return { kind: 'host-io', name: operation, args: values };
     }
-    return name === 'new_array'
-      ? { kind: 'new-array', args: values }
+    return ['new_array', 'new_real_array'].includes(name)
+      ? { kind: 'new-array', args: values, real: name === 'new_real_array' }
       : { kind: 'call', name, args: values };
   }
 
@@ -268,7 +299,11 @@ class LlvmBody {
     }
     const target = this.defs.get(address);
     if (target?.kind === 'gep') {
-      return this.define(name, { kind: 'load-element', address });
+      return this.define(name, {
+        kind: 'load-element',
+        address,
+        real: target.real,
+      });
     }
     if (target?.kind === 'length-address') {
       return this.define(name, { kind: 'array-length', array: target.array });
@@ -280,7 +315,7 @@ class LlvmBody {
     if (this.parameters.has(value)) {
       return;
     }
-    const spill = address.match(/^%stack\.(?:ptr\.)?(\d+)$/);
+    const spill = address.match(/^%stack\.(?:(?:ptr|double)\.)?(\d+)$/);
     if (spill) {
       this.spills.push({
         index: Number(spill[1]),
@@ -292,7 +327,9 @@ class LlvmBody {
     } else if (this.defs.get(address)?.kind === 'gep') {
       this.element(address);
       this.emit(this.operand(value));
-      this.code.push(['store-element']);
+      this.code.push([
+        this.defs.get(address).real ? 'store-real-element' : 'store-element',
+      ]);
     } else {
       this.emit(this.operand(value));
       this.code.push(['store', this.slot(address)]);
@@ -326,12 +363,14 @@ class LlvmBody {
 
   conditionalBranch(condition, target) {
     this.flushSpills();
-    const { relation, left, right } = this.defs.get(condition);
+    const { relation, left, right, when } = this.defs.get(condition);
     this.emit(left);
     this.emit(right);
     this.code.push(
       withOrigin(
-        ['compare-jump', relation, target],
+        when === undefined
+          ? ['compare-jump', relation, target]
+          : ['compare-real-jump', relation, target, when],
         combineOrigins([
           sourceOrigin(this.defs.get(condition)),
           linesOrigin(this.lines, this.index),
@@ -356,9 +395,54 @@ class LlvmBody {
     const value = '(\\S+)';
     const named = (pattern) => new RegExp(`^(%t\\.\\d+) = ${pattern}$`);
     return [
+      [
+        named(`sitofp i64 ${value} to double`),
+        ([, name, operand]) =>
+          this.define(name, { kind: 'to-real', value: this.operand(operand) }),
+      ],
+      [
+        named(`fneg double ${value}`),
+        ([, name, operand]) =>
+          this.define(name, {
+            kind: 'negate',
+            value: this.operand(operand),
+            real: true,
+          }),
+      ],
+      [
+        named(`f(add|sub|mul|div|rem) double ${value}, ${value}`),
+        ([, name, operator, left, right]) =>
+          this.define(name, {
+            kind: 'binary',
+            operation: floatingArithmetic[operator],
+            left: this.operand(left),
+            right: this.operand(right),
+            real: true,
+          }),
+      ],
+      [
+        named(`fcmp (\\w+) double ${value}, ${value}`),
+        ([, name, predicate, left, right]) => {
+          const [relation, when] = realPredicates[predicate];
+          this.define(name, {
+            kind: 'compare',
+            relation,
+            when,
+            left: this.operand(left),
+            right: this.operand(right),
+          });
+        },
+      ],
+      [
+        /^call void @ut_print_real\(double (\S+)\)$/,
+        ([, printed]) => {
+          this.emit(this.operand(printed));
+          this.code.push(['print-real']);
+        },
+      ],
       [/^; ?(.*)$/, ([, text]) => this.code.push(['comment', text])],
       [
-        named(`load (?:i64|ptr), ptr ${value}`),
+        named(`load (?:i64|double|ptr), ptr ${value}`),
         ([, name, address]) => this.load(name, address),
       ],
       [
@@ -390,10 +474,11 @@ class LlvmBody {
           }),
       ],
       [
-        named(`getelementptr i64, ptr ${value}, i64 ${value}`),
-        ([, name, array, index]) =>
+        named(`getelementptr (i64|double), ptr ${value}, i64 ${value}`),
+        ([, name, type, array, index]) =>
           this.define(name, {
             kind: 'gep',
+            real: type === 'double',
             array: this.operand(array),
             index: this.operand(index),
           }),
@@ -407,12 +492,12 @@ class LlvmBody {
           }),
       ],
       [
-        named('call (?:i64|ptr) @(\\w+)\\((.*)\\)'),
+        named('call (?:i64|double|ptr) @(\\w+)\\((.*)\\)'),
         ([, name, callee, args]) =>
           this.define(name, this.callNode(callee, argumentList(args))),
       ],
       [
-        new RegExp(`^store (?:i64|ptr) ${value}, ptr ${value}$`),
+        new RegExp(`^store (?:i64|double|ptr) ${value}, ptr ${value}$`),
         ([, stored, address]) => this.store(stored, address),
       ],
       [
@@ -433,7 +518,7 @@ class LlvmBody {
       ],
       [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
       [
-        /^ret i64 (\S+)$/,
+        /^ret (?:i64|double) (\S+)$/,
         ([, returned]) => {
           this.emit(this.operand(returned));
           this.code.push(['return']);
@@ -488,10 +573,13 @@ function readLlvmFunction(header, comments, lines, texts) {
     item.replace(/^\S+ /, '')
   );
   const slots = new Map();
-  const body = lines.filter((line) => {
-    const slot = line.match(/^%(.+)\.addr = alloca \w+$/);
+  const slotTypes = [];
+  const metadata = readMachineTypes(lines);
+  const body = metadata.lines.filter((line) => {
+    const slot = line.match(/^%(.+)\.addr = alloca (\w+)$/);
     if (slot) {
       slots.set(slot[1], slots.size);
+      slotTypes.push(slot[2] === 'double' ? 'real' : undefined);
       return false;
     }
     return (
@@ -504,14 +592,16 @@ function readLlvmFunction(header, comments, lines, texts) {
     name,
     parameterCount: parameters.length,
     slotNames: [...slots.keys()],
-    returns: result === 'i64',
+    slotTypes: metadata.types.slotTypes ?? slotTypes,
+    returns: ['i64', 'double'].includes(result),
+    returnType: result === 'double' ? 'real' : 'integer',
     comments,
     code,
   };
 }
 
 export function readLlvm(source) {
-  const lines = sourceLines(source);
+  const lines = sourceLines(nativeRealSource(source, 'llvm'));
   const { comments, rest } = leadingComments(
     lines,
     ';',
@@ -522,7 +612,9 @@ export function readLlvm(source) {
   let pending = [];
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
-    const header = line.match(/^define (i32|i64|void) @(\w+)\((.*)\) \{$/);
+    const header = line.match(
+      /^define (i32|i64|double|void) @(\w+)\((.*)\) \{$/
+    );
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(rest, index));
     } else if (header) {

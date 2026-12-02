@@ -418,6 +418,7 @@ const declaredTypes = {
   text: 'character(len=:), allocatable',
   // An array is allocated by its first assignment.
   array: 'integer(8), allocatable, dimension(:)',
+  'array<real>': 'real(8), allocatable, dimension(:)',
 };
 
 // Statements: if, do, print, call and the result variable of functions.

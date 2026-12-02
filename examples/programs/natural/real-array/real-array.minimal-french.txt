@@ -1,0 +1,7 @@
+Remarque : Real array values retain their fractional part when stored and read.
+Il y a measurements, c'est ces choses (1.0, 2.5).
+Après ceci, la partie 0 de measurements est la partie 0 de measurements plus 2.75.
+Après ceci, la partie 1 de measurements est la partie 1 de measurements moins 43.
+Dire combien de parties dans measurements sur une ligne.
+Dire la partie 0 de measurements sur une ligne.
+Dire la partie 1 de measurements sur une ligne.

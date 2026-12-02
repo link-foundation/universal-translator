@@ -1,0 +1,7 @@
+یادداشت: Real array values retain their fractional part when stored and read.
+Measurements هست، آن این چیزها (1.0، 2.5) است.
+بعد از این، بخش 0 از measurements بخش 0 از measurements بعلاوه 2.75 است.
+بعد از این، بخش 1 از measurements بخش 1 از measurements منهای 43 است.
+تعداد بخش‌های measurements را در یک سطر بگو.
+بخش 0 از measurements را در یک سطر بگو.
+بخش 1 از measurements را در یک سطر بگو.

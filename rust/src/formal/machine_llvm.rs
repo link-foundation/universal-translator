@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
 use super::machine_io::HostIo;
 use super::machine_native_io::{self, symbol};
-use super::machine_shared::{all_functions, comments, creates_arrays, printable, returns_by_name};
+use super::machine_reals::{floating_operator, native_runtime, real_bits, type_comment, uses};
+use super::machine_shared::{all_functions, comments, creates_arrays, printable};
 use crate::meta::{GrammarError, format_number};
 
 type Result<T> = std::result::Result<T, GrammarError>;
@@ -64,7 +65,7 @@ struct Operand {
 
 struct LlvmFunction<'a> {
     item: &'a Procedure,
-    calls: &'a HashMap<String, bool>,
+    calls: &'a HashMap<&'a str, &'a Procedure>,
     texts: &'a mut Vec<String>,
     lines: SourceLines,
     stack: Vec<Operand>,
@@ -94,17 +95,17 @@ fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
 }
 
 fn spill_address(kind: &str, index: usize) -> String {
-    if kind == "ptr" {
-        format!("%stack.ptr.{index}")
-    } else {
+    if kind == "i64" {
         format!("%stack.{index}")
+    } else {
+        format!("%stack.{kind}.{index}")
     }
 }
 
 impl<'a> LlvmFunction<'a> {
     fn new(
         item: &'a Procedure,
-        calls: &'a HashMap<String, bool>,
+        calls: &'a HashMap<&'a str, &'a Procedure>,
         texts: &'a mut Vec<String>,
         initialize_arguments: bool,
     ) -> Self {
@@ -146,10 +147,11 @@ impl<'a> LlvmFunction<'a> {
     }
 
     fn slot_type(&self, slot: usize) -> &'static str {
-        if self.item.slot_arrays.get(slot) == Some(&true) {
-            "ptr"
-        } else {
-            "i64"
+        let kind = &self.item.slot_types[slot];
+        match kind.as_str() {
+            "real" => "double",
+            "array" | "array<real>" | "array<text>" => "ptr",
+            _ => "i64",
         }
     }
 
@@ -227,17 +229,27 @@ impl<'a> LlvmFunction<'a> {
         self.restore(&types);
     }
 
-    fn compare_jump(&mut self, relation: &str, label: &str) {
+    fn compare_jump(&mut self, relation: &str, label: &str, when: Option<bool>) {
         let right = self.pop();
         let left = self.pop();
         let condition = self.temporary();
-        self.emit(
-            &format!(
-                "{condition} = icmp {} i64 {left}, {right}",
-                llvm_relation(relation)
-            ),
-            false,
-        );
+        let comparison = if let Some(when) = when {
+            let (yes, no) = match relation {
+                "equal" => ("oeq", "une"),
+                "notEqual" => ("une", "oeq"),
+                "less" => ("olt", "uge"),
+                "lessOrEqual" => ("ole", "ugt"),
+                "greater" => ("ogt", "ule"),
+                _ => ("oge", "ult"),
+            };
+            format!(
+                "fcmp {} double {left}, {right}",
+                if when { yes } else { no }
+            )
+        } else {
+            format!("icmp {} i64 {left}, {right}", llvm_relation(relation))
+        };
+        self.emit(&format!("{condition} = {comparison}"), false);
         self.save(label);
         let types = self.stack_types();
         self.blocks += 1;
@@ -254,11 +266,13 @@ impl<'a> LlvmFunction<'a> {
         let values = self.stack.split_off(self.stack.len().saturating_sub(count));
         let arguments = values
             .iter()
-            .map(|entry| format!("i64 {}", entry.value))
+            .map(|entry| format!("{} {}", entry.kind, entry.value))
             .collect::<Vec<_>>()
             .join(", ");
-        if self.calls.get(name).copied().unwrap_or(false) {
-            self.define(&format!("call i64 @{name}({arguments})"), "i64");
+        let callee = self.calls[name];
+        if callee.returns {
+            let kind = if callee.returns_real { "double" } else { "i64" };
+            self.define(&format!("call {kind} @{name}({arguments})"), kind);
         } else {
             self.emit(&format!("call void @{name}({arguments})"), false);
         }
@@ -287,10 +301,10 @@ impl<'a> LlvmFunction<'a> {
         }
     }
 
-    fn element(&mut self, array: &str, index: &str) -> String {
+    fn element(&mut self, array: &str, index: &str, kind: &str) -> String {
         let address = self.temporary();
         self.emit(
-            &format!("{address} = getelementptr i64, ptr {array}, i64 {index}"),
+            &format!("{address} = getelementptr {kind}, ptr {array}, i64 {index}"),
             false,
         );
         address
@@ -323,6 +337,27 @@ impl<'a> LlvmFunction<'a> {
                     .extend(comments(";", std::slice::from_ref(text), "  "));
             }
             Instruction::Push(value) => self.push(format_number(*value), "i64"),
+            Instruction::PushReal(value) => self.push(real_bits(*value), "double"),
+            Instruction::ToReal => {
+                let value = self.pop();
+                self.define(&format!("sitofp i64 {value} to double"), "double");
+            }
+            Instruction::RealArithmetic(operator) => {
+                let right = self.pop();
+                let left = self.pop();
+                self.define(
+                    &format!("f{} double {left}, {right}", floating_operator(operator)),
+                    "double",
+                );
+            }
+            Instruction::RealNegate => {
+                let value = self.pop();
+                self.define(&format!("fneg double {value}"), "double");
+            }
+            Instruction::PrintReal => {
+                let value = self.pop();
+                self.emit(&format!("call void @ut_print_real(double {value})"), false);
+            }
             Instruction::Load(slot) => {
                 let kind = self.slot_type(*slot);
                 let address = self.slot_address(*slot);
@@ -354,11 +389,19 @@ impl<'a> LlvmFunction<'a> {
                 self.save(name);
                 self.emit(&format!("br label %{name}"), true);
             }
-            Instruction::CompareJump(relation, name) => self.compare_jump(relation, name),
+            Instruction::CompareJump(relation, name) => self.compare_jump(relation, name, None),
+            Instruction::CompareRealJump(relation, name, when) => {
+                self.compare_jump(relation, name, Some(*when))
+            }
             Instruction::Call(name, count) => self.call(name, *count),
             Instruction::Return => {
                 let value = self.pop();
-                self.emit(&format!("ret i64 {value}"), true);
+                let kind = if self.item.returns_real {
+                    "double"
+                } else {
+                    "i64"
+                };
+                self.emit(&format!("ret {kind} {value}"), true);
             }
             Instruction::ReturnNothing => {
                 let line = if self.item.name == "main" {
@@ -382,11 +425,16 @@ impl<'a> LlvmFunction<'a> {
             Instruction::PrintNewline => {
                 self.emit(&format!("{PRINTF}(ptr @newline_format)"), false)
             }
-            Instruction::NewArray => {
+            Instruction::NewArray | Instruction::NewRealArray => {
+                let (helper, kind) = if *instruction == Instruction::NewRealArray {
+                    ("new_real_array", "double")
+                } else {
+                    ("new_array", "i64")
+                };
                 let fill = self.pop();
                 let length = self.pop();
                 self.define(
-                    &format!("call ptr @new_array(i64 {length}, i64 {fill})"),
+                    &format!("call ptr @{helper}(i64 {length}, {kind} {fill})"),
                     "ptr",
                 );
             }
@@ -396,18 +444,28 @@ impl<'a> LlvmFunction<'a> {
                 }
             }
             Instruction::ElementIndex => {}
-            Instruction::LoadElement => {
+            Instruction::LoadElement | Instruction::LoadRealElement => {
+                let kind = if *instruction == Instruction::LoadRealElement {
+                    "double"
+                } else {
+                    "i64"
+                };
                 let index = self.pop();
                 let array = self.pop();
-                let address = self.element(&array, &index);
-                self.define(&format!("load i64, ptr {address}"), "i64");
+                let address = self.element(&array, &index, kind);
+                self.define(&format!("load {kind}, ptr {address}"), kind);
             }
-            Instruction::StoreElement => {
+            Instruction::StoreElement | Instruction::StoreRealElement => {
+                let kind = if *instruction == Instruction::StoreRealElement {
+                    "double"
+                } else {
+                    "i64"
+                };
                 let value = self.pop();
                 let index = self.pop();
                 let array = self.pop();
-                let address = self.element(&array, &index);
-                self.emit(&format!("store i64 {value}, ptr {address}"), false);
+                let address = self.element(&array, &index, kind);
+                self.emit(&format!("store {kind} {value}, ptr {address}"), false);
             }
             Instruction::ArrayLength => {
                 let address = self.temporary();
@@ -438,12 +496,15 @@ impl<'a> LlvmFunction<'a> {
         } else {
             names
                 .iter()
-                .map(|name| format!("i64 %{name}"))
+                .enumerate()
+                .map(|(slot, name)| format!("{} %{name}", self.slot_type(slot)))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
         let result = if is_main {
             "i32"
+        } else if item.returns_real {
+            "double"
         } else if item.returns {
             "i64"
         } else {
@@ -452,19 +513,25 @@ impl<'a> LlvmFunction<'a> {
         let mut lines: SourceLines = comments(";", &item.comments, "");
         lines.push(format!("define {result} @{}({parameters}) {{", item.name));
         lines.push("entry.0:".into());
+        lines.extend(type_comment(item, ";").map(|line| format!("  {line}")));
         for (slot, name) in item.slot_names.iter().enumerate() {
             lines.push(format!("  %{name}.addr = alloca {}", self.slot_type(slot)));
         }
         for address in &self.spilled {
             let kind = if address.starts_with("%stack.ptr") {
                 "ptr"
+            } else if address.starts_with("%stack.double") {
+                "double"
             } else {
                 "i64"
             };
             lines.push(format!("  {address} = alloca {kind}"));
         }
-        for name in names {
-            lines.push(format!("  store i64 %{name}, ptr %{name}.addr"));
+        for (slot, name) in names.iter().enumerate() {
+            lines.push(format!(
+                "  store {} %{name}, ptr %{name}.addr",
+                self.slot_type(slot)
+            ));
         }
         if host_entry {
             lines.push(format!(
@@ -507,7 +574,11 @@ const LLVM_NEW_ARRAY: [&str; 21] = [
 pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
     require_platform_io(program, "llvm")?;
     let mut texts = Vec::new();
-    let calls = returns_by_name(program);
+    let calls = program
+        .functions
+        .iter()
+        .map(|item| (item.name.as_str(), item))
+        .collect();
     let host = machine_native_io::calls(program);
     let mut functions = Vec::new();
     for item in all_functions(program) {
@@ -543,9 +614,20 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         lines.extend(function);
         lines.push(String::new());
     }
-    if creates_arrays(program) {
+    if uses(program, &Instruction::NewArray) {
         lines.extend(LLVM_NEW_ARRAY.map(String::from));
     }
+    if uses(program, &Instruction::NewRealArray) {
+        lines.extend(LLVM_NEW_ARRAY.iter().map(|line| {
+            line.replace("@new_array", "@new_real_array")
+                .replace("i64 %fill", "double %fill")
+                .replace(
+                    "getelementptr i64, ptr %elements",
+                    "getelementptr double, ptr %elements",
+                )
+        }));
+    }
+    lines.extend(native_runtime(program, "llvm"));
     let text = lines.render_ending("llvm", "");
     Ok(format!("{}\n", text.trim_end_matches('\n')))
 }

@@ -5,6 +5,14 @@
 // by the context rules (comment adaptation, naming) like any language
 // description.
 
+import managedRealPrinting from '../../../data/runtime/managed-real-printing.json' with { type: 'json' };
+import {
+  floatingOperator,
+  machineTypeComment,
+  nativeRealRuntime,
+  realBits,
+  x86RealJump,
+} from './machine-reals.js';
 import { lowerProgram } from './lowering.js';
 import {
   machineHostSymbol,
@@ -63,66 +71,7 @@ export const jasminVariable = (name) =>
     ? name.slice(0, -1)
     : name;
 
-export const machineTargets = {
-  nasm: {
-    label: 'x86-64 assembly (NASM)',
-    machine: true,
-    naming: 'snake',
-    lineComment: ';',
-    quotes: ['"', "'", '`'],
-    terms: { call: 'call instruction', routine: 'procedure' },
-  },
-  gas: {
-    label: 'x86-64 assembly (GNU as, AT&T)',
-    machine: true,
-    naming: 'snake',
-    lineComment: '#',
-    blockComment: ['/*', '*/'],
-    terms: { call: 'call instruction', routine: 'function' },
-  },
-  arm64: {
-    label: 'ARM64 assembly',
-    machine: true,
-    naming: 'snake',
-    lineComment: '//',
-    blockComment: ['/*', '*/'],
-    terms: { call: 'branch instruction', routine: 'function' },
-  },
-  cil: {
-    label: 'CIL',
-    machine: true,
-    naming: { function: 'pascal', variable: 'camel' },
-    lineComment: '//',
-    blockComment: ['/*', '*/'],
-    quotes: ['"', "'"],
-    terms: { call: 'method call', routine: 'method' },
-  },
-  jvm: {
-    label: 'JVM bytecode',
-    machine: true,
-    naming: 'camel',
-    lineComment: ';',
-    terms: { call: 'method call', routine: 'method' },
-  },
-  llvm: {
-    label: 'LLVM IR',
-    machine: true,
-    naming: 'snake',
-    lineComment: ';',
-    terms: { call: 'call instruction', routine: 'function' },
-  },
-  wat: {
-    nestedComments: true,
-    label: 'WebAssembly text',
-    machine: true,
-    naming: 'snake',
-    lineComment: ';;',
-    blockComment: ['(;', ';)'],
-    terms: { call: 'call instruction', routine: 'function' },
-  },
-};
-
-export const machineTargetIds = Object.keys(machineTargets);
+export { machineTargetIds, machineTargets } from './machine-targets.js';
 
 // Printable ASCII runs stay readable; other bytes are written as numbers.
 function nasmText(text) {
@@ -190,6 +139,7 @@ function nasmProcedure(item, texts) {
   if (item.name === 'main' && item.host.includes('start')) {
     body.push(io.entry);
   }
+  body.push(...machineTypeComment(item, ';'));
   const instructions = {
     ...io.operations,
     comment: (text) => comments(';', [text]),
@@ -197,6 +147,41 @@ function nasmProcedure(item, texts) {
       Math.abs(value) < 2 ** 31
         ? [`push ${value}`]
         : [`mov rax, ${value}`, 'push rax'],
+    'push-real': (value) => [`mov rax, ${realBits(value)}`, 'push rax'],
+    'to-real': () => [
+      'pop rax',
+      'cvtsi2sd xmm0, rax',
+      'movq rax, xmm0',
+      'push rax',
+    ],
+    'real-arithmetic': (operation) => [
+      'pop rcx',
+      'pop rax',
+      'movq xmm0, rax',
+      'movq xmm1, rcx',
+      ...(operation === 'remainder'
+        ? [
+            'mov r11, rsp',
+            'and rsp, -16',
+            'push r11',
+            'sub rsp, 8',
+            'call ut_real_remainder',
+            'mov rsp, [rsp + 8]',
+          ]
+        : [`${floatingOperator[operation]}sd xmm0, xmm1`]),
+      'movq rax, xmm0',
+      'push rax',
+    ],
+    'real-negate': () => ['btc qword [rsp], 63'],
+    'compare-real-jump': (relation, label, when) => [
+      'pop rcx',
+      'pop rax',
+      'movq xmm0, rax',
+      'movq xmm1, rcx',
+      'ucomisd xmm0, xmm1',
+      ...x86RealJump(relation, `.${label}`, when),
+    ],
+    'print-real': () => ['pop rax', 'movq xmm0, rax', 'call ut_print_real'],
     load: (slot) => [`push ${offset(slot)}`],
     store: (slot) => ['pop rax', `mov ${offset(slot)}, rax`],
     pop: () => ['add rsp, 8'],
@@ -349,6 +334,7 @@ function writeNasm(program) {
       '',
       ...helper('print_newline', 'newline_format', []),
       '',
+      ...nativeRealRuntime(program, 'nasm'),
       'section .note.GNU-stack noalloc noexec nowrite progbits',
       '',
     ],
@@ -391,19 +377,67 @@ function cilText(text) {
   return `bytearray (${hex.join(' ')})`;
 }
 
+const cilType = (type) =>
+  ({
+    real: 'float64',
+    array: 'int64[]',
+    'array<text>': 'int64[]',
+    'array<real>': 'float64[]',
+  })[type] ?? 'int64';
+const jvmType = (type) =>
+  ({ real: 'D', array: '[J', 'array<text>': '[J', 'array<real>': '[D' })[
+    type
+  ] ?? 'J';
+const realLiteral = (value) => {
+  const [mantissa, exponent] = String(value).split('e');
+  const decimal = mantissa.includes('.') ? mantissa : `${mantissa}.0`;
+  return Object.is(value, -0)
+    ? '-0.0'
+    : exponent
+      ? `${decimal}e${exponent}`
+      : decimal;
+};
+const realBranches = {
+  equal: 'notEqual',
+  notEqual: 'equal',
+  less: 'greaterOrEqual',
+  lessOrEqual: 'greater',
+  greater: 'lessOrEqual',
+  greaterOrEqual: 'less',
+};
+
+function cilRealJump(relation, label, when) {
+  const opcode = when ? cilJumps[relation] : cilJumps[realBranches[relation]];
+  return `${opcode}${!when && ['blt', 'ble', 'bgt', 'bge'].includes(opcode) ? '.un' : ''} ${label}`;
+}
+
+function jvmRealJump(relation, label, when) {
+  const compare = ['less', 'lessOrEqual'].includes(relation)
+    ? 'dcmpg'
+    : 'dcmpl';
+  return [
+    compare,
+    `${jvmJumps[when ? relation : realBranches[relation]]} ${label}`,
+  ];
+}
+
+const needs = (program, op, operand) =>
+  [...program.functions, program.main].some((item) =>
+    item.code.some(([name, value]) => name === op && value === operand)
+  );
+
 function cilMethod(item, signatures, initializeArguments) {
   const isMain = item.name === 'main';
   const name = isMain ? 'Main' : item.name;
   const hostEntry = isMain && initializeArguments;
+  const slots = item.slotNames.map(
+    (slotName, slot) =>
+      `${cilType(item.slotTypes[slot])} ${slotName === 'value' ? "'value'" : slotName}`
+  );
   const parameters = hostEntry
     ? 'string[] args'
-    : item.slotNames
-        .slice(0, item.parameterCount)
-        .map((slotName) => `int64 ${slotName}`)
-        .join(', ');
-  const local = (slotName, slot) =>
-    `${item.slotTypes?.[slot] === 'array' ? 'int64[]' : 'int64'} ${slotName}`;
-  const locals = item.slotNames.map(local).slice(item.parameterCount);
+    : slots.slice(0, item.parameterCount).join(', ');
+  const locals = slots.slice(item.parameterCount);
   const access = (slot, argument, local) =>
     slot < item.parameterCount
       ? `${argument} ${slot}`
@@ -411,6 +445,14 @@ function cilMethod(item, signatures, initializeArguments) {
   const write = {
     comment: (text) => comments('//', [text]),
     push: (value) => [`ldc.i8 ${value}`],
+    'push-real': (value) => [`ldc.r8 ${realLiteral(value)}`],
+    'to-real': () => ['conv.r8'],
+    'real-arithmetic': (operation) => [cilArithmetic[operation]],
+    'real-negate': () => ['neg'],
+    'compare-real-jump': (relation, label, when) => [
+      cilRealJump(relation, label, when),
+    ],
+    'print-real': () => ['call void Program::PrintReal(float64)'],
     load: (slot) => [access(slot, 'ldarg', 'ldloc')],
     store: (slot) => [access(slot, 'starg', 'stloc')],
     pop: () => ['pop'],
@@ -438,11 +480,15 @@ function cilMethod(item, signatures, initializeArguments) {
     'print-newline': () => [
       'call void [System.Console]System.Console::WriteLine()',
     ],
-    'new-array': () => [`call int64[] Program::${cilNewArray}(int64, int64)`],
+    'new-array': (real) => [
+      real
+        ? 'call float64[] Program::NewRealArray(int64, float64)'
+        : `call int64[] Program::${cilNewArray}(int64, int64)`,
+    ],
     dup: () => ['dup'],
     'element-index': () => ['conv.ovf.i'],
-    'load-element': () => ['ldelem.i8'],
-    'store-element': () => ['stelem.i8'],
+    'load-element': (real) => [real ? 'ldelem.r8' : 'ldelem.i8'],
+    'store-element': (real) => [real ? 'stelem.r8' : 'stelem.i8'],
     'array-length': () => ['ldlen', 'conv.i8'],
   };
   const body = [
@@ -457,7 +503,7 @@ function cilMethod(item, signatures, initializeArguments) {
   }
   return [
     ...comments('//', item.comments, '    '),
-    `    .method public static ${item.returns ? 'int64' : 'void'} ${name}(${parameters}) cil managed`,
+    `    .method public static ${item.returns ? cilType(item.returnType) : 'void'} ${name}(${parameters}) cil managed`,
     '    {',
     ...body.map((line) =>
       mappedText(
@@ -493,7 +539,7 @@ function writeCil(program) {
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,
-      `${item.returns ? 'int64' : 'void'} Program::${item.name}(${Array.from({ length: item.parameterCount }, () => 'int64').join(', ')})`,
+      `${item.returns ? cilType(item.returnType) : 'void'} Program::${item.name}(${item.slotTypes.slice(0, item.parameterCount).map(cilType).join(', ')})`,
     ])
   );
   return renderMachine(
@@ -512,7 +558,21 @@ function writeCil(program) {
         ...(index ? [''] : []),
         ...cilMethod(item, signatures, host.includes('start')),
       ]),
-      ...(createsArrays(program) ? cilNewArrayMethod : []),
+      ...(needs(program, 'new-array') ? cilNewArrayMethod : []),
+      ...(needs(program, 'new-array', true)
+        ? cilNewArrayMethod.map((line) =>
+            line
+              .replace(
+                'int64[] NewArray(int64 length, int64 fill)',
+                'float64[] NewRealArray(int64 length, float64 fill)'
+              )
+              .replace('System.Int64', 'System.Double')
+              .replace('Fill<int64>', 'Fill<float64>')
+          )
+        : []),
+      ...(needs(program, 'print-real')
+        ? ['', ...managedRealPrinting.cil.split('\n')]
+        : []),
       '}',
       '',
     ],
@@ -564,11 +624,17 @@ function jvmMethod(item, descriptors, initializeArguments) {
   const base = isMain ? 1 : 0;
   const slot = (index) => base + 2 * index;
   // Arrays are references, loaded with aload; integers are longs.
-  const isArray = (index) => item.slotTypes?.[index] === 'array';
-  const prefix = (index) => (isArray(index) ? 'a' : 'l');
+  const prefix = (index) =>
+    ({ D: 'd', J: 'l' })[jvmType(item.slotTypes[index])] ?? 'a';
   const write = {
     comment: (text) => comments(';', [text]),
     push: (value) => [`ldc2_w ${value}`],
+    'push-real': (value) => [`ldc2_w ${realLiteral(value)}`],
+    'to-real': () => ['l2d'],
+    'real-arithmetic': (operation) => [`d${floatingOperator[operation]}`],
+    'real-negate': () => ['dneg'],
+    'compare-real-jump': jvmRealJump,
+    'print-real': () => ['invokestatic Program/printReal(D)V'],
     load: (index) => [`${prefix(index)}load ${slot(index)}`],
     store: (index) => [`${prefix(index)}store ${slot(index)}`],
     pop: (array) => [array ? 'pop' : 'pop2'],
@@ -581,7 +647,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
       `${jvmJumps[relation]} ${label}`,
     ],
     call: (callee) => [`invokestatic Program/${descriptors.get(callee)}`],
-    return: () => ['lreturn'],
+    return: () => [item.returnType === 'real' ? 'dreturn' : 'lreturn'],
     'return-nothing': () => ['return'],
     'print-integer': () => [
       `getstatic ${printStream}`,
@@ -604,11 +670,15 @@ function jvmMethod(item, descriptors, initializeArguments) {
       `getstatic ${printStream}`,
       'invokevirtual java/io/PrintStream/println()V',
     ],
-    'new-array': () => ['invokestatic Program/newArray(JJ)[J'],
+    'new-array': (real) => [
+      real
+        ? 'invokestatic Program/newRealArray(JD)[D'
+        : 'invokestatic Program/newArray(JJ)[J',
+    ],
     dup: () => ['dup'],
     'element-index': () => ['l2i'],
-    'load-element': () => ['laload'],
-    'store-element': () => ['lastore'],
+    'load-element': (real) => [real ? 'daload' : 'laload'],
+    'store-element': (real) => [real ? 'dastore' : 'lastore'],
     'array-length': () => ['arraylength', 'i2l'],
   };
   const body = [
@@ -616,7 +686,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
     `.limit locals ${base + 2 * item.slotCount}`,
     ...item.slotNames.map(
       (slotName, index) =>
-        `.var ${slot(index)} is ${jasminName(slotName)} ${isArray(index) ? '[J' : 'J'}`
+        `.var ${slot(index)} is ${jasminName(slotName)} ${jvmType(item.slotTypes[index])}`
     ),
     ...(isMain && initializeArguments ? managedHostEntry('jvm') : []),
   ];
@@ -655,7 +725,7 @@ function writeJvm(program) {
   const descriptors = new Map(
     program.functions.map((item) => [
       item.name,
-      `${item.name}(${'J'.repeat(item.parameterCount)})${item.returns ? 'J' : 'V'}`,
+      `${item.name}(${item.slotTypes.slice(0, item.parameterCount).map(jvmType).join('')})${item.returns ? jvmType(item.returnType) : 'V'}`,
     ])
   );
   return renderMachine(
@@ -669,7 +739,19 @@ function writeJvm(program) {
         ...jvmMethod(item, descriptors, initializeArguments),
         '',
       ]),
-      ...(createsArrays(program) ? jvmNewArrayMethod : []),
+      ...(needs(program, 'new-array') ? jvmNewArrayMethod : []),
+      ...(needs(program, 'new-array', true)
+        ? jvmNewArrayMethod.map((line) =>
+            line
+              .replace('newArray(JJ)[J', 'newRealArray(JD)[D')
+              .replace('newarray long', 'newarray double')
+              .replace('lload 2', 'dload 2')
+              .replace('fill([JJ)V', 'fill([DD)V')
+          )
+        : []),
+      ...(needs(program, 'print-real')
+        ? [...managedRealPrinting.jvm.split('\n'), '']
+        : []),
     ],
     'jvm'
   );

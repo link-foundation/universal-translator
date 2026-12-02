@@ -21,7 +21,7 @@ import {
 import { createTranslator } from '../js/src/index.js';
 
 const [binary, requested] = process.argv.slice(2);
-const dialects = requested ? [requested] : ['rocq', 'wat'];
+const dialects = requested ? [requested] : ['rocq', 'wat', 'cil', 'jvm'];
 const translator = createTranslator();
 const cases = [
   ['lean-io-short-circuit.js', 'skip\nfirst\nsecond\nthird\n'],

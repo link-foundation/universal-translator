@@ -1,0 +1,7 @@
+નોંધ: Real array values retain their fractional part when stored and read.
+Measurements ને કિંમત યાદી (1.0, 2.5) સાથે બનાવો.
+Measurements માં ઘટક 0 ને measurements માં ઘટક 0 વત્તા 2.75 માં બદલો.
+Measurements માં ઘટક 1 ને measurements માં ઘટક 1 ઓછા 43 માં બદલો.
+Measurements ની લંબાઈ લખો અને લીટી પૂરી કરો.
+Measurements માં ઘટક 0 લખો અને લીટી પૂરી કરો.
+Measurements માં ઘટક 1 લખો અને લીટી પૂરી કરો.

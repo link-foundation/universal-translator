@@ -80,7 +80,8 @@ const isNumber = (expression, value) =>
 const constructors = {
   javascript(expression) {
     const [made, fill] = expression.arguments ?? [];
-    return call(expression, '.fill', 2) && call(made, 'new Array', 1)
+    return call(expression, '.fill', 2) &&
+      (call(made, 'new Array', 1) || call(made, 'Array', 1))
       ? node('NewArray', { length: made.arguments[0], fill })
       : undefined;
   },
@@ -115,10 +116,16 @@ const constructors = {
   },
   go: (expression) =>
     call(expression, 'make', 2) && expression.arguments[0].kind === 'ArrayType'
-      ? node('NewArray', { length: expression.arguments[1], fill: number(0) })
+      ? node('NewArray', {
+          length: expression.arguments[1],
+          fill:
+            expression.arguments[0].type === 'array<real>'
+              ? { ...number(0), type: 'real' }
+              : number(0),
+        })
       : undefined,
   kotlin: (expression) =>
-    call(expression, 'intArrayOf')
+    call(expression, 'intArrayOf') || call(expression, 'doubleArrayOf')
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,
   dart: (expression) =>
@@ -213,6 +220,15 @@ const lengthCalls = new Set([
 // Properties and methods that return the length of their receiver.
 const lengthMembers = new Set(['length', 'Length', 'size', 'count', 'len']);
 
+function arrayBinding(current) {
+  return (
+    ['Declaration', 'Assignment'].includes(current.kind) &&
+    (isArrayValue(current.value) ||
+      ['ReadFileLines', 'ProcessArguments'].includes(current.value?.kind) ||
+      current.type?.startsWith('array'))
+  );
+}
+
 // The names a program declares with an array value or type, or indexes (a
 // fragment may use an array it does not declare).
 function arrayNames(program, fixedArrays) {
@@ -221,10 +237,7 @@ function arrayNames(program, fixedArrays) {
     if (current.cppFixedArray) {
       fixedArrays.add(current.name);
     }
-    if (
-      ['Declaration', 'Assignment'].includes(current.kind) &&
-      (isArrayValue(current.value) || current.type === 'array')
-    ) {
+    if (arrayBinding(current)) {
       names.add(current.name);
     }
     if (current.kind === 'Index' && current.array?.kind === 'Name') {
@@ -317,6 +330,61 @@ function sizeOfLength(expression) {
 // Constructors come first, so that the names they declare are known when
 // `a.length` or, where parentheses index (Scala, MATLAB, Fortran, Visual
 // Basic, Ada), `a(i)` is read.
+const realArrayConversions = {
+  ada: 'long_float',
+  go: 'float64',
+  lean: 'Float.ofInt',
+  nim: 'float',
+  swift: 'Double',
+};
+
+function arrayOperand(value, language) {
+  const conversion = realArrayConversions[language];
+  if (
+    value.kind === 'Call' &&
+    value.arguments.length === 1 &&
+    (value.callee === conversion ||
+      (language === 'ada' && value.callee.toLowerCase() === conversion))
+  ) {
+    return inheritOrigin(value.arguments[0], value);
+  }
+  if (['dart', 'kotlin'].includes(language) && value.kind === 'Call') {
+    if (value.callee === '.toDouble' && value.arguments.length === 1) {
+      return inheritOrigin(value.arguments[0], value);
+    }
+    if (value.callee.endsWith('.toDouble') && value.arguments.length === 0) {
+      return inheritOrigin(
+        name(value.callee.slice(0, -'.toDouble'.length)),
+        value
+      );
+    }
+  }
+  return value;
+}
+
+function realArrayOperands(current, language) {
+  if (current.kind === 'ArrayLiteral') {
+    const elements = current.elements.map((value) =>
+      arrayOperand(value, language)
+    );
+    return elements.some((value, index) => value !== current.elements[index])
+      ? { ...current, elements, type: 'array<real>' }
+      : undefined;
+  }
+  if (current.kind === 'NewArray' || current.kind === 'IndexAssignment') {
+    const field = current.kind === 'NewArray' ? 'fill' : 'value';
+    const value = arrayOperand(current[field], language);
+    return value === current[field]
+      ? undefined
+      : {
+          ...current,
+          [field]: value,
+          ...(field === 'fill' ? { type: 'array<real>' } : {}),
+        };
+  }
+  return undefined;
+}
+
 export function recognizeArrays(program, { from } = {}) {
   if (!from) {
     return program;
@@ -334,6 +402,10 @@ export function recognizeArrays(program, { from } = {}) {
   const functions = new Set(program.functions.map((item) => item.name));
   const base = arrayBase(syntax);
   return rewrite(constructed, (current) => {
+    const typed = realArrayOperands(current, syntax.family ?? syntax.id);
+    if (typed) {
+      return typed;
+    }
     // Scala indexes with an Int: a(i.toInt).
     if (current.kind === 'Name' && current.name.endsWith('.toInt')) {
       return name(current.name.slice(0, -'.toInt'.length));
@@ -476,8 +548,14 @@ export function expandArrayFills(program, { to, target = to }) {
         const declaration = {
           ...statement,
           value: empty
-            ? node('ArrayLiteral', { elements: [], type: 'array' })
-            : { ...created, fill: number(0) },
+            ? node('ArrayLiteral', { elements: [], type: created.type })
+            : {
+                ...created,
+                fill:
+                  created.type === 'array<real>'
+                    ? { ...number(0), type: 'real' }
+                    : number(0),
+              },
         };
         const end =
           empty || callFree(created.length)

@@ -14,6 +14,10 @@ use super::machine_assembly::{write_arm64, write_gas};
 use super::machine_llvm::write_llvm;
 use super::machine_managed_io::ManagedAbi;
 use super::machine_native_io::{self, NativeAbi};
+use super::machine_reals::{
+    floating_operator, managed_runtime, native_runtime, opposite, real_bits, real_literal,
+    type_comment, uses, x86_jump,
+};
 use super::machine_shared::{comments, creates_arrays};
 use super::machine_wasm::write_wat;
 use crate::meta::GrammarError;
@@ -113,6 +117,7 @@ fn nasm_procedure(
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Nasm.entry());
     }
+    body.extend(type_comment(item, ";"));
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
@@ -129,6 +134,56 @@ fn nasm_procedure(
                     body.push(format!("mov rax, {}", format_number(*value)));
                     body.push("push rax".into());
                 }
+            }
+            Instruction::PushReal(value) => {
+                body.extend([format!("mov rax, {}", real_bits(*value)), "push rax".into()])
+            }
+            Instruction::ToReal => body.extend(
+                [
+                    "pop rax",
+                    "cvtsi2sd xmm0, rax",
+                    "movq rax, xmm0",
+                    "push rax",
+                ]
+                .map(String::from),
+            ),
+            Instruction::RealArithmetic(operation) => {
+                body.extend(
+                    ["pop rcx", "pop rax", "movq xmm0, rax", "movq xmm1, rcx"].map(String::from),
+                );
+                if *operation == "remainder" {
+                    body.extend(
+                        [
+                            "mov r11, rsp",
+                            "and rsp, -16",
+                            "push r11",
+                            "sub rsp, 8",
+                            "call ut_real_remainder",
+                            "mov rsp, [rsp + 8]",
+                        ]
+                        .map(String::from),
+                    );
+                } else {
+                    body.push(format!("{}sd xmm0, xmm1", floating_operator(operation)));
+                }
+                body.extend(["movq rax, xmm0", "push rax"].map(String::from));
+            }
+            Instruction::RealNegate => body.push("btc qword [rsp], 63".into()),
+            Instruction::CompareRealJump(relation, label, when) => {
+                body.extend(
+                    [
+                        "pop rcx",
+                        "pop rax",
+                        "movq xmm0, rax",
+                        "movq xmm1, rcx",
+                        "ucomisd xmm0, xmm1",
+                    ]
+                    .map(String::from),
+                );
+                body.extend(x86_jump(relation, &format!(".{label}"), *when, false));
+            }
+            Instruction::PrintReal => {
+                body.extend(["pop rax", "movq xmm0, rax", "call ut_print_real"].map(String::from))
             }
             Instruction::Load(slot) => body.push(format!("push {}", offset(*slot))),
             Instruction::Store(slot) => {
@@ -190,15 +245,15 @@ fn nasm_procedure(
             Instruction::PrintNewline => body.push("call print_newline".into()),
             // An array is a pointer to its first element, with its length
             // stored in the eight bytes before it.
-            Instruction::NewArray => {
+            Instruction::NewArray | Instruction::NewRealArray => {
                 body.extend(["pop rsi", "pop rdi", "call new_array", "push rax"].map(String::from))
             }
             Instruction::Dup => body.push("push qword [rsp]".into()),
             Instruction::ElementIndex => {}
-            Instruction::LoadElement => {
+            Instruction::LoadElement | Instruction::LoadRealElement => {
                 body.extend(["pop rcx", "pop rax", "push qword [rax + rcx * 8]"].map(String::from))
             }
-            Instruction::StoreElement => body.extend(
+            Instruction::StoreElement | Instruction::StoreRealElement => body.extend(
                 ["pop rdx", "pop rcx", "pop rax", "mov [rax + rcx * 8], rdx"].map(String::from),
             ),
             Instruction::ArrayLength => {
@@ -333,6 +388,7 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
     lines.push(String::new());
     lines.extend(nasm_helper("print_newline", "newline_format", &[]));
     lines.push(String::new());
+    lines.extend(native_runtime(program, "nasm"));
     lines.push("section .note.GNU-stack noalloc noexec nowrite progbits".into());
     lines.push(String::new());
     Ok(lines.render_ending("nasm", ""))
@@ -375,8 +431,42 @@ fn cil_text(text: &str) -> String {
     format!("bytearray ({})", hex.join(" "))
 }
 
-fn int64_list(count: usize) -> String {
-    vec!["int64"; count].join(", ")
+fn cil_type(kind: &str) -> &'static str {
+    match kind {
+        "real" => "float64",
+        "array" | "array<text>" => "int64[]",
+        "array<real>" => "float64[]",
+        _ => "int64",
+    }
+}
+
+fn jvm_type(kind: &str) -> &'static str {
+    match kind {
+        "real" => "D",
+        "array" | "array<text>" => "[J",
+        "array<real>" => "[D",
+        _ => "J",
+    }
+}
+
+fn cil_result(item: &Procedure) -> &'static str {
+    if item.returns_real {
+        "float64"
+    } else if item.returns {
+        "int64"
+    } else {
+        "void"
+    }
+}
+
+fn cil_real_jump(relation: &str, label: &str, when: bool) -> String {
+    let opcode = cil_jump(if when { relation } else { opposite(relation) });
+    let suffix = if !when && matches!(opcode, "blt" | "ble" | "bgt" | "bge") {
+        ".un"
+    } else {
+        ""
+    };
+    format!("{opcode}{suffix} {label}")
 }
 
 fn cil_method(
@@ -386,28 +476,17 @@ fn cil_method(
 ) -> SourceLines {
     let is_main = item.name == "main";
     let name = if is_main { "Main" } else { item.name.as_str() };
-    let named = |names: &[String]| {
-        names
-            .iter()
-            .map(|name| format!("int64 {name}"))
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
     let host_entry = is_main && initialize_arguments;
-    let locals: Vec<String> = item
+    let slots: Vec<String> = item
         .slot_names
         .iter()
         .enumerate()
-        .skip(item.parameter_count)
         .map(|(slot, name)| {
-            let kind = if item.slot_arrays.get(slot) == Some(&true) {
-                "int64[]"
-            } else {
-                "int64"
-            };
-            format!("{kind} {name}")
+            let name = if name == "value" { "'value'" } else { name };
+            format!("{} {name}", cil_type(&item.slot_types[slot]))
         })
         .collect();
+    let locals = &slots[item.parameter_count..];
     let access = |slot: usize, argument: &str, local: &str| {
         if slot < item.parameter_count {
             format!("{argument} {slot}")
@@ -439,6 +518,19 @@ fn cil_method(
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }
             Instruction::Push(value) => body.push(format!("ldc.i8 {}", format_number(*value))),
+            Instruction::PushReal(value) => body.push(format!("ldc.r8 {}", real_literal(*value))),
+            Instruction::ToReal => body.push("conv.r8".into()),
+            Instruction::RealArithmetic(operation) => body.push(cil_arithmetic(operation).into()),
+            Instruction::RealNegate => body.push("neg".into()),
+            Instruction::CompareRealJump(relation, label, when) => {
+                body.push(cil_real_jump(relation, label, *when))
+            }
+            Instruction::PrintReal => body.push("call void Program::PrintReal(float64)".into()),
+            Instruction::NewRealArray => {
+                body.push("call float64[] Program::NewRealArray(int64, float64)".into())
+            }
+            Instruction::LoadRealElement => body.push("ldelem.r8".into()),
+            Instruction::StoreRealElement => body.push("stelem.r8".into()),
             Instruction::Load(slot) => body.push(access(*slot, "ldarg", "ldloc")),
             Instruction::Store(slot) => body.push(access(*slot, "starg", "stloc")),
             Instruction::Pop | Instruction::PopArray => body.push("pop".into()),
@@ -479,11 +571,11 @@ fn cil_method(
     let mut lines: SourceLines = comments("//", &item.comments, "    ");
     lines.push(format!(
         "    .method public static {} {name}({}) cil managed",
-        if item.returns { "int64" } else { "void" },
+        cil_result(item),
         if host_entry {
             "string[] args".into()
         } else {
-            named(&item.slot_names[..item.parameter_count])
+            slots[..item.parameter_count].join(", ")
         }
     ));
     lines.push("    {".into());
@@ -536,9 +628,14 @@ fn write_cil(program: &LoweredProgram) -> String {
         .map(|item| {
             let signature = format!(
                 "{} Program::{}({})",
-                if item.returns { "int64" } else { "void" },
+                cil_result(item),
                 item.name,
-                int64_list(item.parameter_count)
+                item.slot_types
+                    .iter()
+                    .take(item.parameter_count)
+                    .map(|kind| cil_type(kind))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             );
             (item.name.clone(), signature)
         })
@@ -572,8 +669,22 @@ fn write_cil(program: &LoweredProgram) -> String {
         }
         lines.extend(cil_method(item, &signatures, host.contains("start")));
     }
-    if creates_arrays(program) {
+    if uses(program, &Instruction::NewArray) {
         lines.extend(cil_new_array_method());
+    }
+    if uses(program, &Instruction::NewRealArray) {
+        lines.extend(cil_new_array_method().into_iter().map(|line| {
+            line.replace(
+                "int64[] NewArray(int64 length, int64 fill)",
+                "float64[] NewRealArray(int64 length, float64 fill)",
+            )
+            .replace("System.Int64", "System.Double")
+            .replace("Fill<int64>", "Fill<float64>")
+        }));
+    }
+    if uses(program, &Instruction::PrintReal) {
+        lines.push(String::new());
+        lines.extend(managed_runtime("cil"));
     }
     lines.push("}".into());
     lines.push(String::new());
@@ -679,15 +790,18 @@ fn jvm_method(
     let base = usize::from(is_main);
     let slot = |index: usize| base + 2 * index;
     // Arrays are references, loaded with aload; integers are longs.
-    let is_array = |index: usize| item.slot_arrays.get(index) == Some(&true);
-    let prefix = |index: usize| if is_array(index) { "a" } else { "l" };
+    let prefix = |index: usize| match jvm_type(&item.slot_types[index]) {
+        "D" => "d",
+        "J" => "l",
+        _ => "a",
+    };
     let mut body: SourceLines = vec![
         format!(".limit stack {}", 2 * item.max_depth + 3),
         format!(".limit locals {}", base + 2 * item.slot_count),
     ]
     .into();
     body.extend(item.slot_names.iter().enumerate().map(|(index, name)| {
-        let kind = if is_array(index) { "[J" } else { "J" };
+        let kind = jvm_type(&item.slot_types[index]);
         format!(".var {} is {} {kind}", slot(index), jasmin_name(name))
     }));
     let descriptor = |callee: &str| {
@@ -712,6 +826,30 @@ fn jvm_method(
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
             Instruction::Push(value) => body.push(format!("ldc2_w {}", format_number(*value))),
+            Instruction::PushReal(value) => body.push(format!("ldc2_w {}", real_literal(*value))),
+            Instruction::ToReal => body.push("l2d".into()),
+            Instruction::RealArithmetic(operation) => {
+                body.push(format!("d{}", floating_operator(operation)))
+            }
+            Instruction::RealNegate => body.push("dneg".into()),
+            Instruction::CompareRealJump(relation, label, when) => {
+                let compare = if matches!(*relation, "less" | "lessOrEqual") {
+                    "dcmpg"
+                } else {
+                    "dcmpl"
+                };
+                body.push(compare.into());
+                body.push(format!(
+                    "{} {label}",
+                    jvm_jump(if *when { relation } else { opposite(relation) })
+                ));
+            }
+            Instruction::PrintReal => body.push("invokestatic Program/printReal(D)V".into()),
+            Instruction::NewRealArray => {
+                body.push("invokestatic Program/newRealArray(JD)[D".into())
+            }
+            Instruction::LoadRealElement => body.push("daload".into()),
+            Instruction::StoreRealElement => body.push("dastore".into()),
             Instruction::Load(index) => {
                 body.push(format!("{}load {}", prefix(*index), slot(*index)));
             }
@@ -731,7 +869,14 @@ fn jvm_method(
             Instruction::Call(callee, _) => {
                 body.push(format!("invokestatic Program/{}", descriptor(callee)));
             }
-            Instruction::Return => body.push("lreturn".into()),
+            Instruction::Return => body.push(
+                if item.returns_real {
+                    "dreturn"
+                } else {
+                    "lreturn"
+                }
+                .into(),
+            ),
             Instruction::ReturnNothing => body.push("return".into()),
             Instruction::PrintInteger => body.extend([
                 format!("getstatic {PRINT_STREAM}"),
@@ -801,8 +946,18 @@ fn write_jvm(program: &LoweredProgram) -> String {
             let descriptor = format!(
                 "{}({}){}",
                 item.name,
-                "J".repeat(item.parameter_count),
-                if item.returns { "J" } else { "V" }
+                item.slot_types
+                    .iter()
+                    .take(item.parameter_count)
+                    .map(|kind| jvm_type(kind))
+                    .collect::<String>(),
+                if item.returns_real {
+                    "D"
+                } else if item.returns {
+                    "J"
+                } else {
+                    "V"
+                }
             );
             (item.name.clone(), descriptor)
         })
@@ -816,8 +971,20 @@ fn write_jvm(program: &LoweredProgram) -> String {
         lines.extend(jvm_method(item, &descriptors, initialize_arguments));
         lines.push(String::new());
     }
-    if creates_arrays(program) {
+    if uses(program, &Instruction::NewArray) {
         lines.extend(JVM_NEW_ARRAY_METHOD.map(String::from));
+    }
+    if uses(program, &Instruction::NewRealArray) {
+        lines.extend(JVM_NEW_ARRAY_METHOD.iter().map(|line| {
+            line.replace("newArray(JJ)[J", "newRealArray(JD)[D")
+                .replace("newarray long", "newarray double")
+                .replace("lload 2", "dload 2")
+                .replace("fill([JJ)V", "fill([DD)V")
+        }));
+    }
+    if uses(program, &Instruction::PrintReal) {
+        lines.extend(managed_runtime("jvm"));
+        lines.push(String::new());
     }
     lines.render_ending("jvm", "")
 }

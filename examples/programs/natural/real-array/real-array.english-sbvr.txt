@@ -1,0 +1,7 @@
+Note: Real array values retain their fractional part when stored and read.
+It is obligatory that measurements is initially the list (1.0, 2.5).
+It is obligatory that item 0 of measurements becomes item 0 of measurements plus 2.75.
+It is obligatory that item 1 of measurements becomes item 1 of measurements minus 43.
+It is obligatory that the output shows the length of measurements as a line.
+It is obligatory that the output shows item 0 of measurements as a line.
+It is obligatory that the output shows item 1 of measurements as a line.

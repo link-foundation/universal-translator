@@ -14,6 +14,7 @@ use super::machine_reader_shared::{
     ReadRule, Result, decode_bytes, fixed, group, integer, leading_comments, pattern_regex,
     procedure, program, read_error, read_instructions, rule, trimmed_lines, without_results,
 };
+use super::machine_reader_shared::{exact, float, real_arithmetic, real_types, typed_procedure};
 use crate::emission_map::{clone_source_line, include_source_line};
 use crate::meta::GrammarError;
 
@@ -184,6 +185,109 @@ fn compare_jumps<'a>(labels: &'a [String]) -> Vec<ReadRule<'a>> {
     rules
 }
 
+fn real_relation(operator: &str) -> &'static str {
+    match operator {
+        "eq" => "equal",
+        "ne" => "notEqual",
+        "lt" => "less",
+        "le" => "lessOrEqual",
+        "gt" => "greater",
+        _ => "greaterOrEqual",
+    }
+}
+
+fn wat_real_rules<'a>(labels: &'a [String]) -> Vec<ReadRule<'a>> {
+    let operands = [
+        "local.set $.real",
+        "f64.reinterpret_i64",
+        "local.get $.real",
+        "f64.reinterpret_i64",
+    ]
+    .map(exact);
+    let mut rules = Vec::new();
+    for when in [true, false] {
+        for kept in [true, false] {
+            let mut prefix = operands.to_vec();
+            prefix.push(r"^f64\.(eq|ne|lt|le|gt|ge)$".into());
+            if !when {
+                prefix.push(exact("i32.eqz"));
+            }
+            if kept {
+                prefix.extend(["local.set $.cond", "local.get $.cond"].map(exact));
+            }
+            let mut forward = prefix.clone();
+            forward.push(r"^br_if \$(\S+)$".into());
+            rules.push(rule(&forward, move |m| {
+                one(Instruction::CompareRealJump(
+                    real_relation(group(&m[4], 1)),
+                    group(m.last().expect("branch pattern"), 1).into(),
+                    when,
+                ))
+            }));
+            prefix.extend([
+                exact("if"),
+                r"^i32\.const (\d+)$".into(),
+                exact("local.set $.pc"),
+                exact("br $dispatch"),
+                exact("end"),
+            ]);
+            rules.push(rule(&prefix, move |m| {
+                one(Instruction::CompareRealJump(
+                    real_relation(group(&m[4], 1)),
+                    jump_target(labels, group(&m[m.len() - 4], 1))?,
+                    when,
+                ))
+            }));
+        }
+    }
+    let mut arithmetic = operands.to_vec();
+    arithmetic.extend([
+        r"^f64\.(add|sub|mul|div)$".into(),
+        exact("i64.reinterpret_f64"),
+    ]);
+    rules.push(rule(&arithmetic, |m| {
+        one(Instruction::RealArithmetic(real_arithmetic(group(
+            &m[4], 1,
+        ))))
+    }));
+    arithmetic[4] = exact("call $real_remainder");
+    rules.extend([
+        fixed(&arithmetic, vec![Instruction::RealArithmetic("remainder")]),
+        rule(&[r"^f64\.const (\S+)$", r"^i64\.reinterpret_f64$"], |m| {
+            one(Instruction::PushReal(float(group(&m[0], 1))?))
+        }),
+        fixed(
+            &["f64.convert_i64_s", "i64.reinterpret_f64"].map(exact),
+            vec![Instruction::ToReal],
+        ),
+        fixed(
+            &["f64.reinterpret_i64", "f64.neg", "i64.reinterpret_f64"].map(exact),
+            vec![Instruction::RealNegate],
+        ),
+        fixed(
+            &["f64.reinterpret_i64", "call $print_real"].map(exact),
+            vec![Instruction::PrintReal],
+        ),
+        fixed(
+            &["i64.add", "i32.wrap_i64", "f64.load", "i64.reinterpret_f64"].map(exact),
+            vec![Instruction::LoadRealElement],
+        ),
+        fixed(
+            &[
+                "local.set $.value",
+                "i64.add",
+                "i32.wrap_i64",
+                "local.get $.value",
+                "f64.reinterpret_i64",
+                "f64.store",
+            ]
+            .map(exact),
+            vec![Instruction::StoreRealElement],
+        ),
+    ]);
+    rules
+}
+
 fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
     let Frame {
         texts,
@@ -335,6 +439,7 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
             ))
         }),
     ]);
+    rules.splice(0..0, wat_real_rules(labels));
     rules
 }
 
@@ -366,6 +471,7 @@ fn read_wat_function(
             body.push(clone_source_line(line));
         }
     }
+    let (real, types) = real_types(&mut body);
     let (labels, instructions) = strip_frame(&body);
     let frame = Frame {
         texts,
@@ -376,13 +482,17 @@ fn read_wat_function(
         io,
     };
     let code = read_instructions(&instructions, &wat_rules(&frame), "wat")?;
-    Ok(procedure(
-        name.to_owned(),
-        parameters.len(),
-        slot_names,
-        returns,
-        comments,
-        without_results(code),
+    Ok(typed_procedure(
+        procedure(
+            name.to_owned(),
+            parameters.len(),
+            slot_names,
+            returns,
+            comments,
+            without_results(code),
+        ),
+        real,
+        types,
     ))
 }
 
@@ -418,7 +528,9 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
             pending.push(crate::emission_map::map_source_line(line, |_| {
                 text.strip_prefix(' ').unwrap_or(text).to_owned()
             }));
-        } else if let Some(found) = found.filter(|found| group(found, 1) != "new_array") {
+        } else if let Some(found) =
+            found.filter(|found| !matches!(group(found, 1), "new_array" | "real_remainder"))
+        {
             let end = rest[index..]
                 .iter()
                 .position(|item| item == ")")

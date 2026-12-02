@@ -7,6 +7,7 @@
 import { pushComment } from '../translation/source-origins.js';
 
 import {
+  exact,
   integer,
   leadingComments,
   program,
@@ -15,6 +16,7 @@ import {
   relationsByJump,
   sourceLines,
 } from './machine-reader-shared.js';
+import { floatingArithmetic, readMachineTypes } from './machine-reals.js';
 import { includeLine, linesOrigin } from './machine-source.js';
 
 import { machineIoOperations } from './machine-io.js';
@@ -101,6 +103,109 @@ function stripFrame(lines) {
   return { labels, lines: kept };
 }
 
+function watRealRules(backward, jumpTarget) {
+  const operands = [
+    'local.set $.real',
+    'f64.reinterpret_i64',
+    'local.get $.real',
+    'f64.reinterpret_i64',
+  ].map(exact);
+  const realRelations = {
+    eq: 'equal',
+    ne: 'notEqual',
+    lt: 'less',
+    le: 'lessOrEqual',
+    gt: 'greater',
+    ge: 'greaterOrEqual',
+  };
+  const realComparisons = [true, false].flatMap((when) =>
+    [true, false].flatMap((kept) => {
+      const prefix = [
+        ...operands,
+        /^f64\.(eq|ne|lt|le|gt|ge)$/,
+        ...(when ? [] : [exact('i32.eqz')]),
+        ...(kept ? ['local.set $.cond', 'local.get $.cond'].map(exact) : []),
+      ];
+      return [
+        [
+          [...prefix, /^br_if \$(\S+)$/],
+          (...matches) => [
+            [
+              'compare-real-jump',
+              realRelations[matches[4][1]],
+              matches.at(-1)[1],
+              when,
+            ],
+          ],
+        ],
+        [
+          [...prefix, exact('if'), ...backward, exact('end')],
+          (...matches) => [
+            [
+              'compare-real-jump',
+              realRelations[matches[4][1]],
+              jumpTarget(matches.at(-4)[1]),
+              when,
+            ],
+          ],
+        ],
+      ];
+    })
+  );
+  return [
+    ...realComparisons,
+    [
+      [/^f64\.const (\S+)$/, exact('i64.reinterpret_f64')],
+      ([, value]) => [['push-real', Number(value)]],
+    ],
+    [
+      [...['f64.convert_i64_s', 'i64.reinterpret_f64'].map(exact)],
+      () => [['to-real']],
+    ],
+    [
+      [...['f64.reinterpret_i64', 'f64.neg', 'i64.reinterpret_f64'].map(exact)],
+      () => [['real-negate']],
+    ],
+    [
+      [...operands, /^f64\.(add|sub|mul|div)$/, exact('i64.reinterpret_f64')],
+      (...matches) => [['real-arithmetic', floatingArithmetic[matches[4][1]]]],
+    ],
+    [
+      [
+        ...operands,
+        exact('call $real_remainder'),
+        exact('i64.reinterpret_f64'),
+      ],
+      () => [['real-arithmetic', 'remainder']],
+    ],
+    [
+      [...['f64.reinterpret_i64', 'call $print_real'].map(exact)],
+      () => [['print-real']],
+    ],
+    [
+      [
+        ...['i64.add', 'i32.wrap_i64', 'f64.load', 'i64.reinterpret_f64'].map(
+          exact
+        ),
+      ],
+      () => [['load-real-element']],
+    ],
+    [
+      [
+        ...[
+          'local.set $.value',
+          'i64.add',
+          'i32.wrap_i64',
+          'local.get $.value',
+          'f64.reinterpret_i64',
+          'f64.store',
+        ].map(exact),
+      ],
+      () => [['store-real-element']],
+    ],
+  ];
+}
+
 function watRules(texts, slotOf, labels, returns, counts, io) {
   const jumpTarget = (number) => {
     const label = labels[Number(number) - 1];
@@ -142,6 +247,7 @@ function watRules(texts, slotOf, labels, returns, counts, io) {
     ];
   });
   return [
+    ...watRealRules(backward, jumpTarget),
     [[/^;; ?(.*)$/], ([, text]) => [['comment', text]]],
     [
       [/^i64\.const -1$/, /^i64\.xor$/, /^i64\.const 1$/, /^i64\.add$/],
@@ -225,7 +331,8 @@ function readWatFunction(match, comments, lines, texts, counts, io) {
     (item) => item[1]
   );
   const locals = [];
-  const body = lines.filter((line) => {
+  const metadata = readMachineTypes(lines);
+  const body = metadata.lines.filter((line) => {
     const local = line.match(/^\(local \$(\S+) i64\)$/);
     if (local) {
       if (!local[1].startsWith('.')) {
@@ -250,6 +357,7 @@ function readWatFunction(match, comments, lines, texts, counts, io) {
     name,
     parameterCount: parameters.length,
     slotNames,
+    ...metadata.types,
     returns: Boolean(result),
     comments,
     code,
@@ -279,7 +387,7 @@ export function readWat(source) {
     const match = line.match(header);
     if (line.startsWith(';;')) {
       pushComment(pending, line.replace(/^;; ?/, ''), linesOrigin(rest, index));
-    } else if (match && match[1] !== 'new_array') {
+    } else if (match && !['new_array', 'real_remainder'].includes(match[1])) {
       const end = rest.indexOf(')', index);
       items.push(
         readWatFunction(

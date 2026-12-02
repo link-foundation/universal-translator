@@ -12,9 +12,7 @@ support:
   process-arguments:
     writer-process-arguments: 'The target has no writer for a text array of command-line arguments'
   real-number:
-    machine: 'Machine targets lower 64-bit integers only; real arithmetic has no lowering yet'
     bash: 'Bash arithmetic works with integers only'
-    rocq: 'The Rocq prelude models numbers as integers (Z) only'
   real-printing:
     common-library: 'The common library writes a text or an integer; it has no write for a real'
   text-length:

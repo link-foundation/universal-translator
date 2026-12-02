@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
 use super::machine_native_io::{self, NativeAbi};
+use super::machine_reals::{floating_operator, native_runtime, real_bits, type_comment, x86_jump};
 use super::machine_shared::{
     all_functions, comments, creates_arrays, printable, returns_by_name, text_index,
 };
@@ -141,6 +142,7 @@ fn gas_function(
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Gas.entry());
     }
+    body.extend(type_comment(item, "#"));
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
@@ -158,6 +160,62 @@ fn gas_function(
                     body.push("pushq %rax".into());
                 }
             }
+            Instruction::PushReal(value) => body.extend([
+                format!("movabsq ${}, %rax", real_bits(*value)),
+                "pushq %rax".into(),
+            ]),
+            Instruction::ToReal => body.extend(
+                [
+                    "popq %rax",
+                    "cvtsi2sdq %rax, %xmm0",
+                    "movq %xmm0, %rax",
+                    "pushq %rax",
+                ]
+                .map(String::from),
+            ),
+            Instruction::RealArithmetic(operation) => {
+                body.extend(
+                    [
+                        "popq %rcx",
+                        "popq %rax",
+                        "movq %rax, %xmm0",
+                        "movq %rcx, %xmm1",
+                    ]
+                    .map(String::from),
+                );
+                if *operation == "remainder" {
+                    body.extend(
+                        [
+                            "movq %rsp, %r11",
+                            "andq $-16, %rsp",
+                            "pushq %r11",
+                            "subq $8, %rsp",
+                            "call ut_real_remainder",
+                            "movq 8(%rsp), %rsp",
+                        ]
+                        .map(String::from),
+                    );
+                } else {
+                    body.push(format!("{}sd %xmm1, %xmm0", floating_operator(operation)));
+                }
+                body.extend(["movq %xmm0, %rax", "pushq %rax"].map(String::from));
+            }
+            Instruction::RealNegate => body.push("btcq $63, (%rsp)".into()),
+            Instruction::CompareRealJump(relation, label, when) => {
+                body.extend(
+                    [
+                        "popq %rcx",
+                        "popq %rax",
+                        "movq %rax, %xmm0",
+                        "movq %rcx, %xmm1",
+                        "ucomisd %xmm1, %xmm0",
+                    ]
+                    .map(String::from),
+                );
+                body.extend(x86_jump(relation, &jump_label(item, label), *when, true));
+            }
+            Instruction::PrintReal => body
+                .extend(["popq %rax", "movq %rax, %xmm0", "call ut_print_real"].map(String::from)),
             Instruction::Load(slot) => body.push(format!("pushq {}", symbol(*slot))),
             Instruction::Store(slot) => {
                 body.push("popq %rax".into());
@@ -207,15 +265,15 @@ fn gas_function(
             Instruction::PrintNewline => body.push("call print_newline".into()),
             // An array is a pointer to its first element, with its length
             // stored in the eight bytes before it.
-            Instruction::NewArray => body.extend(
+            Instruction::NewArray | Instruction::NewRealArray => body.extend(
                 ["popq %rsi", "popq %rdi", "call new_array", "pushq %rax"].map(String::from),
             ),
             Instruction::Dup => body.push("pushq (%rsp)".into()),
             Instruction::ElementIndex => {}
-            Instruction::LoadElement => {
+            Instruction::LoadElement | Instruction::LoadRealElement => {
                 body.extend(["popq %rcx", "popq %rax", "pushq (%rax,%rcx,8)"].map(String::from))
             }
-            Instruction::StoreElement => body.extend(
+            Instruction::StoreElement | Instruction::StoreRealElement => body.extend(
                 [
                     "popq %rdx",
                     "popq %rcx",
@@ -319,6 +377,7 @@ pub fn write_gas(program: &LoweredProgram) -> Result<String> {
     lines.push(String::new());
     lines.extend(gas_helper("print_newline", &[]));
     lines.push(String::new());
+    lines.extend(native_runtime(program, "gas"));
     lines.push("    .section .note.GNU-stack,\"\",@progbits".into());
     lines.push(String::new());
     Ok(lines.render_ending("gas", ""))
@@ -388,6 +447,7 @@ fn arm_function(
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Arm64.entry());
     }
+    body.extend(type_comment(item, "//"));
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
@@ -405,6 +465,47 @@ fn arm_function(
                 }
                 body.push(ARM_PUSH.into());
             }
+            Instruction::PushReal(value) => {
+                body.extend([format!("ldr x0, ={}", real_bits(*value)), ARM_PUSH.into()])
+            }
+            Instruction::ToReal => body.extend([
+                arm_pop("x0"),
+                "scvtf d0, x0".into(),
+                "fmov x0, d0".into(),
+                ARM_PUSH.into(),
+            ]),
+            Instruction::RealArithmetic(operation) => {
+                body.extend([
+                    arm_pop("x1"),
+                    arm_pop("x0"),
+                    "fmov d0, x0".into(),
+                    "fmov d1, x1".into(),
+                ]);
+                body.push(if *operation == "remainder" {
+                    "bl ut_real_remainder".into()
+                } else {
+                    format!("f{} d0, d0, d1", floating_operator(operation))
+                });
+                body.extend(["fmov x0, d0", ARM_PUSH].map(String::from));
+            }
+            Instruction::RealNegate => {
+                body.extend(["ldr d0, [sp]", "fneg d0, d0", "str d0, [sp]"].map(String::from))
+            }
+            Instruction::CompareRealJump(relation, label, when) => {
+                body.extend([
+                    arm_pop("x1"),
+                    arm_pop("x0"),
+                    "fmov d0, x0".into(),
+                    "fmov d1, x1".into(),
+                    "fcmp d0, d1".into(),
+                    format!(
+                        "b.{} {}",
+                        super::machine_reals::arm_condition(relation, *when),
+                        jump_label(item, label)
+                    ),
+                ]);
+            }
+            Instruction::PrintReal => body.extend([arm_pop("d0"), "bl ut_print_real".into()]),
             Instruction::Load(slot) => {
                 body.push(format!("ldr x0, {}", offset(*slot)));
                 body.push(ARM_PUSH.into());
@@ -467,7 +568,7 @@ fn arm_function(
             Instruction::PrintNewline => body.push("bl print_newline".into()),
             // An array is a pointer to its first element, with its length
             // stored in the eight bytes before it.
-            Instruction::NewArray => {
+            Instruction::NewArray | Instruction::NewRealArray => {
                 body.push(arm_pop("x1"));
                 body.push(arm_pop("x0"));
                 body.push("bl new_array".into());
@@ -478,13 +579,13 @@ fn arm_function(
                 body.push(ARM_PUSH.into());
             }
             Instruction::ElementIndex => {}
-            Instruction::LoadElement => {
+            Instruction::LoadElement | Instruction::LoadRealElement => {
                 body.push(arm_pop("x1"));
                 body.push(arm_pop("x0"));
                 body.push("ldr x0, [x0, x1, lsl #3]".into());
                 body.push(ARM_PUSH.into());
             }
-            Instruction::StoreElement => {
+            Instruction::StoreElement | Instruction::StoreRealElement => {
                 body.push(arm_pop("x2"));
                 body.push(arm_pop("x1"));
                 body.push(arm_pop("x0"));
@@ -581,6 +682,7 @@ pub fn write_arm64(program: &LoweredProgram) -> Result<String> {
     lines.push(String::new());
     lines.extend(arm_helper("print_newline", &[]));
     lines.push(String::new());
+    lines.extend(native_runtime(program, "arm64"));
     lines.push("    .section .note.GNU-stack,\"\",%progbits".into());
     lines.push(String::new());
     Ok(lines.render_ending("arm64", ""))

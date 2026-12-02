@@ -1432,7 +1432,7 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     let translator = Translator::new();
     let error = translator
         .translate(
-            "let count = 1.5;\n",
+            "const identity = (value) => value;\n",
             "javascript",
             "nasm",
             Mode::ContextDependent,
@@ -1441,7 +1441,7 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     assert!(
         error
             .to_string()
-            .contains("nasm does not support real-number"),
+            .contains("nasm does not support function-value"),
         "{error}"
     );
 }

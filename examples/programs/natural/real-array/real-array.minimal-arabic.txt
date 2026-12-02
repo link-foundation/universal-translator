@@ -1,0 +1,7 @@
+ملاحظة: Real array values retain their fractional part when stored and read.
+يوجد measurements وهو هذه الأشياء (1.0، 2.5).
+بعد هذا الجزء 0 من measurements هو الجزء 0 من measurements زائد 2.75.
+بعد هذا الجزء 1 من measurements هو الجزء 1 من measurements ناقص 43.
+قل كم جزءا في measurements في سطر واحد.
+قل الجزء 0 من measurements في سطر واحد.
+قل الجزء 1 من measurements في سطر واحد.

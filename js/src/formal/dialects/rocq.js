@@ -12,6 +12,8 @@
 // result of a function that returns one, and a procedure is the action
 // itself. The last command evaluates `run main`, which Rocq prints.
 
+import { isReal, realText, realValue, withRealOperands } from '../numbers.js';
+import { rocqReals } from '../rocq-runtime.js';
 import { mappedLine } from '../../translation/emission-map.js';
 import { functionSignature } from '../../meta/callables.js';
 import { ioOperations } from '../../meta/io.js';
@@ -39,7 +41,10 @@ const keywords = new Set([
 ]);
 
 function standaloneCallable(item) {
-  if (!functionSignature(item.parameters[0]?.type)) {
+  if (
+    item.parameters[0]?.type !== 'real' &&
+    !functionSignature(item.parameters[0]?.type)
+  ) {
     return false;
   }
   let recursive = false;
@@ -54,6 +59,8 @@ function standaloneCallable(item) {
 // The meta types of Rocq's type spellings.
 const metaTypes = {
   Z: 'integer',
+  float: 'real',
+  'list float': 'array<real>',
   string: 'text',
   bool: 'boolean',
   unit: 'nothing',
@@ -110,6 +117,38 @@ const comparisons = {
   greater: '>?',
   greaterOrEqual: '>=?',
 };
+
+const realOperations = {
+  add: 'PrimFloat.add',
+  subtract: 'PrimFloat.sub',
+  multiply: 'PrimFloat.mul',
+  realDivide: 'PrimFloat.div',
+  remainder: 'real_remainder',
+  equal: 'PrimFloat.eqb',
+  less: 'PrimFloat.ltb',
+  lessOrEqual: 'PrimFloat.leb',
+  greater: 'real_gt',
+  greaterOrEqual: 'real_ge',
+};
+function readRealNegation(operand) {
+  return operand.kind === 'Number'
+    ? { ...operand, value: -operand.value }
+    : node('Unary', { operator: 'negate', operand, type: 'real' });
+}
+
+const rocqBinaryOperators = {
+  ...Object.fromEntries(
+    Object.entries(realOperations).map(([operator, spelling]) => [
+      spelling,
+      operator,
+    ])
+  ),
+  'Bool.eqb': 'equal',
+  'String.eqb': 'equal',
+  'Z.quot': 'divide',
+  'Z.rem': 'remainder',
+};
+const realArray = (expression) => expression.type === 'array<real>';
 
 // Ifs and loops, with the state they hand back.
 const controlParser = (Base) =>
@@ -343,7 +382,7 @@ const statementParser = (Base) =>
       }
       if (
         value.kind === 'Call' &&
-        value.callee === 'with_item' &&
+        ['with_item', 'real_with_item'].includes(value.callee) &&
         value.arguments[0]?.name === variable
       ) {
         const [, index, element] = value.arguments;
@@ -406,6 +445,9 @@ const expressionParser = (Base) =>
       while (this.startsAtom()) {
         values.push(this.atom());
       }
+      if (['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)) {
+        values.shift();
+      }
       return this.application(
         head.name,
         values.filter((value) => value !== unitArgument)
@@ -415,37 +457,34 @@ const expressionParser = (Base) =>
     // The runtime functions the emitter writes for meta operations.
     application(callee, values) {
       const [first, second] = values;
+      const operator = rocqBinaryOperators[callee];
+      if (operator) {
+        return node('Binary', { operator, left: first, right: second });
+      }
       switch (callee) {
-        case 'Bool.eqb':
-        case 'String.eqb':
-          return node('Binary', {
-            operator: 'equal',
-            left: first,
-            right: second,
-          });
-        case 'Z.quot':
-          return node('Binary', {
-            operator: 'divide',
-            left: first,
-            right: second,
-          });
-        case 'Z.rem':
-          return node('Binary', {
-            operator: 'remainder',
-            left: first,
-            right: second,
-          });
+        case 'real_of_integer':
+          return first;
+        case 'PrimFloat.opp':
+          return readRealNegation(first);
         case 'show':
         case 'HostIO.result':
           return first;
         case 'item':
         case 'HostIO.text_item':
+        case 'real_item':
           return node('Index', { array: first, index: second });
         case 'size':
         case 'HostIO.text_size':
+        case 'real_size':
           return node('Length', { array: first });
         case 'filled':
           return node('NewArray', { length: first, fill: second });
+        case 'real_filled':
+          return node('NewArray', {
+            length: first,
+            fill: second,
+            type: 'array<real>',
+          });
         default:
           return node('Call', { callee, arguments: values });
       }
@@ -466,6 +505,16 @@ const expressionParser = (Base) =>
           this.accept(';');
         }
         return node('ArrayLiteral', { elements });
+      }
+      if (
+        this.peek().type === 'number' &&
+        this.is('%', 1) &&
+        this.is('float', 2)
+      ) {
+        const value = super.primary();
+        this.expect('%');
+        this.expect('float');
+        return { ...value, type: 'real' };
       }
       if (this.peek().type !== 'name') {
         return super.primary();
@@ -545,7 +594,10 @@ const parser = (Base) =>
         const type = this.typeUntil(')');
         this.expect(')');
         // (no_arguments : unit) stands for no parameters.
-        if (type !== 'nothing') {
+        if (
+          type !== 'nothing' &&
+          !(parameter === 'ut_struct' && type === 'nat')
+        ) {
           parameters.push({ name: parameter, type });
         }
       }
@@ -832,20 +884,16 @@ const statementEmitter = (Base) =>
           return this.evaluate(statement.expression);
         case 'Return':
           return this.line(
-            `stop ${statement.value ? this.expression(statement.value, 8) : 'tt'}${statement.final ? '' : ' ;;'}`
+            `stop ${statement.value ? this.expression(realValue(statement.value, this.returnType, this.syntax), 8) : 'tt'}${statement.final ? '' : ' ;;'}`
           );
         case 'Declaration':
           return this.line(this.declaration(statement));
         case 'Assignment':
           return this.line(
-            `let ${statement.name} := ${this.expression(statement.value)} in`
+            `let ${statement.name} := ${this.expression(realValue(statement.value, this.variables.get(statement.name), this.syntax))} in`
           );
-        case 'IndexAssignment': {
-          const { name: array, index, value } = statement;
-          return this.line(
-            `let ${array} := with_item ${array} ${this.expression(index, 8)} ${this.expression(value, 8)} in`
-          );
-        }
+        case 'IndexAssignment':
+          return this.indexAssignment(statement);
         case 'If':
           return this.ifStatement(statement);
         case 'While':
@@ -874,6 +922,15 @@ const statementEmitter = (Base) =>
       );
     }
 
+    indexAssignment({ name: array, index, value }) {
+      const real = this.variables.get(array) === 'array<real>';
+      const operation = real ? 'real_with_item' : 'with_item';
+      const item = real ? realValue(value, 'real', this.syntax) : value;
+      return this.line(
+        `let ${array} := ${operation} ${array} ${this.expression(index, 8)} ${this.expression(item, 8)} in`
+      );
+    }
+
     // A printed value is text: a literal, joined parts or a shown value.
     printed(value) {
       if (value.kind === 'Text') {
@@ -887,52 +944,57 @@ const statementEmitter = (Base) =>
 
     declaration(statement) {
       const { name: variable, value } = statement;
-      const array = ['ArrayLiteral', 'NewArray'].includes(value?.kind);
-      const type = array ? 'array' : (statement.type ?? 'integer');
-      const initial = value ?? defaultValues[type] ?? defaultValues.integer;
-      return `let ${variable} : ${this.type(type)} := ${this.expression(initial)} in`;
+      const type = statement.type ?? 'integer';
+      this.variables.set(variable, type);
+      const initial =
+        value ??
+        (type === 'array<real>'
+          ? node('ArrayLiteral', { elements: [] })
+          : (defaultValues[type] ?? defaultValues.integer));
+      return `let ${variable} : ${this.type(type)} := ${this.expression(realValue(initial, type, this.syntax))} in`;
     }
   };
 
 // Expressions: applications, operators and lists.
-const expressionEmitter = (Base) =>
-  class RocqExpressionEmitter extends statementEmitter(Base) {
-    // Applications bind tighter than every operator, and an argument that
-    // is not a single word is parenthesized.
-    applied(written, parent) {
-      return parent > 6 ? `(${written})` : written;
+const applicationEmitter = (Base) =>
+  class RocqApplicationEmitter extends statementEmitter(Base) {
+    functionCall({ callee, arguments: arguments_ }, parent) {
+      const parameters = this.functions.get(callee)?.parameters;
+      return this.application(
+        callee,
+        arguments_.map((argument, index) =>
+          realValue(argument, parameters?.[index]?.type, this.syntax)
+        ),
+        parent
+      );
     }
 
-    application(callee, values, parent) {
-      const written = values.length
-        ? values.map((value) => this.expression(value, 8)).join(' ')
-        : 'tt';
-      return this.applied(`${callee} ${written}`, parent);
-    }
-
-    expression(expression, parent = 0) {
+    arrayExpression(expression, parent) {
       switch (expression.kind) {
-        case 'Call':
-          return this.application(
-            expression.callee,
-            expression.arguments,
-            parent
-          );
         case 'RocqBoundValue':
           return expression.name;
         case 'ArrayLiteral':
-          return `[${expression.elements.map((element) => this.expression(element)).join('; ')}]`;
+          return `[${expression.elements.map((element) => this.expression(realValue(element, realArray(expression) ? 'real' : undefined, this.syntax))).join('; ')}]`;
         case 'NewArray':
           return this.application(
-            'filled',
-            [expression.length, expression.fill],
+            realArray(expression) ? 'real_filled' : 'filled',
+            [
+              expression.length,
+              realValue(
+                expression.fill,
+                realArray(expression) ? 'real' : undefined,
+                this.syntax
+              ),
+            ],
             parent
           );
         case 'Index':
           return this.application(
             this.hostIo && expression.array.type === 'array<text>'
               ? 'HostIO.text_item'
-              : 'item',
+              : realArray(expression.array)
+                ? 'real_item'
+                : 'item',
             [expression.array, expression.index],
             parent
           );
@@ -940,13 +1002,74 @@ const expressionEmitter = (Base) =>
           return this.application(
             this.hostIo && expression.array.type === 'array<text>'
               ? 'HostIO.text_size'
-              : 'size',
+              : realArray(expression.array)
+                ? 'real_size'
+                : 'size',
             [expression.array],
             parent
           );
         default:
           return super.expression(expression, parent);
       }
+    }
+  };
+
+const expressionEmitter = (Base) =>
+  class RocqExpressionEmitter extends applicationEmitter(Base) {
+    // Applications bind tighter than every operator, and an argument that
+    // is not a single word is parenthesized.
+    applied(written, parent) {
+      return parent > 6 ? `(${written})` : written;
+    }
+
+    application(callee, values, parent) {
+      const written = values.map((value) => this.expression(value, 8));
+      if (this.structural.has(callee)) {
+        written.unshift(
+          this.structural.has(this.current) ? 'ut_struct' : 'ut_struct_zero'
+        );
+      }
+      if (!written.length) {
+        written.push('tt');
+      }
+      return this.applied(`${callee} ${written.join(' ')}`, parent);
+    }
+
+    type(type) {
+      if (type === 'array<real>') {
+        return 'list float';
+      }
+      return type === 'nat' ? 'nat' : super.type(type);
+    }
+
+    expression(expression, parent = 0) {
+      switch (expression.kind) {
+        case 'Number':
+          return isReal(expression)
+            ? this.floatLiteral(expression.value)
+            : super.expression(expression, parent);
+        case 'ToReal':
+          return this.application(
+            'real_of_integer',
+            [expression.operand],
+            parent
+          );
+        case 'Unary':
+          return expression.operator === 'negate' && isReal(expression)
+            ? this.application('PrimFloat.opp', [expression.operand], parent)
+            : super.expression(expression, parent);
+        case 'Call':
+          return this.functionCall(expression, parent);
+        default:
+          return this.arrayExpression(expression, parent);
+      }
+    }
+
+    floatLiteral(value) {
+      const written = Object.is(value, -0) ? '-0' : realText(value);
+      return written.startsWith('-')
+        ? `(PrimFloat.opp (${written.slice(1)}%float))`
+        : `(${written}%float)`;
     }
 
     // Rocq's && and || bind as tightly as + and *, and comparisons more
@@ -961,10 +1084,21 @@ const expressionEmitter = (Base) =>
     }
 
     binary(expression, parent) {
-      const { operator, left, right } = expression;
-      // Rocq programs compute with integers only, so true division
-      // truncates too.
-      if (['divide', 'realDivide', 'remainder'].includes(operator)) {
+      const { operator, left, right } = withRealOperands(
+        expression,
+        this.syntax
+      );
+      if (
+        (operator === 'realDivide' || isReal(left) || isReal(right)) &&
+        realOperations[operator]
+      ) {
+        return this.application(
+          realOperations[operator],
+          [left, right],
+          parent
+        );
+      }
+      if (['divide', 'remainder'].includes(operator)) {
         return this.application(
           operator === 'remainder' ? 'Z.rem' : 'Z.quot',
           [left, right],
@@ -986,6 +1120,11 @@ const expressionEmitter = (Base) =>
           parent
         );
       }
+      return this.integerComparison(expression, parent);
+    }
+
+    integerComparison(expression, parent) {
+      const { operator, left, right } = expression;
       const spelled =
         comparisons[operator] ??
         (operator === 'equal' ? this.syntax.operators.equal : undefined);
@@ -1027,9 +1166,11 @@ const emitter = (Base) =>
     }
 
     signature(item, first, definition) {
-      const parameters = item.parameters.length
-        ? item.parameters
-        : [{ name: 'no_arguments', type: 'nothing' }];
+      const parameters = this.structural.has(item.name)
+        ? [{ name: 'ut_struct', type: 'nat' }, ...item.parameters]
+        : item.parameters.length
+          ? item.parameters
+          : [{ name: 'no_arguments', type: 'nothing' }];
       const written = parameters
         .map(
           ({ name: parameter, type }) => `(${parameter} : ${this.type(type)})`
@@ -1062,6 +1203,11 @@ const emitter = (Base) =>
       const grouped = this.group?.includes(item);
       const first = !grouped || item === this.group[0];
       const definition = !grouped && standaloneCallable(item);
+      this.variables = new Map(
+        item.parameters.map(({ name, type }) => [name, type])
+      );
+      this.current = item.name;
+      this.returnType = item.returnType;
       if (first && !definition) {
         this.line('#[bypass_check(guard)]');
       }
@@ -1087,6 +1233,21 @@ const emitter = (Base) =>
           this.usedNames.add(variable);
         });
       }
+      this.functions = new Map(
+        program.functions.map((item) => [item.name, item])
+      );
+      this.variables = new Map();
+      let real = false;
+      walk(program, (item) => {
+        real ||=
+          isReal(item) ||
+          realArray(item) ||
+          item.returnType === 'real' ||
+          item.parameters?.some(
+            (parameter) => isReal(parameter) || realArray(parameter)
+          ) ||
+          item.operator === 'realDivide';
+      });
       const called = laterCalls(program.functions).at(-1);
       if (called) {
         this.group = program.functions.slice(
@@ -1094,11 +1255,23 @@ const emitter = (Base) =>
           program.functions.indexOf(called) + 1
         );
       }
+      this.structural = new Set(
+        program.functions
+          .filter(
+            (item) =>
+              item.parameters[0]?.type === 'real' &&
+              (this.group?.includes(item) || !standaloneCallable(item))
+          )
+          .map((item) => item.name)
+      );
       const hostLibrary = this.hostIo ? 'Load common_library_io.\n\n' : '';
-      return `${this.syntax.header}\n${hostLibrary}${super.program(program)}`;
+      return `${this.syntax.header}\n${hostLibrary}${real ? `${rocqReals}\n\n` : ''}${super.program(program)}`;
     }
 
     main(program) {
+      this.variables.clear();
+      this.current = undefined;
+      this.returnType = undefined;
       this.comments(program, 'mainComments');
       const argument = this.hostIo ? ' (_ : unit)' : '';
       this.line(`Definition main${argument} : Action unit unit := (`);

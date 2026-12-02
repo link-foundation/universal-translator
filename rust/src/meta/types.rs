@@ -60,6 +60,7 @@ impl FromIterator<(String, String)> for Scope {
 #[derive(Clone, Debug, Default)]
 struct Signature {
     parameters: Vec<Option<String>>,
+    declared_parameters: Vec<Option<String>>,
     return_type: Option<String>,
     /// The result type the source writes down.
     declared: Option<String>,
@@ -170,7 +171,33 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 Some(result.clone())
             }
         }
-        "ArrayLiteral" | "NewArray" => Some("array".into()),
+        "ArrayLiteral" => Some(
+            if expression.str("type") == Some("array<real>")
+                || expression
+                    .nodes("elements")
+                    .iter()
+                    .any(|item| expression_type(item, scope, signatures).as_deref() == Some("real"))
+            {
+                "array<real>"
+            } else {
+                "array"
+            }
+            .into(),
+        ),
+        "NewArray" => Some(
+            if expression.str("type") == Some("array<real>")
+                || expression
+                    .node("fill")
+                    .and_then(|item| expression_type(item, scope, signatures))
+                    .as_deref()
+                    == Some("real")
+            {
+                "array<real>"
+            } else {
+                "array"
+            }
+            .into(),
+        ),
         "Length" => Some("integer".into()),
         "ProcessArguments" => Some("array<text>".into()),
         "SetLiteral" => Some("set<text>".into()),
@@ -302,7 +329,11 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
                 && (current.str("operator") == Some("divide")
                     || (current.str("operator") == Some("floorDivide") && slash_division));
             let real = kind == "real";
-            let typed = current.with("type", kind);
+            let typed = if kind == "array<real>" {
+                real_array(current)
+            } else {
+                current.with("type", kind)
+            };
             if divides && real {
                 typed.with("operator", "realDivide")
             } else {
@@ -313,16 +344,47 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
     }
 }
 
+fn real_array(mut array: Node) -> Node {
+    if array.is("ArrayLiteral") {
+        let elements = array
+            .node_list("elements")
+            .into_iter()
+            .map(|item| {
+                if item.is("Number") {
+                    item.with("type", "real")
+                } else {
+                    item
+                }
+            })
+            .collect::<Vec<_>>();
+        array.set("elements", elements);
+    } else if array.is("NewArray") {
+        promote_literal(&mut array, "fill");
+    }
+    array.with("type", "array<real>")
+}
+
+fn promote_literal(statement: &mut Node, field: &str) {
+    if statement
+        .node(field)
+        .is_some_and(|value| value.is("Number"))
+        && let Some(Value::Node(value)) = statement.fields.remove(field)
+    {
+        statement.set(field, value.with("type", "real"));
+    }
+}
+
 /// An integer literal stored in a real variable is a real literal (0 is 0.0).
 fn stored(statement: &mut Node, kind: Option<&str>) {
-    let literal = statement
-        .node("value")
-        .is_some_and(|value| value.is("Number") && value.str("type") == Some("integer"));
-    if kind == Some("real")
-        && literal
+    if kind == Some("real") {
+        promote_literal(statement, "value");
+    } else if kind == Some("array<real>")
+        && statement
+            .node("value")
+            .is_some_and(|value| matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
         && let Some(Value::Node(value)) = statement.fields.remove("value")
     {
-        statement.set("value", value.with("type", "real"));
+        statement.set("value", real_array(value));
     }
 }
 
@@ -363,7 +425,7 @@ fn return_type(signature: &Signature, returns: Vec<String>) -> Option<String> {
 /// ones whose type the source writes down.
 #[derive(Default)]
 struct Reals {
-    given: HashSet<String>,
+    promoted: HashMap<String, &'static str>,
     declared: HashSet<String>,
 }
 
@@ -405,23 +467,21 @@ impl Context<'_> {
         match statement.kind.as_str() {
             "Declaration" => {
                 self.typed(&mut statement, "value", scope);
-                let kind = known(statement.str("type"))
-                    .or_else(|| {
-                        statement
-                            .node("value")
-                            .and_then(|value| value.str("type"))
-                            .map(str::to_owned)
-                    })
-                    .unwrap_or_else(|| "integer".into());
-                let name = statement.str("name").unwrap_or_default().to_owned();
-                let kind = if kind == "integer"
-                    && self.reals.given.contains(&name)
-                    && !self.reals.declared.contains(&name)
-                {
-                    "real".into()
+                let value_type = statement.node("value").and_then(|value| value.str("type"));
+                let declared = statement.str("type");
+                let kind = if declared == Some("array") && value_type == Some("array<real>") {
+                    known(value_type)
                 } else {
-                    kind
-                };
+                    known(declared).or_else(|| known(value_type))
+                }
+                .unwrap_or_else(|| "integer".into());
+                let name = statement.str("name").unwrap_or_default().to_owned();
+                let kind = self
+                    .reals
+                    .promoted
+                    .get(&name)
+                    .filter(|_| !self.reals.declared.contains(&name))
+                    .map_or(kind, |promoted| (*promoted).into());
                 stored(&mut statement, Some(&kind));
                 if statement.str("name").is_some() {
                     scope.insert(name, kind.clone());
@@ -431,13 +491,18 @@ impl Context<'_> {
             "Assignment" => {
                 self.typed(&mut statement, "value", scope);
                 let name = statement.str("name").unwrap_or_default().to_owned();
-                let real = statement
-                    .node("value")
-                    .is_some_and(|value| value.str("type") == Some("real"));
-                if real && scope.get(&name).map(String::as_str) == Some("integer") {
-                    self.reals.given.insert(name.clone());
+                let stored_type = scope.get(&name).map(String::as_str);
+                let value_type = statement.node("value").and_then(|value| value.str("type"));
+                match (stored_type, value_type) {
+                    (Some("integer"), Some("real")) => {
+                        self.reals.promoted.insert(name, "real");
+                    }
+                    (Some("array"), Some("array<real>")) => {
+                        self.reals.promoted.insert(name, "array<real>");
+                    }
+                    _ => {}
                 }
-                stored(&mut statement, scope.get(&name).map(String::as_str));
+                stored(&mut statement, stored_type);
                 statement
             }
             "Print" | "Throw" => {
@@ -447,6 +512,19 @@ impl Context<'_> {
             "IndexAssignment" => {
                 self.typed(&mut statement, "index", scope);
                 self.typed(&mut statement, "value", scope);
+                let kind = statement
+                    .str("name")
+                    .and_then(|name| scope.get(name))
+                    .map(String::as_str);
+                if kind == Some("array<real>") {
+                    statement.set("type", "real");
+                    promote_literal(&mut statement, "value");
+                } else if kind == Some("array")
+                    && statement.node("value").and_then(|value| value.str("type")) == Some("real")
+                    && let Some(name) = statement.str("name")
+                {
+                    self.reals.promoted.insert(name.to_owned(), "array<real>");
+                }
                 statement
             }
             "ArrayAppend" | "RecordFieldWrite" => {
@@ -620,7 +698,14 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// Parameter types come from the first call site that tells them.
+/// A real argument widens an inferred integer parameter, including through
+/// a call whose own argument type became known in a later round.
+fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
+    if slot.is_none() || (slot.as_deref() == Some("integer") && next == Some("real")) {
+        *slot = known(next);
+    }
+}
+
 fn call_site_types(
     program: &Node,
     signatures: &Signatures,
@@ -641,9 +726,7 @@ fn call_site_types(
             if types.len() <= index {
                 types.resize(index + 1, None);
             }
-            if types[index].is_none() {
-                types[index] = argument.str("type").map(str::to_owned);
-            }
+            merge_argument_type(&mut types[index], argument.str("type"));
         }
     });
     found
@@ -657,12 +740,14 @@ pub fn infer_types(program: Node) -> Node {
         .nodes("functions")
         .iter()
         .map(|item| {
+            let parameters: Vec<_> = item
+                .nodes("parameters")
+                .iter()
+                .map(|parameter| known(parameter.str("type")))
+                .collect();
             let signature = Signature {
-                parameters: item
-                    .nodes("parameters")
-                    .iter()
-                    .map(|parameter| known(parameter.str("type")))
-                    .collect(),
+                declared_parameters: parameters.clone(),
+                parameters,
                 return_type: known(item.str("returnType")),
                 declared: known(item.str("returnType")),
             };
@@ -681,14 +766,14 @@ pub fn infer_types(program: Node) -> Node {
             (
                 format!("function {}", item.str("name").unwrap_or_default()),
                 Reals {
-                    given: HashSet::new(),
+                    promoted: HashMap::new(),
                     declared: declared_names(&body),
                 },
             )
         })
         .collect();
     let mut main_reals = Reals {
-        given: HashSet::new(),
+        promoted: HashMap::new(),
         declared: program.node("main").map(declared_names).unwrap_or_default(),
     };
     let main_scope: Scope = program
@@ -755,8 +840,8 @@ pub fn infer_types(program: Node) -> Node {
         for (callee, types) in call_site_types(&current, &signatures) {
             if let Some(signature) = signatures.get_mut(&callee) {
                 for (index, slot) in signature.parameters.iter_mut().enumerate() {
-                    if slot.is_none() {
-                        *slot = types.get(index).cloned().flatten();
+                    if signature.declared_parameters[index].is_none() {
+                        merge_argument_type(slot, types.get(index).and_then(Option::as_deref));
                     }
                 }
             }

@@ -1,0 +1,7 @@
+Note: Real array values retain their fractional part when stored and read.
+Let measurements be the list (1.0, 2.5).
+Now let part 0 of measurements be part 0 of measurements plus 2.75.
+Now let part 1 of measurements be part 1 of measurements minus 43.
+Say the size of measurements on a line.
+Say part 0 of measurements on a line.
+Say part 1 of measurements on a line.

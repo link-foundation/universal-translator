@@ -1,0 +1,7 @@
+注：Real array values retain their fractional part when stored and read.
+Measurements を 値 リスト (1.0、 2.5) で 作る。
+Measurements の 要素 0 を measurements の 要素 0 足す 2.75 に 変える。
+Measurements の 要素 1 を measurements の 要素 1 引く 43 に 変える。
+Measurements の 長さ を 書いて 改行 する。
+Measurements の 要素 0 を 書いて 改行 する。
+Measurements の 要素 1 を 書いて 改行 する。

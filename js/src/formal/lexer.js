@@ -2,6 +2,7 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
 
@@ -201,6 +202,13 @@ class Lexer {
       !this.phpOutside && syntax.header && source.startsWith(syntax.header)
         ? syntax.header.length
         : 0;
+    if (
+      syntax.id === 'rocq' &&
+      this.index &&
+      source.startsWith(`\n${rocqReals}`, this.index)
+    ) {
+      this.index += 1 + rocqReals.length;
+    }
     this.line = source.slice(0, this.index).split('\n').length;
     this.lineStart = true;
     this.indentation = [0];

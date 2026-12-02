@@ -104,6 +104,7 @@ export async function runWasm(bytes, { args, sink } = {}) {
   const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
     env: {
       print_integer: (value) => write(String(value)),
+      print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
       print_text: (address, length) =>
         write(
           decoder.decode(

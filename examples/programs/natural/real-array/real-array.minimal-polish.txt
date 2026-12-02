@@ -1,0 +1,7 @@
+Uwaga: Real array values retain their fractional part when stored and read.
+Jest measurements, to jest te rzeczy (1.0, 2.5).
+Po tym część 0 z measurements jest część 0 z measurements plus 2.75.
+Po tym część 1 z measurements jest część 1 z measurements minus 43.
+Powiedzieć ile części ma measurements w jednej linii.
+Powiedzieć część 0 z measurements w jednej linii.
+Powiedzieć część 1 z measurements w jednej linii.

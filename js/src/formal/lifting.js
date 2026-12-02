@@ -39,6 +39,11 @@ const opposite = {
 // Instructions that leave a value on the stack.
 const valueOperations = new Set([
   'push',
+  'push-real',
+  'to-real',
+  'real-arithmetic',
+  'real-negate',
+  'load-real-element',
   'load',
   'arithmetic',
   'negate',
@@ -50,6 +55,7 @@ const valueOperations = new Set([
 ]);
 
 const ALWAYS = { kind: 'Always' };
+const realRelations = new WeakSet();
 
 function liftError(message) {
   return new Error(`Cannot lift machine code: ${message}`);
@@ -63,7 +69,12 @@ const binary = (operator, left, right) => ({
 });
 
 function negate(condition) {
-  if (condition.kind === 'Binary' && opposite[condition.operator]) {
+  if (
+    condition.kind === 'Binary' &&
+    opposite[condition.operator] &&
+    (['equal', 'notEqual'].includes(condition.operator) ||
+      !realRelations.has(condition))
+  ) {
     return inheritOrigin(
       { ...condition, operator: opposite[condition.operator] },
       condition
@@ -209,7 +220,11 @@ class BlockLifting {
       throw liftError('a dup that does not build an array literal');
     }
     const literal = withOrigin(
-      { kind: 'ArrayLiteral', elements: [] },
+      {
+        kind: 'ArrayLiteral',
+        elements: [],
+        ...(top.type ? { type: top.type } : {}),
+      },
       combineOrigins([...expressionOrigins(top), this.origin])
     );
     this.building.set(literal, top.length.value);
@@ -266,16 +281,23 @@ class BlockLifting {
     const { lifting } = this;
     const statements = {
       comment: () => this.add({ kind: 'Comment', text: operands[0] }),
-      store: () => this.store(lifting.names[operands[0]], this.pop()),
+      store: () => {
+        const [slot] = operands;
+        const value = this.pop();
+        lifting.slotTypes[slot] ??= value.type;
+        this.store(lifting.names[slot], value);
+      },
       pop: () => this.add({ kind: 'Evaluate', expression: this.pop() }),
       return: () => this.add({ kind: 'Return', value: this.pop() }),
       'return-nothing': () => this.add({ kind: 'Return' }),
       'print-integer': () => this.prints.push(this.pop()),
       'print-text-value': () => this.prints.push(this.pop()),
+      'print-real': () => this.prints.push({ ...this.pop(), type: 'real' }),
       'print-text': () => this.printText(operands[0]),
       'print-newline': () => this.flush(true),
       dup: () => this.duplicate(),
       'store-element': () => this.storeElement(),
+      'store-real-element': () => this.storeElement(),
       jump: () => {
         throw liftError(`an unexpected jump to "${operands[0]}"`);
       },
@@ -314,6 +336,7 @@ class FunctionLifting {
       }
     });
     this.booleans = new Set();
+    this.slotTypes = [...(item.slotTypes ?? [])];
   }
 
   at(index) {
@@ -334,9 +357,12 @@ class FunctionLifting {
     let position = index;
     for (;;) {
       const [operation, ...operands] = this.at(position);
-      if (operation === 'compare-jump' && values.length === 2) {
+      if (
+        ['compare-jump', 'compare-real-jump'].includes(operation) &&
+        values.length === 2
+      ) {
         const [left, right] = values;
-        const test = this.relation(operands[0], left, right);
+        const test = this.branchTest(operation, operands, left, right);
         return {
           test: withOrigin(
             test,
@@ -368,6 +394,15 @@ class FunctionLifting {
       }
       position += 1;
     }
+  }
+
+  branchTest(operation, [operator, , when], left, right) {
+    if (operation === 'compare-jump') {
+      return this.relation(operator, left, right);
+    }
+    const test = binary(operator, left, right);
+    realRelations.add(test);
+    return when ? test : negate(test);
   }
 
   // "flag != 0" is how lowering tests a boolean value.
@@ -499,32 +534,22 @@ class FunctionLifting {
       case 'host-io':
         stack.push(this.hostIo(stack, operands[0]));
         return;
-      case 'load':
-        stack.push({ kind: 'Name', name: this.names[operands[0]] });
+      case 'push-real':
+        stack.push({ kind: 'Number', value: operands[0], type: 'real' });
         return;
-      case 'arithmetic': {
-        const right = pop();
-        stack.push(binary(operands[0], pop(), right));
-        return;
-      }
-      case 'negate':
-        stack.push({ kind: 'Unary', operator: 'negate', operand: pop() });
-        return;
-      case 'element-index':
-        return;
-      case 'new-array': {
-        const fill = pop();
-        const length = pop();
-        stack.push(
-          length.kind === 'Number' && length.value === 0
-            ? { kind: 'ArrayLiteral', elements: [] }
-            : { kind: 'NewArray', length, fill }
-        );
+      case 'to-real': {
+        const operand = pop();
+        stack.push({ ...operand, type: 'real' });
         return;
       }
-      case 'load-element': {
-        const index = pop();
-        stack.push({ kind: 'Index', array: pop(), index });
+      case 'load': {
+        const [slot] = operands;
+        const type = this.slotTypes[slot];
+        stack.push({
+          kind: 'Name',
+          name: this.names[slot],
+          ...(type ? { type } : {}),
+        });
         return;
       }
       case 'array-length':
@@ -544,6 +569,79 @@ class FunctionLifting {
         return;
       }
       default:
+        return this.operatorValue(stack, operation, operands, pop);
+    }
+  }
+
+  operatorValue(stack, operation, operands, pop) {
+    switch (operation) {
+      case 'arithmetic':
+      case 'real-arithmetic': {
+        const right = pop();
+        const left = pop();
+        const real =
+          operation === 'real-arithmetic' ||
+          left.type === 'real' ||
+          right.type === 'real';
+        const operator =
+          real && operands[0] === 'divide' ? 'realDivide' : operands[0];
+        stack.push({
+          ...binary(operator, left, right),
+          ...(real ? { type: 'real' } : {}),
+        });
+        return;
+      }
+      case 'negate':
+      case 'real-negate': {
+        const operand = pop();
+        const real = operation === 'real-negate' || operand.type === 'real';
+        stack.push({
+          kind: 'Unary',
+          operator: 'negate',
+          operand,
+          ...(real ? { type: 'real' } : {}),
+        });
+        return;
+      }
+      default:
+        return this.arrayValue(stack, operation, pop);
+    }
+  }
+
+  arrayValue(stack, operation, pop) {
+    switch (operation) {
+      case 'element-index':
+        return;
+      case 'new-array':
+      case 'new-real-array': {
+        const fill = pop();
+        const length = pop();
+        const array =
+          length.kind === 'Number' && length.value === 0
+            ? { kind: 'ArrayLiteral', elements: [] }
+            : { kind: 'NewArray', length, fill };
+        stack.push(
+          operation === 'new-real-array' || fill.type === 'real'
+            ? { ...array, type: 'array<real>' }
+            : array
+        );
+        return;
+      }
+      case 'load-element':
+      case 'load-real-element': {
+        const index = pop();
+        const array = pop();
+        const real =
+          operation === 'load-real-element' || array.type === 'array<real>';
+        stack.push({
+          kind: 'Index',
+          array,
+          index,
+          ...(real ? { type: 'real' } : {}),
+        });
+        return;
+      }
+      default:
         throw liftError(`"${operation}" is not an expression`);
     }
   }
@@ -557,10 +655,10 @@ class FunctionLifting {
       const [operation, ...operands] = this.at(index);
       if (operation === 'label') {
         index = this.loop(index, lifted);
-      } else if (operation === 'compare-jump') {
+      } else if (['compare-jump', 'compare-real-jump'].includes(operation)) {
         const right = lifted.pop();
         const left = lifted.pop();
-        const test = this.relation(operands[0], left, right);
+        const test = this.branchTest(operation, operands, left, right);
         const found = this.condition(index, {
           test: withOrigin(
             test,
@@ -670,7 +768,10 @@ class FunctionLifting {
       body.statements.pop();
     }
     return {
-      parameters: parameters.map((name) => ({ name, type: 'integer' })),
+      parameters: parameters.map((name, slot) => ({
+        name,
+        type: this.slotTypes[slot] ?? 'integer',
+      })),
       body,
     };
   }
@@ -828,6 +929,9 @@ export function liftProgram(machine) {
   const returnType = (item) => {
     if (!item.returns) {
       return 'nothing';
+    }
+    if (item.returnType === 'real') {
+      return 'real';
     }
     return booleanFunctions.has(neutralName(item.name)) ? 'boolean' : 'integer';
   };

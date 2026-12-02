@@ -1,0 +1,7 @@
+ਨੋਟ: Real array values retain their fractional part when stored and read.
+Measurements ਨੂੰ ਮੁੱਲ ਸੂਚੀ (1.0, 2.5) ਨਾਲ ਬਣਾਓ।
+Measurements ਵਿੱਚ ਤੱਤ 0 ਨੂੰ measurements ਵਿੱਚ ਤੱਤ 0 ਜਮ੍ਹਾਂ 2.75 ਵਿੱਚ ਬਦਲੋ।
+Measurements ਵਿੱਚ ਤੱਤ 1 ਨੂੰ measurements ਵਿੱਚ ਤੱਤ 1 ਘਟਾਓ 43 ਵਿੱਚ ਬਦਲੋ।
+Measurements ਦੀ ਲੰਬਾਈ ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।
+Measurements ਵਿੱਚ ਤੱਤ 0 ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।
+Measurements ਵਿੱਚ ਤੱਤ 1 ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।

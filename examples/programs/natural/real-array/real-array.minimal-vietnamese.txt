@@ -1,0 +1,7 @@
+Ghi chú: Real array values retain their fractional part when stored and read.
+Có measurements, nó là những thứ này (1.0, 2.5).
+Sau đó, phần 0 của measurements là phần 0 của measurements cộng 2.75.
+Sau đó, phần 1 của measurements là phần 1 của measurements trừ 43.
+Nói measurements có bao nhiêu phần trên một dòng.
+Nói phần 0 của measurements trên một dòng.
+Nói phần 1 của measurements trên một dòng.

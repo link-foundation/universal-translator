@@ -1,0 +1,7 @@
+గమనిక: Real array values retain their fractional part when stored and read.
+Measurements ను విలువ జాబితా (1.0, 2.5) తో సృష్టించు.
+Measurements లో అంశం 0 ను measurements లో అంశం 0 కూడిక 2.75 గా మార్చు.
+Measurements లో అంశం 1 ను measurements లో అంశం 1 తీసివేత 43 గా మార్చు.
+Measurements పొడవు రాసి పంక్తి ముగించు.
+Measurements లో అంశం 0 రాసి పంక్తి ముగించు.
+Measurements లో అంశం 1 రాసి పంక్తి ముగించు.

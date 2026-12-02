@@ -1,0 +1,7 @@
+टीप: Real array values retain their fractional part when stored and read.
+Measurements हे मूल्य यादी (1.0, 2.5) सह तयार करा.
+Measurements मधील घटक 0 ला measurements मधील घटक 0 अधिक 2.75 मध्ये बदला.
+Measurements मधील घटक 1 ला measurements मधील घटक 1 वजा 43 मध्ये बदला.
+Measurements ची लांबी लिहा आणि ओळ संपवा.
+Measurements मधील घटक 0 लिहा आणि ओळ संपवा.
+Measurements मधील घटक 1 लिहा आणि ओळ संपवा.

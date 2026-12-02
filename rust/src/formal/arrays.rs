@@ -107,8 +107,9 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
     match language {
         "javascript" | "typescript" => {
             let made = arguments.first()?;
-            (call(expression, ".fill", Some(2)) && call(made, "new Array", Some(1)))
-                .then(|| new_array(argument(made, 0), argument(expression, 1)))
+            (call(expression, ".fill", Some(2))
+                && (call(made, "new Array", Some(1)) || call(made, "Array", Some(1))))
+            .then(|| new_array(argument(made, 0), argument(expression, 1)))
         }
         "python" | "groovy" => {
             let left = expression.node("left")?;
@@ -132,10 +133,18 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         }
         "php" => (call(expression, "array_fill", Some(3)) && arguments[0].is_number(0.0))
             .then(|| new_array(argument(expression, 1), argument(expression, 2))),
-        "go" => (call(expression, "make", Some(2)) && arguments[0].is("ArrayType"))
-            .then(|| new_array(argument(expression, 1), number(0.0))),
-        "kotlin" => call(expression, "intArrayOf", None)
-            .then(|| array_literal(expression.node_list("arguments"))),
+        "go" => (call(expression, "make", Some(2)) && arguments[0].is("ArrayType")).then(|| {
+            let fill = number(0.0);
+            let fill = if arguments[0].str("type") == Some("array<real>") {
+                fill.with("type", "real")
+            } else {
+                fill
+            };
+            new_array(argument(expression, 1), fill)
+        }),
+        "kotlin" => (call(expression, "intArrayOf", None)
+            || call(expression, "doubleArrayOf", None))
+        .then(|| array_literal(expression.node_list("arguments"))),
         "dart" => filled("List.filled", 0, 1),
         "scala" => call(expression, "Array", None)
             .then(|| array_literal(expression.node_list("arguments"))),
@@ -187,7 +196,13 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<St
             fixed_arrays.extend(current.str("name").map(str::to_owned));
         }
         if (current.is("Declaration") || current.is("Assignment"))
-            && (is_array_value(current.node("value")) || current.str("type") == Some("array"))
+            && (is_array_value(current.node("value"))
+                || current
+                    .node("value")
+                    .is_some_and(|value| value.is("ReadFileLines") || value.is("ProcessArguments"))
+                || current
+                    .str("type")
+                    .is_some_and(|kind| kind.starts_with("array")))
         {
             names.extend(current.str("name").map(str::to_owned));
         }
@@ -285,6 +300,35 @@ fn size_of_length(expression: &Node) -> Option<Node> {
 /// Constructors come first, so that the names they declare are known when
 /// `a.length` or, where parentheses index (Scala, MATLAB, Fortran, Visual
 /// Basic, Ada), `a(i)` is read.
+fn real_array_operand(value: &Node, language: &str) -> Option<Node> {
+    if !value.is("Call") {
+        return None;
+    }
+    let callee = value.str("callee").unwrap_or_default();
+    let argument_count = value.nodes("arguments").len();
+    let conversion = match language {
+        "ada" => callee.eq_ignore_ascii_case("long_float"),
+        "go" => callee == "float64",
+        "lean" => callee == "Float.ofInt",
+        "nim" => callee == "float",
+        "swift" => callee == "Double",
+        "dart" | "kotlin" => callee == ".toDouble",
+        _ => false,
+    };
+    if conversion && argument_count == 1 {
+        return Some(argument(value, 0));
+    }
+    if matches!(language, "dart" | "kotlin")
+        && argument_count == 0
+        && let Some(receiver) = callee.strip_suffix(".toDouble")
+    {
+        let mut operand = name(receiver);
+        operand.origin = value.origin.clone();
+        return Some(operand);
+    }
+    None
+}
+
 pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.from) else {
         return program;
@@ -307,7 +351,42 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let mut fixed_arrays = HashSet::new();
     let arrays = array_names(&constructed, &mut fixed_arrays);
     let base = array_base(&syntax);
-    rewrite(constructed, |current| {
+    rewrite(constructed, |mut current| {
+        if current.is("ArrayLiteral") {
+            let mut real = false;
+            let values = current
+                .node_list("elements")
+                .into_iter()
+                .map(|value| {
+                    if let Some(operand) = real_array_operand(&value, language) {
+                        real = true;
+                        operand
+                    } else {
+                        value
+                    }
+                })
+                .collect::<Vec<_>>();
+            if real {
+                return current.with("elements", values).with("type", "array<real>");
+            }
+            return current;
+        }
+        let field = match current.kind.as_str() {
+            "NewArray" => Some("fill"),
+            "IndexAssignment" => Some("value"),
+            _ => None,
+        };
+        if let Some(field) = field
+            && let Some(operand) = current
+                .node(field)
+                .and_then(|value| real_array_operand(value, language))
+        {
+            current.set(field, operand);
+            if field == "fill" {
+                current.set("type", "array<real>");
+            }
+            return current;
+        }
         // Scala indexes with an Int: a(i.toInt).
         if current.is("Name")
             && let Some(owner) = current
@@ -469,9 +548,16 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 let fill = created.node("fill").cloned().unwrap_or_else(|| number(0.0));
                 let array = statement.str("name").unwrap_or_default().to_owned();
                 let value = if empty {
-                    array_literal(Vec::new()).with("type", "array")
+                    array_literal(Vec::new()).with("type", created.str("type").unwrap_or("array"))
                 } else {
-                    created.clone().with("fill", number(0.0))
+                    created.clone().with(
+                        "fill",
+                        if created.str("type") == Some("array<real>") {
+                            number(0.0).with("type", "real")
+                        } else {
+                            number(0.0)
+                        },
+                    )
                 };
                 let end = if empty || call_free(&length) {
                     length
