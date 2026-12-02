@@ -229,13 +229,19 @@ const stored = (value, type) =>
 function declare(statement, value, type, context) {
   bindType(context.scope, statement.name, type);
   if (type === 'array<real>' && value?.kind === 'ArrayLiteral') {
-    value = inheritOrigin({
-      ...value,
-      type,
-      elements: value.elements.map((item) => stored(item, 'real')),
-    }, value);
+    value = inheritOrigin(
+      {
+        ...value,
+        type,
+        elements: value.elements.map((item) => stored(item, 'real')),
+      },
+      value
+    );
   } else if (type === 'array<real>' && value?.kind === 'NewArray') {
-    value = inheritOrigin({ ...value, type, fill: stored(value.fill, 'real') }, value);
+    value = inheritOrigin(
+      { ...value, type, fill: stored(value.fill, 'real') },
+      value
+    );
   }
   return { ...statement, type, value: stored(value, type) };
 }
@@ -271,14 +277,15 @@ const statementTypers = {
       value: stored(value, context.scope.get(statement.name)),
     };
   },
-  IndexAssignment: (statement, context) => ({
-    ...statement,
-    index: context.typed(statement.index),
-    value: stored(
-      context.typed(statement.value),
-      context.scope.get(statement.name) === 'array<real>' ? 'real' : undefined
-    ),
-  }),
+  IndexAssignment(statement, context) {
+    const real = context.scope.get(statement.name) === 'array<real>';
+    return {
+      ...statement,
+      ...(real ? { type: 'real' } : {}),
+      index: context.typed(statement.index),
+      value: stored(context.typed(statement.value), real ? 'real' : undefined),
+    };
+  },
   RecordFieldWrite: (statement, context) => ({
     ...statement,
     object: context.typed(statement.object),

@@ -14,10 +14,13 @@
 //! result of a function that returns one, and a procedure is the action
 //! itself. The last command evaluates `run main`, which Rocq prints.
 
+use std::collections::HashMap;
+
 use super::shared::{blank_node, comment_node, default_value, each_statement};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
+use crate::formal::numbers::{is_real, real_value, with_real_operands};
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{Node, binary, block, callables::function_signature, later_calls, name, walk};
 
@@ -54,6 +57,8 @@ fn meta_type(spelled: &str) -> String {
         "bool" => "boolean",
         "unit" | "Action unit unit" => "nothing",
         "list Z" => "array",
+        "list float" => "array<real>",
+        "float" => "real",
         other => other,
     }
     .to_owned()
@@ -243,7 +248,7 @@ fn let_statement(p: &mut Parser) -> Parsed {
     }
     let arguments = value.node_list("arguments");
     if value.is("Call")
-        && value.str("callee") == Some("with_item")
+        && matches!(value.str("callee"), Some("with_item" | "real_with_item"))
         && arguments
             .first()
             .and_then(|array| array.str("name"))
@@ -275,7 +280,7 @@ fn definition(p: &mut Parser) -> Parsed {
         let kind = type_until(p, ")")?;
         p.expect(")")?;
         // (no_arguments : unit) stands for no parameters.
-        if kind != "nothing" {
+        if kind != "nothing" && !(parameter == "ut_struct" && kind == "nat") {
             parameters.push(
                 Node::new("Parameter")
                     .with("name", parameter)
@@ -323,22 +328,70 @@ fn starts_atom(p: &Parser) -> bool {
 }
 
 /// The runtime functions the emitter writes for meta operations.
-fn application(callee: String, values: Vec<Node>) -> Node {
+const REAL_OPERATIONS: &[(&str, &str)] = &[
+    ("add", "PrimFloat.add"),
+    ("subtract", "PrimFloat.sub"),
+    ("multiply", "PrimFloat.mul"),
+    ("realDivide", "PrimFloat.div"),
+    ("remainder", "real_remainder"),
+    ("equal", "PrimFloat.eqb"),
+    ("less", "PrimFloat.ltb"),
+    ("lessOrEqual", "PrimFloat.leb"),
+    ("greater", "real_gt"),
+    ("greaterOrEqual", "real_ge"),
+];
+
+fn real_array(value: &Node) -> bool {
+    value.str("type") == Some("array<real>")
+}
+
+fn application(callee: String, mut values: Vec<Node>) -> Node {
+    if values.first().is_some_and(|value| {
+        value.is("Name") && matches!(value.str("name"), Some("ut_struct" | "ut_struct_zero"))
+    }) {
+        values.remove(0);
+    }
+    if values.is_empty() {
+        return Node::new("Call")
+            .with("callee", callee)
+            .with("arguments", values);
+    }
     let mut values = values.into_iter();
     let first = values.next().unwrap_or(Node::new("Number"));
     let mut second = || values.next().unwrap_or(Node::new("Number"));
+    if let Some((operator, _)) = REAL_OPERATIONS
+        .iter()
+        .find(|(_, spelling)| *spelling == callee)
+    {
+        return binary(*operator, first, second());
+    }
     match callee.as_str() {
+        "real_of_integer" => first,
+        "PrimFloat.opp" if first.is("Number") => first
+            .clone()
+            .with("value", -first.number("value").unwrap_or(0.0)),
+        "PrimFloat.opp" => Node::new("Unary")
+            .with("operator", "negate")
+            .with("operand", first)
+            .with("type", "real"),
         "Bool.eqb" => binary("equal", first, second()),
         "Z.quot" => binary("divide", first, second()),
         "Z.rem" => binary("remainder", first, second()),
         "show" => first,
-        "item" => Node::new("Index")
+        "item" | "real_item" => Node::new("Index")
             .with("array", first)
             .with("index", second()),
-        "size" => Node::new("Length").with("array", first),
-        "filled" => Node::new("NewArray")
-            .with("length", first)
-            .with("fill", second()),
+        "size" | "real_size" => Node::new("Length").with("array", first),
+        "filled" | "real_filled" => {
+            let array = Node::new("NewArray")
+                .with("length", first)
+                .with("fill", second());
+            if callee == "real_filled" {
+                array.with("type", "array<real>")
+            } else {
+                array
+            }
+        }
         _ => Node::new("Call").with("callee", callee).with(
             "arguments",
             std::iter::once(first).chain(values).collect::<Vec<_>>(),
@@ -360,6 +413,12 @@ fn atom(p: &mut Parser) -> Parsed {
             p.accept(";");
         }
         return Ok(Node::new("ArrayLiteral").with("elements", elements));
+    }
+    if p.kind(0) == TokenType::Number && p.is_at("%", 1) && p.is_at("float", 2) {
+        let value = p.base_primary()?;
+        p.expect("%")?;
+        p.expect("float")?;
+        return Ok(value.with("type", "real"));
     }
     if p.kind(0) != TokenType::Name {
         return p.base_primary();
@@ -468,6 +527,11 @@ impl ParserDialect for Rocq {
 #[derive(Default)]
 struct Writing {
     group: Vec<String>,
+    variables: HashMap<String, String>,
+    functions: HashMap<String, Node>,
+    structural: Vec<String>,
+    current: String,
+    return_type: String,
 }
 
 /// The variables a block assigns that it did not declare, in order: the
@@ -592,15 +656,14 @@ fn printed(e: &mut Emitter, value: &Node) -> Result<String> {
 fn declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     let variable = statement.str("name").unwrap_or_default();
     let value = statement.node("value");
-    let array = value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"));
-    let kind = if array {
-        "array"
-    } else {
-        statement.str("type").unwrap_or("integer")
-    };
+    let kind = statement.str("type").unwrap_or("integer");
+    e.state::<Writing>()
+        .variables
+        .insert(variable.to_owned(), kind.to_owned());
     let initial = match value {
-        Some(value) => e.expression(value)?,
-        None => e.expression(&default_value(kind))?,
+        Some(value) => e.initial_value(value, kind)?,
+        None if kind == "array<real>" => "[]".into(),
+        None => e.initial_value(&default_value(kind), kind)?,
     };
     Ok(format!(
         "let {variable} : {} := {initial} in",
@@ -689,6 +752,11 @@ pub(in crate::formal) fn call(
     Ok(applied(format!("{callee} {written}"), parent))
 }
 
+fn argument(e: &mut Emitter, value: &Node, kind: &str, parent: f64) -> Result<String> {
+    let converted = real_value(value, kind, &e.syntax);
+    e.expression_in(converted.as_ref().unwrap_or(value), parent)
+}
+
 fn parenthesized(written: String, parent: f64) -> String {
     if parent > 0.0 {
         format!("({written})")
@@ -722,13 +790,17 @@ fn is_procedure(item: &Node) -> bool {
 }
 
 fn standalone_callable(item: &Node) -> bool {
-    let parameters = item.nodes("parameters");
-    if parameters
+    let higher_order = item
+        .nodes("parameters")
         .first()
         .and_then(|param| param.str("type"))
         .and_then(function_signature)
-        .is_none()
-    {
+        .is_some();
+    let starts_with_real = item
+        .nodes("parameters")
+        .first()
+        .is_some_and(|param| is_real(param));
+    if !higher_order && !starts_with_real {
         return false;
     }
     let name = item.str("name");
@@ -744,12 +816,20 @@ fn signature(e: &mut Emitter, item: &Node, first: bool, definition: bool) -> Str
     let parameters = item.nodes("parameters");
     let mut written = Vec::new();
     let mut structural = "no_arguments".to_owned();
+    let dummy = !definition
+        && parameters
+            .first()
+            .is_some_and(|parameter| is_real(parameter));
+    if dummy {
+        structural = "ut_struct".to_owned();
+        written.push("(ut_struct : nat)".to_owned());
+    }
     if parameters.is_empty() {
         written.push("(no_arguments : unit)".to_owned());
     }
     for (index, parameter) in parameters.iter().enumerate() {
         let parameter_name = parameter.str("name").unwrap_or_default();
-        if index == 0 {
+        if index == 0 && !dummy {
             structural = parameter_name.to_owned();
         }
         let kind = e.type_name(parameter.str("type").unwrap_or_default());
@@ -787,47 +867,126 @@ impl EmitterDialect for Rocq {
                 let written = e.interpolation(&parts)?;
                 Ok(parenthesized(written, parent))
             }
-            "Call" => call(
-                e,
-                expression.str("callee").unwrap_or_default(),
-                &expression.nodes("arguments"),
-                parent,
-            ),
-            "ArrayLiteral" => Ok(format!(
-                "[{}]",
-                expression
-                    .nodes("elements")
-                    .iter()
-                    .map(|element| e.expression(element))
-                    .collect::<Result<Vec<_>>>()?
-                    .join("; ")
-            )),
+            "Unary" if expression.str("operator") == Some("negate") && is_real(expression) => {
+                call(e, "PrimFloat.opp", &[field(expression, "operand")?], parent)
+            }
+            "Call" => {
+                let callee = expression.str("callee").unwrap_or_default();
+                let state = e.state::<Writing>();
+                let function = state.functions.get(callee).cloned();
+                let structural = state.structural.iter().any(|name| name == callee);
+                let current = state.structural.iter().any(|name| *name == state.current);
+                let parameters = function
+                    .as_ref()
+                    .map(|node| node.nodes("parameters"))
+                    .unwrap_or_default();
+                let arguments = expression.nodes("arguments");
+                let mut written = Vec::new();
+                if structural {
+                    written.push(
+                        if current {
+                            "ut_struct"
+                        } else {
+                            "ut_struct_zero"
+                        }
+                        .to_owned(),
+                    );
+                }
+                for (index, value) in arguments.iter().enumerate() {
+                    let kind = parameters
+                        .get(index)
+                        .and_then(|parameter| parameter.str("type"))
+                        .unwrap_or_default();
+                    written.push(argument(e, value, kind, 8.0)?);
+                }
+                if written.is_empty() {
+                    written.push("tt".to_owned());
+                }
+                Ok(applied(format!("{callee} {}", written.join(" ")), parent))
+            }
+            "ArrayLiteral" => {
+                let kind = if real_array(expression) {
+                    "real"
+                } else {
+                    "integer"
+                };
+                Ok(format!(
+                    "[{}]",
+                    expression
+                        .nodes("elements")
+                        .iter()
+                        .map(|element| argument(e, element, kind, 0.0))
+                        .collect::<Result<Vec<_>>>()?
+                        .join("; ")
+                ))
+            }
             "NewArray" => {
                 let length = field(expression, "length")?;
                 let fill = field(expression, "fill")?;
-                call(e, "filled", &[length, fill], parent)
+                let convert = if real_array(expression) {
+                    real_value(fill, "real", &e.syntax)
+                } else {
+                    None
+                };
+                let operation = if real_array(expression) {
+                    "real_filled"
+                } else {
+                    "filled"
+                };
+                call(
+                    e,
+                    operation,
+                    &[length, convert.as_ref().unwrap_or(fill)],
+                    parent,
+                )
             }
             "Index" => {
                 let array = field(expression, "array")?;
                 let index = field(expression, "index")?;
-                call(e, "item", &[array, index], parent)
+                call(
+                    e,
+                    if real_array(array) {
+                        "real_item"
+                    } else {
+                        "item"
+                    },
+                    &[array, index],
+                    parent,
+                )
             }
-            "Length" => call(e, "size", &[field(expression, "array")?], parent),
+            "Length" => {
+                let array = field(expression, "array")?;
+                call(
+                    e,
+                    if real_array(array) {
+                        "real_size"
+                    } else {
+                        "size"
+                    },
+                    &[array],
+                    parent,
+                )
+            }
             _ => e.base_expression_in(expression, parent),
         }
     }
 
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        let converted = with_real_operands(expression, &e.syntax);
+        let expression = converted.as_ref().unwrap_or(expression);
         let operator = expression.str("operator").unwrap_or_default();
         let left = field(expression, "left")?;
         let right = field(expression, "right")?;
+        if (operator == "realDivide" || is_real(left) || is_real(right))
+            && let Some((_, operation)) = REAL_OPERATIONS.iter().find(|(kind, _)| *kind == operator)
+        {
+            return call(e, operation, &[left, right], parent);
+        }
         match operator {
             "equal" if left.str("type") == Some("boolean") => {
                 return call(e, "Bool.eqb", &[left, right], parent);
             }
-            // Rocq programs compute with integers only, so true division
-            // truncates too.
-            "divide" | "realDivide" => return call(e, "Z.quot", &[left, right], parent),
+            "divide" => return call(e, "Z.quot", &[left, right], parent),
             "remainder" => return call(e, "Z.rem", &[left, right], parent),
             "and" | "or" => return logical(e, expression, parent),
             "notEqual" => {
@@ -890,7 +1049,10 @@ impl EmitterDialect for Rocq {
             }
             "Return" => {
                 let value = match statement.node("value") {
-                    Some(value) => e.expression_in(value, 8.0)?,
+                    Some(value) => {
+                        let kind = e.state::<Writing>().return_type.clone();
+                        argument(e, value, &kind, 8.0)?
+                    }
                     None => "tt".to_owned(),
                 };
                 let more = if statement.flag("final") == Some(true) {
@@ -906,15 +1068,32 @@ impl EmitterDialect for Rocq {
             }
             "Assignment" => {
                 let variable = statement.str("name").unwrap_or_default();
-                let value = e.expression(field(statement, "value")?)?;
+                let kind = e
+                    .state::<Writing>()
+                    .variables
+                    .get(variable)
+                    .cloned()
+                    .unwrap_or_default();
+                let value = argument(e, field(statement, "value")?, &kind, 0.0)?;
                 e.line(&format!("let {variable} := {value} in"));
             }
             "IndexAssignment" => {
                 let array = statement.str("name").unwrap_or_default();
                 let index = e.expression_in(field(statement, "index")?, 8.0)?;
-                let value = e.expression_in(field(statement, "value")?, 8.0)?;
+                let real = e
+                    .state::<Writing>()
+                    .variables
+                    .get(array)
+                    .is_some_and(|kind| kind == "array<real>");
+                let value = argument(
+                    e,
+                    field(statement, "value")?,
+                    if real { "real" } else { "integer" },
+                    8.0,
+                )?;
+                let operation = if real { "real_with_item" } else { "with_item" };
                 e.line(&format!(
-                    "let {array} := with_item {array} {index} {value} in"
+                    "let {array} := {operation} {array} {index} {value} in"
                 ));
             }
             "If" => if_statement_lines(e, statement)?,
@@ -933,6 +1112,19 @@ impl EmitterDialect for Rocq {
         let first = !grouped || group.first().is_some_and(|name| name == function_name);
         let last = !grouped || group.last().is_some_and(|name| name == function_name);
         let definition = !grouped && standalone_callable(item);
+        let writing = e.state::<Writing>();
+        writing.variables = item
+            .nodes("parameters")
+            .into_iter()
+            .map(|parameter| {
+                (
+                    parameter.str("name").unwrap_or_default().to_owned(),
+                    parameter.str("type").unwrap_or_default().to_owned(),
+                )
+            })
+            .collect();
+        writing.current = function_name.to_owned();
+        writing.return_type = item.str("returnType").unwrap_or_default().to_owned();
         if first && !definition {
             e.line("#[bypass_check(guard)]");
         }
@@ -964,14 +1156,47 @@ impl EmitterDialect for Rocq {
             .and_then(|called| names.iter().position(|name| *name == called))
             .map(|end| names[..=end].to_vec())
             .unwrap_or_default();
+        let writing = e.state::<Writing>();
+        writing.structural = functions
+            .iter()
+            .filter(|item| {
+                let name = item.str("name").unwrap_or_default();
+                item.nodes("parameters")
+                    .first()
+                    .is_some_and(|parameter| is_real(parameter))
+                    && (writing.group.iter().any(|entry| entry == name)
+                        || !standalone_callable(item))
+            })
+            .filter_map(|item| item.str("name").map(str::to_owned))
+            .collect();
+        writing.functions = functions
+            .into_iter()
+            .map(|item| (item.str("name").unwrap_or_default().to_owned(), item))
+            .collect();
+        let mut real = false;
+        walk(program, |item| {
+            real |= is_real(item)
+                || real_array(item)
+                || item.str("returnType") == Some("real")
+                || item.str("operator") == Some("realDivide");
+        });
         let written = e.base_program(program)?;
-        Ok(format!(
-            "{}\n{written}",
-            e.syntax.header.unwrap_or_default()
-        ))
+        let header = e.syntax.header.unwrap_or_default();
+        if real {
+            Ok(format!(
+                "{header}\n{}\n\n{written}",
+                crate::formal::rocq_runtime::rocq_reals()
+            ))
+        } else {
+            Ok(format!("{header}\n{written}"))
+        }
     }
 
     fn main(&self, e: &mut Emitter, program: &Node) -> Result<()> {
+        let writing = e.state::<Writing>();
+        writing.variables.clear();
+        writing.current.clear();
+        writing.return_type.clear();
         e.comments(program, "mainComments");
         e.line("Definition main : Action unit unit := (");
         action(e, Some(field(program, "main")?), "pure tt")?;

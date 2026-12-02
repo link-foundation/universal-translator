@@ -26,7 +26,11 @@ export function sourceType(spelling) {
   ) {
     return 'array';
   }
-  if (/^(?:(?:double|Double|float|float64|f64)\[\]|\[\](?:float64|double)|\[Double\]|DoubleArray|(?:std::vector|Vec|List)<(?:double|Double|f64)>|(?:Array|seq|list)\[(?:Double|float)\]|\[\d*\]f64)$/.test(words.replace(/\s/g, ''))) {
+  if (
+    /^(?:(?:double|Double|float|float64|f64)\[\]|\[\](?:float64|double)|\[Double\]|DoubleArray|(?:std::vector|Vec|List)<(?:double|Double|f64)>|(?:Array|seq|list)\[(?:Double|float)\]|\[\d*\]f64)$/.test(
+      words.replace(/\s/g, '')
+    )
+  ) {
     return 'array<real>';
   }
   if (

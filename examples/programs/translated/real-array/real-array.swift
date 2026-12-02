@@ -1,0 +1,7 @@
+// Real array values retain their fractional part when stored and read.
+var measurements = [1.0, 2.5]
+measurements[0] = measurements[0] + 2.75
+measurements[1] = -40.5
+print(measurements.count)
+print(measurements[0])
+print(measurements[1])

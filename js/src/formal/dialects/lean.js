@@ -414,9 +414,9 @@ const statementEmitter = (Base) =>
             `${statement.name} := ${this.expression(statement.value)}`
           );
         case 'IndexAssignment': {
-          const { name: array, index, value } = statement;
+          const { name: array, index, value, type } = statement;
           return this.line(
-            `${array} := ${array}.set! ${this.natural(index, 8)} ${this.expression(value, 8)}`
+            `${array} := ${array}.set! ${this.natural(index, 8)} ${this.expression(realValue(value, type, this.syntax), 8)}`
           );
         }
         case 'If':
@@ -495,10 +495,10 @@ const emitter = (Base) =>
             parent
           );
         case 'ArrayLiteral':
-          return `#[${expression.elements.map((element) => this.expression(element)).join(', ')}]`;
+          return `#[${expression.elements.map((element) => this.expression(realValue(element, expression.type === 'array<real>' ? 'real' : undefined, this.syntax))).join(', ')}]`;
         case 'NewArray':
           return this.applied(
-            `Array.replicate ${this.natural(expression.length, 8)} ${this.expression(expression.fill, 8)}`,
+            `Array.replicate ${this.natural(expression.length, 8)} ${this.expression(realValue(expression.fill, expression.type === 'array<real>' ? 'real' : undefined, this.syntax), 8)}`,
             parent
           );
         case 'Index':

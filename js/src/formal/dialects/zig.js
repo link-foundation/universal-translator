@@ -376,7 +376,11 @@ const parser = (Base) =>
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     // change the integer type, and .{ a, b } is an array literal.
     primary() {
-      if (this.is('@') && this.is('intCast', 1) && this.is('(', 2)) {
+      if (
+        this.is('@') &&
+        ['intCast', 'floatFromInt'].includes(this.peek(1).value) &&
+        this.is('(', 2)
+      ) {
         this.position += 3;
         const value = this.expression();
         this.expect(')');

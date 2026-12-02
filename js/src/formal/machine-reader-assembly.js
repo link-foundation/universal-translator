@@ -19,6 +19,16 @@ import {
   sourceLines,
 } from './machine-reader-shared.js';
 
+import {
+  armRealCondition,
+  floatingArithmetic,
+  nativeRealSource,
+  parseRealBits,
+  readMachineTypes,
+  realBranchRules,
+  x86RealJump,
+} from './machine-reals.js';
+
 const gasRelations = relationsByJump({
   equal: 'je',
   notEqual: 'jne',
@@ -153,11 +163,13 @@ function slotLookup(slots) {
 }
 
 function finishFunction(parts) {
-  const { name, comments, slots, parameterCount, raw, target, marker } = parts;
+  const { name, comments, slots, parameterCount, raw, target, marker, types } =
+    parts;
   const code = resolveResults(raw, target, marker);
   return {
     name,
     parameterCount,
+    ...types,
     slotNames: [...slots.keys()].map((symbol) => symbol.slice(name.length + 1)),
     returns: code.some(([operation]) => operation === 'return'),
     comments,
@@ -168,6 +180,75 @@ function finishFunction(parts) {
 // ---------------------------------------------------------------------------
 // x86-64 in GNU as, AT&T syntax
 // ---------------------------------------------------------------------------
+
+function gasRealRules(label) {
+  return [
+    [
+      [/^movabsq \$(0x[0-9a-f]+), %rax$/i, exact('pushq %rax')],
+      ([, bits]) => [['push-real', parseRealBits(bits)]],
+    ],
+    [
+      [
+        ...[
+          'popq %rax',
+          'cvtsi2sdq %rax, %xmm0',
+          'movq %xmm0, %rax',
+          'pushq %rax',
+        ].map(exact),
+      ],
+      () => [['to-real']],
+    ],
+    [
+      [
+        ...[
+          'popq %rcx',
+          'popq %rax',
+          'movq %rax, %xmm0',
+          'movq %rcx, %xmm1',
+        ].map(exact),
+        /^(add|sub|mul|div)sd %xmm1, %xmm0$/,
+        exact('movq %xmm0, %rax'),
+        exact('pushq %rax'),
+      ],
+      (...matches) => [['real-arithmetic', floatingArithmetic[matches[4][1]]]],
+    ],
+    [
+      [
+        ...[
+          'popq %rcx',
+          'popq %rax',
+          'movq %rax, %xmm0',
+          'movq %rcx, %xmm1',
+          'movq %rsp, %r11',
+          'andq $-16, %rsp',
+          'pushq %r11',
+          'subq $8, %rsp',
+          'call ut_real_remainder',
+          'movq 8(%rsp), %rsp',
+          'movq %xmm0, %rax',
+          'pushq %rax',
+        ].map(exact),
+      ],
+      () => [['real-arithmetic', 'remainder']],
+    ],
+    [[exact('btcq $63, (%rsp)')], () => [['real-negate']]],
+    [
+      [...['popq %rax', 'movq %rax, %xmm0', 'call ut_print_real'].map(exact)],
+      () => [['print-real']],
+    ],
+    ...realBranchRules(
+      [
+        'popq %rcx',
+        'popq %rax',
+        'movq %rax, %xmm0',
+        'movq %rcx, %xmm1',
+        'ucomisd %xmm1, %xmm0',
+      ],
+      (relation, when) => x86RealJump(relation, '', when, true).slice(0, -1),
+      new RegExp(`^jnz ${label}$`)
+    ),
+  ];
+}
 
 function gasRules(name, texts, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
@@ -191,6 +272,7 @@ function gasRules(name, texts, slot) {
   ];
   const memory = /^pushq ([\w.]+)\(%rbp\)$/;
   return [
+    ...gasRealRules(label),
     [[/^# ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^pushq \$(-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
@@ -288,8 +370,9 @@ function readGasFunction({ name, comments, body }, texts) {
     parameterCount += 1;
     index += 1;
   }
+  const { lines: instructions, types } = readMachineTypes(body.slice(index));
   const raw = readInstructions(
-    body.slice(index),
+    instructions,
     gasRules(name, texts, slot),
     'gas'
   );
@@ -299,13 +382,14 @@ function readGasFunction({ name, comments, body }, texts) {
     slots,
     parameterCount,
     raw,
+    types,
     target: 'gas',
     marker: 'pushq %rax',
   });
 }
 
 export function readGas(source) {
-  const lines = sourceLines(source);
+  const lines = sourceLines(nativeRealSource(source, 'gas'));
   const { comments, rest } = leadingComments(lines, '#', /^\.globl main$/);
   const texts = assemblyTexts(rest);
   return program(
@@ -337,7 +421,59 @@ function armRules(name, texts, slot) {
       return [['call', callee, count]];
     },
   ];
+  const operands = [
+    armPop('x1'),
+    armPop('x0'),
+    exact('fmov d0, x0'),
+    exact('fmov d1, x1'),
+  ];
   return [
+    [
+      [/^ldr x0, =(0x[0-9a-f]+)$/i, armPush],
+      ([, bits]) => [['push-real', parseRealBits(bits)]],
+    ],
+    [
+      [armPop('x0'), exact('scvtf d0, x0'), exact('fmov x0, d0'), armPush],
+      () => [['to-real']],
+    ],
+    [
+      [
+        ...operands,
+        /^f(add|sub|mul|div) d0, d0, d1$/,
+        exact('fmov x0, d0'),
+        armPush,
+      ],
+      (...matches) => [['real-arithmetic', floatingArithmetic[matches[4][1]]]],
+    ],
+    [
+      [
+        ...operands,
+        exact('bl ut_real_remainder'),
+        exact('fmov x0, d0'),
+        armPush,
+      ],
+      () => [['real-arithmetic', 'remainder']],
+    ],
+    [
+      [...['ldr d0, [sp]', 'fneg d0, d0', 'str d0, [sp]'].map(exact)],
+      () => [['real-negate']],
+    ],
+    [[armPop('d0'), exact('bl ut_print_real')], () => [['print-real']]],
+    ...[true, false].flatMap((when) =>
+      Object.keys(armRelations).map((condition) => {
+        const relation = armRelations[condition];
+        return [
+          [
+            ...operands,
+            exact('fcmp d0, d1'),
+            new RegExp(`^b\\.${armRealCondition(relation, when)} ${label}$`),
+          ],
+          (...matches) => [
+            ['compare-real-jump', relation, matches.at(-1)[1], when],
+          ],
+        ];
+      })
+    ),
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [
       [/^(?:mov x0, #|ldr x0, =)(-?\d+)$/, armPush],
@@ -435,8 +571,9 @@ function readArm64Function({ name, comments, body }, texts) {
     parameterCount += 1;
     index += 1;
   }
+  const { lines: instructions, types } = readMachineTypes(body.slice(index));
   const raw = readInstructions(
-    body.slice(index),
+    instructions,
     armRules(name, texts, slot),
     'arm64'
   );
@@ -446,13 +583,14 @@ function readArm64Function({ name, comments, body }, texts) {
     slots,
     parameterCount,
     raw,
+    types,
     target: 'arm64',
     marker: 'str x0, [sp, #-16]!',
   });
 }
 
 export function readArm64(source) {
-  const lines = sourceLines(source);
+  const lines = sourceLines(nativeRealSource(source, 'arm64'));
   const { comments, rest } = leadingComments(lines, '//', /^\.global main$/);
   const texts = assemblyTexts(rest);
   return program(

@@ -67,7 +67,13 @@ const withArrayConstructors = (Base) =>
         this.next();
         const length = this.expression();
         this.expect(']');
-        return node('NewArray', { length, fill: sourceType(element) === 'real' ? { ...number(0), type: 'real' } : number(0) });
+        return node('NewArray', {
+          length,
+          fill:
+            sourceType(element) === 'real'
+              ? { ...number(0), type: 'real' }
+              : number(0),
+        });
       }
       // JavaScript: new Array(n), filled later.
       if (this.peek(1).type === 'name' && this.is('(', 2)) {
@@ -347,14 +353,18 @@ const withArrayStatements = (Base) =>
     arrayDeclarationStart() {
       if (
         this.syntax.id === 'cpp' &&
-        ['std', '::', 'vector', '<'].every((word, index) => this.is(word, index)) &&
-        ['int', 'double'].includes(this.peek(4).value) && this.is('>', 5)
+        ['std', '::', 'vector', '<'].every((word, index) =>
+          this.is(word, index)
+        ) &&
+        ['int', 'double'].includes(this.peek(4).value) &&
+        this.is('>', 5)
       ) {
         return 'vector';
       }
       const c = ['c', 'objc'].includes(this.syntax.family ?? this.syntax.id);
       return c &&
-        (castTypes.has(this.peek().value) || sourceType(this.peek().value) === 'real') &&
+        (castTypes.has(this.peek().value) ||
+          sourceType(this.peek().value) === 'real') &&
         this.peek(1).type === 'name' &&
         this.is('[', 2)
         ? 'c'

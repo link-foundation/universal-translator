@@ -509,6 +509,7 @@ impl Context<'_> {
                     .map(String::as_str)
                     == Some("array<real>")
                 {
+                    statement.set("type", "real");
                     promote_literal(&mut statement, "value");
                 }
                 statement

@@ -655,11 +655,11 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     let bounds = format!("0 .. {}", e.expression(&offset(length, -1))?);
     let values = if value.is("NewArray") || elements.is_empty() {
         let fill = value.node("fill").cloned().unwrap_or_else(|| number(0.0));
-        format!("[others => {}]", e.expression(&fill)?)
+        format!("[others => {}]", e.array_value(&fill, real)?)
     } else {
         let written = elements
             .iter()
-            .map(|element| e.expression(element))
+            .map(|element| e.array_value(element, real))
             .collect::<Result<Vec<_>>>()?;
         if written.len() == 1 {
             format!("[0 => {}]", written[0])

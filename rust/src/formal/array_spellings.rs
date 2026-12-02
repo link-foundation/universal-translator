@@ -238,7 +238,7 @@ impl Emitter {
         })
     }
 
-    fn array_value(&mut self, value: &Node, real: bool) -> Result<String> {
+    pub(crate) fn array_value(&mut self, value: &Node, real: bool) -> Result<String> {
         if real
             && value.is("Number")
             && matches!(
@@ -345,7 +345,10 @@ impl Emitter {
             statement.str("name").unwrap_or_default(),
             field(statement, "index")?,
         )?;
-        let value = self.expression(field(statement, "value")?)?;
+        let value = self.array_value(
+            field(statement, "value")?,
+            statement.str("type") == Some("real"),
+        )?;
         Ok(format!("{element} {operator} {value}{}", self.terminator()))
     }
 

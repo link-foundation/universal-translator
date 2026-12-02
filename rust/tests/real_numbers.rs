@@ -1,7 +1,9 @@
 //! Real numbers and true division in the meta language. The JavaScript twin
 //! is js/tests/real-numbers.test.js.
 
+use universal_translator::formal::languages::{language_ids, machine_target_ids};
 use universal_translator::meta::notation::format_meta;
+use universal_translator::meta::tree::same_meaning;
 use universal_translator::{Mode, Options, Translator};
 
 const HALVES: &str = "let x = 7 / 2;\nlet y = 1.5 * 2;\nconsole.log(x + y);\n";
@@ -19,6 +21,63 @@ fn meta(source: &str, from: &str) -> String {
             .to_meta(source, from)
             .expect("a meta program"),
     )
+}
+
+fn read_back(source: &str, target: &str) -> String {
+    let translator = Translator::new();
+    let original = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .from_meta(&original, target, Some("javascript"), Mode::default())
+        .unwrap_or_else(|error| panic!("{target} write: {error}"));
+    let result = translator
+        .to_meta(&written, target)
+        .unwrap_or_else(|error| panic!("{target} read: {error}"));
+    let formatted = format_meta(&result);
+    assert!(same_meaning(&original, &result), "{target}: {formatted}");
+    formatted
+}
+
+#[test]
+fn round_trips_real_functions_comparisons_and_remainder() {
+    let temperature = include_str!("../../examples/programs/temperature-conversion.js");
+    let operations = "const x = 5.5;\nconst y = 2.0;\nif (x > y && y != x) {\nconsole.log(-x + 2.0 - x * y / 2.0);\n}\nconsole.log(x % y);\n";
+    for target in machine_target_ids().into_iter().chain(["rocq"]) {
+        let result = read_back(temperature, target);
+        assert!(
+            result
+                .lines()
+                .any(|line| line.contains("parameter ") && line.contains("(type real)")),
+            "{target}: {result}"
+        );
+        assert!(
+            read_back(operations, target).contains("binary remainder (type real)"),
+            "{target}"
+        );
+    }
+}
+
+#[test]
+fn reads_real_elements_after_writing_a_literal_a_fill_and_a_mixed_initializer() {
+    let example = include_str!("../../examples/programs/real-array.js");
+    let filled = "const measurements = Array(3).fill(1.25);\nconsole.log(measurements[2]);\n";
+    let mixed = "const start = 2;\nconst measurements = [start, 1.25];\nmeasurements[0] = start;\nconsole.log(measurements[0]);\n";
+    for target in language_ids()
+        .into_iter()
+        .chain(machine_target_ids())
+        .filter(|target| *target != "bash")
+    {
+        for source in [example, filled, mixed] {
+            let result = read_back(source, target);
+            assert!(
+                result
+                    .lines()
+                    .any(|line| line.contains("declaration measurements ")
+                        && line.contains("(type array<real>)")),
+                "{target}: {result}"
+            );
+            assert!(result.contains("index (type real)"), "{target}: {result}");
+        }
+    }
 }
 
 #[test]

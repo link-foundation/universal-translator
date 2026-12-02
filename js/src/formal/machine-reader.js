@@ -15,6 +15,7 @@ import { readArm64, readGas } from './machine-reader-assembly.js';
 import { readLlvm } from './machine-reader-llvm.js';
 import {
   decodeBytes,
+  exact,
   integer,
   leadingComments,
   program,
@@ -26,6 +27,24 @@ import {
 } from './machine-reader-shared.js';
 import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
+
+import {
+  floatingArithmetic,
+  nativeRealSource,
+  parseRealBits,
+  readMachineTypes,
+  realBranchRules,
+  x86RealJump,
+} from './machine-reals.js';
+
+const cilMetaType = (type) =>
+  ({
+    float64: 'real',
+    'float64[]': 'array<real>',
+    'int64[]': 'array',
+  })[type] ?? 'integer';
+const jvmMetaType = (type) =>
+  ({ D: 'real', '[D': 'array<real>', '[J': 'array' })[type] ?? 'integer';
 
 const nasmRelations = relationsByJump({
   equal: 'je',
@@ -123,7 +142,53 @@ function nasmRules(texts, slots) {
       return [['call', name, count]];
     },
   ];
+  const operands = ['pop rcx', 'pop rax', 'movq xmm0, rax', 'movq xmm1, rcx'];
+  const result = ['movq rax, xmm0', 'push rax'];
   return [
+    [
+      [/^mov rax, (0x[0-9a-f]+)$/i, exact('push rax')],
+      ([, bits]) => [['push-real', parseRealBits(bits)]],
+    ],
+    [
+      [...['pop rax', 'cvtsi2sd xmm0, rax', ...result].map(exact)],
+      () => [['to-real']],
+    ],
+    [
+      [
+        ...operands.map(exact),
+        /^(add|sub|mul|div)sd xmm0, xmm1$/,
+        ...result.map(exact),
+      ],
+      (...matches) => [['real-arithmetic', floatingArithmetic[matches[4][1]]]],
+    ],
+    [
+      [
+        ...operands
+          .concat(
+            [
+              'mov r11, rsp',
+              'and rsp, -16',
+              'push r11',
+              'sub rsp, 8',
+              'call ut_real_remainder',
+              'mov rsp, [rsp + 8]',
+            ],
+            result
+          )
+          .map(exact),
+      ],
+      () => [['real-arithmetic', 'remainder']],
+    ],
+    [[exact('btc qword [rsp], 63')], () => [['real-negate']]],
+    [
+      [...['pop rax', 'movq xmm0, rax', 'call ut_print_real'].map(exact)],
+      () => [['print-real']],
+    ],
+    ...realBranchRules(
+      [...operands, 'ucomisd xmm0, xmm1'],
+      (relation, when) => x86RealJump(relation, '', when).slice(0, -1),
+      /^jnz \.(\w+)$/
+    ),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^push (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
@@ -218,16 +283,16 @@ function readNasmProcedure(name, comments, lines, texts) {
     index += 1;
   }
   const end = lines.lastIndexOf('%pop');
-  const raw = readInstructions(
-    lines.slice(index, end),
-    nasmRules(texts, slots),
-    'nasm'
+  const { lines: instructions, types } = readMachineTypes(
+    lines.slice(index, end)
   );
+  const raw = readInstructions(instructions, nasmRules(texts, slots), 'nasm');
   const code = resolveResults(raw, 'nasm', 'push rax');
   return {
     name,
     parameterCount,
     slotNames: [...slots.keys()],
+    ...types,
     returns: code.some(([operation]) => operation === 'return'),
     comments,
     code,
@@ -235,7 +300,7 @@ function readNasmProcedure(name, comments, lines, texts) {
 }
 
 export function readNasm(source) {
-  const lines = sourceLines(source);
+  const lines = sourceLines(nativeRealSource(source, 'nasm'));
   const { comments, rest } = leadingComments(lines, ';', /^default rel$/);
   const texts = nasmTexts(rest);
   const text = rest.slice(rest.indexOf('section .text') + 1);
@@ -289,6 +354,31 @@ function cilRules(parameterCount) {
   return [
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc\.i8 (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
+    [[/^ldc\.r8 (\S+)$/], ([, value]) => [['push-real', Number(value)]]],
+    [[exact('conv.r8')], () => [['to-real']]],
+    [[exact('ldelem.r8')], () => [['load-real-element']]],
+    [[exact('stelem.r8')], () => [['store-real-element']]],
+    [
+      [exact('call float64[] Program::NewRealArray(int64, float64)')],
+      () => [['new-real-array']],
+    ],
+    [[exact('call void Program::PrintReal(float64)')], () => [['print-real']]],
+    [
+      [/^(blt|ble|bgt|bge)\.un (\w+)$/],
+      ([, jump, label]) => [
+        [
+          'compare-real-jump',
+          {
+            blt: 'greaterOrEqual',
+            ble: 'greater',
+            bgt: 'lessOrEqual',
+            bge: 'less',
+          }[jump],
+          label,
+          false,
+        ],
+      ],
+    ],
     [
       [/^(ldarg|ldloc) (\d+)$/],
       ([, kind, index]) => [['load', access(kind, index)]],
@@ -325,7 +415,7 @@ function cilRules(parameterCount) {
     ],
     [[new RegExp(`^${console}WriteLine\\(\\)$`)], () => [['print-newline']]],
     [
-      [/^call (?:int64|void) Program::(\w+)\(([^)]*)\)$/],
+      [/^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$/],
       ([, callee, parameters]) => [
         ['call', callee, parameters ? parameters.split(',').length : 0],
       ],
@@ -342,7 +432,7 @@ export function readCil(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (int64|void) (\w+)\(([^)]*)\) cil managed$/
+      /^\.method public static (int64|float64|void) (\w+)\(([^)]*)\) cil managed$/
     );
     if (line.startsWith('//')) {
       pushComment(
@@ -358,7 +448,7 @@ export function readCil(source) {
     }
     const [, returnType, methodName, parameterList] = header;
     const parameters = parameterList
-      ? parameterList.split(',').map((item) => item.trim().split(' ')[1])
+      ? parameterList.split(',').map((item) => item.trim().split(' '))
       : [];
     const end = rest.indexOf('}', index);
     const body = rest
@@ -367,9 +457,9 @@ export function readCil(source) {
     const locals = [];
     if (body[0]?.startsWith('.locals')) {
       const list = body.shift().match(/^\.locals init \((.*)\)$/)[1];
-      locals.push(...list.split(',').map((item) => item.trim().split(' ')[1]));
+      locals.push(...list.split(',').map((item) => item.trim().split(' ')));
     }
-    const returns = returnType === 'int64';
+    const returns = returnType !== 'void';
     const code = mapOrigins(
       readInstructions(body, cilRules(parameters.length), 'cil'),
       (instruction) =>
@@ -380,7 +470,11 @@ export function readCil(source) {
     items.push({
       name: methodName === 'Main' ? 'main' : methodName,
       parameterCount: parameters.length,
-      slotNames: [...parameters, ...locals],
+      slotNames: [...parameters, ...locals].map(([, name]) =>
+        name.replace(/^'|'$/g, '')
+      ),
+      slotTypes: [...parameters, ...locals].map(([type]) => cilMetaType(type)),
+      returnType: cilMetaType(returnType),
       returns,
       comments: pending,
       code,
@@ -408,8 +502,47 @@ function jvmRules(slotOf) {
   return [
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc2_w (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
-    [[/^[la]load (\d+)$/], ([, index]) => [['load', slotOf(index)]]],
-    [[/^[la]store (\d+)$/], ([, index]) => [['store', slotOf(index)]]],
+    [
+      [/^ldc2_w (-?\d+(?:\.\d+)(?:e[+-]?\d+)?)$/i],
+      ([, value]) => [['push-real', Number(value)]],
+    ],
+    [[exact('l2d')], () => [['to-real']]],
+    [[exact('daload')], () => [['load-real-element']]],
+    [[exact('dastore')], () => [['store-real-element']]],
+    [
+      [exact('invokestatic Program/newRealArray(JD)[D')],
+      () => [['new-real-array']],
+    ],
+    [[exact('invokestatic Program/printReal(D)V')], () => [['print-real']]],
+    [
+      [/^d(add|sub|mul|div|rem)$/],
+      ([, operation]) => [['real-arithmetic', floatingArithmetic[operation]]],
+    ],
+    [[exact('dneg')], () => [['real-negate']]],
+    [
+      [/^(dcmpl|dcmpg)$/, /^(if\w+) (\w+)$/],
+      ([, compare], [, jump, label]) => {
+        const wasInverted =
+          (compare === 'dcmpg' && ['ifgt', 'ifge'].includes(jump)) ||
+          (compare === 'dcmpl' && ['iflt', 'ifle'].includes(jump));
+        const opposite = {
+          ifgt: 'lessOrEqual',
+          ifge: 'less',
+          iflt: 'greaterOrEqual',
+          ifle: 'greater',
+        };
+        return [
+          [
+            'compare-real-jump',
+            wasInverted ? opposite[jump] : jvmRelations[jump],
+            label,
+            !wasInverted,
+          ],
+        ];
+      },
+    ],
+    [[/^[lad]load (\d+)$/], ([, index]) => [['load', slotOf(index)]]],
+    [[/^[lad]store (\d+)$/], ([, index]) => [['store', slotOf(index)]]],
     [[/^dup$/], () => [['dup']]],
     [[/^l2i$/], () => [['element-index']]],
     [[/^laload$/], () => [['load-element']]],
@@ -429,10 +562,12 @@ function jvmRules(slotOf) {
       (_, [, jump, label]) => [['compare-jump', jvmRelations[jump], label]],
     ],
     [
-      [/^invokestatic Program\/(\w+)\((J*)\)[JV]$/],
-      ([, callee, parameters]) => [['call', callee, parameters.length]],
+      [/^invokestatic Program\/(\w+)\(((?:\[?[JD])*)\)[JDV]$/],
+      ([, callee, parameters]) => [
+        ['call', callee, (parameters.match(/[JD]/g) ?? []).length],
+      ],
     ],
-    [[/^lreturn$/], () => [['return']]],
+    [[/^[ld]return$/], () => [['return']]],
     [[/^return$/], () => [['return-nothing']]],
     [
       [
@@ -466,7 +601,7 @@ export function readJvm(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (\w+)\(([^)]*)\)([JV])$/
+      /^\.method public static (\w+)\(([^)]*)\)([JDV])$/
     );
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(rest, index));
@@ -484,18 +619,22 @@ export function readJvm(source) {
       .slice(index + 1, end)
       .filter((item) => !/^\.limit/.test(item));
     const slotNames = [];
+    const slotTypes = [];
     while (body[0]?.startsWith('.var')) {
-      const [, number, slotName] = body
+      const [, number, slotName, descriptor] = body
         .shift()
-        .match(/^\.var (\d+) is (\w+) \[?J$/);
+        .match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
       slotNames[(Number(number) - base) / 2] = jasminVariable(slotName);
+      slotTypes[(Number(number) - base) / 2] = jvmMetaType(descriptor);
     }
     const slotOf = (number) => (Number(number) - base) / 2;
     items.push({
       name: methodName,
-      parameterCount: isMain ? 0 : descriptor.length,
+      parameterCount: isMain ? 0 : (descriptor.match(/[JD]/g) ?? []).length,
       slotNames,
-      returns: result === 'J',
+      slotTypes,
+      returnType: jvmMetaType(result),
+      returns: result !== 'V',
       comments: pending,
       code: readInstructions(body, jvmRules(slotOf), 'jvm'),
     });

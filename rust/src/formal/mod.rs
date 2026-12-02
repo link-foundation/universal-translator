@@ -33,6 +33,7 @@ pub mod machine_reader_llvm;
 pub mod machine_reader_shared;
 pub mod machine_reader_wasm;
 pub mod machine_reader_wasm_binary;
+mod machine_reals;
 pub mod machine_shared;
 pub mod machine_wasm;
 pub mod more_languages;

@@ -12,7 +12,7 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
-import { isReal } from '../numbers.js';
+import { isReal, realValue } from '../numbers.js';
 import { declaredVariables, keywordParser } from './shared.js';
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
@@ -456,10 +456,12 @@ const statementEmitter = (Base) =>
       const bounds = `0 .. ${this.expression(offset(length, -1))}`;
       let values;
       if (value.kind === 'NewArray' || value.elements.length === 0) {
-        values = `[others => ${this.expression(value.fill ?? number(0))}]`;
+        values = `[others => ${this.expression(realValue(value.fill ?? number(0), real ? 'real' : undefined, this.syntax))}]`;
       } else {
         const elements = value.elements.map((element) =>
-          this.expression(element)
+          this.expression(
+            realValue(element, real ? 'real' : undefined, this.syntax)
+          )
         );
         values =
           elements.length === 1

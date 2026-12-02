@@ -107,8 +107,9 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
     match language {
         "javascript" | "typescript" => {
             let made = arguments.first()?;
-            (call(expression, ".fill", Some(2)) && call(made, "new Array", Some(1)))
-                .then(|| new_array(argument(made, 0), argument(expression, 1)))
+            (call(expression, ".fill", Some(2))
+                && (call(made, "new Array", Some(1)) || call(made, "Array", Some(1))))
+            .then(|| new_array(argument(made, 0), argument(expression, 1)))
         }
         "python" | "groovy" => {
             let left = expression.node("left")?;
@@ -293,6 +294,35 @@ fn size_of_length(expression: &Node) -> Option<Node> {
 /// Constructors come first, so that the names they declare are known when
 /// `a.length` or, where parentheses index (Scala, MATLAB, Fortran, Visual
 /// Basic, Ada), `a(i)` is read.
+fn real_array_operand(value: &Node, language: &str) -> Option<Node> {
+    if !value.is("Call") {
+        return None;
+    }
+    let callee = value.str("callee").unwrap_or_default();
+    let argument_count = value.nodes("arguments").len();
+    let conversion = match language {
+        "ada" => callee.eq_ignore_ascii_case("long_float"),
+        "go" => callee == "float64",
+        "lean" => callee == "Float.ofInt",
+        "nim" => callee == "float",
+        "swift" => callee == "Double",
+        "dart" | "kotlin" => callee == ".toDouble",
+        _ => false,
+    };
+    if conversion && argument_count == 1 {
+        return Some(argument(value, 0));
+    }
+    if matches!(language, "dart" | "kotlin")
+        && argument_count == 0
+        && let Some(receiver) = callee.strip_suffix(".toDouble")
+    {
+        let mut operand = name(receiver);
+        operand.origin = value.origin.clone();
+        return Some(operand);
+    }
+    None
+}
+
 pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.from) else {
         return program;
@@ -315,7 +345,42 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let mut fixed_arrays = HashSet::new();
     let arrays = array_names(&constructed, &mut fixed_arrays);
     let base = array_base(&syntax);
-    rewrite(constructed, |current| {
+    rewrite(constructed, |mut current| {
+        if current.is("ArrayLiteral") {
+            let mut real = false;
+            let values = current
+                .node_list("elements")
+                .into_iter()
+                .map(|value| {
+                    if let Some(operand) = real_array_operand(&value, language) {
+                        real = true;
+                        operand
+                    } else {
+                        value
+                    }
+                })
+                .collect::<Vec<_>>();
+            if real {
+                return current.with("elements", values).with("type", "array<real>");
+            }
+            return current;
+        }
+        let field = match current.kind.as_str() {
+            "NewArray" => Some("fill"),
+            "IndexAssignment" => Some("value"),
+            _ => None,
+        };
+        if let Some(field) = field
+            && let Some(operand) = current
+                .node(field)
+                .and_then(|value| real_array_operand(value, language))
+        {
+            current.set(field, operand);
+            if field == "fill" {
+                current.set("type", "array<real>");
+            }
+            return current;
+        }
         // Scala indexes with an Int: a(i.toInt).
         if current.is("Name")
             && let Some(owner) = current
