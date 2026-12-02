@@ -1101,13 +1101,9 @@ class BaseParser {
           (token.type === 'symbol' || token.type === 'name')
       );
       if (!operator) {
-        // PHP joins text with "."
-        if (
-          level === 4 &&
-          token.type === 'symbol' &&
-          token.value === this.syntax.operators.concatenate
-        ) {
-          this.next();
+        // Text joins, such as PHP's "." and a custom standard's words.
+        const concatenate = this.syntax.operators.concatenate;
+        if (level === 4 && concatenate && this.accept(concatenate)) {
           left = node('Binary', {
             operator: 'concatenate',
             left,

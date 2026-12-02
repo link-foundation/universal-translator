@@ -1600,3 +1600,23 @@ fn nests_meta_parameters_and_names_a_field_after_a_block() {
 "
     );
 }
+
+#[test]
+fn growing_text_reads_back_from_each_native_target() {
+    let source = include_str!("../../examples/texts/growing-text.js");
+    let translator = Translator::new();
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    for target in ["c", "objc", "pascal", "fortran", "ada", "zig"] {
+        let written = translator
+            .from_meta(&expected, target, None, Mode::default())
+            .unwrap_or_else(|error| panic!("{target} write: {error}"));
+        let read_back = translator
+            .to_meta(&written, target)
+            .unwrap_or_else(|error| panic!("{target} read: {error}"));
+        assert_eq!(
+            meaning_difference(&expected, &read_back),
+            None,
+            "{target}:\n{written}"
+        );
+    }
+}

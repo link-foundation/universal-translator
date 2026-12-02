@@ -53,8 +53,13 @@ impl ParserDialect for Pascal {
             p.gather_comments(&mut items);
             p.skip_lines();
             if p.accept("uses") {
-                let unit = p.expect_name()?;
-                items.push(Node::new("Import").with("text", format!("uses {unit}")));
+                loop {
+                    let unit = p.expect_name()?;
+                    items.push(Node::new("Import").with("text", format!("uses {unit}")));
+                    if !p.accept(",") {
+                        break;
+                    }
+                }
             } else if p.is("function") || p.is("procedure") {
                 if let Some(routine) = routine(p)? {
                     items.push(routine);
@@ -244,7 +249,15 @@ impl EmitterDialect for Pascal {
     }
 
     fn quote(&self, _: &Emitter, value: &str) -> String {
-        format!("'{}'", value.replace('\'', "''"))
+        let lines: Vec<String> = value
+            .split('\n')
+            .map(|line| format!("'{}'", line.replace('\'', "''")))
+            .collect();
+        if lines.len() == 1 {
+            lines.into_iter().next().unwrap_or_default()
+        } else {
+            format!("System.Concat({})", lines.join(", System.Chr(10), "))
+        }
     }
 
     /// Operands of "or" are parenthesized like in the other languages, so
@@ -265,6 +278,44 @@ impl EmitterDialect for Pascal {
         } else {
             result
         })
+    }
+
+    fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        let mut values = Vec::new();
+        if parts.len() < 2 {
+            values.push("''".to_owned());
+        }
+        for part in parts {
+            let kind = part.str("type");
+            let value = if part.is("Text") || kind == Some("text") {
+                e.expression(part)?
+            } else if kind == Some("real") {
+                printed(e, part, 0.0)?
+            } else {
+                e.uses.insert("text-sysutils");
+                let value = e.expression(part)?;
+                if kind == Some("boolean") {
+                    format!("SysUtils.LowerCase(SysUtils.BoolToStr({value}, True))")
+                } else {
+                    format!("SysUtils.IntToStr({value})")
+                }
+            };
+            values.push(value);
+        }
+        Ok(format!("System.Concat({})", values.join(", ")))
+    }
+
+    fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
+        if !e.uses.contains("text-sysutils") {
+            return e.base_prelude(program);
+        }
+        let mut imports = program.texts("libraryImports");
+        if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
+            *line = format!("{}, SysUtils;", line.trim_end_matches(';'));
+        } else {
+            imports.push("uses SysUtils;".into());
+        }
+        e.base_prelude(&program.clone().with("libraryImports", imports))
     }
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {

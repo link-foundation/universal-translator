@@ -431,7 +431,7 @@ fn procedure(p: &mut Parser) -> Parsed {
         result = p.expect_name()?;
         p.expect(")")?;
     }
-    p.state::<Result_>().name = Some(result);
+    p.state::<Result_>().name = Some(result.clone());
     let types = specification(p, &mut Vec::new())?;
     let body = statements_until(p, &|p| p.is("end"))?;
     p.expect("end")?;
@@ -451,7 +451,7 @@ fn procedure(p: &mut Parser) -> Parsed {
         })
         .collect();
     let returns = types
-        .get(&name.to_ascii_lowercase())
+        .get(&result.to_ascii_lowercase())
         .copied()
         .unwrap_or(return_type);
     Ok(Node::new("Function")
@@ -492,6 +492,37 @@ impl EmitterDialect for Fortran {
             }
         }
         pieces.join(" // ")
+    }
+
+    fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        let mut values = Vec::new();
+        if parts.len() < 2 {
+            values.push("''".to_owned());
+        }
+        for part in parts {
+            let kind = part.str("type");
+            let value = if part.is("Text") || kind == Some("text") {
+                e.expression_in(part, 6.0)?
+            } else if kind == Some("real") {
+                printed(e, part, 0.0)?
+            } else {
+                let value = argument(e, part)?;
+                if kind == Some("boolean") {
+                    format!("trim(merge('true ', 'false', {value}))")
+                } else {
+                    e.uses.insert("text-building");
+                    format!("{}({value})", e.text_builder)
+                }
+            };
+            values.push(value);
+        }
+        let joined = values.join(" // ");
+        if joined.len() <= 88 {
+            Ok(format!("({joined})"))
+        } else {
+            let continuation = format!(" // &\n{}& ", e.unit.repeat(e.depth + 1));
+            Ok(format!("({})", values.join(&continuation)))
+        }
     }
 
     fn unary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
@@ -702,7 +733,8 @@ impl EmitterDialect for Fortran {
         let functions = program.nodes("functions");
         // The routine that writes a real is the last internal procedure: a
         // function may be the first to print one.
-        if !functions.is_empty() || !routine_lines(e).is_empty() {
+        if !functions.is_empty() || e.uses.contains("text-building") || !routine_lines(e).is_empty()
+        {
             e.depth -= 1;
             e.line("");
             e.line("contains");
@@ -712,6 +744,12 @@ impl EmitterDialect for Fortran {
                     e.line("");
                 }
                 e.function_definition(item)?;
+            }
+            if e.uses.contains("text-building") {
+                e.line("");
+                for line in super::super::text_building::runtime_lines(e) {
+                    e.line(&line);
+                }
             }
             let routine = routine_lines(e);
             if !routine.is_empty() {

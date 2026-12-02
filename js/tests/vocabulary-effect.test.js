@@ -12,6 +12,7 @@ import {
   registerLanguageVersion,
   unregisterLanguageVersion,
 } from '../src/formal/versions.js';
+import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createGrammarTranslator();
 
@@ -81,13 +82,7 @@ const unshown = {
   r: ['operators.remainder'],
   d: ['operators.concatenate'],
   pascal: ['types.nothing'],
-  fortran: [
-    'operators.concatenate',
-    'types.integer',
-    'types.text',
-    'types.boolean',
-    'types.nothing',
-  ],
+  fortran: ['types.integer', 'types.text', 'types.boolean', 'types.nothing'],
   ada: ['types.nothing'],
   vb: ['types.nothing'],
   bash: ['variableSigil'],
@@ -190,6 +185,28 @@ describe('the vocabulary of a standard of one own', () => {
       unregisterLanguageVersion('python', 'spoken');
     }
   });
+
+  for (const language of ['fortran', 'ada']) {
+    it(`writes and reads renamed text concatenation in ${language}`, () => {
+      const version = `${language}@text-words`;
+      registerLanguageVersion(language, 'text-words', {
+        syntax: vocabularyChanges(language, [
+          { concept: 'operators.concatenate', words: ['jointext'] },
+        ]),
+      });
+      try {
+        const source = 'let result = "one";\nresult = result + "two";\n';
+        const expected = translator.toMeta(source, 'javascript');
+        const written = translator.fromMeta(expected, version);
+        expect(written).toContain(' jointext ');
+        expect(
+          meaningDifference(expected, translator.toMeta(written, version))
+        ).toBe(undefined);
+      } finally {
+        unregisterLanguageVersion(language, 'text-words');
+      }
+    });
+  }
 
   it('refuses concepts that would name fields of Object itself', () => {
     for (const concept of ['__proto__.polluted', 'constructor.prototype.x']) {

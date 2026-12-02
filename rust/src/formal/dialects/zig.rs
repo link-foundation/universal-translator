@@ -687,6 +687,29 @@ impl EmitterDialect for Zig {
         Ok(())
     }
 
+    fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        let mut format = String::new();
+        let mut values = Vec::new();
+        for part in parts {
+            if part.is("Text") {
+                format.push_str(&e.escape(part.str("value").unwrap_or_default(), Format::Braces));
+            } else {
+                values.push(e.expression(part)?);
+                format.push_str(match part.str("type") {
+                    Some("text") => "{s}",
+                    Some("integer" | "real") => "{d}",
+                    Some("boolean") => "{}",
+                    _ => "{any}",
+                });
+            }
+        }
+        Ok(format!(
+            "{}(\"{format}\", .{{{}}})",
+            e.text_builder,
+            values.join(", ")
+        ))
+    }
+
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let (mut writes, mut allocates) = (false, false);
         walk(program, |current| {
@@ -706,6 +729,9 @@ impl EmitterDialect for Zig {
         } else {
             "pub fn main() void"
         });
+        if e.built_text {
+            e.line(&format!("defer {}_arena.deinit();", e.text_builder));
+        }
         if writes {
             for line in WRITER_SETUP {
                 e.line(line);
@@ -724,7 +750,7 @@ impl EmitterDialect for Zig {
             writes, allocates, ..
         } = *e.state::<Writing>();
         let mut lines = Vec::new();
-        if writes || allocates {
+        if writes || allocates || e.built_text {
             lines.push("const std = @import(\"std\");".to_owned());
         }
         if writes {
@@ -732,6 +758,10 @@ impl EmitterDialect for Zig {
             lines.push("var out: *std.Io.Writer = undefined;".to_owned());
         }
         lines.extend(program.texts("libraryImports"));
+        if e.built_text {
+            lines.push(String::new());
+            lines.extend(super::super::text_building::runtime_lines(e));
+        }
         if !lines.is_empty() {
             lines.push(String::new());
         }
