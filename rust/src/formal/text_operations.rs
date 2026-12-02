@@ -5,7 +5,7 @@ use super::emitter::Emitter;
 use super::languages::Syntax;
 use super::objpak_reader::LibrarySource;
 use super::versions::split_version;
-use crate::meta::text_operations::{OPERATIONS, Operation, operation};
+use crate::meta::text_operations::{OPERATIONS, Operation, operation, uses_native_byte_text};
 use crate::meta::{GrammarError, Node, number, rewrite, walk};
 
 const MARKER: &str = "Universal Translator Unicode scalar operation:";
@@ -176,7 +176,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     Ok(format!("{binding}({})", args.join(", ")))
 }
 
-pub(super) fn recognize_receivers(program: Node) -> Node {
+pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
+    if uses_native_byte_text(from) {
+        return program;
+    }
     rewrite(program, |node| {
         if node.is("Binary")
             && matches!(

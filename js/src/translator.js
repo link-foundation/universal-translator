@@ -1,4 +1,4 @@
-import { textOperations } from './meta/text-operations.js';
+import { textOperations, usesNativeByteText } from './meta/text-operations.js';
 import { supportsTextOperation } from './formal/text-operations.js';
 // Grammar-based translation pipeline:
 //
@@ -562,6 +562,13 @@ const routeFirst = (route, own) => [
   ),
 ];
 
+function typeFormal(infer, meaning, program, from) {
+  const input = usesNativeByteText(splitVersion(from).id)
+    ? { ...program, nativeByteText: true }
+    : program;
+  return applyRules(infer(input), meaning, { from });
+}
+
 export function createGrammarTranslator(settings = {}) {
   const {
     understanding = understandingRules,
@@ -604,7 +611,7 @@ export function createGrammarTranslator(settings = {}) {
     trace('parsed', sourceTree);
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
-    const typed = applyRules(infer(meta), meaning, { from });
+    const typed = typeFormal(infer, meaning, meta, from);
     trace('typed', typed);
     return typed;
   }
@@ -693,9 +700,8 @@ export function createGrammarTranslator(settings = {}) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
   function fromMeta(meta, to, options = {}) {
-    const typed = applyRules(infer(completed(meta)), meaning, {
-      from: options.from ?? to,
-    });
+    const from = options.from ?? to;
+    const typed = typeFormal(infer, meaning, completed(meta), from);
     return writeMeta(typed, to, options);
   }
 

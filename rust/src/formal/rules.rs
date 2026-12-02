@@ -93,8 +93,8 @@ pub fn understanding_rules() -> Vec<Rule> {
 /// The rules that run after type inference.
 pub fn meaning_rules() -> Vec<Rule> {
     vec![
-        rule("recognizeTextReceivers", |program, _| {
-            super::text_operations::recognize_receivers(program)
+        rule("recognizeTextReceivers", |program, settings| {
+            super::text_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),
         rule(
             "raiseIntegerArithmetic",

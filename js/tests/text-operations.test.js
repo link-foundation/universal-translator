@@ -53,6 +53,20 @@ describe('Unicode scalar text operations', () => {
     ).toBe(true);
   });
 
+  it('keeps native C++ string lengths and byte indexes', () => {
+    const source = readFileSync(
+      'examples/programs/library/cpp-string-initialization.cpp',
+      'utf8'
+    );
+    const meta = translator.toMeta(source, 'cpp');
+    const terms = termsOf(meta);
+    expect(terms.has('text-length')).toBe(false);
+    expect(terms.has('text-indexing')).toBe(false);
+    expect(translator.fromMeta(meta, 'cpp', { from: 'cpp' })).toContain(
+      "repeated[1] != '\\0'"
+    );
+  });
+
   it('preserves U+0000 where representable and refuses a truncated C literal', () => {
     const source = 'word = "a\\u0000😀"\nprint(len(word))\n';
     expect(native(translator.translate(source, 'python', 'javascript'))).toBe(

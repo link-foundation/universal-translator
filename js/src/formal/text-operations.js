@@ -1,5 +1,9 @@
 import runtimes from '../../../data/runtime/text-operations.json' with { type: 'json' };
-import { textOperation, textOperations } from '../meta/text-operations.js';
+import {
+  textOperation,
+  textOperations,
+  usesNativeByteText,
+} from '../meta/text-operations.js';
 import { number, rewrite, walk } from '../meta/tree.js';
 import { splitVersion } from './versions.js';
 
@@ -184,7 +188,10 @@ const comparisons = new Set([
   'greaterOrEqual',
 ]);
 
-export function recognizeTextReceivers(program) {
+export function recognizeTextReceivers(program, { from } = {}) {
+  if (from && usesNativeByteText(splitVersion(from).id)) {
+    return program;
+  }
   return rewrite(program, (current) => {
     if (
       current.kind === 'Binary' &&

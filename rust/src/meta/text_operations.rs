@@ -56,6 +56,10 @@ pub(crate) fn operation(kind: &str) -> Option<&'static Operation> {
     OPERATIONS.iter().find(|operation| operation.kind == kind)
 }
 
+pub(crate) fn uses_native_byte_text(language: &str) -> bool {
+    matches!(language, "c" | "cpp")
+}
+
 impl Operation {
     pub fn expression(&self, arguments: Vec<Node>) -> Option<Node> {
         (arguments.len() == self.arity).then(|| {

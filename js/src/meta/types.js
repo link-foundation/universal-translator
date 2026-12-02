@@ -81,7 +81,7 @@ const dependentTypes = {
     expressionType(expression.value, scope, signatures),
   Index: (expression, scope, signatures) => {
     const owner = expressionType(expression.array, scope, signatures);
-    return owner === 'text'
+    return owner === 'text' && !signatures.nativeByteText
       ? 'text'
       : (/^(?:array|sequence|set)<(.+)>$/u.exec(owner)?.[1] ?? 'integer');
   },
@@ -207,7 +207,9 @@ function annotate(expression, scope, signatures) {
     ),
     expression
   );
-  current = annotateTextLength(current, scope, signatures);
+  if (!signatures.nativeByteText) {
+    current = annotateTextLength(current, scope, signatures);
+  }
   const type = expressionType(current, scope, signatures);
   const slashDivision = current.slashDivision;
   if (slashDivision) {
@@ -363,7 +365,9 @@ const statementTypers = {
     inner.reals = context.reals;
     const value = context.typed(statement.array);
     const array =
-      value.type === 'text' ? textOperation('TextCharacters', [value]) : value;
+      value.type === 'text' && !context.signatures.nativeByteText
+        ? textOperation('TextCharacters', [value])
+        : value;
     const type =
       /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';
     bindType(inner, statement.variable, type);
@@ -460,7 +464,7 @@ function returnType(signature, returns) {
   return signature.returnType ?? values[0];
 }
 
-export function inferTypes(input) {
+export function inferTypes({ nativeByteText, ...input }) {
   const program = inferCallables(input);
   const signatures = new Map(
     program.functions.map((item) => [
@@ -471,6 +475,7 @@ export function inferTypes(input) {
       },
     ])
   );
+  signatures.nativeByteText = nativeByteText;
   // The variables of each function that are given a real.
   const promoted = new Map();
   const reals = (owner, body) => {

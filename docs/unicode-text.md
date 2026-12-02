@@ -12,7 +12,7 @@ The meta language treats text as a sequence of Unicode scalar values. For exampl
 
 Text inputs must contain valid Unicode scalar values. The support table records targets whose text representation cannot hold U+0000 literals. A portable program's capabilities can be inspected with `unsupportedConcepts` in JavaScript or `unsupported_concepts` in Rust. C traverses UTF-8 for length and uses UTF-8 byte order for comparison. Its writer declines operations that need owned string results or arrays of strings. The machine writers can print immediate text literals, and decline all five operations because their runtime values cannot hold text.
 
-Native writers emit the helpers a program uses. Both readers recognize these helpers by their definitions. The examples below exercise the operations through both translation engines and use the repository's native verification runner.
+Native writers emit the helpers a program uses. Both readers recognize these helpers by their definitions. Built-in operations on C and C++ byte strings retain their native meaning. The examples below exercise the scalar operations through both translation engines and use the repository's native verification runner.
 
 - [Reverse a string](../examples/programs/reverse-a-string.js)
 - [String length](../examples/programs/string-length.js)

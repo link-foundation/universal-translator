@@ -452,6 +452,19 @@ int main() {
 }
 
 #[test]
+fn cpp_string_length_and_index_keep_native_byte_semantics() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/library/cpp-string-initialization.cpp");
+    let meta = translator.to_meta(source, "cpp").unwrap();
+    let emitted = translator
+        .from_meta(&meta, "cpp", Some("cpp"), Mode::default())
+        .unwrap();
+    assert!(emitted.contains("repeated.size()"), "{emitted}");
+    assert!(emitted.contains(r"repeated[1] != '\0'"), "{emitted}");
+    assert!(!emitted.contains("ut_scalar_"), "{emitted}");
+}
+
+#[test]
 fn cpp_string_addition_keeps_characters() {
     let source = r#"#include <string>
 std::string decorate(const std::string& prefix, std::string word) {

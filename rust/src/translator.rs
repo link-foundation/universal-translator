@@ -503,7 +503,7 @@ impl Translator {
         self.report("parsed", &source_tree);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
-        let typed = apply_rules((self.stages.infer)(meta), &self.meaning, &settings);
+        let typed = apply_rules(self.infer_formal(meta, from), &self.meaning, &settings);
         self.report("typed", &typed);
         Ok(typed)
     }
@@ -556,7 +556,18 @@ impl Translator {
             target: to.to_owned(),
             mode: Mode::default(),
         };
-        apply_rules((self.stages.infer)(special), &self.meaning, &settings)
+        apply_rules(
+            self.infer_formal(special, &settings.from),
+            &self.meaning,
+            &settings,
+        )
+    }
+
+    fn infer_formal(&self, mut program: Node, from: &str) -> Node {
+        if meta::text_operations::uses_native_byte_text(split_version(from).0) {
+            program.set("nativeByteText", true);
+        }
+        (self.stages.infer)(program)
     }
 
     /// The settings of the rules for a target: the rules adapt to the
