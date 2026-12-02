@@ -86,10 +86,21 @@ const calls = {
   'node-gyp pipeline(body, extract({strip, cwd, filter, onwarn}))':
     async () => {
       const cwd = target('gyp-stream');
-      await pipeline(
-        createReadStream(archive),
-        tar.extract({ strip: 1, cwd, filter: () => true, onwarn: () => {} })
-      );
+      const extraction = tar.extract({
+        strip: 1,
+        cwd,
+        filter: () => true,
+        onwarn: () => {},
+      });
+      // tar 8 returns a promise here, rejected for the missing archive: the
+      // pipeline below reports that it is not a stream.
+      extraction.catch?.(() => {});
+      const body = createReadStream(archive);
+      try {
+        await pipeline(body, extraction);
+      } finally {
+        body.destroy();
+      }
       return existsSync(join(cwd, 'inner/file.txt'));
     },
 };
