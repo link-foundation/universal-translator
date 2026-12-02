@@ -18,7 +18,7 @@ const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
 
 export function expectedNaturalTexts() {
-  return programFiles({ callables: false, collections: false })
+  return programFiles({ callables: false, collections: false, io: false })
     .filter(({ language }) => language === 'javascript')
     .flatMap(({ path, task }) => {
       const meta = translator.toMeta(readFileSync(path, 'utf8'), 'javascript');

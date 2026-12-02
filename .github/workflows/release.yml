@@ -465,6 +465,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+
       - run: npm ci
 
       - name: Check the shared golden translations
@@ -516,6 +520,7 @@ jobs:
           node examples/translation/verify-exceptions.mjs target/debug/universal-translator
           node examples/translation/verify-records.mjs target/debug/universal-translator
           node examples/programs/collections/verify-native.mjs target/debug/universal-translator
+          node examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator=target/debug/universal-translator javascript typescript python ruby rust
           node examples/translation/dependent-meanings.mjs
 
   native-translation:

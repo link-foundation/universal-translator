@@ -1,0 +1,70 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'test-anywhere';
+import { ioFixtures } from '../../examples/programs/io-fixtures.mjs';
+import { createTranslator } from '../src/index.js';
+import { termsOf } from '../src/meta/ontology.js';
+import { meaningDifference } from '../src/meta/tree.js';
+
+const translator = createTranslator();
+
+describe('program input and output', () => {
+  it('round-trips the I/O concepts through controlled natural language', () => {
+    for (const task of ioFixtures.keys()) {
+      const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
+      const meta = translator.toMeta(source, 'javascript');
+      for (const language of ['english', 'japanese', 'spanish']) {
+        const text = translator.fromMeta(meta, language, {
+          from: 'javascript',
+        });
+        expect([
+          task,
+          language,
+          meaningDifference(meta, translator.toMeta(text, language)),
+        ]).toEqual([task, language, undefined]);
+      }
+    }
+  });
+
+  it('recognizes I/O only through its library binding', () => {
+    const local = translator.toMeta(
+      'function readLine() { return "custom"; }\nconsole.log(readLine());',
+      'javascript'
+    );
+    expect(termsOf(local).has('standard-input')).toBe(false);
+    const source =
+      'import { readLine } from "./common-library.mjs";\nfunction message() { return readLine(); }\nconsole.log(message());';
+    const meta = translator.toMeta(source, 'javascript');
+    expect(termsOf(meta).has('standard-input')).toBe(true);
+    expect(
+      translator
+        .unsupportedConcepts(source, 'javascript', 'rocq')
+        .map(({ concept }) => concept)
+    ).toContain('standard-input');
+    const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
+    expect(lean).toContain(': IO String := do');
+    expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
+      undefined
+    );
+  });
+
+  it('retains unread stdin, including empty lines, a bare CR and EOF', () => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        'import { readLine } from "./common-library/common-library.mjs"; console.log(JSON.stringify(Array.from({ length: 5 }, readLine)));',
+      ],
+      { input: '\r\ncafé\nfirst\rsecond\rlast\r', encoding: 'utf8' }
+    );
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual([
+      '',
+      'café',
+      'first\rsecond\rlast\r',
+      '',
+      '',
+    ]);
+  });
+});

@@ -76,13 +76,20 @@ decorated. The common library in `common-library/` only hides differences
 between standard libraries, such as printing. `--common-library` translates
 every print into a call to it.
 
-Every program in `examples/programs` has been translated into every target
-in `examples/programs/translated`. These shared files are what the JavaScript
-and Rust tests check against. `node examples/programs/verify-native.mjs`
-compiles and runs each translation with its native toolchain, and CI runs it
-with `--require-all`. GameMaker Language has no runtime outside the
-GameMaker IDE, so its translations are only checked by reading them back
-into the same meta program.
+The supported translations of the programs in `examples/programs` are in
+`examples/programs/translated`. Both engines check their output against these
+files. `node examples/programs/verify-native.mjs` runs each translation with
+its native toolchain, and CI runs it with `--require-all`. The input and file
+examples run in temporary directories with fixed stdin, arguments and input
+files. The verifier compares standard output and the exact bytes written to
+the declared output files. GameMaker Language has no runtime outside the
+GameMaker IDE, so its translations are checked by reading them back into the
+same meta program.
+
+JavaScript, TypeScript, Python, Ruby, Rust, and Lean use the accompanying
+common-library files to read stdin and read or write UTF-8 files. Reading lines
+removes LF and CRLF terminators, and reading stdin at EOF returns an empty
+string. Whole-file reads preserve line endings and writes replace the file.
 
 ## Translate a statement or a function on its own
 

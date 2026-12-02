@@ -9,7 +9,7 @@ use universal_translator::meta::ontology::{
     COMMON_LIBRARY_ROUTE, Route, ontology, terms_of, unsupported_concepts, unsupported_reason,
     validate_support,
 };
-use universal_translator::translator::{languages, support_groups};
+use universal_translator::translator::{languages, meaning_difference, support_groups};
 use universal_translator::{Mode, Options, Translator};
 
 fn example(task: &str) -> String {
@@ -45,6 +45,31 @@ fn covers_every_term_the_example_programs_use() {
         }
     }
     assert_eq!(undefined, Vec::<String>::new());
+}
+
+#[test]
+fn input_and_files_keep_their_meaning_in_lean_and_controlled_languages() {
+    let translator = Translator::new();
+    for (task, capability) in [
+        ("user-input-text", "standard-input"),
+        ("read-a-file-line-by-line", "file-io"),
+        ("write-entire-file", "file-io"),
+        ("command-line-arguments", "process-arguments"),
+    ] {
+        let meta = translator.to_meta(&example(task), "javascript").unwrap();
+        assert!(terms_of(&meta).contains(capability), "{task}");
+        for language in ["lean", "english", "japanese", "spanish"] {
+            let written = translator
+                .from_meta(&meta, language, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = translator.to_meta(&written, language).unwrap();
+            assert_eq!(
+                meaning_difference(&meta, &back),
+                None,
+                "{task} in {language}"
+            );
+        }
+    }
 }
 
 #[test]

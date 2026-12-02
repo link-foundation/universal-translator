@@ -52,9 +52,9 @@ rosetta-coverage:
     status: covered
     tasks: associative-array-creation associative-array-iteration stack queue-definition
   input-output:
-    text: 'Reading input and files'
-    status: blocked
-    reason: 'Programs only write to standard output, which is what the native checks compare (issue 27)'
+    text: 'Standard input, UTF-8 files, and command-line arguments'
+    status: covered
+    tasks: user-input-text read-a-file-line-by-line write-entire-file command-line-arguments
   objects-and-concurrency:
     text: 'Classes, objects, threads and networking'
     status: blocked
