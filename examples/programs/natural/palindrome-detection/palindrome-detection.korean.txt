@@ -1,0 +1,14 @@
+참고: Check if a text reads the same in both directions
+
+Palindrome 을 input 로 정의한다:
+  Size 을 값 scalar-length (input) 로 만든다.
+  각 색인 에 대해 0 부터 size 빼기 1 까지 다음을 반복한다:
+    첫째 을 값 scalar-at (input, 색인) 로 만든다.
+    Last 을 값 scalar-at (input, size 빼기 색인 빼기 1) 로 만든다.
+    만약 scalar-compare (첫째, last) 이 0 과 다름 이면 다음을 한다:
+      “no” 을 돌려준다.
+  “yes” 을 돌려준다.
+
+Palindrome (“😀a😀”) 을 쓰고 줄을 바꾼다.
+Palindrome (“😀ab”) 을 쓰고 줄을 바꾼다.
+Palindrome (“”) 을 쓰고 줄을 바꾼다.

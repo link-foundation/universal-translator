@@ -1,0 +1,6 @@
+Note: Compare texts in Unicode scalar order
+
+It is obligatory that the output shows scalar-compare of (“😀”, “”) as a line.
+It is obligatory that the output shows scalar-compare of (“cat”, “catalog”) as a line.
+It is obligatory that the output shows scalar-compare of (“café”, “café”) as a line.
+It is obligatory that the output shows scalar-compare of (“é”, “é”) as a line.

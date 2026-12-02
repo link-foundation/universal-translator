@@ -72,6 +72,8 @@ const escapes = {
   t: '\t',
   r: '\r',
   0: '\0',
+  u0000: '\0',
+  x00: '\0',
   '\\': '\\',
   '"': '"',
   "'": "'",
@@ -125,7 +127,7 @@ function readQuoted(
 }
 
 export function decodeEscapes(raw) {
-  return raw.replace(/\\(u\{[0-9a-fA-F]+\}|.)/g, (_, code) =>
+  return raw.replace(/\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g, (_, code) =>
     code.startsWith('u{')
       ? String.fromCodePoint(parseInt(code.slice(2, -1), 16))
       : (escapes[code] ?? code)

@@ -1,0 +1,6 @@
+注：Extract a range by scalar position
+
+Input が ある、 それ は 「a😀éz」 だ。
+Scalar-slice (input、 1、 4) を 一つ の 行 に 言う。
+Scalar-slice (input、 -2、 2) を 一つ の 行 に 言う。
+Scalar-slice (input、 4、 2) を 一つ の 行 に 言う。

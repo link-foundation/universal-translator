@@ -1,0 +1,5 @@
+注：Count the scalar values in a text
+
+Input が ある、 それ は 「a😀é」 だ。
+Scalar-length (input) を 一つ の 行 に 言う。
+Scalar-length (「」) を 一つ の 行 に 言う。

@@ -1,0 +1,14 @@
+Tala: Check if a text reads the same in both directions
+
+Tukuyin ang palindrome gamit ang input:
+  Lumikha ng size na may halagang scalar-length ng (input).
+  Para sa bawat indeks mula 0 hanggang size bawas 1, ulitin ito:
+    Lumikha ng una na may halagang scalar-at ng (input, indeks).
+    Lumikha ng last na may halagang scalar-at ng (input, size bawas indeks bawas 1).
+    Kung scalar-compare ng (una, last) ay hindi katumbas ng 0, gawin ito:
+      Ibalik ang “no”.
+  Ibalik ang “yes”.
+
+Isulat ang palindrome ng (“😀a😀”) at tapusin ang linya.
+Isulat ang palindrome ng (“😀ab”) at tapusin ang linya.
+Isulat ang palindrome ng (“”) at tapusin ang linya.

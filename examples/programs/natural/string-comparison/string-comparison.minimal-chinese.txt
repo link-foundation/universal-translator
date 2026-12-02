@@ -1,0 +1,6 @@
+注：Compare texts in Unicode scalar order
+
+说 scalar-compare (“😀”， “”) 在 一 行 上。
+说 scalar-compare (“cat”， “catalog”) 在 一 行 上。
+说 scalar-compare (“café”， “café”) 在 一 行 上。
+说 scalar-compare (“é”， “é”) 在 一 行 上。

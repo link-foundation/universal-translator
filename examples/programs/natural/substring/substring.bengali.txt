@@ -1,0 +1,6 @@
+টীকা: Extract a range by scalar position
+
+Input তৈরি করো মান “a😀éz” দিয়ে।
+Scalar-slice (input, 1, 4) লেখো এবং লাইন শেষ করো।
+Scalar-slice (input, -2, 2) লেখো এবং লাইন শেষ করো।
+Scalar-slice (input, 4, 2) লেখো এবং লাইন শেষ করো।

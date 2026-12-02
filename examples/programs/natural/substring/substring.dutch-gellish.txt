@@ -1,0 +1,6 @@
+Opmerking: Extract a range by scalar position
+
+Input is geclassificeerd als een variabele met beginwaarde “a😀éz”.
+De uitvoer heeft als volgende regel scalar-slice toegepast op (input, 1, 4).
+De uitvoer heeft als volgende regel scalar-slice toegepast op (input, -2, 2).
+De uitvoer heeft als volgende regel scalar-slice toegepast op (input, 4, 2).

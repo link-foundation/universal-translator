@@ -1,0 +1,14 @@
+Note: Check if a text reads the same in both directions
+
+Make palindrome from input by these steps:
+  Let size_ be scalar-length of (input).
+  For every index from 0 till size_ minus 1, do this:
+    Let first be scalar-at of (input, index).
+    Let last be scalar-at of (input, size_ minus index minus 1).
+    If scalar-compare of (first, last) is not 0, do this:
+      Give back “no”.
+  Give back “yes”.
+
+Say palindrome of (“😀a😀”) and end the line.
+Say palindrome of (“😀ab”) and end the line.
+Say palindrome of (“”) and end the line.

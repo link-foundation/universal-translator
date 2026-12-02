@@ -1,0 +1,5 @@
+Lura: Count the scalar values in a text
+
+Akwai input, shi ne “a😀é”.
+Faɗi scalar-length na (input) a layi ɗaya.
+Faɗi scalar-length na (“”) a layi ɗaya.

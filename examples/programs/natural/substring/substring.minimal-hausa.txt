@@ -1,0 +1,6 @@
+Lura: Extract a range by scalar position
+
+Akwai input, shi ne “a😀éz”.
+Faɗi scalar-slice na (input, 1, 4) a layi ɗaya.
+Faɗi scalar-slice na (input, -2, 2) a layi ɗaya.
+Faɗi scalar-slice na (input, 4, 2) a layi ɗaya.

@@ -1,0 +1,6 @@
+टिप्पणी: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) लिखें और पंक्ति समाप्त करें।
+Scalar-compare (“cat”, “catalog”) लिखें और पंक्ति समाप्त करें।
+Scalar-compare (“café”, “café”) लिखें और पंक्ति समाप्त करें।
+Scalar-compare (“é”, “é”) लिखें और पंक्ति समाप्त करें।

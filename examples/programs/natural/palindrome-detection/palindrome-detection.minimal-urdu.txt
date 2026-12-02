@@ -1,0 +1,14 @@
+نوٹ: Check if a text reads the same in both directions
+
+کوئی input کے ساتھ palindrome ایسے کرتا ہے:
+  ایک size ہے، یہ ہے scalar-length (input)۔
+  ہر اشاریہ کے لیے 0 سے size تفریق 1 تک یہ کریں:
+    ایک پہلا ہے، یہ ہے scalar-at (input، اشاریہ)۔
+    ایک last ہے، یہ ہے scalar-at (input، size تفریق اشاریہ تفریق 1)۔
+    اگر scalar-compare (پہلا، last) وہی نہیں ہے جو 0 ہے تو یہ کریں:
+      جواب ہے “no”۔
+  جواب ہے “yes”۔
+
+Palindrome (“😀a😀”) ایک سطر میں کہیں۔
+Palindrome (“😀ab”) ایک سطر میں کہیں۔
+Palindrome (“”) ایک سطر میں کہیں۔

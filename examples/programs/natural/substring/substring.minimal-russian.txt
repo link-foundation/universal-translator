@@ -1,0 +1,6 @@
+Примечание: Extract a range by scalar position
+
+Есть input, это «a😀éz».
+Сказать scalar-slice от (input, 1, 4) на одной строке.
+Сказать scalar-slice от (input, -2, 2) на одной строке.
+Сказать scalar-slice от (input, 4, 2) на одной строке.

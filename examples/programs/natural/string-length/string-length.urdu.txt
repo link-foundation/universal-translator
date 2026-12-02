@@ -1,0 +1,5 @@
+نوٹ: Count the scalar values in a text
+
+Input کو قدر “a😀é” کے ساتھ بنائیں۔
+Scalar-length (input) لکھیں اور سطر ختم کریں۔
+Scalar-length (“”) لکھیں اور سطر ختم کریں۔

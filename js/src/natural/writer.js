@@ -1,3 +1,4 @@
+import { textOperations } from '../meta/text-operations.js';
 // Meta program -> controlled natural language text.
 //
 // Every sentence is the first template the language lists for the statement,
@@ -201,6 +202,10 @@ function numberToken({ type, value }) {
 }
 
 function primary(expression, language) {
+  const operation = textOperations[expression.kind];
+  if (operation) {
+    return writeCall({ ...expression, callee: operation.natural }, language);
+  }
   switch (expression.kind) {
     case 'Query':
       return fill(

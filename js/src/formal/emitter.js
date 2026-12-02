@@ -1,3 +1,10 @@
+import { textOperations } from '../meta/text-operations.js';
+import {
+  escapeTextNul,
+  prepareTextOperations,
+  textOperationDefinitions,
+  writeTextOperation,
+} from './text-operations.js';
 import {
   callableType,
   prepareCallableWriter,
@@ -7,6 +14,7 @@ import {
   writeJavaCallableDeclarations,
 } from './callable-writer.js';
 import { functionSignature } from '../meta/callables.js';
+
 // Emitter: renders a typed meta program in a target language. Every
 // language-specific spelling comes from languages.js or from the small
 // tables below; the structure of the output follows the meta tree.
@@ -24,7 +32,11 @@ import { languageSyntax } from './languages.js';
 import { splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
-import { cppFileItems, nativeImportKey } from './cpp-library.js';
+import {
+  cppFileItems,
+  nativeImportKey,
+  requireNativeEntrySupport,
+} from './cpp-library.js';
 import { withArrays } from './array-spellings.js';
 import { writePower } from './power.js';
 import { writeQuestion, writePropertyAccess } from './questions.js';
@@ -286,6 +298,7 @@ class BaseEmitter {
       .replace(/\n/g, '\\n')
       .replace(/\t/g, '\\t')
       .replace(/\r/g, '\\r');
+    result = escapeTextNul(result, this.id);
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);
@@ -364,6 +377,9 @@ class BaseEmitter {
   }
 
   specialExpression(expression) {
+    if (textOperations[expression.kind]) {
+      return writeTextOperation(this, expression);
+    }
     if (expression.kind === 'CollectionCall') {
       return writeCollectionCall(this, expression);
     }
@@ -966,7 +982,7 @@ class BaseEmitter {
   // variable, its type and the array filled in.
   forEachLoop({ variable: identifier, array, body, type = 'integer' }) {
     const fill = {
-      type: this.type(type),
+      type: this.id === 'cpp' && type === 'text' ? 'auto' : this.type(type),
       variable: this.variable(identifier),
       array: this.expression(array),
       'array-name': array.name,
@@ -1110,13 +1126,16 @@ class BaseEmitter {
   program(program) {
     prepareCText(this, program);
     prepareCallableWriter(this, program);
+    prepareTextOperations(this, program);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
+    const textDefinitions = textOperationDefinitions(this);
     if (insideClass) {
       this.openBlock(
         this.syntax.container ??
           (this.id === 'csharp' ? 'class Program' : 'class Main')
       );
+      textDefinitions.splice(0).forEach((line) => this.line(line));
     }
     // C, Pascal and Ada read from top to bottom, so a function called
     // before its definition is announced by a prototype.
@@ -1169,6 +1188,7 @@ class BaseEmitter {
     return renderLines(this, [
       ...this.lines,
       ...this.prelude(program),
+      ...textDefinitions,
       ...body,
     ]);
   }
@@ -1304,25 +1324,6 @@ export function emitProgram(program, languageId) {
     checkRecordReferences(program);
   }
   return mappedEmitter(new LanguageEmitter(syntax)).program(program);
-}
-
-export function requireNativeEntrySupport(program, target) {
-  if (!program.mainParameters?.length) {
-    return;
-  }
-  if (!['c', 'cpp'].includes(splitVersion(target).id)) {
-    throw new Error(`C entry-point parameters require a mapping for ${target}`);
-  }
-  const [count, vector] = program.mainParameters;
-  if (
-    program.mainParameters.length !== 2 ||
-    count.type !== 'integer' ||
-    vector.type !== 'array<text>'
-  ) {
-    throw new Error(
-      'C entry point requires an integer count and a text vector'
-    );
-  }
 }
 
 // Languages with a program layout of their own (Fortran, Pascal, Ada,

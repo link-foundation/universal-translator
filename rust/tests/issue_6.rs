@@ -151,12 +151,19 @@ fn reads_both_versions_as_one_python() {
 }
 
 #[test]
-fn keeps_the_meaning_of_every_task_written_in_python_2() {
+fn keeps_the_meaning_of_every_supported_task_written_in_python_2() {
     let translator = Translator::new();
     for task in tasks() {
         let meta = translator
             .to_meta(&read(&task), "javascript")
             .expect("meta");
+        if !translator
+            .unsupported_concepts_of_meta(&meta, "python@2", Some("javascript"), Options::default())
+            .expect("Python 2 capabilities")
+            .is_empty()
+        {
+            continue;
+        }
         let python2 = translator
             .from_meta(&meta, "python@2", None, Mode::default())
             .expect("Python 2");

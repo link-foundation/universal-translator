@@ -113,6 +113,7 @@ pub(crate) fn top_level(source: &str, start: usize, syntax: &Syntax) -> bool {
         == 0
 }
 
+#[derive(Default)]
 pub(crate) struct LibrarySource {
     pub bindings: Vec<String>,
     pub definitions: Vec<(usize, usize)>,

@@ -1,0 +1,14 @@
+குறிப்பு: Check if a text reads the same in both directions
+
+யாரோ palindrome ஐ input கொண்டு இப்படிச் செய்கிறார்:
+  Size உள்ளது, அது scalar-length (input).
+  எல்லா சுட்டெண் க்கும் 0 முதல் size கழித்தல் 1 வரை இதைச் செய்:
+    முதலாவது உள்ளது, அது scalar-at (input, சுட்டெண்).
+    Last உள்ளது, அது scalar-at (input, size கழித்தல் சுட்டெண் கழித்தல் 1).
+    Scalar-compare (முதலாவது, last) உம் 0 உம் வேறு என்றால் இதைச் செய்:
+      பதில் “no”.
+  பதில் “yes”.
+
+Palindrome (“😀a😀”) ஐ ஒரு வரியில் சொல்.
+Palindrome (“😀ab”) ஐ ஒரு வரியில் சொல்.
+Palindrome (“”) ஐ ஒரு வரியில் சொல்.

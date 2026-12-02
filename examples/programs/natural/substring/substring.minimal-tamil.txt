@@ -1,0 +1,6 @@
+குறிப்பு: Extract a range by scalar position
+
+Input உள்ளது, அது “a😀éz”.
+Scalar-slice (input, 1, 4) ஐ ஒரு வரியில் சொல்.
+Scalar-slice (input, -2, 2) ஐ ஒரு வரியில் சொல்.
+Scalar-slice (input, 4, 2) ஐ ஒரு வரியில் சொல்.

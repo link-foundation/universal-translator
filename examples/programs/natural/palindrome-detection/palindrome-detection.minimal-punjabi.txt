@@ -1,0 +1,14 @@
+ਨੋਟ: Check if a text reads the same in both directions
+
+ਕੋਈ palindrome ਨੂੰ input ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ:
+  Size ਹੈ, ਉਹ scalar-length (input) ਹੈ।
+  ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ size ਘਟਾਓ 1 ਤੱਕ ਇਹ ਕਰੋ:
+    ਪਹਿਲਾ ਹੈ, ਉਹ scalar-at (input, ਸੂਚਕ) ਹੈ।
+    Last ਹੈ, ਉਹ scalar-at (input, size ਘਟਾਓ ਸੂਚਕ ਘਟਾਓ 1) ਹੈ।
+    ਜੇ scalar-compare (ਪਹਿਲਾ, last) 0 ਵਰਗਾ ਨਹੀਂ ਹੈ ਤਾਂ ਇਹ ਕਰੋ:
+      ਜਵਾਬ “no” ਹੈ।
+  ਜਵਾਬ “yes” ਹੈ।
+
+Palindrome (“😀a😀”) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Palindrome (“😀ab”) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Palindrome (“”) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

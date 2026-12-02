@@ -1,0 +1,6 @@
+注：Extract a range by scalar position
+
+创建 input 值 为 “a😀éz”。
+输出 scalar-slice (input， 1， 4) 并 换行。
+输出 scalar-slice (input， -2， 2) 并 换行。
+输出 scalar-slice (input， 4， 2) 并 换行。

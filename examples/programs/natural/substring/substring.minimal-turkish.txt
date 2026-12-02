@@ -1,0 +1,6 @@
+Not: Extract a range by scalar position
+
+Input var, bu “a😀éz”.
+Scalar-slice (input, 1, 4) bir satırda söyle.
+Scalar-slice (input, -2, 2) bir satırda söyle.
+Scalar-slice (input, 4, 2) bir satırda söyle.

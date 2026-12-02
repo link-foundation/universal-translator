@@ -1,0 +1,238 @@
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+use super::emitter::Emitter;
+use super::languages::Syntax;
+use super::objpak_reader::LibrarySource;
+use super::versions::split_version;
+use crate::meta::text_operations::{OPERATIONS, Operation, operation, uses_native_byte_text};
+use crate::meta::{GrammarError, Node, number, rewrite, walk};
+
+const MARKER: &str = "Universal Translator Unicode scalar operation:";
+
+static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/text-operations.json"))
+        .expect("valid text operations runtime data")
+});
+
+fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
+    let (id, version) = split_version(target);
+    if id == "python" && version == Some("2") {
+        return None;
+    }
+    RUNTIMES.get(if id == "objc" { "c" } else { id })
+}
+
+pub(crate) fn supports(kind: &str, target: &str) -> bool {
+    runtime(target).is_some_and(|runtime| runtime.contains_key(kind))
+        && !(kind == "TextCharacters" && target == "javascript@es5")
+}
+
+fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Option<String> {
+    let body = runtime(target)?.get(kind)?;
+    if body.contains("@TEXT@") && text_builder.is_empty() {
+        return None;
+    }
+    Some(
+        body.replace("@NAME@", binding)
+            .replace("@TEXT@", text_builder),
+    )
+}
+
+fn binding_operation(binding: &str) -> Option<&'static Operation> {
+    OPERATIONS.iter().find(|operation| {
+        binding
+            .strip_prefix(operation.native)
+            .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))
+    })
+}
+
+pub(crate) fn prepare_source(
+    source: &str,
+    syntax: &Syntax,
+    text_builders: &[String],
+) -> LibrarySource {
+    let mut found = LibrarySource::default();
+    if !source.contains(MARKER) || runtime(syntax.id).is_none() {
+        return found;
+    }
+    let mut position = 0;
+    let lines: Vec<_> = source
+        .split_inclusive('\n')
+        .map(|line| {
+            let start = position;
+            position += line.len();
+            (start, line.trim_end())
+        })
+        .collect();
+    let prefix = format!("{} {MARKER} ", syntax.line_comment);
+    for (index, &(start, line)) in lines.iter().enumerate() {
+        let heading = line.trim_start();
+        let Some(binding) = heading.strip_prefix(&prefix) else {
+            continue;
+        };
+        let Some(operation) = binding_operation(binding) else {
+            continue;
+        };
+        let indent = &line[..line.len() - heading.len()];
+        let body = std::iter::once("")
+            .chain(text_builders.iter().map(String::as_str))
+            .filter_map(|builder| definition(syntax.id, operation.kind, binding, builder))
+            .find(|body| {
+                body.lines().enumerate().all(|(offset, expected)| {
+                    lines.get(index + offset + 1).is_some_and(|&(_, line)| {
+                        if expected.is_empty() {
+                            line.is_empty()
+                        } else {
+                            line.strip_prefix(indent) == Some(expected)
+                        }
+                    })
+                })
+            });
+        if let Some(body) = body {
+            let (last, line) = lines[index + body.lines().count()];
+            found.bindings.push(binding.to_owned());
+            found.definitions.push((start, last + line.len()));
+        }
+    }
+    found
+}
+
+pub(super) fn recognize(mut program: Node) -> Node {
+    let bindings = program.texts("textOperationBindings");
+    if bindings.is_empty() {
+        return program;
+    }
+    program.fields.remove("textOperationBindings");
+    let bindings: HashMap<_, _> = bindings
+        .iter()
+        .filter_map(|binding| Some((binding.as_str(), binding_operation(binding)?)))
+        .collect();
+    rewrite(program, |node| {
+        if node.is("Call")
+            && let Some(binding) = node.str("callee")
+            && let Some(operation) = bindings.get(binding)
+            && let Some(expression) = operation.expression(node.node_list("arguments"))
+        {
+            return expression;
+        }
+        node
+    })
+}
+
+pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
+    let mut used = HashSet::new();
+    let mut taken = HashSet::new();
+    walk(program, |node| {
+        if let Some(operation) = operation(&node.kind) {
+            used.insert(operation.kind);
+        }
+        for field in ["name", "callee", "variable"] {
+            if let Some(value) = node.str(field) {
+                taken.insert(value.to_ascii_lowercase());
+            }
+        }
+    });
+    for operation in &OPERATIONS {
+        if used.contains(operation.kind) {
+            let mut binding = operation.native.to_owned();
+            let mut suffix = 2;
+            while taken.contains(&binding) {
+                binding = format!("{}{suffix}", operation.native);
+                suffix += 1;
+            }
+            emitter.text_operations.push((operation.kind, binding));
+        }
+    }
+    if emitter.id() == "cpp" && !used.is_empty() {
+        emitter.uses.insert("string");
+    }
+    if matches!(emitter.id(), "c" | "objc")
+        && (used.contains("TextItem") || used.contains("TextSlice"))
+    {
+        emitter.uses.insert("text-building");
+    }
+}
+
+pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
+    let mut lines = Vec::new();
+    for (kind, binding) in &emitter.text_operations {
+        if let Some(body) = definition(emitter.syntax.id, kind, binding, &emitter.text_builder) {
+            lines.push(format!(
+                "{} {MARKER} {binding}",
+                emitter.syntax.line_comment
+            ));
+            lines.extend(body.lines().map(str::to_owned));
+            lines.push(String::new());
+        }
+    }
+    lines
+}
+
+pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
+    let binding = emitter
+        .text_operations
+        .iter()
+        .find_map(|(kind, name)| {
+            (expression.is(kind) && supports(kind, emitter.syntax.id)).then(|| name.clone())
+        })
+        .ok_or_else(|| {
+            GrammarError::new(format!(
+                "Cannot write {} in {}",
+                expression.kind, emitter.syntax.id
+            ))
+        })?;
+    let mut args = Vec::new();
+    for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
+        let written = if emitter.id() == "rust" && (index == 0 || expression.is("TextCompare")) {
+            let value = super::dialects::rust::borrowed(emitter, value);
+            emitter.expression(&value)?
+        } else {
+            emitter.expression(value)?
+        };
+        args.push(written);
+    }
+    Ok(format!("{binding}({})", args.join(", ")))
+}
+
+pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
+    if uses_native_byte_text(from) {
+        return program;
+    }
+    rewrite(program, |node| {
+        if node.is("Binary")
+            && matches!(
+                node.str("operator"),
+                Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
+            )
+            && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
+            && left.str("type") == Some("text")
+            && right.str("type") == Some("text")
+            && let Some(compare) = operation("TextCompare")
+                .and_then(|op| op.expression(vec![left.clone(), right.clone()]))
+        {
+            return node
+                .with("left", compare)
+                .with("right", number(0.0).with("type", "integer"));
+        }
+        let Some(array) = node
+            .node("array")
+            .filter(|value| value.str("type") == Some("text"))
+        else {
+            return node;
+        };
+        let (kind, args) = match node.kind.as_str() {
+            "Length" => ("TextLength", vec![array.clone()]),
+            "Index" => {
+                let Some(index) = node.node("index") else {
+                    return node;
+                };
+                ("TextItem", vec![array.clone(), index.clone()])
+            }
+            _ => return node,
+        };
+        operation(kind)
+            .and_then(|op| op.expression(args))
+            .unwrap_or(node)
+    })
+}

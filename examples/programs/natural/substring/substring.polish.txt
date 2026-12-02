@@ -1,0 +1,6 @@
+Uwaga: Extract a range by scalar position
+
+Utwórz input z wartością „a😀éz”.
+Wypisz scalar-slice dla (input, 1, 4) i zakończ wiersz.
+Wypisz scalar-slice dla (input, -2, 2) i zakończ wiersz.
+Wypisz scalar-slice dla (input, 4, 2) i zakończ wiersz.

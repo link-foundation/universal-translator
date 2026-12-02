@@ -1,0 +1,14 @@
+Note: Check if a text reads the same in both directions
+
+The procedure palindrome takes input:
+  There is a variable size whose value is scalar-length of (input).
+  For every index from 0 to size minus 1 the program does the following:
+    There is a variable first whose value is scalar-at of (input, index).
+    There is a variable last whose value is scalar-at of (input, size minus index minus 1).
+    If scalar-compare of (first, last) is not equal to 0 then the program does the following:
+      The procedure returns “no”.
+  The procedure returns “yes”.
+
+The program writes a line that contains palindrome of (“😀a😀”).
+The program writes a line that contains palindrome of (“😀ab”).
+The program writes a line that contains palindrome of (“”).

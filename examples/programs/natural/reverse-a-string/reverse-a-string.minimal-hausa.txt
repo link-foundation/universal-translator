@@ -1,0 +1,9 @@
+Lura: Reverse the scalar values in a text
+
+Akwai input, shi ne “a😀é”.
+Akwai reversed, shi ne “”.
+Akwai characters, shi ne scalar-characters na (input).
+Ga kowane fihirisa daga 0 zuwa yawan sassan characters ragi 1, yi wannan:
+  Akwai scalar, shi ne sashe fihirisa na characters.
+  Bayan wannan, reversed ya zama scalar sannan reversed.
+Faɗi reversed a layi ɗaya.

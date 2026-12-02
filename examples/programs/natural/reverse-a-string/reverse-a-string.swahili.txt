@@ -1,0 +1,9 @@
+Kumbuka: Reverse the scalar values in a text
+
+Unda input yenye thamani “a😀é”.
+Unda reversed yenye thamani “”.
+Unda characters yenye thamani scalar-characters ya (input).
+Kwa kila fahirisi kutoka 0 hadi urefu wa characters toa 1, rudia hivi:
+  Unda scalar yenye thamani kipengele fahirisi cha characters.
+  Badilisha reversed kuwa scalar ikifuatiwa na reversed.
+Andika reversed na umalize mstari.

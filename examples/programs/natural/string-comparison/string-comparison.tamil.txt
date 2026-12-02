@@ -1,0 +1,6 @@
+குறிப்பு: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) எழுதி வரியை முடி.
+Scalar-compare (“cat”, “catalog”) எழுதி வரியை முடி.
+Scalar-compare (“café”, “café”) எழுதி வரியை முடி.
+Scalar-compare (“é”, “é”) எழுதி வரியை முடி.

@@ -1,0 +1,14 @@
+Hinweis: Check if a text reads the same in both directions
+
+Definiere palindrome mit input:
+  Erzeuge size mit dem Wert scalar-length von (input).
+  Für jedes Index von 0 bis size minus 1 wiederhole dies:
+    Erzeuge erste mit dem Wert scalar-at von (input, Index).
+    Erzeuge last mit dem Wert scalar-at von (input, size minus Index minus 1).
+    Wenn scalar-compare von (erste, last) ist ungleich 0, tue dies:
+      Gib „no“ zurück.
+  Gib „yes“ zurück.
+
+Schreibe palindrome von („😀a😀“) und beende die Zeile.
+Schreibe palindrome von („😀ab“) und beende die Zeile.
+Schreibe palindrome von („“) und beende die Zeile.

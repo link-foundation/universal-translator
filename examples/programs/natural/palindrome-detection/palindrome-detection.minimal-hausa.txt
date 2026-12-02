@@ -1,0 +1,14 @@
+Lura: Check if a text reads the same in both directions
+
+Haka wani yake yin palindrome da input:
+  Akwai size, shi ne scalar-length na (input).
+  Ga kowane fihirisa daga 0 zuwa size ragi 1, yi wannan:
+    Akwai farko, shi ne scalar-at na (input, fihirisa).
+    Akwai last, shi ne scalar-at na (input, size ragi fihirisa ragi 1).
+    Idan scalar-compare na (farko, last) bai yi daidai da 0 ba, yi wannan:
+      Amsar ita ce “no”.
+  Amsar ita ce “yes”.
+
+Faɗi palindrome na (“😀a😀”) a layi ɗaya.
+Faɗi palindrome na (“😀ab”) a layi ɗaya.
+Faɗi palindrome na (“”) a layi ɗaya.

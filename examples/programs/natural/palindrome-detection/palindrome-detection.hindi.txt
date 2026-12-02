@@ -1,0 +1,14 @@
+टिप्पणी: Check if a text reads the same in both directions
+
+Palindrome को input से परिभाषित करें:
+  Size को मान scalar-length (input) के साथ बनाएँ।
+  हर सूचकांक के लिए 0 से size घटा 1 तक यह दोहराएँ:
+    पहला को मान scalar-at (input, सूचकांक) के साथ बनाएँ।
+    Last को मान scalar-at (input, size घटा सूचकांक घटा 1) के साथ बनाएँ।
+    यदि scalar-compare (पहला, last) का मान 0 के बराबर नहीं है तो यह करें:
+      “no” लौटाएँ।
+  “yes” लौटाएँ।
+
+Palindrome (“😀a😀”) लिखें और पंक्ति समाप्त करें।
+Palindrome (“😀ab”) लिखें और पंक्ति समाप्त करें।
+Palindrome (“”) लिखें और पंक्ति समाप्त करें।

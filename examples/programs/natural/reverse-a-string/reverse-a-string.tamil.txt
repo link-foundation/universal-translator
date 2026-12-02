@@ -1,0 +1,9 @@
+குறிப்பு: Reverse the scalar values in a text
+
+Input ஐ மதிப்பு “a😀é” உடன் உருவாக்கு.
+Reversed ஐ மதிப்பு “” உடன் உருவாக்கு.
+Characters ஐ மதிப்பு scalar-characters (input) உடன் உருவாக்கு.
+ஒவ்வொரு சுட்டெண் க்கும் 0 முதல் characters நீளம் கழித்தல் 1 வரை இதை மீண்டும் செய்:
+  Scalar ஐ மதிப்பு characters இல் உறுப்பு சுட்டெண் உடன் உருவாக்கு.
+  Reversed ஐ scalar அதன் பின் reversed ஆக மாற்று.
+Reversed எழுதி வரியை முடி.

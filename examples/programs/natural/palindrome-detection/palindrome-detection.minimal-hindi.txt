@@ -1,0 +1,14 @@
+टिप्पणी: Check if a text reads the same in both directions
+
+कोई input के साथ palindrome ऐसे करता है:
+  एक size है, यह है scalar-length (input)।
+  हर सूचकांक के लिए 0 से size घटा 1 तक यह करें:
+    एक पहला है, यह है scalar-at (input, सूचकांक)।
+    एक last है, यह है scalar-at (input, size घटा सूचकांक घटा 1)।
+    अगर scalar-compare (पहला, last) वही नहीं है जो 0 है तो यह करें:
+      जवाब है “no”।
+  जवाब है “yes”।
+
+Palindrome (“😀a😀”) एक पंक्ति में कहें।
+Palindrome (“😀ab”) एक पंक्ति में कहें।
+Palindrome (“”) एक पंक्ति में कहें।

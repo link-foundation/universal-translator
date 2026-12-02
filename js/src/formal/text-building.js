@@ -289,7 +289,7 @@ export function finishNativeText(program, { from } = {}) {
 }
 
 export function prepareCText(emitter, program) {
-  if (emitter.id === 'c') {
+  if (['c', 'objc'].includes(emitter.id)) {
     emitter.textBuilder = nameTextBuilder(program, emitter.id);
   }
 }
@@ -318,7 +318,11 @@ export function cTextPrelude(emitter, lines) {
   if (!emitter.uses.has('text-building')) {
     return;
   }
-  for (const header of ['stdarg.h', 'stdint.h', 'stdio.h', 'stdlib.h']) {
+  const headers = ['stdarg.h', 'stdint.h', 'stdio.h', 'stdlib.h'];
+  if (emitter.textOperations?.has('TextSlice')) {
+    headers.push('limits.h');
+  }
+  for (const header of headers) {
     const line = `#include <${header}>`;
     if (!lines.includes(line)) {
       lines.push(line);

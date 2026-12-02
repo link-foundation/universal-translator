@@ -265,6 +265,7 @@ const headOf = (word) => word.split(/\.|::/)[0];
 // `source:std::string_view`, keeps its members as written too).
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
+  'contains-nul': (value) => typeof value === 'string' && value.includes('\0'),
   dotted: (word) => typeof word === 'string' && /\.|::/.test(word),
   'member-of-declared': (word, declared) =>
     shapes.dotted(word) && declared.has(headOf(word)),

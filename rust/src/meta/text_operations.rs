@@ -1,0 +1,71 @@
+use super::Node;
+
+pub(crate) struct Operation {
+    pub kind: &'static str,
+    pub group: &'static str,
+    pub natural: &'static str,
+    pub native: &'static str,
+    arity: usize,
+    pub result: &'static str,
+}
+
+pub(crate) const OPERATIONS: [Operation; 5] = [
+    Operation {
+        kind: "TextLength",
+        group: "writer-text-length",
+        natural: "scalar-length",
+        native: "ut_scalar_length",
+        arity: 1,
+        result: "integer",
+    },
+    Operation {
+        kind: "TextItem",
+        group: "writer-text-indexing",
+        natural: "scalar-at",
+        native: "ut_scalar_at",
+        arity: 2,
+        result: "text",
+    },
+    Operation {
+        kind: "TextSlice",
+        group: "writer-text-substring",
+        natural: "scalar-slice",
+        native: "ut_scalar_slice",
+        arity: 3,
+        result: "text",
+    },
+    Operation {
+        kind: "TextCharacters",
+        group: "writer-text-character-iteration",
+        natural: "scalar-characters",
+        native: "ut_scalar_characters",
+        arity: 1,
+        result: "array<text>",
+    },
+    Operation {
+        kind: "TextCompare",
+        group: "writer-text-comparison",
+        natural: "scalar-compare",
+        native: "ut_scalar_compare",
+        arity: 2,
+        result: "integer",
+    },
+];
+
+pub(crate) fn operation(kind: &str) -> Option<&'static Operation> {
+    OPERATIONS.iter().find(|operation| operation.kind == kind)
+}
+
+pub(crate) fn uses_native_byte_text(language: &str) -> bool {
+    matches!(language, "c" | "cpp" | "objc")
+}
+
+impl Operation {
+    pub fn expression(&self, arguments: Vec<Node>) -> Option<Node> {
+        (arguments.len() == self.arity).then(|| {
+            Node::new(self.kind)
+                .with("arguments", arguments)
+                .with("type", self.result)
+        })
+    }
+}

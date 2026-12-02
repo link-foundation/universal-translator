@@ -1,0 +1,5 @@
+Примечание: Count the scalar values in a text
+
+Создать input со значением «a😀é».
+Написать scalar-length от (input) и закончить строку.
+Написать scalar-length от («») и закончить строку.

@@ -1,0 +1,6 @@
+Note: Extract a range by scalar position
+
+There is a variable input whose value is “a😀éz”.
+The program writes a line that contains scalar-slice of (input, 1, 4).
+The program writes a line that contains scalar-slice of (input, -2, 2).
+The program writes a line that contains scalar-slice of (input, 4, 2).

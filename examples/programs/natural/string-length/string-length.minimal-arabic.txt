@@ -1,0 +1,5 @@
+ملاحظة: Count the scalar values in a text
+
+يوجد input وهو «a😀é».
+قل scalar-length (input) في سطر واحد.
+قل scalar-length («») في سطر واحد.

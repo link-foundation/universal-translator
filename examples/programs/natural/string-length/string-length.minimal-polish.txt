@@ -1,0 +1,5 @@
+Uwaga: Count the scalar values in a text
+
+Jest input, to jest „a😀é”.
+Powiedzieć scalar-length dla (input) w jednej linii.
+Powiedzieć scalar-length dla („”) w jednej linii.

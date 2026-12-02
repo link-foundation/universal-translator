@@ -1,0 +1,14 @@
+Kumbuka: Check if a text reads the same in both directions
+
+Hivi ndivyo mtu anavyofanya palindrome kwa input:
+  Kuna size, ni scalar-length ya (input).
+  Kwa kila fahirisi kutoka 0 hadi size toa 1, fanya hivi:
+    Kuna kwanza, ni scalar-at ya (input, fahirisi).
+    Kuna last, ni scalar-at ya (input, size toa fahirisi toa 1).
+    Kama scalar-compare ya (kwanza, last) si sawa na 0, fanya hivi:
+      Jibu ni “no”.
+  Jibu ni “yes”.
+
+Sema palindrome ya (“😀a😀”) kwenye mstari mmoja.
+Sema palindrome ya (“😀ab”) kwenye mstari mmoja.
+Sema palindrome ya (“”) kwenye mstari mmoja.

@@ -1,0 +1,6 @@
+નોંધ: Extract a range by scalar position
+
+Input છે, તે “a😀éz” છે.
+Scalar-slice (input, 1, 4) એક લીટીમાં કહો.
+Scalar-slice (input, -2, 2) એક લીટીમાં કહો.
+Scalar-slice (input, 4, 2) એક લીટીમાં કહો.

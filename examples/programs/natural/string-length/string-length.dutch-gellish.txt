@@ -1,0 +1,5 @@
+Opmerking: Count the scalar values in a text
+
+Input is geclassificeerd als een variabele met beginwaarde “a😀é”.
+De uitvoer heeft als volgende regel scalar-length toegepast op (input).
+De uitvoer heeft als volgende regel scalar-length toegepast op (“”).

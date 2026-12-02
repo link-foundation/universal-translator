@@ -1,0 +1,20 @@
+ملاحظة: Count non-overlapping occurrences of a substring
+
+عرّف occurrences باستخدام haystack و needle:
+  أنشئ width بالقيمة scalar-length (needle).
+  إذا width يساوي 0 فافعل هذا:
+    أعد 0.
+  أنشئ تعداد بالقيمة 0.
+  أنشئ فهرس بالقيمة 0.
+  أنشئ size بالقيمة scalar-length (haystack).
+  طالما فهرس زائد width لا يتجاوز size فكرر هذا:
+    إذا scalar-compare (scalar-slice (haystack، فهرس، فهرس زائد width)، needle) يساوي 0 فافعل هذا:
+      غيّر تعداد إلى تعداد زائد 1.
+      غيّر فهرس إلى فهرس زائد width.
+    وإلا فافعل هذا:
+      غيّر فهرس إلى فهرس زائد 1.
+  أعد تعداد.
+
+اكتب occurrences («😀a😀a😀»، «😀a») ثم أنه السطر.
+اكتب occurrences («aaaaa»، «aa») ثم أنه السطر.
+اكتب occurrences («😀»، «») ثم أنه السطر.

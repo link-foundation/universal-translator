@@ -1,0 +1,6 @@
+Catatan: Extract a range by scalar position
+
+Ada input, yaitu “a😀éz”.
+Katakan scalar-slice dari (input, 1, 4) pada satu baris.
+Katakan scalar-slice dari (input, -2, 2) pada satu baris.
+Katakan scalar-slice dari (input, 4, 2) pada satu baris.

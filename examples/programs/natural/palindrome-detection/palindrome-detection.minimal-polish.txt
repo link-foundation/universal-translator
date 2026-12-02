@@ -1,0 +1,14 @@
+Uwaga: Check if a text reads the same in both directions
+
+Tak ktoś robi palindrome z input:
+  Jest size, to jest scalar-length dla (input).
+  Dla wszystkich indeks od 0 do size minus 1, zrobić to:
+    Jest pierwszy, to jest scalar-at dla (input, indeks).
+    Jest last, to jest scalar-at dla (input, size minus indeks minus 1).
+    Jeżeli scalar-compare dla (pierwszy, last) nie jest tym samym co 0, zrobić to:
+      Odpowiedzią jest „no”.
+  Odpowiedzią jest „yes”.
+
+Powiedzieć palindrome dla („😀a😀”) w jednej linii.
+Powiedzieć palindrome dla („😀ab”) w jednej linii.
+Powiedzieć palindrome dla („”) w jednej linii.

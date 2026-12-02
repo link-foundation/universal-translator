@@ -1,0 +1,20 @@
+Kumbuka: Count non-overlapping occurrences of a substring
+
+Fafanua occurrences kwa haystack na needle:
+  Unda width yenye thamani scalar-length ya (needle).
+  Ikiwa width ni sawa na 0, fanya hivi:
+    Rudisha 0.
+  Unda hesabu yenye thamani 0.
+  Unda fahirisi yenye thamani 0.
+  Unda size yenye thamani scalar-length ya (haystack).
+  Wakati fahirisi jumlisha width si zaidi ya size, rudia hivi:
+    Ikiwa scalar-compare ya (scalar-slice ya (haystack, fahirisi, fahirisi jumlisha width), needle) ni sawa na 0, fanya hivi:
+      Badilisha hesabu kuwa hesabu jumlisha 1.
+      Badilisha fahirisi kuwa fahirisi jumlisha width.
+    Vinginevyo, fanya hivi:
+      Badilisha fahirisi kuwa fahirisi jumlisha 1.
+  Rudisha hesabu.
+
+Andika occurrences ya (“😀a😀a😀”, “😀a”) na umalize mstari.
+Andika occurrences ya (“aaaaa”, “aa”) na umalize mstari.
+Andika occurrences ya (“😀”, “”) na umalize mstari.

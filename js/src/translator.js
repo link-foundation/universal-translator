@@ -1,3 +1,5 @@
+import { textOperations, usesNativeByteText } from './meta/text-operations.js';
+import { supportsTextOperation } from './formal/text-operations.js';
 // Grammar-based translation pipeline:
 //
 //   source text --parse--> source tree --understanding rules--> meta program
@@ -30,7 +32,7 @@ import {
   lowerEvaluationOrder,
   raiseEvaluationOrder,
 } from './meta/evaluation-order.js';
-import { emitProgram, requireNativeEntrySupport } from './formal/emitter.js';
+import { emitProgram } from './formal/emitter.js';
 import { supportsRecords } from './formal/record-model.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
@@ -50,7 +52,10 @@ import { readWasmBinary } from './formal/machine-reader-wasm-binary.js';
 import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
-import { adaptNativeCProgram } from './formal/cpp-library.js';
+import {
+  adaptNativeCProgram,
+  requireNativeEntrySupport,
+} from './formal/cpp-library.js';
 import { splitVersion, versionsOf } from './formal/versions.js';
 import {
   isNaturalLanguage,
@@ -232,6 +237,14 @@ defineSupportGroup(
   'writer-collections',
   (target) => !supportsCollections(target)
 );
+
+for (const [kind, { capability }] of Object.entries(textOperations)) {
+  defineSupportGroup(
+    `writer-${capability}`,
+    (target) =>
+      !isNaturalLanguage(target) && !supportsTextOperation(kind, target)
+  );
+}
 
 // Machine code is read and written as whole programs only.
 const involvesMachineCode = (from, to) =>
@@ -552,6 +565,13 @@ const routeFirst = (route, own) => [
   ),
 ];
 
+function typeFormal(infer, meaning, program, from) {
+  const input = usesNativeByteText(splitVersion(from).id)
+    ? { ...program, nativeByteText: true }
+    : program;
+  return applyRules(infer(input), meaning, { from });
+}
+
 export function createGrammarTranslator(settings = {}) {
   const {
     understanding = understandingRules,
@@ -594,7 +614,7 @@ export function createGrammarTranslator(settings = {}) {
     trace('parsed', sourceTree);
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
-    const typed = applyRules(infer(meta), meaning, { from });
+    const typed = typeFormal(infer, meaning, meta, from);
     trace('typed', typed);
     return typed;
   }
@@ -683,9 +703,8 @@ export function createGrammarTranslator(settings = {}) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
   function fromMeta(meta, to, options = {}) {
-    const typed = applyRules(infer(completed(meta)), meaning, {
-      from: options.from ?? to,
-    });
+    const from = options.from ?? to;
+    const typed = typeFormal(infer, meaning, completed(meta), from);
     return writeMeta(typed, to, options);
   }
 

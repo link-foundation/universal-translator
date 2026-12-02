@@ -1,0 +1,8 @@
+Note: Reverse the scalar values in a text
+
+It is obligatory that input is initially “a😀é”.
+It is obligatory that reversed is initially “”.
+It is obligatory that characters is initially scalar-characters of (input).
+For each scalar in characters the following applies:
+  It is obligatory that reversed becomes scalar followed by reversed.
+It is obligatory that the output shows reversed as a line.

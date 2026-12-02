@@ -1,0 +1,20 @@
+Not: Count non-overlapping occurrences of a substring
+
+Biri occurrences şeyini haystack ve needle ile şöyle yapar:
+  Width var, bu scalar-length (needle).
+  Eğer width ile 0 aynı ise bunu yap:
+    Cevap 0.
+  Sayaç var, bu 0.
+  Indeks var, bu 0.
+  Size var, bu scalar-length (haystack).
+  Indeks artı width en çok size olduğu zaman bunu çok kez yap:
+    Eğer scalar-compare (scalar-slice (haystack, indeks, indeks artı width), needle) ile 0 aynı ise bunu yap:
+      Bundan sonra sayaç şimdi sayaç artı 1 olur.
+      Bundan sonra indeks şimdi indeks artı width olur.
+    Değilse bunu yap:
+      Bundan sonra indeks şimdi indeks artı 1 olur.
+  Cevap sayaç.
+
+Occurrences (“😀a😀a😀”, “😀a”) bir satırda söyle.
+Occurrences (“aaaaa”, “aa”) bir satırda söyle.
+Occurrences (“😀”, “”) bir satırda söyle.

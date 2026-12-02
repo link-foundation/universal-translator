@@ -1,0 +1,8 @@
+Note: Reverse the scalar values in a text
+
+Let input start as “a😀é”.
+Let reversed start as “”.
+Let characters start as scalar-characters of (input).
+For each scalar in characters, do this:
+  Set reversed to scalar then reversed.
+Show reversed on its own line.

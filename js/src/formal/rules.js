@@ -1,3 +1,7 @@
+import {
+  recognizeTextHelpers,
+  recognizeTextReceivers,
+} from './text-operations.js';
 import { lexicalArrows } from '../meta/callables.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
@@ -996,6 +1000,7 @@ export const understandingRules = [
   recognizeNativeText,
   recognizeRealPrinting,
   finishNativeText,
+  recognizeTextHelpers,
   recognizeObjpak,
   findEntryPoint,
   recognizeQuestions,
@@ -1052,6 +1057,7 @@ export function concatenationToInterpolation(program, { from } = {}) {
 }
 
 export const meaningRules = [
+  recognizeTextReceivers,
   raiseIntegerArithmetic,
   concatenationToInterpolation,
   normalizeObjectiveCConditions,

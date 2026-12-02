@@ -1,0 +1,14 @@
+Ghi chú: Check if a text reads the same in both directions
+
+Định nghĩa palindrome với input:
+  Tạo size với giá trị scalar-length của (input).
+  Với mỗi chỉ_số từ 0 đến size trừ 1, lặp lại điều này:
+    Tạo thứ_nhất với giá trị scalar-at của (input, chỉ_số).
+    Tạo last với giá trị scalar-at của (input, size trừ chỉ_số trừ 1).
+    Nếu scalar-compare của (thứ_nhất, last) khác 0, làm điều này:
+      Trả về “no”.
+  Trả về “yes”.
+
+Viết palindrome của (“😀a😀”) và xuống dòng.
+Viết palindrome của (“😀ab”) và xuống dòng.
+Viết palindrome của (“”) và xuống dòng.

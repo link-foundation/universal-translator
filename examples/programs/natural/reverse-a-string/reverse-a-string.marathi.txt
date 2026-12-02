@@ -1,0 +1,9 @@
+टीप: Reverse the scalar values in a text
+
+Input हे मूल्य “a😀é” सह तयार करा.
+Reversed हे मूल्य “” सह तयार करा.
+Characters हे मूल्य scalar-characters (input) सह तयार करा.
+प्रत्येक निर्देशांक साठी 0 पासून characters ची लांबी वजा 1 पर्यंत हे पुन्हा करा:
+  Scalar हे मूल्य characters मधील घटक निर्देशांक सह तयार करा.
+  Reversed ला scalar नंतर reversed मध्ये बदला.
+Reversed लिहा आणि ओळ संपवा.

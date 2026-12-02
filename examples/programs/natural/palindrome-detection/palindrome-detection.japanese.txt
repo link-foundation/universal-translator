@@ -1,0 +1,14 @@
+注：Check if a text reads the same in both directions
+
+Palindrome を input で 定義 する：
+  Size を 値 scalar-length (input) で 作る。
+  添字 を 0 から size 引く 1 まで 数えて 次 を 繰り返す：
+    第一 を 値 scalar-at (input、 添字) で 作る。
+    Last を 値 scalar-at (input、 size 引く 添字 引く 1) で 作る。
+    もし scalar-compare (第一、 last) が 0 に 等しく ない なら 次 を する：
+      「no」 を 返す。
+  「yes」 を 返す。
+
+Palindrome (「😀a😀」) を 書いて 改行 する。
+Palindrome (「😀ab」) を 書いて 改行 する。
+Palindrome (「」) を 書いて 改行 する。

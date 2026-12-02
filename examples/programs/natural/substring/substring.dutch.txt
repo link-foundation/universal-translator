@@ -1,0 +1,6 @@
+Opmerking: Extract a range by scalar position
+
+Maak input met waarde “a😀éz”.
+Schrijf scalar-slice van (input, 1, 4) en beëindig de regel.
+Schrijf scalar-slice van (input, -2, 2) en beëindig de regel.
+Schrijf scalar-slice van (input, 4, 2) en beëindig de regel.

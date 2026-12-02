@@ -1,0 +1,14 @@
+குறிப்பு: Check if a text reads the same in both directions
+
+Palindrome ஐ input கொண்டு வரையறு:
+  Size ஐ மதிப்பு scalar-length (input) உடன் உருவாக்கு.
+  ஒவ்வொரு சுட்டெண் க்கும் 0 முதல் size கழித்தல் 1 வரை இதை மீண்டும் செய்:
+    முதலாவது ஐ மதிப்பு scalar-at (input, சுட்டெண்) உடன் உருவாக்கு.
+    Last ஐ மதிப்பு scalar-at (input, size கழித்தல் சுட்டெண் கழித்தல் 1) உடன் உருவாக்கு.
+    ஒருவேளை scalar-compare (முதலாவது, last) மதிப்பு 0 க்கு சமம் அல்ல என்றால் இதைச் செய்:
+      “no” திருப்பி அனுப்பு.
+  “yes” திருப்பி அனுப்பு.
+
+Palindrome (“😀a😀”) எழுதி வரியை முடி.
+Palindrome (“😀ab”) எழுதி வரியை முடி.
+Palindrome (“”) எழுதி வரியை முடி.

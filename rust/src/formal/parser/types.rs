@@ -18,6 +18,7 @@ pub fn source_type(spelling: &str) -> Option<String> {
         | "u32" | "u64" | "usize" | "Int" | "Long" | "number" | "integer" => "integer",
         "string" | "String" | "&'static str" => "text",
         _ if is_spaced_variant(&words) => "text",
+        _ if text_array_pattern().is_match(&words) => "array<text>",
         _ if array_pattern().is_match(&words) => "array",
         _ if real_array_pattern().is_match(&words.replace(' ', "")) => "array<real>",
         "double" | "float" | "f32" | "f64" | "float32" | "float64" | "Double" | "Float"
@@ -28,6 +29,14 @@ pub fn source_type(spelling: &str) -> Option<String> {
         _ => return Some(format!("source:{words}")),
     };
     Some(meta.to_owned())
+}
+
+fn text_array_pattern() -> &'static Regex {
+    static ARRAY: OnceLock<Regex> = OnceLock::new();
+    ARRAY.get_or_init(|| {
+        Regex::new(r"^(?:[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|List ?< ?String ?>|\[ ?\] ?string|\[ ?String ?\])$")
+            .expect("valid text array pattern")
+    })
 }
 
 /// The spellings of an array of integers: `int[]`, `std::vector<int>`,

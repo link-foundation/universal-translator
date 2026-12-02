@@ -1,0 +1,9 @@
+Hinweis: Reverse the scalar values in a text
+
+Erzeuge input mit dem Wert „a😀é“.
+Erzeuge reversed mit dem Wert „“.
+Erzeuge characters mit dem Wert scalar-characters von (input).
+Für jedes Index von 0 bis die Länge von characters minus 1 wiederhole dies:
+  Erzeuge scalar mit dem Wert das Element Index von characters.
+  Ändere reversed auf scalar gefolgt von reversed.
+Schreibe reversed und beende die Zeile.

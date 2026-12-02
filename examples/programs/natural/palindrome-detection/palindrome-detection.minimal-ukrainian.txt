@@ -1,0 +1,14 @@
+Примітка: Check if a text reads the same in both directions
+
+Так хтось робить palindrome з input:
+  Є size, це scalar-length від (input).
+  Для всіх індекс від 0 до size мінус 1, зробити це:
+    Є перший, це scalar-at від (input, індекс).
+    Є last, це scalar-at від (input, size мінус індекс мінус 1).
+    Якщо scalar-compare від (перший, last) не є тим самим що 0, зробити це:
+      Відповіддю є «no».
+  Відповіддю є «yes».
+
+Сказати palindrome від («😀a😀») в одному рядку.
+Сказати palindrome від («😀ab») в одному рядку.
+Сказати palindrome від («») в одному рядку.

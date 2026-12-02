@@ -1,0 +1,6 @@
+注：Compare texts in Unicode scalar order
+
+Scalar-compare (「😀」、 「」) を 一つ の 行 に 言う。
+Scalar-compare (「cat」、 「catalog」) を 一つ の 行 に 言う。
+Scalar-compare (「café」、 「café」) を 一つ の 行 に 言う。
+Scalar-compare (「é」、 「é」) を 一つ の 行 に 言う。

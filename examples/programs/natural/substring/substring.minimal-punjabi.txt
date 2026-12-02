@@ -1,0 +1,6 @@
+ਨੋਟ: Extract a range by scalar position
+
+Input ਹੈ, ਉਹ “a😀éz” ਹੈ।
+Scalar-slice (input, 1, 4) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Scalar-slice (input, -2, 2) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Scalar-slice (input, 4, 2) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

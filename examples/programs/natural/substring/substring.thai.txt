@@ -1,0 +1,6 @@
+หมายเหตุ: Extract a range by scalar position
+
+สร้าง input ด้วย ค่า “a😀éz”.
+เขียน scalar-slice (input, 1, 4) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน scalar-slice (input, -2, 2) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน scalar-slice (input, 4, 2) แล้ว ขึ้น บรรทัด ใหม่.

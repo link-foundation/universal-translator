@@ -1,0 +1,6 @@
+Nota: Compare texts in Unicode scalar order
+
+Dizer scalar-compare de (“😀”, “”) em uma linha.
+Dizer scalar-compare de (“cat”, “catalog”) em uma linha.
+Dizer scalar-compare de (“café”, “café”) em uma linha.
+Dizer scalar-compare de (“é”, “é”) em uma linha.

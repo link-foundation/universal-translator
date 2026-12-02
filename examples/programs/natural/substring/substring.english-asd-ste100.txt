@@ -1,0 +1,6 @@
+Note: Extract a range by scalar position
+
+Set input to “a😀éz”.
+Write line scalar-slice of (input, 1, 4).
+Write line scalar-slice of (input, -2, 2).
+Write line scalar-slice of (input, 4, 2).

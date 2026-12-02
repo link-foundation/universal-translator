@@ -1,0 +1,6 @@
+Tala: Extract a range by scalar position
+
+May input, ito ay “a😀éz”.
+Sabihin ang scalar-slice ng (input, 1, 4) sa isang linya.
+Sabihin ang scalar-slice ng (input, -2, 2) sa isang linya.
+Sabihin ang scalar-slice ng (input, 4, 2) sa isang linya.

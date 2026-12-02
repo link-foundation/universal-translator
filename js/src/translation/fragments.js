@@ -17,6 +17,8 @@ import { inferTypes } from '../meta/types.js';
 import { emitProgram } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
 import { languageSyntax } from '../formal/languages.js';
+import { textBuildingSource } from '../formal/text-building.js';
+import { textOperationSource } from '../formal/text-operations.js';
 import { machineTargetIds } from '../formal/machine.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
 import { remapOrigins, withOrigin } from './source-origins.js';
@@ -343,7 +345,8 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
               closingFunction([endMarker]),
             ],
           };
-  const lines = sourceLines(emit(shape, to));
+  const source = emit(shape, to);
+  const lines = sourceLines(source);
   const start = markerLine(lines, startMarker);
   const end = markerLine(lines, endMarker);
   if (start < 0 || end < start) {
@@ -353,6 +356,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   if (kind === 'definitions') {
     return `${dedent(inner).join('\n')}\n`;
   }
+  const helpers = textHelpersForFragment(source, to);
   if (kind === 'statements') {
     const declarations = declarationLines(
       lines.slice(0, start),
@@ -362,7 +366,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     const parts = declarations.length
       ? [...dedent(declarations), '', ...dedent(inner)]
       : dedent(inner);
-    return `${parts.join('\n')}\n`;
+    return `${[...helpers, ...parts].join('\n')}\n`;
   }
   // Languages that read from top to bottom announce a function called
   // before its definition; the announcements belong to the fragment.
@@ -375,7 +379,37 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   const parts = announcements.length
     ? [...dedent(announcements), '', ...dedent(inner)]
     : dedent(inner);
-  return `${parts.join('\n')}\n`;
+  return `${[...helpers, ...parts].join('\n')}\n`;
+}
+
+function textHelpersForFragment(source, to) {
+  const syntax = languageSyntax(to);
+  const builder = textBuildingSource(source, syntax);
+  const { definitions } = textOperationSource(source, syntax, [
+    '',
+    ...builder.bindings,
+  ]);
+  if (!definitions.length) {
+    return [];
+  }
+  const limit = source.indexOf(startMarker);
+  const helpers = [...builder.definitions, ...definitions]
+    .filter(([start]) => start < limit)
+    .flatMap(([start, end]) => [
+      ...dedent(sourceLines(source.slice(start, end))),
+      '',
+    ]);
+  if (builder.definitions.length) {
+    const headers = sourceLines(
+      source.slice(0, builder.definitions[0][0])
+    ).filter((line) =>
+      /^#(?:include|import) <(?:stdarg|stdint|stdio|stdlib|limits)\.h>$/u.test(
+        line
+      )
+    );
+    helpers.unshift(...headers, '');
+  }
+  return helpers;
 }
 
 export function createFragmentTranslator({

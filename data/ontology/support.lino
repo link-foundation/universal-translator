@@ -12,14 +12,29 @@ support:
   text-variable:
     machine: 'Machine targets lower integers and booleans; a text is printed, never held'
   text-length:
-    lean: 'String has no size; the writer spells array length'
-    bash: 'The writer spells array length (${#word[@]}) for a text'
-    rocq: 'The prelude has size for lists only'
+    machine: 'The machine writer has no text value or UTF-8 scalar traversal'
+    writer-text-length: 'The writer has no Unicode scalar length lowering'
   text-indexing:
-    rust: 'A str cannot be indexed by position; the writer spells array indexing'
-    lean: 'A String cannot be indexed by position; the writer spells array indexing'
-    bash: 'The writer spells arithmetic array indexing for a text'
-    rocq: 'The prelude has item for lists only'
+    machine: 'The machine writer has no text values to hold the selected scalar'
+    writer-text-indexing: 'The writer has no scalar-to-text indexing lowering'
+  text-substring:
+    machine: 'The machine writer has no text values to hold a substring'
+    writer-text-substring: 'The writer has no Unicode scalar substring lowering'
+  text-character-iteration:
+    c: 'The C writer has no array of owned one-scalar strings'
+    objc: 'The Objective-C writer has no array of owned one-scalar strings'
+    machine: 'The machine writer has no array of text values for Unicode scalar iteration'
+    writer-text-character-iteration: 'The writer has no sequence of one-scalar text values'
+  text-comparison:
+    machine: 'The machine writer has no text values to compare in Unicode scalar order'
+    writer-text-comparison: 'The writer has no Unicode scalar order comparison'
+  text-embedded-nul:
+    c: 'The C writer represents text as a NUL-terminated string'
+    objc: 'The Objective-C writer represents text as a NUL-terminated string'
+    cpp: 'The C++ writer constructs text literals from NUL-terminated strings'
+    lua: 'The Lua writer cannot spell embedded NUL across its supported versions'
+    r: 'R character vectors cannot contain embedded NUL'
+    bash: 'Bash variables cannot contain embedded NUL'
   function-value:
     machine: 'The machine writers have no indirect calls or closure environments'
     c: 'Function pointers need an explicit environment record to carry lexical captures'

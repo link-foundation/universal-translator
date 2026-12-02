@@ -1,0 +1,14 @@
+Hinweis: Check if a text reads the same in both directions
+
+So tut jemand palindrome mit input:
+  Es gibt size, es ist scalar-length von (input).
+  Für alle Index von 0 bis size minus 1, tue dies:
+    Es gibt erste, es ist scalar-at von (input, Index).
+    Es gibt last, es ist scalar-at von (input, size minus Index minus 1).
+    Wenn scalar-compare von (erste, last) ist nicht dasselbe wie 0, tue dies:
+      Die Antwort ist „no“.
+  Die Antwort ist „yes“.
+
+Sage palindrome von („😀a😀“) auf einer Zeile.
+Sage palindrome von („😀ab“) auf einer Zeile.
+Sage palindrome von („“) auf einer Zeile.

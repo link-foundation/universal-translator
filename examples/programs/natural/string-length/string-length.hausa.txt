@@ -1,0 +1,5 @@
+Lura: Count the scalar values in a text
+
+Ƙirƙiri input mai ƙima “a😀é”.
+Rubuta scalar-length na (input) kuma ka gama layi.
+Rubuta scalar-length na (“”) kuma ka gama layi.

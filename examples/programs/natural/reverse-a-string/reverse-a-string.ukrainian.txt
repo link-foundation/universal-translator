@@ -1,0 +1,9 @@
+Примітка: Reverse the scalar values in a text
+
+Створити input зі значенням «a😀é».
+Створити reversed зі значенням «».
+Створити characters зі значенням scalar-characters від (input).
+Для кожного індекс від 0 до довжина characters мінус 1 повторювати це:
+  Створити scalar зі значенням елемент індекс списку characters.
+  Змінити reversed на scalar потім reversed.
+Написати reversed і завершити рядок.

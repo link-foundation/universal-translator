@@ -1,0 +1,6 @@
+Ghi chú: Compare texts in Unicode scalar order
+
+Nói scalar-compare của (“😀”, “”) trên một dòng.
+Nói scalar-compare của (“cat”, “catalog”) trên một dòng.
+Nói scalar-compare của (“café”, “café”) trên một dòng.
+Nói scalar-compare của (“é”, “é”) trên một dòng.

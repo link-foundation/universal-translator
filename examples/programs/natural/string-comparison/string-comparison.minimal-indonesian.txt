@@ -1,0 +1,6 @@
+Catatan: Compare texts in Unicode scalar order
+
+Katakan scalar-compare dari (“😀”, “”) pada satu baris.
+Katakan scalar-compare dari (“cat”, “catalog”) pada satu baris.
+Katakan scalar-compare dari (“café”, “café”) pada satu baris.
+Katakan scalar-compare dari (“é”, “é”) pada satu baris.

@@ -1,0 +1,6 @@
+Примечание: Compare texts in Unicode scalar order
+
+Сказать scalar-compare от («😀», «») на одной строке.
+Сказать scalar-compare от («cat», «catalog») на одной строке.
+Сказать scalar-compare от («café», «café») на одной строке.
+Сказать scalar-compare от («é», «é») на одной строке.

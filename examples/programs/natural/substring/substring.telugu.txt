@@ -1,0 +1,6 @@
+గమనిక: Extract a range by scalar position
+
+Input ను విలువ “a😀éz” తో సృష్టించు.
+Scalar-slice (input, 1, 4) రాసి పంక్తి ముగించు.
+Scalar-slice (input, -2, 2) రాసి పంక్తి ముగించు.
+Scalar-slice (input, 4, 2) రాసి పంక్తి ముగించు.

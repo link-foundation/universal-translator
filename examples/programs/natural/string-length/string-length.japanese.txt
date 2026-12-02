@@ -1,0 +1,5 @@
+注：Count the scalar values in a text
+
+Input を 値 「a😀é」 で 作る。
+Scalar-length (input) を 書いて 改行 する。
+Scalar-length (「」) を 書いて 改行 する。

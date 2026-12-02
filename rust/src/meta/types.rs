@@ -16,6 +16,7 @@ use super::tree::{Node, Value, walk};
 #[derive(Clone, Default)]
 struct Scope {
     types: HashMap<String, String>,
+    native_byte_text: bool,
     // Child scopes share the sort of a collection from the enclosing scope.
     elements: HashMap<String, Rc<OnceCell<String>>>,
 }
@@ -76,6 +77,9 @@ fn is_comparison(operator: &str) -> bool {
 }
 
 fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) -> Option<String> {
+    if let Some(operation) = super::text_operations::operation(&expression.kind) {
+        return Some(operation.result.to_owned());
+    }
     match expression.kind.as_str() {
         "Number" => Some(number_type(expression).into()),
         "RecordConstruction" => Some("record-type".into()),
@@ -209,7 +213,13 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             expression
                 .node("array")
                 .and_then(|a| expression_type(a, scope, signatures))
-                .and_then(|a| collection_element(&a).map(str::to_owned))
+                .and_then(|kind| {
+                    if kind == "text" && !scope.native_byte_text {
+                        Some(kind)
+                    } else {
+                        collection_element(&kind).map(str::to_owned)
+                    }
+                })
                 .unwrap_or_else(|| "integer".into()),
         ),
         _ => None,
@@ -317,6 +327,36 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
             (key, value)
         })
         .collect();
+    if !scope.native_byte_text && (expression.is("Name") || expression.is("Call")) {
+        let spelling = expression.str(if expression.is("Name") {
+            "name"
+        } else {
+            "callee"
+        });
+        let args = expression.nodes("arguments");
+        let text = if let Some((owner, "length" | "Length")) =
+            spelling.and_then(|name| name.rsplit_once('.'))
+            && scope.get(owner).is_some_and(|kind| kind == "text")
+            && args.is_empty()
+        {
+            Some(super::tree::name(owner).with("type", "text"))
+        } else if expression.str("callee") == Some("len")
+            && !signatures.contains_key("len")
+            && let [first] = args.as_slice()
+            && first.str("type") == Some("text")
+        {
+            Some((*first).clone())
+        } else {
+            None
+        };
+        if let Some(text) = text {
+            let mut length = Node::new("TextLength")
+                .with("arguments", vec![text])
+                .with("type", "integer");
+            length.origin = expression.origin;
+            return length;
+        }
+    }
     let slash_division = expression.flag("slashDivision").unwrap_or(false);
     expression.remove("slashDivision");
     let current = expression;
@@ -622,6 +662,14 @@ impl Context<'_> {
             "ForEach" => {
                 let mut inner = scope.clone();
                 self.typed(&mut statement, "array", scope);
+                if !scope.native_byte_text
+                    && let Some(array) = statement.node("array")
+                    && array.str("type") == Some("text")
+                    && let Some(chars) = super::text_operations::operation("TextCharacters")
+                        .and_then(|op| op.expression(vec![array.clone()]))
+                {
+                    statement.set("array", chars);
+                }
                 let kind = statement
                     .node("array")
                     .and_then(|a| a.str("type"))
@@ -731,7 +779,8 @@ fn call_site_types(
 
 /// Annotate expressions, declarations, parameters and function results with
 /// meta types.
-pub fn infer_types(program: Node) -> Node {
+pub fn infer_types(mut program: Node) -> Node {
+    let native_byte_text = matches!(program.remove("nativeByteText"), Some(Value::Bool(true)));
     let program = infer_callables(program);
     let mut signatures: Signatures = program
         .nodes("functions")
@@ -773,7 +822,7 @@ pub fn infer_types(program: Node) -> Node {
         promoted: HashMap::new(),
         declared: program.node("main").map(declared_names).unwrap_or_default(),
     };
-    let main_scope: Scope = program
+    let mut main_scope: Scope = program
         .nodes("mainParameters")
         .into_iter()
         .filter_map(|parameter| {
@@ -783,6 +832,7 @@ pub fn infer_types(program: Node) -> Node {
             ))
         })
         .collect();
+    main_scope.native_byte_text = native_byte_text;
     let mut current = program.clone();
     // Revisit source declarations so a provisional type does not become declared.
     for _ in 0..4 {
@@ -790,7 +840,7 @@ pub fn infer_types(program: Node) -> Node {
         for item in program.node_list("functions") {
             let name = item.str("name").unwrap_or_default().to_owned();
             let signature = signatures.get(&name).cloned().unwrap_or_default();
-            let scope: Scope = item
+            let mut scope: Scope = item
                 .nodes("parameters")
                 .iter()
                 .enumerate()
@@ -804,6 +854,7 @@ pub fn infer_types(program: Node) -> Node {
                     (parameter.str("name").unwrap_or_default().to_owned(), kind)
                 })
                 .collect();
+            scope.native_byte_text = native_byte_text;
             let mut returns = Vec::new();
             let body = item
                 .node("body")

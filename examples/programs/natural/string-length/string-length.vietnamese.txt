@@ -1,0 +1,5 @@
+Ghi chú: Count the scalar values in a text
+
+Tạo input với giá trị “a😀é”.
+Viết scalar-length của (input) và xuống dòng.
+Viết scalar-length của (“”) và xuống dòng.

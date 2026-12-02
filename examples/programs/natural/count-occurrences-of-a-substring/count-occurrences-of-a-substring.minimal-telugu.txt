@@ -1,0 +1,20 @@
+గమనిక: Count non-overlapping occurrences of a substring
+
+ఎవరో occurrences ను haystack మరియు needle తో ఇలా చేస్తారు:
+  Width ఉంది, అది scalar-length (needle).
+  ఒకవేళ width అనేది 0 తో అదే అయితే ఇది చేయి:
+    జవాబు 0.
+  లెక్క ఉంది, అది 0.
+  సూచిక ఉంది, అది 0.
+  Size ఉంది, అది scalar-length (haystack).
+  సూచిక కూడిక width అనేది size కంటే ఎక్కువ కాదు అయినప్పుడు ఇది చాలా సార్లు చేయి:
+    ఒకవేళ scalar-compare (scalar-slice (haystack, సూచిక, సూచిక కూడిక width), needle) అనేది 0 తో అదే అయితే ఇది చేయి:
+      దీని తర్వాత లెక్క ఇప్పుడు లెక్క కూడిక 1.
+      దీని తర్వాత సూచిక ఇప్పుడు సూచిక కూడిక width.
+    లేకపోతే ఇది చేయి:
+      దీని తర్వాత సూచిక ఇప్పుడు సూచిక కూడిక 1.
+  జవాబు లెక్క.
+
+Occurrences (“😀a😀a😀”, “😀a”) ను ఒక పంక్తిలో చెప్పు.
+Occurrences (“aaaaa”, “aa”) ను ఒక పంక్తిలో చెప్పు.
+Occurrences (“😀”, “”) ను ఒక పంక్తిలో చెప్పు.

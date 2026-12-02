@@ -1,0 +1,6 @@
+注：Extract a range by scalar position
+
+有 input 它 是 “a😀éz”。
+说 scalar-slice (input， 1， 4) 在 一 行 上。
+说 scalar-slice (input， -2， 2) 在 一 行 上。
+说 scalar-slice (input， 4， 2) 在 一 行 上。
