@@ -38,7 +38,12 @@
         ldloc 0
         ldc.i8 1
         conv.ovf.i
-        ldc.r8 -40.5
+        ldloc 0
+        ldc.i8 1
+        conv.ovf.i
+        ldelem.r8
+        ldc.r8 43.0
+        sub
         stelem.r8
         ldloc 0
         ldlen

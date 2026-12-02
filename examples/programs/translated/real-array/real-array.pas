@@ -153,7 +153,7 @@ begin
     // Real array values retain their fractional part when stored and read.
     Measurements := [1.0, 2.5];
     Measurements[0] := Measurements[0] + 2.75;
-    Measurements[1] := -40.5;
+    Measurements[1] := Measurements[1] - 43;
     WriteLn(Length(Measurements));
     WriteLn(RealText(Measurements[0]));
     WriteLn(RealText(Measurements[1]));

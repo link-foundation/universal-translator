@@ -5,7 +5,7 @@ program main
     ! Real array values retain their fractional part when stored and read.
     measurements = [1.0d0, 2.5d0]
     measurements(1) = measurements(1) + 2.75d0
-    measurements(2) = -40.5d0
+    measurements(2) = measurements(2) - 43
     print '(*(g0))', size(measurements, kind=8)
     print '(*(g0))', real_text(measurements(1))
     print '(*(g0))', real_text(measurements(2))

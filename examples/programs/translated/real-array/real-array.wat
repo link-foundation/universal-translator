@@ -74,7 +74,21 @@
     i64.const 1
     i64.const 3
     i64.shl
-    f64.const -40.5
+    local.get $measurements
+    i64.const 1
+    i64.const 3
+    i64.shl
+    i64.add
+    i32.wrap_i64
+    f64.load
+    i64.reinterpret_f64
+    f64.const 43
+    i64.reinterpret_f64
+    local.set $.real
+    f64.reinterpret_i64
+    local.get $.real
+    f64.reinterpret_i64
+    f64.sub
     i64.reinterpret_f64
     local.set $.value
     i64.add

@@ -1,0 +1,7 @@
+Ghi chú: Real array values retain their fractional part when stored and read.
+Tạo measurements với giá trị danh sách (1.0, 2.5).
+Đổi phần tử 0 trong measurements thành phần tử 0 trong measurements cộng 2.75.
+Đổi phần tử 1 trong measurements thành phần tử 1 trong measurements trừ 43.
+Viết độ dài measurements và xuống dòng.
+Viết phần tử 0 trong measurements và xuống dòng.
+Viết phần tử 1 trong measurements và xuống dòng.

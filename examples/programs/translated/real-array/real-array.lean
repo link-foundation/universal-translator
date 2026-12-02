@@ -59,7 +59,7 @@ def main : IO Unit := do
   -- Real array values retain their fractional part when stored and read.
   let mut measurements : Array Float := #[1.0, 2.5]
   measurements := measurements.set! 0 (measurements[0]! + 2.75)
-  measurements := measurements.set! 1 (-40.5)
+  measurements := measurements.set! 1 (measurements[1]! - 43.0)
   IO.println (Int.ofNat measurements.size)
   IO.println (realText measurements[0]!)
   IO.println (realText measurements[1]!)

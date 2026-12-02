@@ -24,22 +24,26 @@ entry.0:
   %t.9 = getelementptr double, ptr %t.4, i64 0
   store double %t.8, ptr %t.9
   %t.10 = load ptr, ptr %measurements.addr
-  %t.11 = getelementptr double, ptr %t.10, i64 1
-  store double 0xC044400000000000, ptr %t.11
-  %t.12 = load ptr, ptr %measurements.addr
-  %t.13 = getelementptr i8, ptr %t.12, i64 -8
-  %t.14 = load i64, ptr %t.13
-  call i32 (ptr, ...) @printf(ptr @integer_format, i64 %t.14)
+  %t.11 = load ptr, ptr %measurements.addr
+  %t.12 = getelementptr double, ptr %t.11, i64 1
+  %t.13 = load double, ptr %t.12
+  %t.14 = fsub double %t.13, 0x4045800000000000
+  %t.15 = getelementptr double, ptr %t.10, i64 1
+  store double %t.14, ptr %t.15
+  %t.16 = load ptr, ptr %measurements.addr
+  %t.17 = getelementptr i8, ptr %t.16, i64 -8
+  %t.18 = load i64, ptr %t.17
+  call i32 (ptr, ...) @printf(ptr @integer_format, i64 %t.18)
   call i32 (ptr, ...) @printf(ptr @newline_format)
-  %t.15 = load ptr, ptr %measurements.addr
-  %t.16 = getelementptr double, ptr %t.15, i64 0
-  %t.17 = load double, ptr %t.16
-  call void @ut_print_real(double %t.17)
+  %t.19 = load ptr, ptr %measurements.addr
+  %t.20 = getelementptr double, ptr %t.19, i64 0
+  %t.21 = load double, ptr %t.20
+  call void @ut_print_real(double %t.21)
   call i32 (ptr, ...) @printf(ptr @newline_format)
-  %t.18 = load ptr, ptr %measurements.addr
-  %t.19 = getelementptr double, ptr %t.18, i64 1
-  %t.20 = load double, ptr %t.19
-  call void @ut_print_real(double %t.20)
+  %t.22 = load ptr, ptr %measurements.addr
+  %t.23 = getelementptr double, ptr %t.22, i64 1
+  %t.24 = load double, ptr %t.23
+  call void @ut_print_real(double %t.24)
   call i32 (ptr, ...) @printf(ptr @newline_format)
   ret i32 0
 }

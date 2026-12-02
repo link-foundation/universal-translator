@@ -1,0 +1,7 @@
+Tala: Real array values retain their fractional part when stored and read.
+Lumikha ng measurements na may halagang listahan (1.0, 2.5).
+Palitan ang elemento 0 sa measurements ng elemento 0 sa measurements dagdag 2.75.
+Palitan ang elemento 1 sa measurements ng elemento 1 sa measurements bawas 43.
+Isulat ang haba ng measurements at tapusin ang linya.
+Isulat ang elemento 0 sa measurements at tapusin ang linya.
+Isulat ang elemento 1 sa measurements at tapusin ang linya.

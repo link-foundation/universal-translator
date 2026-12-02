@@ -220,7 +220,7 @@ Definition main : Action unit unit := (
   (* Real array values retain their fractional part when stored and read. *)
   let measurements : list float := [(1.0%float); (2.5%float)] in
   let measurements := real_with_item measurements 0 (PrimFloat.add (real_item measurements 0) (2.75%float)) in
-  let measurements := real_with_item measurements 1 (PrimFloat.opp (40.5%float)) in
+  let measurements := real_with_item measurements 1 (PrimFloat.sub (real_item measurements 1) (43.0%float)) in
   print_line (show (real_size measurements)) ;;
   print_line (show (real_item measurements 0)) ;;
   print_line (show (real_item measurements 1)) ;;

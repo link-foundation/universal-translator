@@ -1,0 +1,7 @@
+Hinweis: Real array values retain their fractional part when stored and read.
+Es gibt measurements, es ist diese Dinge (1.0, 2.5).
+Danach ist Teil 0 von measurements jetzt Teil 0 von measurements plus 2.75.
+Danach ist Teil 1 von measurements jetzt Teil 1 von measurements minus 43.
+Sage wie viele Teile measurements hat auf einer Zeile.
+Sage Teil 0 von measurements auf einer Zeile.
+Sage Teil 1 von measurements auf einer Zeile.

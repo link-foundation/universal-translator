@@ -60,7 +60,19 @@ main:
     movq %rdx, (%rax,%rcx,8)
     pushq main.measurements(%rbp)
     pushq $1
-    movabsq $0xC044400000000000, %rax
+    pushq main.measurements(%rbp)
+    pushq $1
+    popq %rcx
+    popq %rax
+    pushq (%rax,%rcx,8)
+    movabsq $0x4045800000000000, %rax
+    pushq %rax
+    popq %rcx
+    popq %rax
+    movq %rax, %xmm0
+    movq %rcx, %xmm1
+    subsd %xmm1, %xmm0
+    movq %xmm0, %rax
     pushq %rax
     popq %rdx
     popq %rcx

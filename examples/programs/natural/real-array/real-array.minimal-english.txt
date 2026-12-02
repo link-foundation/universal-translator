@@ -1,0 +1,7 @@
+Note: Real array values retain their fractional part when stored and read.
+There is measurements, it is these things (1.0, 2.5).
+After this, part 0 of measurements is part 0 of measurements plus 2.75.
+After this, part 1 of measurements is part 1 of measurements minus 43.
+Say how many parts measurements has on one line.
+Say part 0 of measurements on one line.
+Say part 1 of measurements on one line.

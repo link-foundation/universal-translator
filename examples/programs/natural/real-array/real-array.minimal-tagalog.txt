@@ -1,0 +1,7 @@
+Tala: Real array values retain their fractional part when stored and read.
+May measurements, ito ay itong mga bagay (1.0, 2.5).
+Pagkatapos nito, ang bahagi 0 ng measurements ay bahagi 0 ng measurements dagdag 2.75.
+Pagkatapos nito, ang bahagi 1 ng measurements ay bahagi 1 ng measurements bawas 43.
+Sabihin ang ang dami ng bahagi ng measurements sa isang linya.
+Sabihin ang bahagi 0 ng measurements sa isang linya.
+Sabihin ang bahagi 1 ng measurements sa isang linya.

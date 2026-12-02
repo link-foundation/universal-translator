@@ -1,0 +1,7 @@
+টীকা: Real array values retain their fractional part when stored and read.
+একটি measurements আছে যা এই জিনিসগুলো (1.0, 2.5)।
+এর পরে measurements এর অংশ 0 এখন measurements এর অংশ 0 যোগ 2.75।
+এর পরে measurements এর অংশ 1 এখন measurements এর অংশ 1 বিয়োগ 43।
+Measurements এর কতগুলো অংশ আছে এক লাইনে বলো।
+Measurements এর অংশ 0 এক লাইনে বলো।
+Measurements এর অংশ 1 এক লাইনে বলো।

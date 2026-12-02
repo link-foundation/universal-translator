@@ -1,0 +1,7 @@
+Catatan: Real array values retain their fractional part when stored and read.
+Buat measurements dengan nilai daftar (1.0, 2.5).
+Ubah elemen 0 pada measurements menjadi elemen 0 pada measurements ditambah 2.75.
+Ubah elemen 1 pada measurements menjadi elemen 1 pada measurements dikurangi 43.
+Tulis panjang measurements dan akhiri baris.
+Tulis elemen 0 pada measurements dan akhiri baris.
+Tulis elemen 1 pada measurements dan akhiri baris.

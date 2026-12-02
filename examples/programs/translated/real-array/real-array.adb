@@ -97,7 +97,7 @@ begin
         Measurements : Real_Array (0 .. 1) := [1.0, 2.5];
     begin
         Measurements (0) := Measurements (0) + 2.75;
-        Measurements (1) := -40.5;
+        Measurements (1) := Measurements (1) - 43.0;
         Put (Measurements'Length, 0); New_Line;
         Put_Line (Real_Text (Measurements (0)));
         Put_Line (Real_Text (Measurements (1)));

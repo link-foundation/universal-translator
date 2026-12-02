@@ -1,0 +1,7 @@
+Lura: Real array values retain their fractional part when stored and read.
+Ƙirƙiri measurements mai ƙima jeri (1.0, 2.5).
+Canza abu 0 a cikin measurements zuwa abu 0 a cikin measurements ƙari 2.75.
+Canza abu 1 a cikin measurements zuwa abu 1 a cikin measurements ragi 43.
+Rubuta tsawon measurements kuma ka gama layi.
+Rubuta abu 0 a cikin measurements kuma ka gama layi.
+Rubuta abu 1 a cikin measurements kuma ka gama layi.

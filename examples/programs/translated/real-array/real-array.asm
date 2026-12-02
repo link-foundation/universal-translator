@@ -64,7 +64,19 @@ main:
     mov [rax + rcx * 8], rdx
     push %$measurements
     push 1
-    mov rax, 0xC044400000000000
+    push %$measurements
+    push 1
+    pop rcx
+    pop rax
+    push qword [rax + rcx * 8]
+    mov rax, 0x4045800000000000
+    push rax
+    pop rcx
+    pop rax
+    movq xmm0, rax
+    movq xmm1, rcx
+    subsd xmm0, xmm1
+    movq rax, xmm0
     push rax
     pop rdx
     pop rcx

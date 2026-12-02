@@ -33,7 +33,12 @@
     aload 1
     ldc2_w 1
     l2i
-    ldc2_w -40.5
+    aload 1
+    ldc2_w 1
+    l2i
+    daload
+    ldc2_w 43.0
+    dsub
     dastore
     aload 1
     arraylength

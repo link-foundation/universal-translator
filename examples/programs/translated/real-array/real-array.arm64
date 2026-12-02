@@ -72,7 +72,22 @@ main:
     str x0, [sp, #-16]!
     mov x0, #1
     str x0, [sp, #-16]!
-    ldr x0, =0xC044400000000000
+    ldr x0, [x29, #main.measurements]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    ldr x0, [x0, x1, lsl #3]
+    str x0, [sp, #-16]!
+    ldr x0, =0x4045800000000000
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    fmov d0, x0
+    fmov d1, x1
+    fsub d0, d0, d1
+    fmov x0, d0
     str x0, [sp, #-16]!
     ldr x2, [sp], #16
     ldr x1, [sp], #16

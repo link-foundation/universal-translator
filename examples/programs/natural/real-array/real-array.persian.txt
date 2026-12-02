@@ -1,0 +1,7 @@
+یادداشت: Real array values retain their fractional part when stored and read.
+Measurements را با مقدار فهرست (1.0، 2.5) بساز.
+عنصر 0 در measurements را به عنصر 0 در measurements بعلاوه 2.75 تغییر بده.
+عنصر 1 در measurements را به عنصر 1 در measurements منهای 43 تغییر بده.
+طول measurements را بنویس و سطر را تمام کن.
+عنصر 0 در measurements را بنویس و سطر را تمام کن.
+عنصر 1 در measurements را بنویس و سطر را تمام کن.

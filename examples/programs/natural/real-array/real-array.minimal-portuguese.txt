@@ -1,0 +1,7 @@
+Nota: Real array values retain their fractional part when stored and read.
+Há measurements, é estas coisas (1.0, 2.5).
+Depois disto, a parte 0 de measurements é a parte 0 de measurements mais 2.75.
+Depois disto, a parte 1 de measurements é a parte 1 de measurements menos 43.
+Dizer quantas partes há em measurements em uma linha.
+Dizer a parte 0 de measurements em uma linha.
+Dizer a parte 1 de measurements em uma linha.

@@ -1,0 +1,7 @@
+Catatan: Real array values retain their fractional part when stored and read.
+Ada measurements, yaitu semua hal ini (1.0, 2.5).
+Setelah ini, bagian 0 dari measurements adalah bagian 0 dari measurements ditambah 2.75.
+Setelah ini, bagian 1 dari measurements adalah bagian 1 dari measurements dikurangi 43.
+Katakan berapa banyak bagian di dalam measurements pada satu baris.
+Katakan bagian 0 dari measurements pada satu baris.
+Katakan bagian 1 dari measurements pada satu baris.

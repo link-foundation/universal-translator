@@ -1,0 +1,7 @@
+Nota: Real array values retain their fractional part when stored and read.
+Crea measurements con valore la lista (1.0, 2.5).
+Cambia l'elemento 0 di measurements in l'elemento 0 di measurements più 2.75.
+Cambia l'elemento 1 di measurements in l'elemento 1 di measurements meno 43.
+Scrivi la lunghezza di measurements e termina la riga.
+Scrivi l'elemento 0 di measurements e termina la riga.
+Scrivi l'elemento 1 di measurements e termina la riga.
