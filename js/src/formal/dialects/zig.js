@@ -476,18 +476,19 @@ const statementEmitter = (Base) =>
     // values is allocated, freed when the function ends and filled.
     arrayDeclaration(statement) {
       const { name, value } = statement;
+      const element = statement.type === 'array<real>' ? 'f64' : 'i64';
       this.scopes.at(-1).add(name);
       if (value.kind === 'NewArray') {
         const length = this.expression(value.length);
         this.line(
-          `const ${name} = ${allocator}.alloc(i64, @intCast(${length})) catch unreachable;`
+          `const ${name} = ${allocator}.alloc(${element}, @intCast(${length})) catch unreachable;`
         );
         this.line(`defer ${allocator}.free(${name});`);
         return `@memset(${name}, ${this.expression(value.fill)});`;
       }
       const changes = statement.mutable || statement.elementsAssigned;
       const count = value.elements.length;
-      return `${changes ? 'var' : 'const'} ${name}: [${count}]i64 = ${this.expression(value)};`;
+      return `${changes ? 'var' : 'const'} ${name}: [${count}]${element} = ${this.expression(value)};`;
     }
 
     // Signed integers have no %= operator.

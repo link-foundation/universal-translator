@@ -39,6 +39,7 @@ fn meta_type(spelled: &str) -> String {
         "Bool" => "boolean",
         "Unit" | "IO Unit" => "nothing",
         "Array Int" => "array",
+        "Array Float" => "array<real>",
         other => other,
     }
     .to_owned()
@@ -446,12 +447,7 @@ fn is_procedure(item: &Node) -> bool {
 fn declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     let variable = statement.str("name").unwrap_or_default();
     let value = statement.node("value");
-    let array = value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"));
-    let kind = if array {
-        "array"
-    } else {
-        statement.str("type").unwrap_or("integer")
-    };
+    let kind = statement.str("type").unwrap_or("integer");
     let initial = match value {
         Some(value) => e.initial_value(value, kind)?,
         None => e.initial_value(&default_value(kind), kind)?,

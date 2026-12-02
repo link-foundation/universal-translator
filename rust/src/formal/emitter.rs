@@ -251,8 +251,8 @@ impl Emitter {
         if let Some(name) = meta.strip_prefix("source:") {
             return super::type_metadata::named_type(name, self.id());
         }
-        if meta == "array"
-            && let Some(written) = self.array_type_name()
+        if matches!(meta, "array" | "array<real>")
+            && let Some(written) = self.array_type_name(meta == "array<real>")
         {
             return written;
         }

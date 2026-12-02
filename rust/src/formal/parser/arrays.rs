@@ -3,6 +3,7 @@
 //! indexing with brackets and element assignment. Library calls that create
 //! or measure an array are read by the rules in arrays.rs.
 
+use super::types::source_type;
 use super::{Parsed, Parser};
 use crate::formal::arrays::offset;
 use crate::formal::dialects::rocq_not_equal;
@@ -131,11 +132,12 @@ impl Parser {
     fn bracket_primary(&mut self) -> Parsed {
         self.position += 1;
         if self.is("]") && self.kind(1) == TokenType::Name {
-            self.position += 2;
+            self.position += 1;
+            let kind = source_type(&format!("[]{}", self.next_value()?));
             if self.accept("{") {
-                return self.array_literal("}");
+                return Ok(self.array_literal("}")?.with_opt("type", kind));
             }
-            return Ok(Node::new("ArrayType"));
+            return Ok(Node::new("ArrayType").with_opt("type", kind));
         }
         if self.kind(0) == TokenType::Name
             && self.is_at("]", 1)
@@ -167,10 +169,18 @@ impl Parser {
         }
         // Java, Groovy and D: new int[n], filled with zeros.
         if word == "new" && named && self.is_at("[", 2) {
+            let real = source_type(self.value(1)).as_deref() == Some("real");
             self.position += 3;
             let length = self.expression()?;
             self.expect("]")?;
-            return Ok(Some(new_array(length, number(0.0))));
+            return Ok(Some(new_array(
+                length,
+                if real {
+                    number(0.0).with("type", "real")
+                } else {
+                    number(0.0)
+                },
+            )));
         }
         // JavaScript: new Array(n), filled later.
         if word == "new" && named && self.is_at("(", 2) {
@@ -207,7 +217,7 @@ impl Parser {
             ));
         }
         // Kotlin: IntArray(n) { v }.
-        if word == "IntArray" && self.is_at("(", 1) {
+        if matches!(word, "IntArray" | "DoubleArray") && self.is_at("(", 1) {
             self.position += 2;
             let length = self.expression()?;
             self.expect(")")?;
@@ -332,15 +342,18 @@ impl Parser {
 
     fn array_declaration_start(&self) -> Option<ArrayStart> {
         if self.syntax.id == "cpp"
-            && ["std", "::", "vector", "<", "int", ">"]
+            && ["std", "::", "vector", "<"]
                 .iter()
                 .enumerate()
                 .all(|(offset, word)| self.is_at(word, offset))
+            && matches!(self.value(4), "int" | "double")
+            && self.is_at(">", 5)
         {
             return Some(ArrayStart::Vector);
         }
         let c = ["c", "objc"].contains(&self.family());
-        (c && CAST_TYPES.contains(&self.value(0))
+        (c && (CAST_TYPES.contains(&self.value(0))
+            || source_type(self.value(0)).as_deref() == Some("real"))
             && self.kind(1) == TokenType::Name
             && self.is_at("[", 2))
         .then_some(ArrayStart::C)
@@ -364,6 +377,12 @@ impl Parser {
         };
         let mut value;
         let variable;
+        let element = self.value(if start == ArrayStart::Vector { 4 } else { 0 });
+        let kind = if source_type(element).as_deref() == Some("real") {
+            "array<real>"
+        } else {
+            "array"
+        };
         if start == ArrayStart::Vector {
             self.position += 6; // std :: vector < int >
             variable = self.expect_name()?;
@@ -397,7 +416,7 @@ impl Parser {
         self.end_statement()?;
         Ok(Node::new("Declaration")
             .with("name", variable)
-            .with("type", "array")
+            .with("type", kind)
             .with_opt("value", value))
     }
 

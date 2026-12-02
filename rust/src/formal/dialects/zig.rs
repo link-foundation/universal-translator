@@ -490,13 +490,18 @@ const ALLOCATOR: &str = "std.heap.page_allocator";
 fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
+    let element = if statement.str("type") == Some("array<real>") {
+        "f64"
+    } else {
+        "i64"
+    };
     if let Some(scope) = e.state::<Writing>().scopes.last_mut() {
         scope.insert(name.to_owned());
     }
     if value.is("NewArray") {
         let length = e.expression(field(value, "length")?)?;
         e.line(&format!(
-            "const {name} = {ALLOCATOR}.alloc(i64, @intCast({length})) catch unreachable;"
+            "const {name} = {ALLOCATOR}.alloc({element}, @intCast({length})) catch unreachable;"
         ));
         e.line(&format!("defer {ALLOCATOR}.free({name});"));
         return Ok(format!(
@@ -508,7 +513,7 @@ fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
         statement.flag("mutable") == Some(true) || statement.flag("elementsAssigned") == Some(true);
     let count = value.nodes("elements").len();
     Ok(format!(
-        "{} {name}: [{count}]i64 = {};",
+        "{} {name}: [{count}]{element} = {};",
         if changes { "var" } else { "const" },
         e.expression(value)?
     ))

@@ -5,6 +5,7 @@
 
 import { SyntaxError } from './lexer.js';
 import { name, node, number } from '../meta/tree.js';
+import { sourceType } from './type-metadata.js';
 import { offset } from './arrays.js';
 
 // Languages whose array literals are written between braces.
@@ -35,6 +36,7 @@ const constructorReaders = {
   new: 'newConstructor',
   'vec!': 'vecMacro',
   IntArray: 'kotlinIntArray',
+  DoubleArray: 'kotlinIntArray',
   Array: 'scalaArrayFill',
   sizeof: 'sizeOf',
   cast: 'namedCast',
@@ -59,12 +61,13 @@ const withArrayConstructors = (Base) =>
       }
       // Java, Groovy and D: new int[n], filled with zeros.
       if (this.peek(1).type === 'name' && this.is('[', 2)) {
+        const element = this.peek(1).value;
         this.next();
         this.next();
         this.next();
         const length = this.expression();
         this.expect(']');
-        return node('NewArray', { length, fill: number(0) });
+        return node('NewArray', { length, fill: sourceType(element) === 'real' ? { ...number(0), type: 'real' } : number(0) });
       }
       // JavaScript: new Array(n), filled later.
       if (this.peek(1).type === 'name' && this.is('(', 2)) {
@@ -272,12 +275,12 @@ const withArrayExpressions = (Base) =>
       this.next();
       if (this.is(']') && this.peek(1).type === 'name') {
         this.next();
-        this.next();
+        const type = sourceType(`[]${this.next().value}`);
         if (this.is('{')) {
           this.next();
-          return this.literal('}');
+          return { ...this.literal('}'), type };
         }
-        return node('ArrayType', {});
+        return node('ArrayType', { type });
       }
       if (
         this.peek().type === 'name' &&
@@ -344,15 +347,14 @@ const withArrayStatements = (Base) =>
     arrayDeclarationStart() {
       if (
         this.syntax.id === 'cpp' &&
-        ['std', '::', 'vector', '<', 'int', '>'].every((word, index) =>
-          this.is(word, index)
-        )
+        ['std', '::', 'vector', '<'].every((word, index) => this.is(word, index)) &&
+        ['int', 'double'].includes(this.peek(4).value) && this.is('>', 5)
       ) {
         return 'vector';
       }
       const c = ['c', 'objc'].includes(this.syntax.family ?? this.syntax.id);
       return c &&
-        castTypes.has(this.peek().value) &&
+        (castTypes.has(this.peek().value) || sourceType(this.peek().value) === 'real') &&
         this.peek(1).type === 'name' &&
         this.is('[', 2)
         ? 'c'
@@ -377,6 +379,8 @@ const withArrayStatements = (Base) =>
       }
       let value;
       let variable;
+      const element = this.peek(start === 'vector' ? 4 : 0).value;
+      const type = sourceType(element) === 'real' ? 'array<real>' : 'array';
       if (start === 'vector') {
         this.position += 6; // std :: vector < int >
         variable = this.expectName();
@@ -404,7 +408,7 @@ const withArrayStatements = (Base) =>
         value = this.expression();
       }
       this.endStatement();
-      return node('Declaration', { name: variable, type: 'array', value });
+      return node('Declaration', { name: variable, type, value });
     }
 
     simpleStatement() {

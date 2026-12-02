@@ -132,10 +132,18 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         }
         "php" => (call(expression, "array_fill", Some(3)) && arguments[0].is_number(0.0))
             .then(|| new_array(argument(expression, 1), argument(expression, 2))),
-        "go" => (call(expression, "make", Some(2)) && arguments[0].is("ArrayType"))
-            .then(|| new_array(argument(expression, 1), number(0.0))),
-        "kotlin" => call(expression, "intArrayOf", None)
-            .then(|| array_literal(expression.node_list("arguments"))),
+        "go" => (call(expression, "make", Some(2)) && arguments[0].is("ArrayType")).then(|| {
+            let fill = number(0.0);
+            let fill = if arguments[0].str("type") == Some("array<real>") {
+                fill.with("type", "real")
+            } else {
+                fill
+            };
+            new_array(argument(expression, 1), fill)
+        }),
+        "kotlin" => (call(expression, "intArrayOf", None)
+            || call(expression, "doubleArrayOf", None))
+        .then(|| array_literal(expression.node_list("arguments"))),
         "dart" => filled("List.filled", 0, 1),
         "scala" => call(expression, "Array", None)
             .then(|| array_literal(expression.node_list("arguments"))),
@@ -469,9 +477,16 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 let fill = created.node("fill").cloned().unwrap_or_else(|| number(0.0));
                 let array = statement.str("name").unwrap_or_default().to_owned();
                 let value = if empty {
-                    array_literal(Vec::new()).with("type", "array")
+                    array_literal(Vec::new()).with("type", created.str("type").unwrap_or("array"))
                 } else {
-                    created.clone().with("fill", number(0.0))
+                    created.clone().with(
+                        "fill",
+                        if created.str("type") == Some("array<real>") {
+                            number(0.0).with("type", "real")
+                        } else {
+                            number(0.0)
+                        },
+                    )
                 };
                 let end = if empty || call_free(&length) {
                     length

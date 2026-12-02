@@ -9,10 +9,18 @@
 // variable-length array (`int a[n];`) whose length is `sizeof a / sizeof
 // a[0]`; that is why arrays are only ever local variables.
 
+import { realText, realValue } from './numbers.js';
 import { offset } from './arrays.js';
 
-const list = (emitter, elements) =>
-  elements.map((element) => emitter.expression(element)).join(', ');
+const realArray = 'array<real>';
+const sharedNumber = new Set(['javascript', 'typescript', 'lua', 'matlab', 'gml']);
+
+function arrayValue(emitter, value, type) {
+  if (type === realArray && value.kind === 'Number' && sharedNumber.has(emitter.id)) {
+    return realText(value.value);
+  }
+  return emitter.expression(realValue(value, type === realArray ? 'real' : undefined, emitter.syntax));
+}
 
 // Each language's spellings. `literal(elements)` and `create(length, fill)`
 // receive written code; `length(array)` receives the written array name and
@@ -220,11 +228,45 @@ const arrayTypes = {
 
 // Languages that declare an array whose elements change like a variable
 // that changes: `let mut`, `var`.
+const realArrayTypes = {
+  typescript: 'number[]',
+  cpp: 'std::vector<double>',
+  csharp: 'double[]',
+  java: 'double[]',
+  go: '[]float64',
+  rust: 'Vec<f64>',
+  kotlin: 'DoubleArray',
+  swift: '[Double]',
+  dart: 'List<double>',
+  scala: 'Array[Double]',
+  groovy: 'List<Double>',
+  nim: 'seq[float]',
+  d: 'double[]',
+  pascal: 'array of Double',
+  vb: 'Double()',
+  lean: 'Array Float',
+  rocq: 'list float',
+};
+
+const realLiterals = {
+  go: (elements) => `[]float64{${elements}}`,
+  kotlin: (elements) => `doubleArrayOf(${elements})`,
+};
+
+const realConstructors = {
+  csharp: (length) => `new double[${length}]`,
+  java: (length) => `new double[${length}]`,
+  go: (length) => `make([]float64, ${length})`,
+  kotlin: (length, fill) => `DoubleArray(${length}) { ${fill} }`,
+  swift: (length, fill) => `[Double](repeating: ${fill}, count: ${length})`,
+  d: (length) => `new double[${length}]`,
+};
+
 const mutableContainers = new Set(['rust', 'swift', 'nim']);
 const emptyArrayTypes = { swift: '[Int]', nim: 'seq[int]' };
 
-function emptyGrowingArray(emitter, { name, value, elementsAssigned }) {
-  const type = emptyArrayTypes[emitter.id];
+function emptyGrowingArray(emitter, { name, value, elementsAssigned, type: kind }) {
+  const type = (kind === realArray ? realArrayTypes : emptyArrayTypes)[emitter.id];
   if (
     type &&
     elementsAssigned &&
@@ -248,11 +290,12 @@ export const withArrays = (Base) =>
     }
 
     type(meta) {
-      if (meta === 'array' && arrayTypes[this.id]) {
+      const written = (meta === realArray ? realArrayTypes : arrayTypes)[this.id];
+      if ((meta === 'array' || meta === realArray) && written) {
         if (this.id === 'cpp') {
           this.uses.add('vector');
         }
-        return arrayTypes[this.id];
+        return written;
       }
       return super.type(meta);
     }
@@ -260,7 +303,7 @@ export const withArrays = (Base) =>
     expression(expression, parent = 0) {
       switch (expression.kind) {
         case 'ArrayLiteral':
-          return this.arrayLiteral(expression.elements);
+          return this.arrayLiteral(expression.elements, expression.type);
         case 'NewArray':
           return this.newArray(expression, parent);
         case 'Index':
@@ -272,24 +315,26 @@ export const withArrays = (Base) =>
       }
     }
 
-    arrayLiteral(elements) {
-      return this.spelling().literal(list(this, elements));
+    arrayLiteral(elements, type) {
+      const literal = (type === realArray && realLiterals[this.id]) || this.spelling().literal;
+      return literal(elements.map((element) => arrayValue(this, element, type)).join(', '));
     }
 
-    newArray({ length, fill }, parent) {
+    newArray({ length, fill, type }, parent) {
       const spelling = this.spelling();
-      if (!spelling.create) {
+      const create = (type === realArray && realConstructors[this.id]) || spelling.create;
+      if (!create) {
         throw new Error(`${this.syntax.id} cannot write a filled array`);
       }
       if (spelling.uses) {
         this.uses.add(spelling.uses);
       }
-      const result = spelling.create(
+      const result = create(
         this.expression(
           length,
           spelling.lengthParent ?? spelling.createParent ?? 0
         ),
-        this.expression(fill)
+        arrayValue(this, fill, type)
       );
       return spelling.createParent && parent > 6 ? `(${result})` : result;
     }
@@ -327,7 +372,7 @@ export const withArrays = (Base) =>
       }
       if (
         statement.kind === 'Declaration' &&
-        (statement.type === 'array' ||
+        (statement.type === 'array' || statement.type === realArray ||
           statement.value?.kind === 'ArrayLiteral' ||
           statement.value?.kind === 'NewArray')
       ) {
@@ -344,15 +389,17 @@ export const withArrays = (Base) =>
 
     arrayDeclaration(statement) {
       const { name, value } = statement;
+      const type = statement.type === realArray ? realArray : 'array';
+      const element = type === realArray ? this.type('real') : 'int';
       switch (this.id) {
         case 'c':
           return value.kind === 'NewArray'
-            ? `int ${name}[${this.expression(value.length)}];`
-            : `int ${name}[] = ${this.expression(value)};`;
+            ? `${element} ${name}[${this.expression(value.length)}];`
+            : `${element} ${name}[] = ${this.expression(value)};`;
         case 'cpp':
           if (value.kind === 'NewArray') {
             this.uses.add('vector');
-            return `std::vector<int> ${name}(${this.expression(value.length)}, ${this.expression(value.fill)});`;
+            return `${this.type(type)} ${name}(${this.expression(value.length)}, ${this.expression(value.fill)});`;
           }
           break;
         case 'pascal':
@@ -365,19 +412,19 @@ export const withArrays = (Base) =>
           // Dim a(last) As Long: the bound is the last index, and the new
           // elements are zeros.
           if (value.kind === 'NewArray') {
-            return `Dim ${name}(${this.expression(offset(value.length, -1))}) As ${this.type('integer')}`;
+            return `Dim ${name}(${this.expression(offset(value.length, -1))}) As ${this.type(type === realArray ? 'real' : 'integer')}`;
           }
           break;
         case 'perl':
           return `my @${name} = ${this.expression(value)};`;
         case 'rust':
-          return `let ${statement.mutable || statement.elementsAssigned ? 'mut ' : ''}${name}: Vec<i64> = ${this.expression(value)};`;
+          return `let ${statement.mutable || statement.elementsAssigned ? 'mut ' : ''}${name}: ${this.type(type)} = ${this.expression(value)};`;
         default:
           break;
       }
       return this.declaration({
         ...statement,
-        type: 'array',
+        type,
         mutable:
           statement.mutable ||
           (statement.elementsAssigned && mutableContainers.has(this.id)),

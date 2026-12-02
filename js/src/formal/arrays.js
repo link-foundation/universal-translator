@@ -115,10 +115,10 @@ const constructors = {
   },
   go: (expression) =>
     call(expression, 'make', 2) && expression.arguments[0].kind === 'ArrayType'
-      ? node('NewArray', { length: expression.arguments[1], fill: number(0) })
+      ? node('NewArray', { length: expression.arguments[1], fill: expression.arguments[0].type === 'array<real>' ? { ...number(0), type: 'real' } : number(0) })
       : undefined,
   kotlin: (expression) =>
-    call(expression, 'intArrayOf')
+    (call(expression, 'intArrayOf') || call(expression, 'doubleArrayOf'))
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,
   dart: (expression) =>
@@ -223,7 +223,7 @@ function arrayNames(program, fixedArrays) {
     }
     if (
       ['Declaration', 'Assignment'].includes(current.kind) &&
-      (isArrayValue(current.value) || current.type === 'array')
+      (isArrayValue(current.value) || ['array', 'array<real>'].includes(current.type))
     ) {
       names.add(current.name);
     }
@@ -476,8 +476,8 @@ export function expandArrayFills(program, { to, target = to }) {
         const declaration = {
           ...statement,
           value: empty
-            ? node('ArrayLiteral', { elements: [], type: 'array' })
-            : { ...created, fill: number(0) },
+            ? node('ArrayLiteral', { elements: [], type: created.type })
+            : { ...created, fill: created.type === 'array<real>' ? { ...number(0), type: 'real' } : number(0) },
         };
         const end =
           empty || callFree(created.length)

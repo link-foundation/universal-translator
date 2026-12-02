@@ -68,7 +68,7 @@ const statements = (Base) =>
         const variable = this.expectName();
         this.expect(':');
         this.accept('constant');
-        this.expectName();
+        const arrayType = this.expectName().toLowerCase();
         this.expect('(');
         this.expression();
         this.expect('..');
@@ -78,7 +78,7 @@ const statements = (Base) =>
         statements.push(
           node('Declaration', {
             name: variable,
-            type: 'array',
+            type: arrayType === 'real_array' ? 'array<real>' : 'array',
             value: this.aggregate(offset(last, 1)),
           })
         );
@@ -388,7 +388,7 @@ const changes = (statements, name) => {
 
 const isArrayDeclaration = (statement) =>
   statement.kind === 'Declaration' &&
-  (statement.type === 'array' ||
+  (['array', 'array<real>'].includes(statement.type) ||
     ['ArrayLiteral', 'NewArray'].includes(statement.value?.kind));
 
 // Statements and the declarative parts of subprograms.
@@ -446,8 +446,9 @@ const statementEmitter = (Base) =>
     }
 
     // Name : Integer_Array (0 .. Last) := [others => V], or the values.
-    arrayDeclaration({ name, value }, constant = false) {
-      this.uses.add('array');
+    arrayDeclaration({ name, value, type }, constant = false) {
+      const real = type === 'array<real>';
+      this.uses.add(real ? 'real_array' : 'array');
       const length =
         value.kind === 'NewArray'
           ? value.length
@@ -465,8 +466,8 @@ const statementEmitter = (Base) =>
             ? `[0 => ${elements[0]}]`
             : `[${elements.join(', ')}]`;
       }
-      const type = constant ? 'constant Integer_Array' : 'Integer_Array';
-      return `${name} : ${type} (${bounds}) := ${values};`;
+      const written = `${constant ? 'constant ' : ''}${real ? 'Real_Array' : 'Integer_Array'}`;
+      return `${name} : ${written} (${bounds}) := ${values};`;
     }
 
     declaration({ name, value }) {
@@ -515,7 +516,7 @@ const statementEmitter = (Base) =>
     variables(body) {
       const variables = declaredVariables(body, { loops: false });
       for (const [variable, type] of variables) {
-        if (type === 'array') {
+        if (type === 'array' || type === 'array<real>') {
           variables.delete(variable);
           continue;
         }
@@ -617,6 +618,12 @@ const emitter = (Base) =>
       if (this.uses.has('array')) {
         this.line(
           '    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;'
+        );
+        this.line();
+      }
+      if (this.uses.has('real_array')) {
+        this.line(
+          '    type Real_Array is array (Long_Long_Integer range <>) of Long_Float;'
         );
         this.line();
       }

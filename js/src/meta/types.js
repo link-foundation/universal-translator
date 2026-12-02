@@ -2,7 +2,7 @@
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
 // declarations and call sites. Meta types: integer, real, text, boolean,
-// nothing, and array (a fixed-length array of integers). A variable that
+// nothing, and fixed-length arrays of integers or reals. A variable that
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
@@ -31,8 +31,6 @@ const fixedTypes = new Map([
   ['Interpolation', 'text'],
   ['CppCharacterConcat', 'text'],
   ['Boolean', 'boolean'],
-  ['ArrayLiteral', 'array'],
-  ['NewArray', 'array'],
   ['Length', 'integer'],
   ['ProcessArguments', 'array<text>'],
   ['SetLiteral', 'set<text>'],
@@ -67,6 +65,18 @@ const numberType = ({ type, value }) =>
   type === 'real' || !Number.isInteger(value) ? 'real' : 'integer';
 
 const dependentTypes = {
+  ArrayLiteral: (expression, scope, signatures) =>
+    expression.type === 'array<real>' ||
+    expression.elements.some(
+      (item) => expressionType(item, scope, signatures) === 'real'
+    )
+      ? 'array<real>'
+      : 'array',
+  NewArray: (expression, scope, signatures) =>
+    expression.type === 'array<real>' ||
+    expressionType(expression.fill, scope, signatures) === 'real'
+      ? 'array<real>'
+      : 'array',
   Invoke: (expression) =>
     functionSignature(expression.target.type)?.result ?? expression.type,
   FunctionReference: (expression) => expression.type,
@@ -192,6 +202,9 @@ function annotate(expression, scope, signatures) {
   if (!type) {
     return current;
   }
+  if (type === 'array<real>' && current.kind === 'ArrayLiteral') {
+    current.elements = current.elements.map((item) => stored(item, 'real'));
+  }
   return inheritOrigin(
     operator ? { ...current, operator, type } : { ...current, type },
     current
@@ -215,6 +228,15 @@ const stored = (value, type) =>
 
 function declare(statement, value, type, context) {
   bindType(context.scope, statement.name, type);
+  if (type === 'array<real>' && value?.kind === 'ArrayLiteral') {
+    value = inheritOrigin({
+      ...value,
+      type,
+      elements: value.elements.map((item) => stored(item, 'real')),
+    }, value);
+  } else if (type === 'array<real>' && value?.kind === 'NewArray') {
+    value = inheritOrigin({ ...value, type, fill: stored(value.fill, 'real') }, value);
+  }
   return { ...statement, type, value: stored(value, type) };
 }
 
@@ -223,7 +245,10 @@ function declare(statement, value, type, context) {
 const statementTypers = {
   Declaration(statement, context) {
     const value = context.typed(statement.value);
-    const type = known(statement.type) ?? value?.type ?? 'integer';
+    const type =
+      statement.type === 'array' && value?.type === 'array<real>'
+        ? value.type
+        : (known(statement.type) ?? value?.type ?? 'integer');
     const promoted =
       type === 'integer' &&
       context.reals.has(statement.name) &&
@@ -249,7 +274,10 @@ const statementTypers = {
   IndexAssignment: (statement, context) => ({
     ...statement,
     index: context.typed(statement.index),
-    value: context.typed(statement.value),
+    value: stored(
+      context.typed(statement.value),
+      context.scope.get(statement.name) === 'array<real>' ? 'real' : undefined
+    ),
   }),
   RecordFieldWrite: (statement, context) => ({
     ...statement,
