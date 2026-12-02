@@ -27,6 +27,14 @@ describe('program input and output', () => {
   });
 
   it('recovers host I/O from every machine dialect', () => {
+    const sources = [...ioFixtures.keys(), 'repeat-a-string'].map((task) => [
+      task,
+      readFileSync(`examples/programs/${task}.js`, 'utf8'),
+    ]);
+    sources.push([
+      'rocq-io-flow',
+      readFileSync('experiments/rocq-io-flow.js', 'utf8'),
+    ]);
     for (const target of [
       'wat',
       'nasm',
@@ -36,8 +44,7 @@ describe('program input and output', () => {
       'cil',
       'jvm',
     ]) {
-      for (const task of [...ioFixtures.keys(), 'repeat-a-string']) {
-        const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
+      for (const [task, source] of sources) {
         const meta = translator.toMeta(source, 'javascript');
         const output = translator.fromMeta(meta, target, {
           from: 'javascript',

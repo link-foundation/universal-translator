@@ -93,6 +93,20 @@ fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
 }
 
 #[test]
+fn machine_targets_round_trip_equality_of_host_io_text() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/rocq-io-flow.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for language in ["wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm"] {
+        let written = translator
+            .from_meta(&meta, language, Some("javascript"), Mode::default())
+            .unwrap_or_else(|error| panic!("{language}: {error}"));
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{language}");
+    }
+}
+
+#[test]
 fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/lean-io-short-circuit.js");

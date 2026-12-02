@@ -237,10 +237,10 @@ pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
     })
 }
 
-// Lean and Rocq can test exact string equality with their native operations.
-// Comparing in scalar order still requires a separate lowering.
+// Lean and Rocq use native string equality. Machine runtimes intern text, so
+// their handle equality also compares the exact contents.
 pub(super) fn lower_equality(program: Node, to: &str) -> Node {
-    if !matches!(to, "lean" | "rocq") {
+    if !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
         return program;
     }
     rewrite(program, |mut node| {

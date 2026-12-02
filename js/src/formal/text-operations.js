@@ -5,6 +5,7 @@ import {
   usesNativeByteText,
 } from '../meta/text-operations.js';
 import { number, rewrite, walk } from '../meta/tree.js';
+import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
 const marker = 'Universal Translator Unicode scalar operation:';
@@ -233,10 +234,10 @@ export function recognizeTextReceivers(program, { from } = {}) {
   });
 }
 
-// Lean and Rocq can test exact string equality with their native operations.
-// Comparing in scalar order still requires a separate lowering.
+// Lean and Rocq use native string equality. Machine runtimes intern text, so
+// their handle equality also compares the exact contents.
 export function lowerTextEquality(program, { to }) {
-  if (to !== 'lean' && to !== 'rocq') {
+  if (to !== 'lean' && to !== 'rocq' && !machineTargetIds.includes(to)) {
     return program;
   }
   return rewrite(program, (current) => {
