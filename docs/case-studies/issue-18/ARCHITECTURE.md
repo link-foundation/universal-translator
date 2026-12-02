@@ -142,6 +142,27 @@ found are fixed in both engines:
   integer and turned a real division into an integer one; they now spell
   `9.0`, and the natural tests read texts back through the typed pipeline.
 
+A review of the diff found three more, fixed in both engines with a test
+each:
+
+- Reading a renamed reserved word back (`resultValue` to `result`) also
+  renamed a programmer's own `intValue` to `int`, since Nim's reserved list
+  holds the built-in types and procedures the writer avoids. The reader
+  keeps a name whose stem is a reserved word a program may declare
+  (`declarableReserved`).
+- A `printf`-style format with a placeholder the meta language does not
+  express (`%x`, `%5d`, `%.2f`), or with fewer values than placeholders,
+  was read as a text that dropped the value or the precision; such a call
+  now stays a call.
+- The JavaScript natural writer spelled a real of `1e21` as `1e+21.0`, and
+  neither natural reader read an exponent. Rust spelled the same real as
+  `1000000000000000000000` and `1e-7` as `0.0000001` wherever it spells a
+  number (the meta notation included), where JavaScript spells `1e+21` and
+  `1e-7`, so the two engines disagreed on the meta text of such a program and
+  the Rust natural text read back as a whole number. Both writers now spell
+  `1e+21`, both readers read `1e+21` and `1e-7` as reals, and a unit test
+  holds `format_number` to the spelling of JavaScript.
+
 ## Decision 5: reals and texts print one way
 
 The native check compares the standard output of every target, so a value
