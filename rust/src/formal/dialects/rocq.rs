@@ -363,7 +363,7 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
         .iter()
         .find(|(_, spelling)| *spelling == callee)
     {
-        return binary(*operator, first, second());
+        return binary(operator, first, second());
     }
     match callee.as_str() {
         "real_of_integer" => first,
@@ -875,7 +875,7 @@ impl EmitterDialect for Rocq {
                 let state = e.state::<Writing>();
                 let function = state.functions.get(callee).cloned();
                 let structural = state.structural.iter().any(|name| name == callee);
-                let current = state.structural.iter().any(|name| *name == state.current);
+                let current = state.structural.contains(&state.current);
                 let parameters = function
                     .as_ref()
                     .map(|node| node.nodes("parameters"))

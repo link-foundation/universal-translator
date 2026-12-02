@@ -134,7 +134,7 @@ function nasmRules(texts, slots) {
     ],
     (...matches) => {
       const name = matches.at(-1)[1];
-      if (name.startsWith('print_')) {
+      if (['print_integer', 'print_text', 'print_newline'].includes(name)) {
         return count === 1 && name === 'print_integer'
           ? [['print-integer']]
           : null;

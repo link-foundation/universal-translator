@@ -221,15 +221,12 @@ function typeBlock(body, scope, signatures, returns) {
 }
 
 // An integer literal stored in a real variable is a real literal (0 is 0.0).
-const stored = (value, type) =>
-  type === 'real' && value?.kind === 'Number' && value.type === 'integer'
-    ? { ...value, type: 'real' }
-    : value;
-
-function declare(statement, value, type, context) {
-  bindType(context.scope, statement.name, type);
+function stored(value, type) {
+  if (type === 'real' && value?.kind === 'Number' && value.type === 'integer') {
+    return inheritOrigin({ ...value, type: 'real' }, value);
+  }
   if (type === 'array<real>' && value?.kind === 'ArrayLiteral') {
-    value = inheritOrigin(
+    return inheritOrigin(
       {
         ...value,
         type,
@@ -237,12 +234,18 @@ function declare(statement, value, type, context) {
       },
       value
     );
-  } else if (type === 'array<real>' && value?.kind === 'NewArray') {
-    value = inheritOrigin(
+  }
+  if (type === 'array<real>' && value?.kind === 'NewArray') {
+    return inheritOrigin(
       { ...value, type, fill: stored(value.fill, 'real') },
       value
     );
   }
+  return value;
+}
+
+function declare(statement, value, type, context) {
+  bindType(context.scope, statement.name, type);
   return { ...statement, type, value: stored(value, type) };
 }
 
@@ -255,35 +258,33 @@ const statementTypers = {
       statement.type === 'array' && value?.type === 'array<real>'
         ? value.type
         : (known(statement.type) ?? value?.type ?? 'integer');
-    const promoted =
-      type === 'integer' &&
-      context.reals.has(statement.name) &&
-      !context.reals.declared.has(statement.name);
-    if (promoted) {
-      return declare(statement, value, 'real', context);
-    }
-    return declare(statement, value, type, context);
+    const promoted = context.reals.declared.has(statement.name)
+      ? undefined
+      : context.reals.promoted.get(statement.name);
+    return declare(statement, value, promoted ?? type, context);
   },
   Assignment(statement, context) {
     const value = context.typed(statement.value);
-    if (
-      value?.type === 'real' &&
-      context.scope.get(statement.name) === 'integer'
-    ) {
-      context.reals.add(statement.name);
+    const type = context.scope.get(statement.name);
+    if (value?.type === 'real' && type === 'integer') {
+      context.reals.promoted.set(statement.name, 'real');
+    } else if (value?.type === 'array<real>' && type === 'array') {
+      context.reals.promoted.set(statement.name, 'array<real>');
     }
-    return {
-      ...statement,
-      value: stored(value, context.scope.get(statement.name)),
-    };
+    return { ...statement, value: stored(value, type) };
   },
   IndexAssignment(statement, context) {
-    const real = context.scope.get(statement.name) === 'array<real>';
+    const type = context.scope.get(statement.name);
+    const value = context.typed(statement.value);
+    const real = type === 'array<real>';
+    if (type === 'array' && value.type === 'real') {
+      context.reals.promoted.set(statement.name, 'array<real>');
+    }
     return {
       ...statement,
       ...(real ? { type: 'real' } : {}),
       index: context.typed(statement.index),
-      value: stored(context.typed(statement.value), real ? 'real' : undefined),
+      value: stored(value, real ? 'real' : undefined),
     };
   },
   RecordFieldWrite: (statement, context) => ({
@@ -421,14 +422,18 @@ function known(type) {
   return type || undefined;
 }
 
-// Parameter types come from the first call site that tells them.
+// A real argument widens an inferred integer parameter, including through
+// a call whose own argument type became known in a later round.
+const mergeArgumentType = (previous, next) =>
+  previous === 'integer' && next === 'real' ? 'real' : (previous ?? next);
+
 function callSiteTypes(program, signatures) {
   const found = new Map();
   rewrite(program, (current) => {
     if (current.kind === 'Call' && signatures.has(current.callee)) {
       const types = found.get(current.callee) ?? [];
       current.arguments.forEach((argument, index) => {
-        types[index] ??= argument.type;
+        types[index] = mergeArgumentType(types[index], argument.type);
       });
       found.set(current.callee, types);
     }
@@ -467,6 +472,9 @@ export function inferTypes(input) {
     program.functions.map((item) => [
       item.name,
       {
+        declaredParameters: item.parameters.map((parameter) =>
+          known(parameter.type)
+        ),
         parameters: item.parameters.map((parameter) => known(parameter.type)),
         returnType: known(item.returnType),
       },
@@ -476,8 +484,7 @@ export function inferTypes(input) {
   const promoted = new Map();
   const reals = (owner, body) => {
     if (!promoted.has(owner)) {
-      const found = new Set();
-      found.declared = declaredNames(body);
+      const found = { promoted: new Map(), declared: declaredNames(body) };
       promoted.set(owner, found);
     }
     return promoted.get(owner);
@@ -515,7 +522,9 @@ export function inferTypes(input) {
     for (const [callee, types] of sites) {
       const signature = signatures.get(callee);
       signature.parameters = signature.parameters.map(
-        (type, index) => type ?? types[index]
+        (type, index) =>
+          signature.declaredParameters[index] ??
+          mergeArgumentType(type, types[index])
       );
     }
   }

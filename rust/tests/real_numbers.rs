@@ -40,7 +40,7 @@ fn read_back(source: &str, target: &str) -> String {
 #[test]
 fn round_trips_real_functions_comparisons_and_remainder() {
     let temperature = include_str!("../../examples/programs/temperature-conversion.js");
-    let operations = "const x = 5.5;\nconst y = 2.0;\nif (x > y && y != x) {\nconsole.log(-x + 2.0 - x * y / 2.0);\n}\nconsole.log(x % y);\n";
+    let operations = include_str!("../../examples/printing/real-machine-operators.js");
     for target in machine_target_ids().into_iter().chain(["rocq"]) {
         let result = read_back(temperature, target);
         assert!(
@@ -57,16 +57,18 @@ fn round_trips_real_functions_comparisons_and_remainder() {
 }
 
 #[test]
-fn reads_real_elements_after_writing_a_literal_a_fill_and_a_mixed_initializer() {
+fn reads_real_elements_from_initializers_and_indexed_writes() {
     let example = include_str!("../../examples/programs/real-array.js");
     let filled = "const measurements = Array(3).fill(1.25);\nconsole.log(measurements[2]);\n";
     let mixed = "const start = 2;\nconst measurements = [start, 1.25];\nmeasurements[0] = start;\nconsole.log(measurements[0]);\n";
+    let updated =
+        "const measurements = [1, 2];\nmeasurements[0] = 1.25;\nconsole.log(measurements[0]);\n";
     for target in language_ids()
         .into_iter()
         .chain(machine_target_ids())
         .filter(|target| *target != "bash")
     {
-        for source in [example, filled, mixed] {
+        for source in [example, filled, mixed, updated] {
             let result = read_back(source, target);
             assert!(
                 result

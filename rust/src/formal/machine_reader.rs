@@ -274,7 +274,7 @@ fn nasm_rules<'a>(
         let patterns: Vec<&str> = patterns.iter().map(String::as_str).collect();
         rules.push(rule(&patterns, move |m| {
             let name = group(&m[count], 1);
-            if name.starts_with("print_") {
+            if matches!(name, "print_integer" | "print_text" | "print_newline") {
                 return Ok((count == 1 && name == "print_integer")
                     .then(|| vec![Some(Instruction::PrintInteger)]));
             }

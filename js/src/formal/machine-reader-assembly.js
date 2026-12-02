@@ -262,7 +262,7 @@ function gasRules(name, texts, slot) {
     ],
     (...matches) => {
       const callee = matches.at(-1)[1];
-      if (callee.startsWith('print_')) {
+      if (['print_integer', 'print_text', 'print_newline'].includes(callee)) {
         return count === 1 && callee === 'print_integer'
           ? [['print-integer']]
           : null;
@@ -413,7 +413,7 @@ function armRules(name, texts, slot) {
     ],
     (...matches) => {
       const callee = matches.at(-1)[1];
-      if (callee.startsWith('print_')) {
+      if (['print_integer', 'print_text', 'print_newline'].includes(callee)) {
         return count === 1 && callee === 'print_integer'
           ? [['print-integer']]
           : null;

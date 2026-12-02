@@ -308,8 +308,15 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "rocq",
-        "as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments",
+        "as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero",
     ),
+    ("nasm", "ut_print_real ut_real_remainder"),
+    ("gas", "ut_print_real ut_real_remainder"),
+    ("arm64", "ut_print_real ut_real_remainder"),
+    ("llvm", "ut_print_real ut_real_remainder"),
+    ("wat", "print_real real_remainder"),
+    ("cil", "printreal newrealarray"),
+    ("jvm", "printreal newrealarray"),
     (
         "gml",
         "all and array_create array_length begin break case catch constructor continue default delete depth direction div do else end enum exit false finally for friction function global globalvar gravity health hspeed id if image_index lives local mod new noone not or other persistent repeat return score self show_debug_message solid speed sprite_index static string switch then throw true try until var visible vspeed while with x xor y",

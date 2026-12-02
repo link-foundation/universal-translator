@@ -60,6 +60,7 @@ impl FromIterator<(String, String)> for Scope {
 #[derive(Clone, Debug, Default)]
 struct Signature {
     parameters: Vec<Option<String>>,
+    declared_parameters: Vec<Option<String>>,
     return_type: Option<String>,
     /// The result type the source writes down.
     declared: Option<String>,
@@ -375,7 +376,9 @@ fn stored(statement: &mut Node, kind: Option<&str>) {
     if kind == Some("real") {
         promote_literal(statement, "value");
     } else if kind == Some("array<real>")
-        && statement.node("value").is_some()
+        && statement
+            .node("value")
+            .is_some_and(|value| matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
         && let Some(Value::Node(value)) = statement.fields.remove("value")
     {
         statement.set("value", real_array(value));
@@ -419,7 +422,7 @@ fn return_type(signature: &Signature, returns: Vec<String>) -> Option<String> {
 /// ones whose type the source writes down.
 #[derive(Default)]
 struct Reals {
-    given: HashSet<String>,
+    promoted: HashMap<String, &'static str>,
     declared: HashSet<String>,
 }
 
@@ -470,14 +473,12 @@ impl Context<'_> {
                 }
                 .unwrap_or_else(|| "integer".into());
                 let name = statement.str("name").unwrap_or_default().to_owned();
-                let kind = if kind == "integer"
-                    && self.reals.given.contains(&name)
-                    && !self.reals.declared.contains(&name)
-                {
-                    "real".into()
-                } else {
-                    kind
-                };
+                let kind = self
+                    .reals
+                    .promoted
+                    .get(&name)
+                    .filter(|_| !self.reals.declared.contains(&name))
+                    .map_or(kind, |promoted| (*promoted).into());
                 stored(&mut statement, Some(&kind));
                 if statement.str("name").is_some() {
                     scope.insert(name, kind.clone());
@@ -487,13 +488,18 @@ impl Context<'_> {
             "Assignment" => {
                 self.typed(&mut statement, "value", scope);
                 let name = statement.str("name").unwrap_or_default().to_owned();
-                let real = statement
-                    .node("value")
-                    .is_some_and(|value| value.str("type") == Some("real"));
-                if real && scope.get(&name).map(String::as_str) == Some("integer") {
-                    self.reals.given.insert(name.clone());
+                let stored_type = scope.get(&name).map(String::as_str);
+                let value_type = statement.node("value").and_then(|value| value.str("type"));
+                match (stored_type, value_type) {
+                    (Some("integer"), Some("real")) => {
+                        self.reals.promoted.insert(name, "real");
+                    }
+                    (Some("array"), Some("array<real>")) => {
+                        self.reals.promoted.insert(name, "array<real>");
+                    }
+                    _ => {}
                 }
-                stored(&mut statement, scope.get(&name).map(String::as_str));
+                stored(&mut statement, stored_type);
                 statement
             }
             "Print" | "Throw" => {
@@ -503,14 +509,18 @@ impl Context<'_> {
             "IndexAssignment" => {
                 self.typed(&mut statement, "index", scope);
                 self.typed(&mut statement, "value", scope);
-                if statement
+                let kind = statement
                     .str("name")
                     .and_then(|name| scope.get(name))
-                    .map(String::as_str)
-                    == Some("array<real>")
-                {
+                    .map(String::as_str);
+                if kind == Some("array<real>") {
                     statement.set("type", "real");
                     promote_literal(&mut statement, "value");
+                } else if kind == Some("array")
+                    && statement.node("value").and_then(|value| value.str("type")) == Some("real")
+                    && let Some(name) = statement.str("name")
+                {
+                    self.reals.promoted.insert(name.to_owned(), "array<real>");
                 }
                 statement
             }
@@ -685,7 +695,14 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// Parameter types come from the first call site that tells them.
+/// A real argument widens an inferred integer parameter, including through
+/// a call whose own argument type became known in a later round.
+fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
+    if slot.is_none() || (slot.as_deref() == Some("integer") && next == Some("real")) {
+        *slot = known(next);
+    }
+}
+
 fn call_site_types(
     program: &Node,
     signatures: &Signatures,
@@ -706,9 +723,7 @@ fn call_site_types(
             if types.len() <= index {
                 types.resize(index + 1, None);
             }
-            if types[index].is_none() {
-                types[index] = argument.str("type").map(str::to_owned);
-            }
+            merge_argument_type(&mut types[index], argument.str("type"));
         }
     });
     found
@@ -722,12 +737,14 @@ pub fn infer_types(program: Node) -> Node {
         .nodes("functions")
         .iter()
         .map(|item| {
+            let parameters: Vec<_> = item
+                .nodes("parameters")
+                .iter()
+                .map(|parameter| known(parameter.str("type")))
+                .collect();
             let signature = Signature {
-                parameters: item
-                    .nodes("parameters")
-                    .iter()
-                    .map(|parameter| known(parameter.str("type")))
-                    .collect(),
+                declared_parameters: parameters.clone(),
+                parameters,
                 return_type: known(item.str("returnType")),
                 declared: known(item.str("returnType")),
             };
@@ -746,14 +763,14 @@ pub fn infer_types(program: Node) -> Node {
             (
                 format!("function {}", item.str("name").unwrap_or_default()),
                 Reals {
-                    given: HashSet::new(),
+                    promoted: HashMap::new(),
                     declared: declared_names(&body),
                 },
             )
         })
         .collect();
     let mut main_reals = Reals {
-        given: HashSet::new(),
+        promoted: HashMap::new(),
         declared: program.node("main").map(declared_names).unwrap_or_default(),
     };
     let main_scope: Scope = program
@@ -820,8 +837,8 @@ pub fn infer_types(program: Node) -> Node {
         for (callee, types) in call_site_types(&current, &signatures) {
             if let Some(signature) = signatures.get_mut(&callee) {
                 for (index, slot) in signature.parameters.iter_mut().enumerate() {
-                    if slot.is_none() {
-                        *slot = types.get(index).cloned().flatten();
+                    if signature.declared_parameters[index].is_none() {
+                        merge_argument_type(slot, types.get(index).and_then(Option::as_deref));
                     }
                 }
             }

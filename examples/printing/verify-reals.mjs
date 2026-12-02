@@ -27,6 +27,7 @@ import { machineTargetIds } from '../../js/src/formal/machine.js';
 import { available, extensions, runners } from '../programs/verify-native.mjs';
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), 'reals');
+const operations = join(dirname(folder), 'real-machine-operators.js');
 export const realPrintingTargets = ['fortran', 'pascal', 'ada', 'lean'];
 
 // Every program of reals/ in every target: the path of the committed
@@ -78,9 +79,17 @@ function main(options) {
     const additionalTargets = [...machineTargetIds, 'rocq'].filter(
       (target) => chosen.length === 0 || chosen.includes(target)
     );
+    const source = readFileSync(operations, 'utf8');
+    const translator = createGrammarTranslator();
     const cases = [
       ...translations,
       ...expectedRealTranslations(additionalTargets),
+      ...additionalTargets.map((target) => ({
+        task: basename(operations, '.js'),
+        target,
+        program: operations,
+        text: translator.translate(source, 'javascript', target),
+      })),
     ];
     for (const { task, target, program, text } of cases) {
       if (chosen.length && !chosen.includes(target)) {

@@ -134,14 +134,13 @@ describe('real arithmetic and arrays across grammars', () => {
   }
 
   it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
-    const operations = `
-const x = 5.5;
-const y = 2.0;
-if (x > y && y != x) {
-  console.log(-x + 2.0 - x * y / 2.0);
-}
-console.log(x % y);
-`;
+    const operations = readFileSync(
+      new URL(
+        '../../examples/printing/real-machine-operators.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
     for (const target of [...machineTargetIds, 'rocq']) {
       assert.match(
         readBack(example('temperature-conversion'), target),
@@ -154,16 +153,18 @@ console.log(x % y);
     }
   });
 
-  it('reads the real element type after writing a literal, a fill and a mixed initializer', () => {
+  it('reads the real element type from initializers and indexed writes', () => {
     const filled =
       'const measurements = Array(3).fill(1.25);\nconsole.log(measurements[2]);\n';
     const mixed =
       'const start = 2;\nconst measurements = [start, 1.25];\nmeasurements[0] = start;\nconsole.log(measurements[0]);\n';
+    const updated =
+      'const measurements = [1, 2];\nmeasurements[0] = 1.25;\nconsole.log(measurements[0]);\n';
     for (const target of [...grammarLanguageIds, ...machineTargetIds]) {
       if (target === 'bash') {
         continue;
       }
-      for (const source of [example('real-array'), filled, mixed]) {
+      for (const source of [example('real-array'), filled, mixed, updated]) {
         const read = readBack(source, target);
         assert.match(
           read,

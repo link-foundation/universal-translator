@@ -239,7 +239,7 @@ fn local_label<'a>(label: &'a str, name: &str) -> Option<&'a str> {
 fn call_rule<'a>(patterns: Vec<String>, count: usize) -> ReadRule<'a> {
     rule(&patterns, move |m| {
         let callee = group(&m[count], 1);
-        if callee.starts_with("print_") {
+        if matches!(callee, "print_integer" | "print_text" | "print_newline") {
             return Ok((count == 1 && callee == "print_integer")
                 .then(|| vec![Some(Instruction::PrintInteger)]));
         }
