@@ -2,7 +2,8 @@
 
 Input ને કિંમત “a😀é” સાથે બનાવો.
 Reversed ને કિંમત “” સાથે બનાવો.
-દરેક અનુક્રમ માટે 0 થી scalar-characters (input) ની લંબાઈ ઓછા 1 સુધી આ ફરી કરો:
-  Scalar ને કિંમત scalar-characters (input) માં ઘટક અનુક્રમ સાથે બનાવો.
+Characters ને કિંમત scalar-characters (input) સાથે બનાવો.
+દરેક અનુક્રમ માટે 0 થી characters ની લંબાઈ ઓછા 1 સુધી આ ફરી કરો:
+  Scalar ને કિંમત characters માં ઘટક અનુક્રમ સાથે બનાવો.
   Reversed ને scalar પછી reversed માં બદલો.
 Reversed લખો અને લીટી પૂરી કરો.

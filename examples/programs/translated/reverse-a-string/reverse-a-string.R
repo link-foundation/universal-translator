@@ -7,7 +7,8 @@ ut_scalar_characters <- function(text) {
 
 input <- "a😀é"
 reversed <- ""
-for (scalar in ut_scalar_characters(input)) {
+characters <- ut_scalar_characters(input)
+for (scalar in characters) {
     reversed <- paste0(scalar, reversed)
 }
 cat(reversed, "\n", sep = "")

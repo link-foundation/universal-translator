@@ -2,7 +2,8 @@
 
 Створити input зі значенням «a😀é».
 Створити reversed зі значенням «».
-Для кожного індекс від 0 до довжина scalar-characters від (input) мінус 1 повторювати це:
-  Створити scalar зі значенням елемент індекс списку scalar-characters від (input).
+Створити characters зі значенням scalar-characters від (input).
+Для кожного індекс від 0 до довжина characters мінус 1 повторювати це:
+  Створити scalar зі значенням елемент індекс списку characters.
   Змінити reversed на scalar потім reversed.
 Написати reversed і завершити рядок.

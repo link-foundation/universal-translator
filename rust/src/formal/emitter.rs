@@ -253,9 +253,7 @@ impl Emitter {
         if let Some(name) = meta.strip_prefix("source:") {
             return super::type_metadata::named_type(name, self.id());
         }
-        if meta == "array"
-            && let Some(written) = self.array_type_name()
-        {
+        if let Some(written) = self.array_type_name(meta) {
             return written;
         }
         if meta == "text" && self.id() == "cpp" {

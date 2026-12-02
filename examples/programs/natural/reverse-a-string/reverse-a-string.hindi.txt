@@ -2,7 +2,8 @@
 
 Input को मान “a😀é” के साथ बनाएँ।
 Reversed को मान “” के साथ बनाएँ।
-हर सूचकांक के लिए 0 से scalar-characters (input) की लंबाई घटा 1 तक यह दोहराएँ:
-  Scalar को मान scalar-characters (input) में तत्व सूचकांक के साथ बनाएँ।
+Characters को मान scalar-characters (input) के साथ बनाएँ।
+हर सूचकांक के लिए 0 से characters की लंबाई घटा 1 तक यह दोहराएँ:
+  Scalar को मान characters में तत्व सूचकांक के साथ बनाएँ।
   Reversed को scalar के बाद reversed में बदलें।
 Reversed लिखें और पंक्ति समाप्त करें।

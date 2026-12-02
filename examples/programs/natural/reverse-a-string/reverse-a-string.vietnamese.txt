@@ -2,7 +2,8 @@ Ghi chú: Reverse the scalar values in a text
 
 Tạo input với giá trị “a😀é”.
 Tạo reversed với giá trị “”.
-Với mỗi chỉ_số từ 0 đến độ dài scalar-characters của (input) trừ 1, lặp lại điều này:
-  Tạo scalar với giá trị phần tử chỉ_số trong scalar-characters của (input).
+Tạo characters với giá trị scalar-characters của (input).
+Với mỗi chỉ_số từ 0 đến độ dài characters trừ 1, lặp lại điều này:
+  Tạo scalar với giá trị phần tử chỉ_số trong characters.
   Đổi reversed thành scalar nối với reversed.
 Viết reversed và xuống dòng.

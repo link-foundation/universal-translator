@@ -2,7 +2,8 @@
 
 Input உள்ளது, அது “a😀é”.
 Reversed உள்ளது, அது “”.
-எல்லா சுட்டெண் க்கும் 0 முதல் scalar-characters (input) இல் எத்தனை பகுதிகள் கழித்தல் 1 வரை இதைச் செய்:
-  Scalar உள்ளது, அது scalar-characters (input) இல் பகுதி சுட்டெண்.
+Characters உள்ளது, அது scalar-characters (input).
+எல்லா சுட்டெண் க்கும் 0 முதல் characters இல் எத்தனை பகுதிகள் கழித்தல் 1 வரை இதைச் செய்:
+  Scalar உள்ளது, அது characters இல் பகுதி சுட்டெண்.
   இதன் பிறகு reversed இப்போது scalar அதன் பின் reversed.
 Reversed ஐ ஒரு வரியில் சொல்.

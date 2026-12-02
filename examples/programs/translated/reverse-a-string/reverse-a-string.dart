@@ -8,7 +8,8 @@ List<String> ut_scalar_characters(String text) {
 void main() {
     final input = "a😀é";
     var reversed = "";
-    for (final scalar in ut_scalar_characters(input)) {
+    final characters = ut_scalar_characters(input);
+    for (final scalar in characters) {
         reversed = "${scalar}${reversed}";
     }
     print(reversed);

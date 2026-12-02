@@ -2,7 +2,8 @@ Not: Reverse the scalar values in a text
 
 Input var, bu “a😀é”.
 Reversed var, bu “”.
-Her indeks için 0 ile scalar-characters (input) şeyinin kaç parçası var eksi 1 arasında bunu yap:
-  Scalar var, bu scalar-characters (input) şeyinin indeks parçası.
+Characters var, bu scalar-characters (input).
+Her indeks için 0 ile characters şeyinin kaç parçası var eksi 1 arasında bunu yap:
+  Scalar var, bu characters şeyinin indeks parçası.
   Bundan sonra reversed şimdi scalar sonra reversed olur.
 Reversed bir satırda söyle.

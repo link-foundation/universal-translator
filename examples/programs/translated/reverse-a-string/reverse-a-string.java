@@ -9,7 +9,8 @@ class Main {
     public static void main(String[] args) {
         String input = "a😀é";
         String reversed = "";
-        for (String scalar : ut_scalar_characters(input)) {
+        String[] characters = ut_scalar_characters(input);
+        for (String scalar : characters) {
             reversed = "" + scalar + reversed;
         }
         System.out.println(reversed);

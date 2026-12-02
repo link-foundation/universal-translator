@@ -218,6 +218,28 @@ const arrayTypes = {
   rocq: 'list Z',
 };
 
+const textArrayTypes = {
+  cpp: 'std::vector<std::string>',
+  java: 'String[]',
+  go: '[]string',
+  rust: 'Vec<String>',
+  kotlin: 'List<String>',
+  swift: '[String]',
+  dart: 'List<String>',
+};
+
+function arrayType(emitter, meta) {
+  const types = { array: arrayTypes, 'array<text>': textArrayTypes };
+  const written = types[meta]?.[emitter.id];
+  if (written && emitter.id === 'cpp') {
+    emitter.uses.add('vector');
+    if (meta === 'array<text>') {
+      emitter.uses.add('string');
+    }
+  }
+  return written;
+}
+
 // Languages that declare an array whose elements change like a variable
 // that changes: `let mut`, `var`.
 const mutableContainers = new Set(['rust', 'swift', 'nim']);
@@ -248,13 +270,7 @@ export const withArrays = (Base) =>
     }
 
     type(meta) {
-      if (meta === 'array' && arrayTypes[this.id]) {
-        if (this.id === 'cpp') {
-          this.uses.add('vector');
-        }
-        return arrayTypes[this.id];
-      }
-      return super.type(meta);
+      return arrayType(this, meta) ?? super.type(meta);
     }
 
     expression(expression, parent = 0) {

@@ -2,7 +2,8 @@
 
 Input را با مقدار «a😀é» بساز.
 Reversed را با مقدار «» بساز.
-برای هر نمایه از 0 تا طول scalar-characters (input) منهای 1 این را تکرار کن:
-  Scalar را با مقدار عنصر نمایه در scalar-characters (input) بساز.
+Characters را با مقدار scalar-characters (input) بساز.
+برای هر نمایه از 0 تا طول characters منهای 1 این را تکرار کن:
+  Scalar را با مقدار عنصر نمایه در characters بساز.
   Reversed را به scalar سپس reversed تغییر بده.
 Reversed را بنویس و سطر را تمام کن.

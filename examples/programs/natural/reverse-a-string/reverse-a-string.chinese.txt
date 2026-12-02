@@ -2,7 +2,8 @@
 
 创建 input 值 为 “a😀é”。
 创建 reversed 值 为 “”。
-对 每个 索引 从 0 到 scalar-characters (input) 长度 减 1 重复 这些：
-  创建 scalar 值 为 scalar-characters (input) 第 索引 项。
+创建 characters 值 为 scalar-characters (input)。
+对 每个 索引 从 0 到 characters 长度 减 1 重复 这些：
+  创建 scalar 值 为 characters 第 索引 项。
   把 reversed 改 为 scalar 接 reversed。
 输出 reversed 并 换行。

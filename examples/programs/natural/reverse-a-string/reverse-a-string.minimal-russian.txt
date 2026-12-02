@@ -2,7 +2,8 @@
 
 Есть input, это «a😀é».
 Есть reversed, это «».
-Для всех индекс от 0 до сколько частей в scalar-characters от (input) минус 1 делать это:
-  Есть scalar, это часть индекс из scalar-characters от (input).
+Есть characters, это scalar-characters от (input).
+Для всех индекс от 0 до сколько частей в characters минус 1 делать это:
+  Есть scalar, это часть индекс из characters.
   После этого reversed будет scalar потом reversed.
 Сказать reversed на одной строке.

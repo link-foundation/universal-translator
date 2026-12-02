@@ -2,7 +2,8 @@
 
 สร้าง input ด้วย ค่า “a😀é”.
 สร้าง reversed ด้วย ค่า “”.
-สำหรับ แต่ละ ดัชนี จาก 0 ถึง ความยาว ของ scalar-characters (input) ลบ 1 ให้ ทำ ซ้ำ สิ่งนี้:
-  สร้าง scalar ด้วย ค่า ช่อง ดัชนี ของ scalar-characters (input).
+สร้าง characters ด้วย ค่า scalar-characters (input).
+สำหรับ แต่ละ ดัชนี จาก 0 ถึง ความยาว ของ characters ลบ 1 ให้ ทำ ซ้ำ สิ่งนี้:
+  สร้าง scalar ด้วย ค่า ช่อง ดัชนี ของ characters.
   เปลี่ยน reversed เป็น scalar ต่อ ด้วย reversed.
 เขียน reversed แล้ว ขึ้น บรรทัด ใหม่.

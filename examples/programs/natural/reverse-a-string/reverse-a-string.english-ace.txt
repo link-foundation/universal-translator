@@ -2,6 +2,7 @@ Note: Reverse the scalar values in a text
 
 There is a variable input whose value is “a😀é”.
 There is a variable reversed whose value is “”.
-For every scalar in scalar-characters of (input) the program does the following:
+There is a variable characters whose value is scalar-characters of (input).
+For every scalar in characters the program does the following:
   The value of reversed becomes scalar followed by reversed.
 The program writes a line that contains reversed.

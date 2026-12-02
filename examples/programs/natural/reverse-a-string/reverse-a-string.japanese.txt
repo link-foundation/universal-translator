@@ -2,7 +2,8 @@
 
 Input を 値 「a😀é」 で 作る。
 Reversed を 値 「」 で 作る。
-添字 を 0 から scalar-characters (input) の 長さ 引く 1 まで 数えて 次 を 繰り返す：
-  Scalar を 値 scalar-characters (input) の 要素 添字 で 作る。
+Characters を 値 scalar-characters (input) で 作る。
+添字 を 0 から characters の 長さ 引く 1 まで 数えて 次 を 繰り返す：
+  Scalar を 値 characters の 要素 添字 で 作る。
   Reversed を scalar に 続けて reversed に 変える。
 Reversed を 書いて 改行 する。

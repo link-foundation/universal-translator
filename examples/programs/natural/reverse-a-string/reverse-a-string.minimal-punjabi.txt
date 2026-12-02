@@ -2,7 +2,8 @@
 
 Input ਹੈ, ਉਹ “a😀é” ਹੈ।
 Reversed ਹੈ, ਉਹ “” ਹੈ।
-ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ scalar-characters (input) ਵਿੱਚ ਕਿੰਨੇ ਹਿੱਸੇ ਘਟਾਓ 1 ਤੱਕ ਇਹ ਕਰੋ:
-  Scalar ਹੈ, ਉਹ scalar-characters (input) ਵਿੱਚ ਹਿੱਸਾ ਸੂਚਕ ਹੈ।
+Characters ਹੈ, ਉਹ scalar-characters (input) ਹੈ।
+ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ characters ਵਿੱਚ ਕਿੰਨੇ ਹਿੱਸੇ ਘਟਾਓ 1 ਤੱਕ ਇਹ ਕਰੋ:
+  Scalar ਹੈ, ਉਹ characters ਵਿੱਚ ਹਿੱਸਾ ਸੂਚਕ ਹੈ।
   ਇਸ ਤੋਂ ਬਾਅਦ reversed scalar ਤੋਂ ਬਾਅਦ reversed ਹੈ।
 Reversed ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

@@ -2,7 +2,8 @@
 
 Input છે, તે “a😀é” છે.
 Reversed છે, તે “” છે.
-દરેક અનુક્રમ માટે 0 થી scalar-characters (input) માં કેટલા ભાગ ઓછા 1 સુધી આ કરો:
-  Scalar છે, તે scalar-characters (input) માં ભાગ અનુક્રમ છે.
+Characters છે, તે scalar-characters (input) છે.
+દરેક અનુક્રમ માટે 0 થી characters માં કેટલા ભાગ ઓછા 1 સુધી આ કરો:
+  Scalar છે, તે characters માં ભાગ અનુક્રમ છે.
   આ પછી reversed scalar પછી reversed છે.
 Reversed એક લીટીમાં કહો.

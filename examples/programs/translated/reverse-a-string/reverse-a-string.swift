@@ -7,7 +7,8 @@ func ut_scalar_characters(_ text: String) -> [String] {
 
 let input = "a😀é"
 var reversed = ""
-for scalar in ut_scalar_characters(input) {
+let characters = ut_scalar_characters(input)
+for scalar in characters {
     reversed = "\(scalar)\(reversed)"
 }
 print(reversed)

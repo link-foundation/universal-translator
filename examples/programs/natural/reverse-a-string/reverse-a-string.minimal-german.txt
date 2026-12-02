@@ -2,7 +2,8 @@ Hinweis: Reverse the scalar values in a text
 
 Es gibt input, es ist „a😀é“.
 Es gibt reversed, es ist „“.
-Für alle Index von 0 bis wie viele Teile scalar-characters von (input) hat minus 1, tue dies:
-  Es gibt scalar, es ist Teil Index von scalar-characters von (input).
+Es gibt characters, es ist scalar-characters von (input).
+Für alle Index von 0 bis wie viele Teile characters hat minus 1, tue dies:
+  Es gibt scalar, es ist Teil Index von characters.
   Danach ist reversed jetzt scalar dann reversed.
 Sage reversed auf einer Zeile.

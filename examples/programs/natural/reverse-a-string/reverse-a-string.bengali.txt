@@ -2,7 +2,8 @@
 
 Input তৈরি করো মান “a😀é” দিয়ে।
 Reversed তৈরি করো মান “” দিয়ে।
-প্রতিটি সূচক এর জন্য 0 থেকে scalar-characters (input) তালিকার দৈর্ঘ্য বিয়োগ 1 পর্যন্ত এটি পুনরাবৃত্তি করো:
-  Scalar তৈরি করো মান scalar-characters (input) মধ্যে উপাদান সূচক দিয়ে।
+Characters তৈরি করো মান scalar-characters (input) দিয়ে।
+প্রতিটি সূচক এর জন্য 0 থেকে characters তালিকার দৈর্ঘ্য বিয়োগ 1 পর্যন্ত এটি পুনরাবৃত্তি করো:
+  Scalar তৈরি করো মান characters মধ্যে উপাদান সূচক দিয়ে।
   Reversed কে scalar এর পরে reversed তে বদলাও।
 Reversed লেখো এবং লাইন শেষ করো।

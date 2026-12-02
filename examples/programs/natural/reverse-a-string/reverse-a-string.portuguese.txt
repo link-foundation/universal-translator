@@ -2,7 +2,8 @@ Nota: Reverse the scalar values in a text
 
 Criar input com valor “a😀é”.
 Criar reversed com valor “”.
-Para cada índice de 0 até o comprimento de scalar-characters de (input) menos 1, repetir isto:
-  Criar scalar com valor o elemento índice de scalar-characters de (input).
+Criar characters com valor scalar-characters de (input).
+Para cada índice de 0 até o comprimento de characters menos 1, repetir isto:
+  Criar scalar com valor o elemento índice de characters.
   Mudar reversed para scalar seguido de reversed.
 Escrever reversed e terminar a linha.

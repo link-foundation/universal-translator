@@ -9,7 +9,8 @@ function ut_scalar_characters($text) {
 
 $input = "a😀é";
 $reversed = "";
-foreach (ut_scalar_characters($input) as $scalar) {
+$characters = ut_scalar_characters($input);
+foreach ($characters as $scalar) {
     $reversed = $scalar . $reversed;
 }
 echo $reversed . "\n";

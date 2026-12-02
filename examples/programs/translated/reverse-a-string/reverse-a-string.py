@@ -6,6 +6,7 @@ def ut_scalar_characters(text):
 
 input = "a😀é"
 reversed = ""
-for scalar in ut_scalar_characters(input):
+characters = ut_scalar_characters(input)
+for scalar in characters:
     reversed = f"{scalar}{reversed}"
 print(reversed)

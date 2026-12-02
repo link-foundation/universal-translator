@@ -2,7 +2,8 @@
 
 Input 을 값 “a😀é” 로 만든다.
 Reversed 을 값 “” 로 만든다.
-각 색인 에 대해 0 부터 scalar-characters (input) 길이 빼기 1 까지 다음을 반복한다:
-  Scalar 을 값 scalar-characters (input) 원소 색인 로 만든다.
+Characters 을 값 scalar-characters (input) 로 만든다.
+각 색인 에 대해 0 부터 characters 길이 빼기 1 까지 다음을 반복한다:
+  Scalar 을 값 characters 원소 색인 로 만든다.
   Reversed 을 scalar 뒤에 reversed 로 바꾼다.
 Reversed 을 쓰고 줄을 바꾼다.

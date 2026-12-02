@@ -16,7 +16,8 @@ func ut_scalar_characters(text string) []string {
 func main() {
 	input := "a😀é"
 	reversed := ""
-	for _, scalar := range ut_scalar_characters(input) {
+	characters := ut_scalar_characters(input)
+	for _, scalar := range characters {
 		reversed = fmt.Sprintf("%s%s", scalar, reversed)
 	}
 	fmt.Println(reversed)

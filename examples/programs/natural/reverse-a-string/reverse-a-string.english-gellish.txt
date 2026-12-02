@@ -2,6 +2,7 @@ Note: Reverse the scalar values in a text
 
 Input_ is classified as a variable with initial value “a😀é”.
 Reversed is classified as a variable with initial value “”.
-For each scalar in scalar-characters applied to (input_) the following is repeated:
+Characters is classified as a variable with initial value scalar-characters applied to (input_).
+For each scalar in characters the following is repeated:
   Reversed has as new value scalar concatenated with reversed.
 The output has as next line reversed.

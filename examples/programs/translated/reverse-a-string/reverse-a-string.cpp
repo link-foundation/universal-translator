@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <string>
+#include <vector>
 
 // Universal Translator Unicode scalar operation: ut_scalar_characters
 #include <vector>
@@ -20,7 +21,8 @@ static std::vector<std::string> ut_scalar_characters(const std::string& text) {
 int main() {
     std::string input = "a😀é";
     std::string reversed = "";
-    for (auto scalar : ut_scalar_characters(input)) {
+    std::vector<std::string> characters = ut_scalar_characters(input);
+    for (auto scalar : characters) {
         reversed = scalar + reversed;
     }
     std::cout << reversed << std::endl;

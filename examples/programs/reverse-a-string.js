@@ -8,7 +8,8 @@ function ut_scalar_characters(text) {
 
 const input = 'a😀é';
 let reversed = '';
-for (const scalar of ut_scalar_characters(input)) {
+const characters = ut_scalar_characters(input);
+for (const scalar of characters) {
   reversed = scalar + reversed;
 }
 console.log(reversed);

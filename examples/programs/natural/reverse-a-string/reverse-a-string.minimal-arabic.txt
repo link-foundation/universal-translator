@@ -2,7 +2,8 @@
 
 يوجد input وهو «a😀é».
 يوجد reversed وهو «».
-لكل فهرس من 0 إلى كم جزءا في scalar-characters (input) ناقص 1 افعل هذا:
-  يوجد scalar وهو الجزء فهرس من scalar-characters (input).
+يوجد characters وهو scalar-characters (input).
+لكل فهرس من 0 إلى كم جزءا في characters ناقص 1 افعل هذا:
+  يوجد scalar وهو الجزء فهرس من characters.
   بعد هذا reversed هو scalar ثم reversed.
 قل reversed في سطر واحد.

@@ -2,7 +2,8 @@
 
 Input 이 있다, 그것은 “a😀é” 이다.
 Reversed 이 있다, 그것은 “” 이다.
-모든 색인 에 대해 0 부터 scalar-characters (input) 의 부분 수 빼기 1 까지 이것을 한다:
-  Scalar 이 있다, 그것은 scalar-characters (input) 의 부분 색인 이다.
+Characters 이 있다, 그것은 scalar-characters (input) 이다.
+모든 색인 에 대해 0 부터 characters 의 부분 수 빼기 1 까지 이것을 한다:
+  Scalar 이 있다, 그것은 characters 의 부분 색인 이다.
   이후 reversed 은 scalar 그 다음 reversed 이다.
 Reversed 을 한 줄에 말한다.

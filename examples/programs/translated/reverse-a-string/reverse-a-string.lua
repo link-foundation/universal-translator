@@ -11,7 +11,8 @@ end
 
 local input = "a😀é"
 local reversed = ""
-for _, scalar in ipairs(ut_scalar_characters(input)) do
+local characters = ut_scalar_characters(input)
+for _, scalar in ipairs(characters) do
     reversed = scalar .. reversed
 end
 print(reversed)

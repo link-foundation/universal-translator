@@ -2,7 +2,8 @@
 
 একটি input আছে যা “a😀é”।
 একটি reversed আছে যা “”।
-প্রতিটি সূচক এর জন্য 0 থেকে scalar-characters (input) এর কতগুলো অংশ আছে বিয়োগ 1 পর্যন্ত এটা করো:
-  একটি scalar আছে যা scalar-characters (input) এর অংশ সূচক।
+একটি characters আছে যা scalar-characters (input)।
+প্রতিটি সূচক এর জন্য 0 থেকে characters এর কতগুলো অংশ আছে বিয়োগ 1 পর্যন্ত এটা করো:
+  একটি scalar আছে যা characters এর অংশ সূচক।
   এর পরে reversed এখন scalar তারপর reversed।
 Reversed এক লাইনে বলো।

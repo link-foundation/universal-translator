@@ -7,7 +7,8 @@ end
 
 input = "a😀é"
 reversed = ""
-for scalar in ut_scalar_characters(input)
+characters = ut_scalar_characters(input)
+for scalar in characters
     reversed = "#{scalar}#{reversed}"
 end
 puts reversed

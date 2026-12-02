@@ -8,7 +8,8 @@ fun ut_scalar_characters(text: String): List<String> {
 fun main() {
     val input = "a😀é"
     var reversed = ""
-    for (scalar in ut_scalar_characters(input)) {
+    val characters = ut_scalar_characters(input)
+    for (scalar in characters) {
         reversed = "${scalar}${reversed}"
     }
     println(reversed)

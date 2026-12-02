@@ -2,7 +2,8 @@
 
 أنشئ input بالقيمة «a😀é».
 أنشئ reversed بالقيمة «».
-لكل فهرس من 0 إلى طول scalar-characters (input) ناقص 1 كرر هذا:
-  أنشئ scalar بالقيمة العنصر فهرس في scalar-characters (input).
+أنشئ characters بالقيمة scalar-characters (input).
+لكل فهرس من 0 إلى طول characters ناقص 1 كرر هذا:
+  أنشئ scalar بالقيمة العنصر فهرس في characters.
   غيّر reversed إلى scalar يليه reversed.
 اكتب reversed ثم أنه السطر.

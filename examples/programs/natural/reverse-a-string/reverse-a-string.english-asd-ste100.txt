@@ -2,6 +2,7 @@ Note: Reverse the scalar values in a text
 
 Set input to “a😀é”.
 Set reversed to “”.
-For each scalar in scalar-characters of (input), do these steps:
+Set characters to scalar-characters of (input).
+For each scalar in characters, do these steps:
   Change reversed to scalar then reversed.
 Write line reversed.

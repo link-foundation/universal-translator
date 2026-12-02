@@ -2,7 +2,8 @@
 
 ایک input ہے، یہ ہے “a😀é”۔
 ایک reversed ہے، یہ ہے “”۔
-ہر اشاریہ کے لیے 0 سے scalar-characters (input) میں کتنے حصے ہیں تفریق 1 تک یہ کریں:
-  ایک scalar ہے، یہ ہے scalar-characters (input) کا حصہ اشاریہ۔
+ایک characters ہے، یہ ہے scalar-characters (input)۔
+ہر اشاریہ کے لیے 0 سے characters میں کتنے حصے ہیں تفریق 1 تک یہ کریں:
+  ایک scalar ہے، یہ ہے characters کا حصہ اشاریہ۔
   اس کے بعد reversed اب scalar پھر reversed ہے۔
 Reversed ایک سطر میں کہیں۔

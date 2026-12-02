@@ -8,7 +8,8 @@ fn ut_scalar_characters(text: &str) -> Vec<String> {
 fn main() {
     let input = "a😀é";
     let mut reversed = String::new();
-    for scalar in &ut_scalar_characters(input) {
+    let characters = ut_scalar_characters(input);
+    for scalar in &characters {
         reversed = format!("{}{}", scalar, reversed);
     }
     println!("{}", reversed);
