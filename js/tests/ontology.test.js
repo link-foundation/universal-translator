@@ -117,14 +117,17 @@ describe('the declared support of the targets', () => {
         .unsupportedConcepts(source, 'javascript', to)
         .map(({ concept }) => concept);
     // A text built at run time and kept in a variable.
-    expect(declined(repeat, 'rust')).toEqual(['text-building']);
     expect(declined(repeat, 'c')).toEqual(['text-building']);
+    expect(declined(repeat, 'rust')).toEqual([]);
     expect(declined(repeat, 'nasm')).toEqual(['text-variable']);
     expect(declined(repeat, 'python')).toEqual([]);
     expect(declined(repeat, 'lean')).toEqual([]);
     // A declined pair is refused with its reason; a written pair runs.
-    expect(() => translator.translate(repeat, 'javascript', 'rust')).toThrow(
-      'rust does not support text-building: The writer spells every text as &str'
+    expect(() => translator.translate(repeat, 'javascript', 'c')).toThrow(
+      'c does not support text-building: The writer has no text interpolation'
+    );
+    expect(translator.translate(repeat, 'javascript', 'rust')).toContain(
+      'result.push_str(text);'
     );
     expect(translator.translate(repeat, 'javascript', 'lean')).toContain(
       'repeat_ '

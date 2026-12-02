@@ -56,7 +56,7 @@ real-number:
   machine: 'Machine targets lower 64-bit integers only; real arithmetic has no lowering yet'
   bash: 'Bash arithmetic works with integers only'
 text-building:
-  rust: 'The writer spells every text as &str, while a text built at run time is an owned String'
+  c: 'The writer has no text interpolation outside a print'
 ```
 
 A target is a language id, a group (`machine`, `all`) or a way of
@@ -204,6 +204,6 @@ closed.
 | Groups and ways in `support.lino`                 | 2 / 1      |
 | Example programs                                  | 24         |
 | Grammar languages / machine targets               | 33 / 7     |
-| Declined (task, target) pairs, each with a reason | 23         |
+| Declined (task, target) pairs, each with a reason | 22         |
 | Rosetta categories covered                        | 11 of 15   |
 | Follow-up issues with blockers                    | #20 to #33 |

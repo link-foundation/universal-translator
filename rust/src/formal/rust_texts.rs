@@ -1,0 +1,242 @@
+//! Rust spells a text in two ways: a borrowed `&str` for a literal or a
+//! parameter, and an owned `String` for a text built at run time. The meta
+//! language only knows `text`, so the writer infers which variables and
+//! functions hold a built text, and the reader takes the spellings of
+//! ownership (`String::new()`, `String::from`, `.clone()`, `push_str`,
+//! `format!`) back to the same meta program.
+
+use std::collections::{HashMap, HashSet};
+
+use super::versions::split_version;
+use crate::meta::{Node, Settings, name, rewrite, text, walk};
+
+/// The scope of the statements outside every function.
+pub(crate) const MAIN_SCOPE: &str = "";
+
+/// The texts a program builds at run time: per scope the variables that hold
+/// one, and the functions that return one.
+#[derive(Default)]
+pub(crate) struct BuiltTexts {
+    variables: HashMap<String, HashSet<String>>,
+    returning: HashSet<String>,
+    /// Per function, whether each parameter is a text.
+    parameters: HashMap<String, Vec<bool>>,
+}
+
+impl BuiltTexts {
+    /// Whether the variable of a scope holds a built text.
+    pub(crate) fn is_variable(&self, scope: &str, identifier: &str) -> bool {
+        self.variables
+            .get(scope)
+            .is_some_and(|variables| variables.contains(identifier))
+    }
+
+    /// Whether the function returns a built text.
+    pub(crate) fn returns(&self, function: &str) -> bool {
+        self.returning.contains(function)
+    }
+
+    /// Whether the value, read in a scope, is a built text.
+    pub(crate) fn is_built(&self, scope: &str, value: &Node) -> bool {
+        match value.kind.as_str() {
+            "Interpolation" => true,
+            "Name" => value
+                .str("name")
+                .is_some_and(|identifier| self.is_variable(scope, identifier)),
+            "Call" => value
+                .str("callee")
+                .is_some_and(|callee| self.returns(callee)),
+            _ => false,
+        }
+    }
+
+    /// Whether each parameter of a function of the program is a text.
+    pub(crate) fn text_parameters(&self, function: &str) -> Option<&[bool]> {
+        self.parameters.get(function).map(Vec::as_slice)
+    }
+}
+
+/// A variable is built when a value it receives is built, or when it is
+/// returned where a built text is.
+pub(crate) fn built_texts(program: &Node) -> BuiltTexts {
+    let items = program.nodes("functions");
+    let functions: Vec<&Node> = items
+        .iter()
+        .copied()
+        .filter(|item| item.is("Function"))
+        .collect();
+    let mut scopes: Vec<(&str, Vec<&Node>)> = functions
+        .iter()
+        .map(|item| {
+            (
+                item.str("name").unwrap_or_default(),
+                item.node("body").into_iter().collect(),
+            )
+        })
+        .collect();
+    scopes.push((
+        MAIN_SCOPE,
+        program
+            .node("main")
+            .into_iter()
+            .chain(items.iter().copied().filter(|item| !item.is("Function")))
+            .collect(),
+    ));
+    let mut texts = BuiltTexts::default();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (scope, trees) in &scopes {
+            let mut declared: HashSet<String> = HashSet::new();
+            let mut received: Vec<String> = Vec::new();
+            let mut returned: Vec<Node> = Vec::new();
+            for tree in trees {
+                walk(tree, |current| {
+                    let identifier = current.str("name").unwrap_or_default();
+                    if current.is("Declaration") {
+                        declared.insert(identifier.to_owned());
+                    }
+                    if (current.is("Declaration") || current.is("Assignment"))
+                        && current
+                            .node("value")
+                            .is_some_and(|value| texts.is_built(scope, value))
+                    {
+                        received.push(identifier.to_owned());
+                    }
+                    if current.is("Return")
+                        && *scope != MAIN_SCOPE
+                        && let Some(value) = current.node("value")
+                    {
+                        returned.push(value.clone());
+                    }
+                });
+            }
+            if returned.iter().any(|value| texts.is_built(scope, value)) {
+                changed |= texts.returning.insert((*scope).to_owned());
+            }
+            if texts.returns(scope) {
+                received.extend(
+                    returned
+                        .iter()
+                        .filter(|value| value.is("Name"))
+                        .filter_map(|value| value.str("name"))
+                        .filter(|identifier| declared.contains(*identifier))
+                        .map(str::to_owned),
+                );
+            }
+            let variables = texts.variables.entry((*scope).to_owned()).or_default();
+            for identifier in received {
+                changed |= variables.insert(identifier);
+            }
+        }
+    }
+    texts.parameters = functions
+        .iter()
+        .map(|item| {
+            (
+                item.str("name").unwrap_or_default().to_owned(),
+                item.nodes("parameters")
+                    .iter()
+                    .map(|parameter| parameter.str("type") == Some("text"))
+                    .collect(),
+            )
+        })
+        .collect();
+    texts
+}
+
+fn text_value(node: &Node) -> Option<&str> {
+    if node.is("Text") {
+        node.str("value")
+    } else {
+        None
+    }
+}
+
+/// The parts as one text. Unlike a print, which writes a single value as it
+/// is, a `format!` of a single value still makes a text of it.
+fn built_text(parts: Vec<Node>) -> Node {
+    let mut merged: Vec<Node> = Vec::new();
+    let flat = parts.into_iter().flat_map(|part| {
+        if part.is("Interpolation") {
+            part.node_list("parts")
+        } else {
+            vec![part]
+        }
+    });
+    for part in flat {
+        match (text_value(&part), merged.last().and_then(text_value)) {
+            (Some(value), Some(previous)) => {
+                let joined = format!("{previous}{value}");
+                merged.pop();
+                merged.push(text(joined));
+            }
+            (Some(""), _) => {}
+            _ => merged.push(part),
+        }
+    }
+    match merged.as_slice() {
+        [] => text(""),
+        [single] if single.is("Text") => single.clone(),
+        _ => Node::new("Interpolation").with("parts", merged),
+    }
+}
+
+fn formatted_text(current: &Node) -> Option<Node> {
+    let (named, values): (Vec<Node>, Vec<Node>) = current
+        .node_list("arguments")
+        .into_iter()
+        .partition(|value| value.is("NamedArgument"));
+    let (format, values) = values.split_first()?;
+    let parts = super::rust_print::parts(text_value(format)?, values, &named)?;
+    Some(built_text(parts))
+}
+
+fn owned_text(current: Node) -> Node {
+    let callee = current.str("callee").unwrap_or_default();
+    let values = current.nodes("arguments");
+    match (callee, values.as_slice()) {
+        ("format!", _) => formatted_text(&current).unwrap_or(current),
+        ("String::new", []) => text(""),
+        ("String::from" | ".clone", [value]) => (*value).clone(),
+        (_, []) => match callee.strip_suffix(".clone") {
+            Some(receiver) if !receiver.is_empty() => name(receiver),
+            _ => current,
+        },
+        _ => current,
+    }
+}
+
+/// `text.push_str(more)` as the assignment `text = text + more`.
+fn appended_text(current: &Node) -> Option<Node> {
+    let call = current
+        .node("expression")
+        .filter(|_| current.is("Evaluate"))
+        .filter(|expression| expression.is("Call"))?;
+    let receiver = call
+        .str("callee")?
+        .strip_suffix(".push_str")
+        .filter(|receiver| !receiver.is_empty())?;
+    let [appended] = call.nodes("arguments")[..] else {
+        return None;
+    };
+    Some(
+        Node::new("Assignment")
+            .with("name", receiver)
+            .with("operator", "=")
+            .with("value", built_text(vec![name(receiver), appended.clone()])),
+    )
+}
+
+/// Read the owned spellings of Rust as the texts they hold.
+pub(super) fn recognize_owned_texts(program: Node, settings: &Settings) -> Node {
+    if split_version(&settings.from).0 != "rust" {
+        return program;
+    }
+    rewrite(program, |current| {
+        if current.is("Call") {
+            return owned_text(current);
+        }
+        appended_text(&current).unwrap_or(current)
+    })
+}

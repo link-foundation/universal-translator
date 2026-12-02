@@ -14,7 +14,6 @@ support:
     fortran: 'The writer has no text interpolation outside a print'
     ada: 'The writer has no text interpolation outside a print'
     zig: 'The writer has no text interpolation outside a print'
-    rust: 'The writer spells every text as &str, while a text built at run time is an owned String'
   text-length:
     lean: 'String has no size; the writer spells array length'
     bash: 'The writer spells array length (${#word[@]}) for a text'

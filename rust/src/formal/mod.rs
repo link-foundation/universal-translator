@@ -51,6 +51,7 @@ mod records;
 pub mod rocq_runtime;
 pub mod rules;
 mod rust_print;
+mod rust_texts;
 mod sql_values;
 mod text_writing;
 mod type_metadata;

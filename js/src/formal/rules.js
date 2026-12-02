@@ -22,6 +22,7 @@ import { recognizeSqlValues } from './sql-values.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
+import { recognizeOwnedTexts } from './rust-texts.js';
 import {
   floorDivision,
   raiseIntegerArithmetic,
@@ -947,6 +948,7 @@ export const understandingRules = [
   findEntryPoint,
   recognizeQuestions,
   concatenationOperator,
+  recognizeOwnedTexts,
   integerDivisionCalls,
   recognizeArrays,
   recognizeCommonLibrary,

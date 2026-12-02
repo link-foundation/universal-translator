@@ -1,0 +1,278 @@
+//! A text built at run time is an owned String in Rust (issue 25): the same
+//! examples as js/tests/rust-texts.test.js, read from examples/texts.
+
+use std::fs;
+use std::path::Path;
+
+use universal_translator::translator::meaning_difference;
+use universal_translator::{Mode, Options, Translator};
+
+fn example(file: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/{file}"));
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+fn translate(source: &str, from: &str, to: &str) -> String {
+    Translator::new()
+        .translate(source, from, to, Mode::default())
+        .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
+}
+
+/// The Rust written for a program, in the layout of Rust.
+fn rust(source: &str, from: &str) -> String {
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, from).expect("a meta program");
+    translator
+        .from_meta(&meta, "rust", None, Mode::default())
+        .expect("written Rust")
+}
+
+fn assert_contains(written: &str, lines: &[&str]) {
+    for line in lines {
+        assert!(written.contains(line), "Missing {line:?}:\n{written}");
+    }
+}
+
+#[test]
+fn writes_the_repeat_a_string_task() {
+    let repeat = example("programs/repeat-a-string.js");
+    assert!(
+        Translator::new()
+            .unsupported_concepts(&repeat, "javascript", "rust", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        rust(&repeat, "javascript"),
+        example("programs/translated/repeat-a-string/repeat-a-string.rs")
+    );
+}
+
+#[test]
+fn writes_every_owned_spelling_of_the_example_and_reads_it_back() {
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(&example("texts/owned-texts.ts"), "typescript")
+        .unwrap();
+    let written = translator
+        .from_meta(&meta, "rust", None, Mode::default())
+        .unwrap();
+    assert_eq!(written, example("texts/owned-texts.rs"));
+    assert_eq!(
+        meaning_difference(&meta, &translator.to_meta(&written, "rust").unwrap()),
+        None
+    );
+    assert_eq!(translate(&written, "rust", "rust"), written);
+}
+
+#[test]
+fn appends_with_push_str_and_joins_with_format() {
+    let written = rust(
+        "function build(text: string, count: number): string {
+  let result = '';
+  result += text;
+  result = result + count;
+  result = result + text + '!';
+  result = text + result;
+  return result;
+}
+console.log(build('a', 1));",
+        "typescript",
+    );
+    assert_contains(
+        &written,
+        &[
+            "fn build(text: &str, count: i64) -> String {",
+            "let mut result = String::new();",
+            "result.push_str(text);",
+            "result = format!(\"{}{}\", result, count);",
+            "result = format!(\"{}{}!\", result, text);",
+            "result = format!(\"{}{}\", text, result);",
+            "return result;",
+        ],
+    );
+}
+
+#[test]
+fn borrows_a_built_text_where_a_function_takes_a_str() {
+    let written = rust(
+        "function greet(person: string): string {
+  return 'Hello, ' + person;
+}
+function size(text: string, count: number): number {
+  return count;
+}
+const first = greet('World');
+console.log(greet(first));
+console.log(greet(greet('you')));
+console.log(size(first, 2));
+console.log(size('plain', 2));",
+        "typescript",
+    );
+    assert_contains(
+        &written,
+        &[
+            "let first = greet(\"World\");",
+            "println!(\"{}\", greet(&first));",
+            "println!(\"{}\", greet(&greet(\"you\")));",
+            "println!(\"{}\", size(&first, 2));",
+            "println!(\"{}\", size(\"plain\", 2));",
+        ],
+    );
+}
+
+#[test]
+fn borrows_a_built_text_where_the_common_library_takes_a_str() {
+    let library = |source: &str, from: &str| {
+        let options = Options {
+            common_library: true,
+            ..Default::default()
+        };
+        Translator::new()
+            .translate_with(source, from, "rust", options)
+            .unwrap_or_else(|error| panic!("{from} -> rust: {error}"))
+    };
+    assert_contains(
+        &library(&example("programs/repeat-a-string.js"), "javascript"),
+        &["print_line(&repeat(\"ha\", 5));"],
+    );
+    let written = library(
+        "function greet(person: string): string {
+  return 'Hello, ' + person;
+}
+const first = greet('World');
+const count: number = 2;
+console.log(first);
+console.log(first + count + greet('you'));
+console.log('plain');",
+        "typescript",
+    );
+    assert_contains(
+        &written,
+        &[
+            "print_line(&first);",
+            "write_text(&first);",
+            "write_integer(count);",
+            "write_text(&greet(\"you\"));",
+            "print_line(\"plain\");",
+        ],
+    );
+    let routed = library(&example("texts/owned-texts.ts"), "typescript");
+    assert_contains(
+        &routed,
+        &[
+            "print_line(&greet(&format!(\"a{}\", 1)));",
+            "print_line(pick(word, 1));",
+        ],
+    );
+    assert_eq!(
+        translate(&routed, "rust", "rust"),
+        example("texts/owned-texts.rs")
+    );
+}
+
+#[test]
+fn copies_a_parameter_that_grows_and_converts_what_is_returned() {
+    let written = rust(
+        "function shout(words: string, calm: boolean): string {
+  if (calm) {
+    return words;
+  }
+  words = words + '!';
+  return words;
+}
+console.log(shout('hey', false));",
+        "typescript",
+    );
+    assert_contains(
+        &written,
+        &[
+            "fn shout(words: &str, calm: bool) -> String {",
+            "let mut words = String::from(words);",
+            "words.push_str(\"!\");",
+            "return words;",
+        ],
+    );
+}
+
+#[test]
+fn keeps_a_text_that_is_never_built_as_a_str() {
+    let written = rust(
+        "function pick(text: string, count: number): string {
+  if (count > 0) {
+    return text;
+  }
+  return 'none';
+}
+let word = 'some';
+word = 'other';
+console.log(pick(word, 1));",
+        "typescript",
+    );
+    assert_contains(
+        &written,
+        &[
+            "fn pick(text: &str, count: i64) -> &str {",
+            "let mut word = \"some\";",
+            "word = \"other\";",
+            "println!(\"{}\", pick(word, 1));",
+        ],
+    );
+    assert!(!written.contains("String"), "{written}");
+}
+
+#[test]
+fn reads_the_owned_spellings_as_the_texts_they_hold() {
+    let source = example("texts/owned-spellings.rs");
+    assert_eq!(
+        translate(&source, "rust", "python"),
+        example("texts/owned-spellings.py")
+    );
+    assert_contains(
+        &translate(&source, "rust", "rust"),
+        &[
+            "let mut joined = String::new();",
+            "joined.push_str(first);",
+            "joined = format!(\"{}-{}\", joined, second);",
+            "let mut line = format!(\"{}{}\", name, copy);",
+            "println!(\"{}\", join(&line, copy));",
+        ],
+    );
+}
+
+#[test]
+fn reads_a_borrow_a_mutable_borrow_and_a_format_of_one_value() {
+    let read = |source: &str| translate(source, "rust", "python");
+    assert_eq!(
+        read("fn main() { let a = \"x\"; let b = &a; println!(\"{}\", &mut b); }"),
+        "a = \"x\"\nb = a\nprint(b)\n"
+    );
+    assert_contains(
+        &read(
+            "fn main() { let year: i64 = 2024; let shown = format!(\"{}\", year); println!(\"{}\", shown); }",
+        ),
+        &["shown = f\"{year}\""],
+    );
+    assert_contains(
+        &read(
+            "fn main() { let empty = format!(\"\"); let plain = format!(\"a{}\", \"b\"); println!(\"{}{}\", empty, plain); }",
+        ),
+        &["empty = \"\""],
+    );
+}
+
+#[test]
+fn leaves_the_calls_it_does_not_know_and_the_other_languages_alone() {
+    assert_contains(
+        &translate(
+            "fn main() { let a = String::from(\"x\", \"y\"); a.push_str(\"b\", \"c\"); }",
+            "rust",
+            "rust",
+        ),
+        &["a.push_str(\"b\", \"c\");"],
+    );
+    assert_contains(
+        &translate("text.push_str(other);", "javascript", "javascript"),
+        &["text.push_str(other);"],
+    );
+}
