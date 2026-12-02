@@ -76,6 +76,11 @@ impl Parser {
 
     /// The meta type a language spells this way (Int64, Long, ...).
     pub(crate) fn type_of(&self, spelling: &str) -> Option<&'static str> {
+        if (self.syntax.id == "pascal" && spelling.eq_ignore_ascii_case("ansistring"))
+            || (self.syntax.id == "ada" && spelling.eq_ignore_ascii_case("unbounded_string"))
+        {
+            return Some("text");
+        }
         let types = self.syntax.types?;
         [
             ("integer", types.integer),

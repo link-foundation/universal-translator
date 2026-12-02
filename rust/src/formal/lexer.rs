@@ -535,6 +535,21 @@ impl<'a> Lexer<'a> {
     }
 
     fn newline(&mut self) -> Result<bool, GrammarError> {
+        if self.syntax.id == "fortran" && self.at(0) == Some('&') {
+            let mut end = self.index + 1;
+            while matches!(self.source.get(end), Some(' ' | '\t' | '\r')) {
+                end += 1;
+            }
+            if self.source.get(end) == Some(&'\n') {
+                end += 1;
+                while matches!(self.source.get(end), Some(' ' | '\t')) {
+                    end += 1;
+                }
+                self.index = end + usize::from(self.source.get(end) == Some(&'&'));
+                self.line += 1;
+                return Ok(true);
+            }
+        }
         if self.at(0) != Some('\n') {
             return Ok(false);
         }

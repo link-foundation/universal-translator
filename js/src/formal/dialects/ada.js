@@ -12,6 +12,7 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
+import { buildsText } from '../text-building.js';
 import { isReal } from '../numbers.js';
 import { declaredVariables, keywordParser } from './shared.js';
 
@@ -196,6 +197,18 @@ const expressions = (Base) =>
     // Numbers'Length.
     primary() {
       const value = super.primary();
+      if (
+        value.kind === 'Name' &&
+        ['long_long_integer', 'boolean'].includes(value.name.toLowerCase()) &&
+        this.is("'") &&
+        this.is('image', 1)
+      ) {
+        this.position += 2;
+        this.expect('(');
+        const operand = this.expression();
+        this.expect(')');
+        return node('AdaTextImage', { value: operand });
+      }
       if (value.kind === 'Name' && this.is("'") && this.is('length', 1)) {
         this.position += 2;
         return node('Length', { array: value });
@@ -340,7 +353,7 @@ const outputEmitter = (Base) =>
       const value = this.expression(part);
       if (part.kind === 'Text' || part.type === 'text') {
         this.uses.add('text_io');
-        return `${last ? 'Put_Line' : 'Put'} (${value});`;
+        return `${last ? 'Put_Line' : 'Put'} (${this.builtText ? this.asString(value) : value});`;
       }
       this.uses.add('text_io');
       // A real is written as the text the routine makes of it.
@@ -361,7 +374,7 @@ const outputEmitter = (Base) =>
         this.uses.add('text_io');
         return parts[0].value === ''
           ? 'New_Line;'
-          : `Put_Line (${this.expression(parts[0])});`;
+          : `Put_Line (${this.quote(parts[0].value)});`;
       }
       return parts
         .map((part, index) =>
@@ -391,27 +404,87 @@ const isArrayDeclaration = (statement) =>
   (statement.type === 'array' ||
     ['ArrayLiteral', 'NewArray'].includes(statement.value?.kind));
 
-// Statements and the declarative parts of subprograms.
-const statementEmitter = (Base) =>
-  class AdaStatementEmitter extends outputEmitter(Base) {
+const textEmitter = (Base) =>
+  class AdaTextEmitter extends outputEmitter(Base) {
     quote(value) {
       return `"${value.replace(/"/g, '""')}"`;
+    }
+
+    type(type) {
+      return this.builtText && type === 'text'
+        ? 'Unbounded_String'
+        : super.type(type);
+    }
+
+    asText(value) {
+      return `Ada.Strings.Unbounded.To_Unbounded_String (${value})`;
+    }
+
+    asString(value) {
+      return `Ada.Strings.Unbounded.To_String (${value})`;
+    }
+
+    interpolation(parts) {
+      const values = parts.map((part) => {
+        if (part.type === 'text' || part.kind === 'Text') {
+          return this.expression(part);
+        }
+        if (part.type === 'real') {
+          return this.asText(this.printed(part));
+        }
+        const value = this.expression(part);
+        if (part.type === 'boolean') {
+          this.uses.add('text-handling');
+          return this.asText(
+            `Ada.Characters.Handling.To_Lower (Boolean'Image (${value}))`
+          );
+        }
+        this.uses.add('text-fixed');
+        return this.asText(
+          `Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (${value}), Ada.Strings.Left)`
+        );
+      });
+      if (values.length < 2) {
+        values.unshift(this.asText('""'));
+      }
+      return `(${values.join(` ${this.syntax.operators.concatenate} `)})`;
     }
 
     // Ada writes a space between a subprogram and its arguments, and calls
     // a subprogram without parameters by its name alone.
     expression(expression, parent = 0) {
+      if (this.builtText && expression.kind === 'Text') {
+        const lines = expression.value
+          .split('\n')
+          .map((line) => this.quote(line));
+        if (lines.length > 1) {
+          this.uses.add('text-latin-1');
+        }
+        const operator = this.syntax.operators.concatenate;
+        return this.asText(
+          lines.join(` ${operator} Ada.Characters.Latin_1.LF ${operator} `)
+        );
+      }
       if (expression.kind !== 'Call') {
         return super.expression(expression, parent);
       }
-      const values = expression.arguments.map((value) =>
-        this.expression(value)
-      );
+      const values = expression.arguments.map((part) => {
+        const value = this.expression(part);
+        return this.builtText &&
+          expression.library === 'common' &&
+          part.type === 'text'
+          ? this.asString(value)
+          : value;
+      });
       return values.length
         ? `${expression.callee} (${values.join(', ')})`
         : expression.callee;
     }
+  };
 
+// Statements and the declarative parts of subprograms.
+const statementEmitter = (Base) =>
+  class AdaStatementEmitter extends textEmitter(Base) {
     // An array is declared, with its bounds, in a declare block that holds
     // the statements after it.
     body(statements) {
@@ -546,12 +619,22 @@ const statementEmitter = (Base) =>
     }
   };
 
+function textPackages(uses, printsReal) {
+  return [
+    ...(printsReal ? ['Ada.Numerics.Big_Numbers.Big_Integers'] : []),
+    ...(printsReal || uses.has('text-fixed') ? ['Ada.Strings.Fixed'] : []),
+    ...(uses.has('text-handling') ? ['Ada.Characters.Handling'] : []),
+    ...(uses.has('text-latin-1') ? ['Ada.Characters.Latin_1'] : []),
+  ];
+}
+
 const emitter = (Base) =>
   class AdaEmitter extends statementEmitter(Base) {
     // The subprograms come first, announced by their specifications when
     // an earlier one calls them, then the variables of the main procedure.
     program(program) {
       this.nameRealPrinter(program);
+      this.builtText = buildsText(program);
       this.depth = 1;
       const announced = this.announcements(program.functions);
       program.functions.forEach((item, index) => {
@@ -591,6 +674,7 @@ const emitter = (Base) =>
     prelude(program) {
       const units = [
         ...(this.uses.has('text_io') ? ['Ada.Text_IO'] : []),
+        ...(this.builtText ? ['Ada.Strings.Unbounded'] : []),
         ...(program.libraryImports ?? []),
       ];
       for (const unit of units) {
@@ -598,9 +682,7 @@ const emitter = (Base) =>
       }
       // The routine that writes a real names what it uses in full.
       const routine = this.realPrinterLines();
-      const needed = routine.length
-        ? ['Ada.Numerics.Big_Numbers.Big_Integers', 'Ada.Strings.Fixed']
-        : [];
+      const needed = textPackages(this.uses, routine.length > 0);
       for (const unit of needed.filter((unit) => !units.includes(unit))) {
         this.line(`with ${unit};`);
       }

@@ -666,6 +666,7 @@ jobs:
               node examples/printing/verify-native.mjs
               node examples/printing/verify-reals.mjs --require-all
               node examples/texts/verify-native.mjs
+              node examples/texts/verify-growing.mjs
               node examples/arithmetic/verify-native.mjs
               node examples/arithmetic/verify-rounding.mjs --require-all
               node examples/runtime-headers/verify-native.mjs

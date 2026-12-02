@@ -367,19 +367,27 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
             .collect::<Vec<_>>()
     };
     // A text built at run time and kept in a variable.
-    assert_eq!(declined("c"), ["text-building"]);
+    for target in ["c", "objc", "fortran", "pascal", "ada", "zig"] {
+        assert!(declined(target).is_empty(), "{target}");
+        assert!(
+            !translator
+                .translate(&repeat, "javascript", target, Mode::default())
+                .unwrap()
+                .is_empty()
+        );
+    }
     assert_eq!(declined("rust"), Vec::<String>::new());
     assert_eq!(declined("nasm"), ["text-variable"]);
     assert_eq!(declined("python"), Vec::<String>::new());
     assert_eq!(declined("lean"), Vec::<String>::new());
     // A declined pair is refused with its reason; a written pair runs.
     let error = translator
-        .translate(&repeat, "javascript", "c", Mode::default())
+        .translate(&repeat, "javascript", "nasm", Mode::default())
         .expect_err("declined");
     assert!(
         error
             .to_string()
-            .starts_with("c does not support text-building: "),
+            .starts_with("nasm does not support text-variable: "),
         "{error}"
     );
     assert!(

@@ -202,12 +202,12 @@ pub(crate) fn mask_definitions(source: &str, definitions: &[(usize, usize)]) -> 
         .collect()
 }
 
-pub(crate) fn concrete(
+pub(crate) fn concrete<const N: usize>(
     source: &str,
     language: &str,
     tokens: &[Token],
     productions: Vec<Node>,
-    libraries: [(&LibrarySource, &str); 3],
+    libraries: [(&LibrarySource, &str); N],
 ) -> Node {
     let ranges = libraries
         .iter()

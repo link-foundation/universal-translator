@@ -20,6 +20,11 @@ import { recognizeQuestions } from './questions.js';
 import { recognizeDocumentation } from './documentation.js';
 import { normalizeObjectiveCConditions, recognizeObjpak } from './objpak.js';
 import { recognizeSqlValues } from './sql-values.js';
+import {
+  finishNativeText,
+  recognizeBuiltTextCalls,
+  recognizeNativeText,
+} from './text-building.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { recognizeArrayGrowth } from './array-growth.js';
@@ -986,7 +991,11 @@ export function dropEmptyStatements(program, { from } = {}) {
 export const understandingRules = [
   recognizeDocumentation,
   recognizeSqlValues,
+  (program, settings) =>
+    recognizeBuiltTextCalls(program, settings, readPercentFormat),
+  recognizeNativeText,
   recognizeRealPrinting,
+  finishNativeText,
   recognizeObjpak,
   findEntryPoint,
   recognizeQuestions,

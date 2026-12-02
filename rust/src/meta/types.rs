@@ -353,10 +353,10 @@ fn return_type(signature: &Signature, returns: Vec<String>) -> Option<String> {
     if values.iter().any(|kind| kind == "real") {
         return Some("real".into());
     }
-    signature
-        .return_type
-        .clone()
-        .or_else(|| values.into_iter().next())
+    values
+        .into_iter()
+        .next()
+        .or_else(|| signature.return_type.clone())
 }
 
 /// The variables of a function (or of main) that are given a real, and the
@@ -701,11 +701,11 @@ pub fn infer_types(program: Node) -> Node {
             ))
         })
         .collect();
-    let mut current = program;
-    // Recursive functions need a few rounds before every type settles.
+    let mut current = program.clone();
+    // Revisit source declarations so a provisional type does not become declared.
     for _ in 0..4 {
         let mut functions = Vec::new();
-        for item in current.node_list("functions") {
+        for item in program.node_list("functions") {
             let name = item.str("name").unwrap_or_default().to_owned();
             let signature = signatures.get(&name).cloned().unwrap_or_default();
             let scope: Scope = item
@@ -739,7 +739,7 @@ pub fn infer_types(program: Node) -> Node {
             }
             functions.push(item.with("body", body));
         }
-        let main = current
+        let main = program
             .node("main")
             .cloned()
             .unwrap_or_else(|| Node::new("Block"));
