@@ -1,0 +1,20 @@
+注：Count non-overlapping occurrences of a substring
+
+定义 occurrences 使用 haystack 和 needle：
+  创建 width 值 为 scalar-length (needle)。
+  如果 width 等于 0 就 做 这些：
+    返回 0。
+  创建 数量 值 为 0。
+  创建 索引 值 为 0。
+  创建 size 值 为 scalar-length (haystack)。
+  当 索引 加 width 不 大于 size 时 重复 这些：
+    如果 scalar-compare (scalar-slice (haystack， 索引， 索引 加 width)， needle) 等于 0 就 做 这些：
+      把 数量 改 为 数量 加 1。
+      把 索引 改 为 索引 加 width。
+    否则 做 这些：
+      把 索引 改 为 索引 加 1。
+  返回 数量。
+
+输出 occurrences (“😀a😀a😀”， “😀a”) 并 换行。
+输出 occurrences (“aaaaa”， “aa”) 并 换行。
+输出 occurrences (“😀”， “”) 并 换行。

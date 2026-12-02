@@ -1,0 +1,8 @@
+Lura: Reverse the scalar values in a text
+
+Ƙirƙiri input mai ƙima “a😀é”.
+Ƙirƙiri reversed mai ƙima “”.
+Ga kowane fihirisa daga 0 zuwa tsawon scalar-characters na (input) ragi 1, maimaita wannan:
+  Ƙirƙiri scalar mai ƙima abu fihirisa a cikin scalar-characters na (input).
+  Canza reversed zuwa scalar sannan reversed.
+Rubuta reversed kuma ka gama layi.

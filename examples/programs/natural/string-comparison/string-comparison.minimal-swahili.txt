@@ -1,0 +1,6 @@
+Kumbuka: Compare texts in Unicode scalar order
+
+Sema scalar-compare ya (“😀”, “”) kwenye mstari mmoja.
+Sema scalar-compare ya (“cat”, “catalog”) kwenye mstari mmoja.
+Sema scalar-compare ya (“café”, “café”) kwenye mstari mmoja.
+Sema scalar-compare ya (“é”, “é”) kwenye mstari mmoja.

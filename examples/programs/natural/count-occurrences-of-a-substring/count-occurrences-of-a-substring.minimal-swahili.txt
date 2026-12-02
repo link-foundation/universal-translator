@@ -1,0 +1,20 @@
+Kumbuka: Count non-overlapping occurrences of a substring
+
+Hivi ndivyo mtu anavyofanya occurrences kwa haystack na needle:
+  Kuna width, ni scalar-length ya (needle).
+  Kama width ni sawa na 0, fanya hivi:
+    Jibu ni 0.
+  Kuna hesabu, ni 0.
+  Kuna fahirisi, ni 0.
+  Kuna size, ni scalar-length ya (haystack).
+  Wakati fahirisi jumlisha width si zaidi ya size, fanya hivi mara nyingi:
+    Kama scalar-compare ya (scalar-slice ya (haystack, fahirisi, fahirisi jumlisha width), needle) ni sawa na 0, fanya hivi:
+      Baada ya hii, hesabu ni hesabu jumlisha 1.
+      Baada ya hii, fahirisi ni fahirisi jumlisha width.
+    Kama sivyo, fanya hivi:
+      Baada ya hii, fahirisi ni fahirisi jumlisha 1.
+  Jibu ni hesabu.
+
+Sema occurrences ya (“😀a😀a😀”, “😀a”) kwenye mstari mmoja.
+Sema occurrences ya (“aaaaa”, “aa”) kwenye mstari mmoja.
+Sema occurrences ya (“😀”, “”) kwenye mstari mmoja.

@@ -1,0 +1,6 @@
+Note: Compare texts in Unicode scalar order
+
+The program writes a line that contains scalar-compare of (“😀”, “”).
+The program writes a line that contains scalar-compare of (“cat”, “catalog”).
+The program writes a line that contains scalar-compare of (“café”, “café”).
+The program writes a line that contains scalar-compare of (“é”, “é”).

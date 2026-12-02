@@ -58,6 +58,7 @@ pub mod rules;
 mod rust_print;
 mod rust_texts;
 mod sql_values;
+pub(crate) mod text_operations;
 mod text_writing;
 mod type_metadata;
 pub mod versions;

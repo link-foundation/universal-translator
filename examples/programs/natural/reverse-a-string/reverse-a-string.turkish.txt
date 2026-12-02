@@ -1,0 +1,8 @@
+Not: Reverse the scalar values in a text
+
+Input değişkenini “a😀é” değeriyle oluştur.
+Reversed değişkenini “” değeriyle oluştur.
+Her indeks için 0 ile scalar-characters (input) uzunluğu eksi 1 arasında şunu tekrarla:
+  Scalar değişkenini scalar-characters (input) listesinin indeks öğesi değeriyle oluştur.
+  Reversed değerini scalar ardından reversed yap.
+Reversed yaz ve satırı bitir.

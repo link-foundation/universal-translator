@@ -1,0 +1,6 @@
+Note: Compare texts in Unicode scalar order
+
+Say scalar-compare of (“😀”, “”) on one line.
+Say scalar-compare of (“cat”, “catalog”) on one line.
+Say scalar-compare of (“café”, “café”) on one line.
+Say scalar-compare of (“é”, “é”) on one line.

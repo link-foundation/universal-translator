@@ -1,0 +1,6 @@
+টীকা: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) এক লাইনে বলো।
+Scalar-compare (“cat”, “catalog”) এক লাইনে বলো।
+Scalar-compare (“café”, “café”) এক লাইনে বলো।
+Scalar-compare (“é”, “é”) এক লাইনে বলো।

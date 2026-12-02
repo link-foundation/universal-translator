@@ -1,0 +1,6 @@
+참고: Extract a range by scalar position
+
+Input 을 값 “a😀éz” 로 만든다.
+Scalar-slice (input, 1, 4) 을 쓰고 줄을 바꾼다.
+Scalar-slice (input, -2, 2) 을 쓰고 줄을 바꾼다.
+Scalar-slice (input, 4, 2) 을 쓰고 줄을 바꾼다.

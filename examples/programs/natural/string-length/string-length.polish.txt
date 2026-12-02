@@ -1,0 +1,5 @@
+Uwaga: Count the scalar values in a text
+
+Utwórz input z wartością „a😀é”.
+Wypisz scalar-length dla (input) i zakończ wiersz.
+Wypisz scalar-length dla („”) i zakończ wiersz.

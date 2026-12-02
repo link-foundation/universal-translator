@@ -1,0 +1,8 @@
+注：Reverse the scalar values in a text
+
+Input が ある、 それ は 「a😀é」 だ。
+Reversed が ある、 それ は 「」 だ。
+全て の 添字 について 0 から scalar-characters (input) の 部分 の 数 引く 1 まで これ を する：
+  Scalar が ある、 それ は scalar-characters (input) の 部分 添字 だ。
+  この 後 reversed は scalar それから reversed だ。
+Reversed を 一つ の 行 に 言う。

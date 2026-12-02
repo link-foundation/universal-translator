@@ -1,0 +1,5 @@
+참고: Count the scalar values in a text
+
+Input 이 있다, 그것은 “a😀é” 이다.
+Scalar-length (input) 을 한 줄에 말한다.
+Scalar-length (“”) 을 한 줄에 말한다.

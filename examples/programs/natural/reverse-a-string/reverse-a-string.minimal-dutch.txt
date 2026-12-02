@@ -1,0 +1,8 @@
+Opmerking: Reverse the scalar values in a text
+
+Er is input, het is “a😀é”.
+Er is reversed, het is “”.
+Voor alle index van 0 tot en met hoeveel delen scalar-characters van (input) heeft min 1, doe dit:
+  Er is scalar, het is deel index van scalar-characters van (input).
+  Hierna is reversed scalar daarna reversed.
+Zeg reversed op één regel.

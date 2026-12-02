@@ -1,0 +1,6 @@
+ملاحظة: Extract a range by scalar position
+
+أنشئ input بالقيمة «a😀éz».
+اكتب scalar-slice (input، 1، 4) ثم أنه السطر.
+اكتب scalar-slice (input، -2، 2) ثم أنه السطر.
+اكتب scalar-slice (input، 4، 2) ثم أنه السطر.

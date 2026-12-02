@@ -1,3 +1,5 @@
+import { textOperations } from './meta/text-operations.js';
+import { supportsTextOperation } from './formal/text-operations.js';
 // Grammar-based translation pipeline:
 //
 //   source text --parse--> source tree --understanding rules--> meta program
@@ -232,6 +234,14 @@ defineSupportGroup(
   'writer-collections',
   (target) => !supportsCollections(target)
 );
+
+for (const [kind, { capability }] of Object.entries(textOperations)) {
+  defineSupportGroup(
+    `writer-${capability}`,
+    (target) =>
+      !isNaturalLanguage(target) && !supportsTextOperation(kind, target)
+  );
+}
 
 // Machine code is read and written as whole programs only.
 const involvesMachineCode = (from, to) =>

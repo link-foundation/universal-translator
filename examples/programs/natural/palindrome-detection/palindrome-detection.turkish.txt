@@ -1,0 +1,14 @@
+Not: Check if a text reads the same in both directions
+
+Palindrome işlevini input ile tanımla:
+  Size değişkenini scalar-length (input) değeriyle oluştur.
+  Her indeks için 0 ile size eksi 1 arasında şunu tekrarla:
+    Birinci değişkenini scalar-at (input, indeks) değeriyle oluştur.
+    Last değişkenini scalar-at (input, size eksi indeks eksi 1) değeriyle oluştur.
+    Eğer scalar-compare (birinci, last) ile 0 farklı ise şunu yap:
+      “no” döndür.
+  “yes” döndür.
+
+Palindrome (“😀a😀”) yaz ve satırı bitir.
+Palindrome (“😀ab”) yaz ve satırı bitir.
+Palindrome (“”) yaz ve satırı bitir.

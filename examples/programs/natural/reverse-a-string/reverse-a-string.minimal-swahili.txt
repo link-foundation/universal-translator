@@ -1,0 +1,8 @@
+Kumbuka: Reverse the scalar values in a text
+
+Kuna input, ni “a😀é”.
+Kuna reversed, ni “”.
+Kwa kila fahirisi kutoka 0 hadi idadi ya sehemu za scalar-characters ya (input) toa 1, fanya hivi:
+  Kuna scalar, ni sehemu fahirisi ya scalar-characters ya (input).
+  Baada ya hii, reversed ni scalar kisha reversed.
+Sema reversed kwenye mstari mmoja.

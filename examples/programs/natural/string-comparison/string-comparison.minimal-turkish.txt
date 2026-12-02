@@ -1,0 +1,6 @@
+Not: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) bir satırda söyle.
+Scalar-compare (“cat”, “catalog”) bir satırda söyle.
+Scalar-compare (“café”, “café”) bir satırda söyle.
+Scalar-compare (“é”, “é”) bir satırda söyle.

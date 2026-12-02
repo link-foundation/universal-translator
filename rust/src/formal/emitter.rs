@@ -103,6 +103,7 @@ pub(crate) struct Emitter {
     pub(crate) sql_value_name: String,
     /// The name of the routine that writes a real as a text.
     pub(crate) real_printer: String,
+    pub(crate) text_operations: Vec<(&'static str, String)>,
     pub(crate) syntax: Syntax,
     pub(crate) unit: &'static str,
     pub(crate) lines: crate::emission_map::SourceLines,
@@ -167,6 +168,7 @@ impl Emitter {
             objpak_name: String::new(),
             sql_value_name: String::new(),
             real_printer: String::new(),
+            text_operations: Vec::new(),
             syntax,
             unit,
             lines: Default::default(),
@@ -330,6 +332,9 @@ impl Emitter {
             .or_else(|| self.real_expression(expression, parent))
         {
             return written;
+        }
+        if crate::meta::text_operations::operation(&expression.kind).is_some() {
+            return super::text_operations::write(self, expression);
         }
         match expression.kind.as_str() {
             "Number" => {
@@ -1092,7 +1097,12 @@ impl Emitter {
             return super::objpak_objc::for_each(self, statement);
         }
         let array = field(statement, "array")?;
-        let element = self.type_name(statement.str("type").unwrap_or("integer"));
+        let meta = statement.str("type").unwrap_or("integer");
+        let element = if self.id() == "cpp" && meta == "text" {
+            "auto".to_owned()
+        } else {
+            self.type_name(meta)
+        };
         let variable = self.variable(statement.str("variable").unwrap_or_default());
         let written = self.expression(array)?;
         let header = if self.id() == "rust" && array.str("type") == Some("set<text>") {
@@ -1404,6 +1414,9 @@ impl Emitter {
                 "class Main"
             });
             self.open_block(container);
+            for line in super::text_operations::definitions(self) {
+                self.line(&line);
+            }
         }
         if self.syntax.forward_declarations != ForwardDeclarations::None {
             let announced = later_calls(items.iter().copied());
@@ -1457,6 +1470,9 @@ impl Emitter {
         }
         let mut all = std::mem::take(&mut self.lines);
         all.extend(self.prelude(program));
+        if !inside_class {
+            all.extend(super::text_operations::definitions(self));
+        }
         all.extend(body);
         Ok(all.render(self.syntax.id))
     }
@@ -1479,6 +1495,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     super::objpak_writer::prepare(&mut emitter, program);
     super::sql_values::prepare_emitter(&mut emitter, program);
     super::real_printing::prepare_emitter(&mut emitter, program);
+    super::text_operations::prepare(&mut emitter, program);
     if emitter.syntax.id == "csharp" {
         emitter.program(&super::query_writer::csharp_query_names(program.clone()))
     } else {

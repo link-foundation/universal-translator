@@ -1,0 +1,14 @@
+નોંધ: Check if a text reads the same in both directions
+
+Palindrome ને input વડે વ્યાખ્યાયિત કરો:
+  Size ને કિંમત scalar-length (input) સાથે બનાવો.
+  દરેક અનુક્રમ માટે 0 થી size ઓછા 1 સુધી આ ફરી કરો:
+    પ્રથમ ને કિંમત scalar-at (input, અનુક્રમ) સાથે બનાવો.
+    Last ને કિંમત scalar-at (input, size ઓછા અનુક્રમ ઓછા 1) સાથે બનાવો.
+    જો scalar-compare (પ્રથમ, last) નું મૂલ્ય 0 બરાબર નથી તો આ કરો:
+      “no” પાછું આપો.
+  “yes” પાછું આપો.
+
+Palindrome (“😀a😀”) લખો અને લીટી પૂરી કરો.
+Palindrome (“😀ab”) લખો અને લીટી પૂરી કરો.
+Palindrome (“”) લખો અને લીટી પૂરી કરો.

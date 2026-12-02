@@ -1,0 +1,8 @@
+Opmerking: Reverse the scalar values in a text
+
+Maak input met waarde “a😀é”.
+Maak reversed met waarde “”.
+Voor elke index van 0 tot en met de lengte van scalar-characters van (input) min 1, herhaal dit:
+  Maak scalar met waarde element index van scalar-characters van (input).
+  Verander reversed in scalar gevolgd door reversed.
+Schrijf reversed en beëindig de regel.

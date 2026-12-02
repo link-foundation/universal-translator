@@ -1,0 +1,6 @@
+Uwaga: Extract a range by scalar position
+
+Jest input, to jest „a😀éz”.
+Powiedzieć scalar-slice dla (input, 1, 4) w jednej linii.
+Powiedzieć scalar-slice dla (input, -2, 2) w jednej linii.
+Powiedzieć scalar-slice dla (input, 4, 2) w jednej linii.

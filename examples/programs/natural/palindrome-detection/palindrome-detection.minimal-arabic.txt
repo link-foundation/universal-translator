@@ -1,0 +1,14 @@
+ملاحظة: Check if a text reads the same in both directions
+
+هكذا يفعل شخص palindrome مع input:
+  يوجد size وهو scalar-length (input).
+  لكل فهرس من 0 إلى size ناقص 1 افعل هذا:
+    يوجد أول وهو scalar-at (input، فهرس).
+    يوجد last وهو scalar-at (input، size ناقص فهرس ناقص 1).
+    إذا scalar-compare (أول، last) ليس نفس 0 فافعل هذا:
+      الجواب هو «no».
+  الجواب هو «yes».
+
+قل palindrome («😀a😀») في سطر واحد.
+قل palindrome («😀ab») في سطر واحد.
+قل palindrome («») في سطر واحد.

@@ -1,0 +1,6 @@
+Nota: Compare texts in Unicode scalar order
+
+Dire scalar-compare di («😀», «») su una riga.
+Dire scalar-compare di («cat», «catalog») su una riga.
+Dire scalar-compare di («café», «café») su una riga.
+Dire scalar-compare di («é», «é») su una riga.

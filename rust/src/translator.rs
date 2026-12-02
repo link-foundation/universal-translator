@@ -982,7 +982,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         without_records.push("javascript@es5");
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
-        vec![
+        let mut groups = vec![
             ("machine", machine_target_ids()),
             ("grammar", languages::language_ids()),
             ("writer-record", without_records),
@@ -991,7 +991,23 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 missing(crate::formal::array_growth::supports),
             ),
             ("writer-collections", without_collections),
-        ]
+        ];
+        for operation in &meta::text_operations::OPERATIONS {
+            let mut unsupported = all
+                .iter()
+                .copied()
+                .filter(|id| {
+                    !natural::is_natural_language(id)
+                        && !crate::formal::text_operations::supports(operation.kind, id)
+                })
+                .collect::<Vec<_>>();
+            unsupported.push("python@2");
+            if operation.kind == "TextCharacters" {
+                unsupported.push("javascript@es5");
+            }
+            groups.push((operation.group, unsupported));
+        }
+        groups
     });
     static VIEW: LazyLock<Vec<(&str, &[&str])>> = LazyLock::new(|| {
         GROUPS

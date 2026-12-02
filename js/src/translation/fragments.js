@@ -17,6 +17,7 @@ import { inferTypes } from '../meta/types.js';
 import { emitProgram } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
 import { languageSyntax } from '../formal/languages.js';
+import { textOperationSource } from '../formal/text-operations.js';
 import { machineTargetIds } from '../formal/machine.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
 import { remapOrigins, withOrigin } from './source-origins.js';
@@ -343,7 +344,8 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
               closingFunction([endMarker]),
             ],
           };
-  const lines = sourceLines(emit(shape, to));
+  const source = emit(shape, to);
+  const lines = sourceLines(source);
   const start = markerLine(lines, startMarker);
   const end = markerLine(lines, endMarker);
   if (start < 0 || end < start) {
@@ -353,6 +355,13 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   if (kind === 'definitions') {
     return `${dedent(inner).join('\n')}\n`;
   }
+  const { definitions } = textOperationSource(source, languageSyntax(to));
+  const helpers = definitions
+    .filter(([start]) => start < source.indexOf(startMarker))
+    .flatMap(([start, end]) => [
+      ...dedent(sourceLines(source.slice(start, end))),
+      '',
+    ]);
   if (kind === 'statements') {
     const declarations = declarationLines(
       lines.slice(0, start),
@@ -362,7 +371,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     const parts = declarations.length
       ? [...dedent(declarations), '', ...dedent(inner)]
       : dedent(inner);
-    return `${parts.join('\n')}\n`;
+    return `${[...helpers, ...parts].join('\n')}\n`;
   }
   // Languages that read from top to bottom announce a function called
   // before its definition; the announcements belong to the fragment.
@@ -375,7 +384,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   const parts = announcements.length
     ? [...dedent(announcements), '', ...dedent(inner)]
     : dedent(inner);
-  return `${parts.join('\n')}\n`;
+  return `${[...helpers, ...parts].join('\n')}\n`;
 }
 
 export function createFragmentTranslator({

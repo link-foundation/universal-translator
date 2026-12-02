@@ -1,0 +1,6 @@
+Opmerking: Extract a range by scalar position
+
+Er is input, het is “a😀éz”.
+Zeg scalar-slice van (input, 1, 4) op één regel.
+Zeg scalar-slice van (input, -2, 2) op één regel.
+Zeg scalar-slice van (input, 4, 2) op één regel.

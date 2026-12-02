@@ -1,0 +1,22 @@
+# Unicode scalar text operations
+
+The meta language treats text as a sequence of Unicode scalar values. For example, `a😀é` has four scalars. The emoji counts once, and the final accent counts separately from `e`.
+
+| Meta node        | Capability                 | Controlled-language call         | Result                                                                                                                     |
+| ---------------- | -------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `TextLength`     | `text-length`              | `scalar-length(text)`            | Number of scalars                                                                                                          |
+| `TextItem`       | `text-indexing`            | `scalar-at(text, position)`      | The scalar at a zero-based position as text, or empty text outside the range                                               |
+| `TextSlice`      | `text-substring`           | `scalar-slice(text, start, end)` | The half-open range from `start` up to `end`, with both bounds clamped to the length and an empty result if `end <= start` |
+| `TextCharacters` | `text-character-iteration` | `scalar-characters(text)`        | A sequence of one-scalar texts in order                                                                                    |
+| `TextCompare`    | `text-comparison`          | `scalar-compare(left, right)`    | `-1`, `0` or `1` in lexicographic scalar order, without normalization or locale collation                                  |
+
+Text inputs must contain valid Unicode scalar values. The support table records targets whose text representation cannot hold U+0000 literals. A portable program's capabilities can be inspected with `unsupportedConcepts` in JavaScript or `unsupported_concepts` in Rust. C traverses UTF-8 for length and uses UTF-8 byte order for comparison. Its writer declines operations that need owned string results or arrays of strings. The machine writers can print immediate text literals, and decline all five operations because their runtime values cannot hold text.
+
+Native writers emit the helpers a program uses. Both readers recognize these helpers by their definitions. The examples below exercise the operations through both translation engines and use the repository's native verification runner.
+
+- [Reverse a string](../examples/programs/reverse-a-string.js)
+- [String length](../examples/programs/string-length.js)
+- [Substring](../examples/programs/substring.js)
+- [String comparison](../examples/programs/string-comparison.js)
+- [Palindrome detection](../examples/programs/palindrome-detection.js)
+- [Count occurrences of a substring](../examples/programs/count-occurrences-of-a-substring.js)

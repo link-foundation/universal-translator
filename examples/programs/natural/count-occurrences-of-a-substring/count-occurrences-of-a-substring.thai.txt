@@ -1,0 +1,20 @@
+หมายเหตุ: Count non-overlapping occurrences of a substring
+
+นิยาม occurrences ด้วย haystack และ needle:
+  สร้าง width ด้วย ค่า scalar-length (needle).
+  ถ้า width เท่ากับ 0 ให้ ทำ สิ่งนี้:
+    คืน ค่า 0.
+  สร้าง จำนวน ด้วย ค่า 0.
+  สร้าง ดัชนี ด้วย ค่า 0.
+  สร้าง size ด้วย ค่า scalar-length (haystack).
+  ขณะที่ ดัชนี บวก width ไม่ มากกว่า size ให้ ทำ ซ้ำ สิ่งนี้:
+    ถ้า scalar-compare (scalar-slice (haystack, ดัชนี, ดัชนี บวก width), needle) เท่ากับ 0 ให้ ทำ สิ่งนี้:
+      เปลี่ยน จำนวน เป็น จำนวน บวก 1.
+      เปลี่ยน ดัชนี เป็น ดัชนี บวก width.
+    มิฉะนั้น ให้ ทำ สิ่งนี้:
+      เปลี่ยน ดัชนี เป็น ดัชนี บวก 1.
+  คืน ค่า จำนวน.
+
+เขียน occurrences (“😀a😀a😀”, “😀a”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน occurrences (“aaaaa”, “aa”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน occurrences (“😀”, “”) แล้ว ขึ้น บรรทัด ใหม่.

@@ -17,6 +17,7 @@ pub mod ontology;
 pub(crate) mod queries;
 pub(crate) mod questions;
 pub(crate) mod sql_values;
+pub(crate) mod text_operations;
 pub mod tree;
 pub mod truth;
 pub mod types;

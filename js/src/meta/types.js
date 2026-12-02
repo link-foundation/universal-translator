@@ -1,3 +1,4 @@
+import { textOperation, textOperations } from './text-operations.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
@@ -6,7 +7,7 @@
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
-import { rewrite, walk } from './tree.js';
+import { node, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -78,10 +79,12 @@ const dependentTypes = {
     expressionType(expression.value, scope, signatures),
   ExpressionSequence: (expression, scope, signatures) =>
     expressionType(expression.value, scope, signatures),
-  Index: (expression, scope, signatures) =>
-    /^(?:array|sequence|set)<(.+)>$/u.exec(
-      expressionType(expression.array, scope, signatures)
-    )?.[1] ?? 'integer',
+  Index: (expression, scope, signatures) => {
+    const owner = expressionType(expression.array, scope, signatures);
+    return owner === 'text'
+      ? 'text'
+      : (/^(?:array|sequence|set)<(.+)>$/u.exec(owner)?.[1] ?? 'integer');
+  },
   Update: (expression, scope, signatures) =>
     expressionType(expression.operand, scope, signatures) ?? 'integer',
   SetInsert: (expression, scope, signatures) =>
@@ -95,6 +98,9 @@ const dependentTypes = {
 };
 
 function expressionType(expression, scope, signatures) {
+  if (textOperations[expression.kind]) {
+    return textOperations[expression.kind].result;
+  }
   if (fixedTypes.has(expression.kind)) {
     return fixedTypes.get(expression.kind);
   }
@@ -138,6 +144,31 @@ function queryScope(expression, scope, signatures) {
   );
 }
 
+function annotateTextLength(current, scope, signatures) {
+  if (current.kind === 'Name' || current.kind === 'Call') {
+    const spelling = current.kind === 'Name' ? current.name : current.callee;
+    const owner = /^(.+)\.(length|Length)$/u.exec(spelling)?.[1];
+    if (owner && scope.get(owner) === 'text' && !current.arguments?.length) {
+      return inheritOrigin(
+        textOperation('TextLength', [
+          node('Name', { name: owner, type: 'text' }),
+        ]),
+        current
+      );
+    }
+    const first = current.arguments?.[0];
+    if (
+      current.callee === 'len' &&
+      current.arguments.length === 1 &&
+      first.type === 'text' &&
+      !signatures.has('len')
+    ) {
+      return inheritOrigin(textOperation('TextLength', [first]), current);
+    }
+  }
+  return current;
+}
+
 // A division with a real operand is a true division (C's `7.0 / 2`).
 function annotate(expression, scope, signatures) {
   let local =
@@ -176,6 +207,7 @@ function annotate(expression, scope, signatures) {
     ),
     expression
   );
+  current = annotateTextLength(current, scope, signatures);
   const type = expressionType(current, scope, signatures);
   const slashDivision = current.slashDivision;
   if (slashDivision) {
@@ -329,7 +361,9 @@ const statementTypers = {
   ForEach(statement, context) {
     const inner = new Map(context.scope);
     inner.reals = context.reals;
-    const array = context.typed(statement.array);
+    const value = context.typed(statement.array);
+    const array =
+      value.type === 'text' ? textOperation('TextCharacters', [value]) : value;
     const type =
       /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';
     bindType(inner, statement.variable, type);

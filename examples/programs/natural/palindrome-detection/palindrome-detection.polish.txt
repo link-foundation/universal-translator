@@ -1,0 +1,14 @@
+Uwaga: Check if a text reads the same in both directions
+
+Zdefiniuj palindrome używając input:
+  Utwórz size z wartością scalar-length dla (input).
+  Dla każdego indeks od 0 do size minus 1 powtarzaj to:
+    Utwórz pierwszy z wartością scalar-at dla (input, indeks).
+    Utwórz last z wartością scalar-at dla (input, size minus indeks minus 1).
+    Jeśli scalar-compare dla (pierwszy, last) nie równa się 0, zrób to:
+      Zwróć „no”.
+  Zwróć „yes”.
+
+Wypisz palindrome dla („😀a😀”) i zakończ wiersz.
+Wypisz palindrome dla („😀ab”) i zakończ wiersz.
+Wypisz palindrome dla („”) i zakończ wiersz.

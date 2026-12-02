@@ -1,0 +1,6 @@
+หมายเหตุ: Extract a range by scalar position
+
+มี input ซึ่ง เป็น “a😀éz”.
+พูด scalar-slice (input, 1, 4) ใน บรรทัด เดียว.
+พูด scalar-slice (input, -2, 2) ใน บรรทัด เดียว.
+พูด scalar-slice (input, 4, 2) ใน บรรทัด เดียว.

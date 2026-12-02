@@ -1,0 +1,8 @@
+Opmerking: Reverse the scalar values in a text
+
+Input is geclassificeerd als een variabele met beginwaarde “a😀é”.
+Reversed is geclassificeerd als een variabele met beginwaarde “”.
+Voor elke index van 0 tot en met de lengte van scalar-characters toegepast op (input) min 1 wordt het volgende herhaald:
+  Scalar is geclassificeerd als een variabele met beginwaarde element index van scalar-characters toegepast op (input).
+  Reversed heeft als nieuwe waarde scalar samengevoegd met reversed.
+De uitvoer heeft als volgende regel reversed.

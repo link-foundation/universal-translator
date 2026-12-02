@@ -1,0 +1,20 @@
+注：Count non-overlapping occurrences of a substring
+
+誰か が occurrences を haystack と needle で こう する：
+  Width が ある、 それ は scalar-length (needle) だ。
+  もし width が 0 と 同じ なら これ を する：
+    答え は 0 だ。
+  個数 が ある、 それ は 0 だ。
+  添字 が ある、 それ は 0 だ。
+  Size が ある、 それ は scalar-length (haystack) だ。
+  添字 足す width が size より 多く ない の 間 これ を 何度 も する：
+    もし scalar-compare (scalar-slice (haystack、 添字、 添字 足す width)、 needle) が 0 と 同じ なら これ を する：
+      この 後 個数 は 個数 足す 1 だ。
+      この 後 添字 は 添字 足す width だ。
+    そう で ない なら これ を する：
+      この 後 添字 は 添字 足す 1 だ。
+  答え は 個数 だ。
+
+Occurrences (「😀a😀a😀」、 「😀a」) を 一つ の 行 に 言う。
+Occurrences (「aaaaa」、 「aa」) を 一つ の 行 に 言う。
+Occurrences (「😀」、 「」) を 一つ の 行 に 言う。

@@ -1,0 +1,5 @@
+注：Count the scalar values in a text
+
+创建 input 值 为 “a😀é”。
+输出 scalar-length (input) 并 换行。
+输出 scalar-length (“”) 并 换行。

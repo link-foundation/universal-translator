@@ -1,0 +1,8 @@
+Nota: Reverse the scalar values in a text
+
+C'è input, è «a😀é».
+C'è reversed, è «».
+Per ogni indice da 0 a quante parti ha scalar-characters di (input) meno 1, fare questo:
+  C'è scalar, è la parte indice di scalar-characters di (input).
+  Dopo questo, reversed è scalar poi reversed.
+Dire reversed su una riga.

@@ -1,0 +1,8 @@
+टिप्पणी: Reverse the scalar values in a text
+
+एक input है, यह है “a😀é”।
+एक reversed है, यह है “”।
+हर सूचकांक के लिए 0 से scalar-characters (input) में कितने हिस्से हैं घटा 1 तक यह करें:
+  एक scalar है, यह है scalar-characters (input) का हिस्सा सूचकांक।
+  इसके बाद reversed अब scalar फिर reversed है।
+Reversed एक पंक्ति में कहें।

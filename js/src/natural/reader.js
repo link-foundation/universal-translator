@@ -1,3 +1,4 @@
+import { naturalTextOperation } from '../meta/text-operations.js';
 // Controlled natural language text -> meta program.
 //
 // The reader accepts every template a language lists (the first one is the
@@ -17,6 +18,10 @@ import { queryKeys, queryNode } from '../meta/queries.js';
 import { collectionKeys, collectionNode } from '../meta/collection-phrases.js';
 import { normalize, slotCase } from './agreement.js';
 import { attachComments, withOrigin } from '../translation/source-origins.js';
+
+const readCall = (callee, args = []) =>
+  naturalTextOperation(callee, args) ??
+  node('Call', { callee, arguments: args });
 
 const nameSlots = new Set(['name', 'variable', 'callee']);
 // Slots the writer fills with a primary expression (parenthesized unless
@@ -253,10 +258,7 @@ export class SentenceReader {
           }
         );
         if (slots) {
-          return node('Call', {
-            callee: slots.callee,
-            arguments: slots.arguments ?? [],
-          });
+          return readCall(slots.callee, slots.arguments);
         }
       }
     }

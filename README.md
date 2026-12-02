@@ -556,6 +556,9 @@ measures coverage over every Rosetta Code task; see the
 [issue 8 case study](docs/case-studies/issue-8/README.md). Pull requests build the
 image and smoke test both the CLI and the API inside it.
 
+See [Unicode scalar text operations](docs/unicode-text.md) for portable text
+length, indexing, slicing, iteration and comparison.
+
 ### External grammar workspaces
 
 The [grammar workspace](docs/grammar-workspace.md) imports nine grammar formats

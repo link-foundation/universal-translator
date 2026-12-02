@@ -1,0 +1,5 @@
+টীকা: Count the scalar values in a text
+
+একটি input আছে যা “a😀é”।
+Scalar-length (input) এক লাইনে বলো।
+Scalar-length (“”) এক লাইনে বলো।

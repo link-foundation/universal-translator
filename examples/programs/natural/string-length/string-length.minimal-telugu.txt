@@ -1,0 +1,5 @@
+గమనిక: Count the scalar values in a text
+
+Input ఉంది, అది “a😀é”.
+Scalar-length (input) ను ఒక పంక్తిలో చెప్పు.
+Scalar-length (“”) ను ఒక పంక్తిలో చెప్పు.

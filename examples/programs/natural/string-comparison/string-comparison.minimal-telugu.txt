@@ -1,0 +1,6 @@
+గమనిక: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) ను ఒక పంక్తిలో చెప్పు.
+Scalar-compare (“cat”, “catalog”) ను ఒక పంక్తిలో చెప్పు.
+Scalar-compare (“café”, “café”) ను ఒక పంక్తిలో చెప్పు.
+Scalar-compare (“é”, “é”) ను ఒక పంక్తిలో చెప్పు.

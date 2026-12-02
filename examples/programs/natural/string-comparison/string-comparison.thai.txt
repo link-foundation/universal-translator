@@ -1,0 +1,6 @@
+หมายเหตุ: Compare texts in Unicode scalar order
+
+เขียน scalar-compare (“😀”, “”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน scalar-compare (“cat”, “catalog”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน scalar-compare (“café”, “café”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน scalar-compare (“é”, “é”) แล้ว ขึ้น บรรทัด ใหม่.

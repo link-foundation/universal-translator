@@ -1,0 +1,20 @@
+Tala: Count non-overlapping occurrences of a substring
+
+Tukuyin ang occurrences gamit ang haystack at needle:
+  Lumikha ng width na may halagang scalar-length ng (needle).
+  Kung width ay katumbas ng 0, gawin ito:
+    Ibalik ang 0.
+  Lumikha ng bilang na may halagang 0.
+  Lumikha ng indeks na may halagang 0.
+  Lumikha ng size na may halagang scalar-length ng (haystack).
+  Habang indeks dagdag width ay hindi hihigit sa size, ulitin ito:
+    Kung scalar-compare ng (scalar-slice ng (haystack, indeks, indeks dagdag width), needle) ay katumbas ng 0, gawin ito:
+      Palitan ang bilang ng bilang dagdag 1.
+      Palitan ang indeks ng indeks dagdag width.
+    Kung hindi, gawin ito:
+      Palitan ang indeks ng indeks dagdag 1.
+  Ibalik ang bilang.
+
+Isulat ang occurrences ng (“😀a😀a😀”, “😀a”) at tapusin ang linya.
+Isulat ang occurrences ng (“aaaaa”, “aa”) at tapusin ang linya.
+Isulat ang occurrences ng (“😀”, “”) at tapusin ang linya.

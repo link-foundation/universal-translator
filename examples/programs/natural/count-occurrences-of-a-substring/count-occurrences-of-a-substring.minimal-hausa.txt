@@ -1,0 +1,20 @@
+Lura: Count non-overlapping occurrences of a substring
+
+Haka wani yake yin occurrences da haystack da needle:
+  Akwai width, shi ne scalar-length na (needle).
+  Idan width daidai yake da 0, yi wannan:
+    Amsar ita ce 0.
+  Akwai ƙidaya, shi ne 0.
+  Akwai fihirisa, shi ne 0.
+  Akwai size, shi ne scalar-length na (haystack).
+  Lokacin da fihirisa ƙari width bai fi size ba, yi wannan sau da yawa:
+    Idan scalar-compare na (scalar-slice na (haystack, fihirisa, fihirisa ƙari width), needle) daidai yake da 0, yi wannan:
+      Bayan wannan, ƙidaya ya zama ƙidaya ƙari 1.
+      Bayan wannan, fihirisa ya zama fihirisa ƙari width.
+    In ba haka ba, yi wannan:
+      Bayan wannan, fihirisa ya zama fihirisa ƙari 1.
+  Amsar ita ce ƙidaya.
+
+Faɗi occurrences na (“😀a😀a😀”, “😀a”) a layi ɗaya.
+Faɗi occurrences na (“aaaaa”, “aa”) a layi ɗaya.
+Faɗi occurrences na (“😀”, “”) a layi ɗaya.

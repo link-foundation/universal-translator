@@ -1,0 +1,8 @@
+टीप: Reverse the scalar values in a text
+
+Input आहे, ते “a😀é” आहे.
+Reversed आहे, ते “” आहे.
+सर्व निर्देशांक साठी 0 पासून scalar-characters (input) चे किती भाग वजा 1 पर्यंत हे करा:
+  Scalar आहे, ते scalar-characters (input) चा भाग निर्देशांक आहे.
+  यानंतर reversed हे scalar नंतर reversed आहे.
+Reversed एका ओळीवर म्हणा.

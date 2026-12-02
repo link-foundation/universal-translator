@@ -1,0 +1,8 @@
+نوٹ: Reverse the scalar values in a text
+
+ایک input ہے، یہ ہے “a😀é”۔
+ایک reversed ہے، یہ ہے “”۔
+ہر اشاریہ کے لیے 0 سے scalar-characters (input) میں کتنے حصے ہیں تفریق 1 تک یہ کریں:
+  ایک scalar ہے، یہ ہے scalar-characters (input) کا حصہ اشاریہ۔
+  اس کے بعد reversed اب scalar پھر reversed ہے۔
+Reversed ایک سطر میں کہیں۔

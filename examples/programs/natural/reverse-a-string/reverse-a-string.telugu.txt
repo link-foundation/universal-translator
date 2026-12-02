@@ -1,0 +1,8 @@
+గమనిక: Reverse the scalar values in a text
+
+Input ను విలువ “a😀é” తో సృష్టించు.
+Reversed ను విలువ “” తో సృష్టించు.
+ప్రతి సూచిక కి 0 నుండి scalar-characters (input) పొడవు తీసివేత 1 వరకు ఇది పునరావృతం చేయి:
+  Scalar ను విలువ scalar-characters (input) లో అంశం సూచిక తో సృష్టించు.
+  Reversed ను scalar తర్వాత reversed గా మార్చు.
+Reversed రాసి పంక్తి ముగించు.

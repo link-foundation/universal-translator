@@ -113,6 +113,7 @@ pub(crate) fn top_level(source: &str, start: usize, syntax: &Syntax) -> bool {
         == 0
 }
 
+#[derive(Default)]
 pub(crate) struct LibrarySource {
     pub bindings: Vec<String>,
     pub definitions: Vec<(usize, usize)>,
@@ -207,7 +208,7 @@ pub(crate) fn concrete(
     language: &str,
     tokens: &[Token],
     productions: Vec<Node>,
-    libraries: [(&LibrarySource, &str); 3],
+    libraries: [(&LibrarySource, &str); 4],
 ) -> Node {
     let ranges = libraries
         .iter()

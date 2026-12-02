@@ -1,0 +1,6 @@
+注：Compare texts in Unicode scalar order
+
+输出 scalar-compare (“😀”， “”) 并 换行。
+输出 scalar-compare (“cat”， “catalog”) 并 换行。
+输出 scalar-compare (“café”， “café”) 并 换行。
+输出 scalar-compare (“é”， “é”) 并 换行。

@@ -1,0 +1,8 @@
+Uwaga: Reverse the scalar values in a text
+
+Jest input, to jest „a😀é”.
+Jest reversed, to jest „”.
+Dla wszystkich indeks od 0 do ile części ma scalar-characters dla (input) minus 1, zrobić to:
+  Jest scalar, to jest część indeks z scalar-characters dla (input).
+  Po tym reversed jest scalar potem reversed.
+Powiedzieć reversed w jednej linii.

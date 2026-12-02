@@ -1,0 +1,14 @@
+Примечание: Check if a text reads the same in both directions
+
+Определить palindrome через input:
+  Создать size со значением scalar-length от (input).
+  Для каждого индекс от 0 до size минус 1 повторять это:
+    Создать первый со значением scalar-at от (input, индекс).
+    Создать last со значением scalar-at от (input, size минус индекс минус 1).
+    Если scalar-compare от (первый, last) не равно 0, сделать это:
+      Вернуть «no».
+  Вернуть «yes».
+
+Написать palindrome от («😀a😀») и закончить строку.
+Написать palindrome от («😀ab») и закончить строку.
+Написать palindrome от («») и закончить строку.

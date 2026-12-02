@@ -1,0 +1,5 @@
+Hinweis: Count the scalar values in a text
+
+Erzeuge input mit dem Wert „a😀é“.
+Schreibe scalar-length von (input) und beende die Zeile.
+Schreibe scalar-length von („“) und beende die Zeile.

@@ -1,0 +1,6 @@
+Uwaga: Compare texts in Unicode scalar order
+
+Wypisz scalar-compare dla („😀”, „”) i zakończ wiersz.
+Wypisz scalar-compare dla („cat”, „catalog”) i zakończ wiersz.
+Wypisz scalar-compare dla („café”, „café”) i zakończ wiersz.
+Wypisz scalar-compare dla („é”, „é”) i zakończ wiersz.

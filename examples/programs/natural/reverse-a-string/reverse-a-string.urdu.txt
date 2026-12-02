@@ -1,0 +1,8 @@
+نوٹ: Reverse the scalar values in a text
+
+Input کو قدر “a😀é” کے ساتھ بنائیں۔
+Reversed کو قدر “” کے ساتھ بنائیں۔
+ہر اشاریہ کے لیے 0 سے scalar-characters (input) کی لمبائی تفریق 1 تک یہ دہرائیں:
+  Scalar کو قدر scalar-characters (input) میں عنصر اشاریہ کے ساتھ بنائیں۔
+  Reversed کو scalar کے بعد reversed میں بدلیں۔
+Reversed لکھیں اور سطر ختم کریں۔

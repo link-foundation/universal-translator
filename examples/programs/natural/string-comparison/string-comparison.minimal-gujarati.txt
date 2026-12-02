@@ -1,0 +1,6 @@
+નોંધ: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) એક લીટીમાં કહો.
+Scalar-compare (“cat”, “catalog”) એક લીટીમાં કહો.
+Scalar-compare (“café”, “café”) એક લીટીમાં કહો.
+Scalar-compare (“é”, “é”) એક લીટીમાં કહો.

@@ -1,0 +1,8 @@
+Tala: Reverse the scalar values in a text
+
+Lumikha ng input na may halagang “a😀é”.
+Lumikha ng reversed na may halagang “”.
+Para sa bawat indeks mula 0 hanggang haba ng scalar-characters ng (input) bawas 1, ulitin ito:
+  Lumikha ng scalar na may halagang elemento indeks sa scalar-characters ng (input).
+  Palitan ang reversed ng scalar na sinusundan ng reversed.
+Isulat ang reversed at tapusin ang linya.

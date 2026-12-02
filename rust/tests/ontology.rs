@@ -415,3 +415,48 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
         Vec::<(String, &str)>::new()
     );
 }
+
+#[test]
+fn scalar_operations_are_distinct_from_arrays_and_survive_fragments() {
+    let translator = Translator::new();
+    let source = "word = \"a😀é\"\nitems = [5, 6]\nprint(len(word))\nprint(word[1])\nprint(items[1])\nprint(\"😀\" > \"\u{e000}\")\n";
+    let meta = translator.to_meta(source, "python").expect("read Python");
+    let terms = terms_of(&meta);
+    for term in ["text-length", "text-indexing", "Index", "text-comparison"] {
+        assert!(terms.contains(term), "{term}");
+    }
+    let output = translator
+        .translate_fragment(source, "python", "javascript", Options::default())
+        .expect("translate fragment");
+    let read_back = translator
+        .to_meta(&output, "javascript")
+        .expect("read helpers");
+    assert!(terms_of(&read_back).contains("text-indexing"));
+}
+
+#[test]
+fn scalar_operations_respect_target_text_storage() {
+    let translator = Translator::new();
+    let source = "word = \"a\\u0000😀\"\nprint(len(word))\n";
+    let error = translator
+        .translate(source, "python", "c", Mode::default())
+        .expect_err("C cannot represent the literal");
+    assert!(error.to_string().contains("NUL-terminated"), "{error}");
+    let error = translator
+        .translate(&example("substring"), "javascript", "c", Mode::default())
+        .expect_err("C cannot hold a substring");
+    assert!(
+        error.to_string().contains("no owned text storage"),
+        "{error}"
+    );
+    let c = translator
+        .translate(
+            &example("string-length"),
+            "javascript",
+            "c",
+            Mode::default(),
+        )
+        .expect("C supports UTF-8 scalar length");
+    assert!(c.contains("0xC0"));
+    assert!(terms_of(&translator.to_meta(&c, "c").expect("read C")).contains("text-length"));
+}

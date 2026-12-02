@@ -1,0 +1,5 @@
+टीप: Count the scalar values in a text
+
+Input आहे, ते “a😀é” आहे.
+Scalar-length (input) एका ओळीवर म्हणा.
+Scalar-length (“”) एका ओळीवर म्हणा.

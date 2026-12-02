@@ -1,0 +1,6 @@
+Remarque : Extract a range by scalar position
+
+Il y a input, c'est «a😀éz».
+Dire scalar-slice de (input, 1, 4) sur une ligne.
+Dire scalar-slice de (input, -2, 2) sur une ligne.
+Dire scalar-slice de (input, 4, 2) sur une ligne.

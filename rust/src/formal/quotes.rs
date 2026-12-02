@@ -8,6 +8,16 @@ impl Emitter {
             .replace('\n', "\\n")
             .replace('\t', "\\t")
             .replace('\r', "\\r");
+        let nul = match self.id() {
+            "javascript" | "typescript" | "python" | "ruby" | "go" | "java" | "csharp"
+            | "kotlin" | "dart" => Some("\\u0000"),
+            "php" | "perl" => Some("\\x00"),
+            "rust" | "swift" => Some("\\u{0}"),
+            _ => None,
+        };
+        if let Some(nul) = nul {
+            result = result.replace('\0', nul);
+        }
         // Characters that would start an embedded variable, such as $ in PHP.
         for sigil in self.syntax.escape_sigils {
             result = result.replace(sigil, &format!("\\{sigil}"));

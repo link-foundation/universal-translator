@@ -1,0 +1,8 @@
+Ghi chú: Reverse the scalar values in a text
+
+Có input, nó là “a😀é”.
+Có reversed, nó là “”.
+Với mọi chỉ_số từ 0 đến scalar-characters của (input) có bao nhiêu phần trừ 1, làm điều này:
+  Có scalar, nó là phần chỉ_số của scalar-characters của (input).
+  Sau đó, reversed là scalar rồi reversed.
+Nói reversed trên một dòng.

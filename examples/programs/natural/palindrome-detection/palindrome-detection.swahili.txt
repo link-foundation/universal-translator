@@ -1,0 +1,14 @@
+Kumbuka: Check if a text reads the same in both directions
+
+Fafanua palindrome kwa input:
+  Unda size yenye thamani scalar-length ya (input).
+  Kwa kila fahirisi kutoka 0 hadi size toa 1, rudia hivi:
+    Unda kwanza yenye thamani scalar-at ya (input, fahirisi).
+    Unda last yenye thamani scalar-at ya (input, size toa fahirisi toa 1).
+    Ikiwa scalar-compare ya (kwanza, last) si sawa na 0, fanya hivi:
+      Rudisha “no”.
+  Rudisha “yes”.
+
+Andika palindrome ya (“😀a😀”) na umalize mstari.
+Andika palindrome ya (“😀ab”) na umalize mstari.
+Andika palindrome ya (“”) na umalize mstari.

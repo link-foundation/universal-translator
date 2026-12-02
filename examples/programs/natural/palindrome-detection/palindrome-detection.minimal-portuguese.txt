@@ -1,0 +1,14 @@
+Nota: Check if a text reads the same in both directions
+
+É assim que alguém faz palindrome com input:
+  Há size, é scalar-length de (input).
+  Para todos os índice de 0 até size menos 1, fazer isto:
+    Há primeiro, é scalar-at de (input, índice).
+    Há last, é scalar-at de (input, size menos índice menos 1).
+    Se scalar-compare de (primeiro, last) não é o mesmo que 0, fazer isto:
+      A resposta é “no”.
+  A resposta é “yes”.
+
+Dizer palindrome de (“😀a😀”) em uma linha.
+Dizer palindrome de (“😀ab”) em uma linha.
+Dizer palindrome de (“”) em uma linha.

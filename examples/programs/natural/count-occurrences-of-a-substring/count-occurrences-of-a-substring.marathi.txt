@@ -1,0 +1,20 @@
+टीप: Count non-overlapping occurrences of a substring
+
+Occurrences ची व्याख्या haystack आणि needle वापरून करा:
+  Width हे मूल्य scalar-length (needle) सह तयार करा.
+  जर width चे मूल्य 0 इतके आहे तर हे करा:
+    0 परत द्या.
+  मोजणी हे मूल्य 0 सह तयार करा.
+  निर्देशांक हे मूल्य 0 सह तयार करा.
+  Size हे मूल्य scalar-length (haystack) सह तयार करा.
+  जोपर्यंत निर्देशांक अधिक width चे मूल्य size पेक्षा जास्त नाही तोपर्यंत हे पुन्हा करा:
+    जर scalar-compare (scalar-slice (haystack, निर्देशांक, निर्देशांक अधिक width), needle) चे मूल्य 0 इतके आहे तर हे करा:
+      मोजणी ला मोजणी अधिक 1 मध्ये बदला.
+      निर्देशांक ला निर्देशांक अधिक width मध्ये बदला.
+    नाहीतर हे करा:
+      निर्देशांक ला निर्देशांक अधिक 1 मध्ये बदला.
+  मोजणी परत द्या.
+
+Occurrences (“😀a😀a😀”, “😀a”) लिहा आणि ओळ संपवा.
+Occurrences (“aaaaa”, “aa”) लिहा आणि ओळ संपवा.
+Occurrences (“😀”, “”) लिहा आणि ओळ संपवा.

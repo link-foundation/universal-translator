@@ -2,6 +2,7 @@
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
+import { textOperationSource } from './text-operations.js';
 import { sqlValueSource } from './sql-values.js';
 import {
   concreteParser,
@@ -10,7 +11,8 @@ import {
 import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
-  const sqlLibrary = sqlValueSource(source, syntax);
+  const textLibrary = textOperationSource(source, syntax);
+  const sqlLibrary = sqlValueSource(textLibrary.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
   const library = objpakSource(realLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
@@ -34,11 +36,15 @@ export function parseSource(source, syntax, LanguageParser) {
   if (realLibrary.bindings.length) {
     tree.realPrintingBindings = realLibrary.bindings;
   }
+  if (textLibrary.bindings.length) {
+    tree.textOperationBindings = textLibrary.bindings;
+  }
   registerOrigins(tree, locations, source);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
       ![
         ...library.definitions,
+        ...textLibrary.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
       ].some(
@@ -47,20 +53,15 @@ export function parseSource(source, syntax, LanguageParser) {
   );
   return {
     ...tree,
-    syntax: objpakConcrete(
-      objpakConcrete(
-        objpakConcrete(
-          concreteSyntax(source, syntax.id, concreteTokens, tree, locations),
-          source,
-          library.definitions
-        ),
-        source,
-        sqlLibrary.definitions,
-        'sqlValueLibrary'
-      ),
-      source,
-      realLibrary.definitions,
-      'realPrintingLibrary'
+    syntax: [
+      [library, undefined],
+      [sqlLibrary, 'sqlValueLibrary'],
+      [realLibrary, 'realPrintingLibrary'],
+      [textLibrary, 'textOperationLibrary'],
+    ].reduce(
+      (concrete, [entry, kind]) =>
+        objpakConcrete(concrete, source, entry.definitions, kind),
+      concreteSyntax(source, syntax.id, concreteTokens, tree, locations)
     ),
   };
 }

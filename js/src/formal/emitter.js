@@ -1,3 +1,10 @@
+import { textOperations } from '../meta/text-operations.js';
+import {
+  escapeTextNul,
+  prepareTextOperations,
+  textOperationDefinitions,
+  writeTextOperation,
+} from './text-operations.js';
 import {
   callableType,
   prepareCallableWriter,
@@ -7,6 +14,7 @@ import {
   writeJavaCallableDeclarations,
 } from './callable-writer.js';
 import { functionSignature } from '../meta/callables.js';
+
 // Emitter: renders a typed meta program in a target language. Every
 // language-specific spelling comes from languages.js or from the small
 // tables below; the structure of the output follows the meta tree.
@@ -281,6 +289,7 @@ class BaseEmitter {
       .replace(/\n/g, '\\n')
       .replace(/\t/g, '\\t')
       .replace(/\r/g, '\\r');
+    result = escapeTextNul(result, this.id);
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);
@@ -359,6 +368,9 @@ class BaseEmitter {
   }
 
   specialExpression(expression) {
+    if (textOperations[expression.kind]) {
+      return writeTextOperation(this, expression);
+    }
     if (expression.kind === 'CollectionCall') {
       return writeCollectionCall(this, expression);
     }
@@ -967,7 +979,7 @@ class BaseEmitter {
   // variable, its type and the array filled in.
   forEachLoop({ variable: identifier, array, body, type = 'integer' }) {
     const fill = {
-      type: this.type(type),
+      type: this.id === 'cpp' && type === 'text' ? 'auto' : this.type(type),
       variable: this.variable(identifier),
       array: this.expression(array),
       'array-name': array.name,
@@ -1110,13 +1122,16 @@ class BaseEmitter {
 
   program(program) {
     prepareCallableWriter(this, program);
+    prepareTextOperations(this, program);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
+    const textDefinitions = textOperationDefinitions(this);
     if (insideClass) {
       this.openBlock(
         this.syntax.container ??
           (this.id === 'csharp' ? 'class Program' : 'class Main')
       );
+      textDefinitions.splice(0).forEach((line) => this.line(line));
     }
     // C, Pascal and Ada read from top to bottom, so a function called
     // before its definition is announced by a prototype.
@@ -1169,6 +1184,7 @@ class BaseEmitter {
     return renderLines(this, [
       ...this.lines,
       ...this.prelude(program),
+      ...textDefinitions,
       ...body,
     ]);
   }

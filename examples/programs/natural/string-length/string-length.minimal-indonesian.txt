@@ -1,0 +1,5 @@
+Catatan: Count the scalar values in a text
+
+Ada input, yaitu “a😀é”.
+Katakan scalar-length dari (input) pada satu baris.
+Katakan scalar-length dari (“”) pada satu baris.

@@ -1,0 +1,7 @@
+Note: Reverse the scalar values in a text
+
+There is a variable input whose value is “a😀é”.
+There is a variable reversed whose value is “”.
+For every scalar in scalar-characters of (input) the program does the following:
+  The value of reversed becomes scalar followed by reversed.
+The program writes a line that contains reversed.

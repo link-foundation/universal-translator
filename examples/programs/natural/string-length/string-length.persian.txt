@@ -1,0 +1,5 @@
+یادداشت: Count the scalar values in a text
+
+Input را با مقدار «a😀é» بساز.
+Scalar-length (input) را بنویس و سطر را تمام کن.
+Scalar-length («») را بنویس و سطر را تمام کن.

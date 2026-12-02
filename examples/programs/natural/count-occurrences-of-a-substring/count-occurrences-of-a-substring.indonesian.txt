@@ -1,0 +1,20 @@
+Catatan: Count non-overlapping occurrences of a substring
+
+Definisikan occurrences dengan haystack dan needle:
+  Buat width dengan nilai scalar-length dari (needle).
+  Jika width sama dengan 0, lakukan ini:
+    Kembalikan 0.
+  Buat hitungan dengan nilai 0.
+  Buat indeks dengan nilai 0.
+  Buat size dengan nilai scalar-length dari (haystack).
+  Selama indeks ditambah width paling banyak size, ulangi ini:
+    Jika scalar-compare dari (scalar-slice dari (haystack, indeks, indeks ditambah width), needle) sama dengan 0, lakukan ini:
+      Ubah hitungan menjadi hitungan ditambah 1.
+      Ubah indeks menjadi indeks ditambah width.
+    Selain itu, lakukan ini:
+      Ubah indeks menjadi indeks ditambah 1.
+  Kembalikan hitungan.
+
+Tulis occurrences dari (“😀a😀a😀”, “😀a”) dan akhiri baris.
+Tulis occurrences dari (“aaaaa”, “aa”) dan akhiri baris.
+Tulis occurrences dari (“😀”, “”) dan akhiri baris.

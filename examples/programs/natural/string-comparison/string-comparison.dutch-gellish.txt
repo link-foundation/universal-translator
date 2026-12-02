@@ -1,0 +1,6 @@
+Opmerking: Compare texts in Unicode scalar order
+
+De uitvoer heeft als volgende regel scalar-compare toegepast op (“😀”, “”).
+De uitvoer heeft als volgende regel scalar-compare toegepast op (“cat”, “catalog”).
+De uitvoer heeft als volgende regel scalar-compare toegepast op (“café”, “café”).
+De uitvoer heeft als volgende regel scalar-compare toegepast op (“é”, “é”).

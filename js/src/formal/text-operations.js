@@ -1,0 +1,212 @@
+import runtimes from '../../../data/runtime/text-operations.json' with { type: 'json' };
+import { textOperation, textOperations } from '../meta/text-operations.js';
+import { number, rewrite, walk } from '../meta/tree.js';
+import { splitVersion } from './versions.js';
+
+const marker = 'Universal Translator Unicode scalar operation:';
+
+const nulEscapes = {
+  javascript: '\\u0000',
+  typescript: '\\u0000',
+  python: '\\u0000',
+  ruby: '\\u0000',
+  go: '\\u0000',
+  java: '\\u0000',
+  csharp: '\\u0000',
+  kotlin: '\\u0000',
+  dart: '\\u0000',
+  php: '\\x00',
+  perl: '\\x00',
+  rust: '\\u{0}',
+  swift: '\\u{0}',
+};
+export const escapeTextNul = (value, target) =>
+  nulEscapes[target] ? value.replaceAll('\0', nulEscapes[target]) : value;
+
+function runtime(target) {
+  const { id, version } = splitVersion(target);
+  if (id === 'python' && version === '2') {
+    return undefined;
+  }
+  return runtimes[id];
+}
+
+export const supportsTextOperation = (kind, target) =>
+  Boolean(runtime(target)?.[kind]) &&
+  !(kind === 'TextCharacters' && target === 'javascript@es5');
+
+function definition(target, kind, binding) {
+  return runtime(target)[kind].replaceAll('@NAME@', binding).split('\n');
+}
+
+// Readers verify the entire helper body before giving a call its portable
+// meaning. An ordinary function using the same name is still an ordinary call.
+export function textOperationSource(source, syntax) {
+  const definitions = [];
+  const bindings = [];
+  if (!source.includes(marker) || !runtime(syntax.id)) {
+    return { source, definitions, bindings };
+  }
+  const lines = [...source.matchAll(/[^\n]*\n|[^\n]+$/gu)];
+  for (const [index, [line]] of lines.entries()) {
+    const prefix = `${syntax.lineComment} ${marker} `;
+    const heading = line.trim();
+    if (!heading.startsWith(prefix)) {
+      continue;
+    }
+    const binding = heading.slice(prefix.length);
+    const kind = Object.keys(textOperations).find(
+      (kind) =>
+        bindingIs(kind, binding) && supportsTextOperation(kind, syntax.id)
+    );
+    if (!kind) {
+      continue;
+    }
+    const body = definition(syntax.id, kind, binding);
+    const indent = line.slice(0, line.indexOf(prefix));
+    if (
+      body.every(
+        (expected, offset) =>
+          lines[index + offset + 1]?.[0].trimEnd() ===
+          (expected ? indent + expected : '')
+      )
+    ) {
+      bindings.push(binding);
+      definitions.push([
+        lines[index].index,
+        lines[index + body.length].index +
+          lines[index + body.length][0].trimEnd().length,
+      ]);
+    }
+  }
+  let masked = source;
+  for (const [start, end] of definitions) {
+    masked =
+      masked.slice(0, start) +
+      source.slice(start, end).replace(/[^\r\n]/g, ' ') +
+      masked.slice(end);
+  }
+  return { source: masked, definitions, bindings };
+}
+
+function bindingIs(kind, binding) {
+  const base = textOperations[kind].native;
+  return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
+}
+
+export function recognizeTextHelpers(program) {
+  const { textOperationBindings = [], ...rest } = program;
+  if (!textOperationBindings.length) {
+    return program;
+  }
+  const bindings = new Map(
+    textOperationBindings.map((binding) => [
+      binding,
+      Object.keys(textOperations).find((kind) => bindingIs(kind, binding)),
+    ])
+  );
+  return rewrite(rest, (current) =>
+    current.kind === 'Call' && bindings.has(current.callee)
+      ? (textOperation(bindings.get(current.callee), current.arguments) ??
+        current)
+      : current
+  );
+}
+
+export function prepareTextOperations(emitter, program) {
+  const used = new Set();
+  const taken = new Set();
+  walk(program, (current) => {
+    if (textOperations[current.kind]) {
+      used.add(current.kind);
+    }
+    for (const value of [current.name, current.callee, current.variable]) {
+      if (typeof value === 'string') {
+        taken.add(value.toLowerCase());
+      }
+    }
+  });
+  emitter.textOperations = new Map();
+  for (const [kind, { native: base }] of Object.entries(textOperations)) {
+    if (!used.has(kind)) {
+      continue;
+    }
+    let binding = base;
+    for (let suffix = 2; taken.has(binding); suffix += 1) {
+      binding = base + suffix;
+    }
+    emitter.textOperations.set(kind, binding);
+  }
+  if (emitter.id === 'cpp' && used.size) {
+    emitter.uses.add('string');
+  }
+}
+
+export function textOperationDefinitions(emitter) {
+  const lines = [];
+  const { id, lineComment } = emitter.syntax;
+  for (const [kind, binding] of emitter.textOperations) {
+    if (supportsTextOperation(kind, id)) {
+      lines.push(
+        `${lineComment} ${marker} ${binding}`,
+        ...definition(id, kind, binding),
+        ''
+      );
+    }
+  }
+  return lines;
+}
+
+export function writeTextOperation(emitter, expression) {
+  const binding = emitter.textOperations?.get(expression.kind);
+  if (!binding || !supportsTextOperation(expression.kind, emitter.syntax.id)) {
+    throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
+  }
+  const arguments_ = expression.arguments.map((value, index) =>
+    emitter.expression(
+      emitter.id === 'rust' &&
+        (index === 0 || expression.kind === 'TextCompare')
+        ? emitter.borrowed(value)
+        : value
+    )
+  );
+  return `${binding}(${arguments_.join(', ')})`;
+}
+
+// Legacy Length and Index nodes can carry a text receiver. Keep the array
+// forms for arrays and give typed text receivers their distinct meaning.
+const comparisons = new Set([
+  'equal',
+  'notEqual',
+  'less',
+  'lessOrEqual',
+  'greater',
+  'greaterOrEqual',
+]);
+
+export function recognizeTextReceivers(program) {
+  return rewrite(program, (current) => {
+    if (
+      current.kind === 'Binary' &&
+      comparisons.has(current.operator) &&
+      current.left.type === 'text' &&
+      current.right.type === 'text'
+    ) {
+      return {
+        ...current,
+        left: textOperation('TextCompare', [current.left, current.right]),
+        right: { ...number(0), type: 'integer' },
+      };
+    }
+    if (current.array?.type !== 'text') {
+      return current;
+    }
+    if (current.kind === 'Length') {
+      return textOperation('TextLength', [current.array]);
+    }
+    if (current.kind === 'Index') {
+      return textOperation('TextItem', [current.array, current.index]);
+    }
+    return current;
+  });
+}

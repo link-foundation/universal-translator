@@ -1,0 +1,5 @@
+Not: Count the scalar values in a text
+
+Input var, bu “a😀é”.
+Scalar-length (input) bir satırda söyle.
+Scalar-length (“”) bir satırda söyle.

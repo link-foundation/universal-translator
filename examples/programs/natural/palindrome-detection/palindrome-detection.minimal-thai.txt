@@ -1,0 +1,14 @@
+หมายเหตุ: Check if a text reads the same in both directions
+
+นี่ คือ วิธี ที่ คน ทำ palindrome ด้วย input:
+  มี size ซึ่ง เป็น scalar-length (input).
+  สำหรับ ทุก ดัชนี จาก 0 ถึง size ลบ 1 ทำ อย่าง นี้:
+    มี แรก ซึ่ง เป็น scalar-at (input, ดัชนี).
+    มี last ซึ่ง เป็น scalar-at (input, size ลบ ดัชนี ลบ 1).
+    ถ้า scalar-compare (แรก, last) ไม่ เหมือน กับ 0 ทำ อย่าง นี้:
+      คำตอบ คือ “no”.
+  คำตอบ คือ “yes”.
+
+พูด palindrome (“😀a😀”) ใน บรรทัด เดียว.
+พูด palindrome (“😀ab”) ใน บรรทัด เดียว.
+พูด palindrome (“”) ใน บรรทัด เดียว.

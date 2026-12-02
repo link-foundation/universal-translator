@@ -47,6 +47,9 @@ ontology:
   nonempty:
     is: shape
     gloss: 'a list with at least one entry'
+  contains-nul:
+    is: shape
+    gloss: 'text containing the Unicode scalar U+0000'
   dotted:
     is: shape
     gloss: 'a word that contains a period, such as std::puts or stack.push'
@@ -611,6 +614,41 @@ ontology:
     carries: array type
     array: expression
     type: integer
+  TextLength:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the number of Unicode scalar values in a text'
+  TextItem:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'one scalar at a zero-based position, or empty text outside the text'
+  TextSlice:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'a half-open scalar range; bounds clamp to the text and a reversed range is empty'
+  TextCharacters:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: 'array<text>'
+    yields: 'array<text>'
+    gloss: 'the scalars in the text, in order, as one-scalar texts'
+  TextCompare:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'lexicographic scalar order, yielding -1, 0 or 1'
   Question:
     is: expression
     carries: aspect subject
@@ -805,12 +843,23 @@ ontology:
     gloss: 'a text built at run time: an interpolation kept in a variable or returned, rather than printed'
   text-length:
     is: capability
-    means: Length
-    with: array text
+    means: TextLength
   text-indexing:
     is: capability
-    means: Index
-    with: array text
+    means: TextItem
+  text-substring:
+    is: capability
+    means: TextSlice
+  text-character-iteration:
+    is: capability
+    means: TextCharacters
+  text-comparison:
+    is: capability
+    means: TextCompare
+  text-embedded-nul:
+    is: capability
+    means: Text
+    with: value contains-nul
   function-value:
     is: capability
     means: function Lambda BlockLambda Invoke FunctionReference

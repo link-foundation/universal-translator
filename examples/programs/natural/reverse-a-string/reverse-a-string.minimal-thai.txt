@@ -1,0 +1,8 @@
+หมายเหตุ: Reverse the scalar values in a text
+
+มี input ซึ่ง เป็น “a😀é”.
+มี reversed ซึ่ง เป็น “”.
+สำหรับ ทุก ดัชนี จาก 0 ถึง กี่ ส่วน ใน scalar-characters (input) ลบ 1 ทำ อย่าง นี้:
+  มี scalar ซึ่ง เป็น ส่วน ดัชนี ของ scalar-characters (input).
+  หลัง จาก นี้ reversed เป็น scalar แล้ว reversed.
+พูด reversed ใน บรรทัด เดียว.

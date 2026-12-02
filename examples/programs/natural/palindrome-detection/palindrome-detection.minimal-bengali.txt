@@ -1,0 +1,14 @@
+টীকা: Check if a text reads the same in both directions
+
+কেউ input দিয়ে এভাবে palindrome করে:
+  একটি size আছে যা scalar-length (input)।
+  প্রতিটি সূচক এর জন্য 0 থেকে size বিয়োগ 1 পর্যন্ত এটা করো:
+    একটি প্রথম আছে যা scalar-at (input, সূচক)।
+    একটি last আছে যা scalar-at (input, size বিয়োগ সূচক বিয়োগ 1)।
+    যদি scalar-compare (প্রথম, last) আর 0 একই নয় তবে এটা করো:
+      উত্তর হলো “no”।
+  উত্তর হলো “yes”।
+
+Palindrome (“😀a😀”) এক লাইনে বলো।
+Palindrome (“😀ab”) এক লাইনে বলো।
+Palindrome (“”) এক লাইনে বলো।

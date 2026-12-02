@@ -1,0 +1,5 @@
+Opmerking: Count the scalar values in a text
+
+Er is input, het is “a😀é”.
+Zeg scalar-length van (input) op één regel.
+Zeg scalar-length van (“”) op één regel.

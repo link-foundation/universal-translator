@@ -1,0 +1,5 @@
+Note: Count the scalar values in a text
+
+Start input at “a😀é”.
+Show scalar-length of (input) on a line.
+Show scalar-length of (“”) on a line.

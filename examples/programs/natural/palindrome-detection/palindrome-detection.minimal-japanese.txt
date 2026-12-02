@@ -1,0 +1,14 @@
+注：Check if a text reads the same in both directions
+
+誰か が palindrome を input で こう する：
+  Size が ある、 それ は scalar-length (input) だ。
+  全て の 添字 について 0 から size 引く 1 まで これ を する：
+    第一 が ある、 それ は scalar-at (input、 添字) だ。
+    Last が ある、 それ は scalar-at (input、 size 引く 添字 引く 1) だ。
+    もし scalar-compare (第一、 last) が 0 と 違う なら これ を する：
+      答え は 「no」 だ。
+  答え は 「yes」 だ。
+
+Palindrome (「😀a😀」) を 一つ の 行 に 言う。
+Palindrome (「😀ab」) を 一つ の 行 に 言う。
+Palindrome (「」) を 一つ の 行 に 言う。

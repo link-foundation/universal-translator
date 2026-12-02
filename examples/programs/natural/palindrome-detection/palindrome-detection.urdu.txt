@@ -1,0 +1,14 @@
+نوٹ: Check if a text reads the same in both directions
+
+Palindrome کو input سے متعین کریں:
+  Size کو قدر scalar-length (input) کے ساتھ بنائیں۔
+  ہر اشاریہ کے لیے 0 سے size تفریق 1 تک یہ دہرائیں:
+    پہلا کو قدر scalar-at (input، اشاریہ) کے ساتھ بنائیں۔
+    Last کو قدر scalar-at (input، size تفریق اشاریہ تفریق 1) کے ساتھ بنائیں۔
+    اگر scalar-compare (پہلا، last) کی قدر 0 کے برابر نہیں ہے تو یہ کریں:
+      “no” واپس کریں۔
+  “yes” واپس کریں۔
+
+Palindrome (“😀a😀”) لکھیں اور سطر ختم کریں۔
+Palindrome (“😀ab”) لکھیں اور سطر ختم کریں۔
+Palindrome (“”) لکھیں اور سطر ختم کریں۔

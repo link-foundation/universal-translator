@@ -1,0 +1,5 @@
+Remarque : Count the scalar values in a text
+
+Créer input avec la valeur «a😀é».
+Écrire scalar-length de (input) et finir la ligne.
+Écrire scalar-length de («») et finir la ligne.

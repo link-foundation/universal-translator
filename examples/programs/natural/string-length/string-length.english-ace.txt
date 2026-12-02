@@ -1,0 +1,5 @@
+Note: Count the scalar values in a text
+
+There is a variable input whose value is “a😀é”.
+The program writes a line that contains scalar-length of (input).
+The program writes a line that contains scalar-length of (“”).

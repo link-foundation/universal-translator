@@ -1,0 +1,14 @@
+Catatan: Check if a text reads the same in both directions
+
+Begini seseorang melakukan palindrome dengan input:
+  Ada size, yaitu scalar-length dari (input).
+  Untuk semua indeks dari 0 sampai size dikurangi 1, lakukan ini:
+    Ada pertama, yaitu scalar-at dari (input, indeks).
+    Ada last, yaitu scalar-at dari (input, size dikurangi indeks dikurangi 1).
+    Jika scalar-compare dari (pertama, last) tidak sama dengan 0, lakukan ini:
+      Jawabannya adalah “no”.
+  Jawabannya adalah “yes”.
+
+Katakan palindrome dari (“😀a😀”) pada satu baris.
+Katakan palindrome dari (“😀ab”) pada satu baris.
+Katakan palindrome dari (“”) pada satu baris.

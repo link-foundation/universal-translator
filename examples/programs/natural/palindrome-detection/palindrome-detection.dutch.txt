@@ -1,0 +1,14 @@
+Opmerking: Check if a text reads the same in both directions
+
+Definieer palindrome met input:
+  Maak size met waarde scalar-length van (input).
+  Voor elke index van 0 tot en met size min 1, herhaal dit:
+    Maak eerste met waarde scalar-at van (input, index).
+    Maak last met waarde scalar-at van (input, size min index min 1).
+    Als scalar-compare van (eerste, last) is ongelijk aan 0, doe dit:
+      Geef “no” terug.
+  Geef “yes” terug.
+
+Schrijf palindrome van (“😀a😀”) en beëindig de regel.
+Schrijf palindrome van (“😀ab”) en beëindig de regel.
+Schrijf palindrome van (“”) en beëindig de regel.

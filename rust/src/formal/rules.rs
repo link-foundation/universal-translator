@@ -38,6 +38,9 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("recognizeDocumentation", recognize_documentation),
         rule("recognizeSqlValues", super::sql_values::recognize),
         rule("recognizeRealPrinting", super::real_printing::recognize),
+        rule("recognizeTextHelpers", |program, _| {
+            super::text_operations::recognize(program)
+        }),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))
@@ -90,6 +93,9 @@ pub fn understanding_rules() -> Vec<Rule> {
 /// The rules that run after type inference.
 pub fn meaning_rules() -> Vec<Rule> {
     vec![
+        rule("recognizeTextReceivers", |program, _| {
+            super::text_operations::recognize_receivers(program)
+        }),
         rule(
             "raiseIntegerArithmetic",
             crate::meta::integer_arithmetic::raise,

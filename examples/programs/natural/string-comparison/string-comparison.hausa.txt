@@ -1,0 +1,6 @@
+Lura: Compare texts in Unicode scalar order
+
+Rubuta scalar-compare na (“😀”, “”) kuma ka gama layi.
+Rubuta scalar-compare na (“cat”, “catalog”) kuma ka gama layi.
+Rubuta scalar-compare na (“café”, “café”) kuma ka gama layi.
+Rubuta scalar-compare na (“é”, “é”) kuma ka gama layi.

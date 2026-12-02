@@ -1,0 +1,6 @@
+หมายเหตุ: Compare texts in Unicode scalar order
+
+พูด scalar-compare (“😀”, “”) ใน บรรทัด เดียว.
+พูด scalar-compare (“cat”, “catalog”) ใน บรรทัด เดียว.
+พูด scalar-compare (“café”, “café”) ใน บรรทัด เดียว.
+พูด scalar-compare (“é”, “é”) ใน บรรทัด เดียว.

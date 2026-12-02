@@ -1,0 +1,20 @@
+참고: Count non-overlapping occurrences of a substring
+
+누군가 occurrences 을 haystack 및 needle 로 이렇게 한다:
+  Width 이 있다, 그것은 scalar-length (needle) 이다.
+  만약 width 이 0 과 같다 이면 이것을 한다:
+    답은 0 이다.
+  개수 이 있다, 그것은 0 이다.
+  색인 이 있다, 그것은 0 이다.
+  Size 이 있다, 그것은 scalar-length (haystack) 이다.
+  색인 더하기 width 이 size 보다 많지 않다 일 때 이것을 여러 번 한다:
+    만약 scalar-compare (scalar-slice (haystack, 색인, 색인 더하기 width), needle) 이 0 과 같다 이면 이것을 한다:
+      이후 개수 은 개수 더하기 1 이다.
+      이후 색인 은 색인 더하기 width 이다.
+    아니면 이것을 한다:
+      이후 색인 은 색인 더하기 1 이다.
+  답은 개수 이다.
+
+Occurrences (“😀a😀a😀”, “😀a”) 을 한 줄에 말한다.
+Occurrences (“aaaaa”, “aa”) 을 한 줄에 말한다.
+Occurrences (“😀”, “”) 을 한 줄에 말한다.

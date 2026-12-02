@@ -1,0 +1,6 @@
+Kumbuka: Extract a range by scalar position
+
+Kuna input, ni “a😀éz”.
+Sema scalar-slice ya (input, 1, 4) kwenye mstari mmoja.
+Sema scalar-slice ya (input, -2, 2) kwenye mstari mmoja.
+Sema scalar-slice ya (input, 4, 2) kwenye mstari mmoja.

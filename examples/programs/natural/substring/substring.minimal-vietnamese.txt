@@ -1,0 +1,6 @@
+Ghi chú: Extract a range by scalar position
+
+Có input, nó là “a😀éz”.
+Nói scalar-slice của (input, 1, 4) trên một dòng.
+Nói scalar-slice của (input, -2, 2) trên một dòng.
+Nói scalar-slice của (input, 4, 2) trên một dòng.
