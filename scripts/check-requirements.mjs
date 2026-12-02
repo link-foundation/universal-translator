@@ -163,10 +163,16 @@ const checks = {
     { grammarLanguageIds, machineTargetIds, tasks, declined },
     only = tasks
   ) => {
+    // A target may decline a task for several capabilities; each pair
+    // skips one translation.
+    const declinedTargets = (task) =>
+      new Set(
+        declined.filter((pair) => pair.task === task).map((pair) => pair.target)
+      ).size;
     const need = (task) =>
       grammarLanguageIds.length +
       machineTargetIds.length -
-      declined.filter((pair) => pair.task === task).length;
+      declinedTargets(task);
     const short = only.filter((task) => translatedCount(task) < need(task));
     return short.length
       ? `missing translations of ${short.join(', ')}`
