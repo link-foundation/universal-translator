@@ -23,13 +23,42 @@ that this repository follows:
 - `minimatch@>=7 <11` and `glob@>=9 <=14.0.1` are raised past the
   GHSA-g3hv-75wg-m249 and GHSA-3g3m-2fjr-6pw4 advisories.
 - `temp` gets the local `temp-rimraf` adapter described below.
+- `tar` ^8.0.5 is past the advisories that no release of tar 7 fixes, such as
+  GHSA-7c32-79xj-j3jp (`tar@<8.0.2`) and GHSA-ffhw-4r4q-5cwv (`tar@<8.0.0`).
+  See [tar 8](#tar-8).
 
 `scripts/check-desktop-compat.mjs` runs the real consumers: app-builder-lib
 packs an archive with packed and unpacked files, `@electron/asar` reads the
 bytes back, app-builder-lib checks archive metadata, electron-winstaller is
-imported, and temp's asynchronous and synchronous cleanup run. The Example
-app workflow runs it with `--throw-deprecation` before packaging the app.
-Remove an override when its consumer adopts a maintained version itself.
+imported, temp's asynchronous and synchronous cleanup run, app-builder-lib
+unpacks a tar archive and the Capacitor CLI unpacks its Android template. The
+Example app workflow runs it with `--throw-deprecation` before packaging the
+app. Remove an override when its consumer adopts a maintained version itself.
+
+## tar 8
+
+`@capacitor/cli`, app-builder-lib and node-gyp ask for tar 7, and the Security
+workflow fails on a high advisory. tar 8 is a new API with the same entry
+point, so the override is checked against each call these packages make:
+
+| Consumer                              | Call                                               | With tar 8                                   |
+| ------------------------------------- | -------------------------------------------------- | -------------------------------------------- |
+| `@capacitor/cli` `util/template.js`   | `extract({ file, cwd })`                           | Works: the same 94 entries as the system tar |
+| `@capacitor/cli` `util/spm.js`        | `extract({ file, cwd })`                           | The same call                                |
+| app-builder-lib `util/electronGet.js` | `extract({ file, cwd, strip: 1 })`                 | Works: bytes and file modes are kept         |
+| app-builder-lib `targets/archive.js`  | `create({ file, portable, cwd, prefix }, ['.'])`   | Works: the system tar reads the archive      |
+| node-gyp `lib/install.js`, a tarball  | `extract({ file, strip: 1, filter, onwarn, cwd })` | Works: `strip` and the filter apply          |
+| node-gyp `lib/install.js`, a download | `pipeline(response, tar.extract({ cwd, ... }))`    | Fails: `extract needs input or file`         |
+
+The last call is the one that does not work: tar 7 returned a Node.js stream
+for `extract()` without a file, and tar 8 takes the stream as `input`.
+node-gyp makes it when it downloads the headers of Electron to compile a
+native module, which `@electron/rebuild` asks for only when a production
+dependency of the app has one. This app has none, and the Example app workflow
+packages it with the rebuild step on. An app that adds a native module needs a
+node-gyp release that asks for tar 8.
+
+`experiments/issue-25-tar-8-consumers.mjs` prints the result of each call.
 
 ## Native cleanup adapter
 

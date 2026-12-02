@@ -21,6 +21,7 @@ import { normalizeObjectiveCConditions, recognizeObjpak } from './objpak.js';
 import { recognizeSqlValues } from './sql-values.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
+import { recognizeOwnedTexts } from './rust-texts.js';
 import {
   floorDivision,
   raiseIntegerArithmetic,
@@ -945,6 +946,7 @@ export const understandingRules = [
   findEntryPoint,
   recognizeQuestions,
   concatenationOperator,
+  recognizeOwnedTexts,
   integerDivisionCalls,
   recognizeArrays,
   recognizeCommonLibrary,

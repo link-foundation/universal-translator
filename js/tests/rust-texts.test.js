@@ -1,0 +1,210 @@
+// A text built at run time is an owned String in Rust (issue 25): the same
+// examples as rust/tests/rust_texts.rs, read from examples/texts.
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'test-anywhere';
+
+import { builtTexts, mainScope } from '../src/formal/rust-texts.js';
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+
+const translator = createTranslator();
+const example = (file) => readFileSync(`examples/${file}`, 'utf8');
+const rust = (source, from = 'typescript') =>
+  translator.fromMeta(translator.toMeta(source, from), 'rust');
+
+describe('Rust owned texts, written', () => {
+  it('writes the repeat-a-string task', () => {
+    const repeat = example('programs/repeat-a-string.js');
+    expect(
+      translator.unsupportedConcepts(repeat, 'javascript', 'rust')
+    ).toEqual([]);
+    expect(rust(repeat, 'javascript')).toBe(
+      example('programs/translated/repeat-a-string/repeat-a-string.rs')
+    );
+  });
+
+  it('writes every owned spelling of the example and reads it back', () => {
+    const meta = translator.toMeta(
+      example('texts/owned-texts.ts'),
+      'typescript'
+    );
+    const written = translator.fromMeta(meta, 'rust');
+    expect(written).toBe(example('texts/owned-texts.rs'));
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'rust'))
+    ).toBeUndefined();
+    expect(translator.translate(written, 'rust', 'rust')).toBe(written);
+  });
+
+  it('infers the built variables and functions by scope', () => {
+    const texts = builtTexts(
+      translator.toMeta(example('texts/owned-texts.ts'), 'typescript')
+    );
+    expect([...texts.returning].sort()).toEqual([
+      'frame',
+      'greet',
+      'label',
+      'repeat',
+      'shout',
+    ]);
+    expect([...texts.variables.get('label')]).toEqual(['name']);
+    expect([...texts.variables.get('pick')]).toEqual([]);
+    expect([...texts.variables.get('frame')].sort()).toEqual([
+      'result',
+      'side',
+    ]);
+    expect([...texts.variables.get(mainScope)].sort()).toEqual([
+      'copy',
+      'first',
+      'line',
+      'second',
+      'shown',
+    ]);
+  });
+
+  it('appends with push_str and joins with format!', () => {
+    const written = rust(`function build(text: string, count: number): string {
+  let result = '';
+  result += text;
+  result = result + count;
+  result = result + text + '!';
+  result = text + result;
+  return result;
+}
+console.log(build('a', 1));`);
+    expect(written).toContain('fn build(text: &str, count: i64) -> String {');
+    expect(written).toContain('let mut result = String::new();');
+    expect(written).toContain('result.push_str(text);');
+    expect(written).toContain('result = format!("{}{}", result, count);');
+    expect(written).toContain('result = format!("{}{}!", result, text);');
+    expect(written).toContain('result = format!("{}{}", text, result);');
+    expect(written).toContain('return result;');
+  });
+
+  it('borrows a built text where a function takes a &str', () => {
+    const written = rust(`function greet(person: string): string {
+  return 'Hello, ' + person;
+}
+function size(text: string, count: number): number {
+  return count;
+}
+const first = greet('World');
+console.log(greet(first));
+console.log(greet(greet('you')));
+console.log(size(first, 2));
+console.log(size('plain', 2));`);
+    expect(written).toContain('let first = greet("World");');
+    expect(written).toContain('println!("{}", greet(&first));');
+    expect(written).toContain('println!("{}", greet(&greet("you")));');
+    expect(written).toContain('println!("{}", size(&first, 2));');
+    expect(written).toContain('println!("{}", size("plain", 2));');
+  });
+
+  it('borrows a built text where the common library takes a &str', () => {
+    const library = (source, from = 'typescript') =>
+      translator.translate(source, from, 'rust', { commonLibrary: true });
+    expect(
+      library(example('programs/repeat-a-string.js'), 'javascript')
+    ).toContain('print_line(&repeat("ha", 5));');
+    const written = library(`function greet(person: string): string {
+  return 'Hello, ' + person;
+}
+const first = greet('World');
+const count: number = 2;
+console.log(first);
+console.log(first + count + greet('you'));
+console.log('plain');`);
+    expect(written).toContain('print_line(&first);');
+    expect(written).toContain('write_text(&first);');
+    expect(written).toContain('write_integer(count);');
+    expect(written).toContain('write_text(&greet("you"));');
+    expect(written).toContain('print_line("plain");');
+    const routed = library(example('texts/owned-texts.ts'));
+    expect(routed).toContain('print_line(&greet(&format!("a{}", 1)));');
+    expect(routed).toContain('print_line(pick(word, 1));');
+    expect(translator.translate(routed, 'rust', 'rust')).toBe(
+      example('texts/owned-texts.rs')
+    );
+  });
+
+  it('copies a parameter that grows and converts what is returned', () => {
+    const written = rust(`function shout(words: string, calm: boolean): string {
+  if (calm) {
+    return words;
+  }
+  words = words + '!';
+  return words;
+}
+console.log(shout('hey', false));`);
+    expect(written).toContain('fn shout(words: &str, calm: bool) -> String {');
+    expect(written).toContain('let mut words = String::from(words);');
+    expect(written).toContain('words.push_str("!");');
+    expect(written).toContain('return words;');
+  });
+
+  it('keeps a text that is never built as a &str', () => {
+    const written = rust(`function pick(text: string, count: number): string {
+  if (count > 0) {
+    return text;
+  }
+  return 'none';
+}
+let word = 'some';
+word = 'other';
+console.log(pick(word, 1));`);
+    expect(written).toContain('fn pick(text: &str, count: i64) -> &str {');
+    expect(written).toContain('let mut word = "some";');
+    expect(written).toContain('word = "other";');
+    expect(written).toContain('println!("{}", pick(word, 1));');
+    expect(written).not.toContain('String');
+  });
+});
+
+describe('Rust owned texts, read', () => {
+  it('reads the owned spellings as the texts they hold', () => {
+    const source = example('texts/owned-spellings.rs');
+    expect(translator.translate(source, 'rust', 'python')).toBe(
+      example('texts/owned-spellings.py')
+    );
+    const written = translator.translate(source, 'rust', 'rust');
+    expect(written).toContain('let mut joined = String::new();');
+    expect(written).toContain('joined.push_str(first);');
+    expect(written).toContain('joined = format!("{}-{}", joined, second);');
+    expect(written).toContain('let mut line = format!("{}{}", name, copy);');
+    expect(written).toContain('println!("{}", join(&line, copy));');
+  });
+
+  it('reads a borrow, a mutable borrow and a format of one value', () => {
+    const read = (source) => translator.translate(source, 'rust', 'python');
+    expect(
+      read('fn main() { let a = "x"; let b = &a; println!("{}", &mut b); }')
+    ).toBe(`a = "x"
+b = a
+print(b)
+`);
+    expect(
+      read(
+        'fn main() { let year: i64 = 2024; let shown = format!("{}", year); println!("{}", shown); }'
+      )
+    ).toContain('shown = f"{year}"');
+    expect(
+      read(
+        'fn main() { let empty = format!(""); let plain = format!("a{}", "b"); println!("{}{}", empty, plain); }'
+      )
+    ).toContain('empty = ""');
+  });
+
+  it('leaves the calls it does not know and the other languages alone', () => {
+    expect(
+      translator.translate(
+        'fn main() { let a = String::from("x", "y"); a.push_str("b", "c"); }',
+        'rust',
+        'rust'
+      )
+    ).toContain('a.push_str("b", "c");');
+    expect(
+      translator.translate('text.push_str(other);', 'javascript', 'javascript')
+    ).toContain('text.push_str(other);');
+  });
+});

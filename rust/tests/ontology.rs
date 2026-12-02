@@ -233,20 +233,26 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
             .collect::<Vec<_>>()
     };
     // A text built at run time and kept in a variable.
-    assert_eq!(declined("rust"), ["text-building"]);
     assert_eq!(declined("c"), ["text-building"]);
+    assert_eq!(declined("rust"), Vec::<String>::new());
     assert_eq!(declined("nasm"), ["text-variable"]);
     assert_eq!(declined("python"), Vec::<String>::new());
     assert_eq!(declined("lean"), Vec::<String>::new());
     // A declined pair is refused with its reason; a written pair runs.
     let error = translator
-        .translate(&repeat, "javascript", "rust", Mode::default())
+        .translate(&repeat, "javascript", "c", Mode::default())
         .expect_err("declined");
     assert!(
         error
             .to_string()
-            .starts_with("rust does not support text-building: "),
+            .starts_with("c does not support text-building: "),
         "{error}"
+    );
+    assert!(
+        translator
+            .translate(&repeat, "javascript", "rust", Mode::default())
+            .unwrap()
+            .contains("result.push_str(text);")
     );
     assert!(
         translator

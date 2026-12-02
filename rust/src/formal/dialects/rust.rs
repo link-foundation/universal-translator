@@ -1,0 +1,214 @@
+//! Rust's owned texts: the writer of the owned spellings rewrites the values
+//! of the statements where ownership matters and leaves their layout to the
+//! shared emitter, and the reader takes a borrow as the value it borrows.
+use super::{EmitterDialect, ParserDialect};
+use crate::formal::emitter::{Emitter, Result, field};
+use crate::formal::parser::{Parsed, Parser};
+use crate::formal::rust_texts::{BuiltTexts, MAIN_SCOPE, built_texts};
+use crate::meta::{Node, walk};
+
+pub(crate) struct Rust;
+
+/// The library of the common library route, as its calls name it.
+const COMMON_LIBRARY: &str = "common";
+
+/// The built texts of the program being written, and the scope of the
+/// statement being written.
+#[derive(Default)]
+struct Texts {
+    built: BuiltTexts,
+    scope: String,
+}
+
+fn is_built_variable(e: &mut Emitter, identifier: &str) -> bool {
+    let texts = e.state::<Texts>();
+    texts.built.is_variable(&texts.scope, identifier)
+}
+
+fn is_built(e: &mut Emitter, value: &Node) -> bool {
+    let texts = e.state::<Texts>();
+    texts.built.is_built(&texts.scope, value)
+}
+
+fn returns_built(e: &mut Emitter, function: &str) -> bool {
+    e.state::<Texts>().built.returns(function)
+}
+
+fn call(callee: &str, values: Vec<Node>) -> Node {
+    Node::new("Call")
+        .with("callee", callee)
+        .with("arguments", values)
+}
+
+/// How a statement takes the value it makes owned.
+#[derive(Clone, Copy, PartialEq)]
+enum Taking {
+    /// The value stays in use, so a built variable is copied.
+    Copy,
+    /// The statement gives the value away.
+    Given,
+    /// The value is a parameter, which is borrowed.
+    Parameter,
+}
+
+/// The value as an owned text. A built variable is copied unless the
+/// statement gives it away; a borrowed value is converted.
+fn owned(e: &mut Emitter, value: &Node, taking: Taking) -> Node {
+    if value.is("Text") && value.str("value") == Some("") {
+        return call("String::new", Vec::new());
+    }
+    if taking == Taking::Parameter || !is_built(e, value) {
+        return call("String::from", vec![value.clone()]);
+    }
+    if value.is("Name") && taking == Taking::Copy {
+        return call(".clone", vec![value.clone()]);
+    }
+    value.clone()
+}
+
+/// The value where a `&str` is expected.
+fn borrowed(e: &mut Emitter, value: &Node) -> Node {
+    if is_built(e, value) {
+        Node::new("RustBorrow").with("operand", value.clone())
+    } else {
+        value.clone()
+    }
+}
+
+fn mentions(tree: &Node, identifier: &str) -> bool {
+    let mut found = false;
+    walk(tree, |current| found |= current.is_name(identifier));
+    found
+}
+
+/// The text a statement appends to the variable it assigns, as in
+/// `result = result + text`.
+fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
+    let [first, appended] = value.nodes("parts")[..] else {
+        return None;
+    };
+    (value.is("Interpolation")
+        && first.is_name(identifier)
+        && (appended.is("Text") || appended.str("type") == Some("text"))
+        && !mentions(appended, identifier))
+    .then_some(appended)
+}
+
+impl ParserDialect for Rust {
+    /// `&text` and `&mut text` denote the value they borrow.
+    fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.accept("&") {
+            p.accept("mut");
+            return p.primary();
+        }
+        p.base_primary()
+    }
+}
+
+impl EmitterDialect for Rust {
+    fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        *e.state::<Texts>() = Texts {
+            built: built_texts(program),
+            scope: MAIN_SCOPE.to_owned(),
+        };
+        e.base_program(program)
+    }
+
+    fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
+        e.state::<Texts>().scope = item.str("name").unwrap_or_default().to_owned();
+        let written = e.base_function_definition(item);
+        e.state::<Texts>().scope = MAIN_SCOPE.to_owned();
+        written
+    }
+
+    fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("RustBorrow") {
+            let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
+            return Ok(format!("&{operand}"));
+        }
+        // A text parameter is a `&str`, so a built text is passed as `&text`:
+        // to a function of the program, and to an operation of the common
+        // library, which writes the text it is given.
+        let library = expression.is("Call") && expression.str("library") == Some(COMMON_LIBRARY);
+        let parameters = Some(expression)
+            .filter(|expression| expression.is("Call") && !library)
+            .and_then(|expression| expression.str("callee"))
+            .and_then(|callee| e.state::<Texts>().built.text_parameters(callee))
+            .map(<[bool]>::to_vec);
+        if !library && parameters.is_none() {
+            return e.base_expression_in(expression, parent);
+        }
+        let parameters = parameters.unwrap_or_default();
+        let arguments: Vec<Node> = expression
+            .nodes("arguments")
+            .into_iter()
+            .enumerate()
+            .map(|(index, value)| {
+                if library || parameters.get(index) == Some(&true) {
+                    borrowed(e, value)
+                } else {
+                    value.clone()
+                }
+            })
+            .collect();
+        e.base_expression_in(&expression.clone().with("arguments", arguments), parent)
+    }
+
+    /// `-> String` for a function that returns a built text.
+    fn signature(&self, e: &mut Emitter, item: &Node) -> String {
+        if item.str("returnType") == Some("text")
+            && returns_built(e, item.str("name").unwrap_or_default())
+        {
+            return e.base_signature(&item.clone().with("returnType", "source:String"));
+        }
+        e.base_signature(item)
+    }
+
+    /// `let mut text = text;` copies a parameter, which is borrowed, into a
+    /// variable of the same name.
+    fn declaration(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let identifier = statement.str("name").unwrap_or_default();
+        let Some(value) = statement
+            .node("value")
+            .filter(|_| is_built_variable(e, identifier))
+        else {
+            return e.base_declaration(statement);
+        };
+        let taking = if value.is_name(identifier) {
+            Taking::Parameter
+        } else {
+            Taking::Copy
+        };
+        let value = owned(e, value, taking);
+        e.base_declaration(&statement.clone().with("value", value))
+    }
+
+    /// `result = result + text` appends to the owned text it already is.
+    fn assignment(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let identifier = statement.str("name").unwrap_or_default();
+        if !is_built_variable(e, identifier) {
+            return e.base_assignment(statement);
+        }
+        let value = field(statement, "value")?;
+        if let Some(appended) = appended(value, identifier) {
+            let part = borrowed(e, appended);
+            let part = e.expression(&part)?;
+            return Ok(format!(
+                "{}.push_str({part}){}",
+                e.variable(identifier),
+                e.terminator()
+            ));
+        }
+        let value = owned(e, value, Taking::Copy);
+        e.base_assignment(&statement.clone().with("value", value))
+    }
+
+    fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let scope = e.state::<Texts>().scope.clone();
+        let Some(value) = statement.node("value").filter(|_| returns_built(e, &scope)) else {
+            return e.base_return_statement(statement);
+        };
+        let value = owned(e, value, Taking::Given);
+        e.base_return_statement(&statement.clone().with("value", value))
+    }
+}
