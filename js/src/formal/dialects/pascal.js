@@ -2,6 +2,7 @@
 // their own var sections, and a main block between begin and end.
 
 import { add, block, node, number } from '../../meta/tree.js';
+import { buildsText } from '../text-building.js';
 import { declaredVariables, keywordParser } from './shared.js';
 
 // Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
@@ -136,7 +137,9 @@ const parser = (Base) =>
         this.skipLines();
         if (this.is('uses')) {
           this.next();
-          items.push(node('Import', { text: `uses ${this.expectName()}` }));
+          do {
+            items.push(node('Import', { text: `uses ${this.expectName()}` }));
+          } while (this.accept(','));
         } else if (this.is('function') || this.is('procedure')) {
           const routine = this.routine();
           if (routine) {
@@ -225,7 +228,12 @@ const emitter = (Base) =>
     }
 
     quote(value) {
-      return `'${value.replace(/'/g, "''")}'`;
+      const lines = value
+        .split('\n')
+        .map((line) => `'${line.replace(/'/g, "''")}'`);
+      return lines.length === 1
+        ? lines[0]
+        : `System.Concat(${lines.join(', System.Chr(10), ')})`;
     }
 
     // Operands of "or" are parenthesized like in the other languages, so
@@ -241,6 +249,53 @@ const emitter = (Base) =>
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       const written = parts.map((part) => this.printed(part)).join(', ');
       return `${newline ? 'WriteLn' : 'Write'}(${written});`;
+    }
+
+    program(program) {
+      this.builtText = buildsText(program);
+      return super.program(program);
+    }
+
+    type(type) {
+      return this.builtText && type === 'text'
+        ? 'AnsiString'
+        : super.type(type);
+    }
+
+    interpolation(parts) {
+      const values = parts.map((part) => {
+        if (part.type === 'text' || part.kind === 'Text') {
+          return this.expression(part);
+        }
+        if (part.type === 'real') {
+          return this.printed(part);
+        }
+        this.uses.add('text-sysutils');
+        const value = this.expression(part);
+        return part.type === 'boolean'
+          ? `SysUtils.LowerCase(SysUtils.BoolToStr(${value}, True))`
+          : `SysUtils.IntToStr(${value})`;
+      });
+      if (values.length < 2) {
+        values.unshift("''");
+      }
+      return `System.Concat(${values.join(', ')})`;
+    }
+
+    prelude(program) {
+      if (this.uses.has('text-sysutils')) {
+        const imports = program.libraryImports ?? [];
+        const uses = imports.find((line) => line.startsWith('uses '));
+        return super.prelude({
+          ...program,
+          libraryImports: uses
+            ? imports.map((line) =>
+                line === uses ? line.replace(/;$/u, ', SysUtils;') : line
+              )
+            : [...imports, 'uses SysUtils;'],
+        });
+      }
+      return super.prelude(program);
     }
 
     returnStatement({ value }) {

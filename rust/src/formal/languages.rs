@@ -1165,7 +1165,7 @@ pub static LANGUAGES: [Syntax; 32] = [
             not_equal: "/=",
             equal: Some("="),
             integer_divide: Some("/"),
-            concatenate: None,
+            concatenate: Some("&"),
             remainder: Some("rem"),
         },
         words: Some(("True", "False")),

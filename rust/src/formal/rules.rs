@@ -37,7 +37,15 @@ pub fn understanding_rules() -> Vec<Rule> {
     vec![
         rule("recognizeDocumentation", recognize_documentation),
         rule("recognizeSqlValues", super::sql_values::recognize),
+        rule(
+            "recognizeBuiltTextCalls",
+            super::text_building::recognize_calls,
+        ),
+        rule("recognizeNativeText", |program, settings| {
+            super::text_building::recognize_native(program, split_version(&settings.from).0)
+        }),
         rule("recognizeRealPrinting", super::real_printing::recognize),
+        rule("finishNativeText", super::text_building::finish_native),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))
@@ -437,7 +445,7 @@ fn percent_placeholder_length(format: &[char], index: usize) -> Option<usize> {
 /// a precision, a hexadecimal) or the values do not match the placeholders:
 /// the call then stays a call, rather than a text that drops a value or a
 /// digit.
-fn read_percent_format(format: &str, values: &[Node]) -> Option<Vec<Node>> {
+pub(super) fn read_percent_format(format: &str, values: &[Node]) -> Option<Vec<Node>> {
     let characters: Vec<char> = format.chars().collect();
     let mut parts = Vec::new();
     let mut literal = String::new();

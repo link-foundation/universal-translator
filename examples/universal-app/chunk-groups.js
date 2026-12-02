@@ -4,7 +4,8 @@
 // a group that imports it back (Vite warns about a circular chunk): the
 // machine backends import the shared formal and meta chunk. Their language
 // descriptions belong to that shared chunk, which uses them for grammar rules.
-// natural imports meta and source records too, so it has a chunk of its own,
+// Native runtime templates contain only data and form a separate chunk.
+// Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
 // each other, allowing parsers and writers to share their positions. Prose
 // readings and code detection both read corpus frequencies from a shared chunk.
@@ -25,8 +26,9 @@ const chunkGroups = [
   ],
   [
     'translator-machine',
-    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!targets\.)[^\\/]+)?|lowering)\.js$|[\\/]data[\\/]runtime[\\/](native-real-printing|managed-real-printing|wasm-remainder)\.json$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!targets\.)[^\\/]+)?|lowering)\.js$/,
   ],
+  ['translator-runtime', /[\\/]data[\\/]runtime[\\/][^\\/]+\.json$/],
   ['translator-formal', /[\\/]js[\\/]src[\\/](formal|meta)[\\/]/],
   [
     'translator-corpus',

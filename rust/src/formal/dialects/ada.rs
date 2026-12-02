@@ -120,6 +120,20 @@ impl ParserDialect for Ada {
     /// Numbers'Length.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let value = p.base_primary()?;
+        if value.is("Name")
+            && value.str("name").is_some_and(|name| {
+                name.eq_ignore_ascii_case("long_long_integer")
+                    || name.eq_ignore_ascii_case("boolean")
+            })
+            && p.is("'")
+            && p.is_at("image", 1)
+        {
+            p.position += 2;
+            p.expect("(")?;
+            let operand = p.expression()?;
+            p.expect(")")?;
+            return Ok(Node::new("AdaTextImage").with("value", operand));
+        }
         if value.is("Name") && p.is("'") && p.is_at("length", 1) {
             p.position += 2;
             return Ok(Node::new("Length").with("array", value));
@@ -396,21 +410,79 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
 
 // ---- writing ----
 
+fn as_text(value: &str) -> String {
+    format!("Ada.Strings.Unbounded.To_Unbounded_String ({value})")
+}
+
+fn as_string(value: &str) -> String {
+    format!("Ada.Strings.Unbounded.To_String ({value})")
+}
+
 impl EmitterDialect for Ada {
     fn quote(&self, _: &Emitter, value: &str) -> String {
         format!("\"{}\"", value.replace('"', "\"\""))
     }
 
+    fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        let mut values = Vec::new();
+        if parts.len() < 2 {
+            values.push(as_text("\"\""));
+        }
+        for part in parts {
+            let kind = part.str("type");
+            let value = if part.is("Text") || kind == Some("text") {
+                e.expression(part)?
+            } else if kind == Some("real") {
+                as_text(&printed(e, part, 0.0)?)
+            } else {
+                let value = e.expression(part)?;
+                if kind == Some("boolean") {
+                    e.uses.insert("text-handling");
+                    as_text(&format!(
+                        "Ada.Characters.Handling.To_Lower (Boolean'Image ({value}))"
+                    ))
+                } else {
+                    e.uses.insert("text-fixed");
+                    as_text(&format!(
+                        "Ada.Strings.Fixed.Trim (Long_Long_Integer'Image ({value}), Ada.Strings.Left)"
+                    ))
+                }
+            };
+            values.push(value);
+        }
+        Ok(format!("({})", values.join(" & ")))
+    }
+
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if e.built_text && expression.is("Text") {
+            let value = expression.str("value").unwrap_or_default();
+            if value.contains('\n') {
+                e.uses.insert("text-latin-1");
+            }
+            let lines: Vec<String> = value.split('\n').map(|line| e.quote(line)).collect();
+            return Ok(as_text(&lines.join(" & Ada.Characters.Latin_1.LF & ")));
+        }
         if !expression.is("Call") {
             return e.base_expression_in(expression, parent);
         }
         let values = expression
             .nodes("arguments")
             .into_iter()
-            .map(|value| e.expression(value))
+            .map(|part| {
+                let value = e.expression(part)?;
+                Ok(
+                    if e.built_text
+                        && expression.str("library") == Some("common")
+                        && part.str("type") == Some("text")
+                    {
+                        as_string(&value)
+                    } else {
+                        value
+                    },
+                )
+            })
             .collect::<Result<Vec<_>>>()?;
         let callee = expression.str("callee").unwrap_or_default();
         Ok(if values.is_empty() {
@@ -433,7 +505,10 @@ impl EmitterDialect for Ada {
             return Ok(if parts[0].str("value") == Some("") {
                 "New_Line;".to_owned()
             } else {
-                format!("Put_Line ({});", e.expression(&parts[0])?)
+                format!(
+                    "Put_Line ({});",
+                    e.quote(parts[0].str("value").unwrap_or_default())
+                )
             });
         }
         let count = parts.len();
@@ -590,6 +665,11 @@ fn put(e: &mut Emitter, part: &Node, last: bool) -> Result<String> {
     e.uses.insert("text_io");
     if part.is("Text") || part.str("type") == Some("text") {
         let call = if last { "Put_Line" } else { "Put" };
+        let value = if e.built_text {
+            as_string(&value)
+        } else {
+            value
+        };
         return Ok(format!("{call} ({value});"));
     }
     // A real is written as the text the routine makes of it.
@@ -718,18 +798,29 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("text_io") {
         units.push("Ada.Text_IO".to_owned());
     }
+    if e.built_text {
+        units.push("Ada.Strings.Unbounded".to_owned());
+    }
     units.extend(program.texts("libraryImports"));
     for unit in &units {
         e.line(&format!("with {unit}; use {unit};"));
     }
     // The routine that writes a real names what it uses in full.
     let routine = routine_lines(e);
-    let needed: &[&str] = if routine.is_empty() {
-        &[]
-    } else {
-        &["Ada.Numerics.Big_Numbers.Big_Integers", "Ada.Strings.Fixed"]
-    };
-    for unit in needed {
+    let mut needed = Vec::new();
+    if !routine.is_empty() {
+        needed.push("Ada.Numerics.Big_Numbers.Big_Integers");
+    }
+    if !routine.is_empty() || e.uses.contains("text-fixed") {
+        needed.push("Ada.Strings.Fixed");
+    }
+    if e.uses.contains("text-handling") {
+        needed.push("Ada.Characters.Handling");
+    }
+    if e.uses.contains("text-latin-1") {
+        needed.push("Ada.Characters.Latin_1");
+    }
+    for unit in &needed {
         if !units.iter().any(|used| used == unit) {
             e.line(&format!("with {unit};"));
         }

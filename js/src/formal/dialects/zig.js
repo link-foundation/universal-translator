@@ -7,6 +7,11 @@
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
 import { decodeEscapes, SyntaxError } from '../lexer.js';
 import { sourceType } from '../type-metadata.js';
+import {
+  buildsText,
+  nameTextBuilder,
+  textRuntimeLines,
+} from '../text-building.js';
 import { realValue } from '../numbers.js';
 
 // main opens the writer that every print uses; these lines are layout, not
@@ -551,7 +556,23 @@ const emitter = (Base) =>
       this.closeBlock();
     }
 
+    interpolation(parts) {
+      const values = [];
+      const format = parts
+        .map((part) => {
+          if (part.kind === 'Text') {
+            return this.escape(part.value, { format: 'braces' });
+          }
+          values.push(this.expression(part));
+          return placeholders[part.type] ?? '{any}';
+        })
+        .join('');
+      return `${this.textBuilder ?? 'utText'}("${format}", .{${values.join(', ')}})`;
+    }
+
     program(program) {
+      this.builtText = buildsText(program);
+      this.textBuilder = nameTextBuilder(program, this.id);
       this.writes = false;
       this.allocates = false;
       walk(program, (current) => {
@@ -568,6 +589,9 @@ const emitter = (Base) =>
           ? 'pub fn main(init: std.process.Init) void'
           : 'pub fn main() void'
       );
+      if (this.builtText) {
+        this.line(`defer ${this.textBuilder}_arena.deinit();`);
+      }
       if (this.writes) {
         writerSetup.forEach((line) => this.line(line));
         this.line();
@@ -580,11 +604,16 @@ const emitter = (Base) =>
       // Printing and the allocator of filled arrays need the standard
       // library.
       const lines =
-        this.writes || this.allocates ? ['const std = @import("std");'] : [];
+        this.writes || this.allocates || this.builtText
+          ? ['const std = @import("std");']
+          : [];
       if (this.writes) {
         lines.push('', 'var out: *std.Io.Writer = undefined;');
       }
       lines.push(...(program.libraryImports ?? []));
+      if (this.builtText) {
+        lines.push('', ...textRuntimeLines(this.id, this.textBuilder));
+      }
       return lines.length ? [...lines, ''] : lines;
     }
   };
