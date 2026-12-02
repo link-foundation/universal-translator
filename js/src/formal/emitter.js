@@ -35,7 +35,7 @@ import { withSqlValueWriter } from './sql-values.js';
 import {
   cTextInterpolation,
   cTextPrelude,
-  nameTextBuilder,
+  prepareCText,
 } from './text-building.js';
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
@@ -540,7 +540,6 @@ class BaseEmitter {
           )
           .join(' .. ');
       case 'c':
-      case 'objc':
         return cTextInterpolation(this, parts);
       case 'cpp':
         this.uses.add('string');
@@ -555,16 +554,8 @@ class BaseEmitter {
                 : `std::to_string(${this.expression(part)})`
           )
           .join(' + ');
-      case 'java': {
-        const pieces = parts.map((part) =>
-          part.kind === 'Text'
-            ? this.quote(part.value)
-            : this.expression(part, 6)
-        );
-        return parts[0].kind === 'Text'
-          ? pieces.join(' + ')
-          : ['""', ...pieces].join(' + ');
-      }
+      case 'java':
+        return joinJavaText(this, parts);
       default:
         throw new Error(
           `${this.syntax.label} has no text interpolation in this translator`
@@ -1117,9 +1108,7 @@ class BaseEmitter {
   }
 
   program(program) {
-    if (['c', 'objc', 'zig'].includes(this.id)) {
-      this.textBuilder = nameTextBuilder(program, this.id);
-    }
+    prepareCText(this, program);
     prepareCallableWriter(this, program);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
@@ -1242,6 +1231,18 @@ class BaseEmitter {
         )
       : lines;
   }
+}
+
+function joinJavaText(emitter, parts) {
+  const values = parts.map((part) =>
+    part.kind === 'Text'
+      ? emitter.quote(part.value)
+      : emitter.expression(part, 6)
+  );
+  if (parts[0]?.kind !== 'Text') {
+    values.unshift('""');
+  }
+  return values.join(' + ');
 }
 
 // Languages that embed expressions in a double-quoted literal between two

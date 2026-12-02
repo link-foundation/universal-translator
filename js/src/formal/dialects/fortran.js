@@ -485,8 +485,8 @@ const statementEmitter = (Base) =>
     }
   };
 
-const emitter = (Base) =>
-  class FortranEmitter extends statementEmitter(Base) {
+const textEmitter = (Base) =>
+  class FortranTextEmitter extends statementEmitter(Base) {
     terminator() {
       return '';
     }
@@ -535,7 +535,10 @@ const emitter = (Base) =>
       }
       return `(${values.join(' // &\n    & ')})`;
     }
+  };
 
+const emitter = (Base) =>
+  class FortranEmitter extends textEmitter(Base) {
     unary(expression, parent) {
       if (expression.operator !== 'not') {
         return super.unary(expression, parent);

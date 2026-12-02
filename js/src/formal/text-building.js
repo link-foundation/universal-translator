@@ -98,7 +98,7 @@ export function textBuildingSource(source, syntax) {
 }
 
 // A single computed part is still text. A lone literal keeps its usual form.
-export function constructedText(parts) {
+function constructedText(parts) {
   const merged = [];
   for (const part of parts.flatMap((part) =>
     part.kind === 'Interpolation' ? part.parts : [part]
@@ -144,18 +144,22 @@ export function recognizeBuiltTextCalls(program, { from } = {}, readPercent) {
     }
     const parts =
       id === 'zig'
-        ? values.length === 1 && values[0].kind === 'ArrayLiteral'
-          ? zigTextParts(format.value, values[0].elements)
-          : undefined
+        ? zigBuilderParts(format.value, values)
         : readPercent(format.value, values);
     return parts ? constructedText(parts.map(unwrapTextPart)) : current;
   });
 }
 
-export const unwrapTextPart = (part) =>
+const unwrapTextPart = (part) =>
   part.kind === 'BuiltTextPart' ? part.value : part;
 
-export function zigTextParts(format, values) {
+function zigBuilderParts(format, values) {
+  return values.length === 1 && values[0].kind === 'ArrayLiteral'
+    ? zigTextParts(format, values[0].elements)
+    : undefined;
+}
+
+function zigTextParts(format, values) {
   let index = 0;
   let literal = '';
   const parts = [];
@@ -282,6 +286,12 @@ export function finishNativeText(program, { from } = {}) {
           : undefined;
     return parts ? constructedText(parts) : current;
   });
+}
+
+export function prepareCText(emitter, program) {
+  if (emitter.id === 'c') {
+    emitter.textBuilder = nameTextBuilder(program, emitter.id);
+  }
 }
 
 export function cTextInterpolation(emitter, parts) {

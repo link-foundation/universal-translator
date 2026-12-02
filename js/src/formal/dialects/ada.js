@@ -404,9 +404,8 @@ const isArrayDeclaration = (statement) =>
   (statement.type === 'array' ||
     ['ArrayLiteral', 'NewArray'].includes(statement.value?.kind));
 
-// Statements and the declarative parts of subprograms.
-const statementEmitter = (Base) =>
-  class AdaStatementEmitter extends outputEmitter(Base) {
+const textEmitter = (Base) =>
+  class AdaTextEmitter extends outputEmitter(Base) {
     quote(value) {
       return `"${value.replace(/"/g, '""')}"`;
     }
@@ -478,7 +477,11 @@ const statementEmitter = (Base) =>
         ? `${expression.callee} (${values.join(', ')})`
         : expression.callee;
     }
+  };
 
+// Statements and the declarative parts of subprograms.
+const statementEmitter = (Base) =>
+  class AdaStatementEmitter extends textEmitter(Base) {
     // An array is declared, with its bounds, in a declare block that holds
     // the statements after it.
     body(statements) {
@@ -613,6 +616,15 @@ const statementEmitter = (Base) =>
     }
   };
 
+function textPackages(uses, printsReal) {
+  return [
+    ...(printsReal ? ['Ada.Numerics.Big_Numbers.Big_Integers'] : []),
+    ...(printsReal || uses.has('text-fixed') ? ['Ada.Strings.Fixed'] : []),
+    ...(uses.has('text-handling') ? ['Ada.Characters.Handling'] : []),
+    ...(uses.has('text-latin-1') ? ['Ada.Characters.Latin_1'] : []),
+  ];
+}
+
 const emitter = (Base) =>
   class AdaEmitter extends statementEmitter(Base) {
     // The subprograms come first, announced by their specifications when
@@ -667,14 +679,7 @@ const emitter = (Base) =>
       }
       // The routine that writes a real names what it uses in full.
       const routine = this.realPrinterLines();
-      const needed = [
-        ...(routine.length ? ['Ada.Numerics.Big_Numbers.Big_Integers'] : []),
-        ...(routine.length || this.uses.has('text-fixed')
-          ? ['Ada.Strings.Fixed']
-          : []),
-        ...(this.uses.has('text-handling') ? ['Ada.Characters.Handling'] : []),
-        ...(this.uses.has('text-latin-1') ? ['Ada.Characters.Latin_1'] : []),
-      ];
+      const needed = textPackages(this.uses, routine.length > 0);
       for (const unit of needed.filter((unit) => !units.includes(unit))) {
         this.line(`with ${unit};`);
       }

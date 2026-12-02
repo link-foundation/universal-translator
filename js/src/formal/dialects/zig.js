@@ -7,7 +7,11 @@
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
 import { decodeEscapes, SyntaxError } from '../lexer.js';
 import { sourceType } from '../type-metadata.js';
-import { buildsText, textRuntimeLines } from '../text-building.js';
+import {
+  buildsText,
+  nameTextBuilder,
+  textRuntimeLines,
+} from '../text-building.js';
 import { realValue } from '../numbers.js';
 
 // main opens the writer that every print uses; these lines are layout, not
@@ -563,6 +567,7 @@ const emitter = (Base) =>
 
     program(program) {
       this.builtText = buildsText(program);
+      this.textBuilder = nameTextBuilder(program, this.id);
       this.writes = false;
       this.allocates = false;
       walk(program, (current) => {
