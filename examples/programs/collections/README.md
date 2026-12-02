@@ -5,6 +5,7 @@
 | `associative-array-creation.js`  | Updating an existing key keeps the map at two entries and stores the replacement value. |
 | `associative-array-iteration.js` | Keys print as amber, blue and red after insertion in a different order.                 |
 | `stack.js`                       | Peek and pop return the newest entry, followed by the oldest entry.                     |
+| `stack-in-branch.js`             | A stack pushed inside a branch can be read as text outside that branch.                 |
 | `queue-definition.js`            | Peek and dequeue return the oldest entry, followed by the newest entry.                 |
 | `empty-collections.js`           | All three empty collections report size zero.                                           |
 | `array-growth.js`                | Appending updates the length and exposes the new element by index.                      |

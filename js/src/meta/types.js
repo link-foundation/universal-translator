@@ -7,7 +7,11 @@
 
 import { rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
-import { collectionResult, learnCollectionElement } from './collections.js';
+import {
+  bindType,
+  collectionResult,
+  learnCollectionElement,
+} from './collections.js';
 
 const comparisons = new Set([
   'equal',
@@ -121,7 +125,8 @@ function expressionType(expression, scope, signatures) {
 function queryScope(expression, scope, signatures) {
   const source = expressionType(expression.source, scope, signatures);
   const element = /^(?:array|sequence)<(.+)>$/u.exec(source)?.[1];
-  return new Map(scope).set(
+  return bindType(
+    new Map(scope),
     expression.variable,
     element ?? (source === 'array' ? 'integer' : 'object')
   );
@@ -136,7 +141,7 @@ function annotate(expression, scope, signatures) {
   if (expression.kind === 'Lambda') {
     local = new Map(scope);
     for (const parameter of expression.parameters) {
-      local.delete(parameter);
+      bindType(local, parameter, undefined);
     }
   }
   const child = (value, context) =>
@@ -192,7 +197,7 @@ const stored = (value, type) =>
     : value;
 
 function declare(statement, value, type, context) {
-  context.scope.set(statement.name, type);
+  bindType(context.scope, statement.name, type);
   return { ...statement, type, value: stored(value, type) };
 }
 
@@ -260,7 +265,7 @@ const statementTypers = {
         const inner = new Map(context.scope);
         inner.reals = context.reals;
         if (handler.name) {
-          inner.set(handler.name, handler.type ?? 'integer');
+          bindType(inner, handler.name, handler.type ?? 'integer');
         }
         return {
           ...handler,
@@ -310,7 +315,7 @@ const statementTypers = {
     const array = context.typed(statement.array);
     const type =
       /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';
-    inner.set(statement.variable, type);
+    bindType(inner, statement.variable, type);
     return {
       ...statement,
       type,
@@ -326,7 +331,7 @@ const statementTypers = {
   CountingLoop(statement, context) {
     const inner = new Map(context.scope);
     inner.reals = context.reals;
-    inner.set(statement.variable, 'integer');
+    bindType(inner, statement.variable, 'integer');
     return {
       ...statement,
       start: context.typed(statement.start),
@@ -432,21 +437,24 @@ export function inferTypes(program) {
   for (let round = 0; round < 4; round += 1) {
     const functions = current.functions.map((item) => {
       const signature = signatures.get(item.name);
-      const scope = new Map(
-        item.parameters.map((parameter, index) => [
+      const scope = new Map();
+      item.parameters.forEach((parameter, index) => {
+        bindType(
+          scope,
           parameter.name,
-          signature.parameters[index] ?? 'integer',
-        ])
-      );
+          signature.parameters[index] ?? 'integer'
+        );
+      });
       scope.reals = reals(`function ${item.name}`, item.body);
       const returns = [];
       const body = typeBlock(item.body, scope, signatures, returns);
       signature.returnType = returnType(signature, returns);
       return inheritOrigin({ ...item, body }, item);
     });
-    const top = new Map(
-      (current.mainParameters ?? []).map(({ name, type }) => [name, type])
-    );
+    const top = new Map();
+    for (const { name, type } of current.mainParameters ?? []) {
+      bindType(top, name, type);
+    }
     top.reals = reals('main', current.main);
     const main = typeBlock(current.main, top, signatures, []);
     current = { ...current, functions, main };

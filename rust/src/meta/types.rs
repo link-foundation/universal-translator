@@ -5,11 +5,55 @@
 //! nothing, and array (a fixed-length array of integers). A variable that
 //! is given a real after an integer start is a real variable.
 
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
+use super::collections::{OPERATIONS, receiver_name};
 use super::tree::{Node, Value, walk};
 
-type Scope = HashMap<String, String>;
+#[derive(Clone, Default)]
+struct Scope {
+    types: HashMap<String, String>,
+    // Child scopes share the sort of a collection from the enclosing scope.
+    elements: HashMap<String, Rc<OnceCell<String>>>,
+}
+
+impl Scope {
+    fn get(&self, name: &str) -> Option<&String> {
+        self.types.get(name)
+    }
+
+    fn insert(&mut self, name: String, kind: String) {
+        if matches!(kind.as_str(), "map" | "stack" | "queue") {
+            self.elements.insert(name.clone(), Rc::default());
+        } else {
+            self.elements.remove(&name);
+        }
+        self.types.insert(name, kind);
+    }
+
+    fn remove(&mut self, name: &str) {
+        self.types.remove(name);
+        self.elements.remove(name);
+    }
+
+    fn collection_element(&self, expression: &Node) -> Option<&OnceCell<String>> {
+        self.elements
+            .get(receiver_name(expression)?)
+            .map(Rc::as_ref)
+    }
+}
+
+impl FromIterator<(String, String)> for Scope {
+    fn from_iter<T: IntoIterator<Item = (String, String)>>(items: T) -> Self {
+        let mut scope = Self::default();
+        for (name, kind) in items {
+            scope.insert(name, kind);
+        }
+        scope
+    }
+}
 
 /// What is known about a function: its parameter types and result type.
 #[derive(Clone, Debug, Default)]
@@ -103,12 +147,12 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             .get(expression.str("callee")?)
             .and_then(|signature| signature.return_type.clone()),
         "CollectionCall" => {
-            let result = &super::collections::OPERATIONS
-                .get(expression.str("operation")?)?
-                .result;
+            let result = &OPERATIONS.get(expression.str("operation")?)?.result;
             if result == "element" {
-                super::collections::element_binding(expression)
-                    .and_then(|binding| scope.get(&binding).cloned())
+                scope
+                    .collection_element(expression)
+                    .and_then(OnceCell::get)
+                    .cloned()
                     .or_else(|| expression.str("type").map(str::to_owned))
             } else {
                 Some(result.clone())
@@ -385,10 +429,10 @@ impl Context<'_> {
                 if let Some(expression) = statement
                     .node("expression")
                     .filter(|expr| expr.is("CollectionCall"))
-                    && let Some(binding) = super::collections::element_binding(expression)
+                    && let Some(binding) = scope.collection_element(expression)
                     && let Some(op) = expression
                         .str("operation")
-                        .and_then(|op| super::collections::OPERATIONS.get(op))
+                        .and_then(|op| OPERATIONS.get(op))
                     && let Some(kind) = op.stores.and_then(|index| {
                         expression
                             .nodes("arguments")
@@ -396,7 +440,7 @@ impl Context<'_> {
                             .and_then(|value| value.str("type"))
                     })
                 {
-                    scope.entry(binding).or_insert_with(|| kind.to_owned());
+                    binding.get_or_init(|| kind.to_owned());
                 }
                 statement
             }

@@ -20,9 +20,7 @@ pub(crate) static OPERATIONS: LazyLock<BTreeMap<String, Operation>> = LazyLock::
         .expect("valid collection operations")
 });
 
-pub(super) fn element_binding(expression: &Node) -> Option<String> {
+pub(super) fn receiver_name(expression: &Node) -> Option<&str> {
     let receiver = *expression.nodes("arguments").first()?;
-    receiver
-        .is("Name")
-        .then(|| Some(format!("{}:collection-element", receiver.str("name")?)))?
+    receiver.is("Name").then(|| receiver.str("name"))?
 }

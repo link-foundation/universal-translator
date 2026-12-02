@@ -55,6 +55,7 @@ const cases = extendedArrays
         true,
       ],
       ['stack', '2\n2\n1\n0\n', collectionTargets, true],
+      ['stack-in-branch', 'one\n', collectionTargets, true],
       ['queue-definition', '1\n1\n2\n0\n', collectionTargets, true],
       ['empty-collections', '0 0 0\n', ['rust'], true],
       ...arrayCases,

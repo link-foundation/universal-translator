@@ -4,7 +4,10 @@
 //! ```text
 //!   Program        { comments, imports, definitions?, functions, main, mainComments }
 //!   RecordDefinition { name, parameters: [text], fields: [RecordField], comments, constructorComments }
-//!   RecordField    { name, parameter }
+//!   RecordField    { name, parameter, type? }
+//!   RecordConstruction { record, arguments }
+//!   RecordFieldRead { object, property, type }
+//!   RecordFieldWrite { object, property, value }
 //!   Function       { name, parameters: [Parameter], returnType, body, comments }
 //!   Parameter      { name, type }
 //!   Block          { statements }
@@ -31,12 +34,14 @@
 //!   Binary         { operator, left, right }
 //!   Unary          { operator, operand }
 //!   Call           { callee, arguments }
+//!   CollectionCall { operation, arguments, type? }
 //!   ArrayLiteral   { elements }         NewArray { length, fill }
 //!   Index          { array, index }     Length { array }
 //!   IndexAssignment { name, index, value }
+//!   ArrayAppend    { array, value }
 //! ```
 //!
-//! Arrays hold integers and have a fixed length. A program creates one only
+//! Arrays hold integers and have an initial length. A program creates one only
 //! as the value of a declaration (ArrayLiteral or NewArray, every element
 //! equal to `fill`); `array` and the array of Length are always a Name.
 //! Indexes count from 0: languages that count from 1 add 1 when they write

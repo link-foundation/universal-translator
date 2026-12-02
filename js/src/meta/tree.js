@@ -5,9 +5,10 @@
 //   Parameter      { name, type }    a native entry-point binding
 //   Function       { name, parameters: [{ name, type, annotations? }], returnType, body, comments, annotations? }
 //   RecordDefinition { name, parameters, fields, comments?, constructorComments? }
-//   RecordField    { name, parameter }
+//   RecordField    { name, parameter, type? }
 //   RecordConstruction { record, arguments }
 //   RecordFieldRead { object, property, type }
+//   RecordFieldWrite { object, property, value }
 //   Annotation     { expression }       method or parameter metadata
 //   Block          { statements }
 //   Declaration    { name, type, value, mutable }
@@ -41,6 +42,7 @@
 //   SqlIn          { value, choices }         SQL membership over a literal expression list
 //   SqlTruth       { operand }           SQL WHERE retains only true rows
 //   Call           { callee, arguments }
+//   CollectionCall { operation, arguments, type? }
 //   Question       { aspect: type | documentation | source | details, subject }
 //   Query          { source, variable, condition, projection, eager }
 //   Lambda         { parameters, body }
@@ -48,8 +50,9 @@
 //   ArrayLiteral   { elements }         NewArray { length, fill }
 //   Index          { array, index }     Length { array }
 //   IndexAssignment { name, index, value }
+//   ArrayAppend    { array, value }
 //
-// Arrays hold integers and have a fixed length. A program creates one only
+// Arrays hold integers and have an initial length. A program creates one only
 // as the value of a declaration (ArrayLiteral or NewArray, every element
 // equal to `fill`); `array` and the array of Length are always a Name.
 // Indexes count from 0: languages that count from 1 add 1 when they write
