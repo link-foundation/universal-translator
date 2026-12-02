@@ -99,7 +99,8 @@ const calls = {
       try {
         await pipeline(body, extraction);
       } finally {
-        body.destroy();
+        // A refused pipeline leaves the file open: close it before the cleanup.
+        await new Promise((resolve) => body.close(resolve));
       }
       return existsSync(join(cwd, 'inner/file.txt'));
     },
