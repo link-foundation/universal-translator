@@ -421,21 +421,17 @@ fn percent_placeholder_length(format: &[char], index: usize) -> Option<usize> {
     if length == 1 && matches!(at(1), Some('i' | 's' | 'c' | 'v' | 't' | '%')) {
         return Some(2);
     }
-    // A real: %f, %g, %e, %G, with a precision such as %.2f.
-    let mut length = 1;
-    if at(1) == Some('.') && at(2).is_some_and(|c| c.is_ascii_digit()) {
-        length = 2;
-        while at(length).is_some_and(|c| c.is_ascii_digit()) {
-            length += 1;
-        }
-    }
-    if at(length) == Some('l') {
-        length += 1;
-    }
+    // A real: %f, %g, %e, %G.
+    let length = if at(1) == Some('l') { 2 } else { 1 };
     matches!(at(length), Some('f' | 'g' | 'e' | 'G')).then_some(length + 1)
 }
 
-fn read_percent_format(format: &str, values: &[Node]) -> Vec<Node> {
+/// The parts of a printf-style format with its values, or None when the
+/// format holds a placeholder the meta language does not express (a width,
+/// a precision, a hexadecimal) or the values do not match the placeholders:
+/// the call then stays a call, rather than a text that drops a value or a
+/// digit.
+fn read_percent_format(format: &str, values: &[Node]) -> Option<Vec<Node>> {
     let characters: Vec<char> = format.chars().collect();
     let mut parts = Vec::new();
     let mut literal = String::new();
@@ -443,6 +439,9 @@ fn read_percent_format(format: &str, values: &[Node]) -> Vec<Node> {
     let mut index = 0;
     while index < characters.len() {
         let Some(length) = percent_placeholder_length(&characters, index) else {
+            if characters[index] == '%' {
+                return None;
+            }
             literal.push(characters[index]);
             index += 1;
             continue;
@@ -453,14 +452,17 @@ fn read_percent_format(format: &str, values: &[Node]) -> Vec<Node> {
         let placeholder: String = characters[index..index + length].iter().collect();
         match placeholder.as_str() {
             "%%" => parts.push(text("%")),
-            _ => parts.extend(next_value.next().cloned()),
+            _ => parts.push(next_value.next()?.clone()),
         }
         index += length;
+    }
+    if next_value.next().is_some() {
+        return None;
     }
     if !literal.is_empty() {
         parts.push(text(literal));
     }
-    parts
+    Some(parts)
 }
 
 fn text_value(node: &Node) -> Option<&str> {
@@ -629,7 +631,7 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
     }
     let (format, values) = values.split_first()?;
     let (parts, newline) =
-        without_trailing_newline(read_percent_format(text_value(format)?, values));
+        without_trailing_newline(read_percent_format(text_value(format)?, values)?);
     Some(print(parts_to_value(parts), newline))
 }
 
@@ -1093,7 +1095,9 @@ pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
                 && let Some(format) = text_value(first)
             {
                 let values: Vec<Node> = values.iter().map(|value| (*value).clone()).collect();
-                return parts_to_value(read_percent_format(format, &values));
+                if let Some(parts) = read_percent_format(format, &values) {
+                    return parts_to_value(parts);
+                }
             }
         }
         if current.is("Binary") && current.str("operator") == Some("concatenate") {

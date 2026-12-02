@@ -93,6 +93,52 @@ fn reads_a_renamed_reserved_identifier_back_as_the_original_name() {
 }
 
 #[test]
+fn keeps_a_name_declared_over_a_built_in_the_writer_avoids() {
+    // Nim's `int` may be shadowed, so `intValue` is the program's own name.
+    let translator = Translator::new();
+    let python = translator
+        .translate(
+            "var intValue = 5\necho intValue\n",
+            "nim",
+            "python",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(python.contains("int_value = 5"), "{python}");
+    assert!(python.contains("print(int_value)"), "{python}");
+}
+
+#[test]
+fn keeps_a_format_call_whose_placeholders_it_does_not_express() {
+    let translator = Translator::new();
+    let go = |line: &str| {
+        format!(
+            "package main\n\nimport \"fmt\"\n\nfunc main() {{\n\ta := 1\n\tb := 2\n\t{line}\n\tfmt.Println(s)\n}}\n"
+        )
+    };
+    let python = |program: &str, from: &str| {
+        translator
+            .translate(program, from, "python", Mode::default())
+            .unwrap()
+    };
+    let read = python(&go("s := fmt.Sprintf(\"%d and %d\", a, b)"), "go");
+    assert!(read.contains("s = f\"{a} and {b}\""), "{read}");
+    // A hexadecimal, a missing value and a precision keep the call.
+    let kept = python(&go("s := fmt.Sprintf(\"%x and %d\", a, b)"), "go");
+    assert!(
+        kept.contains("s = fmt.Sprintf(\"%x and %d\", a, b)"),
+        "{kept}"
+    );
+    let kept = python(&go("s := fmt.Sprintf(\"%d %d\", a)"), "go");
+    assert!(kept.contains("s = fmt.Sprintf(\"%d %d\", a)"), "{kept}");
+    let kept = python(
+        "int main(void) { double x = 1.5; printf(\"%.2f\\n\", x); return 0; }",
+        "c",
+    );
+    assert!(kept.contains("printf(\"%.2f\\n\", x)"), "{kept}");
+}
+
+#[test]
 fn c_entry_point_keeps_argument_assignment_as_an_update() {
     let translator = Translator::new();
     let source = "int main(int count, char **args) { count = 3; return count; }";
