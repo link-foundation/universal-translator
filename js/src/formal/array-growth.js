@@ -1,4 +1,5 @@
-import { name, node, rewrite, walk } from '../meta/tree.js';
+import { name, node } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
 import { isArrayValue } from './arrays.js';
 
@@ -21,33 +22,64 @@ const emptyRustVec = (value) =>
   value.callee === 'Vec::new' &&
   value.arguments.length === 0;
 
+const arrayType = (type) => type === 'array' || type?.startsWith('array<');
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   const method = methods[language];
   if (!method) {
     return program;
   }
-  const nonArrays = new Set();
-  walk(program, ({ kind, name: binding, value, type }) => {
-    if (
-      (kind === 'Declaration' &&
-        (language === 'rust'
-          ? value?.growable !== true && !emptyRustVec(value)
-          : !isArrayValue(value) && type !== 'array')) ||
-      (kind === 'Parameter' && type && type !== 'array')
-    ) {
-      nonArrays.add(binding);
+  const rust = language === 'rust';
+  // Follow statement order and isolate lexical bindings. An undeclared
+  // receiver can belong to the surrounding program of a statement fragment.
+  const visit = (source, nonArrays) => {
+    if (Array.isArray(source)) {
+      return source.map((item) => visit(item, nonArrays));
     }
-  });
-  return rewrite(program, (current) => {
-    if (language === 'rust' && emptyRustVec(current)) {
+    if (!source?.kind) {
+      return source;
+    }
+    const local = ['Block', 'Function', 'BlockLambda'].includes(source.kind)
+      ? new Set(nonArrays)
+      : nonArrays;
+    if (source.kind === 'Function') {
+      for (const { name: parameter, type } of source.parameters) {
+        if (type && !arrayType(type)) {
+          local.add(parameter);
+        } else {
+          local.delete(parameter);
+        }
+      }
+    }
+    if (source.kind === 'BlockLambda') {
+      source.parameters.forEach((parameter) => local.delete(parameter));
+    }
+    const current = Object.fromEntries(
+      Object.entries(source).map(([field, value]) => [
+        field,
+        visit(value, local),
+      ])
+    );
+    if (source.kind === 'Declaration') {
+      const { name: binding, value, type } = source;
+      const array = rust
+        ? value?.growable === true || emptyRustVec(value)
+        : isArrayValue(value) || arrayType(type);
+      if (array) {
+        nonArrays.delete(binding);
+      } else {
+        nonArrays.add(binding);
+      }
+    }
+    return inheritOrigin(recognize(current, local), source);
+  };
+
+  const recognize = (current, nonArrays) => {
+    if (rust && emptyRustVec(current)) {
       return node('ArrayLiteral', { elements: [] });
     }
-    if (current.growable === true) {
-      const value = { ...current };
-      delete value.growable;
-      return value;
-    }
+    delete current.growable;
     const call =
       current.kind === 'Evaluate'
         ? current.expression
@@ -72,7 +104,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       array: name(receiver),
       value: call.arguments[0],
     });
-  });
+  };
+
+  return visit(program, new Set());
 }
 
 export function writeArrayAppend(emitter, { array, value }) {

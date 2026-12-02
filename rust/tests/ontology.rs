@@ -221,6 +221,37 @@ fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
 }
 
 #[test]
+fn resolves_array_append_receivers_in_their_own_lexical_scope() {
+    let translator = Translator::new();
+    let source = r#"
+function total() {
+  const values = [1];
+  if (true) { values.push(2); }
+  return values.length;
+}
+function scalar() {
+  const values = 4;
+  return values;
+}
+console.log(total(), scalar());
+"#;
+    let output = translator
+        .translate(source, "javascript", "python", Mode::default())
+        .unwrap();
+    assert!(output.contains("values.append(2)"), "{output}");
+    let unresolved = source.replace("return values;", "values.push(3);");
+    let error = translator
+        .translate(&unresolved, "javascript", "python", Mode::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("python does not support unknown-member"),
+        "{error}"
+    );
+}
+
+#[test]
 fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals() {
     let translator = Translator::new();
     let sources = [

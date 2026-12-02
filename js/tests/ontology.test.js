@@ -212,6 +212,28 @@ describe('the declared support of the targets', () => {
 });
 
 describe('compound values', () => {
+  it('resolves array append receivers in their own lexical scope', () => {
+    const source = `
+function total() {
+  const values = [1];
+  if (true) { values.push(2); }
+  return values.length;
+}
+function scalar() {
+  const values = 4;
+  return values;
+}
+console.log(total(), scalar());
+`;
+    expect(translator.translate(source, 'javascript', 'python')).toContain(
+      'values.append(2)'
+    );
+    const unresolved = source.replace('return values;', 'values.push(3);');
+    expect(() =>
+      translator.translate(unresolved, 'javascript', 'python')
+    ).toThrow('python does not support unknown-member');
+  });
+
   it('uses the same array growth in programs and fragments with declared target refusals', () => {
     const sources = [
       [

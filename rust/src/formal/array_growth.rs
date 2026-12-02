@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use super::emitter::Emitter;
 use super::versions::split_version;
-use crate::meta::{GrammarError, Node, Settings, name, rewrite, walk};
+use crate::meta::{GrammarError, Node, Settings, Value, name};
 
 fn method(target: &str) -> Option<&'static str> {
     match split_version(target).0 {
@@ -29,28 +29,98 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let Some(method) = method(language) else {
         return program;
     };
-    let mut non_arrays = HashSet::new();
-    walk(&program, |current| {
-        let is_non_array = match current.kind.as_str() {
-            "Declaration" if language == "rust" => current
-                .node("value")
-                .is_none_or(|value| value.flag("growable") != Some(true) && !empty_rust_vec(value)),
-            "Declaration" => {
-                current
-                    .node("value")
-                    .is_none_or(|value| !matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
-                    && current.str("type") != Some("array")
-            }
-            "Parameter" => current.str("type").is_some_and(|kind| kind != "array"),
-            _ => false,
-        };
-        if is_non_array && let Some(binding) = current.str("name") {
-            non_arrays.insert(binding.to_owned());
+    Reader {
+        rust: language == "rust",
+        method,
+    }
+    .node(program, &mut HashSet::new())
+}
+
+fn array_type(kind: &str) -> bool {
+    kind == "array" || kind.starts_with("array<")
+}
+
+struct Reader {
+    rust: bool,
+    method: &'static str,
+}
+
+// Follow statement order and isolate lexical bindings. An undeclared
+// receiver can belong to the surrounding program of a statement fragment.
+impl Reader {
+    fn value(&self, value: Value, non_arrays: &mut HashSet<String>) -> Value {
+        match value {
+            Value::Node(node) => Value::Node(self.node(node, non_arrays)),
+            Value::List(items) => Value::List(
+                items
+                    .into_iter()
+                    .map(|item| self.value(item, non_arrays))
+                    .collect(),
+            ),
+            other => other,
         }
-    });
-    rewrite(program, |mut current| {
-        if language == "rust" && empty_rust_vec(&current) {
-            return Node::new("ArrayLiteral").with("elements", Vec::<Node>::new());
+    }
+
+    fn node(&self, mut current: Node, non_arrays: &mut HashSet<String>) -> Node {
+        let binding = current.is("Declaration").then(|| {
+            (
+                current.str("name").unwrap_or_default().to_owned(),
+                self.is_array(&current),
+            )
+        });
+        let mut local;
+        let scope = if matches!(current.kind.as_str(), "Block" | "Function" | "BlockLambda") {
+            local = non_arrays.clone();
+            &mut local
+        } else {
+            non_arrays
+        };
+        if current.is("Function") {
+            for parameter in current.nodes("parameters") {
+                if let Some(name) = parameter.str("name") {
+                    if parameter.str("type").is_some_and(|kind| !array_type(kind)) {
+                        scope.insert(name.to_owned());
+                    } else {
+                        scope.remove(name);
+                    }
+                }
+            }
+        }
+        if current.is("BlockLambda") {
+            for parameter in current.texts("parameters") {
+                scope.remove(parameter.as_str());
+            }
+        }
+        for (field, value) in std::mem::take(&mut current.fields) {
+            current.fields.insert(field, self.value(value, scope));
+        }
+        if let Some((binding, is_array)) = binding {
+            if is_array {
+                scope.remove(&binding);
+            } else {
+                scope.insert(binding);
+            }
+        }
+        self.append(current, scope)
+    }
+
+    fn is_array(&self, declaration: &Node) -> bool {
+        let value = declaration.node("value");
+        if self.rust {
+            return value.is_some_and(|value| {
+                value.flag("growable") == Some(true) || empty_rust_vec(value)
+            });
+        }
+        value.is_some_and(|value| matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
+            || declaration.str("type").is_some_and(array_type)
+    }
+
+    fn append(&self, mut current: Node, non_arrays: &HashSet<String>) -> Node {
+        if self.rust && empty_rust_vec(&current) {
+            return crate::source_origins::inherit(
+                Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()),
+                &current,
+            );
         }
         current.remove("growable");
         let call = match current.kind.as_str() {
@@ -68,17 +138,20 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
             return current;
         };
         let arguments = call.nodes("arguments");
-        if member != method
+        if member != self.method
             || arguments.len() != 1
             || non_arrays.contains(receiver)
             || !plain_name(receiver)
         {
             return current;
         }
-        Node::new("ArrayAppend")
-            .with("array", name(receiver))
-            .with("value", arguments[0].clone())
-    })
+        crate::source_origins::inherit(
+            Node::new("ArrayAppend")
+                .with("array", name(receiver))
+                .with("value", arguments[0].clone()),
+            &current,
+        )
+    }
 }
 
 fn plain_name(receiver: &str) -> bool {
