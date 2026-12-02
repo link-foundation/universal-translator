@@ -4,9 +4,10 @@
 // a group that imports it back (Vite warns about a circular chunk): formal
 // imports only meta, so both share a chunk that the rest of js/src uses;
 // natural imports meta and source records too, so it has a chunk of its own,
-// and its generated vocabulary data one more. Source records depend only on
-// each other, allowing parsers and writers to share their positions. Prose
-// readings and code detection both read corpus frequencies from a shared chunk.
+// and its generated vocabulary data one more. Formal runtime templates and
+// ontology data have no imports and can be cached separately. Source records
+// depend only on each other, allowing parsers and writers to share their
+// positions. Prose readings and code detection share corpus frequencies.
 const chunkGroups = [
   ['react', /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/],
   [
@@ -21,6 +22,10 @@ const chunkGroups = [
   [
     'translator-source',
     /[\\/]js[\\/]src[\\/]translation[\\/](comment-syntax|concrete-syntax|source-syntax|source-origins|source-spans|emission-map|layout)\.js$/,
+  ],
+  [
+    'translator-formal-data',
+    /[\\/]data[\\/]runtime[\\/].*\.json$|[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-formal', /[\\/]js[\\/]src[\\/](formal|meta)[\\/]/],
   [
