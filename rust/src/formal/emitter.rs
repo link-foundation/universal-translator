@@ -258,6 +258,9 @@ impl Emitter {
         if meta == "array<text>" && self.id() == "lean" {
             return "Array String".into();
         }
+        if meta == "array<text>" && self.id() == "rocq" {
+            return "list string".into();
+        }
         if meta == "array"
             && let Some(written) = self.array_type_name()
         {

@@ -38,7 +38,7 @@ describe('program input and output', () => {
     expect(termsOf(meta).has('standard-input')).toBe(true);
     expect(
       translator
-        .unsupportedConcepts(source, 'javascript', 'rocq')
+        .unsupportedConcepts(source, 'javascript', 'wat')
         .map(({ concept }) => concept)
     ).toContain('standard-input');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
@@ -46,6 +46,23 @@ describe('program input and output', () => {
     expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
       undefined
     );
+    const rocq = translator.fromMeta(meta, 'rocq', { from: 'javascript' });
+    expect(rocq).toContain(': Action (string) (string)');
+    expect(meaningDifference(meta, translator.toMeta(rocq, 'rocq'))).toBe(
+      undefined
+    );
+  });
+
+  it('round-trips native Rocq actions across branches, loops and calls', () => {
+    for (const file of ['lean-io-short-circuit.js', 'rocq-io-flow.js']) {
+      const source = readFileSync(`experiments/${file}`, 'utf8');
+      const meta = translator.toMeta(source, 'javascript');
+      const rocq = translator.fromMeta(meta, 'rocq', { from: 'javascript' });
+      expect(rocq).toContain('Extraction "extracted.ml" main.');
+      expect(meaningDifference(meta, translator.toMeta(rocq, 'rocq'))).toBe(
+        undefined
+      );
+    }
   });
 
   it('keeps the right side of Lean boolean operators conditional', () => {

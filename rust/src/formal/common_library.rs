@@ -389,6 +389,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     let prefix = library_prefix(&settings.to);
     let operation = |node: &Node| -> Option<String> {
         let neutral = if let Some(io) = crate::meta::io::OPERATIONS.get(&node.kind) {
+            if settings.to == "rocq" {
+                return None;
+            }
             io.name.as_str()
         } else if node.is("ProcessArguments")
             && super::io::library_arguments(

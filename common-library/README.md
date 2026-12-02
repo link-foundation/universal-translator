@@ -57,3 +57,19 @@ element type when creating a collection, as in `mapCreate<number>()`.
 
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.
+
+## Rocq host I/O
+
+Rocq programs with stdin, file, or command-line argument operations load
+`common_library_io.v` after the action prelude. Actions sequence host calls
+and stdout when the program is extracted to OCaml. Run these commands in the
+directory containing the translation and both `common_library_io.v` and
+`rocq_host_io.ml`. Copy `common_library.v` alongside them for translations
+made with `--common-library`.
+
+```sh
+rocq compile program.v
+printf 'let () = ignore (Extracted.main () "")\n' > run.ml
+ocamlc rocq_host_io.ml extracted.mli extracted.ml run.ml -o program
+./program 'first argument' 'second argument'
+```

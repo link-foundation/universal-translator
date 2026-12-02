@@ -16,6 +16,10 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
         .is_some_and(|syntax| syntax.for_each.is_some());
     lower_for_each(program, &|each| {
         (native
+            || settings.to == "rocq"
+                && each
+                    .node("array")
+                    .is_some_and(|array| array.is("ReadFileLines") || array.is("ProcessArguments"))
             || settings.to == "objc"
                 && matches!(
                     each.node("array").and_then(|a| a.str("type")),

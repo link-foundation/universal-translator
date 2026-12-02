@@ -19,6 +19,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -78,7 +79,7 @@ export const libraryFiles = {
   matlab: 'common_library.m',
   zig: 'common_library.zig',
   lean: 'CommonLibrary.lean',
-  rocq: 'common_library.v',
+  rocq: ['common_library.v', 'common_library_io.v', 'rocq_host_io.ml'],
   gml: 'common_library.gml',
 };
 const libraryFolder = join(folder, '..', '..', 'common-library');
@@ -160,6 +161,7 @@ const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
 const rocq = process.env.ROCQ || 'rocq';
+const ocamlc = process.env.OCAMLC || 'ocamlc';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
 const run = (command, args, options = {}) => {
@@ -522,8 +524,31 @@ export const runners = {
   // its output as a string, which the last command evaluates and prints.
   rocq: {
     tool: rocq,
-    run: (file) =>
-      rocqOutput(run(rocq, ['compile', file], { cwd: dirname(file) })),
+    run: (file, _library, execution) => {
+      const cwd = dirname(file);
+      const printed = run(rocq, ['compile', file], { cwd });
+      if (!existsSync(join(cwd, 'extracted.ml'))) {
+        return rocqOutput(printed);
+      }
+      writeFileSync(
+        join(cwd, 'run.ml'),
+        'let () = ignore (Extracted.main () "")\n'
+      );
+      const program = join(cwd, 'program');
+      run(
+        ocamlc,
+        [
+          'rocq_host_io.ml',
+          'extracted.mli',
+          'extracted.ml',
+          'run.ml',
+          '-o',
+          program,
+        ],
+        { cwd }
+      );
+      return execute(program, [], execution, { cwd });
+    },
   },
   // No command-line runtime: GameMaker runs GML only inside its IDE and its
   // game runner, so the translations are checked by reading them back.

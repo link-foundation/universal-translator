@@ -86,10 +86,12 @@ the declared output files. GameMaker Language has no runtime outside the
 GameMaker IDE, so its translations are checked by reading them back into the
 same meta program.
 
-JavaScript, TypeScript, Python, Ruby, Rust, and Lean use the accompanying
+JavaScript, TypeScript, Python, Ruby, Rust, Lean, and Rocq use the accompanying
 common-library files to read stdin and read or write UTF-8 files. Reading lines
 removes LF and CRLF terminators, and reading stdin at EOF returns an empty
 string. Whole-file reads preserve line endings and writes replace the file.
+Rocq programs that use host I/O run through OCaml extraction. See the
+[Rocq execution instructions](common-library/README.md#rocq-host-io).
 
 ## Translate a statement or a function on its own
 

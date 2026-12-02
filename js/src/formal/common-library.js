@@ -278,7 +278,7 @@ function libraryOperation(current, to, useCommon) {
   if (useCommon && current.kind === 'Call' && current.library === 'common') {
     return current.callee;
   }
-  return ioOperations.get(current.kind)?.name;
+  return to === 'rocq' ? undefined : ioOperations.get(current.kind)?.name;
 }
 
 // Context rule: spell each library call for the target language and list

@@ -11,7 +11,7 @@ pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
     matches!(
         id,
-        "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean"
+        "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq"
     ) && !matches!(version, Some("es5" | "2"))
 }
 
@@ -43,6 +43,10 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
             return callee.starts_with("CommonLibrary.")
                 && imports.iter().any(|line| line == "import CommonLibrary");
         }
+        "rocq" => {
+            return callee.starts_with("HostIO.")
+                && imports.iter().any(|line| line == "Load common_library_io.");
+        }
         "ruby" => {
             return !callee.contains('.')
                 && imports.iter().any(|line| {
@@ -66,7 +70,8 @@ pub(crate) fn recognize(
     operation: &str,
 ) -> Option<Node> {
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
-    let arguments_call = library_arguments(language, false) && operation == "process-arguments";
+    let arguments_call = (library_arguments(language, false) || language == "rocq")
+        && operation == "process-arguments";
     if (spec.is_none() && !arguments_call)
         || !imports_operation(imports, language, current.str("callee")?)
     {

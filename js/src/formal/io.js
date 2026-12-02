@@ -9,6 +9,7 @@ const targets = new Set([
   'ruby',
   'rust',
   'lean',
+  'rocq',
 ]);
 const argumentTargets = new Set([...targets, 'objc']);
 const operationsByName = new Map(
@@ -42,6 +43,9 @@ function importsOperation(program, language, callee) {
         line === 'import CommonLibrary' && callee.startsWith('CommonLibrary.')
       );
     }
+    if (language === 'rocq') {
+      return line === 'Load common_library_io.' && callee.startsWith('HostIO.');
+    }
     if (language === 'ruby') {
       return (
         /^require_relative\s+['"]common_library['"]/u.test(line) &&
@@ -58,7 +62,8 @@ export function recognizeIo(current, program, language, operation) {
   const values = current.arguments;
   const spec = operationsByName.get(operation);
   const argumentsCall =
-    libraryArguments(language) && operation === 'process-arguments';
+    (libraryArguments(language) || language === 'rocq') &&
+    operation === 'process-arguments';
   if (
     (!spec && !argumentsCall) ||
     !importsOperation(program, language, current.callee)

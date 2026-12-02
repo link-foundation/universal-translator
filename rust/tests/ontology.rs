@@ -48,7 +48,7 @@ fn covers_every_term_the_example_programs_use() {
 }
 
 #[test]
-fn input_and_files_keep_their_meaning_in_lean_and_controlled_languages() {
+fn input_and_files_keep_their_meaning_in_provers_and_controlled_languages() {
     let translator = Translator::new();
     for (task, capability) in [
         ("user-input-text", "standard-input"),
@@ -58,7 +58,7 @@ fn input_and_files_keep_their_meaning_in_lean_and_controlled_languages() {
     ] {
         let meta = translator.to_meta(&example(task), "javascript").unwrap();
         assert!(terms_of(&meta).contains(capability), "{task}");
-        for language in ["lean", "english", "japanese", "spanish"] {
+        for language in ["lean", "rocq", "english", "japanese", "spanish"] {
             let written = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
                 .unwrap();
@@ -69,6 +69,23 @@ fn input_and_files_keep_their_meaning_in_lean_and_controlled_languages() {
                 "{task} in {language}"
             );
         }
+    }
+}
+
+#[test]
+fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
+    let translator = Translator::new();
+    for source in [
+        include_str!("../../experiments/lean-io-short-circuit.js"),
+        include_str!("../../experiments/rocq-io-flow.js"),
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let rocq = translator
+            .from_meta(&meta, "rocq", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(rocq.contains("Extraction \"extracted.ml\" main."));
+        let back = translator.to_meta(&rocq, "rocq").unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None);
     }
 }
 
