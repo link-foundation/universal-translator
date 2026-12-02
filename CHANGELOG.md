@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0
+
+### Minor Changes
+
+- d7a2043: Translate record field writes, growable-array appends, and common-library maps, stacks, and queues through the shared meta language. Report unsupported writers through the ontology and verify four Rosetta Code collection examples natively.
+
 ## 0.21.0
 
 ### Minor Changes
