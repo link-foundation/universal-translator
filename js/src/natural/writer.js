@@ -192,6 +192,14 @@ function collectionExpression(expression, language) {
   throw new Error(`Cannot write a ${expression.kind} expression in words`);
 }
 
+// A whole real is spelled 9.0, so it reads back as a real; a real of 1e21
+// or more is spelled with an exponent already.
+function numberToken({ type, value }) {
+  const real =
+    type === 'real' && Number.isInteger(value) && Math.abs(value) < 1e21;
+  return { type: 'number', value: real ? `${value}.0` : value };
+}
+
 function primary(expression, language) {
   switch (expression.kind) {
     case 'Query':
@@ -205,7 +213,7 @@ function primary(expression, language) {
         subject: operand(expression.subject, language),
       });
     case 'Number':
-      return [{ type: 'number', value: expression.value }];
+      return [numberToken(expression)];
     case 'Text':
       return [{ type: 'text', value: expression.value }];
     case 'Boolean':

@@ -1,0 +1,9 @@
+Opmerking: Repeat a text a given number of times
+Definieer repeat met text en aantal:
+  Maak result met waarde “”.
+  Voor elke index van 0 tot en met aantal min 1, herhaal dit:
+    Verander result in result gevolgd door text.
+  Geef result terug.
+
+Schrijf repeat van (“ha”, 5) en beëindig de regel.
+Schrijf repeat van (“*”, 3) en beëindig de regel.

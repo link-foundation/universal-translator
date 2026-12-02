@@ -1,0 +1,9 @@
+Nota: Repeat a text a given number of times
+É assim que alguém faz repeat com text e contagem:
+  Há result, é “”.
+  Para todos os índice de 0 até contagem menos 1, fazer isto:
+    Depois disto, result é result depois text.
+  A resposta é result.
+
+Dizer repeat de (“ha”, 5) em uma linha.
+Dizer repeat de (“*”, 3) em uma linha.

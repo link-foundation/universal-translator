@@ -16,22 +16,55 @@ import { extensions, programFiles } from './verify-native.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
+// The programs, the declined pairs and the expected files are derived from
+// the example files and the declarations, so a process computes each once:
+// the tests ask for them several times, and a program is read once for
+// every target.
+let programs;
+let declined;
+let expected;
+
+const javascriptPrograms = () =>
+  (programs ??= programFiles()
+    .filter(({ language }) => language === 'javascript')
+    .map(({ path, task }) => ({
+      task,
+      meta: translator.toMeta(readFileSync(path, 'utf8'), 'javascript'),
+    })));
+
+/**
+ * Every (task, target) pair the translator declines, with the capability
+ * and the reason (data/ontology/support.lino). Such a pair has no expected
+ * file: the translator refuses it in both implementations.
+ */
+export function declinedTranslations() {
+  declined ??= javascriptPrograms().flatMap(({ task, meta }) =>
+    [...grammarLanguageIds, ...machineTargetIds].flatMap((target) =>
+      translator
+        .unsupportedConceptsOfMeta(meta, target, { from: 'javascript' })
+        .map(({ concept, reason }) => ({ task, target, concept, reason }))
+    )
+  );
+  return declined;
+}
+
+/** Whether a (task, target) pair is declined, by the declarations. */
+export function isDeclined(task, target, declined = declinedTranslations()) {
+  return declined.some((pair) => pair.task === task && pair.target === target);
+}
 
 export function expectedTranslations() {
-  return programFiles()
-    .filter(({ language }) => language === 'javascript')
-    .flatMap(({ path, task }) =>
-      [...grammarLanguageIds, ...machineTargetIds].map((target) => ({
+  expected ??= javascriptPrograms().flatMap(({ task, meta }) =>
+    [...grammarLanguageIds, ...machineTargetIds]
+      .filter((target) => !isDeclined(task, target))
+      .map((target) => ({
         task,
         target,
         path: join(folder, 'translated', task, `${task}${extensions[target]}`),
-        text: translator.translate(
-          readFileSync(path, 'utf8'),
-          'javascript',
-          target
-        ),
+        text: translator.fromMeta(meta, target, { from: 'javascript' }),
       }))
-    );
+  );
+  return expected;
 }
 
 /**

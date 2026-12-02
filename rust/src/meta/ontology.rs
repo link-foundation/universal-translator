@@ -1,0 +1,663 @@
+//! The ontology of the meta language, described as data in data/ontology/.
+//!
+//! concepts.lino defines every term the meta language uses: node kinds and
+//! their fields, types, operators, and the capabilities a program may need.
+//! Every term is defined by links to other terms (an `is` chain that reaches
+//! the root term `concept`), never by prose alone. support.lino declares,
+//! per target, the capabilities a writer cannot express yet, with a reason;
+//! a translation that needs one of them is refused with that reason instead
+//! of writing code that looks right but is not. The JavaScript twin is
+//! js/src/meta/ontology.js; both engines read the same files.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
+
+use super::links::{label_of, parse_root, values_of};
+use super::tree::{Node, Value, walk};
+
+pub const CONCEPTS: &str = include_str!("../../../data/ontology/concepts.lino");
+pub const SUPPORT: &str = include_str!("../../../data/ontology/support.lino");
+
+/// One entry of the ontology: its term and its keys, in file order. A key
+/// may repeat (`with` does).
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub id: String,
+    pub keys: Vec<(String, Vec<String>)>,
+}
+
+impl Entry {
+    /// Every value list of a key.
+    pub fn values(&self, key: &str) -> Vec<&[String]> {
+        self.keys
+            .iter()
+            .filter(|(name, _)| name == key)
+            .map(|(_, values)| values.as_slice())
+            .collect()
+    }
+
+    /// The values of the first occurrence of a key.
+    pub fn first(&self, key: &str) -> &[String] {
+        self.values(key).first().copied().unwrap_or(&[])
+    }
+}
+
+fn entries_of(source: &str, root: &str) -> Result<Vec<Entry>, String> {
+    let document = parse_root(source)?;
+    if label_of(&document) != root {
+        return Err(format!("Expected a {root} document"));
+    }
+    Ok(values_of(&document)
+        .iter()
+        .map(|entry| Entry {
+            id: label_of(entry).to_owned(),
+            keys: values_of(entry)
+                .iter()
+                .map(|link| {
+                    (
+                        label_of(link).to_owned(),
+                        values_of(link)
+                            .iter()
+                            .map(|v| label_of(v).to_owned())
+                            .collect(),
+                    )
+                })
+                .collect(),
+        })
+        .collect())
+}
+
+/// The ontology: every term with its entry, in file order.
+pub struct Ontology {
+    order: Vec<String>,
+    entries: BTreeMap<String, Entry>,
+}
+
+fn load() -> Result<Ontology, String> {
+    let mut order = Vec::new();
+    let mut entries = BTreeMap::new();
+    for entry in entries_of(CONCEPTS, "ontology")? {
+        if entries.contains_key(&entry.id) {
+            return Err(format!("The ontology defines {} twice", entry.id));
+        }
+        order.push(entry.id.clone());
+        entries.insert(entry.id.clone(), entry);
+    }
+    Ok(Ontology { order, entries })
+}
+
+static ONTOLOGY: LazyLock<Result<Ontology, String>> = LazyLock::new(load);
+
+/// The ontology, loaded once.
+pub fn ontology() -> &'static Ontology {
+    match &*ONTOLOGY {
+        Ok(ontology) => ontology,
+        Err(error) => panic!("data/ontology/concepts.lino: {error}"),
+    }
+}
+
+impl Ontology {
+    pub fn get(&self, term: &str) -> Option<&Entry> {
+        self.entries.get(term)
+    }
+
+    pub fn has(&self, term: &str) -> bool {
+        self.entries.contains_key(term)
+    }
+
+    pub fn terms(&self) -> impl Iterator<Item = &str> {
+        self.order.iter().map(String::as_str)
+    }
+
+    /// The parent term of a term.
+    pub fn parent_of(&self, term: &str) -> Option<&str> {
+        self.get(term)?.first("is").first().map(String::as_str)
+    }
+
+    /// Whether a term reaches an ancestor by following `is`.
+    pub fn reaches(&self, term: &str, ancestor: &str) -> bool {
+        let mut seen = BTreeSet::new();
+        let mut current = Some(term);
+        while let Some(term) = current {
+            if term == ancestor {
+                return true;
+            }
+            if !seen.insert(term) {
+                return false;
+            }
+            current = self.parent_of(term);
+        }
+        false
+    }
+
+    /// The terms that reach an ancestor, in file order.
+    pub fn terms_under(&self, ancestor: &str) -> Vec<&str> {
+        self.terms()
+            .filter(|term| *term != ancestor && self.reaches(term, ancestor))
+            .collect()
+    }
+
+    /// All fields a node kind carries, including the inherited ones.
+    pub fn fields_of(&self, kind: &str) -> Vec<String> {
+        let mut fields = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut current = Some(kind);
+        while let Some(term) = current {
+            if !seen.insert(term) {
+                break;
+            }
+            let Some(entry) = self.get(term) else { break };
+            fields.extend(entry.first("carries").iter().cloned());
+            current = self.parent_of(term);
+        }
+        fields
+    }
+
+    /// The sort a field of a node kind holds.
+    pub fn field_sort(&self, kind: &str, field: &str) -> Option<String> {
+        let mut seen = BTreeSet::new();
+        let mut current = Some(kind);
+        while let Some(term) = current {
+            if !seen.insert(term) {
+                break;
+            }
+            let entry = self.get(term)?;
+            if entry.first("carries").iter().any(|f| f == field) {
+                return entry.first(field).first().cloned();
+            }
+            current = self.parent_of(term);
+        }
+        None
+    }
+
+    /// The problems of the ontology: empty when every term is formally
+    /// defined. The rules mirror validateOntology in the JavaScript twin.
+    pub fn validate(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        let field_roots = ["sort", "type", "operator", "node"];
+        for term in self.terms() {
+            let entry = &self.entries[term];
+            let mut report = |text: String| problems.push(format!("{term}: {text}"));
+            let parents = entry.values("is");
+            if parents.len() != 1 || parents[0].len() != 1 {
+                report("needs exactly one is".into());
+            } else if !self.has(&parents[0][0]) {
+                report(format!("parent {} is not defined", parents[0][0]));
+            } else if !self.reaches(term, "concept") {
+                report("does not reach concept".into());
+            }
+            let node = self.reaches(term, "node");
+            let inherited = self.fields_of(term);
+            let relation = |key: &str| self.has(key) && self.reaches(key, "relation");
+            for (key, values) in &entry.keys {
+                if key == "gloss" {
+                    if values.len() != 1 {
+                        report("gloss holds one quoted text".into());
+                    }
+                    continue;
+                }
+                let field = node && inherited.contains(key) && !relation(key);
+                if !field && !relation(key) {
+                    report(format!(
+                        "key {key} is neither a relation nor a carried field"
+                    ));
+                    continue;
+                }
+                if field && values.len() != 1 {
+                    report(format!("field {key} holds exactly one sort"));
+                }
+                if matches!(key.as_str(), "carries" | "with" | "without") {
+                    continue;
+                }
+                for value in values {
+                    if !self.has(value) {
+                        report(format!("value of {key} {value} is not defined"));
+                    } else if field && !field_roots.iter().any(|root| self.reaches(value, root)) {
+                        report(format!("field {key} holds {value}, which is not a sort"));
+                    }
+                }
+            }
+            for field in entry.first("carries") {
+                if !node {
+                    report("carries fields but is not a node".into());
+                } else if entry.values(field).len() != 1 {
+                    report(format!("carries {field} without its sort"));
+                }
+            }
+            self.check_relations(entry, &mut report);
+        }
+        problems
+    }
+
+    fn check_relations(&self, entry: &Entry, report: &mut impl FnMut(String)) {
+        let expectations: [(&str, &[&str]); 5] = [
+            ("operands", &["type"]),
+            ("yields", &["type"]),
+            ("element", &["type", "node", "sort"]),
+            ("surface", &["language"]),
+            ("means", &["node", "type", "operator"]),
+        ];
+        for (key, roots) in expectations {
+            for values in entry.values(key) {
+                for value in values {
+                    if self.has(value) && !roots.iter().any(|root| self.reaches(value, root)) {
+                        report(format!("{key} {value} is not {}", roots.join(" or ")));
+                    }
+                }
+            }
+        }
+        let nodes: Vec<&String> = entry
+            .first("means")
+            .iter()
+            .filter(|term| self.reaches(term, "node"))
+            .collect();
+        let carried = |field: &str| {
+            nodes
+                .iter()
+                .any(|kind| self.fields_of(kind).iter().any(|f| f == field))
+        };
+        for values in entry.values("with") {
+            match values {
+                [field, condition] if carried(field) => {
+                    if !self.has(condition) {
+                        report(format!("with condition {condition} is not defined"));
+                    } else if !self.reaches(condition, "type")
+                        && !self.reaches(condition, "node")
+                        && !self.reaches(condition, "shape")
+                    {
+                        report(format!("with {condition} is not a type, a node or a shape"));
+                    }
+                }
+                _ => report("with names a field of a means node and one condition".into()),
+            }
+        }
+        for values in entry.values("without") {
+            if values.len() != 1 || !carried(&values[0]) {
+                report("without names one field of a means node".into());
+            }
+        }
+        if !entry.values("operands").is_empty() && !self.reaches(&entry.id, "operator") {
+            report("has operands but is not an operator".into());
+        }
+    }
+}
+
+// --- Terms a program uses ----------------------------------------------
+
+const TYPE_FIELDS: [&str; 3] = ["type", "returnType", "castType"];
+
+/// The fields whose words a program declares as names of values, with the
+/// field holding the type of the value.
+const DECLARING_FIELDS: [(&str, &str, Option<&str>); 5] = [
+    ("Declaration", "name", Some("type")),
+    ("Parameter", "name", Some("type")),
+    ("CountingLoop", "variable", None),
+    ("ForEach", "variable", Some("type")),
+    ("Catch", "name", Some("type")),
+];
+
+fn is_dotted(word: &str) -> bool {
+    word.contains('.') || word.contains("::")
+}
+
+fn head_of(word: &str) -> &str {
+    word.split(['.', ':']).next().unwrap_or_default()
+}
+
+/// Whether a word has a shape, given the names the program declares with a
+/// meta type (a declaration whose type is kept from the source, such as
+/// `source:std::string_view`, keeps its members as written too).
+fn has_shape(shape: &str, word: Option<&Value>, declared: &BTreeSet<String>) -> bool {
+    let Some(Value::Text(word)) = word else {
+        return false;
+    };
+    match shape {
+        "dotted" => is_dotted(word),
+        "member-of-declared" => is_dotted(word) && declared.contains(head_of(word)),
+        _ => false,
+    }
+}
+
+/// A declaration whose type the meta language owns (not kept from the
+/// source).
+fn meta_typed(node: &Node, field: Option<&str>) -> bool {
+    match field {
+        None => true,
+        Some(field) => node
+            .str(field)
+            .is_some_and(|held| !held.starts_with("source:")),
+    }
+}
+
+/// The names a program declares with a meta type, less the range variables
+/// of its queries, whose items have no settled type.
+fn declared_names(nodes: &[Node]) -> BTreeSet<String> {
+    let mut declared = BTreeSet::new();
+    let mut ranging = BTreeSet::new();
+    for node in nodes {
+        if let Some((_, name_field, type_field)) = DECLARING_FIELDS
+            .iter()
+            .find(|(kind, ..)| *kind == node.kind)
+            && let Some(name) = node.str(name_field)
+            && meta_typed(node, *type_field)
+        {
+            declared.insert(name.to_owned());
+        }
+        if node.kind == "Query"
+            && let Some(variable) = node.str("variable")
+        {
+            ranging.insert(variable.to_owned());
+        }
+    }
+    declared.difference(&ranging).cloned().collect()
+}
+
+fn satisfies(node: &Node, refinement: &Refinement, declared: &BTreeSet<String>) -> bool {
+    let held = node.get(refinement.field);
+    if refinement.shape {
+        return has_shape(refinement.condition, held, declared);
+    }
+    match held {
+        Some(Value::Text(text)) => text == refinement.condition,
+        Some(Value::Node(inner)) => {
+            inner.kind == refinement.condition || inner.str("type") == Some(refinement.condition)
+        }
+        _ => false,
+    }
+}
+
+fn is_empty(value: Option<&Value>) -> bool {
+    match value {
+        None => true,
+        Some(Value::Text(text)) => text.is_empty(),
+        _ => false,
+    }
+}
+
+/// One `with` refinement of a capability: the field, the type or shape it
+/// must yield, and whether the condition is a shape.
+struct Refinement {
+    field: &'static str,
+    condition: &'static str,
+    shape: bool,
+}
+
+/// A capability as a rule over one node, read from its entry once: the
+/// kinds it means, its refinements, the fields it is `without`, and the
+/// terms whose presence evidences it. Reading the entries for every node of
+/// every program made the support check cost more than the translation.
+struct CapabilityRule {
+    term: &'static str,
+    kinds: &'static [String],
+    refinements: Vec<Refinement>,
+    exclusions: Vec<&'static str>,
+    evidence: Vec<&'static str>,
+}
+
+static CAPABILITY_RULES: LazyLock<Vec<CapabilityRule>> = LazyLock::new(|| {
+    let ontology = ontology();
+    ontology
+        .terms_under("capability")
+        .into_iter()
+        .map(|term| {
+            let entry = &ontology.entries[term];
+            let means = entry.first("means");
+            CapabilityRule {
+                term,
+                kinds: means,
+                refinements: entry
+                    .values("with")
+                    .into_iter()
+                    .map(|values| Refinement {
+                        field: &values[0],
+                        condition: &values[1],
+                        shape: ontology.reaches(&values[1], "shape"),
+                    })
+                    .collect(),
+                exclusions: entry
+                    .values("without")
+                    .into_iter()
+                    .map(|values| values[0].as_str())
+                    .collect(),
+                evidence: means
+                    .iter()
+                    .filter(|meant| !ontology.reaches(meant, "node"))
+                    .map(String::as_str)
+                    .collect(),
+            }
+        })
+        .collect()
+});
+
+fn capabilities_of(
+    node: &Node,
+    present: &BTreeSet<String>,
+    declared: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut found = Vec::new();
+    for rule in CAPABILITY_RULES.iter() {
+        let refinements: Vec<&Refinement> = rule
+            .refinements
+            .iter()
+            .filter(|refinement| node.get(refinement.field).is_some())
+            .collect();
+        let by_kind = rule.kinds.iter().any(|kind| kind == &node.kind)
+            && (rule.refinements.is_empty() || !refinements.is_empty())
+            && refinements
+                .iter()
+                .all(|refinement| satisfies(node, refinement, declared))
+            && rule
+                .exclusions
+                .iter()
+                .all(|field| is_empty(node.get(field)));
+        let by_term = rule.evidence.iter().any(|term| present.contains(*term));
+        if by_kind || by_term {
+            found.push(rule.term.to_owned());
+        }
+    }
+    found
+}
+
+/// The terms of the ontology a typed meta program uses: its node kinds, its
+/// operators, the types its nodes carry, and the capabilities derived from
+/// them. Terms the ontology does not define are returned too.
+pub fn terms_of(meta: &Node) -> BTreeSet<String> {
+    let mut present = BTreeSet::new();
+    let mut nodes = Vec::new();
+    walk(meta, |node| {
+        nodes.push(node.clone());
+        present.insert(node.kind.clone());
+        if matches!(node.kind.as_str(), "Binary" | "Unary")
+            && let Some(operator) = node.str("operator")
+        {
+            present.insert(operator.to_owned());
+        }
+        for field in TYPE_FIELDS {
+            if let Some(Value::Text(text)) = node.get(field) {
+                present.insert(text.clone());
+            }
+        }
+    });
+    let declared = declared_names(&nodes);
+    for node in &nodes {
+        for capability in capabilities_of(node, &present, &declared) {
+            present.insert(capability);
+        }
+    }
+    present
+}
+
+// --- Declared support ----------------------------------------------------
+
+type Declarations = Vec<(String, Vec<(String, String)>)>;
+
+fn load_support() -> Result<Declarations, String> {
+    Ok(entries_of(SUPPORT, "support")?
+        .into_iter()
+        .map(|entry| {
+            let targets = entry
+                .keys
+                .iter()
+                .map(|(key, values)| (key.clone(), values.join(" ")))
+                .collect();
+            (entry.id, targets)
+        })
+        .collect())
+}
+
+static SUPPORT_TABLE: LazyLock<Result<Declarations, String>> = LazyLock::new(load_support);
+
+/// The support declarations: capability -> target or group -> reason.
+pub fn support_declarations() -> &'static Declarations {
+    match &*SUPPORT_TABLE {
+        Ok(table) => table,
+        Err(error) => panic!("data/ontology/support.lino: {error}"),
+    }
+}
+
+/// The groups of targets a support declaration may name instead of one
+/// target: the group `all` holds every target; the translator supplies the
+/// others (`machine`, `grammar`) with their members.
+pub type Groups<'a> = &'a [(&'a str, &'a [&'a str])];
+
+fn in_group(group: &str, target: &str, groups: Groups) -> bool {
+    group == "all"
+        || groups
+            .iter()
+            .any(|(name, members)| *name == group && members.contains(&target))
+}
+
+pub fn is_support_group(name: &str, groups: Groups) -> bool {
+    name == "all" || groups.iter().any(|(group, _)| *group == name)
+}
+
+/// The ways of a translation a declaration may name besides a target or a
+/// group: the common library route replaces every print with library calls.
+pub const SUPPORT_WAYS: &[&str] = &["common-library"];
+
+/// The declarations that apply to a translation: those of the target and of
+/// the groups holding it, unless the target writes back what was read from
+/// it (`read_back`), and those of the ways the translation takes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Route<'a> {
+    pub read_back: bool,
+    pub ways: &'a [&'a str],
+}
+
+/// The declarations of the common library route: a print becomes library
+/// calls, so the route is refused what the library cannot write, even by
+/// the language the program was read from.
+pub const COMMON_LIBRARY_ROUTE: Route<'static> = Route {
+    read_back: true,
+    ways: &["common-library"],
+};
+
+impl Route<'_> {
+    fn applies(&self, key: &str, target: &str, groups: Groups) -> bool {
+        self.ways.contains(&key)
+            || (!self.read_back && (key == target || in_group(key, target, groups)))
+    }
+}
+
+/// The reason a declaration declines a capability for a translation, or
+/// `None`. The target's own declaration wins over a group's.
+pub fn unsupported_reason(
+    capability: &str,
+    target: &str,
+    groups: Groups,
+    route: Route,
+) -> Option<&'static str> {
+    let (_, targets) = support_declarations()
+        .iter()
+        .find(|(name, _)| name == capability)?;
+    if !route.read_back
+        && let Some((_, reason)) = targets.iter().find(|(name, _)| name == target)
+    {
+        return Some(reason);
+    }
+    targets
+        .iter()
+        .find(|(key, _)| route.applies(key, target, groups))
+        .map(|(_, reason)| reason.as_str())
+}
+
+/// The capabilities a program needs that a translation does not support,
+/// each with its reason, by name (a `BTreeSet` orders them), so both
+/// engines refuse with the same first one.
+pub fn unsupported_concepts(
+    meta: &Node,
+    target: &str,
+    groups: Groups,
+    route: Route,
+) -> Vec<(String, &'static str)> {
+    terms_of(meta)
+        .into_iter()
+        .filter_map(|term| {
+            unsupported_reason(&term, target, groups, route).map(|reason| (term, reason))
+        })
+        .collect()
+}
+
+/// Refuse a program a translation cannot write faithfully.
+pub fn require_concept_support(
+    meta: &Node,
+    target: &str,
+    groups: Groups,
+    route: Route,
+) -> Result<(), super::GrammarError> {
+    match unsupported_concepts(meta, target, groups, route).first() {
+        Some((concept, reason)) => Err(super::GrammarError::new(format!(
+            "{target} does not support {concept}: {reason}"
+        ))),
+        None => Ok(()),
+    }
+}
+
+pub fn validate_support(targets: &[&str], groups: Groups) -> Vec<String> {
+    let ontology = ontology();
+    let mut problems = Vec::new();
+    for (capability, entries) in support_declarations() {
+        if !ontology.has(capability) || !ontology.reaches(capability, "capability") {
+            problems.push(format!("{capability} is not a capability of the ontology"));
+        }
+        for (target, reason) in entries {
+            if !is_support_group(target, groups)
+                && !SUPPORT_WAYS.contains(&target.as_str())
+                && !targets.contains(&target.as_str())
+            {
+                problems.push(format!(
+                    "{capability}: {target} is not a target, a group or a way"
+                ));
+            }
+            if reason.is_empty() {
+                problems.push(format!("{capability}: {target} needs a reason"));
+            }
+        }
+    }
+    problems
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_term_is_formally_defined() {
+        assert_eq!(ontology().validate(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_member_of_a_declared_value_is_an_unknown_member() {
+        let member =
+            Node::new("Print").with("value", Node::new("Name").with("name", "values.length"));
+        let declared = Node::new("Declaration")
+            .with("name", "values")
+            .with("type", "array<integer>");
+        let program = Node::new("Program").with("main", vec![declared, member.clone()]);
+        assert!(terms_of(&program).contains("unknown-member"));
+        assert!(unsupported_reason("unknown-member", "python", &[], Route::default()).is_some());
+        // A member of an undeclared value (a library call) is kept as written.
+        let library = Node::new("Program").with("main", vec![member]);
+        assert!(!terms_of(&library).contains("unknown-member"));
+    }
+}

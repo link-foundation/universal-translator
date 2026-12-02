@@ -1,0 +1,11 @@
+નોંધ: Convert temperatures between Celsius and Fahrenheit
+કોઈ to-fahrenheit ને celsius સાથે આમ કરે છે:
+  જવાબ celsius ગુણ્યા 9.0 ભાગ્યા 5.0 વત્તા 32.0 છે.
+
+કોઈ to-celsius ને fahrenheit સાથે આમ કરે છે:
+  જવાબ (fahrenheit ઓછા 32.0) ગુણ્યા 5.0 ભાગ્યા 9.0 છે.
+
+To-fahrenheit (37.5) એક લીટીમાં કહો.
+To-fahrenheit (-17.5) એક લીટીમાં કહો.
+To-celsius (99.5) એક લીટીમાં કહો.
+To-celsius (0.5) એક લીટીમાં કહો.

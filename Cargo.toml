@@ -243,3 +243,7 @@ path = "rust/tests/meta_notation.rs"
 [[test]]
 name = "sql_values"
 path = "rust/tests/sql_values.rs"
+
+[[test]]
+name = "ontology"
+path = "rust/tests/ontology.rs"

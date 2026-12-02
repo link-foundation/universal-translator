@@ -77,6 +77,16 @@ impl Token {
             grammatical_case: None,
         }
     }
+
+    /// A real literal: a whole value is spelled with a decimal point.
+    pub fn real(value: f64) -> Self {
+        let mut token = Token::number(value);
+        if value.fract() == 0.0 && value.abs() < 1e21 {
+            token.value.push_str(".0");
+        }
+        token.real = true;
+        token
+    }
 }
 
 /// Zero-width (non-)joiners belong to words, as in Persian "می\u{200c}شود".
@@ -181,9 +191,21 @@ fn read_number(source: &[char], index: usize) -> (Token, usize) {
             end += 1;
         }
     }
+    // An exponent spells a large or a small real: 1e+21, 1e-7.
+    let signed = matches!(source.get(end + 1), Some('+' | '-'));
+    let exponent = matches!(source.get(end), Some('e' | 'E'))
+        && source
+            .get(end + 1 + usize::from(signed))
+            .is_some_and(char::is_ascii_digit);
+    if exponent {
+        end += 1 + usize::from(signed);
+        while end < source.len() && source[end].is_ascii_digit() {
+            end += 1;
+        }
+    }
     let text: String = source[index..end].iter().collect();
     let mut token = Token::number(text.parse::<f64>().unwrap_or(0.0));
-    token.real = real;
+    token.real = real || exponent;
     (token, end)
 }
 

@@ -1,0 +1,9 @@
+Kumbuka: Repeat a text a given number of times
+Hivi ndivyo mtu anavyofanya repeat kwa text na hesabu:
+  Kuna result, ni “”.
+  Kwa kila fahirisi kutoka 0 hadi hesabu toa 1, fanya hivi:
+    Baada ya hii, result ni result kisha text.
+  Jibu ni result.
+
+Sema repeat ya (“ha”, 5) kwenye mstari mmoja.
+Sema repeat ya (“*”, 3) kwenye mstari mmoja.

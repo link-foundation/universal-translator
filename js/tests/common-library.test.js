@@ -16,6 +16,7 @@ const programs = [
   'sum-of-squares',
 ];
 const read = (name) => readFileSync(`examples/programs/${name}.js`, 'utf8');
+const translator = createTranslator();
 
 describe('common library route', () => {
   it('replaces prints with library calls and imports the library', () => {
@@ -39,6 +40,35 @@ describe('common library route', () => {
     expect(zig).toContain('const std = @import("std");');
     expect(zig).toContain('std.heap.page_allocator');
     expect(zig).not.toContain('var out: *std.Io.Writer');
+  });
+
+  it('refuses what the library cannot write, even in the source language', () => {
+    const reason =
+      'The common library writes a text or an integer; it has no write for a real';
+    const source = read('temperature-conversion');
+    for (const target of ['javascript', 'python']) {
+      expect(
+        translator.unsupportedConcepts(source, 'javascript', target, {
+          commonLibrary: true,
+        })
+      ).toEqual([{ concept: 'real-printing', reason }]);
+      expect(() =>
+        translate(source, 'javascript', target, { commonLibrary: true })
+      ).toThrow(`${target} does not support real-printing: ${reason}`);
+    }
+    expect(
+      translator.unsupportedConcepts(source, 'javascript', 'python')
+    ).toEqual([]);
+    expect(
+      translator.unsupportedConcepts(
+        read('repeat-a-string'),
+        'javascript',
+        'python',
+        {
+          commonLibrary: true,
+        }
+      )
+    ).toEqual([]);
   });
 
   it('reads library calls back as the same program in every language', () => {

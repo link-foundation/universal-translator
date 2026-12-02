@@ -13,6 +13,15 @@ import { runCli } from '../../bin/universal-translator.js';
 import { extensions } from '../../examples/programs/verify-native.mjs';
 
 const translator = createTranslator();
+// The meta program of each source, shared by the targets it is checked
+// against.
+const metas = new Map();
+const metaOf = (source) => {
+  if (!metas.has(source)) {
+    metas.set(source, translator.toMeta(source, 'javascript'));
+  }
+  return metas.get(source);
+};
 const SUM = `let total = 0;
 for (let i = 1; i <= 3; i++) {
   total = total + i;
@@ -112,6 +121,17 @@ describe('Equivalence of the example programs', () => {
     it(`holds from JavaScript to ${to}`, () => {
       for (const file of programs) {
         const source = readFileSync(new URL(file, directory), 'utf8');
+        // A pair the support declarations decline is refused, not written.
+        if (
+          translator.unsupportedConceptsOfMeta(metaOf(source), to, {
+            from: 'javascript',
+          }).length
+        ) {
+          expect(() => translator.translate(source, 'javascript', to)).toThrow(
+            `${to} does not support`
+          );
+          continue;
+        }
         const result = checkEquivalence(translator, {
           source,
           from: 'javascript',
@@ -151,6 +171,13 @@ describe('Round trip of the example programs through Rust', () => {
   )) {
     it(`keeps ${file}`, () => {
       const source = readFileSync(new URL(file, directory), 'utf8');
+      if (translator.unsupportedConcepts(source, 'javascript', 'rust').length) {
+        // Declined by the support declarations: refused, not written.
+        expect(() => translate(source, 'javascript', 'rust')).toThrow(
+          'rust does not support'
+        );
+        return;
+      }
       const rust = translate(source, 'javascript', 'rust');
       const back = translate(rust, 'rust', 'javascript');
       const result = checkEquivalence(translator, {

@@ -4,7 +4,7 @@
 use std::fs;
 
 use universal_translator::meta::tree::same_meaning;
-use universal_translator::{Mode, Translator, split_version, versions_of};
+use universal_translator::{Mode, Options, Translator, split_version, versions_of};
 
 #[test]
 fn splits_a_version_from_an_id() {
@@ -85,6 +85,13 @@ fn keeps_the_meaning_of_every_task_written_in_every_older_version() {
         for task in &tasks {
             let source =
                 fs::read_to_string(format!("examples/programs/{task}.js")).expect("a task");
+            if !translator
+                .unsupported_concepts(&source, "javascript", target, Options::default())
+                .expect("the declined concepts")
+                .is_empty()
+            {
+                continue; // Declined by the support declarations.
+            }
             let meta = translator.to_meta(&source, "javascript").expect("meta");
             let written = translator
                 .from_meta(&meta, target, None, Mode::default())

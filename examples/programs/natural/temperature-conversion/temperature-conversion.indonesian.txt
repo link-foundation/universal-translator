@@ -1,0 +1,11 @@
+Catatan: Convert temperatures between Celsius and Fahrenheit
+Definisikan to-fahrenheit dengan celsius:
+  Kembalikan celsius dikali 9.0 dibagi 5.0 ditambah 32.0.
+
+Definisikan to-celsius dengan fahrenheit:
+  Kembalikan (fahrenheit dikurangi 32.0) dikali 5.0 dibagi 9.0.
+
+Tulis to-fahrenheit dari (37.5) dan akhiri baris.
+Tulis to-fahrenheit dari (-17.5) dan akhiri baris.
+Tulis to-celsius dari (99.5) dan akhiri baris.
+Tulis to-celsius dari (0.5) dan akhiri baris.

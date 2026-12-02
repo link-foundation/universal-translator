@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::Mode;
 use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::translator::{Translator, machine_target_ids};
+use universal_translator::{Mode, Options};
 
 /// Every task with goldens under `examples/programs/translated`.
 fn tasks() -> Vec<String> {
@@ -23,6 +23,20 @@ fn tasks() -> Vec<String> {
         })
         .collect();
     names.sort();
+    // A task the support declarations decline for a machine target (a real
+    // number, a held text) is refused by every machine target, so it has no
+    // machine translation to compare.
+    let translator = Translator::new();
+    names.retain(|task| {
+        let source = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js")),
+        )
+        .expect("the task source");
+        translator
+            .unsupported_concepts(&source, "javascript", "nasm", Options::default())
+            .expect("the declined concepts")
+            .is_empty()
+    });
     names
 }
 

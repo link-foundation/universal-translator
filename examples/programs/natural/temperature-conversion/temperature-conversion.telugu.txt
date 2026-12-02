@@ -1,0 +1,11 @@
+గమనిక: Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit ను celsius తో నిర్వచించు:
+  Celsius గుణకారం 9.0 భాగహారం 5.0 కూడిక 32.0 తిరిగి ఇవ్వు.
+
+To-celsius ను fahrenheit తో నిర్వచించు:
+  (fahrenheit తీసివేత 32.0) గుణకారం 5.0 భాగహారం 9.0 తిరిగి ఇవ్వు.
+
+To-fahrenheit (37.5) రాసి పంక్తి ముగించు.
+To-fahrenheit (-17.5) రాసి పంక్తి ముగించు.
+To-celsius (99.5) రాసి పంక్తి ముగించు.
+To-celsius (0.5) రాసి పంక్తి ముగించు.

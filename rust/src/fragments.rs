@@ -732,13 +732,15 @@ pub fn translate_fragment(
     } = parse_fragment(translator, source, from)?;
     let adapted = translator.adapt(&meta, to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
-        return translator.write(&adapted, to);
+        return translator.write_from(&adapted, to, Some(from));
     }
     if is_machine_target(to) {
         return Err(GrammarError::new(format!(
             "Machine targets hold whole programs only, not {kind} on their own ({to})"
         )));
     }
+    // A fragment is refused as a whole program is.
+    translator.require_support(&adapted, to, Some(from))?;
     write_between_markers(translator, &adapted, kind, to)
 }
 

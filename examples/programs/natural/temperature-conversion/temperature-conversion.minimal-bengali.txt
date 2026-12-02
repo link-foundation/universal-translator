@@ -1,0 +1,11 @@
+টীকা: Convert temperatures between Celsius and Fahrenheit
+কেউ celsius দিয়ে এভাবে to-fahrenheit করে:
+  উত্তর হলো celsius গুণ 9.0 ভাগ 5.0 যোগ 32.0।
+
+কেউ fahrenheit দিয়ে এভাবে to-celsius করে:
+  উত্তর হলো (fahrenheit বিয়োগ 32.0) গুণ 5.0 ভাগ 9.0।
+
+To-fahrenheit (37.5) এক লাইনে বলো।
+To-fahrenheit (-17.5) এক লাইনে বলো।
+To-celsius (99.5) এক লাইনে বলো।
+To-celsius (0.5) এক লাইনে বলো।

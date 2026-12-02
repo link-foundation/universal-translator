@@ -1,0 +1,9 @@
+Not: Repeat a text a given number of times
+Repeat işlevini text ve sayaç ile tanımla:
+  Result değişkenini “” değeriyle oluştur.
+  Her indeks için 0 ile sayaç eksi 1 arasında şunu tekrarla:
+    Result değerini result ardından text yap.
+  Result döndür.
+
+Repeat (“ha”, 5) yaz ve satırı bitir.
+Repeat (“*”, 3) yaz ve satırı bitir.

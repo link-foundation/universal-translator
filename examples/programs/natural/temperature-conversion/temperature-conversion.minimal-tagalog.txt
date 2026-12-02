@@ -1,0 +1,11 @@
+Tala: Convert temperatures between Celsius and Fahrenheit
+Ganito ginagawa ng isang tao ang to-fahrenheit gamit ang celsius:
+  Ang sagot ay celsius beses 9.0 hinati sa 5.0 dagdag 32.0.
+
+Ganito ginagawa ng isang tao ang to-celsius gamit ang fahrenheit:
+  Ang sagot ay (fahrenheit bawas 32.0) beses 5.0 hinati sa 9.0.
+
+Sabihin ang to-fahrenheit ng (37.5) sa isang linya.
+Sabihin ang to-fahrenheit ng (-17.5) sa isang linya.
+Sabihin ang to-celsius ng (99.5) sa isang linya.
+Sabihin ang to-celsius ng (0.5) sa isang linya.

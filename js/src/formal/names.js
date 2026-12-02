@@ -131,7 +131,7 @@ export function renameDeclared(program, rename) {
 }
 
 // Words each language reserves. A declared name spelled as one of them gets a
-// trailing underscore, which `nameWords` drops again when reading it back.
+// suffix, which `restoreReserved` drops again when reading it back.
 const reservedLists = {
   javascript:
     'break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
@@ -172,7 +172,7 @@ const reservedLists = {
   matlab:
     'break case catch classdef continue disp else elseif end false fix for fprintf function global if otherwise parfor persistent rem result return source sprintf spmd switch true try while',
   zig: 'addrspace align allowzero and anyframe anytype asm break callconv catch comptime const continue defer else enum errdefer error export extern false fn for if inline linksection noalias noinline nosuspend opaque or orelse packed pub resume return struct suspend switch test threadlocal true try undefined union unreachable usingnamespace var volatile while out buffer writer init std common_library main',
-  lean: 'abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure return section show structure syntax then theorem this true universe variable where while with default main commonlibrary',
+  lean: 'abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary',
   rocq: 'as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments',
   gml: 'all and array_create array_length begin break case catch constructor continue default delete depth direction div do else end enum exit false finally for friction function global globalvar gravity health hspeed id if image_index lives local mod new noone not or other persistent repeat return score self show_debug_message solid speed sprite_index static string switch then throw true try until var visible vspeed while with x xor y',
   bash: 'case coproc dirname do done echo elif else esac fi for function if in local printf return select then time until while',
@@ -187,13 +187,43 @@ export const reservedWords = Object.fromEntries(
   ])
 );
 
-// Ada names cannot end with an underscore.
-const reservedSuffixes = { ada: '_Value' };
+// Ada and Nim names cannot end with an underscore.
+const reservedSuffixes = { ada: '_Value', nim: 'Value' };
 
 // A spelled name that does not collide with a reserved word of the language.
 export function avoidReserved(spelled, language) {
   return reservedWords[language]?.has(spelled.toLowerCase())
     ? `${spelled}${reservedSuffixes[language] ?? '_'}`
+    : spelled;
+}
+
+// Reserved words a program may declare a name over: the built-in procedures
+// and types the writer avoids, which a programmer may also shadow. A name
+// read with the suffix and such a stem (Nim's `intValue`) is the
+// programmer's own and is kept as spelled.
+const declarableReserved = Object.fromEntries(
+  Object.entries({
+    bash: 'echo printf dirname',
+    fortran: 'print write',
+    matlab: 'disp fix fprintf rem sprintf',
+    nim: 'echo stdout int string bool',
+    pascal: 'write writeln int64 boolean string',
+    perl: 'print',
+    php: 'echo print',
+    python: 'print',
+  }).map(([language, words]) => [language, new Set(words.split(' '))])
+);
+
+// The reserved word a spelled name was written for: Nim's `resultValue` and
+// Ada's `Result_Value` read back as `result`. A name whose stem is not
+// reserved, or is a reserved word a program may declare, keeps its suffix.
+export function restoreReserved(spelled, language) {
+  const suffix = reservedSuffixes[language] ?? '_';
+  const stem = spelled.endsWith(suffix) ? spelled.slice(0, -suffix.length) : '';
+  const lower = stem.toLowerCase();
+  return reservedWords[language]?.has(lower) &&
+    !declarableReserved[language]?.has(lower)
+    ? stem
     : spelled;
 }
 

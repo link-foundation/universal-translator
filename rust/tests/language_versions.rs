@@ -133,8 +133,16 @@ fn reads_every_version_back_as_the_same_program() {
 
 #[test]
 fn translates_every_example_program_in_every_new_version() {
+    let translator = Translator::new();
     for target in ["javascript@es5", "php@5", "csharp@5"] {
         for (task, source) in tasks() {
+            if !translator
+                .unsupported_concepts(&source, "javascript", target, Options::default())
+                .expect("the declined concepts")
+                .is_empty()
+            {
+                continue; // Declined by the support declarations.
+            }
             assert!(!written(&source, target).is_empty(), "{task} in {target}");
         }
     }
@@ -142,7 +150,15 @@ fn translates_every_example_program_in_every_new_version() {
 
 #[test]
 fn writes_no_let_const_or_fill_in_any_ecmascript_5_example() {
+    let translator = Translator::new();
     for (task, source) in tasks() {
+        if !translator
+            .unsupported_concepts(&source, "javascript", "javascript@es5", Options::default())
+            .expect("the declined concepts")
+            .is_empty()
+        {
+            continue; // Declined by the support declarations.
+        }
         let es5 = written(&source, "javascript@es5");
         assert!(!es5.contains(".fill("), "{task}");
         assert!(

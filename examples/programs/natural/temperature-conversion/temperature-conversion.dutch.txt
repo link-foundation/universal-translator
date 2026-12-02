@@ -1,0 +1,11 @@
+Opmerking: Convert temperatures between Celsius and Fahrenheit
+Definieer to-fahrenheit met celsius:
+  Geef celsius maal 9.0 gedeeld door 5.0 plus 32.0 terug.
+
+Definieer to-celsius met fahrenheit:
+  Geef (fahrenheit min 32.0) maal 5.0 gedeeld door 9.0 terug.
+
+Schrijf to-fahrenheit van (37.5) en beëindig de regel.
+Schrijf to-fahrenheit van (-17.5) en beëindig de regel.
+Schrijf to-celsius van (99.5) en beëindig de regel.
+Schrijf to-celsius van (0.5) en beëindig de regel.

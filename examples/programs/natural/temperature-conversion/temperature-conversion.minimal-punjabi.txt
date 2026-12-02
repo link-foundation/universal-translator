@@ -1,0 +1,11 @@
+ਨੋਟ: Convert temperatures between Celsius and Fahrenheit
+ਕੋਈ to-fahrenheit ਨੂੰ celsius ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ:
+  ਜਵਾਬ celsius ਗੁਣਾ 9.0 ਭਾਗ 5.0 ਜਮ੍ਹਾਂ 32.0 ਹੈ।
+
+ਕੋਈ to-celsius ਨੂੰ fahrenheit ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ:
+  ਜਵਾਬ (fahrenheit ਘਟਾਓ 32.0) ਗੁਣਾ 5.0 ਭਾਗ 9.0 ਹੈ।
+
+To-fahrenheit (37.5) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+To-fahrenheit (-17.5) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+To-celsius (99.5) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+To-celsius (0.5) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

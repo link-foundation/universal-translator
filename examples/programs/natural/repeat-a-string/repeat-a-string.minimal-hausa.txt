@@ -1,0 +1,9 @@
+Lura: Repeat a text a given number of times
+Haka wani yake yin repeat da text da ƙidaya:
+  Akwai result, shi ne “”.
+  Ga kowane fihirisa daga 0 zuwa ƙidaya ragi 1, yi wannan:
+    Bayan wannan, result ya zama result sannan text.
+  Amsar ita ce result.
+
+Faɗi repeat na (“ha”, 5) a layi ɗaya.
+Faɗi repeat na (“*”, 3) a layi ɗaya.

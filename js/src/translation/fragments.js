@@ -378,7 +378,13 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   return `${parts.join('\n')}\n`;
 }
 
-export function createFragmentTranslator({ toMeta, adapt, write, emit }) {
+export function createFragmentTranslator({
+  toMeta,
+  adapt,
+  write,
+  emit,
+  requireSupport,
+}) {
   const emptyWrappers = new Map();
   function emptyWrapper(from, kind) {
     const key = `${from} ${kind}`;
@@ -466,13 +472,15 @@ export function createFragmentTranslator({ toMeta, adapt, write, emit }) {
     const { kind, program: meta } = parseFragment(source, from);
     const adapted = adapt(meta, to, { ...options, from });
     if (kind === 'program' || isNaturalLanguage(to)) {
-      return write(adapted, to);
+      return write(adapted, to, from);
     }
     if (machineTargetIds.includes(to)) {
       throw new Error(
         `Machine targets hold whole programs only, not ${kind} on their own (${to})`
       );
     }
+    // A fragment is refused as a whole program is.
+    requireSupport(adapted, to, from);
     return writeBetweenMarkers(adapted, kind, to, emit);
   }
 

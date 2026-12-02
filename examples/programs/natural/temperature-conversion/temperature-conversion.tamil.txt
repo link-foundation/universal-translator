@@ -1,0 +1,11 @@
+குறிப்பு: Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit ஐ celsius கொண்டு வரையறு:
+  Celsius பெருக்கல் 9.0 வகுத்தல் 5.0 கூட்டல் 32.0 திருப்பி அனுப்பு.
+
+To-celsius ஐ fahrenheit கொண்டு வரையறு:
+  (fahrenheit கழித்தல் 32.0) பெருக்கல் 5.0 வகுத்தல் 9.0 திருப்பி அனுப்பு.
+
+To-fahrenheit (37.5) எழுதி வரியை முடி.
+To-fahrenheit (-17.5) எழுதி வரியை முடி.
+To-celsius (99.5) எழுதி வரியை முடி.
+To-celsius (0.5) எழுதி வரியை முடி.

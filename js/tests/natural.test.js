@@ -149,7 +149,9 @@ describe('every task in every natural language', () => {
 
   it('reads every text back to the same meaning', () => {
     for (const { meta, text, language, task } of texts) {
-      const back = readNatural(text, language);
+      // The translator types what the sentences read: prose has one
+      // division, which the operand types make real or whole again.
+      const back = translator.toMeta(text, language);
       const same = sameMeaning(meta, back);
       expect([task, language, same || meaningDifference(meta, back)]).toEqual([
         task,
@@ -170,12 +172,30 @@ describe('every task in every natural language', () => {
 
   it('translates every text to every programming language', () => {
     const references = new Map();
+    // What a target declines depends on the task, not on the words it is
+    // read from, so the declarations are consulted once per task and target.
+    const declined = new Map();
     for (const { text, language, task, meta } of texts.filter(({ language }) =>
       ['russian', 'chinese', 'minimal-english'].includes(language)
     )) {
       for (const target of grammarLanguageIds) {
-        // Every natural version of a task shares its reference program.
         const key = `${task}/${target}`;
+        if (!declined.has(key)) {
+          declined.set(
+            key,
+            translator.unsupportedConceptsOfMeta(meta, target, {
+              from: language,
+            }).length > 0
+          );
+        }
+        // A pair the support declarations decline is refused, not written.
+        if (declined.get(key)) {
+          expect(() => translator.translate(text, language, target)).toThrow(
+            `${target} does not support`
+          );
+          continue;
+        }
+        // Every natural version of a task shares its reference program.
         if (!references.has(key)) {
           const source = translator.fromMeta(meta, target);
           references.set(key, {
@@ -193,6 +213,20 @@ describe('every task in every natural language', () => {
         ]).toEqual([task, target, true]);
       }
     }
+  });
+
+  it('spells a real past 1e21 with its exponent and reads it back', () => {
+    const program = 'const x = 1e21;\nconsole.log(x / 1e-7);\n';
+    const words = translator.translate(program, 'javascript', 'english');
+    expect(words).toContain('1e+21');
+    expect(words).toContain('1e-7');
+    expect(words).not.toContain('.0');
+    expect(
+      sameMeaning(
+        translator.toMeta(words, 'english'),
+        translator.toMeta(program, 'javascript')
+      )
+    ).toBe(true);
   });
 
   it('translates programming languages to words through the translator', () => {

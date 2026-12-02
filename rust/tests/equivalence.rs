@@ -111,6 +111,23 @@ fn holds_for_the_example_programs() {
     for to in ["python", "rust", "wat"] {
         for file in &files {
             let source = fs::read_to_string(file).expect("program");
+            // A pair the support declarations decline is refused, not written.
+            if !translator
+                .unsupported_concepts(&source, "javascript", to, Options::default())
+                .unwrap()
+                .is_empty()
+            {
+                let error = translator
+                    .translate(&source, "javascript", to, Mode::default())
+                    .expect_err("declined");
+                assert!(
+                    error
+                        .to_string()
+                        .contains(&format!("{to} does not support")),
+                    "{error}"
+                );
+                continue;
+            }
             let result = check_equivalence(
                 &translator,
                 (&source, "javascript"),
@@ -172,6 +189,15 @@ fn keeps_the_example_programs_through_a_round_trip_in_rust() {
     };
     for file in example_programs() {
         let source = fs::read_to_string(&file).expect("program");
+        if !translator
+            .unsupported_concepts(&source, "javascript", "rust", Options::default())
+            .unwrap()
+            .is_empty()
+        {
+            // Declined by the support declarations: refused, not written.
+            assert!(translate(&source, "javascript", "rust", Mode::default()).is_err());
+            continue;
+        }
         let rust = write(&source, "javascript", "rust");
         let back = write(&rust, "rust", "javascript");
         let result = check_equivalence(

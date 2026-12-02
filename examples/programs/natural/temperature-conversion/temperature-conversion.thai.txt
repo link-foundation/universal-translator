@@ -1,0 +1,11 @@
+หมายเหตุ: Convert temperatures between Celsius and Fahrenheit
+นิยาม to-fahrenheit ด้วย celsius:
+  คืน ค่า celsius คูณ 9.0 หาร 5.0 บวก 32.0.
+
+นิยาม to-celsius ด้วย fahrenheit:
+  คืน ค่า (fahrenheit ลบ 32.0) คูณ 5.0 หาร 9.0.
+
+เขียน to-fahrenheit (37.5) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน to-fahrenheit (-17.5) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน to-celsius (99.5) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน to-celsius (0.5) แล้ว ขึ้น บรรทัด ใหม่.

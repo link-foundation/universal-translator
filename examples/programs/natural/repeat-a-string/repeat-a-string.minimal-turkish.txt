@@ -1,0 +1,9 @@
+Not: Repeat a text a given number of times
+Biri repeat şeyini text ve sayaç ile şöyle yapar:
+  Result var, bu “”.
+  Her indeks için 0 ile sayaç eksi 1 arasında bunu yap:
+    Bundan sonra result şimdi result sonra text olur.
+  Cevap result.
+
+Repeat (“ha”, 5) bir satırda söyle.
+Repeat (“*”, 3) bir satırda söyle.

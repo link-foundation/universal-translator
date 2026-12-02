@@ -1,0 +1,9 @@
+Nota: Repeat a text a given number of times
+Ecco come qualcuno fa repeat con text e conteggio:
+  C'è result, è «».
+  Per ogni indice da 0 a conteggio meno 1, fare questo:
+    Dopo questo, result è result poi text.
+  La risposta è result.
+
+Dire repeat di («ha», 5) su una riga.
+Dire repeat di («*», 3) su una riga.

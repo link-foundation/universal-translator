@@ -1,0 +1,9 @@
+Nota: Repeat a text a given number of times
+Definisci repeat usando text e conteggio:
+  Crea result con valore «».
+  Per ogni indice da 0 a conteggio meno 1, ripeti questo:
+    Cambia result in result seguito da text.
+  Restituisci result.
+
+Scrivi repeat di («ha», 5) e termina la riga.
+Scrivi repeat di («*», 3) e termina la riga.

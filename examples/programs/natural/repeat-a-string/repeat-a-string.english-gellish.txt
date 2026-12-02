@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+Repeat is defined as a procedure with input text and count:
+  Result_ is classified as a variable with initial value “”.
+  For each index from 0 to count minus 1 the following is repeated:
+    Result_ has as new value result_ concatenated with text.
+  The procedure has as result result_.
+
+The output has as next line repeat applied to (“ha”, 5).
+The output has as next line repeat applied to (“*”, 3).

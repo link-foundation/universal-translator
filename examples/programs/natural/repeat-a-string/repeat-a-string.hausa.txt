@@ -1,0 +1,9 @@
+Lura: Repeat a text a given number of times
+Ayyana repeat da text da ƙidaya:
+  Ƙirƙiri result mai ƙima “”.
+  Ga kowane fihirisa daga 0 zuwa ƙidaya ragi 1, maimaita wannan:
+    Canza result zuwa result sannan text.
+  Mayar da result.
+
+Rubuta repeat na (“ha”, 5) kuma ka gama layi.
+Rubuta repeat na (“*”, 3) kuma ka gama layi.

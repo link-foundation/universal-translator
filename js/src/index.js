@@ -58,6 +58,17 @@ export {
 export { lowerProgram } from './formal/lowering.js';
 export { liftProgram } from './formal/lifting.js';
 export { formatMeta } from './meta/notation.js';
+export {
+  fieldSort,
+  fieldsOf,
+  ontology,
+  requireConceptSupport,
+  termsOf,
+  unsupportedConcepts,
+  unsupportedReason,
+  validateOntology,
+  validateSupport,
+} from './meta/ontology.js';
 export { generalize, specialize, standardProcedures } from './meta/library.js';
 export { nestGrammars, unnest } from './translation/nesting.js';
 export { checkEquivalence, effectOf } from './translation/equivalence.js';

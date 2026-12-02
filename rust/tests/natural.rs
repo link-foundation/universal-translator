@@ -223,7 +223,9 @@ fn every_task_in_every_natural_language() {
             )),
             Err(error) => failures.push(format!("{task} {language}: {error}")),
         }
-        match read_natural(&expected, language) {
+        // The translator types what the sentences read: prose has one
+        // division, which the operand types make real or whole again.
+        match translator.to_meta(&expected, language) {
             Ok(back) => {
                 if let Some(difference) = meaning_difference(meta, &back) {
                     failures.push(format!("{task} {language}: read back {difference}"));
@@ -242,6 +244,25 @@ fn every_task_in_every_natural_language() {
         "{} failures:\n{}",
         failures.len(),
         failures.join("\n")
+    );
+}
+
+#[test]
+fn spells_a_real_past_1e21_with_its_exponent_and_reads_it_back() {
+    let translator = Translator::new();
+    let program = "const x = 1e21;\nconsole.log(x / 1e-7);\n";
+    let words = translator
+        .translate(program, "javascript", "english", Mode::default())
+        .unwrap();
+    assert!(words.contains("1e+21"), "{words}");
+    assert!(words.contains("1e-7"), "{words}");
+    assert!(!words.contains(".0"), "{words}");
+    assert_eq!(
+        meaning_difference(
+            &translator.to_meta(&words, "english").unwrap(),
+            &translator.to_meta(program, "javascript").unwrap()
+        ),
+        None
     );
 }
 

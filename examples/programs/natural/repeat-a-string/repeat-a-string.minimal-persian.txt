@@ -1,0 +1,9 @@
+یادداشت: Repeat a text a given number of times
+کسی repeat را با text و شمار این‌طور می‌کند:
+  Result هست، آن «» است.
+  برای همه نمایه از 0 تا شمار منهای 1، این را بکن:
+    بعد از این، result result سپس text است.
+  جواب result است.
+
+Repeat («ha»، 5) را در یک سطر بگو.
+Repeat («*»، 3) را در یک سطر بگو.

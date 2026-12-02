@@ -1,0 +1,9 @@
+نوٹ: Repeat a text a given number of times
+کوئی text اور گنتی کے ساتھ repeat ایسے کرتا ہے:
+  ایک result ہے، یہ ہے “”۔
+  ہر اشاریہ کے لیے 0 سے گنتی تفریق 1 تک یہ کریں:
+    اس کے بعد result اب result پھر text ہے۔
+  جواب ہے result۔
+
+Repeat (“ha”، 5) ایک سطر میں کہیں۔
+Repeat (“*”، 3) ایک سطر میں کہیں۔

@@ -4,6 +4,31 @@ use std::collections::BTreeMap;
 pub(crate) type Link = LiNo<String>;
 pub(crate) type Fields<'a> = BTreeMap<&'a str, &'a [Link]>;
 
+/// The label of a link: its reference or its id.
+pub(crate) fn label_of(link: &Link) -> &str {
+    match link {
+        LiNo::Ref(reference) => reference,
+        LiNo::Link { id, .. } => id.as_deref().unwrap_or_default(),
+    }
+}
+
+/// The values of a link (empty for a reference).
+pub(crate) fn values_of(link: &Link) -> &[Link] {
+    match link {
+        LiNo::Ref(_) => &[],
+        LiNo::Link { values, .. } => values,
+    }
+}
+
+/// The first root link of a Links Notation document.
+pub(crate) fn parse_root(source: &str) -> Result<Link, String> {
+    links_notation::parse_lino_to_links(source)
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .next()
+        .ok_or_else(|| "An empty document".to_owned())
+}
+
 pub(crate) fn named(link: &Link) -> Result<(&str, &[Link]), String> {
     match link {
         LiNo::Link {

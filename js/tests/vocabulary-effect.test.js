@@ -59,6 +59,9 @@ console.log(items[0]);
 const programs = [
   common,
   `${common}function name(n) {\n  return "n" + String(n);\n}\nconsole.log(name(count), count);\n`,
+  // A text that is only passed and printed, for the targets that decline a
+  // text built at run time (data/ontology/support.lino).
+  `function hello(name) {\n  console.log(name);\n}\nhello("Ada");\n`,
 ];
 
 // Words these programs do not show: a word only read (a line comment where
@@ -66,18 +69,18 @@ const programs = [
 // PHP's elseif next to `else if`) or one a dialect writes by itself.
 const unshown = {
   php: ['operators.concatenate', 'elseIf'],
-  c: ['lineComment', 'types.text'],
+  c: ['lineComment'],
   csharp: ['lineComment'],
   go: ['types.nothing'],
   rust: ['types.nothing'],
   swift: ['types.nothing'],
   kotlin: ['types.nothing'],
-  objc: ['lineComment', 'types.text'],
+  objc: ['lineComment'],
   nim: ['types.nothing'],
   // R's %% is floor modulo. Truncating remainder is now a shared algorithm.
   r: ['operators.remainder'],
   d: ['operators.concatenate'],
-  pascal: ['types.text', 'types.nothing'],
+  pascal: ['types.nothing'],
   fortran: [
     'operators.concatenate',
     'types.integer',
@@ -85,10 +88,9 @@ const unshown = {
     'types.boolean',
     'types.nothing',
   ],
-  ada: ['types.text', 'types.nothing'],
+  ada: ['types.nothing'],
   vb: ['types.nothing'],
   bash: ['variableSigil'],
-  zig: ['types.text'],
   lean: ['assignment', 'operators.concatenate', 'types.nothing'],
   rocq: ['lineComment', 'assignment', 'operators.notEqual', 'types.nothing'],
 };

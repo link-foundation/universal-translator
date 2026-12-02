@@ -1,0 +1,9 @@
+نوٹ: Repeat a text a given number of times
+Repeat کو text اور گنتی سے متعین کریں:
+  Result کو قدر “” کے ساتھ بنائیں۔
+  ہر اشاریہ کے لیے 0 سے گنتی تفریق 1 تک یہ دہرائیں:
+    Result کو result کے بعد text میں بدلیں۔
+  Result واپس کریں۔
+
+Repeat (“ha”، 5) لکھیں اور سطر ختم کریں۔
+Repeat (“*”، 3) لکھیں اور سطر ختم کریں۔

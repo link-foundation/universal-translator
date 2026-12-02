@@ -1,0 +1,11 @@
+注：Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit を celsius で 定義 する：
+  Celsius 掛ける 9.0 割る 5.0 足す 32.0 を 返す。
+
+To-celsius を fahrenheit で 定義 する：
+  (fahrenheit 引く 32.0) 掛ける 5.0 割る 9.0 を 返す。
+
+To-fahrenheit (37.5) を 書いて 改行 する。
+To-fahrenheit (-17.5) を 書いて 改行 する。
+To-celsius (99.5) を 書いて 改行 する。
+To-celsius (0.5) を 書いて 改行 する。

@@ -11,6 +11,7 @@ pub(crate) mod integer_arithmetic;
 pub mod library;
 pub mod links;
 pub mod notation;
+pub mod ontology;
 pub(crate) mod queries;
 pub(crate) mod questions;
 pub(crate) mod sql_values;

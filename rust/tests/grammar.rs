@@ -2,7 +2,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::Mode;
 use universal_translator::formal::languages::Convention;
 use universal_translator::formal::lowering::{Instruction, lower_program};
 use universal_translator::formal::names::{name_words, spell_name};
@@ -12,6 +11,7 @@ use universal_translator::meta::{Node, rewrite};
 use universal_translator::translator::{
     Translator, language_ids, machine_target_ids, meaning_difference,
 };
+use universal_translator::{Mode, Options};
 
 #[test]
 fn c_entry_point_retains_argument_bindings_and_types() {
@@ -58,6 +58,84 @@ fn c_entry_point_retains_argument_bindings_and_types() {
             .to_string()
             .contains("C entry-point parameters require a mapping for python")
     );
+}
+
+#[test]
+fn reads_a_renamed_reserved_identifier_back_as_the_original_name() {
+    let translator = Translator::new();
+    let nim = translator
+        .translate(
+            "let result = 1;\nconsole.log(result);\n",
+            "javascript",
+            "nim",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(nim.contains("resultValue"), "{nim}");
+    assert!(!nim.contains("result_"), "{nim}");
+    let back = translator
+        .translate(&nim, "nim", "javascript", Mode::default())
+        .unwrap();
+    assert!(back.contains("const result = 1;"), "{back}");
+    let ada = translator
+        .translate(
+            "let delay = 1;\nconsole.log(delay);\n",
+            "javascript",
+            "ada",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(ada.contains("Delay_Value"), "{ada}");
+    let back = translator
+        .translate(&ada, "ada", "javascript", Mode::default())
+        .unwrap();
+    assert!(back.contains("const delay = 1;"), "{back}");
+}
+
+#[test]
+fn keeps_a_name_declared_over_a_built_in_the_writer_avoids() {
+    // Nim's `int` may be shadowed, so `intValue` is the program's own name.
+    let translator = Translator::new();
+    let python = translator
+        .translate(
+            "var intValue = 5\necho intValue\n",
+            "nim",
+            "python",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(python.contains("int_value = 5"), "{python}");
+    assert!(python.contains("print(int_value)"), "{python}");
+}
+
+#[test]
+fn keeps_a_format_call_whose_placeholders_it_does_not_express() {
+    let translator = Translator::new();
+    let go = |line: &str| {
+        format!(
+            "package main\n\nimport \"fmt\"\n\nfunc main() {{\n\ta := 1\n\tb := 2\n\t{line}\n\tfmt.Println(s)\n}}\n"
+        )
+    };
+    let python = |program: &str, from: &str| {
+        translator
+            .translate(program, from, "python", Mode::default())
+            .unwrap()
+    };
+    let read = python(&go("s := fmt.Sprintf(\"%d and %d\", a, b)"), "go");
+    assert!(read.contains("s = f\"{a} and {b}\""), "{read}");
+    // A hexadecimal, a missing value and a precision keep the call.
+    let kept = python(&go("s := fmt.Sprintf(\"%x and %d\", a, b)"), "go");
+    assert!(
+        kept.contains("s = fmt.Sprintf(\"%x and %d\", a, b)"),
+        "{kept}"
+    );
+    let kept = python(&go("s := fmt.Sprintf(\"%d %d\", a)"), "go");
+    assert!(kept.contains("s = fmt.Sprintf(\"%d %d\", a)"), "{kept}");
+    let kept = python(
+        "int main(void) { double x = 1.5; printf(\"%.2f\\n\", x); return 0; }",
+        "c",
+    );
+    assert!(kept.contains("printf(\"%.2f\\n\", x)"), "{kept}");
 }
 
 #[test]
@@ -938,6 +1016,25 @@ fn matches_every_golden_file_for_all_targets() {
         let task = task.as_str();
         let meta = translator.to_meta(&source(task), "javascript").unwrap();
         for target in &targets {
+            // A pair the support declarations (data/ontology/support.lino)
+            // decline has no golden: the writer refuses it with the reason.
+            let declined = translator
+                .unsupported_concepts(&source(task), "javascript", target, Options::default())
+                .unwrap();
+            if let Some((concept, reason)) = declined.first() {
+                assert!(
+                    !golden(task, target).exists(),
+                    "{task} -> {target} is declined ({concept}) but has a golden"
+                );
+                let error = translator
+                    .from_meta(&meta, target, Some("javascript"), Mode::ContextDependent)
+                    .expect_err("declined");
+                assert_eq!(
+                    error.to_string(),
+                    format!("{target} does not support {concept}: {reason}")
+                );
+                continue;
+            }
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::ContextDependent)
                 .unwrap_or_else(|error| panic!("{task} -> {target}: {error}"));
@@ -949,6 +1046,36 @@ fn matches_every_golden_file_for_all_targets() {
     assert!(mismatches.is_empty(), "golden mismatches: {mismatches:?}");
 }
 
+/// Every file under `examples/programs/translated` is the golden of a pair
+/// the translator writes: none is left over from a pair now declined.
+#[test]
+fn every_golden_file_belongs_to_a_written_pair() {
+    let translator = Translator::new();
+    for task in tasks() {
+        let task = task.as_str();
+        let folder = programs().join("translated").join(task);
+        let mut found = 0;
+        for entry in fs::read_dir(&folder).expect("the task goldens") {
+            let name = entry.expect("a golden").file_name();
+            let name = name.to_string_lossy();
+            let target = language_ids()
+                .into_iter()
+                .chain(machine_target_ids())
+                .find(|target| name == format!("{task}.{}", extension(target)))
+                .unwrap_or_else(|| panic!("{task}: {name} is not the golden of a target"));
+            let declined = translator
+                .unsupported_concepts(&source(task), "javascript", target, Options::default())
+                .unwrap();
+            assert!(
+                declined.is_empty(),
+                "{task} -> {target} is declined but has a golden"
+            );
+            found += 1;
+        }
+        assert!(found > 0, "{task} has no golden");
+    }
+}
+
 // ---- meaning is preserved ----
 
 #[test]
@@ -958,6 +1085,13 @@ fn every_translation_returns_to_the_same_meta_program() {
         let task = task.as_str();
         let meta = translator.to_meta(&source(task), "javascript").unwrap();
         for language in language_ids() {
+            if !translator
+                .unsupported_concepts(&source(task), "javascript", language, Options::default())
+                .unwrap()
+                .is_empty()
+            {
+                continue; // Declined by the support declarations.
+            }
             let target = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::ContextDependent)
                 .unwrap();
@@ -1283,7 +1417,8 @@ fn short_circuits_conditions_with_jumps() {
 }
 
 #[test]
-fn refuses_programs_it_cannot_lower() {
+fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
+    // data/ontology/support.lino names the capability and the reason.
     let translator = Translator::new();
     let error = translator
         .translate(
@@ -1293,7 +1428,12 @@ fn refuses_programs_it_cannot_lower() {
             Mode::ContextDependent,
         )
         .unwrap_err();
-    assert!(error.to_string().contains("cannot lower"), "{error}");
+    assert!(
+        error
+            .to_string()
+            .contains("nasm does not support text-variable"),
+        "{error}"
+    );
 }
 
 // ---- comments inside indented blocks ----

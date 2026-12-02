@@ -1,0 +1,9 @@
+یادداشت: Repeat a text a given number of times
+Repeat را با text و شمار تعریف کن:
+  Result را با مقدار «» بساز.
+  برای هر نمایه از 0 تا شمار منهای 1 این را تکرار کن:
+    Result را به result سپس text تغییر بده.
+  Result را برگردان.
+
+Repeat («ha»، 5) را بنویس و سطر را تمام کن.
+Repeat («*»، 3) را بنویس و سطر را تمام کن.

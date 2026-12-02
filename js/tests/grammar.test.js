@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'test-anywhere';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { programFiles } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
@@ -130,6 +131,14 @@ describe('grammar translator: meaning is preserved', () => {
     it(`${program.file} returns to the same meta program from every language`, () => {
       const meta = translator.toMeta(read(program), 'javascript');
       for (const language of grammarLanguageIds) {
+        // A pair the support declarations decline is refused, not written.
+        if (
+          translator.unsupportedConceptsOfMeta(meta, language, {
+            from: 'javascript',
+          }).length
+        ) {
+          continue;
+        }
         const target = translator.fromMeta(meta, language, {
           from: 'javascript',
         });
@@ -227,6 +236,29 @@ describe('grammar translator: target conventions', () => {
     );
   });
 
+  it('keeps a format call whose placeholders it does not express', () => {
+    const go = (line) =>
+      `package main\n\nimport "fmt"\n\nfunc main() {\n\ta := 1\n\tb := 2\n\t${line}\n\tfmt.Println(s)\n}\n`;
+    const python = (program, from) =>
+      translator.translate(program, from, 'python');
+    expect(python(go('s := fmt.Sprintf("%d and %d", a, b)'), 'go')).toContain(
+      's = f"{a} and {b}"'
+    );
+    // A hexadecimal, a missing value and a precision keep the call.
+    expect(python(go('s := fmt.Sprintf("%x and %d", a, b)'), 'go')).toContain(
+      's = fmt.Sprintf("%x and %d", a, b)'
+    );
+    expect(python(go('s := fmt.Sprintf("%d %d", a)'), 'go')).toContain(
+      's = fmt.Sprintf("%d %d", a)'
+    );
+    expect(
+      python(
+        'int main(void) { double x = 1.5; printf("%.2f\\n", x); return 0; }',
+        'c'
+      )
+    ).toContain('printf("%.2f\\n", x)');
+  });
+
   it('escapes backslashes before braces in Lean interpolated text', () => {
     const program = 'const name = "x";\nconsole.log(`a\\\\b {c} ${name}`);\n';
     expect(translator.translate(program, 'javascript', 'lean')).toContain(
@@ -306,6 +338,27 @@ describe('shared golden translations', () => {
       expect(readFileSync(path, 'utf8')).toBe(text);
     }
   });
+
+  it('has no file for a pair the support declarations decline', async () => {
+    const { declinedTranslations, expectedTranslations } =
+      await import('../../examples/programs/write-translations.mjs');
+    const expected = new Set(expectedTranslations().map(({ path }) => path));
+    const folder = 'examples/programs/translated';
+    for (const task of readdirSync(folder)) {
+      for (const file of readdirSync(join(folder, task))) {
+        expect(expected.has(resolve(folder, task, file))).toBe(true);
+      }
+    }
+    // Every declined pair names a declared capability with its reason, and
+    // the translator refuses it with that reason.
+    for (const { task, target, concept, reason } of declinedTranslations()) {
+      expect(reason.length).toBeGreaterThan(0);
+      const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
+      expect(() => translator.translate(source, 'javascript', target)).toThrow(
+        `${target} does not support ${concept}: ${reason}`
+      );
+    }
+  });
 });
 
 describe('machine targets', () => {
@@ -363,10 +416,11 @@ describe('machine targets', () => {
     ]);
   });
 
-  it('refuses programs it cannot lower', () => {
+  it('refuses programs it cannot lower, with the declared reason', () => {
+    // data/ontology/support.lino names the capability and the reason.
     expect(() =>
       translator.translate('let name = "Ada";\n', 'javascript', 'nasm')
-    ).toThrow('cannot lower');
+    ).toThrow('nasm does not support text-variable');
   });
 });
 

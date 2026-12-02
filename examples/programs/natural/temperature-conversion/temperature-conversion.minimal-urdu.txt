@@ -1,0 +1,11 @@
+نوٹ: Convert temperatures between Celsius and Fahrenheit
+کوئی celsius کے ساتھ to-fahrenheit ایسے کرتا ہے:
+  جواب ہے celsius ضرب 9.0 تقسیم 5.0 جمع 32.0۔
+
+کوئی fahrenheit کے ساتھ to-celsius ایسے کرتا ہے:
+  جواب ہے (fahrenheit تفریق 32.0) ضرب 5.0 تقسیم 9.0۔
+
+To-fahrenheit (37.5) ایک سطر میں کہیں۔
+To-fahrenheit (-17.5) ایک سطر میں کہیں۔
+To-celsius (99.5) ایک سطر میں کہیں۔
+To-celsius (0.5) ایک سطر میں کہیں۔

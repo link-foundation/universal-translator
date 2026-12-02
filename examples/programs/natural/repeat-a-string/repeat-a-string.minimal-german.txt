@@ -1,0 +1,9 @@
+Hinweis: Repeat a text a given number of times
+So tut jemand repeat mit text und Anzahl:
+  Es gibt result, es ist „“.
+  Für alle Index von 0 bis Anzahl minus 1, tue dies:
+    Danach ist result jetzt result dann text.
+  Die Antwort ist result.
+
+Sage repeat von („ha“, 5) auf einer Zeile.
+Sage repeat von („*“, 3) auf einer Zeile.

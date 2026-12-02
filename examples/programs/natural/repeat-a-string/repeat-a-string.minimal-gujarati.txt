@@ -1,0 +1,9 @@
+નોંધ: Repeat a text a given number of times
+કોઈ repeat ને text અને ગણતરી સાથે આમ કરે છે:
+  Result છે, તે “” છે.
+  દરેક અનુક્રમ માટે 0 થી ગણતરી ઓછા 1 સુધી આ કરો:
+    આ પછી result result પછી text છે.
+  જવાબ result છે.
+
+Repeat (“ha”, 5) એક લીટીમાં કહો.
+Repeat (“*”, 3) એક લીટીમાં કહો.

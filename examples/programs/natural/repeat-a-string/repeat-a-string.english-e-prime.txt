@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+Define repeat_ using text and count:
+  Create result with value “”.
+  For each index from 0 to count minus 1, repeat this:
+    Change result to result followed by text.
+  Give back result.
+
+Write repeat_ of (“ha”, 5) and end the line.
+Write repeat_ of (“*”, 3) and end the line.

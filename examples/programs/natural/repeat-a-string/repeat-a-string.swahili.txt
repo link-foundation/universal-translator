@@ -1,0 +1,9 @@
+Kumbuka: Repeat a text a given number of times
+Fafanua repeat kwa text na hesabu:
+  Unda result yenye thamani “”.
+  Kwa kila fahirisi kutoka 0 hadi hesabu toa 1, rudia hivi:
+    Badilisha result kuwa result ikifuatiwa na text.
+  Rudisha result.
+
+Andika repeat ya (“ha”, 5) na umalize mstari.
+Andika repeat ya (“*”, 3) na umalize mstari.

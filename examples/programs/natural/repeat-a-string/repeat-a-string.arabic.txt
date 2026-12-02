@@ -1,0 +1,9 @@
+ملاحظة: Repeat a text a given number of times
+عرّف repeat باستخدام text و تعداد:
+  أنشئ result بالقيمة «».
+  لكل فهرس من 0 إلى تعداد ناقص 1 كرر هذا:
+    غيّر result إلى result يليه text.
+  أعد result.
+
+اكتب repeat («ha»، 5) ثم أنه السطر.
+اكتب repeat («*»، 3) ثم أنه السطر.

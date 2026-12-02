@@ -36,26 +36,26 @@ rosetta-coverage:
     status: covered
     tasks: sieve-of-eratosthenes bubble-sort sum-and-product-of-an-array
   floating-point:
-    text: 'Floating point arithmetic'
-    status: blocked
-    reason: 'Machine targets and the meta language work with 64-bit integers only'
+    text: 'Real arithmetic and printing reals in the shortest round-trip form'
+    status: covered
+    tasks: temperature-conversion
   string-manipulation:
-    text: 'Character access, substrings and string transformation'
-    status: blocked
-    reason: 'Text values can be printed and concatenated but not indexed or transformed'
+    text: 'Building and repeating text held in variables (character access and substrings are issue 26)'
+    status: covered
+    tasks: repeat-a-string
   higher-order-functions:
     text: 'Functions as values, closures and higher-order functions'
     status: blocked
-    reason: 'Functions are top-level declarations only'
+    reason: 'Functions are top-level declarations only (issue 20)'
   data-structures:
     text: 'Records, maps, stacks and queues'
     status: blocked
-    reason: 'The meta language has no compound values yet'
+    reason: 'The meta language has no compound values in whole programs (issue 21)'
   input-output:
     text: 'Reading input and files'
     status: blocked
-    reason: 'Programs only write to standard output, which is what the native checks compare'
+    reason: 'Programs only write to standard output, which is what the native checks compare (issue 27)'
   objects-and-concurrency:
     text: 'Classes, objects, threads and networking'
     status: blocked
-    reason: 'Outside the meta language; these differ most between languages and need the common library to grow first'
+    reason: 'Outside the meta language; these differ most between languages and need the common library to grow first (issue 30)'

@@ -1,0 +1,34 @@
+support:
+  real-number:
+    machine: 'Machine targets lower 64-bit integers only; real arithmetic has no lowering yet'
+    bash: 'Bash arithmetic works with integers only'
+    rocq: 'The Rocq prelude models numbers as integers (Z) only'
+  real-printing:
+    fortran: 'List-directed and g0 output of a real prints 17 digits, not the shortest round-trip form'
+    pascal: 'WriteLn prints a real in exponent form (3.7500000000000000E+000)'
+    ada: 'Float Image prints exponent form, and the writer has no real literal spelling yet'
+    lean: 'Float toString prints fixed six decimals (3.750000)'
+    common-library: 'The common library writes a text or an integer; it has no write for a real'
+  text-variable:
+    machine: 'Machine targets lower integers and booleans; a text is printed, never held'
+  text-building:
+    c: 'The writer has no text interpolation outside a print'
+    objc: 'The writer has no text interpolation outside a print'
+    pascal: 'The writer has no text interpolation outside a print'
+    fortran: 'The writer has no text interpolation outside a print'
+    ada: 'The writer has no text interpolation outside a print'
+    zig: 'The writer has no text interpolation outside a print'
+    rust: 'The writer spells every text as &str, while a text built at run time is an owned String'
+  text-length:
+    lean: 'String has no size; the writer spells array length'
+    bash: 'The writer spells array length (${#word[@]}) for a text'
+    rocq: 'The prelude has size for lists only'
+  text-indexing:
+    rust: 'A str cannot be indexed by position; the writer spells array indexing'
+    lean: 'A String cannot be indexed by position; the writer spells array indexing'
+    bash: 'The writer spells arithmetic array indexing for a text'
+    rocq: 'The prelude has item for lists only'
+  function-value:
+    all: 'The meta language has no function type, so a function used as a value has no type to write'
+  unknown-member:
+    all: 'A member nothing in the reading resolved would be copied verbatim into the target'

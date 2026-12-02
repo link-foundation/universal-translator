@@ -72,6 +72,51 @@ fn has_an_implementation_for_every_language() {
 }
 
 #[test]
+fn refuses_what_the_library_cannot_write_even_in_the_source_language() {
+    let reason = "The common library writes a text or an integer; it has no write for a real";
+    let source = read("temperature-conversion");
+    let options = Options {
+        mode: Mode::ContextDependent,
+        common_library: true,
+        ..Default::default()
+    };
+    let translator = Translator::new();
+    for target in ["javascript", "python"] {
+        let found = translator
+            .unsupported_concepts(&source, "javascript", target, options)
+            .unwrap();
+        assert_eq!(
+            found,
+            vec![("real-printing".to_owned(), reason)],
+            "{target}"
+        );
+        let error = translator
+            .translate_with(&source, "javascript", target, options)
+            .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("{target} does not support real-printing: {reason}")
+        );
+    }
+    let plain = Options {
+        common_library: false,
+        ..options
+    };
+    assert!(
+        translator
+            .unsupported_concepts(&source, "javascript", "python", plain)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        translator
+            .unsupported_concepts(&read("repeat-a-string"), "javascript", "python", options)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
 fn is_rejected_for_machine_targets() {
     let options = Options {
         mode: Mode::ContextDependent,

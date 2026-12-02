@@ -1,0 +1,503 @@
+// The ontology of the meta language, described as data in data/ontology/.
+//
+// concepts.lino defines every term the meta language uses: node kinds and
+// their fields, types, operators, and the capabilities a program may need.
+// Every term is defined by links to other terms (an `is` chain that reaches
+// the root term `concept`), never by prose alone; `gloss` is optional and
+// never load-bearing. support.lino declares, per target, the capabilities a
+// writer does not express, with a reason. A translation that needs one of
+// them is refused with that reason, never written as code that looks right
+// but is not (see docs/case-studies/issue-18/ARCHITECTURE.md).
+//
+// Both files are embedded by scripts/build-ontology-sources.mjs; Rust reads
+// the same files (rust/src/meta/ontology.rs), so both engines share one
+// vocabulary and one support contract.
+import { parseLinks } from './links.js';
+import { ontologySources } from './ontology-sources.js';
+import { walk } from './tree.js';
+
+const sourceOf = (file) => {
+  const source = ontologySources[file];
+  if (source === undefined) {
+    throw new Error(`The ontology has no ${file}`);
+  }
+  return source;
+};
+
+// The entries of a links document whose root has the given id, each as
+// { id, keys: [{ key, values: [term, ...] }] }.
+function entriesOf(source, root) {
+  const [document, ...rest] = parseLinks(source);
+  if (!document || rest.length || document.id !== root) {
+    throw new Error(`Expected a single ${root} document`);
+  }
+  return document.values.map(({ id, values }) => ({
+    id,
+    keys: values.map((link) => ({
+      key: link.id,
+      values: link.values.map((value) => value.id),
+    })),
+  }));
+}
+
+let loaded;
+
+// The ontology: a map from term to its entry.
+export function ontology() {
+  if (!loaded) {
+    loaded = new Map();
+    for (const entry of entriesOf(sourceOf('concepts.lino'), 'ontology')) {
+      if (loaded.has(entry.id)) {
+        throw new Error(`The ontology defines ${entry.id} twice`);
+      }
+      loaded.set(entry.id, entry);
+    }
+  }
+  return loaded;
+}
+
+// Every value of a key of an entry (a key may repeat, as `with` does).
+const valuesOf = (entry, key) =>
+  entry.keys.filter((link) => link.key === key).map((link) => link.values);
+
+const firstValues = (entry, key) => valuesOf(entry, key)[0] ?? [];
+
+// The parent term of a term.
+export const parentOf = (term) => firstValues(ontology().get(term), 'is')[0];
+
+// Whether a term reaches an ancestor by following `is`.
+export function reaches(term, ancestor) {
+  const seen = new Set();
+  let current = term;
+  while (current !== undefined && !seen.has(current)) {
+    if (current === ancestor) {
+      return true;
+    }
+    seen.add(current);
+    const entry = ontology().get(current);
+    current = entry && firstValues(entry, 'is')[0];
+  }
+  return false;
+}
+
+// The terms that reach an ancestor, in file order.
+export const termsUnder = (ancestor) =>
+  [...ontology().keys()].filter(
+    (term) => term !== ancestor && reaches(term, ancestor)
+  );
+
+// The sort a field of a node kind holds, following the `is` chain of the kind.
+export function fieldSort(kind, field) {
+  let current = kind;
+  const seen = new Set();
+  while (current !== undefined && !seen.has(current)) {
+    seen.add(current);
+    const entry = ontology().get(current);
+    if (!entry) {
+      return undefined;
+    }
+    if (firstValues(entry, 'carries').includes(field)) {
+      return firstValues(entry, field)[0];
+    }
+    current = firstValues(entry, 'is')[0];
+  }
+  return undefined;
+}
+
+// All fields a node kind carries, including the inherited ones.
+export function fieldsOf(kind) {
+  const fields = [];
+  let current = kind;
+  const seen = new Set();
+  while (current !== undefined && !seen.has(current)) {
+    seen.add(current);
+    const entry = ontology().get(current);
+    if (!entry) {
+      break;
+    }
+    fields.push(...firstValues(entry, 'carries'));
+    current = firstValues(entry, 'is')[0];
+  }
+  return fields;
+}
+
+const fieldValueParents = ['sort', 'type', 'operator', 'node'];
+
+// The problems of the ontology: an empty list when every term is formally
+// defined. Each rule is checked for every entry so one run reports them all.
+export function validateOntology() {
+  const terms = ontology();
+  const problems = [];
+  const report = (entry, text) => problems.push(`${entry.id}: ${text}`);
+  const defined = (entry, term, role) => {
+    if (!terms.has(term)) {
+      report(entry, `${role} ${term} is not defined`);
+      return false;
+    }
+    return true;
+  };
+  const relationOf = (key) => terms.has(key) && reaches(key, 'relation');
+  for (const entry of terms.values()) {
+    checkParent(entry, report, defined);
+    const node = reaches(entry.id, 'node');
+    const inherited = fieldsOf(entry.id);
+    for (const { key, values } of entry.keys) {
+      if (key === 'gloss') {
+        if (values.length !== 1) {
+          report(entry, 'gloss holds one quoted text');
+        }
+        continue;
+      }
+      const field = node && inherited.includes(key) && !relationOf(key);
+      if (!field && !relationOf(key)) {
+        report(entry, `key ${key} is neither a relation nor a carried field`);
+        continue;
+      }
+      checkValues(entry, key, values, field, report, defined);
+    }
+    checkCarried(entry, node, report);
+    checkRelations(entry, report, defined);
+  }
+  return problems;
+}
+
+// Every term has exactly one parent, and reaches `concept` through it.
+function checkParent(entry, report, defined) {
+  const parents = valuesOf(entry, 'is');
+  if (parents.length !== 1 || parents[0].length !== 1) {
+    report(entry, 'needs exactly one is');
+  } else if (
+    defined(entry, parents[0][0], 'parent') &&
+    !reaches(entry.id, 'concept')
+  ) {
+    report(entry, 'does not reach concept');
+  }
+}
+
+// The values of one key: defined terms, and sorts when the key is a field.
+function checkValues(entry, key, values, field, report, defined) {
+  if (field && values.length !== 1) {
+    report(entry, `field ${key} holds exactly one sort`);
+  }
+  if (['carries', 'with', 'without'].includes(key)) {
+    return; // field names; checked by checkRelations
+  }
+  for (const value of values) {
+    if (
+      defined(entry, value, `value of ${key}`) &&
+      field &&
+      !fieldValueParents.some((root) => reaches(value, root))
+    ) {
+      report(entry, `field ${key} holds ${value}, which is not a sort`);
+    }
+  }
+}
+
+// A node carries fields, and gives each carried field its sort.
+function checkCarried(entry, node, report) {
+  for (const field of firstValues(entry, 'carries')) {
+    if (!node) {
+      report(entry, 'carries fields but is not a node');
+    } else if (valuesOf(entry, field).length !== 1) {
+      report(entry, `carries ${field} without its sort`);
+    }
+  }
+}
+
+// The rules for the relations beyond `is`, `carries` and the fields.
+function checkRelations(entry, report, defined) {
+  const expect = (key, roots) => {
+    for (const values of valuesOf(entry, key)) {
+      for (const value of values) {
+        if (
+          defined(entry, value, `value of ${key}`) &&
+          !roots.some((root) => reaches(value, root))
+        ) {
+          report(entry, `${key} ${value} is not ${roots.join(' or ')}`);
+        }
+      }
+    }
+  };
+  expect('operands', ['type']);
+  expect('yields', ['type']);
+  expect('element', ['type', 'node', 'sort']);
+  expect('surface', ['language']);
+  expect('means', ['node', 'type', 'operator']);
+  const nodes = firstValues(entry, 'means').filter((term) =>
+    reaches(term, 'node')
+  );
+  const carriedByMeans = (field) =>
+    nodes.some((kind) => fieldsOf(kind).includes(field));
+  for (const values of valuesOf(entry, 'with')) {
+    const [field, condition, ...rest] = values;
+    if (rest.length || !carriedByMeans(field)) {
+      report(entry, `with names a field of a means node and one condition`);
+    } else if (
+      defined(entry, condition, 'with condition') &&
+      !reaches(condition, 'type') &&
+      !reaches(condition, 'node') &&
+      !reaches(condition, 'shape')
+    ) {
+      report(entry, `with ${condition} is not a type, a node or a shape`);
+    }
+  }
+  for (const values of valuesOf(entry, 'without')) {
+    if (values.length !== 1 || !carriedByMeans(values[0])) {
+      report(entry, 'without names one field of a means node');
+    }
+  }
+  if (valuesOf(entry, 'operands').length && !reaches(entry.id, 'operator')) {
+    report(entry, 'has operands but is not an operator');
+  }
+}
+
+// --- Terms a program uses ----------------------------------------------
+
+const typeFields = ['type', 'returnType', 'castType'];
+
+// The head of a dotted word: `stack` of `stack.push`.
+const headOf = (word) => word.split(/\.|::/)[0];
+
+// The shapes a word may have, given the names the program declares with
+// a meta type (a declaration whose type is kept from the source, such as
+// `source:std::string_view`, keeps its members as written too).
+const shapes = {
+  dotted: (word) => typeof word === 'string' && /\.|::/.test(word),
+  'member-of-declared': (word, declared) =>
+    shapes.dotted(word) && declared.has(headOf(word)),
+};
+
+// The fields whose words a program declares as names of values, with the
+// field holding the type of the value.
+const declaringFields = {
+  Declaration: ['name', 'type'],
+  Parameter: ['name', 'type'],
+  CountingLoop: ['variable'],
+  ForEach: ['variable', 'type'],
+  Catch: ['name', 'type'],
+};
+
+// A declaration whose type the meta language owns (not kept from the source).
+const metaTyped = (node, field) =>
+  field === undefined ||
+  (typeof node[field] === 'string' && !node[field].startsWith('source:'));
+
+// The names a program declares with a meta type, less the range variables
+// of its queries, whose items have no settled type.
+function declaredNames(nodes) {
+  const declared = new Set();
+  const ranging = new Set();
+  for (const node of nodes) {
+    const [nameField, typeField] = declaringFields[node.kind] ?? [];
+    if (typeof node[nameField] === 'string' && metaTyped(node, typeField)) {
+      declared.add(node[nameField]);
+    }
+    if (node.kind === 'Query' && typeof node.variable === 'string') {
+      ranging.add(node.variable);
+    }
+  }
+  return new Set([...declared].filter((name) => !ranging.has(name)));
+}
+
+// Whether a node satisfies one `with` refinement: the field yields the type
+// or its word has the shape.
+function satisfies(node, { field, condition, shape }, declared) {
+  const held = node[field];
+  if (shape) {
+    return shapes[condition]?.(held, declared) ?? false;
+  }
+  if (typeof held === 'string') {
+    return held === condition;
+  }
+  return held?.kind === condition || held?.type === condition;
+}
+
+const empty = (value) => value === undefined || value === null || value === '';
+
+let rules;
+
+// Every capability as a rule over one node, read from its entry once: the
+// kinds it means, its `with` refinements (with whether the condition is a
+// shape), the fields it is `without`, and the terms whose presence evidences
+// it. Reading the entries for every node of every program made the support
+// check cost more than the translation itself.
+function capabilityRules() {
+  if (!rules) {
+    rules = termsUnder('capability').map((term) => {
+      const entry = ontology().get(term);
+      const means = firstValues(entry, 'means');
+      return {
+        term,
+        kinds: means,
+        refinements: valuesOf(entry, 'with').map(([field, condition]) => ({
+          field,
+          condition,
+          shape: reaches(condition, 'shape'),
+        })),
+        exclusions: valuesOf(entry, 'without').map(([field]) => field),
+        evidence: means.filter((meant) => !reaches(meant, 'node')),
+      };
+    });
+  }
+  return rules;
+}
+
+// The capabilities (derived concepts) a node evidences.
+function capabilitiesOf(node, present, declared) {
+  const found = [];
+  for (const rule of capabilityRules()) {
+    const refinements = rule.refinements.filter(
+      ({ field }) => node[field] !== undefined
+    );
+    const byKind =
+      rule.kinds.includes(node.kind) &&
+      (!rule.refinements.length || refinements.length) &&
+      refinements.every((refinement) =>
+        satisfies(node, refinement, declared)
+      ) &&
+      rule.exclusions.every((field) => empty(node[field]));
+    const byTerm = rule.evidence.some((term) => present.has(term));
+    if (byKind || byTerm) {
+      found.push(rule.term);
+    }
+  }
+  return found;
+}
+
+const isNode = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+// The terms of the ontology a typed meta program uses: its node kinds, its
+// operators, the types its nodes carry, and the capabilities derived from
+// them. Terms the ontology does not define are returned too, so a test can
+// find the vocabulary the engines grow without defining it.
+export function termsOf(meta) {
+  const present = new Set();
+  const nodes = [];
+  walk(meta, (node) => {
+    if (!isNode(node) || typeof node.kind !== 'string') {
+      return;
+    }
+    nodes.push(node);
+    present.add(node.kind);
+    if (['Binary', 'Unary'].includes(node.kind)) {
+      present.add(node.operator);
+    }
+    for (const field of typeFields) {
+      if (typeof node[field] === 'string') {
+        present.add(node[field]);
+      }
+    }
+  });
+  const declared = declaredNames(nodes);
+  for (const node of nodes) {
+    for (const capability of capabilitiesOf(node, present, declared)) {
+      present.add(capability);
+    }
+  }
+  return present;
+}
+
+// --- Declared support ----------------------------------------------------
+
+let declared;
+
+// The support declarations: capability -> target or group -> reason.
+export function supportDeclarations() {
+  if (!declared) {
+    declared = new Map();
+    for (const entry of entriesOf(sourceOf('support.lino'), 'support')) {
+      const targets = new Map();
+      for (const { key, values } of entry.keys) {
+        targets.set(key, values.join(' '));
+      }
+      declared.set(entry.id, targets);
+    }
+  }
+  return declared;
+}
+
+// The groups a target may belong to; the translator supplies the members.
+const groups = { all: () => true };
+
+export function defineSupportGroup(name, members) {
+  groups[name] = (target) => members.includes(target);
+}
+
+// The ways of a translation a declaration may name besides a target or a
+// group: the common library route replaces every print with library calls.
+export const supportWays = ['common-library'];
+
+// The declarations that apply to a translation: those of the target and of
+// the groups holding it, unless the target writes back what was read from
+// it (`readBack`), and those of the ways the translation takes.
+const applies = (key, target, { readBack = false, ways = [] }) =>
+  ways.includes(key) ||
+  (!readBack && (key === target || groups[key]?.(target)));
+
+// The reason a declaration declines a capability for a translation, or
+// undefined. The target's own declaration wins over a group's.
+export function unsupportedReason(capability, target, route = {}) {
+  const targets = supportDeclarations().get(capability);
+  if (!targets) {
+    return undefined;
+  }
+  if (!route.readBack && targets.has(target)) {
+    return targets.get(target);
+  }
+  for (const [key, reason] of targets) {
+    if (applies(key, target, route)) {
+      return reason;
+    }
+  }
+  return undefined;
+}
+
+// The capabilities a program needs that a translation does not support, by
+// name, so both engines refuse with the same first one.
+export function unsupportedConcepts(meta, target, route = {}) {
+  const found = [];
+  for (const term of termsOf(meta)) {
+    const reason = unsupportedReason(term, target, route);
+    if (reason !== undefined) {
+      found.push({ concept: term, reason });
+    }
+  }
+  return found.sort((a, b) => (a.concept < b.concept ? -1 : 1));
+}
+
+// Refuse a program a translation cannot write faithfully.
+export function requireConceptSupport(meta, target, route = {}) {
+  const [first] = unsupportedConcepts(meta, target, route);
+  if (first) {
+    throw new Error(
+      `${target} does not support ${first.concept}: ${first.reason}`
+    );
+  }
+}
+
+// The problems of the support declarations against the ontology and the
+// known targets.
+export function validateSupport(targets) {
+  const problems = [];
+  for (const [capability, entries] of supportDeclarations()) {
+    if (!ontology().has(capability) || !reaches(capability, 'capability')) {
+      problems.push(`${capability} is not a capability of the ontology`);
+    }
+    for (const [target, reason] of entries) {
+      if (
+        !groups[target] &&
+        !supportWays.includes(target) &&
+        !targets.includes(target)
+      ) {
+        problems.push(
+          `${capability}: ${target} is not a target, a group or a way`
+        );
+      }
+      if (!reason) {
+        problems.push(`${capability}: ${target} needs a reason`);
+      }
+    }
+  }
+  return problems;
+}

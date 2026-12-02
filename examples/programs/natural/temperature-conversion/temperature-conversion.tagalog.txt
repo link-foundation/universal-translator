@@ -1,0 +1,11 @@
+Tala: Convert temperatures between Celsius and Fahrenheit
+Tukuyin ang to-fahrenheit gamit ang celsius:
+  Ibalik ang celsius beses 9.0 hinati sa 5.0 dagdag 32.0.
+
+Tukuyin ang to-celsius gamit ang fahrenheit:
+  Ibalik ang (fahrenheit bawas 32.0) beses 5.0 hinati sa 9.0.
+
+Isulat ang to-fahrenheit ng (37.5) at tapusin ang linya.
+Isulat ang to-fahrenheit ng (-17.5) at tapusin ang linya.
+Isulat ang to-celsius ng (99.5) at tapusin ang linya.
+Isulat ang to-celsius ng (0.5) at tapusin ang linya.

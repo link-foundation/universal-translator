@@ -1,0 +1,9 @@
+Tala: Repeat a text a given number of times
+Tukuyin ang repeat gamit ang text at bilang:
+  Lumikha ng result na may halagang “”.
+  Para sa bawat indeks mula 0 hanggang bilang bawas 1, ulitin ito:
+    Palitan ang result ng result na sinusundan ng text.
+  Ibalik ang result.
+
+Isulat ang repeat ng (“ha”, 5) at tapusin ang linya.
+Isulat ang repeat ng (“*”, 3) at tapusin ang linya.

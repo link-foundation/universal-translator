@@ -1,0 +1,9 @@
+Uwaga: Repeat a text a given number of times
+Zdefiniuj repeat używając text i licznik:
+  Utwórz result z wartością „”.
+  Dla każdego indeks od 0 do licznik minus 1 powtarzaj to:
+    Zmień result na result a następnie text.
+  Zwróć result.
+
+Wypisz repeat dla („ha”, 5) i zakończ wiersz.
+Wypisz repeat dla („*”, 3) i zakończ wiersz.

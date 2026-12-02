@@ -1,0 +1,9 @@
+ਨੋਟ: Repeat a text a given number of times
+Repeat ਨੂੰ text ਅਤੇ ਗਿਣਤੀ ਨਾਲ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ:
+  Result ਨੂੰ ਮੁੱਲ “” ਨਾਲ ਬਣਾਓ।
+  ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ ਗਿਣਤੀ ਘਟਾਓ 1 ਤੱਕ ਇਹ ਦੁਹਰਾਓ:
+    Result ਨੂੰ result ਤੋਂ ਬਾਅਦ text ਵਿੱਚ ਬਦਲੋ।
+  Result ਵਾਪਸ ਕਰੋ।
+
+Repeat (“ha”, 5) ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।
+Repeat (“*”, 3) ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।

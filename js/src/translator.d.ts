@@ -211,6 +211,23 @@ export interface GrammarTranslator {
     to: string,
     options?: TranslationOptions
   ): string;
+  /** The capabilities a program needs that a target does not support
+   * (data/ontology/support.lino): what `translate` would refuse, with the
+   * reason, or an empty list when the target writes the whole program. */
+  unsupportedConcepts(
+    source: string,
+    from: string,
+    to: string,
+    options?: TranslationOptions
+  ): Array<{ concept: string; reason: string }>;
+  /** The capabilities a program read by `toMeta` needs that a target does
+   * not support: what `fromMeta` would refuse, with the reason. A program
+   * is read once and asked about every target. */
+  unsupportedConceptsOfMeta(
+    meta: unknown,
+    to: string,
+    options?: TranslationOptions & { from?: string }
+  ): Array<{ concept: string; reason: string }>;
   translateWasm(
     source: Uint8Array,
     to: string,

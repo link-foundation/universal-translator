@@ -120,6 +120,7 @@ export default [
       'docs/case-studies/**/*.{js,mjs,cjs}',
       'js/tests/no-changelog-comments.test.js',
       'js/src/natural/sources*.js',
+      'js/src/meta/ontology-sources.js',
     ],
     rules: {
       'local/no-changelog-comments': 'off',

@@ -13,8 +13,8 @@
 // interpreter when it is not called lua, OBJC_CC and OBJC_FLAGS the
 // Objective-C compiler when it is not gcc, DC the D compiler when it is not
 // gdc. The checks run in parallel worker
-// processes, one per CPU unless --jobs=N says otherwise; each worker takes
-// every Nth check (--shard=K/N).
+// processes, one per CPU unless --jobs=N says otherwise; the targets of each
+// task are dealt to the workers in turn (--shard=K/N).
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -171,8 +171,10 @@ function rocqOutput(printed) {
   return printed.slice(start + 3, end).replace(/""/g, '"');
 }
 
+// The installed .NET is asked for its version once per worker.
+let framework;
 const dotnetFramework = () =>
-  `net${run('dotnet', ['--version']).split('.')[0]}.0`;
+  (framework ??= `net${run('dotnet', ['--version']).split('.')[0]}.0`);
 
 // A .NET project around one C# or Visual Basic file and the library.
 function dotnet(file, library) {
@@ -526,6 +528,17 @@ export function programFiles() {
   return [...listed('.'), ...listed('hand-written')];
 }
 
+/**
+ * The shard that checks a (task, target) pair, by the position of each in
+ * its list. The deal starts one shard further along for each task, so a
+ * target is checked by every shard in turn: when the number of targets is
+ * a multiple of the shards, a target always falls to the same shard, and
+ * the slow compilers of a few targets then queue on one worker while the
+ * others sit idle.
+ */
+export const shardOf = (taskIndex, targetIndex, shards) =>
+  (taskIndex + targetIndex) % shards;
+
 // Run the checks in `jobs` worker processes and stream their output.
 function runShards(jobs) {
   const script = fileURLToPath(import.meta.url);
@@ -562,7 +575,6 @@ if (
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const options = process.argv.slice(2);
   const [shard, shards] = optionValue(options, 'shard').split('/').map(Number);
-  let index = -1;
   const requireAll = options.includes('--require-all');
   const commonLibrary = options.includes('--common-library');
   const tasks = optionValue(options, 'tasks')?.split(',');
@@ -572,15 +584,16 @@ if (
   );
   const work = mkdtempSync(join(tmpdir(), 'grammar-native-'));
   let failures = 0;
+  let taskIndex = -1;
   for (const { path, file, task, language } of programFiles()) {
     if (tasks && !tasks.includes(task)) {
       continue;
     }
+    taskIndex += 1;
     // The expected output is the output of the JavaScript program for the task.
     const expected = runners.javascript.run(join(folder, `${task}.js`));
-    for (const target of targets) {
-      index += 1;
-      if (index % shards !== shard) {
+    for (const [targetIndex, target] of targets.entries()) {
+      if (shardOf(taskIndex, targetIndex, shards) !== shard) {
         continue;
       }
       const runner = runners[target];
@@ -612,6 +625,18 @@ if (
           copyFileSync(join(libraryFolder, name), copy);
           library.push(copy);
         }
+      }
+      // A pair the support declarations (data/ontology/support.lino) decline
+      // is refused by the translator with its reason, so it is not a failure.
+      const [declined] = translator.unsupportedConcepts(
+        readFileSync(path, 'utf8'),
+        language,
+        target,
+        { commonLibrary }
+      );
+      if (declined) {
+        console.log(`SKIP ${label}: ${declined.concept}: ${declined.reason}`);
+        continue;
       }
       try {
         writeFileSync(

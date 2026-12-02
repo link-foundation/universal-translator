@@ -31,6 +31,7 @@ import {
   nameWords,
   neutralName,
   renameDeclared,
+  restoreReserved,
   spellName,
 } from './names.js';
 import {
@@ -285,21 +286,33 @@ function joinWithSpaces(values, separator = text(' ')) {
   return node('Interpolation', { parts });
 }
 
+// The parts of a printf-style format with its values, or undefined when the
+// format holds a placeholder the meta language does not express (a width, a
+// precision, a hexadecimal) or the values do not match the placeholders: the
+// call then stays a call, since a text that drops a value or a digit is wrong.
 function readPercentFormat(format, values) {
-  const pattern = /%(?:l{0,2}d|i|s|c|v|t|%|(?:\.\d+)?l?[fgeG])/g;
+  const pattern = /%(?:l{0,2}d|i|s|c|v|t|%|l?[fgeG])|%/g;
   const parts = [];
   let last = 0;
   let index = 0;
   for (const match of format.matchAll(pattern)) {
+    if (match[0] === '%') {
+      return undefined;
+    }
     if (match.index > last) {
       parts.push(text(format.slice(last, match.index)));
     }
     if (match[0] === '%%') {
       parts.push(text('%'));
-    } else {
+    } else if (index < values.length) {
       parts.push(values[index++]);
+    } else {
+      return undefined;
     }
     last = match.index + match[0].length;
+  }
+  if (index < values.length) {
+    return undefined;
   }
   if (last < format.length) {
     parts.push(text(format.slice(last)));
@@ -427,9 +440,11 @@ function printFromCall(call, syntax) {
     return node('Print', { value: partsToValue(parts), newline });
   }
   if (percentCalls.has(call.callee) && values[0]?.kind === 'Text') {
-    const { parts, newline } = withoutTrailingNewline(
-      readPercentFormat(values[0].value, values.slice(1))
-    );
+    const read = readPercentFormat(values[0].value, values.slice(1));
+    if (!read) {
+      return undefined;
+    }
+    const { parts, newline } = withoutTrailingNewline(read);
     return node('Print', { value: partsToValue(parts), newline });
   }
   return undefined;
@@ -727,16 +742,26 @@ export function expandCompoundAssignment(program, { from } = {}) {
   });
 }
 
-// PHP's "." operator joins text: the same concept as an interpolation.
+// PHP's "." operator, R's `paste0(...)` and Go's `fmt.Sprintf(...)` join
+// text: the same concept as an interpolation.
 export function concatenationOperator(program, { from } = {}) {
-  const call = from && languageSyntax(from).concatenateCall;
+  const syntax = from ? languageSyntax(from) : {};
+  const call = syntax.concatenateCall;
+  const format = syntax.formatCall;
   return rewrite(program, (current) => {
     const joined =
       current.kind === 'Binary' && current.operator === 'concatenate'
         ? [current.left, current.right]
         : current.kind === 'Call' && current.callee === call
           ? current.arguments
-          : undefined;
+          : current.kind === 'Call' &&
+              current.callee === format &&
+              current.arguments[0]?.kind === 'Text'
+            ? readPercentFormat(
+                current.arguments[0].value,
+                current.arguments.slice(1)
+              )
+            : undefined;
     if (!joined) {
       return current;
     }
@@ -870,8 +895,11 @@ export function integerDivisionCalls(program, { from } = {}) {
 }
 
 // `greatest_common_divisor` and `greatestCommonDivisor` are one name.
-export function neutralNames(program) {
-  return renameDeclared(program, neutralName);
+export function neutralNames(program, { from } = {}) {
+  const language = from && splitVersion(from).id;
+  return renameDeclared(program, (identifier) =>
+    neutralName(language ? restoreReserved(identifier, language) : identifier)
+  );
 }
 
 // `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`

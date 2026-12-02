@@ -1,0 +1,11 @@
+గమనిక: Convert temperatures between Celsius and Fahrenheit
+ఎవరో to-fahrenheit ను celsius తో ఇలా చేస్తారు:
+  జవాబు celsius గుణకారం 9.0 భాగహారం 5.0 కూడిక 32.0.
+
+ఎవరో to-celsius ను fahrenheit తో ఇలా చేస్తారు:
+  జవాబు (fahrenheit తీసివేత 32.0) గుణకారం 5.0 భాగహారం 9.0.
+
+To-fahrenheit (37.5) ను ఒక పంక్తిలో చెప్పు.
+To-fahrenheit (-17.5) ను ఒక పంక్తిలో చెప్పు.
+To-celsius (99.5) ను ఒక పంక్తిలో చెప్పు.
+To-celsius (0.5) ను ఒక పంక్తిలో చెప్పు.

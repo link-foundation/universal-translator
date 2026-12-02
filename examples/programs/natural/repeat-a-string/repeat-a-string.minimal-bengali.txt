@@ -1,0 +1,9 @@
+টীকা: Repeat a text a given number of times
+কেউ text ও গণনা দিয়ে এভাবে repeat করে:
+  একটি result আছে যা “”।
+  প্রতিটি সূচক এর জন্য 0 থেকে গণনা বিয়োগ 1 পর্যন্ত এটা করো:
+    এর পরে result এখন result তারপর text।
+  উত্তর হলো result।
+
+Repeat (“ha”, 5) এক লাইনে বলো।
+Repeat (“*”, 3) এক লাইনে বলো।

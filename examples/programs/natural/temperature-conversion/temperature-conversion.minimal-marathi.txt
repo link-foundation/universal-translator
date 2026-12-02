@@ -1,0 +1,11 @@
+टीप: Convert temperatures between Celsius and Fahrenheit
+कोणीतरी to-fahrenheit हे celsius सह असे करते:
+  उत्तर celsius गुणिले 9.0 भागिले 5.0 अधिक 32.0 आहे.
+
+कोणीतरी to-celsius हे fahrenheit सह असे करते:
+  उत्तर (fahrenheit वजा 32.0) गुणिले 5.0 भागिले 9.0 आहे.
+
+To-fahrenheit (37.5) एका ओळीवर म्हणा.
+To-fahrenheit (-17.5) एका ओळीवर म्हणा.
+To-celsius (99.5) एका ओळीवर म्हणा.
+To-celsius (0.5) एका ओळीवर म्हणा.

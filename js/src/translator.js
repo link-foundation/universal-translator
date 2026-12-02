@@ -32,6 +32,11 @@ import {
 import { emitProgram, requireNativeEntrySupport } from './formal/emitter.js';
 import { requireRecordSupport } from './formal/record-model.js';
 import {
+  defineSupportGroup,
+  requireConceptSupport,
+  unsupportedConcepts as unsupportedConceptsOf,
+} from './meta/ontology.js';
+import {
   emitMachine,
   machineTargetIds,
   machineTargets,
@@ -204,6 +209,11 @@ function checkTarget(to, mode, commonLibrary) {
     languageSyntax(to);
   }
 }
+
+// The target groups the support declarations (data/ontology/support.lino)
+// may name besides single languages.
+defineSupportGroup('machine', machineTargetIds);
+defineSupportGroup('grammar', grammarLanguageIds);
 
 // Machine code is read and written as whole programs only.
 const involvesMachineCode = (from, to) =>
@@ -455,6 +465,78 @@ function binaryMethods(typeMachine, writeMeta) {
   };
 }
 
+// Write an adapted program in a language, a machine target or words, once
+// the target is checked to support every concept the program needs.
+// Whether the support declarations apply: words can describe any program,
+// and a language can write back what was read from it; another language
+// cannot write every concept.
+function supportApplies(to, from) {
+  const readBack =
+    from !== undefined && splitVersion(from).id === splitVersion(to).id;
+  return !isNaturalLanguage(to) && !readBack;
+}
+
+// Refuse a program the target cannot write faithfully.
+function requireSupport(adapted, to, from) {
+  if (supportApplies(to, from)) {
+    requireConceptSupport(adapted, to);
+  }
+}
+
+// The declarations of the common library route: a print becomes library
+// calls, so the route is refused what the library cannot write, even by the
+// language the program was read from.
+const commonLibraryRoute = { readBack: true, ways: ['common-library'] };
+
+// Refuse a program the common library route cannot write faithfully.
+function requireRouteSupport(transformed, to) {
+  requireConceptSupport(transformed, to, commonLibraryRoute);
+  return transformed;
+}
+
+function writeTarget(stages, adapted, to, from) {
+  const natural = isNaturalLanguage(to);
+  const machine = machineTargetIds.includes(to);
+  requireNativeEntrySupport(adapted, to);
+  requireRecordSupport(adapted, to, !natural && !machine);
+  requireSupport(adapted, to, from);
+  if (natural) {
+    return stages.writeNatural(adapted, to);
+  }
+  return machine
+    ? stages.emitMachineCode(adapted, to)
+    : stages.emit(adapted, to);
+}
+
+// The settings of the rules for a target: the rules adapt to the language;
+// only writing depends on its version.
+function settingsOf(to, options = {}) {
+  const {
+    from = to,
+    mode = 'context-dependent',
+    commonLibrary = false,
+  } = options;
+  checkTarget(to, mode, commonLibrary);
+  // Words carry no syntax of their own, so a program read from words is
+  // adapted as if it had been written in the target language.
+  return {
+    from: splitVersion(isNaturalLanguage(from) ? to : from).id,
+    to: splitVersion(to).id,
+    // The target with its version, for the rules that depend on it.
+    target: to,
+    mode,
+  };
+}
+
+// The refusals of the route first, then those of the target it does not
+// already name.
+const routeFirst = (route, own) => [
+  ...route,
+  ...own.filter(({ concept }) =>
+    route.every((found) => found.concept !== concept)
+  ),
+];
+
 export function createGrammarTranslator(settings = {}) {
   const {
     understanding = understandingRules,
@@ -466,7 +548,7 @@ export function createGrammarTranslator(settings = {}) {
   } = settings;
   const { trace, withoutTrace } = scopedTrace(reportTrace);
   const stages = buildStages(settings);
-  const { parse, infer, emit, emitMachineCode } = stages;
+  const { parse, infer, emit } = stages;
   const typeMachine = createMachineTyper(stages, meaning, trace);
   // Rules given as data (see translation/custom-rules.js).
   const custom = compileCustomRules(rules);
@@ -502,40 +584,28 @@ export function createGrammarTranslator(settings = {}) {
     return typed;
   }
 
+  // The program after the custom layers and the meta layers: meta -> meta
+  // transformations, which see the target independent program before the
+  // context rules adapt it to the target.
+  const transform = (meta, settings) =>
+    metaLayers.reduce(
+      (current, layer) => applyRules(current, layer, settings),
+      meta
+    );
+
   // Run the custom layers and the context rules for a target. A natural
   // target receives the transformed program, since it has no syntax to
   // adapt to.
   function adapt(meta, to, options = {}) {
-    const {
-      from = to,
-      mode = 'context-dependent',
-      commonLibrary = false,
-    } = options;
-    checkTarget(to, mode, commonLibrary);
+    const { commonLibrary = false } = options;
+    const settings = settingsOf(to, options);
     const natural = isNaturalLanguage(to);
-    // Words carry no syntax of their own, so a program read from words is
-    // adapted as if it had been written in the target language.
-    // The rules adapt to the language; only writing depends on its version.
-    const settings = {
-      from: splitVersion(isNaturalLanguage(from) ? to : from).id,
-      to: splitVersion(to).id,
-      // The target with its version, for the rules that depend on it.
-      target: to,
-      mode,
-    };
-    // Custom layers are meta -> meta transformations, so they see the target
-    // independent program; context rules then adapt it to the target.
-    // The common library route is one more meta layer, run last.
-    const allLayers = commonLibrary
-      ? [...metaLayers, [useCommonLibrary]]
-      : metaLayers;
-    const transformed = inIdentifierLanguage(
-      allLayers.reduce(
-        (current, layer) => applyRules(current, layer, settings),
-        meta
-      ),
-      options
-    );
+    // The common library route is one more meta layer, run last; the
+    // declarations naming the route refuse the program before it is taken.
+    const routed = commonLibrary
+      ? useCommonLibrary(requireRouteSupport(transform(meta, settings), to))
+      : transform(meta, settings);
+    const transformed = inIdentifierLanguage(routed, options);
     trace('transformed', transformed);
     const ordered = ['python', 'javascript', 'typescript'].includes(settings.to)
       ? raiseEvaluationOrder(transformed)
@@ -560,23 +630,39 @@ export function createGrammarTranslator(settings = {}) {
     return kept ?? writeMeta(toMeta(source, from), to, { ...options, from });
   }
 
+  // The capabilities a program read by `toMeta` needs that a translation
+  // does not support (data/ontology/support.lino): what `fromMeta` would
+  // refuse, with the reason, or an empty list when the whole program can be
+  // written. The common library route is checked before the target, so its
+  // refusals come first. A program is read once and asked about every
+  // target.
+  const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    const { commonLibrary = false, ...rest } = options;
+    const route =
+      commonLibrary && !isNaturalLanguage(to)
+        ? unsupportedConceptsOf(
+            transform(meta, settingsOf(to, options)),
+            to,
+            commonLibraryRoute
+          )
+        : [];
+    const own = supportApplies(to, options.from)
+      ? unsupportedConceptsOf(adapt(meta, to, rest), to)
+      : [];
+    return routeFirst(route, own);
+  };
+
+  // What `translate` would refuse, with the reason.
+  const unsupportedConcepts = (source, from, to, options = {}) =>
+    unsupportedConceptsOfMeta(toMeta(source, from), to, { ...options, from });
+
   // Write an adapted program in a language, a machine target or words.
-  const write = (adapted, to) => custom.output(writeTarget(adapted, to), to);
+  const write = (adapted, to, from) =>
+    custom.output(writeTarget(stages, adapted, to, from), to);
   const emitText = (adapted, to) => custom.output(emit(adapted, to), to);
 
-  function writeTarget(adapted, to) {
-    const natural = isNaturalLanguage(to);
-    const machine = machineTargetIds.includes(to);
-    requireNativeEntrySupport(adapted, to);
-    requireRecordSupport(adapted, to, !natural && !machine);
-    if (natural) {
-      return stages.writeNatural(adapted, to);
-    }
-    return machine ? emitMachineCode(adapted, to) : emit(adapted, to);
-  }
-
   function writeMeta(meta, to, options = {}) {
-    return write(adapt(meta, to, options), to);
+    return write(adapt(meta, to, options), to, options.from);
   }
 
   // A meta program given from outside may be written in its general form
@@ -593,6 +679,7 @@ export function createGrammarTranslator(settings = {}) {
     adapt,
     write,
     emit: emitText,
+    requireSupport,
   });
   const partial = createPartialTranslator({ ...fragments, translateProse });
 
@@ -611,6 +698,8 @@ export function createGrammarTranslator(settings = {}) {
     ...binaryMethods(typeMachine, writeMeta),
     fromMeta,
     translate: styledText(translate),
+    unsupportedConcepts,
+    unsupportedConceptsOfMeta,
     translatePartial,
     translateCandidates,
     parsePartial: partial.parsePartial,

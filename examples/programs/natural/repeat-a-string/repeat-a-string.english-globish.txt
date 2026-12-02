@@ -1,0 +1,9 @@
+Note: Repeat a text a given number of times
+To get repeat from text and count, do this:
+  Let result be “”.
+  For each index from 0 to count minus 1, do this:
+    Now let result be result then text.
+  Return result.
+
+Say repeat of (“ha”, 5) on a line.
+Say repeat of (“*”, 3) on a line.

@@ -1,0 +1,11 @@
+نوٹ: Convert temperatures between Celsius and Fahrenheit
+To-fahrenheit کو celsius سے متعین کریں:
+  Celsius ضرب 9.0 تقسیم 5.0 جمع 32.0 واپس کریں۔
+
+To-celsius کو fahrenheit سے متعین کریں:
+  (fahrenheit تفریق 32.0) ضرب 5.0 تقسیم 9.0 واپس کریں۔
+
+To-fahrenheit (37.5) لکھیں اور سطر ختم کریں۔
+To-fahrenheit (-17.5) لکھیں اور سطر ختم کریں۔
+To-celsius (99.5) لکھیں اور سطر ختم کریں۔
+To-celsius (0.5) لکھیں اور سطر ختم کریں۔

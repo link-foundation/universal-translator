@@ -1,0 +1,9 @@
+注：Repeat a text a given number of times
+Repeat を text と 個数 で 定義 する：
+  Result を 値 「」 で 作る。
+  添字 を 0 から 個数 引く 1 まで 数えて 次 を 繰り返す：
+    Result を result に 続けて text に 変える。
+  Result を 返す。
+
+Repeat (「ha」、 5) を 書いて 改行 する。
+Repeat (「*」、 3) を 書いて 改行 する。
