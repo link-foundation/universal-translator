@@ -59,3 +59,4 @@ evidence.
 | [#31](https://github.com/link-foundation/universal-translator/issues/31) | enhancement | Translate full programming-language grammars into the grammar and ontology data | Per-grammar license review; hand-written parsers stay |
 | [#32](https://github.com/link-foundation/universal-translator/issues/32) | enhancement | Translate the JavaScript engine to Rust with the translator itself              | #20, #21, #28; modules, imports, exceptions           |
 | [#33](https://github.com/link-foundation/universal-translator/issues/33) | enhancement | Keep multi-language repositories in sync with a parity contract                 | #32 for derived modules                               |
+| [#34](https://github.com/link-foundation/universal-translator/issues/34) | enhancement | Shorten the native check: one compiler process per program takes two thirds     | A package per file, or a job per target group         |

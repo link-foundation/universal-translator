@@ -59,7 +59,7 @@ no comments and no sub-issues. The earlier requirements live in
 - Three round-trip defects found by the new natural and formal round-trip
   experiments are fixed in both engines: `""` in Ruby and PHP, `fmt.Sprintf`
   in Go, and whole reals in the natural languages.
-- Fourteen follow-up issues (#20 to #33) carry the non-essential work with
+- Fifteen follow-up issues (#20 to #34) carry the non-essential work with
   explicit blockers.
 
 ## Experiments

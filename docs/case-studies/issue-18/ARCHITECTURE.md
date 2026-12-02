@@ -98,7 +98,14 @@ fell to the same worker, so one worker compiled every Kotlin, Scala and C#
 program alone for the last three minutes while the other three sat idle.
 The deal now starts one worker further along for each task (`shardOf` in
 `examples/programs/verify-native.mjs`), and a test checks that every target
-reaches every worker.
+reaches every worker. The step then takes 390 s of its 540 s budget, 17 s
+less than before, since the Kotlin and Scala compilers had been using
+several cores on their lone worker all along: attributing each pair to its
+worker shows that one compiler process per program for Kotlin (9.7 s a
+pair), Scala (6.4 s), C# (3.7 s), Groovy (3.2 s) and Visual Basic (3.0 s)
+takes 831 of the 1240 worker seconds, and neither JIT flags for `kotlinc`
+nor a cheaper `dotnet` path shorten them. Compiling the programs of a
+target together, or splitting the job by target cost, is #34.
 
 ## Decision 3: the shared files are the parity contract between the engines
 
