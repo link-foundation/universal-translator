@@ -1,0 +1,327 @@
+// Rust spells a text in two ways: a borrowed `&str` for a literal or a
+// parameter, and an owned `String` for a text built at run time. The meta
+// language only knows `text`, so the writer infers which variables and
+// functions hold a built text, and the reader takes the spellings of
+// ownership (`String::new()`, `String::from`, `.clone()`, `push_str`,
+// `format!`) back to the same meta program.
+
+import { name, node, rewrite, text, walk } from '../meta/tree.js';
+import { rustPrintParts } from './rust-print.js';
+import { splitVersion } from './versions.js';
+
+// The scope of the statements outside every function.
+export const mainScope = '';
+
+const isFunction = (item) => item.kind === 'Function';
+
+// The texts a program builds at run time: per scope the variables that hold
+// one, and the functions that return one. A variable is built when a value
+// it receives is built, or when it is returned where a built text is.
+export function builtTexts(program) {
+  const functions = (program.functions ?? []).filter(isFunction);
+  const scopes = [
+    ...functions.map((item) => ({ id: item.name, trees: [item.body] })),
+    {
+      id: mainScope,
+      trees: [
+        program.main,
+        ...(program.functions ?? []).filter((item) => !isFunction(item)),
+      ],
+    },
+  ];
+  const variables = new Map(scopes.map(({ id }) => [id, new Set()]));
+  const returning = new Set();
+  const isBuilt = (value, scope) =>
+    isBuiltText(value, variables.get(scope), returning);
+  let changed = true;
+  const add = (set, value) => {
+    if (!set.has(value)) {
+      set.add(value);
+      changed = true;
+    }
+  };
+  while (changed) {
+    changed = false;
+    for (const { id, trees } of scopes) {
+      const declared = new Set();
+      const returned = [];
+      for (const tree of trees) {
+        walk(tree, (current) => {
+          if (current.kind === 'Declaration') {
+            declared.add(current.name);
+          }
+          if (
+            ['Declaration', 'Assignment'].includes(current.kind) &&
+            isBuilt(current.value, id)
+          ) {
+            add(variables.get(id), current.name);
+          }
+          if (current.kind === 'Return' && current.value && id !== mainScope) {
+            returned.push(current.value);
+          }
+        });
+      }
+      if (returned.some((value) => isBuilt(value, id))) {
+        add(returning, id);
+      }
+      if (returning.has(id)) {
+        for (const value of returned) {
+          if (value.kind === 'Name' && declared.has(value.name)) {
+            add(variables.get(id), value.name);
+          }
+        }
+      }
+    }
+  }
+  const parameters = new Map(
+    functions.map((item) => [item.name, item.parameters ?? []])
+  );
+  return { variables, returning, parameters };
+}
+
+function isBuiltText(value, variables, returning) {
+  switch (value?.kind) {
+    case 'Interpolation':
+      return true;
+    case 'Name':
+      return variables?.has(value.name) ?? false;
+    case 'Call':
+      return returning.has(value.callee);
+    default:
+      return false;
+  }
+}
+
+const mentions = (tree, identifier) => {
+  let found = false;
+  walk(tree, (current) => {
+    found ||= current.kind === 'Name' && current.name === identifier;
+  });
+  return found;
+};
+
+const call = (callee, values) => node('Call', { callee, arguments: values });
+
+// The writer of the owned spellings. It rewrites the values of the
+// statements where ownership matters and leaves their layout to the shared
+// emitter.
+export const withOwnedTexts = (Base) =>
+  class OwnedTextEmitter extends Base {
+    program(program) {
+      this.texts = builtTexts(program);
+      this.textScope = mainScope;
+      return super.program(program);
+    }
+
+    functionDefinition(item) {
+      this.textScope = item.name;
+      try {
+        return super.functionDefinition(item);
+      } finally {
+        this.textScope = mainScope;
+      }
+    }
+
+    isBuiltVariable(identifier) {
+      return (
+        this.texts?.variables.get(this.textScope)?.has(identifier) ?? false
+      );
+    }
+
+    isBuilt(value) {
+      return this.texts
+        ? isBuiltText(
+            value,
+            this.texts.variables.get(this.textScope),
+            this.texts.returning
+          )
+        : false;
+    }
+
+    // The value as an owned text. A built variable is copied unless the
+    // statement gives it away; a borrowed value is converted.
+    owned(value, { given = false, parameter = false } = {}) {
+      if (value.kind === 'Text' && value.value === '') {
+        return call('String::new', []);
+      }
+      if (parameter || !this.isBuilt(value)) {
+        return call('String::from', [value]);
+      }
+      return value.kind === 'Name' && !given ? call('.clone', [value]) : value;
+    }
+
+    // The value where a `&str` is expected.
+    borrowed(value) {
+      return this.isBuilt(value)
+        ? node('RustBorrow', { operand: value })
+        : value;
+    }
+
+    expression(expression, parent = 0) {
+      return expression.kind === 'RustBorrow'
+        ? `&${super.expression(expression.operand, 9)}`
+        : super.expression(expression, parent);
+    }
+
+    // `-> String` for a function that returns a built text.
+    signature(item) {
+      return super.signature(
+        this.texts?.returning.has(item.name) && item.returnType === 'text'
+          ? { ...item, returnType: 'source:String' }
+          : item
+      );
+    }
+
+    // `let mut text = text;` copies a parameter, which is borrowed, into a
+    // variable of the same name.
+    declaration(statement) {
+      const { name: identifier, value } = statement;
+      if (!value || !this.isBuiltVariable(identifier)) {
+        return super.declaration(statement);
+      }
+      const parameter = value.kind === 'Name' && value.name === identifier;
+      return super.declaration({
+        ...statement,
+        value: this.owned(value, { parameter }),
+      });
+    }
+
+    // `result = result + text` appends to the owned text it already is.
+    assignment(statement) {
+      const { name: identifier, value } = statement;
+      if (!this.isBuiltVariable(identifier)) {
+        return super.assignment(statement);
+      }
+      const [first, appended, ...rest] =
+        value.kind === 'Interpolation' ? value.parts : [];
+      if (
+        appended &&
+        rest.length === 0 &&
+        first.kind === 'Name' &&
+        first.name === identifier &&
+        (appended.kind === 'Text' || appended.type === 'text') &&
+        !mentions(appended, identifier)
+      ) {
+        const part = this.expression(this.borrowed(appended));
+        return `${this.variable(identifier)}.push_str(${part})${this.terminator()}`;
+      }
+      return super.assignment({ ...statement, value: this.owned(value) });
+    }
+
+    returnStatement(statement) {
+      const { value } = statement;
+      return super.returnStatement(
+        value && this.texts?.returning.has(this.textScope)
+          ? { ...statement, value: this.owned(value, { given: true }) }
+          : statement
+      );
+    }
+
+    // A text parameter is a `&str`, so a built text is passed as `&text`.
+    call(expression) {
+      const parameters = this.texts?.parameters.get(expression.callee);
+      return super.call(
+        parameters
+          ? {
+              ...expression,
+              arguments: expression.arguments.map((value, index) =>
+                parameters[index]?.type === 'text'
+                  ? this.borrowed(value)
+                  : value
+              ),
+            }
+          : expression
+      );
+    }
+  };
+
+// `&text` and `&mut text` denote the value they borrow.
+export const withBorrows = (Base) =>
+  class BorrowParser extends Base {
+    primary() {
+      if (this.accept('&')) {
+        this.accept('mut');
+        return this.primary();
+      }
+      return super.primary();
+    }
+  };
+
+const flatParts = (value) =>
+  value.kind === 'Interpolation' ? value.parts : [value];
+
+// The parts as one text. Unlike a print, which writes a single value as it
+// is, a `format!` of a single value still makes a text of it.
+function builtText(parts) {
+  const merged = [];
+  for (const part of parts.flatMap(flatParts)) {
+    if (part.kind === 'Text' && merged.at(-1)?.kind === 'Text') {
+      merged[merged.length - 1] = text(merged.at(-1).value + part.value);
+    } else if (!(part.kind === 'Text' && part.value === '')) {
+      merged.push(part);
+    }
+  }
+  if (merged.length === 0) {
+    return text('');
+  }
+  return merged.length === 1 && merged[0].kind === 'Text'
+    ? merged[0]
+    : node('Interpolation', { parts: merged });
+}
+
+function formattedText(current) {
+  const values = current.arguments.filter(
+    (value) => value.kind !== 'NamedArgument'
+  );
+  const named = current.arguments.filter(
+    (value) => value.kind === 'NamedArgument'
+  );
+  const [format, ...rest] = values;
+  if (format?.kind !== 'Text') {
+    return current;
+  }
+  const parts = rustPrintParts(format.value, rest, named);
+  return parts === undefined ? current : builtText(parts);
+}
+
+function ownedText(current) {
+  const { callee, arguments: values } = current;
+  if (callee === 'format!') {
+    return formattedText(current);
+  }
+  if (callee === 'String::new' && values.length === 0) {
+    return text('');
+  }
+  if (callee === 'String::from' && values.length === 1) {
+    return values[0];
+  }
+  if (callee === '.clone' && values.length === 1) {
+    return values[0];
+  }
+  const cloned = /^(.+)\.clone$/u.exec(callee);
+  return cloned && values.length === 0 ? name(cloned[1]) : current;
+}
+
+// Read the owned spellings of Rust as the texts they hold.
+export function recognizeOwnedTexts(program, { from } = {}) {
+  if (!from || splitVersion(from).id !== 'rust') {
+    return program;
+  }
+  return rewrite(program, (current) => {
+    if (current.kind === 'Call') {
+      return ownedText(current);
+    }
+    const appending =
+      current.kind === 'Evaluate' && current.expression.kind === 'Call'
+        ? /^(.+)\.push_str$/u.exec(current.expression.callee)
+        : undefined;
+    if (!appending || current.expression.arguments.length !== 1) {
+      return current;
+    }
+    return node('Assignment', {
+      name: appending[1],
+      operator: '=',
+      value: builtText([name(appending[1]), current.expression.arguments[0]]),
+    });
+  });
+}

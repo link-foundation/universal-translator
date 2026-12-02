@@ -15,11 +15,13 @@ import { zig } from './zig.js';
 import { sql } from './sql.js';
 import { objc } from './objc.js';
 import { withCppLibrary } from '../cpp-library.js';
+import { withBorrows, withOwnedTexts } from '../rust-texts.js';
 
 export const dialects = {
   sql,
   objc,
   cpp: { emitter: withCppLibrary },
+  rust: { emitter: withOwnedTexts, parser: withBorrows },
   pascal,
   fortran,
   ada,
