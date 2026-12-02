@@ -7,7 +7,7 @@
 use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::HashMap;
 
-use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
 use super::machine_shared::{all_functions, comments, creates_arrays, printable, returns_by_name};
 use crate::meta::{GrammarError, format_number};
 
@@ -264,6 +264,9 @@ impl<'a> LlvmFunction<'a> {
 
     fn instruction(&mut self, instruction: &Instruction) {
         match instruction {
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                unreachable!("the writer checks its target before emitting instructions")
+            }
             Instruction::Comment(text) => {
                 self.lines
                     .extend(comments(";", std::slice::from_ref(text), "  "));
@@ -440,6 +443,7 @@ const LLVM_NEW_ARRAY: [&str; 21] = [
 ];
 
 pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
+    require_platform_io(program, "llvm")?;
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();

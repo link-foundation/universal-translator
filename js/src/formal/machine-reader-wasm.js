@@ -7,7 +7,6 @@
 import { pushComment } from '../translation/source-origins.js';
 
 import {
-  decodeBytes,
   integer,
   leadingComments,
   program,
@@ -17,6 +16,8 @@ import {
   sourceLines,
 } from './machine-reader-shared.js';
 import { includeLine, linesOrigin } from './machine-source.js';
+
+import { machineIoOperations } from './machine-io.js';
 
 const watRelations = relationsByJump({
   equal: 'i64.eq',
@@ -38,6 +39,8 @@ const header =
   /^\(func \$(\S+?)(?: \(export "main"\))?((?: \(param \$\S+ i64\))*)( \(result i64\))?$/;
 
 // The bytes of a string literal with hexadecimal escapes.
+const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
+
 function watString(literal) {
   const body = literal.slice(1, -1);
   const bytes = [];
@@ -49,7 +52,7 @@ function watString(literal) {
       bytes.push(body.charCodeAt(index));
     }
   }
-  return decodeBytes(bytes);
+  return decoder.decode(Uint8Array.from(bytes));
 }
 
 // The texts of the data segments by offset and length.
@@ -98,7 +101,7 @@ function stripFrame(lines) {
   return { labels, lines: kept };
 }
 
-function watRules(texts, slotOf, labels, returns, counts) {
+function watRules(texts, slotOf, labels, returns, counts, io) {
   const jumpTarget = (number) => {
     const label = labels[Number(number) - 1];
     if (!label) {
@@ -192,11 +195,31 @@ function watRules(texts, slotOf, labels, returns, counts) {
         ['print-text', texts.get(`${offset}:${length}`) ?? ''],
       ],
     ],
+    [
+      [/^call \$ut\.print_text_value$/],
+      () => (io.has('print_text_value') ? [['print-text-value']] : null),
+    ],
+    [
+      [/^i32\.const (\d+)$/, /^i32\.const (\d+)$/, /^call \$ut\.text_value$/],
+      ([, offset], [, length]) => {
+        const text = texts.get(`${offset}:${length}`);
+        return text === undefined || !io.has('text_value')
+          ? null
+          : [['text-value', text]];
+      },
+    ],
+    [
+      [/^call \$ut\.(\w+)$/],
+      ([, name]) =>
+        io.has(name) && machineIoOperations.has(name)
+          ? [['host-io', name]]
+          : null,
+    ],
     [[/^call \$(\S+)$/], ([, name]) => [['call', name, counts.get(name) ?? 0]]],
   ];
 }
 
-function readWatFunction(match, comments, lines, texts, counts) {
+function readWatFunction(match, comments, lines, texts, counts, io) {
   const [, name, parameterList, result] = match;
   const parameters = [...parameterList.matchAll(/\(param \$(\S+) i64\)/g)].map(
     (item) => item[1]
@@ -220,7 +243,7 @@ function readWatFunction(match, comments, lines, texts, counts) {
   };
   const code = readInstructions(
     instructions,
-    watRules(texts, slotOf, labels, Boolean(result), counts),
+    watRules(texts, slotOf, labels, Boolean(result), counts, io),
     'wat'
   );
   return {
@@ -238,7 +261,12 @@ export function readWat(source) {
   const { comments, rest } = leadingComments(lines, ';;', /^\(module$/);
   const texts = watTexts(rest);
   const counts = new Map();
+  const io = new Set();
   for (const line of rest) {
+    const external = /^\(import "env" "(\w+)" \(func \$ut\.\1[ )]/.exec(line);
+    if (external) {
+      io.add(external[1]);
+    }
     const match = line.match(header);
     if (match) {
       counts.set(match[1], [...match[2].matchAll(/\(param /g)].length);
@@ -259,7 +287,8 @@ export function readWat(source) {
           pending,
           rest.slice(index + 1, end),
           texts,
-          counts
+          counts,
+          io
         )
       );
       pending = [];

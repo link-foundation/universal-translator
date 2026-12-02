@@ -18,12 +18,14 @@ support:
   real-printing:
     common-library: 'The common library writes a text or an integer; it has no write for a real'
   text-variable:
-    machine: 'Machine targets lower integers and booleans; a text is printed, never held'
+    machine-without-text: 'This target lowers integers and booleans and only prints literal text'
   text-length:
+    wat: 'The WebAssembly writer uses array length only'
     lean: 'String has no size; the writer spells array length'
     bash: 'The writer spells array length (${#word[@]}) for a text'
     rocq: 'The prelude has size for lists only'
   text-indexing:
+    wat: 'The WebAssembly writer uses array indexing only'
     rust: 'A str cannot be indexed by position; the writer spells array indexing'
     lean: 'A String cannot be indexed by position; the writer spells array indexing'
     bash: 'The writer spells arithmetic array indexing for a text'

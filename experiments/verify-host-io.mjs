@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compare the executable Rocq translation with its JavaScript source.
+// Compare the executable Rocq and WAT translations with their JavaScript source.
 // Optionally pass the path to the Rust CLI as the first argument.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { libraryFiles, runners } from '../examples/programs/verify-native.mjs';
 import { createTranslator } from '../js/src/index.js';
 
-const binary = process.argv[2];
+const [binary, requested] = process.argv.slice(2);
+const dialects = requested ? [requested] : ['rocq', 'wat'];
 const translator = createTranslator();
 const cases = [
   ['lean-io-short-circuit.js', 'skip\nfirst\nsecond\nthird\n'],
@@ -25,25 +26,44 @@ const cases = [
   ['rocq-io-flow.js', 'stop\nyes\nunused\nfinal\n'],
 ];
 
-for (const [file, input] of cases) {
-  const cwd = mkdtempSync(join(tmpdir(), 'rocq-io-'));
+for (const dialect of dialects) {
+  for (const [file, input] of cases) {
+    if (dialect === 'wat' && file === 'lean-io-short-circuit.js') {
+      continue;
+    }
+    verify(dialect, file, input);
+  }
+}
+
+function verify(dialect, file, input) {
+  const cwd = mkdtempSync(join(tmpdir(), `${dialect}-io-`));
   try {
     const sourceFile = fileURLToPath(new URL(file, import.meta.url));
     const source = readFileSync(sourceFile, 'utf8');
-    const target = join(cwd, 'program.v');
+    const target = join(cwd, dialect === 'rocq' ? 'program.v' : 'program.wat');
     writeFileSync(
       target,
       binary
         ? execFileSync(
             resolve(binary),
-            ['translate', 'javascript', 'rocq', sourceFile, '--all-or-nothing'],
+            [
+              'translate',
+              'javascript',
+              dialect,
+              sourceFile,
+              '--all-or-nothing',
+            ],
             { encoding: 'utf8' }
           )
-        : translator.fromMeta(translator.toMeta(source, 'javascript'), 'rocq', {
-            from: 'javascript',
-          })
+        : translator.fromMeta(
+            translator.toMeta(source, 'javascript'),
+            dialect,
+            {
+              from: 'javascript',
+            }
+          )
     );
-    for (const library of libraryFiles.rocq) {
+    for (const library of libraryFiles[dialect] ?? []) {
       copyFileSync(
         new URL(`../common-library/${library}`, import.meta.url),
         join(cwd, library)
@@ -51,11 +71,11 @@ for (const [file, input] of cases) {
     }
     const execution = { cwd, args: ['café', '-two words', ''], input };
     assert.equal(
-      runners.rocq.run(target, [], execution),
+      runners[dialect].run(target, [], execution),
       runners.javascript.run(sourceFile, [], execution),
       file
     );
-    console.log(`PASS ${file} with ${JSON.stringify(input)}`);
+    console.log(`PASS ${file} -> ${dialect} with ${JSON.stringify(input)}`);
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }

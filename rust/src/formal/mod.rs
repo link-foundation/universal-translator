@@ -25,6 +25,7 @@ pub mod lifting;
 pub mod lowering;
 pub mod machine;
 pub mod machine_assembly;
+mod machine_io;
 mod machine_languages;
 pub mod machine_llvm;
 pub mod machine_reader;

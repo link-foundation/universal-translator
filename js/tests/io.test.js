@@ -26,6 +26,19 @@ describe('program input and output', () => {
     }
   });
 
+  it('recovers host I/O from WebAssembly text', () => {
+    for (const task of ioFixtures.keys()) {
+      const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
+      const meta = translator.toMeta(source, 'javascript');
+      const wat = translator.fromMeta(meta, 'wat', { from: 'javascript' });
+      const lifted = translator.toMeta(wat, 'wat');
+      expect([task, meaningDifference(meta, lifted)]).toEqual([
+        task,
+        undefined,
+      ]);
+    }
+  });
+
   it('recognizes I/O only through its library binding', () => {
     const local = translator.toMeta(
       'function readLine() { return "custom"; }\nconsole.log(readLine());',
@@ -38,7 +51,7 @@ describe('program input and output', () => {
     expect(termsOf(meta).has('standard-input')).toBe(true);
     expect(
       translator
-        .unsupportedConcepts(source, 'javascript', 'wat')
+        .unsupportedConcepts(source, 'javascript', 'nasm')
         .map(({ concept }) => concept)
     ).toContain('standard-input');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });

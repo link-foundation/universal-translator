@@ -650,5 +650,5 @@ const writers = {
 
 // Lower an adapted meta program and write it for a machine target.
 export function emitMachine(program, target) {
-  return writers[target](lowerProgram(program));
+  return writers[target](lowerProgram(program, { target }));
 }

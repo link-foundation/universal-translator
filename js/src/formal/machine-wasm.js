@@ -5,7 +5,8 @@
 // with a backward jump runs inside a loop that re-enters the blocks through a
 // br_table on the label number. A value on the stack at a jump or a label is
 // kept in a "$.stack.N" local, because a block starts with an empty stack.
-// The host provides print_integer, print_text and print_newline.
+// The host provides output and optional I/O imports. Runtime text values are
+// opaque i64 handles that the host interns by text content.
 
 import {
   allFunctions,
@@ -19,6 +20,7 @@ import {
   returnsByName,
   utf8,
 } from './machine-shared.js';
+import { machineIoParameters } from './machine-io.js';
 
 const watRelations = {
   equal: 'i64.eq',
@@ -46,6 +48,8 @@ const stackEffect = {
   // compareJump consumes its operands before it records branch stack depths.
   return: -1,
   'print-integer': -1,
+  'print-text-value': -1,
+  'text-value': 1,
   'new-array': -1,
   dup: 1,
   'load-element': -1,
@@ -93,6 +97,8 @@ const simple = {
   negate: () => ['i64.const -1', 'i64.xor', 'i64.const 1', 'i64.add'],
   call: ([name]) => [`call $${name}`],
   'print-integer': () => ['call $print_integer'],
+  'print-text-value': () => ['call $ut.print_text_value'],
+  'host-io': ([name]) => [`call $ut.${name}`],
   'print-newline': () => ['call $print_newline'],
   'new-array': () => ['call $new_array'],
   dup: () => ['local.tee $.dup', 'local.get $.dup'],
@@ -206,9 +212,9 @@ class WatFunction {
     this.terminated = false;
   }
 
-  printText(text) {
+  literalText(text, callee) {
     const { offset, length } = this.text(text);
-    this.add(`i32.const ${offset}`, `i32.const ${length}`, 'call $print_text');
+    this.add(`i32.const ${offset}`, `i32.const ${length}`, `call $${callee}`);
   }
 
   instruction(operation, operands) {
@@ -222,7 +228,8 @@ class WatFunction {
       'compare-jump': ([relation, name]) => this.compareJump(relation, name),
       return: () => this.add('return'),
       'return-nothing': () => this.add('return'),
-      'print-text': ([text]) => this.printText(text),
+      'print-text': ([text]) => this.literalText(text, 'print_text'),
+      'text-value': ([text]) => this.literalText(text, 'ut.text_value'),
     };
     if (special[operation]) {
       special[operation](operands);
@@ -234,6 +241,8 @@ class WatFunction {
     }
     if (operation === 'call') {
       this.change(1 - operands[1] - (this.calls.get(operands[0]) ? 0 : 1));
+    } else if (operation === 'host-io') {
+      this.change(1 - machineIoParameters(operands[0]));
     } else {
       this.change(stackEffect[operation] ?? 0);
     }
@@ -354,6 +363,24 @@ const watNewArray = [
   '  )',
 ];
 
+function hostImports(program) {
+  const signatures = new Map();
+  for (const { code } of allFunctions(program)) {
+    for (const [operation, name] of code) {
+      if (operation === 'text-value') {
+        signatures.set('text_value', '(param i32 i32) (result i64)');
+      } else if (operation === 'print-text-value') {
+        signatures.set('print_text_value', '(param i64)');
+      } else if (operation === 'host-io') {
+        const parameters = ' i64'.repeat(machineIoParameters(name));
+        const args = parameters ? `(param${parameters}) ` : '';
+        signatures.set(name, `${args}(result i64)`);
+      }
+    }
+  }
+  return signatures;
+}
+
 export function writeWat(program) {
   const texts = new Map();
   let size = 0;
@@ -369,7 +396,10 @@ export function writeWat(program) {
   const functions = allFunctions(program).map((item) =>
     new WatFunction(item, calls, text).write()
   );
-  const arrays = createsArrays(program);
+  const imports = hostImports(program);
+  const textArrays =
+    imports.has('read_file_lines') || imports.has('process_arguments');
+  const arrays = createsArrays(program) || textArrays;
   const heap = Math.ceil(size / 8) * 8;
   return renderMachine(
     [
@@ -379,12 +409,24 @@ export function writeWat(program) {
       '  (import "env" "print_integer" (func $print_integer (param i64)))',
       '  (import "env" "print_text" (func $print_text (param i32 i32)))',
       '  (import "env" "print_newline" (func $print_newline))',
+      ...[...imports]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(
+          ([name, signature]) =>
+            `  (import "env" "${name}" (func $ut.${name} ${signature}))`
+        ),
       '  (memory (export "memory") 256)',
       ...[...texts].map(
         ([value, { offset }]) =>
           `  (data (i32.const ${offset}) ${watText(value)})`
       ),
       ...(arrays ? [`  (global $heap (mut i32) (i32.const ${heap}))`] : []),
+      ...(textArrays
+        ? [
+            '  (export "array_heap" (global $heap))',
+            '  (export "allocate_array" (func $new_array))',
+          ]
+        : []),
       '',
       ...functions.flatMap((lines, index) => [
         ...(index ? [''] : []),

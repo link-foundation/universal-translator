@@ -1,0 +1,88 @@
+use crate::meta::{GrammarError, Node};
+
+/// Imports shared by the WAT emitter and reader. Each import returns an i64
+/// stack value, including the unit result of a write.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HostIo {
+    ReadLine,
+    ReadFile,
+    ReadFileLines,
+    WriteFile,
+    ProcessArguments,
+    JoinText,
+    ShowInteger,
+}
+
+impl HostIo {
+    const OPERATIONS: [(&'static str, &'static str, Self); 7] = [
+        ("read_line", "ReadLine", Self::ReadLine),
+        ("read_file", "ReadFile", Self::ReadFile),
+        ("read_file_lines", "ReadFileLines", Self::ReadFileLines),
+        ("write_file", "WriteFile", Self::WriteFile),
+        (
+            "process_arguments",
+            "ProcessArguments",
+            Self::ProcessArguments,
+        ),
+        ("join_text", "JoinText", Self::JoinText),
+        ("show_integer", "ShowInteger", Self::ShowInteger),
+    ];
+
+    pub fn from_kind(kind: &str) -> Option<Self> {
+        Self::OPERATIONS
+            .iter()
+            .find_map(|(_, name, op)| (*name == kind).then_some(*op))
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::OPERATIONS
+            .iter()
+            .find_map(|(known, _, op)| (*known == name).then_some(*op))
+    }
+
+    pub fn name(self) -> &'static str {
+        Self::OPERATIONS
+            .iter()
+            .find_map(|(name, _, op)| (*op == self).then_some(*name))
+            .expect("listed host operation")
+    }
+
+    pub fn parameters(self) -> usize {
+        match self {
+            Self::ReadLine => 0,
+            Self::WriteFile | Self::JoinText => 2,
+            _ => 1,
+        }
+    }
+
+    pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        let kind = Self::OPERATIONS
+            .iter()
+            .find_map(|(_, kind, op)| (*op == self).then_some(*kind))
+            .expect("listed host operation");
+        match self {
+            Self::ProcessArguments => {
+                let flag = args.pop().and_then(|value| value.number("value"));
+                if !matches!(flag, Some(0.0 | 1.0)) {
+                    return Err(GrammarError::new(
+                        "The WebAssembly arguments operation needs a constant flag",
+                    ));
+                }
+                Ok(Node::new(kind).with("includeProgram", flag == Some(1.0)))
+            }
+            Self::JoinText => {
+                let mut parts = Vec::new();
+                for part in args {
+                    if part.is("Interpolation") {
+                        parts.extend(part.nodes("parts").into_iter().cloned());
+                    } else {
+                        parts.push(part);
+                    }
+                }
+                Ok(Node::new("Interpolation").with("parts", parts))
+            }
+            Self::ShowInteger => Ok(Node::new("Interpolation").with("parts", args)),
+            _ => Ok(Node::new(kind).with("arguments", args)),
+        }
+    }
+}

@@ -342,7 +342,10 @@ impl BlockLifting {
         let _origin = active_instruction(instruction);
         if matches!(
             instruction,
-            Instruction::PrintInteger | Instruction::PrintText(_) | Instruction::PrintNewline
+            Instruction::PrintInteger
+                | Instruction::PrintText(_)
+                | Instruction::PrintTextValue
+                | Instruction::PrintNewline
         ) {
             self.print_origins.extend(current());
         }
@@ -363,7 +366,7 @@ impl BlockLifting {
                 self.add(Node::new("Return").with("value", value));
             }
             Instruction::ReturnNothing => self.add(Node::new("Return")),
-            Instruction::PrintInteger => {
+            Instruction::PrintInteger | Instruction::PrintTextValue => {
                 let value = self.pop()?;
                 self.prints.push(value);
             }
@@ -454,7 +457,7 @@ impl<'a> FunctionLifting<'a> {
             .ok_or_else(|| lift_error(format!("the label \"{label}\" is missing")))
     }
 
-    /// Read a pure expression that ends with a comparison jump, starting at
+    /// Read a stack expression that ends with a comparison jump, starting at
     /// `index`.
     fn comparison(&self, index: usize) -> Result<Option<Comparison>> {
         let mut values = Vec::new();
@@ -484,7 +487,9 @@ impl<'a> FunctionLifting<'a> {
                     | Instruction::Negate
                     | Instruction::ElementIndex
                     | Instruction::LoadElement
-                    | Instruction::ArrayLength),
+                    | Instruction::ArrayLength
+                    | Instruction::TextValue(_)
+                    | Instruction::HostIo(_)),
                 ) => self.expression(&mut values, instruction)?,
                 Some(instruction @ Instruction::Call(callee, _)) if self.returns(callee) => {
                     self.expression(&mut values, instruction)?
@@ -589,6 +594,20 @@ impl<'a> FunctionLifting<'a> {
         };
         match instruction {
             Instruction::Push(value) => stack.push(number(*value)),
+            Instruction::TextValue(text) => {
+                stack.push(Node::new("Text").with("value", text.as_str()))
+            }
+            Instruction::HostIo(operation) => {
+                let count = operation.parameters();
+                if stack.len() < count {
+                    return Err(lift_error(format!(
+                        "\"{}\" needs {count} values on the stack",
+                        operation.name()
+                    )));
+                }
+                let args = stack.split_off(stack.len() - count);
+                stack.push(operation.lift(args)?);
+            }
             Instruction::Load(slot) => stack.push(name(self.name(*slot))),
             Instruction::Arithmetic(operator) => {
                 let right = pop(stack)?;
@@ -848,6 +867,9 @@ fn operation_name(instruction: &Instruction) -> &'static str {
         Instruction::ReturnNothing => "return-nothing",
         Instruction::PrintInteger => "print-integer",
         Instruction::PrintText(_) => "print-text",
+        Instruction::PrintTextValue => "print-text-value",
+        Instruction::TextValue(_) => "text-value",
+        Instruction::HostIo(operation) => operation.name(),
         Instruction::PrintNewline => "print-newline",
         Instruction::NewArray => "new-array",
         Instruction::Dup => "dup",

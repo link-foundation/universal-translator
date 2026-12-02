@@ -11,7 +11,7 @@ pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
     matches!(
         id,
-        "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq"
+        "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq" | "wat"
     ) && !matches!(version, Some("es5" | "2"))
 }
 

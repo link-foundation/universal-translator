@@ -90,6 +90,9 @@ JavaScript, TypeScript, Python, Ruby, Rust, Lean, and Rocq use the accompanying
 common-library files to read stdin and read or write UTF-8 files. Reading lines
 removes LF and CRLF terminators, and reading stdin at EOF returns an empty
 string. Whole-file reads preserve line endings and writes replace the file.
+Run WebAssembly text with WABT and
+`node examples/programs/run-wasm.mjs program.wat [arguments...]`.
+The runner supplies stdin, files, and arguments through WebAssembly host imports.
 Rocq programs that use host I/O run through OCaml extraction. See the
 [Rocq execution instructions](common-library/README.md#rocq-host-io).
 

@@ -25,6 +25,8 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 
+import { liftMachineIo, machineIoParameters } from './machine-io.js';
+
 const opposite = {
   equal: 'notEqual',
   notEqual: 'equal',
@@ -34,8 +36,8 @@ const opposite = {
   greaterOrEqual: 'less',
 };
 
-// Instructions that compute a value without any other effect.
-const pure = new Set([
+// Instructions that leave a value on the stack.
+const valueOperations = new Set([
   'push',
   'load',
   'arithmetic',
@@ -43,6 +45,8 @@ const pure = new Set([
   'element-index',
   'load-element',
   'array-length',
+  'text-value',
+  'host-io',
 ]);
 
 const ALWAYS = { kind: 'Always' };
@@ -267,6 +271,7 @@ class BlockLifting {
       return: () => this.add({ kind: 'Return', value: this.pop() }),
       'return-nothing': () => this.add({ kind: 'Return' }),
       'print-integer': () => this.prints.push(this.pop()),
+      'print-text-value': () => this.prints.push(this.pop()),
       'print-text': () => this.printText(operands[0]),
       'print-newline': () => this.flush(true),
       dup: () => this.duplicate(),
@@ -322,7 +327,7 @@ class FunctionLifting {
     return this.labels.get(label);
   }
 
-  // Read a pure expression that ends with a comparison jump, starting at
+  // Read a stack expression that ends with a comparison jump, starting at
   // index. Returns { test, target, next } or null.
   comparison(index, stack = []) {
     const values = [...stack];
@@ -344,7 +349,7 @@ class FunctionLifting {
           next: position + 1,
         };
       }
-      if (pure.has(operation)) {
+      if (valueOperations.has(operation)) {
         this.expression(
           values,
           operation,
@@ -469,6 +474,14 @@ class FunctionLifting {
     }
   }
 
+  hostIo(stack, name) {
+    const count = machineIoParameters(name);
+    if (stack.length < count) {
+      throw liftError(`"${name}" needs ${count} values on the stack`);
+    }
+    return liftMachineIo(name, stack.splice(stack.length - count, count));
+  }
+
   expressionValue(stack, operation, operands) {
     const pop = () => {
       if (!stack.length) {
@@ -479,6 +492,12 @@ class FunctionLifting {
     switch (operation) {
       case 'push':
         stack.push({ kind: 'Number', value: operands[0] });
+        return;
+      case 'text-value':
+        stack.push({ kind: 'Text', value: operands[0] });
+        return;
+      case 'host-io':
+        stack.push(this.hostIo(stack, operands[0]));
         return;
       case 'load':
         stack.push({ kind: 'Name', name: this.names[operands[0]] });

@@ -25,6 +25,7 @@ import {
   expressionOrigins,
   withOrigin,
 } from '../translation/source-origins.js';
+import { machineIoName, machineIoParameters } from './machine-io.js';
 
 const relations = [
   'equal',
@@ -72,6 +73,8 @@ const stackEffect = {
   'compare-jump': -2,
   return: -1,
   'print-integer': -1,
+  'print-text-value': -1,
+  'text-value': 1,
   'new-array': -1,
   dup: 1,
   'load-element': -1,
@@ -83,10 +86,11 @@ function unsupported(what) {
 }
 
 class FunctionLowering {
-  constructor(name, parameters, returns, functions) {
+  constructor(name, parameters, returns, functions, hostIo) {
     this.name = name;
     this.returns = returns;
     this.functions = functions;
+    this.hostIo = hostIo;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
     );
@@ -103,7 +107,9 @@ class FunctionLowering {
     const effect =
       operation === 'call'
         ? 1 - operands[1] - (this.functions.get(operands[0]).returns ? 0 : 1)
-        : (stackEffect[operation] ?? 0);
+        : operation === 'host-io'
+          ? 1 - machineIoParameters(operands[0])
+          : (stackEffect[operation] ?? 0);
     this.depth += effect;
     this.maxDepth = Math.max(this.maxDepth, this.depth);
   }
@@ -165,6 +171,7 @@ class FunctionLowering {
   lowerDeclaration(node) {
     const isArray =
       node.type === 'array' ||
+      (this.hostIo && node.type === 'array<text>') ||
       ['ArrayLiteral', 'NewArray'].includes(node.value?.kind);
     this.value(node.value);
     if (isArray) {
@@ -279,6 +286,9 @@ class FunctionLowering {
       } else if (part.type === 'integer') {
         this.value(part);
         this.emit('print-integer');
+      } else if (this.hostIo && part.type === 'text') {
+        this.value(part);
+        this.emit('print-text-value');
       } else {
         throw unsupported(`printing a ${part.type ?? 'untyped'} value`);
       }
@@ -299,7 +309,41 @@ class FunctionLowering {
     return this.functions.get(call.callee)?.returns;
   }
 
-  // Push the value of an integer or boolean expression.
+  hostValue(node) {
+    if (node.kind === 'Text') {
+      this.emit('text-value', node.value);
+    } else if (node.kind === 'Interpolation') {
+      const [first, ...rest] = node.parts;
+      this.textPart(first ?? { kind: 'Text', value: '' });
+      for (const part of rest) {
+        this.textPart(part);
+        this.emit('host-io', 'join_text');
+      }
+    } else if (node.kind === 'ProcessArguments') {
+      this.emit('push', node.includeProgram ? 1 : 0);
+      this.emit('host-io', machineIoName.get(node.kind));
+    } else if (machineIoName.has(node.kind)) {
+      for (const argument of node.arguments) {
+        this.value(argument);
+      }
+      this.emit('host-io', machineIoName.get(node.kind));
+    } else {
+      throw unsupported(`a ${node.kind} value`);
+    }
+  }
+
+  textPart(part) {
+    this.value(part);
+    if (part.type === 'integer' || part.kind === 'Number') {
+      this.emit('host-io', 'show_integer');
+    } else if (part.type !== 'text' && part.kind !== 'Text') {
+      throw unsupported(
+        `combining a ${part.type ?? 'untyped'} value with text`
+      );
+    }
+  }
+
+  // Push a value on the machine stack.
   value(node) {
     switch (node.kind) {
       case 'Number':
@@ -339,6 +383,10 @@ class FunctionLowering {
         this.emit('array-length');
         return;
       default:
+        if (this.hostIo) {
+          this.hostValue(node);
+          return;
+        }
         throw unsupported(`a ${node.kind} value`);
     }
   }
@@ -367,7 +415,11 @@ class FunctionLowering {
     if (node.operator === 'realDivide') {
       throw unsupported('true division, which gives a real');
     }
-    if (arithmetic[node.operator]) {
+    if (this.hostIo && node.operator === 'add' && node.type === 'text') {
+      this.textPart(node.left);
+      this.textPart(node.right);
+      this.emit('host-io', 'join_text');
+    } else if (arithmetic[node.operator]) {
       this.value(node.left);
       this.value(node.right);
       this.emit('arithmetic', arithmetic[node.operator]);
@@ -394,8 +446,21 @@ class FunctionLowering {
     this.branch(node, target, false);
   }
 
+  checkTextComparison({ operator, left, right }) {
+    if (left.type !== 'text' && right.type !== 'text') {
+      return;
+    }
+    if (!['equal', 'notEqual'].includes(operator)) {
+      throw unsupported('ordering text');
+    }
+    if (left.type !== right.type) {
+      throw unsupported('comparing text with another type');
+    }
+  }
+
   branch(node, target, jumpWhen) {
     if (node.kind === 'Binary' && relations.includes(node.operator)) {
+      this.checkTextComparison(node);
       this.value(node.left);
       this.value(node.right);
       this.emit(
@@ -423,7 +488,11 @@ class FunctionLowering {
       }
     } else {
       this.value(node);
-      this.emit('push', 0);
+      if (node.type === 'text' && this.hostIo) {
+        this.emit('text-value', '');
+      } else {
+        this.emit('push', 0);
+      }
       this.emit('compare-jump', jumpWhen ? 'notEqual' : 'equal', target);
     }
   }
@@ -450,7 +519,8 @@ class FunctionLowering {
 }
 
 // Lower a typed meta program (after the context rules) to stack machine code.
-export function lowerProgram(program) {
+export function lowerProgram(program, { target } = {}) {
+  const hostIo = target === 'wat';
   const functions = new Map(
     program.functions.map((item) => [
       item.name,
@@ -462,7 +532,8 @@ export function lowerProgram(program) {
       throw unsupported(`the array returned by "${item.name}"`);
     }
     for (const parameter of item.parameters) {
-      if (parameter.type && parameter.type !== 'integer') {
+      const supported = hostIo ? ['integer', 'text'] : ['integer'];
+      if (parameter.type && !supported.includes(parameter.type)) {
         throw unsupported(
           `the ${parameter.type} parameter "${parameter.name}"`
         );
@@ -474,12 +545,13 @@ export function lowerProgram(program) {
       item.name,
       item.parameters,
       functions.get(item.name).returns,
-      functions
+      functions,
+      hostIo
     );
     lowering.block(item.body);
     return lowering.finish(item.comments);
   });
-  const main = new FunctionLowering('main', [], false, functions);
+  const main = new FunctionLowering('main', [], false, functions, hostIo);
   main.block(program.main);
   return {
     comments: program.comments ?? [],

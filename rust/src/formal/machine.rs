@@ -7,7 +7,9 @@
 use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::HashMap;
 
-use super::lowering::{Instruction, LoweredProgram, Procedure, lower_program};
+use super::lowering::{
+    Instruction, LoweredProgram, Procedure, lower_for_target, require_platform_io,
+};
 use super::machine_assembly::{write_arm64, write_gas};
 use super::machine_llvm::write_llvm;
 use super::machine_shared::{comments, creates_arrays};
@@ -108,6 +110,9 @@ fn nasm_procedure(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                unreachable!("the writer checks its target before emitting instructions")
+            }
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
@@ -402,6 +407,9 @@ fn cil_method(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                unreachable!("the writer checks its target before emitting instructions")
+            }
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }
@@ -654,6 +662,9 @@ fn jvm_method(item: &Procedure, descriptors: &HashMap<String, String>) -> Source
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                unreachable!("the writer checks its target before emitting instructions")
+            }
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
@@ -768,6 +779,7 @@ fn write_jvm(program: &LoweredProgram) -> String {
 
 /// Write lowered stack machine code for a machine target.
 pub fn write_machine(program: &LoweredProgram, target: &str) -> Result<String> {
+    require_platform_io(program, target)?;
     match target {
         "nasm" => write_nasm(program),
         "gas" => write_gas(program),
@@ -784,5 +796,5 @@ pub fn write_machine(program: &LoweredProgram, target: &str) -> Result<String> {
 
 /// Lower an adapted meta program and write it for a machine target.
 pub fn emit_machine(program: &Node, target: &str) -> Result<String> {
-    write_machine(&lower_program(program)?, target)
+    write_machine(&lower_for_target(program, target)?, target)
 }

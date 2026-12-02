@@ -10,6 +10,7 @@ const targets = new Set([
   'rust',
   'lean',
   'rocq',
+  'wat',
 ]);
 const argumentTargets = new Set([...targets, 'objc']);
 const operationsByName = new Map(

@@ -218,6 +218,10 @@ function checkTarget(to, mode, commonLibrary) {
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
 defineSupportGroup(
+  'machine-without-text',
+  machineTargetIds.filter((target) => target !== 'wat')
+);
+defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)
 );

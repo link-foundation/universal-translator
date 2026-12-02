@@ -5,7 +5,7 @@
 use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::HashMap;
 
-use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
 use super::machine_shared::{
     all_functions, comments, creates_arrays, printable, returns_by_name, text_index,
 };
@@ -139,6 +139,9 @@ fn gas_function(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                unreachable!("the writer checks its target before emitting instructions")
+            }
             Instruction::Comment(text) => {
                 body.extend(comments("#", std::slice::from_ref(text), ""))
             }
@@ -276,6 +279,7 @@ fn gas_helper(name: &str, load: &[&str]) -> Vec<String> {
 }
 
 pub fn write_gas(program: &LoweredProgram) -> Result<String> {
+    require_platform_io(program, "gas")?;
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();
@@ -371,6 +375,9 @@ fn arm_function(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                unreachable!("the writer checks its target before emitting instructions")
+            }
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }
@@ -524,6 +531,7 @@ fn arm_helper(name: &str, load: &[&str]) -> Vec<String> {
 }
 
 pub fn write_arm64(program: &LoweredProgram) -> Result<String> {
+    require_platform_io(program, "arm64")?;
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();

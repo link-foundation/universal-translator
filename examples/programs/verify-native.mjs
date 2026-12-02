@@ -609,7 +609,8 @@ export const runners = {
   llvm: { tool: lli, run: (file) => run(lli, [file]) },
   wat: {
     tool: wat2wasm,
-    run: (file) => run('node', [join(folder, 'run-wasm.mjs'), file]),
+    run: (file, _libraries, io) =>
+      execute('node', [join(folder, 'run-wasm.mjs'), file], io),
   },
 };
 

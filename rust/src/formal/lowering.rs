@@ -25,6 +25,7 @@
 
 use std::collections::HashMap;
 
+use super::machine_io::HostIo;
 use crate::meta::GrammarError;
 use crate::meta::Node;
 
@@ -46,6 +47,9 @@ pub enum Instruction {
     ReturnNothing,
     PrintInteger,
     PrintText(String),
+    PrintTextValue,
+    TextValue(String),
+    HostIo(HostIo),
     PrintNewline,
     NewArray,
     Dup,
@@ -77,6 +81,27 @@ pub struct LoweredProgram {
     pub comments: Vec<String>,
     pub functions: Vec<Procedure>,
     pub main: Procedure,
+}
+
+pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Result<()> {
+    let instructions = program
+        .functions
+        .iter()
+        .chain(std::iter::once(&program.main))
+        .flat_map(|procedure| &procedure.code);
+    if target != "wat"
+        && instructions.into_iter().any(|instruction| {
+            matches!(
+                instruction,
+                Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_)
+            )
+        })
+    {
+        return Err(GrammarError::new(format!(
+            "{target} has no machine runtime for host I/O"
+        )));
+    }
+    Ok(())
 }
 
 type Result<T> = std::result::Result<T, GrammarError>;
@@ -149,6 +174,7 @@ struct FunctionLowering<'a> {
     name: String,
     returns: bool,
     functions: &'a HashMap<String, bool>,
+    host_io: bool,
     slots: HashMap<String, usize>,
     parameter_count: usize,
     arrays: std::collections::HashSet<String>,
@@ -165,6 +191,7 @@ impl<'a> FunctionLowering<'a> {
         parameters: &[&Node],
         returns: bool,
         functions: &'a HashMap<String, bool>,
+        host_io: bool,
     ) -> Self {
         let mut slots = HashMap::new();
         for (index, parameter) in parameters.iter().enumerate() {
@@ -174,6 +201,7 @@ impl<'a> FunctionLowering<'a> {
             name: name.to_owned(),
             returns,
             functions,
+            host_io,
             parameter_count: parameters.len(),
             slots,
             arrays: std::collections::HashSet::new(),
@@ -191,15 +219,20 @@ impl<'a> FunctionLowering<'a> {
             self.origins.push((self.code.len(), origins));
         }
         let effect = match &instruction {
-            Instruction::Push(_) | Instruction::Load(_) | Instruction::Dup => 1,
+            Instruction::Push(_)
+            | Instruction::Load(_)
+            | Instruction::Dup
+            | Instruction::TextValue(_) => 1,
             Instruction::Store(_)
             | Instruction::Pop
             | Instruction::Arithmetic(_)
             | Instruction::Return
             | Instruction::PrintInteger
+            | Instruction::PrintTextValue
             | Instruction::NewArray
             | Instruction::LoadElement => -1,
             Instruction::CompareJump(..) => -2,
+            Instruction::HostIo(op) => 1 - op.parameters() as i64,
             Instruction::StoreElement => -3,
             Instruction::Call(callee, count) => {
                 let returns = self.functions.get(callee).copied().unwrap_or(false);
@@ -250,7 +283,10 @@ impl<'a> FunctionLowering<'a> {
                 let value = field(node, "value")?;
                 let name = node.str("name").unwrap_or_default();
                 self.value(value)?;
-                if node.str("type") == Some("array") || is_array_value(value) {
+                if node.str("type") == Some("array")
+                    || (self.host_io && node.str("type") == Some("array<text>"))
+                    || is_array_value(value)
+                {
                     self.arrays.insert(name.to_owned());
                 }
                 let slot = self.slot(name);
@@ -379,6 +415,9 @@ impl<'a> FunctionLowering<'a> {
             } else if part.str("type") == Some("integer") {
                 self.value(part)?;
                 self.emit(Instruction::PrintInteger);
+            } else if self.host_io && part.str("type") == Some("text") {
+                self.value(part)?;
+                self.emit(Instruction::PrintTextValue);
             } else {
                 let kind = part.str("type").unwrap_or("untyped");
                 return Err(unsupported(&format!("printing a {kind} value")));
@@ -397,7 +436,58 @@ impl<'a> FunctionLowering<'a> {
             .unwrap_or(false)
     }
 
-    /// Push the value of an integer or boolean expression.
+    fn host_value(&mut self, node: &Node) -> Result<()> {
+        match node.kind.as_str() {
+            "Text" => self.emit(Instruction::TextValue(
+                node.str("value").unwrap_or_default().into(),
+            )),
+            "Interpolation" => {
+                let parts = node.nodes("parts");
+                if let Some((first, rest)) = parts.split_first() {
+                    self.text_part(first)?;
+                    for part in rest {
+                        self.text_part(part)?;
+                        self.emit(Instruction::HostIo(HostIo::JoinText));
+                    }
+                } else {
+                    self.emit(Instruction::TextValue(String::new()));
+                }
+            }
+            "ProcessArguments" => {
+                let flag = node.flag("includeProgram").unwrap_or(false);
+                self.emit(Instruction::Push(f64::from(u8::from(flag))));
+                self.emit(Instruction::HostIo(HostIo::ProcessArguments));
+            }
+            kind => {
+                let operation = HostIo::from_kind(kind)
+                    .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
+                for argument in node.nodes("arguments") {
+                    self.value(argument)?;
+                }
+                self.emit(Instruction::HostIo(operation));
+            }
+        }
+        Ok(())
+    }
+
+    fn text_part(&mut self, part: &Node) -> Result<()> {
+        self.value(part)?;
+        match part.str("type") {
+            Some("integer") => self.emit(Instruction::HostIo(HostIo::ShowInteger)),
+            Some("text") => {}
+            _ if part.is("Number") => self.emit(Instruction::HostIo(HostIo::ShowInteger)),
+            _ if part.is("Text") => {}
+            kind => {
+                return Err(unsupported(&format!(
+                    "combining a {} value with text",
+                    kind.unwrap_or("untyped")
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Push a value on the machine stack.
     fn value(&mut self, node: &Node) -> Result<()> {
         match node.kind.as_str() {
             "Number" => {
@@ -446,6 +536,15 @@ impl<'a> FunctionLowering<'a> {
             "Binary" if node.str("operator") == Some("realDivide") => {
                 return Err(unsupported("true division, which gives a real"));
             }
+            "Binary"
+                if self.host_io
+                    && node.str("operator") == Some("add")
+                    && node.str("type") == Some("text") =>
+            {
+                self.text_part(field(node, "left")?)?;
+                self.text_part(field(node, "right")?)?;
+                self.emit(Instruction::HostIo(HostIo::JoinText));
+            }
             "Binary" => match arithmetic(node.str("operator").unwrap_or_default()) {
                 Some(operation) => {
                     self.value(field(node, "left")?)?;
@@ -470,6 +569,7 @@ impl<'a> FunctionLowering<'a> {
                 self.value(field(node, "array")?)?;
                 self.emit(Instruction::ArrayLength);
             }
+            _ if self.host_io => self.host_value(node)?,
             kind => return Err(unsupported(&format!("a {kind} value"))),
         }
         Ok(())
@@ -497,6 +597,16 @@ impl<'a> FunctionLowering<'a> {
     fn branch(&mut self, node: &Node, target: &str, jump_when: bool) -> Result<()> {
         let operator = node.str("operator").unwrap_or_default();
         if node.is("Binary") && is_relation(operator) {
+            let left = field(node, "left")?.str("type");
+            let right = field(node, "right")?.str("type");
+            if left == Some("text") || right == Some("text") {
+                if !matches!(operator, "equal" | "notEqual") {
+                    return Err(unsupported("ordering text"));
+                }
+                if left != right {
+                    return Err(unsupported("comparing text with another type"));
+                }
+            }
             self.value(field(node, "left")?)?;
             self.value(field(node, "right")?)?;
             let chosen = if jump_when {
@@ -522,7 +632,11 @@ impl<'a> FunctionLowering<'a> {
             }
         } else {
             self.value(node)?;
-            self.emit(Instruction::Push(0.0));
+            if self.host_io && node.str("type") == Some("text") {
+                self.emit(Instruction::TextValue(String::new()));
+            } else {
+                self.emit(Instruction::Push(0.0));
+            }
             let chosen = if jump_when { "notEqual" } else { "equal" };
             self.emit(Instruction::CompareJump(chosen, target.to_owned()));
         }
@@ -562,6 +676,11 @@ impl<'a> FunctionLowering<'a> {
 /// Lower a typed meta program (after the context rules) to stack machine
 /// code.
 pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
+    lower_for_target(program, "")
+}
+
+pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredProgram> {
+    let host_io = target == "wat";
     let items = program.nodes("functions");
     let functions: HashMap<String, bool> = items
         .iter()
@@ -583,6 +702,7 @@ pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
             if let Some(kind) = parameter.str("type")
                 && !kind.is_empty()
                 && kind != "integer"
+                && !(host_io && kind == "text")
             {
                 return Err(unsupported(&format!(
                     "the {kind} parameter \"{}\"",
@@ -595,12 +715,17 @@ pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
     for item in &items {
         let name = item.str("name").unwrap_or_default();
         let returns = functions.get(name).copied().unwrap_or(false);
-        let mut lowering =
-            FunctionLowering::new(name, &item.nodes("parameters"), returns, &functions);
+        let mut lowering = FunctionLowering::new(
+            name,
+            &item.nodes("parameters"),
+            returns,
+            &functions,
+            host_io,
+        );
         lowering.block(field(item, "body")?)?;
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
-    let mut main = FunctionLowering::new("main", &[], false, &functions);
+    let mut main = FunctionLowering::new("main", &[], false, &functions, host_io);
     main.block(field(program, "main")?)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),
