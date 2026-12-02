@@ -49,11 +49,13 @@ describe('program input and output', () => {
   });
 
   it('retains unread stdin, including empty lines, a bare CR and EOF', () => {
+    const evaluate = process.versions.deno
+      ? ['eval']
+      : ['--input-type=module', '-e'];
     const result = spawnSync(
       process.execPath,
       [
-        '--input-type=module',
-        '-e',
+        ...evaluate,
         'import { readLine } from "./common-library/common-library.mjs"; console.log(JSON.stringify(Array.from({ length: 5 }, readLine)));',
       ],
       { input: '\r\ncafé\nfirst\rsecond\rlast\r', encoding: 'utf8' }
