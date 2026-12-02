@@ -197,13 +197,34 @@ export function avoidReserved(spelled, language) {
     : spelled;
 }
 
+// Reserved words a program may declare a name over: the built-in procedures
+// and types the writer avoids, which a programmer may also shadow. A name
+// read with the suffix and such a stem (Nim's `intValue`) is the
+// programmer's own and is kept as spelled.
+const declarableReserved = Object.fromEntries(
+  Object.entries({
+    bash: 'echo printf dirname',
+    fortran: 'print write',
+    matlab: 'disp fix fprintf rem sprintf',
+    nim: 'echo stdout int string bool',
+    pascal: 'write writeln int64 boolean string',
+    perl: 'print',
+    php: 'echo print',
+    python: 'print',
+  }).map(([language, words]) => [language, new Set(words.split(' '))])
+);
+
 // The reserved word a spelled name was written for: Nim's `resultValue` and
 // Ada's `Result_Value` read back as `result`. A name whose stem is not
-// reserved keeps its suffix.
+// reserved, or is a reserved word a program may declare, keeps its suffix.
 export function restoreReserved(spelled, language) {
   const suffix = reservedSuffixes[language] ?? '_';
   const stem = spelled.endsWith(suffix) ? spelled.slice(0, -suffix.length) : '';
-  return reservedWords[language]?.has(stem.toLowerCase()) ? stem : spelled;
+  const lower = stem.toLowerCase();
+  return reservedWords[language]?.has(lower) &&
+    !declarableReserved[language]?.has(lower)
+    ? stem
+    : spelled;
 }
 
 // Languages whose names are ASCII letters, digits and underscores only (or

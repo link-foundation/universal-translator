@@ -322,18 +322,40 @@ pub fn avoid_reserved(spelled: String, language: &str) -> String {
     }
 }
 
+/// Reserved words a program may declare a name over: the built-in
+/// procedures and types the writer avoids, which a programmer may also
+/// shadow. A name read with the suffix and such a stem (Nim's `intValue`)
+/// is the programmer's own and is kept as spelled.
+const DECLARABLE_RESERVED: [(&str, &str); 8] = [
+    ("bash", "echo printf dirname"),
+    ("fortran", "print write"),
+    ("matlab", "disp fix fprintf rem sprintf"),
+    ("nim", "echo stdout int string bool"),
+    ("pascal", "write writeln int64 boolean string"),
+    ("perl", "print"),
+    ("php", "echo print"),
+    ("python", "print"),
+];
+
 /// The reserved word a spelled name was written for: Nim's `resultValue`
 /// and Ada's `Result_Value` read back as `result`. A name whose stem is not
-/// reserved keeps its suffix.
+/// reserved, or is a reserved word a program may declare, keeps its suffix.
 pub fn restore_reserved(spelled: &str, language: &str) -> String {
     let stem = spelled
         .strip_suffix(reserved_suffix(language))
         .unwrap_or_default();
-    if is_reserved(stem, language) {
+    if is_reserved(stem, language) && !is_declarable(stem, language) {
         stem.to_owned()
     } else {
         spelled.to_owned()
     }
+}
+
+fn is_declarable(spelled: &str, language: &str) -> bool {
+    let lower = spelled.to_lowercase();
+    DECLARABLE_RESERVED
+        .iter()
+        .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower))
 }
 
 fn is_reserved(spelled: &str, language: &str) -> bool {

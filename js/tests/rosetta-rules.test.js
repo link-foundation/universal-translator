@@ -25,6 +25,17 @@ describe('Rosetta Code translation rules', () => {
     );
   });
 
+  it('keeps a name declared over a built-in the writer avoids', () => {
+    // Nim's `int` may be shadowed, so `intValue` is the program's own name.
+    const python = translator.translate(
+      'var intValue = 5\necho intValue\n',
+      'nim',
+      'python'
+    );
+    expect(python).toContain('int_value = 5');
+    expect(python).toContain('print(int_value)');
+  });
+
   it('includes stdbool.h when C code uses bool', () => {
     const c = to(
       'function isEven(n) {\n  return n % 2 === 0;\n}\nconsole.log(isEven(4));\n',
