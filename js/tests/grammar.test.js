@@ -302,6 +302,7 @@ describe('grammar translator: replaceable rule layers', () => {
       'copyReassignedParameters',
       'expandArrayFills',
       'expandForEach',
+      'lowerTextEquality',
       'spellNames',
       'spellCommonLibrary',
     ]);
