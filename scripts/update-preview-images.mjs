@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 
 import { makeBrowserCommander } from 'browser-commander';
 import { chromium } from 'playwright';
+import { previewEditorsReady } from '../examples/universal-app/preview-readiness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -48,9 +49,7 @@ const VERBOSE =
 
 const VIEWPORT = { width: 1280, height: 800 };
 
-// The app is ready for a screenshot when these are visible. Each one must
-// exist in examples/universal-app/src (a test checks it): a selector left
-// over from another app waits out its timeout and fails the job on main.
+// The shell and heading must be visible before waiting for the editor panes.
 const READY_SELECTORS = ['.app-shell', '#translator-title'];
 const READY_TIMEOUT_MS = 10000;
 
@@ -263,6 +262,9 @@ async function captureTile({ browser, locale, theme, contextLocale, url }) {
       await commander.waitForSelector({ selector, timeout: READY_TIMEOUT_MS });
     }
     await page.waitForLoadState('networkidle');
+    await page.waitForFunction(previewEditorsReady, undefined, {
+      timeout: READY_TIMEOUT_MS,
+    });
 
     if (VERBOSE) {
       const probe = await commander.evaluate({
