@@ -73,6 +73,26 @@ fn input_and_files_keep_their_meaning_in_lean_and_controlled_languages() {
 }
 
 #[test]
+fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/lean-io-short-circuit.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let lean = translator
+        .from_meta(&meta, "lean", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(
+        lean.contains("_root_.andM (do return shouldRead)"),
+        "{lean}"
+    );
+    assert!(
+        lean.contains("_root_.orM (do return !shouldRead)"),
+        "{lean}"
+    );
+    let back = translator.to_meta(&lean, "lean").unwrap();
+    assert_eq!(meaning_difference(&meta, &back), None);
+}
+
+#[test]
 fn names_only_capabilities_targets_groups_and_ways_each_with_a_reason() {
     let targets: Vec<&str> = languages().iter().map(|language| language.id).collect();
     assert_eq!(

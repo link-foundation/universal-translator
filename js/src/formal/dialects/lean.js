@@ -217,6 +217,13 @@ const expressionParser = (Base) =>
     application(callee, values) {
       const [first, second] = values;
       switch (callee) {
+        case '_root_.andM':
+        case '_root_.orM':
+          return node('Binary', {
+            operator: callee === '_root_.andM' ? 'and' : 'or',
+            left: first,
+            right: second,
+          });
         case 'Int.tdiv':
           return node('Binary', {
             operator: 'divide',
@@ -250,6 +257,9 @@ const expressionParser = (Base) =>
           return unitArgument;
         }
         this.accept('←');
+        if (this.accept('do')) {
+          this.expect('return');
+        }
         const inner = this.expression();
         if (this.accept(':')) {
           this.typeUntil(')');
@@ -470,24 +480,26 @@ const statementEmitter = (Base) =>
     }
   };
 
+function usesIo(expression, effects) {
+  let found = false;
+  walk(expression, (current) => {
+    found ||=
+      ioOperations.has(current.kind) ||
+      current.kind === 'ProcessArguments' ||
+      (current.kind === 'Call' && effects?.has(current.callee));
+  });
+  return found;
+}
+
 function effectfulFunctions(functions) {
   const effects = new Set();
   let count;
   do {
     count = effects.size;
     for (const item of functions) {
-      if (effects.has(item.name)) {
-        continue;
+      if (!effects.has(item.name) && usesIo(item.body, effects)) {
+        effects.add(item.name);
       }
-      walk(item.body, (current) => {
-        if (
-          ioOperations.has(current.kind) ||
-          current.kind === 'ProcessArguments' ||
-          (current.kind === 'Call' && effects.has(current.callee))
-        ) {
-          effects.add(item.name);
-        }
-      });
     }
   } while (effects.size > count);
   return effects;
@@ -582,17 +594,20 @@ const emitter = (Base) =>
     }
 
     binary(expression, parent) {
-      const spelled = { divide: 'Int.tdiv', remainder: 'Int.tmod' }[
-        expression.operator
-      ];
+      const { operator, left, right } = expression;
+      if (
+        (operator === 'and' || operator === 'or') &&
+        usesIo(right, this.ioFunctions)
+      ) {
+        // A nested action would otherwise run before the pure boolean operator.
+        const action = operator === 'and' ? 'andM' : 'orM';
+        return `(← _root_.${action} (do return ${this.expression(left)}) (do return ${this.expression(right)}))`;
+      }
+      const spelled = { divide: 'Int.tdiv', remainder: 'Int.tmod' }[operator];
       if (!spelled) {
         return super.binary(expression, parent);
       }
-      return this.application(
-        spelled,
-        [expression.left, expression.right],
-        parent
-      );
+      return this.application(spelled, [left, right], parent);
     }
 
     // s!"text {value}": a brace in the text is escaped.

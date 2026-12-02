@@ -236,6 +236,8 @@ fn application(callee: String, values: Vec<Node>) -> Node {
             .with("right", right.unwrap_or(Node::new("Number")))
     };
     match callee.as_str() {
+        "_root_.andM" => binary("and", first, values.next()),
+        "_root_.orM" => binary("or", first, values.next()),
         "Int.tdiv" => binary("divide", first, values.next()),
         "Int.tmod" => binary("remainder", first, values.next()),
         "Int.toNat" => first,
@@ -264,6 +266,9 @@ fn atom(p: &mut Parser) -> Parsed {
             return Ok(Node::new(UNIT_ARGUMENT));
         }
         p.accept("←");
+        if p.accept("do") {
+            p.expect("return")?;
+        }
         let inner = p.expression()?;
         if p.accept(":") {
             type_until(p, ")")?;
@@ -409,6 +414,18 @@ fn io_expression(node: &Node) -> bool {
     node.is("ProcessArguments") || crate::meta::io::result(&node.kind).is_some()
 }
 
+fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
+    let mut found = false;
+    walk(expression, |node| {
+        found |= io_expression(node)
+            || (node.is("Call")
+                && node
+                    .str("callee")
+                    .is_some_and(|callee| effects.contains(callee)));
+    });
+    found
+}
+
 fn effectful_functions(program: &Node) -> HashSet<String> {
     let mut effects = HashSet::new();
     loop {
@@ -417,15 +434,7 @@ fn effectful_functions(program: &Node) -> HashSet<String> {
             let Some(name) = function.str("name").filter(|name| !effects.contains(*name)) else {
                 continue;
             };
-            let mut effectful = false;
-            walk(function, |node| {
-                effectful |= io_expression(node)
-                    || (node.is("Call")
-                        && node
-                            .str("callee")
-                            .is_some_and(|callee| effects.contains(callee)));
-            });
-            if effectful {
+            if uses_io(function, &effects) {
                 effects.insert(name.to_owned());
             }
         }
@@ -587,6 +596,19 @@ impl EmitterDialect for Lean {
 
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         let spelled = match expression.str("operator") {
+            Some(operator @ ("and" | "or")) => {
+                let right = field(expression, "right")?;
+                if uses_io(right, &e.state::<Writing>().io_functions) {
+                    // A nested action would otherwise run before the pure boolean operator.
+                    let action = if operator == "and" { "andM" } else { "orM" };
+                    let left = e.expression(field(expression, "left")?)?;
+                    let right = e.expression(right)?;
+                    return Ok(format!(
+                        "(← _root_.{action} (do return {left}) (do return {right}))"
+                    ));
+                }
+                return e.base_binary(expression, parent);
+            }
             Some("divide") => "Int.tdiv",
             Some("remainder") => "Int.tmod",
             _ => return e.base_binary(expression, parent),

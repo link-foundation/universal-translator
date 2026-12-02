@@ -48,6 +48,17 @@ describe('program input and output', () => {
     );
   });
 
+  it('keeps the right side of Lean boolean operators conditional', () => {
+    const source = readFileSync('experiments/lean-io-short-circuit.js', 'utf8');
+    const meta = translator.toMeta(source, 'javascript');
+    const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
+    expect(lean).toContain('_root_.andM (do return shouldRead)');
+    expect(lean).toContain('_root_.orM (do return !shouldRead)');
+    expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
+      undefined
+    );
+  });
+
   it('retains unread stdin, including empty lines, a bare CR and EOF', () => {
     const evaluate = process.versions.deno
       ? ['eval']
