@@ -1,7 +1,7 @@
 use crate::meta::{GrammarError, Node};
 
 pub(crate) fn supports(target: &str) -> bool {
-    matches!(target, "wat" | "nasm" | "gas" | "arm64")
+    matches!(target, "wat" | "nasm" | "gas" | "arm64" | "llvm")
 }
 
 /// Operations shared by the machine emitters and readers. Each returns a stack

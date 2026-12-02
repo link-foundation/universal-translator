@@ -93,10 +93,10 @@ string. Whole-file reads preserve line endings and writes replace the file.
 Run WebAssembly text with WABT and
 `node examples/programs/run-wasm.mjs program.wat [arguments...]`.
 The runner supplies stdin, files, and arguments through WebAssembly host imports.
-Native Linux assembly translations link with
+Native Linux assembly and LLVM IR translations link with
 `common-library/machine_host_io.c` using the System V x86-64 or AArch64 ABI.
 The [native verifier](examples/programs/verify-native.mjs) provides the matching
-assembler and linker commands.
+assembler and linker commands, including loading the runtime with `lli`.
 Rocq programs that use host I/O run through OCaml extraction. See the
 [Rocq execution instructions](common-library/README.md#rocq-host-io).
 

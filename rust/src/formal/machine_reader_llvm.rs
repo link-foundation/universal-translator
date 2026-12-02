@@ -12,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 use regex::{Captures, Regex};
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_io::HostIo;
 use super::machine_reader_shared::{
     Result, decode_bytes, group, integer, leading_comments, pattern_regex, procedure, program,
     read_error, trimmed_lines,
@@ -125,6 +126,9 @@ enum Node {
     Binary(&'static str, Operand, Operand),
     Negate(Operand),
     Call(String, Vec<Operand>),
+    TextValue(String),
+    HostIo(HostIo, Vec<Operand>),
+    PrintTextValue(Operand),
     NewArray(Vec<Operand>),
     LoadElement(String),
     ArrayLength(Operand),
@@ -332,6 +336,17 @@ impl<'a> LlvmBody<'a> {
                 }
                 self.push(Instruction::Call(name.clone(), arguments.len()));
             }
+            Node::TextValue(text) => self.push(Instruction::TextValue(text.clone())),
+            Node::HostIo(operation, arguments) => {
+                for argument in arguments {
+                    self.emit_operand(argument)?;
+                }
+                self.push(Instruction::HostIo(*operation));
+            }
+            Node::PrintTextValue(value) => {
+                self.emit_operand(value)?;
+                self.push(Instruction::PrintTextValue);
+            }
             Node::NewArray(arguments) => {
                 for argument in arguments {
                     self.emit_operand(argument)?;
@@ -367,11 +382,33 @@ impl<'a> LlvmBody<'a> {
     }
 
     fn call_node(&self, name: &str, arguments: &str) -> Result<Node> {
-        let values = argument_list(arguments)
+        let args = argument_list(arguments);
+        if name == "ut_host_text_value" {
+            let constant = match args.as_slice() {
+                [address, length] => {
+                    let label = argument_value(address).strip_prefix('@');
+                    let bytes = argument_value(length).parse::<usize>().ok();
+                    label
+                        .and_then(|label| self.texts.get(label))
+                        .filter(|text| Some(text.len()) == bytes)
+                }
+                _ => None,
+            };
+            return constant
+                .map(|text| Node::TextValue(text.clone()))
+                .ok_or_else(|| read_error("llvm", arguments, "invalid host text constant"));
+        }
+        let values = args
             .into_iter()
             .map(|argument| self.operand(argument_value(argument)))
             .collect::<Result<Vec<_>>>()?;
-        Ok(if name == "new_array" {
+        Ok(if name == "ut_host_print_text_value" && values.len() == 1 {
+            Node::PrintTextValue(values.into_iter().next().expect("one argument"))
+        } else if let Some(operation) = name.strip_prefix("ut_host_").and_then(HostIo::from_name)
+            && operation.parameters() == values.len()
+        {
+            Node::HostIo(operation, values)
+        } else if name == "new_array" {
             Node::NewArray(values)
         } else {
             Node::Call(name.to_owned(), values)
@@ -560,7 +597,9 @@ fn read_llvm_function(
 ) -> Result<Procedure> {
     let result = group(header, 1);
     let name = group(header, 2);
-    let parameters: Vec<String> = argument_list(group(header, 3))
+    let parameter_list = group(header, 3);
+    let host_entry = name == "main" && parameter_list == "i32 %argc, ptr %argv";
+    let parameters: Vec<String> = argument_list(if host_entry { "" } else { parameter_list })
         .into_iter()
         .map(|item| argument_value(item).to_owned())
         .collect();
@@ -573,7 +612,9 @@ fn read_llvm_function(
         if let Some(found) = slot.captures(line) {
             slots.insert(group(&found, 1).to_owned(), slots.len());
             slot_names.push(group(&found, 1).to_owned());
-        } else if !alloca.is_match(line) {
+        } else if !alloca.is_match(line)
+            && !(host_entry && line == "call void @ut_host_start(i32 %argc, ptr %argv)")
+        {
             body.push(clone_source_line(line));
         }
     }

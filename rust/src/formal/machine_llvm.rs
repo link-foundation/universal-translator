@@ -8,6 +8,8 @@ use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
+use super::machine_io::HostIo;
+use super::machine_native_io::{self, symbol};
 use super::machine_shared::{all_functions, comments, creates_arrays, printable, returns_by_name};
 use crate::meta::{GrammarError, format_number};
 
@@ -71,6 +73,24 @@ struct LlvmFunction<'a> {
     terminated: bool,
     label_types: HashMap<String, Vec<&'static str>>,
     spilled: Vec<String>,
+    initialize_arguments: bool,
+}
+
+fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
+    match name {
+        "start" => ("void", vec!["i32", "ptr"]),
+        "text_value" => ("i64", vec!["ptr", "i64"]),
+        "print_text_value" => ("void", vec!["i64"]),
+        _ => {
+            let operation = HostIo::from_name(name).expect("known host operation");
+            let result = if matches!(operation, HostIo::ProcessArguments | HostIo::ReadFileLines) {
+                "ptr"
+            } else {
+                "i64"
+            };
+            (result, vec!["i64"; operation.parameters()])
+        }
+    }
 }
 
 fn spill_address(kind: &str, index: usize) -> String {
@@ -86,6 +106,7 @@ impl<'a> LlvmFunction<'a> {
         item: &'a Procedure,
         calls: &'a HashMap<String, bool>,
         texts: &'a mut Vec<String>,
+        initialize_arguments: bool,
     ) -> Self {
         LlvmFunction {
             item,
@@ -98,6 +119,7 @@ impl<'a> LlvmFunction<'a> {
             terminated: false,
             label_types: HashMap::new(),
             spilled: Vec::new(),
+            initialize_arguments,
         }
     }
 
@@ -242,6 +264,29 @@ impl<'a> LlvmFunction<'a> {
         }
     }
 
+    fn host_call(&mut self, name: &str, provided: Option<Vec<String>>) {
+        let (result, types) = host_signature(name);
+        let values = provided.unwrap_or_else(|| {
+            self.stack
+                .split_off(self.stack.len() - types.len())
+                .into_iter()
+                .map(|operand| operand.value)
+                .collect()
+        });
+        let arguments = types
+            .iter()
+            .zip(values)
+            .map(|(kind, value)| format!("{kind} {value}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let call = format!("call {result} @{}({arguments})", symbol(name));
+        if result == "void" {
+            self.emit(&call, false);
+        } else {
+            self.define(&call, result);
+        }
+    }
+
     fn element(&mut self, array: &str, index: &str) -> String {
         let address = self.temporary();
         self.emit(
@@ -264,9 +309,15 @@ impl<'a> LlvmFunction<'a> {
 
     fn instruction(&mut self, instruction: &Instruction) {
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
-                unreachable!("the writer checks its target before emitting instructions")
+            Instruction::TextValue(text) => {
+                let name = self.text_name(text);
+                self.host_call(
+                    "text_value",
+                    Some(vec![format!("@{name}"), text.len().to_string()]),
+                );
             }
+            Instruction::PrintTextValue => self.host_call("print_text_value", None),
+            Instruction::HostIo(operation) => self.host_call(operation.name(), None),
             Instruction::Comment(text) => {
                 self.lines
                     .extend(comments(";", std::slice::from_ref(text), "  "));
@@ -381,11 +432,16 @@ impl<'a> LlvmFunction<'a> {
             self.emit("unreachable", true);
         }
         let names = &item.slot_names[..item.parameter_count];
-        let parameters = names
-            .iter()
-            .map(|name| format!("i64 %{name}"))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let host_entry = is_main && self.initialize_arguments;
+        let parameters = if host_entry {
+            "i32 %argc, ptr %argv".to_owned()
+        } else {
+            names
+                .iter()
+                .map(|name| format!("i64 %{name}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         let result = if is_main {
             "i32"
         } else if item.returns {
@@ -409,6 +465,12 @@ impl<'a> LlvmFunction<'a> {
         }
         for name in names {
             lines.push(format!("  store i64 %{name}, ptr %{name}.addr"));
+        }
+        if host_entry {
+            lines.push(format!(
+                "  call void @{}(i32 %argc, ptr %argv)",
+                symbol("start")
+            ));
         }
         lines.extend(self.lines);
         lines.push("}".into());
@@ -446,9 +508,10 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
     require_platform_io(program, "llvm")?;
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
+    let host = machine_native_io::calls(program);
     let mut functions = Vec::new();
     for item in all_functions(program) {
-        functions.push(LlvmFunction::new(item, &calls, &mut texts).write());
+        functions.push(LlvmFunction::new(item, &calls, &mut texts, host.contains("start")).write());
     }
     let constant = |name: &str, text: &str| {
         format!(
@@ -461,6 +524,10 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         lines.push(String::new());
     }
     lines.push("declare i32 @printf(ptr, ...)".into());
+    lines.extend(host.into_iter().map(|name| {
+        let (result, types) = host_signature(name);
+        format!("declare {result} @{}({})", symbol(name), types.join(", "))
+    }));
     if creates_arrays(program) {
         lines.push("declare ptr @malloc(i64)".into());
     }

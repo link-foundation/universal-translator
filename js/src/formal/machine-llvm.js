@@ -4,6 +4,8 @@
 // of operands, and a stack that is not empty at a jump or a label is saved
 // in "%stack.N" allocas around it.
 
+import { machineIoParameters } from './machine-io.js';
+import { machineHostSymbol, nativeHostCalls } from './machine-native-io.js';
 import {
   allFunctions,
   mapInstructions,
@@ -46,8 +48,24 @@ export function llvmText(text) {
 
 const printf = 'call i32 (ptr, ...) @printf';
 
+function hostSignature(name) {
+  if (name === 'start') {
+    return ['void', ['i32', 'ptr']];
+  }
+  if (name === 'text_value') {
+    return ['i64', ['ptr', 'i64']];
+  }
+  if (name === 'print_text_value') {
+    return ['void', ['i64']];
+  }
+  const result = ['process_arguments', 'read_file_lines'].includes(name)
+    ? 'ptr'
+    : 'i64';
+  return [result, Array(machineIoParameters(name)).fill('i64')];
+}
+
 class LlvmFunction {
-  constructor(item, calls, texts) {
+  constructor(item, calls, texts, initializeArguments) {
     this.item = item;
     this.calls = calls;
     this.texts = texts;
@@ -58,6 +76,7 @@ class LlvmFunction {
     this.terminated = false;
     this.labelTypes = new Map();
     this.spilled = new Set();
+    this.initializeArguments = initializeArguments;
   }
 
   temporary() {
@@ -172,6 +191,24 @@ class LlvmFunction {
     }
   }
 
+  hostCall(name, provided) {
+    const [result, types] = hostSignature(name);
+    const values =
+      provided ??
+      this.stack
+        .splice(this.stack.length - types.length)
+        .map(({ value }) => value);
+    const args = types
+      .map((type, index) => `${type} ${values[index]}`)
+      .join(', ');
+    const call = `call ${result} @${machineHostSymbol(name)}(${args})`;
+    if (result === 'void') {
+      this.emit(call);
+    } else {
+      this.define(call, result);
+    }
+  }
+
   element(array, index) {
     const address = this.temporary();
     this.emit(`${address} = getelementptr i64, ptr ${array}, i64 ${index}`);
@@ -212,6 +249,13 @@ class LlvmFunction {
         this.emit(`${printf}(ptr @integer_format, i64 ${this.pop()})`),
       'print-text': ([text]) =>
         this.emit(`${printf}(ptr @text_format, ptr @${this.texts(text)})`),
+      'text-value': ([text]) =>
+        this.hostCall('text_value', [
+          `@${this.texts(text)}`,
+          utf8(text).length,
+        ]),
+      'print-text-value': () => this.hostCall('print_text_value'),
+      'host-io': ([name]) => this.hostCall(name),
       'print-newline': () => this.emit(`${printf}(ptr @newline_format)`),
       'new-array': () => {
         const fill = this.pop();
@@ -252,10 +296,13 @@ class LlvmFunction {
     if (!this.terminated) {
       this.emit('unreachable', true);
     }
-    const parameters = item.slotNames
-      .slice(0, item.parameterCount)
-      .map((name) => `i64 %${name}`)
-      .join(', ');
+    const hostEntry = isMain && this.initializeArguments;
+    const parameters = hostEntry
+      ? 'i32 %argc, ptr %argv'
+      : item.slotNames
+          .slice(0, item.parameterCount)
+          .map((name) => `i64 %${name}`)
+          .join(', ');
     const result = isMain ? 'i32' : item.returns ? 'i64' : 'void';
     return [
       ...comments(';', item.comments),
@@ -271,6 +318,9 @@ class LlvmFunction {
       ...item.slotNames
         .slice(0, item.parameterCount)
         .map((name) => `  store i64 %${name}, ptr %${name}.addr`),
+      ...(hostEntry
+        ? [`  call void @${machineHostSymbol('start')}(i32 %argc, ptr %argv)`]
+        : []),
       ...this.lines,
       '}',
     ];
@@ -312,8 +362,9 @@ export function writeLlvm(program) {
     return texts.get(text);
   };
   const calls = returnsByName(program);
+  const host = nativeHostCalls(program);
   const functions = allFunctions(program).map((item) =>
-    new LlvmFunction(item, calls, textName).write()
+    new LlvmFunction(item, calls, textName, host.includes('start')).write()
   );
   const constant = (name, text) =>
     `@${name} = private unnamed_addr constant ${llvmText(text)}`;
@@ -322,6 +373,10 @@ export function writeLlvm(program) {
       ...comments(';', program.comments),
       ...(program.comments.length ? [''] : []),
       'declare i32 @printf(ptr, ...)',
+      ...host.map((name) => {
+        const [result, types] = hostSignature(name);
+        return `declare ${result} @${machineHostSymbol(name)}(${types.join(', ')})`;
+      }),
       ...(createsArrays(program) ? ['declare ptr @malloc(i64)'] : []),
       '',
       constant('integer_format', '%lld'),

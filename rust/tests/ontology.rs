@@ -59,7 +59,7 @@ fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
         let meta = translator.to_meta(&example(task), "javascript").unwrap();
         assert!(terms_of(&meta).contains(capability), "{task}");
         for language in [
-            "lean", "rocq", "wat", "nasm", "gas", "arm64", "english", "japanese", "spanish",
+            "lean", "rocq", "wat", "nasm", "gas", "arm64", "llvm", "english", "japanese", "spanish",
         ] {
             let written = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())

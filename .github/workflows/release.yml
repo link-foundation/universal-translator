@@ -511,10 +511,10 @@ jobs:
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 540 "Rust test suite" cargo test --locked
 
-      - name: Install assemblers for Rust I/O fixtures
+      - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends nasm wabt
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt
 
       - name: Check that the JavaScript and Rust command lines agree
         run: |
@@ -525,7 +525,7 @@ jobs:
           node examples/translation/verify-exceptions.mjs target/debug/universal-translator
           node examples/translation/verify-records.mjs target/debug/universal-translator
           node examples/programs/collections/verify-native.mjs target/debug/universal-translator
-          node examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator=target/debug/universal-translator javascript typescript python ruby rust wat nasm gas
+          node examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator=target/debug/universal-translator javascript typescript python ruby rust wat nasm gas llvm
           node experiments/verify-host-io.mjs target/debug/universal-translator wat
           node examples/translation/dependent-meanings.mjs
 

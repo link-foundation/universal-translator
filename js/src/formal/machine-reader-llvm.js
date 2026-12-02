@@ -7,6 +7,8 @@
 // but the last. A value saved in a "%stack.N" alloca around a jump or a label
 // is a value that stays on the stack.
 
+import { machineIoOperations, machineIoParameters } from './machine-io.js';
+import { utf8 } from './machine-shared.js';
 import {
   decodeBytes,
   integer,
@@ -182,6 +184,15 @@ class LlvmBody {
         node.args.forEach((argument) => this.emit(argument));
         this.code.push(['call', node.name, node.args.length]);
       },
+      'text-value': () => this.code.push(['text-value', node.text]),
+      'host-io': () => {
+        node.args.forEach((argument) => this.emit(argument));
+        this.code.push(['host-io', node.name]);
+      },
+      'print-text-value': () => {
+        this.emit(node.value);
+        this.code.push(['print-text-value']);
+      },
       'new-array': () => {
         node.args.forEach((argument) => this.emit(argument));
         this.code.push(['new-array']);
@@ -221,9 +232,31 @@ class LlvmBody {
   }
 
   callNode(name, args) {
+    if (name === 'ut_host_text_value') {
+      const label = argumentValue(args[0] ?? '').replace(/^@/, '');
+      const text = this.texts.get(label);
+      if (
+        text === undefined ||
+        args.length !== 2 ||
+        utf8(text).length !== Number(argumentValue(args[1]))
+      ) {
+        throw readError('llvm', args.join(', '), 'invalid host text constant');
+      }
+      return { kind: 'text-value', text };
+    }
     const values = args.map((argument) =>
       this.operand(argumentValue(argument))
     );
+    if (name === 'ut_host_print_text_value' && values.length === 1) {
+      return { kind: 'print-text-value', value: values[0] };
+    }
+    const operation = name.startsWith('ut_host_') && name.slice(8);
+    if (
+      machineIoOperations.has(operation) &&
+      values.length === machineIoParameters(operation)
+    ) {
+      return { kind: 'host-io', name: operation, args: values };
+    }
     return name === 'new_array'
       ? { kind: 'new-array', args: values }
       : { kind: 'call', name, args: values };
@@ -450,7 +483,8 @@ class LlvmBody {
 
 function readLlvmFunction(header, comments, lines, texts) {
   const [, result, name, parameterList] = header;
-  const parameters = argumentList(parameterList).map((item) =>
+  const hostEntry = name === 'main' && parameterList === 'i32 %argc, ptr %argv';
+  const parameters = argumentList(hostEntry ? '' : parameterList).map((item) =>
     item.replace(/^\S+ /, '')
   );
   const slots = new Map();
@@ -460,7 +494,10 @@ function readLlvmFunction(header, comments, lines, texts) {
       slots.set(slot[1], slots.size);
       return false;
     }
-    return !/^%\S+ = alloca \w+$/.test(line);
+    return (
+      !/^%\S+ = alloca \w+$/.test(line) &&
+      !(hostEntry && line === 'call void @ut_host_start(i32 %argc, ptr %argv)')
+    );
   });
   const code = new LlvmBody(body, texts, slots, new Set(parameters)).read();
   return {

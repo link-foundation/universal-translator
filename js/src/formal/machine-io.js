@@ -1,7 +1,7 @@
 import { ioOperations } from '../meta/io.js';
 import { node } from '../meta/tree.js';
 
-export const machineHostIo = ['wat', 'nasm', 'gas', 'arm64'];
+export const machineHostIo = ['wat', 'nasm', 'gas', 'arm64', 'llvm'];
 
 const operations = new Map(
   [...ioOperations].map(([kind, spec]) => [

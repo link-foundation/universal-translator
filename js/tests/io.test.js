@@ -27,7 +27,7 @@ describe('program input and output', () => {
   });
 
   it('recovers host I/O from WebAssembly text', () => {
-    for (const target of ['wat', 'nasm', 'gas', 'arm64']) {
+    for (const target of ['wat', 'nasm', 'gas', 'arm64', 'llvm']) {
       for (const task of ioFixtures.keys()) {
         const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
         const meta = translator.toMeta(source, 'javascript');
