@@ -251,10 +251,7 @@ describe('compound values', () => {
   });
 
   it('reports the declared collection capability even on the common library route', () => {
-    const source = readFileSync(
-      'examples/programs/collections/stack.js',
-      'utf8'
-    );
+    const source = readFileSync('examples/programs/stack.js', 'utf8');
     const options = { commonLibrary: true };
     expect(
       termsOf(translator.toMeta(source, 'javascript')).has('common-collections')

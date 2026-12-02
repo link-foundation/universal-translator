@@ -3,7 +3,7 @@ import {
   mapGet,
   mapKeys,
   mapSet,
-} from '../../../common-library/common-library.mjs';
+} from '../../common-library/common-library.mjs';
 
 const colors = mapCreate();
 mapSet(colors, 'red', 3);

@@ -4,7 +4,7 @@ import {
   queueEnqueue,
   queuePeek,
   queueSize,
-} from '../../../common-library/common-library.mjs';
+} from '../../common-library/common-library.mjs';
 
 const queue = queueCreate();
 queueEnqueue(queue, 1);

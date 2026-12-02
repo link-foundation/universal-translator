@@ -46,7 +46,9 @@ async function load() {
       .filter(({ language }) => language === 'javascript')
       .map(({ task }) => task);
   const tasks = taskNames(programFiles());
-  const naturalTasks = taskNames(programFiles({ callables: false }));
+  const naturalTasks = taskNames(
+    programFiles({ callables: false, collections: false })
+  );
   const naturalIds = natural.naturalLanguageIds();
   const variants = await import('../js/src/natural/variants.js');
   const standards = await import('../js/src/natural/standards.js');

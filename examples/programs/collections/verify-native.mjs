@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { createTranslator } from '../../../js/src/index.js';
 import {
   available,
+  collectionTasks,
   extensions,
   libraryFiles,
   runners,
@@ -134,7 +135,11 @@ try {
     commonLibrary,
     from = 'javascript',
   ] of cases) {
-    const file = join(directory, `${name}${extensions[from]}`);
+    const file = join(
+      directory,
+      collectionTasks.has(name) ? '..' : '.',
+      `${name}${extensions[from]}`
+    );
     const source = readFileSync(file, 'utf8');
     if (from === 'javascript') {
       assert.equal(run(process.execPath, [file]), expected, file);

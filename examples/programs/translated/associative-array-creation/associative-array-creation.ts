@@ -1,0 +1,8 @@
+import { mapCreate, mapSet, mapSize, mapGet } from './common-library.ts';
+
+const colors = mapCreate();
+mapSet(colors, "blue", 2);
+mapSet(colors, "red", 1);
+mapSet(colors, "blue", 3);
+console.log(mapSize(colors));
+console.log(mapGet(colors, "blue"));

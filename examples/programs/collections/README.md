@@ -1,17 +1,17 @@
 # Collections and records in whole programs
 
-| Example                          | Native verification                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------------- |
-| `associative-array-creation.js`  | Updating an existing key keeps the map at two entries and stores the replacement value. |
-| `associative-array-iteration.js` | Keys print as amber, blue and red after insertion in a different order.                 |
-| `stack.js`                       | Peek and pop return the newest entry, followed by the oldest entry.                     |
-| `stack-in-branch.js`             | A stack pushed inside a branch can be read as text outside that branch.                 |
-| `queue-definition.js`            | Peek and dequeue return the oldest entry, followed by the newest entry.                 |
-| `empty-collections.js`           | All three empty collections report size zero.                                           |
-| `array-growth.js`                | Appending updates the length and exposes the new element by index.                      |
-| `empty-array-growth.rs`          | A vector created with `Vec::new()` grows from zero to one element.                      |
-| `record-write.js`                | An integer field is read and updated while the second field retains its value.          |
-| `record-sorts.rs`                | A concrete Rust record stores and updates text, boolean and real fields.                |
+| Example                                                               | Native verification                                                                     |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`associative-array-creation.js`](../associative-array-creation.js)   | Updating an existing key keeps the map at two entries and stores the replacement value. |
+| [`associative-array-iteration.js`](../associative-array-iteration.js) | Keys print as amber, blue and red after insertion in a different order.                 |
+| [`stack.js`](../stack.js)                                             | Peek and pop return the newest entry, followed by the oldest entry.                     |
+| `stack-in-branch.js`                                                  | A stack pushed inside a branch can be read as text outside that branch.                 |
+| [`queue-definition.js`](../queue-definition.js)                       | Peek and dequeue return the oldest entry, followed by the newest entry.                 |
+| `empty-collections.js`                                                | All three empty collections report size zero.                                           |
+| `array-growth.js`                                                     | Appending updates the length and exposes the new element by index.                      |
+| `empty-array-growth.rs`                                               | A vector created with `Vec::new()` grows from zero to one element.                      |
+| `record-write.js`                                                     | An integer field is read and updated while the second field retains its value.          |
+| `record-sorts.rs`                                                     | A concrete Rust record stores and updates text, boolean and real fields.                |
 
 Run the examples with the JavaScript engine, then add the Rust binary as an
 argument to check both engines. Node.js 24, Python 3, Ruby, `rustc` and `g++`

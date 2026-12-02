@@ -1,10 +1,4 @@
-import {
-  stackCreate,
-  stackPeek,
-  stackPop,
-  stackPush,
-  stackSize,
-} from '../../../common-library/common-library.mjs';
+import { stackCreate, stackPush, stackPeek, stackPop, stackSize } from './common-library.mjs';
 
 const stack = stackCreate();
 stackPush(stack, 1);

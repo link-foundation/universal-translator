@@ -277,7 +277,7 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
 #[test]
 fn reports_the_declared_collection_capability_on_the_common_library_route() {
     let translator = Translator::new();
-    let source = include_str!("../../examples/programs/collections/stack.js");
+    let source = include_str!("../../examples/programs/stack.js");
     let options = Options {
         common_library: true,
         ..Options::default()
