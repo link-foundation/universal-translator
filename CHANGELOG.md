@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0
+
+### Minor Changes
+
+- 40ff973: Support runtime text construction and read-back in C, Objective-C, Free Pascal, Fortran, Ada, and Zig.
+
 ## 0.22.0
 
 ### Minor Changes
