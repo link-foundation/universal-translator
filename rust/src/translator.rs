@@ -968,20 +968,18 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             .chain(machine_target_ids())
             .chain(natural::natural_language_ids())
             .collect();
-        let without = |supported: &[&str]| {
-            all.iter()
-                .copied()
-                .filter(|id| !supported.contains(id))
-                .collect::<Vec<_>>()
-        };
-        let mut without_records = without(&["javascript", "rust"]);
-        without_records.push("javascript@es5");
         let missing = |supports: fn(&str) -> bool| {
             all.iter()
                 .copied()
                 .filter(|id| !supports(id))
                 .collect::<Vec<_>>()
         };
+        let mut without_records = missing(|id| {
+            !natural::is_natural_language(id)
+                && languages::language_syntax(id)
+                    .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
+        });
+        without_records.push("javascript@es5");
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
         vec![

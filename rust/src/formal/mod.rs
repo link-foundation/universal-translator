@@ -49,7 +49,7 @@ pub(crate) mod query_writer;
 pub(crate) mod questions;
 mod real_printing;
 mod record_instances;
-mod records;
+pub(crate) mod records;
 pub mod rocq_runtime;
 pub mod rules;
 mod rust_print;

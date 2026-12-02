@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value, walk};
 
-pub(super) fn supports_records(syntax: &Syntax) -> bool {
+pub(crate) fn supports_records(syntax: &Syntax) -> bool {
     syntax.id == "rust" || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
 }
 
