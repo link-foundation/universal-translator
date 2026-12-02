@@ -122,9 +122,9 @@ describe('reading machine code', () => {
     expect(() => translator.translate('ret', 'nasm', 'c')).toThrow(
       'no entry point'
     );
-    const broken = golden('factorial', '.j').replace('lmul', 'dmul');
+    const broken = golden('factorial', '.j').replace('lmul', 'lshl');
     expect(() => translator.translate(broken, 'jvm', 'c')).toThrow(
-      'Cannot read jvm line "dmul"'
+      'Cannot read jvm line "lshl"'
     );
   });
 });

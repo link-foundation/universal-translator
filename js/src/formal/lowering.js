@@ -50,6 +50,7 @@ const arithmetic = {
   multiply: 'multiply',
   divide: 'divide',
   integerDivide: 'divide',
+  realDivide: 'divide',
   remainder: 'remainder',
 };
 
@@ -64,14 +65,18 @@ const compoundOperators = {
 // How much each instruction changes the stack depth.
 const stackEffect = {
   push: 1,
+  'push-real': 1,
   load: 1,
   store: -1,
   pop: -1,
   arithmetic: -1,
+  'real-arithmetic': -1,
   negate: 0,
   'compare-jump': -2,
+  'compare-real-jump': -2,
   return: -1,
   'print-integer': -1,
+  'print-real': -1,
   'new-array': -1,
   dup: 1,
   'load-element': -1,
@@ -91,7 +96,7 @@ class FunctionLowering {
       parameters.map(({ name: item }, index) => [item, index])
     );
     this.parameterCount = parameters.length;
-    this.arrays = new Set();
+    this.types = new Map(parameters.map(({ name, type }) => [name, type]));
     this.code = [];
     this.labels = 0;
     this.depth = 0;
@@ -163,46 +168,46 @@ class FunctionLowering {
   lowerBlank() {}
 
   lowerDeclaration(node) {
-    const isArray =
-      node.type === 'array' ||
-      ['ArrayLiteral', 'NewArray'].includes(node.value?.kind);
-    this.value(node.value);
-    if (isArray) {
-      this.arrays.add(node.name);
-    }
+    this.valueAs(node.value, node.type);
+    this.types.set(node.name, node.type);
     this.emit('store', this.slot(node.name));
   }
 
   lowerIndexAssignment(node) {
+    const real = this.types.get(node.name) === 'array<real>';
     this.emit('load', this.known(node.name));
     this.value(node.index);
     this.emit('element-index');
-    this.value(node.value);
-    this.emit('store-element');
+    this.valueAs(node.value, real ? 'real' : 'integer');
+    this.emit('store-element', ...(real ? [true] : []));
   }
 
-  // [a, b] is a new array of two zeros whose elements become a and b.
   arrayLiteral(node) {
+    const real = node.type === 'array<real>';
     this.emit('push', node.elements.length);
-    this.emit('push', 0);
-    this.emit('new-array');
+    this.emit(real ? 'push-real' : 'push', 0);
+    this.emit('new-array', ...(real ? [true] : []));
     node.elements.forEach((element, index) => {
       this.emit('dup');
       this.emit('push', index);
       this.emit('element-index');
-      this.value(element);
-      this.emit('store-element');
+      this.valueAs(element, real ? 'real' : 'integer');
+      this.emit('store-element', ...(real ? [true] : []));
     });
   }
 
   lowerAssignment(node) {
     const slot = this.known(node.name);
+    const type = this.types.get(node.name);
     if (node.operator === '=') {
-      this.value(node.value);
+      this.valueAs(node.value, type);
     } else if (compoundOperators[node.operator]) {
       this.emit('load', slot);
-      this.value(node.value);
-      this.emit('arithmetic', compoundOperators[node.operator]);
+      this.valueAs(node.value, type);
+      this.emit(
+        type === 'real' ? 'real-arithmetic' : 'arithmetic',
+        compoundOperators[node.operator]
+      );
     } else {
       throw unsupported(`the ${node.operator} assignment`);
     }
@@ -261,7 +266,7 @@ class FunctionLowering {
 
   lowerReturn(node) {
     if (node.value) {
-      this.value(node.value);
+      this.valueAs(node.value, this.functions.get(this.name)?.returnType);
       this.emit('return');
     } else {
       this.emit('return-nothing');
@@ -276,9 +281,9 @@ class FunctionLowering {
         if (part.value) {
           this.emit('print-text', part.value);
         }
-      } else if (part.type === 'integer') {
+      } else if (['integer', 'real'].includes(part.type)) {
         this.value(part);
-        this.emit('print-integer');
+        this.emit(part.type === 'real' ? 'print-real' : 'print-integer');
       } else {
         throw unsupported(`printing a ${part.type ?? 'untyped'} value`);
       }
@@ -299,14 +304,21 @@ class FunctionLowering {
     return this.functions.get(call.callee)?.returns;
   }
 
-  // Push the value of an integer or boolean expression.
+  valueAs(node, type) {
+    if (type === 'real' && node.kind === 'Number') {
+      this.emit('push-real', node.value);
+      return;
+    }
+    this.value(node);
+    if (type === 'real' && node.type !== 'real') {
+      this.emit('to-real');
+    }
+  }
+
   value(node) {
     switch (node.kind) {
       case 'Number':
-        if (!Number.isInteger(node.value) || node.type === 'real') {
-          throw unsupported(`the number ${node.value}`);
-        }
-        this.emit('push', node.value);
+        this.emit(node.type === 'real' ? 'push-real' : 'push', node.value);
         return;
       case 'Boolean':
         this.emit('push', node.value ? 1 : 0);
@@ -324,15 +336,15 @@ class FunctionLowering {
       case 'ArrayLiteral':
         return this.arrayLiteral(node);
       case 'NewArray':
-        this.value(node.length);
-        this.value(node.fill);
-        this.emit('new-array');
+        return this.newArray(node);
+      case 'ToReal':
+        this.valueAs(node.operand, 'real');
         return;
       case 'Index':
         this.value(node.array);
         this.value(node.index);
         this.emit('element-index');
-        this.emit('load-element');
+        this.emit('load-element', ...(node.type === 'real' ? [true] : []));
         return;
       case 'Length':
         this.value(node.array);
@@ -343,34 +355,41 @@ class FunctionLowering {
     }
   }
 
+  newArray(node) {
+    const real = node.type === 'array<real>';
+    this.value(node.length);
+    this.valueAs(node.fill, real ? 'real' : 'integer');
+    this.emit('new-array', ...(real ? [true] : []));
+  }
+
   call(node) {
     const callee = this.functions.get(node.callee);
     if (!callee) {
       throw unsupported(`a call to the unknown function "${node.callee}"`);
     }
-    for (const argument of node.arguments) {
-      this.value(argument);
-    }
+    node.arguments.forEach((argument, index) =>
+      this.valueAs(argument, callee.parameters[index]?.type)
+    );
     this.emit('call', node.callee, node.arguments.length);
   }
 
   unary(node) {
     if (node.operator === 'negate') {
       this.value(node.operand);
-      this.emit('negate');
+      this.emit(node.type === 'real' ? 'real-negate' : 'negate');
     } else {
       this.booleanValue(node);
     }
   }
 
   binary(node) {
-    if (node.operator === 'realDivide') {
-      throw unsupported('true division, which gives a real');
-    }
     if (arithmetic[node.operator]) {
-      this.value(node.left);
-      this.value(node.right);
-      this.emit('arithmetic', arithmetic[node.operator]);
+      this.valueAs(node.left, node.type);
+      this.valueAs(node.right, node.type);
+      this.emit(
+        node.type === 'real' ? 'real-arithmetic' : 'arithmetic',
+        arithmetic[node.operator]
+      );
     } else {
       this.booleanValue(node);
     }
@@ -396,13 +415,18 @@ class FunctionLowering {
 
   branch(node, target, jumpWhen) {
     if (node.kind === 'Binary' && relations.includes(node.operator)) {
-      this.value(node.left);
-      this.value(node.right);
-      this.emit(
-        'compare-jump',
-        jumpWhen ? node.operator : opposite[node.operator],
-        target
-      );
+      const real = node.left.type === 'real' || node.right.type === 'real';
+      this.valueAs(node.left, real ? 'real' : 'integer');
+      this.valueAs(node.right, real ? 'real' : 'integer');
+      if (real) {
+        this.emit('compare-real-jump', node.operator, target, jumpWhen);
+      } else {
+        this.emit(
+          'compare-jump',
+          jumpWhen ? node.operator : opposite[node.operator],
+          target
+        );
+      }
     } else if (node.kind === 'Unary' && node.operator === 'not') {
       this.branch(node.operand, target, !jumpWhen);
     } else if (
@@ -438,9 +462,10 @@ class FunctionLowering {
       parameterCount: this.parameterCount,
       slotCount: this.slots.size,
       slotNames: [...this.slots.keys()],
-      slotTypes: [...this.slots.keys()].map((name) =>
-        this.arrays.has(name) ? 'array' : 'integer'
+      slotTypes: [...this.slots.keys()].map(
+        (name) => this.types.get(name) ?? 'integer'
       ),
+      returnType: this.functions.get(this.name)?.returnType,
       returns: this.returns,
       maxDepth: this.maxDepth,
       comments,
@@ -454,15 +479,19 @@ export function lowerProgram(program) {
   const functions = new Map(
     program.functions.map((item) => [
       item.name,
-      { returns: item.returnType && item.returnType !== 'nothing' },
+      {
+        returns: item.returnType && item.returnType !== 'nothing',
+        returnType: item.returnType,
+        parameters: item.parameters,
+      },
     ])
   );
   for (const item of program.functions) {
-    if (item.returnType === 'array') {
+    if (item.returnType?.startsWith('array')) {
       throw unsupported(`the array returned by "${item.name}"`);
     }
     for (const parameter of item.parameters) {
-      if (parameter.type && parameter.type !== 'integer') {
+      if (parameter.type && !['integer', 'real'].includes(parameter.type)) {
         throw unsupported(
           `the ${parameter.type} parameter "${parameter.name}"`
         );

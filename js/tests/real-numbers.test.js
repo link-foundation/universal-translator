@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { sameMeaning } from '../src/meta/tree.js';
 
 import { createTranslator, formatMeta, translate } from '../src/index.js';
+import { grammarLanguageIds } from '../src/formal/languages.js';
+import { machineTargetIds } from '../src/formal/machine.js';
 
 const translator = createTranslator();
 const halves = 'let x = 7 / 2;\nlet y = 1.5 * 2;\nconsole.log(x + y);\n';
@@ -112,6 +114,65 @@ describe('integer division wrappers', () => {
         sameMeaning(meta, translator.toMeta(written, language)),
         `${language}: ${written}`
       );
+    }
+  });
+});
+
+describe('real arithmetic and arrays across grammars', () => {
+  const example = (task) =>
+    readFileSync(
+      new URL(`../../examples/programs/${task}.js`, import.meta.url),
+      'utf8'
+    );
+
+  function readBack(source, target) {
+    const meta = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(meta, target);
+    const result = translator.toMeta(written, target);
+    assert.ok(sameMeaning(meta, result), `${target}: ${formatMeta(result)}`);
+    return formatMeta(result);
+  }
+
+  it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
+    const operations = readFileSync(
+      new URL(
+        '../../examples/printing/real-machine-operators.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    for (const target of [...machineTargetIds, 'rocq']) {
+      assert.match(
+        readBack(example('temperature-conversion'), target),
+        /parameter .+ \(type real\)/u
+      );
+      assert.match(
+        readBack(operations, target),
+        /binary remainder \(type real\)/u
+      );
+    }
+  });
+
+  it('reads the real element type from initializers and indexed writes', () => {
+    const filled =
+      'const measurements = Array(3).fill(1.25);\nconsole.log(measurements[2]);\n';
+    const mixed =
+      'const start = 2;\nconst measurements = [start, 1.25];\nmeasurements[0] = start;\nconsole.log(measurements[0]);\n';
+    const updated =
+      'const measurements = [1, 2];\nmeasurements[0] = 1.25;\nconsole.log(measurements[0]);\n';
+    for (const target of [...grammarLanguageIds, ...machineTargetIds]) {
+      if (target === 'bash') {
+        continue;
+      }
+      for (const source of [example('real-array'), filled, mixed, updated]) {
+        const read = readBack(source, target);
+        assert.match(
+          read,
+          /declaration measurements .+\(type array<real>\)/u,
+          target
+        );
+        assert.match(read, /index \(type real\)/u, target);
+      }
     }
   });
 });

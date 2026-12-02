@@ -309,7 +309,20 @@ impl<'a> Lexer<'a> {
         // start of a document is literal output until a native opening tag.
         let php_outside = syntax.id == "php" && source.trim_start().starts_with('<');
         let index = match syntax.header {
-            Some(header) if !php_outside && source.starts_with(header) => header.chars().count(),
+            Some(header) if !php_outside && source.starts_with(header) => {
+                let mut index = header.chars().count();
+                if syntax.id == "rocq" {
+                    let prelude = super::rocq_runtime::rocq_reals();
+                    let rest = &source[header.len()..];
+                    if rest
+                        .strip_prefix('\n')
+                        .is_some_and(|rest| rest.starts_with(prelude))
+                    {
+                        index += 1 + prelude.chars().count();
+                    }
+                }
+                index
+            }
             _ => 0,
         };
         Lexer {

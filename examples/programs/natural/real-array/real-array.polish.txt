@@ -1,0 +1,7 @@
+Uwaga: Real array values retain their fractional part when stored and read.
+Utwórz measurements z wartością lista (1.0, 2.5).
+Zmień element 0 listy measurements na element 0 listy measurements plus 2.75.
+Zmień element 1 listy measurements na element 1 listy measurements minus 43.
+Wypisz długość measurements i zakończ wiersz.
+Wypisz element 0 listy measurements i zakończ wiersz.
+Wypisz element 1 listy measurements i zakończ wiersz.

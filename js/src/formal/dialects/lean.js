@@ -39,6 +39,7 @@ const metaTypes = {
   Unit: 'nothing',
   'IO Unit': 'nothing',
   'Array Int': 'array',
+  'Array Float': 'array<real>',
 };
 
 // Marks `()`, the argument of a function without parameters.
@@ -413,9 +414,9 @@ const statementEmitter = (Base) =>
             `${statement.name} := ${this.expression(statement.value)}`
           );
         case 'IndexAssignment': {
-          const { name: array, index, value } = statement;
+          const { name: array, index, value, type } = statement;
           return this.line(
-            `${array} := ${array}.set! ${this.natural(index, 8)} ${this.expression(value, 8)}`
+            `${array} := ${array}.set! ${this.natural(index, 8)} ${this.expression(realValue(value, type, this.syntax), 8)}`
           );
         }
         case 'If':
@@ -438,8 +439,7 @@ const statementEmitter = (Base) =>
     // A variable that changes, or whose elements change, is `let mut`.
     declaration(statement) {
       const { name: variable, value } = statement;
-      const array = ['ArrayLiteral', 'NewArray'].includes(value?.kind);
-      const type = array ? 'array' : (statement.type ?? 'integer');
+      const type = statement.type ?? 'integer';
       const initial = value ?? defaultValues[type] ?? defaultValues.integer;
       const changes = statement.mutable || statement.elementsAssigned;
       const written = this.expression(realValue(initial, type, this.syntax));
@@ -495,10 +495,10 @@ const emitter = (Base) =>
             parent
           );
         case 'ArrayLiteral':
-          return `#[${expression.elements.map((element) => this.expression(element)).join(', ')}]`;
+          return `#[${expression.elements.map((element) => this.expression(realValue(element, expression.type === 'array<real>' ? 'real' : undefined, this.syntax))).join(', ')}]`;
         case 'NewArray':
           return this.applied(
-            `Array.replicate ${this.natural(expression.length, 8)} ${this.expression(expression.fill, 8)}`,
+            `Array.replicate ${this.natural(expression.length, 8)} ${this.expression(realValue(expression.fill, expression.type === 'array<real>' ? 'real' : undefined, this.syntax), 8)}`,
             parent
           );
         case 'Index':

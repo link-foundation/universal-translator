@@ -1,0 +1,7 @@
+Kumbuka: Real array values retain their fractional part when stored and read.
+Unda measurements yenye thamani orodha (1.0, 2.5).
+Badilisha kipengele 0 cha measurements kuwa kipengele 0 cha measurements jumlisha 2.75.
+Badilisha kipengele 1 cha measurements kuwa kipengele 1 cha measurements toa 43.
+Andika urefu wa measurements na umalize mstari.
+Andika kipengele 0 cha measurements na umalize mstari.
+Andika kipengele 1 cha measurements na umalize mstari.

@@ -1,0 +1,7 @@
+Opmerking: Real array values retain their fractional part when stored and read.
+Maak measurements met waarde de lijst (1.0, 2.5).
+Verander element 0 van measurements in element 0 van measurements plus 2.75.
+Verander element 1 van measurements in element 1 van measurements min 43.
+Schrijf de lengte van measurements en beëindig de regel.
+Schrijf element 0 van measurements en beëindig de regel.
+Schrijf element 1 van measurements en beëindig de regel.

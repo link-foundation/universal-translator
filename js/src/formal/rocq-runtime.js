@@ -89,3 +89,5 @@ export const rocqRuntime = [
   'Set Warnings "-non-recursive".',
   '',
 ].join('\n');
+
+export { default as rocqReals } from '../../../data/runtime/rocq-reals.json' with { type: 'json' };

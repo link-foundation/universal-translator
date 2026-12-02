@@ -1,0 +1,7 @@
+注：Real array values retain their fractional part when stored and read.
+有 measurements 它 是 这些 东西 (1.0， 2.5)。
+这 以后 measurements 的 第 0 部分 是 measurements 的 第 0 部分 加 2.75。
+这 以后 measurements 的 第 1 部分 是 measurements 的 第 1 部分 减 43。
+说 measurements 有 多少 部分 在 一 行 上。
+说 measurements 的 第 0 部分 在 一 行 上。
+说 measurements 的 第 1 部分 在 一 行 上。

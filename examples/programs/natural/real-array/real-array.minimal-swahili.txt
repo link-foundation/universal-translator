@@ -1,0 +1,7 @@
+Kumbuka: Real array values retain their fractional part when stored and read.
+Kuna measurements, ni vitu hivi (1.0, 2.5).
+Baada ya hii, sehemu 0 ya measurements ni sehemu 0 ya measurements jumlisha 2.75.
+Baada ya hii, sehemu 1 ya measurements ni sehemu 1 ya measurements toa 43.
+Sema idadi ya sehemu za measurements kwenye mstari mmoja.
+Sema sehemu 0 ya measurements kwenye mstari mmoja.
+Sema sehemu 1 ya measurements kwenye mstari mmoja.

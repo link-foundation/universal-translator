@@ -88,3 +88,11 @@ Definition filled (length : Z) (value : Z) : list Z := List.repeat value (Z.to_n
 Definition size (array : list Z) : Z := Z.of_nat (List.length array).
 Set Warnings "-non-recursive".
 "##;
+
+pub(crate) fn rocq_reals() -> &'static str {
+    static PRELUDE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../../data/runtime/rocq-reals.json"))
+            .expect("valid Rocq real prelude")
+    });
+    &PRELUDE
+}

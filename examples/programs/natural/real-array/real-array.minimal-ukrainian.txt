@@ -1,0 +1,7 @@
+Примітка: Real array values retain their fractional part when stored and read.
+Є measurements, це ці речі (1.0, 2.5).
+Після цього частина 0 з measurements є частина 0 з measurements плюс 2.75.
+Після цього частина 1 з measurements є частина 1 з measurements мінус 43.
+Сказати скільки частин має measurements в одному рядку.
+Сказати частина 0 з measurements в одному рядку.
+Сказати частина 1 з measurements в одному рядку.

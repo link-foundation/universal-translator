@@ -1,0 +1,7 @@
+หมายเหตุ: Real array values retain their fractional part when stored and read.
+มี measurements ซึ่ง เป็น สิ่ง เหล่า นี้ (1.0, 2.5).
+หลัง จาก นี้ ส่วน 0 ของ measurements เป็น ส่วน 0 ของ measurements บวก 2.75.
+หลัง จาก นี้ ส่วน 1 ของ measurements เป็น ส่วน 1 ของ measurements ลบ 43.
+พูด กี่ ส่วน ใน measurements ใน บรรทัด เดียว.
+พูด ส่วน 0 ของ measurements ใน บรรทัด เดียว.
+พูด ส่วน 1 ของ measurements ใน บรรทัด เดียว.

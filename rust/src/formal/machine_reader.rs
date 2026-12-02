@@ -19,7 +19,11 @@ use super::machine_reader_shared::{
     ReadRule, Result, fixed, group, integer, leading_comments, pattern_regex, procedure, program,
     read_error, read_instructions, resolve_results, rule, trimmed_lines, without_results,
 };
+use super::machine_reader_shared::{
+    exact, float, real_arithmetic, real_bits, real_comparisons, real_types, typed_procedure,
+};
 use super::machine_reader_wasm::read_wat;
+use super::machine_reals::{native_source, opposite, x86_jump};
 use crate::emission_map::clone_source_line;
 use crate::meta::GrammarError;
 
@@ -147,6 +151,67 @@ fn nasm_rules<'a>(
         ),
         fixed(&[r"^add rsp, 8$"], vec![Instruction::Pop]),
     ];
+    let operands = ["pop rcx", "pop rax", "movq xmm0, rax", "movq xmm1, rcx"];
+    let result = ["movq rax, xmm0", "push rax"];
+    let mut reals = vec![
+        rule(&[r"(?i)^mov rax, (0x[0-9a-f]{16})$", r"^push rax$"], |m| {
+            Ok(Some(vec![Some(Instruction::PushReal(real_bits(group(
+                &m[0], 1,
+            ))?))]))
+        }),
+        fixed(
+            &["pop rax", "cvtsi2sd xmm0, rax", result[0], result[1]].map(exact),
+            vec![Instruction::ToReal],
+        ),
+        fixed(
+            &[exact("btc qword [rsp], 63")],
+            vec![Instruction::RealNegate],
+        ),
+        fixed(
+            &["pop rax", "movq xmm0, rax", "call ut_print_real"].map(exact),
+            vec![Instruction::PrintReal],
+        ),
+    ];
+    let mut arithmetic = operands.map(exact).to_vec();
+    arithmetic.push(r"^(add|sub|mul|div)sd xmm0, xmm1$".into());
+    arithmetic.extend(result.map(exact));
+    reals.push(rule(&arithmetic, |m| {
+        Ok(Some(vec![Some(Instruction::RealArithmetic(
+            real_arithmetic(group(&m[4], 1)),
+        ))]))
+    }));
+    let remainder = operands
+        .into_iter()
+        .chain([
+            "mov r11, rsp",
+            "and rsp, -16",
+            "push r11",
+            "sub rsp, 8",
+            "call ut_real_remainder",
+            "mov rsp, [rsp + 8]",
+        ])
+        .chain(result)
+        .map(exact)
+        .collect::<Vec<_>>();
+    reals.push(fixed(
+        &remainder,
+        vec![Instruction::RealArithmetic("remainder")],
+    ));
+    for (relation, when) in real_comparisons() {
+        let written = x86_jump(relation, "", when, false);
+        let mut lines = operands.map(exact).to_vec();
+        lines.push(exact("ucomisd xmm0, xmm1"));
+        lines.extend(written[..written.len() - 1].iter().map(|line| exact(line)));
+        lines.push(r"^jnz \.(\w+)$".into());
+        reals.push(rule(&lines, move |m| {
+            Ok(Some(vec![Some(Instruction::CompareRealJump(
+                relation,
+                group(m.last().expect("branch pattern"), 1).into(),
+                when,
+            ))]))
+        }));
+    }
+    rules.splice(0..0, reals);
     let operations: [(&[&str], &'static str); 5] = [
         (&["add rax, rcx"], "add"),
         (&["sub rax, rcx"], "subtract"),
@@ -209,7 +274,7 @@ fn nasm_rules<'a>(
         let patterns: Vec<&str> = patterns.iter().map(String::as_str).collect();
         rules.push(rule(&patterns, move |m| {
             let name = group(&m[count], 1);
-            if name.starts_with("print_") {
+            if matches!(name, "print_integer" | "print_text" | "print_newline") {
                 return Ok((count == 1 && name == "print_integer")
                     .then(|| vec![Some(Instruction::PrintInteger)]));
             }
@@ -270,28 +335,32 @@ fn read_nasm_procedure(
         .iter()
         .rposition(|line| line == "%pop")
         .unwrap_or(lines.len());
-    let raw = read_instructions(
-        lines.get(index..end).unwrap_or_default(),
-        &nasm_rules(texts, &slots),
-        "nasm",
-    )?;
+    let mut body =
+        crate::emission_map::cloned_source_lines(lines.get(index..end).unwrap_or_default());
+    let (real, types) = real_types(&mut body);
+    let raw = read_instructions(&body, &nasm_rules(texts, &slots), "nasm")?;
     // "call f; push rax" is a call whose result stays on the stack. A call
     // without "push rax" is a call to a procedure that returns nothing.
     let code = resolve_results(raw, "nasm", "push rax")?;
     let returns = code.contains(&Instruction::Return);
-    Ok(procedure(
-        name.to_owned(),
-        parameter_count,
-        slot_names,
-        returns,
-        comments,
-        code,
+    Ok(typed_procedure(
+        procedure(
+            name.to_owned(),
+            parameter_count,
+            slot_names,
+            returns,
+            comments,
+            code,
+        ),
+        real,
+        types,
     ))
 }
 
 /// Read NASM source written in the style of the NASM writer.
 pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
-    let lines = trimmed_lines(source);
+    let source = native_source(source, "nasm");
+    let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, ";", r"^default rel$");
     let texts = nasm_texts(&rest);
     let text = match rest.iter().position(|line| line == "section .text") {
@@ -375,6 +444,32 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
     vec![
+        rule(&[r"^ldc\.r8 (\S+)$"], |m| {
+            Ok(Some(vec![Some(Instruction::PushReal(float(group(
+                &m[0], 1,
+            ))?))]))
+        }),
+        fixed(&[exact("conv.r8")], vec![Instruction::ToReal]),
+        fixed(&[exact("ldelem.r8")], vec![Instruction::LoadRealElement]),
+        fixed(&[exact("stelem.r8")], vec![Instruction::StoreRealElement]),
+        fixed(
+            &[exact(
+                "call float64[] Program::NewRealArray(int64, float64)",
+            )],
+            vec![Instruction::NewRealArray],
+        ),
+        fixed(
+            &[exact("call void Program::PrintReal(float64)")],
+            vec![Instruction::PrintReal],
+        ),
+        rule(&[r"^(blt|ble|bgt|bge)\.un (\w+)$"], |m| {
+            let comparison = relation(group(&m[0], 1)).expect("matched branch");
+            Ok(Some(vec![Some(Instruction::CompareRealJump(
+                opposite(comparison),
+                group(&m[0], 2).into(),
+                false,
+            ))]))
+        }),
         rule(&[r"^// ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -429,18 +524,21 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
             ))))]))
         }),
         fixed(&[&write_line], vec![Instruction::PrintNewline]),
-        rule(&[r"^call (?:int64|void) Program::(\w+)\(([^)]*)\)$"], |m| {
-            let parameters = group(&m[0], 2);
-            let count = if parameters.is_empty() {
-                0
-            } else {
-                parameters.split(',').count()
-            };
-            Ok(Some(vec![Some(Instruction::Call(
-                group(&m[0], 1).into(),
-                count,
-            ))]))
-        }),
+        rule(
+            &[r"^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$"],
+            |m| {
+                let parameters = group(&m[0], 2);
+                let count = if parameters.is_empty() {
+                    0
+                } else {
+                    parameters.split(',').count()
+                };
+                Ok(Some(vec![Some(Instruction::Call(
+                    group(&m[0], 1).into(),
+                    count,
+                ))]))
+            },
+        ),
         fixed(
             &[r"^ret$"],
             vec![if returns {
@@ -455,16 +553,40 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
 /// The second word of each comma separated "type name" item.
 fn declared_names(list: &str) -> Vec<String> {
     list.split(',')
-        .map(|item| item.trim().split(' ').nth(1).unwrap_or_default().to_owned())
+        .map(|item| {
+            item.trim()
+                .split(' ')
+                .nth(1)
+                .unwrap_or_default()
+                .trim_matches('\'')
+                .to_owned()
+        })
         .collect()
+}
+
+fn cil_type(spelling: &str) -> String {
+    match spelling {
+        "float64" => "real",
+        "float64[]" => "array<real>",
+        "int64[]" => "array",
+        _ => "integer",
+    }
+    .to_owned()
+}
+
+fn cil_types(list: &str) -> impl Iterator<Item = String> + '_ {
+    list.split(',')
+        .filter(|item| !item.is_empty())
+        .map(|item| cil_type(item.split_whitespace().next().unwrap_or_default()))
 }
 
 /// Read ILAsm source written in the style of the CIL writer.
 pub fn read_cil(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.assembly");
-    let header =
-        pattern_regex(r"^\.method public static (int64|void) (\w+)\(([^)]*)\) cil managed$");
+    let header = pattern_regex(
+        r"^\.method public static (int64|float64|void) (\w+)\(([^)]*)\) cil managed$",
+    );
     let directive = pattern_regex(r"^\.(entrypoint|maxstack)");
     let locals_line = pattern_regex(r"^\.locals init \((.*)\)$");
     let mut items = Vec::new();
@@ -484,7 +606,7 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             index += 1;
             continue;
         };
-        let returns = group(&found, 1) == "int64";
+        let returns = group(&found, 1) != "void";
         let method_name = group(&found, 2);
         let parameter_list = group(&found, 3);
         let parameters = if parameter_list.is_empty() {
@@ -504,6 +626,7 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             .map(|line| clone_source_line(line))
             .collect();
         let mut slot_names = parameters.clone();
+        let mut slot_types = cil_types(parameter_list).collect::<Vec<_>>();
         if body.first().is_some_and(|line| line.starts_with(".locals")) {
             let first = body.remove(0);
             let list = locals_line
@@ -511,19 +634,24 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
                 .map(|found| group(&found, 1).to_owned())
                 .ok_or_else(|| read_error("cil", &first, "unknown locals"))?;
             slot_names.extend(declared_names(&list));
+            slot_types.extend(cil_types(&list));
         }
         let code = read_instructions(&body, &cil_rules(parameters.len(), returns), "cil")?;
-        items.push(procedure(
-            if method_name == "Main" {
-                "main".into()
-            } else {
-                method_name.into()
-            },
-            parameters.len(),
-            slot_names,
-            returns,
-            std::mem::take(&mut pending),
-            without_results(code),
+        items.push(typed_procedure(
+            procedure(
+                if method_name == "Main" {
+                    "main".into()
+                } else {
+                    method_name.into()
+                },
+                parameters.len(),
+                slot_names,
+                returns,
+                std::mem::take(&mut pending),
+                without_results(code),
+            ),
+            group(&found, 1) == "float64",
+            slot_types,
         ));
         index = end + 1;
     }
@@ -571,6 +699,46 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
     let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
     vec![
+        rule(&[r"(?i)^ldc2_w (-?\d+\.\d+(?:e[+-]?\d+)?)$"], |m| {
+            Ok(Some(vec![Some(Instruction::PushReal(float(group(
+                &m[0], 1,
+            ))?))]))
+        }),
+        fixed(&[exact("l2d")], vec![Instruction::ToReal]),
+        fixed(&[exact("daload")], vec![Instruction::LoadRealElement]),
+        fixed(&[exact("dastore")], vec![Instruction::StoreRealElement]),
+        fixed(
+            &[exact("invokestatic Program/newRealArray(JD)[D")],
+            vec![Instruction::NewRealArray],
+        ),
+        fixed(
+            &[exact("invokestatic Program/printReal(D)V")],
+            vec![Instruction::PrintReal],
+        ),
+        rule(&[r"^d(add|sub|mul|div|rem)$"], |m| {
+            Ok(Some(vec![Some(Instruction::RealArithmetic(
+                real_arithmetic(group(&m[0], 1)),
+            ))]))
+        }),
+        fixed(&[exact("dneg")], vec![Instruction::RealNegate]),
+        rule(&[r"^(dcmpg|dcmpl)$", r"^(if\w+) (\w+)$"], |m| {
+            let jump = group(&m[1], 1);
+            let invert = matches!(
+                (group(&m[0], 1), jump),
+                ("dcmpg", "ifgt" | "ifge") | ("dcmpl", "iflt" | "ifle")
+            );
+            Ok(relation(jump).map(|comparison| {
+                vec![Some(Instruction::CompareRealJump(
+                    if invert {
+                        opposite(comparison)
+                    } else {
+                        comparison
+                    },
+                    group(&m[1], 2).into(),
+                    !invert,
+                ))]
+            }))
+        }),
         rule(&[r"^; ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -581,12 +749,12 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
                 &m[0], 1,
             ))?))]))
         }),
-        rule(&[r"^[la]load (\d+)$"], move |m| {
+        rule(&[r"^[lad]load (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Load(slot_of(group(
                 &m[0], 1,
             ))))]))
         }),
-        rule(&[r"^[la]store (\d+)$"], move |m| {
+        rule(&[r"^[lad]store (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Store(slot_of(group(
                 &m[0], 1,
             ))))]))
@@ -623,13 +791,19 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
                 ))]
             }))
         }),
-        rule(&[r"^invokestatic Program/(\w+)\((J*)\)[JV]$"], |m| {
-            Ok(Some(vec![Some(Instruction::Call(
-                group(&m[0], 1).into(),
-                group(&m[0], 2).len(),
-            ))]))
-        }),
-        fixed(&[r"^lreturn$"], vec![Instruction::Return]),
+        rule(
+            &[r"^invokestatic Program/(\w+)\(((?:\[?[JD])*)\)[JDV]$"],
+            |m| {
+                Ok(Some(vec![Some(Instruction::Call(
+                    group(&m[0], 1).into(),
+                    group(&m[0], 2)
+                        .chars()
+                        .filter(|ch| matches!(ch, 'D' | 'J'))
+                        .count(),
+                ))]))
+            },
+        ),
+        fixed(&[r"^[ld]return$"], vec![Instruction::Return]),
         fixed(&[r"^return$"], vec![Instruction::ReturnNothing]),
         fixed(
             &[
@@ -663,8 +837,8 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
 pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
     let (comments, rest) = leading_comments(&lines, ";", r"^\.class");
-    let header = pattern_regex(r"^\.method public static (\w+)\(([^)]*)\)([JV])$");
-    let variable = pattern_regex(r"^\.var (\d+) is (\w+) \[?J$");
+    let header = pattern_regex(r"^\.method public static (\w+)\(([^)]*)\)([JDV])$");
+    let variable = pattern_regex(r"^\.var (\d+) is (\w+) (\[?[JD])$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;
@@ -697,6 +871,7 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             .map(|line| clone_source_line(line))
             .collect();
         let mut named: Vec<Option<String>> = Vec::new();
+        let mut types = Vec::new();
         while body.first().is_some_and(|line| line.starts_with(".var")) {
             let first = body.remove(0);
             let declared = variable
@@ -709,17 +884,36 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 / 2;
             if named.len() <= slot {
                 named.resize(slot + 1, None);
+                types.resize(slot + 1, String::new());
             }
             named[slot] = Some(jasmin_variable(group(&declared, 2)).to_owned());
+            types[slot] = match group(&declared, 3) {
+                "D" => "real",
+                "[D" => "array<real>",
+                "[J" => "array",
+                _ => "integer",
+            }
+            .to_owned();
         }
         let code = read_instructions(&body, &jvm_rules(base), "jvm")?;
-        items.push(procedure(
-            method_name.into(),
-            if is_main { 0 } else { group(&found, 2).len() },
-            named.into_iter().map(Option::unwrap_or_default).collect(),
-            group(&found, 3) == "J",
-            std::mem::take(&mut pending),
-            without_results(code),
+        items.push(typed_procedure(
+            procedure(
+                method_name.into(),
+                if is_main {
+                    0
+                } else {
+                    group(&found, 2)
+                        .chars()
+                        .filter(|ch| matches!(ch, 'D' | 'J'))
+                        .count()
+                },
+                named.into_iter().map(Option::unwrap_or_default).collect(),
+                group(&found, 3) != "V",
+                std::mem::take(&mut pending),
+                without_results(code),
+            ),
+            group(&found, 3) == "D",
+            types,
         ));
         index = end + 1;
     }

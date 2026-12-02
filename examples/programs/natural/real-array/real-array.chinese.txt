@@ -1,0 +1,7 @@
+注：Real array values retain their fractional part when stored and read.
+创建 measurements 值 为 列表 (1.0， 2.5)。
+把 measurements 第 0 项 改 为 measurements 第 0 项 加 2.75。
+把 measurements 第 1 项 改 为 measurements 第 1 项 减 43。
+输出 measurements 长度 并 换行。
+输出 measurements 第 0 项 并 换行。
+输出 measurements 第 1 项 并 换行。

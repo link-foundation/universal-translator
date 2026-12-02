@@ -208,9 +208,9 @@ ontology:
     yields: real
   remainder:
     is: binary-operator
-    operands: integer integer
-    yields: integer
-    gloss: 'the remainder of divide, with the sign of the dividend'
+    operands: number number
+    yields: number
+    gloss: 'the remainder after truncating the quotient, with the sign of the dividend'
   modulo:
     is: binary-operator
     operands: integer integer
@@ -471,10 +471,11 @@ ontology:
     lines: count
   IndexAssignment:
     is: statement
-    carries: name index value
+    carries: name index value type
     name: word
     index: expression
     value: expression
+    type: type
   ArrayAppend:
     is: statement
     carries: array value
@@ -596,10 +597,10 @@ ontology:
     type: array
   NewArray:
     is: expression
-    carries: length fill
+    carries: length fill type
     length: expression
     fill: expression
-    yields: array
+    type: array
   Index:
     is: expression
     carries: array index type

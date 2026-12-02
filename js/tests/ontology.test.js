@@ -100,7 +100,6 @@ describe('the declared support of the targets', () => {
   it('refuses a real number for a target without real arithmetic', () => {
     const source = 'const half = 7 / 2;\nconsole.log(half);\n';
     expect(unsupportedReason('real-number', 'bash')).toContain('integers');
-    expect(unsupportedReason('real-number', 'nasm')).toContain('integers');
     expect(unsupportedReason('real-number', 'python')).toBe(undefined);
     expect(() => translator.translate(source, 'javascript', 'bash')).toThrow(
       'bash does not support real-number'
@@ -143,8 +142,21 @@ describe('the declared support of the targets', () => {
       'examples/programs/temperature-conversion.js',
       'utf8'
     );
-    expect(declined(temperature, 'nasm')).toEqual(['real-number']);
-    for (const target of ['fortran', 'pascal', 'ada', 'lean']) {
+    expect(declined(temperature, 'bash')).toEqual(['real-number']);
+    for (const target of [
+      'fortran',
+      'pascal',
+      'ada',
+      'lean',
+      'rocq',
+      'nasm',
+      'gas',
+      'arm64',
+      'llvm',
+      'wat',
+      'cil',
+      'jvm',
+    ]) {
       expect([target, declined(temperature, target)]).toEqual([target, []]);
     }
     expect(declined(temperature, 'rust')).toEqual([]);

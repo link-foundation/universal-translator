@@ -1,0 +1,7 @@
+Примітка: Real array values retain their fractional part when stored and read.
+Створити measurements зі значенням список (1.0, 2.5).
+Змінити елемент 0 списку measurements на елемент 0 списку measurements плюс 2.75.
+Змінити елемент 1 списку measurements на елемент 1 списку measurements мінус 43.
+Написати довжина measurements і завершити рядок.
+Написати елемент 0 списку measurements і завершити рядок.
+Написати елемент 1 списку measurements і завершити рядок.

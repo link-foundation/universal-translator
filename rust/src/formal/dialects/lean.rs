@@ -39,6 +39,7 @@ fn meta_type(spelled: &str) -> String {
         "Bool" => "boolean",
         "Unit" | "IO Unit" => "nothing",
         "Array Int" => "array",
+        "Array Float" => "array<real>",
         other => other,
     }
     .to_owned()
@@ -446,12 +447,7 @@ fn is_procedure(item: &Node) -> bool {
 fn declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     let variable = statement.str("name").unwrap_or_default();
     let value = statement.node("value");
-    let array = value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"));
-    let kind = if array {
-        "array"
-    } else {
-        statement.str("type").unwrap_or("integer")
-    };
+    let kind = statement.str("type").unwrap_or("integer");
     let initial = match value {
         Some(value) => e.initial_value(value, kind)?,
         None => e.initial_value(&default_value(kind), kind)?,
@@ -497,13 +493,24 @@ impl EmitterDialect for Lean {
                 expression
                     .nodes("elements")
                     .iter()
-                    .map(|element| e.expression(element))
+                    .map(|element| e
+                        .array_value(element, expression.str("type") == Some("array<real>")))
                     .collect::<Result<Vec<_>>>()?
                     .join(", ")
             )),
             "NewArray" => {
                 let length = natural(e, field(expression, "length")?, 8.0)?;
-                let fill = e.expression_in(field(expression, "fill")?, 8.0)?;
+                let fill = field(expression, "fill")?;
+                let converted = crate::formal::numbers::real_value(
+                    fill,
+                    if expression.str("type") == Some("array<real>") {
+                        "real"
+                    } else {
+                        ""
+                    },
+                    &e.syntax,
+                );
+                let fill = e.expression_in(converted.as_ref().unwrap_or(fill), 8.0)?;
                 Ok(applied(format!("Array.replicate {length} {fill}"), parent))
             }
             "Index" => {
@@ -584,7 +591,13 @@ impl EmitterDialect for Lean {
             "IndexAssignment" => {
                 let array = statement.str("name").unwrap_or_default();
                 let index = natural(e, field(statement, "index")?, 8.0)?;
-                let value = e.expression_in(field(statement, "value")?, 8.0)?;
+                let value = field(statement, "value")?;
+                let converted = crate::formal::numbers::real_value(
+                    value,
+                    statement.str("type").unwrap_or_default(),
+                    &e.syntax,
+                );
+                let value = e.expression_in(converted.as_ref().unwrap_or(value), 8.0)?;
                 e.line(&format!("{array} := {array}.set! {index} {value}"));
             }
             "If" => if_chain(e, statement)?,

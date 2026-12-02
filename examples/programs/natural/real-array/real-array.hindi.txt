@@ -1,0 +1,7 @@
+टिप्पणी: Real array values retain their fractional part when stored and read.
+Measurements को मान सूची (1.0, 2.5) के साथ बनाएँ।
+Measurements में तत्व 0 को measurements में तत्व 0 जमा 2.75 में बदलें।
+Measurements में तत्व 1 को measurements में तत्व 1 घटा 43 में बदलें।
+Measurements की लंबाई लिखें और पंक्ति समाप्त करें।
+Measurements में तत्व 0 लिखें और पंक्ति समाप्त करें।
+Measurements में तत्व 1 लिखें और पंक्ति समाप्त करें।

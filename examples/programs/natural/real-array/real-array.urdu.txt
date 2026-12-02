@@ -1,0 +1,7 @@
+نوٹ: Real array values retain their fractional part when stored and read.
+Measurements کو قدر فہرست (1.0، 2.5) کے ساتھ بنائیں۔
+Measurements میں عنصر 0 کو measurements میں عنصر 0 جمع 2.75 میں بدلیں۔
+Measurements میں عنصر 1 کو measurements میں عنصر 1 تفریق 43 میں بدلیں۔
+Measurements کی لمبائی لکھیں اور سطر ختم کریں۔
+Measurements میں عنصر 0 لکھیں اور سطر ختم کریں۔
+Measurements میں عنصر 1 لکھیں اور سطر ختم کریں۔

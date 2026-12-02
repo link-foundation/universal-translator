@@ -90,10 +90,6 @@ fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
         unsupported_reason("real-number", "bash", support_groups(), Route::default())
             .is_some_and(|reason| reason.contains("integers"))
     );
-    assert!(
-        unsupported_reason("real-number", "nasm", support_groups(), Route::default())
-            .is_some_and(|reason| reason.contains("integers"))
-    );
     assert_eq!(
         unsupported_reason("real-number", "python", support_groups(), Route::default()),
         None
@@ -389,9 +385,12 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
             .map(|(concept, _)| concept)
             .collect::<Vec<_>>()
     };
-    assert_eq!(declined("nasm"), ["real-number"]);
+    assert_eq!(declined("bash"), ["real-number"]);
     // A target that prints a real through a routine of its own writes it.
-    for target in ["fortran", "pascal", "ada", "lean"] {
+    for target in [
+        "fortran", "pascal", "ada", "lean", "rocq", "nasm", "gas", "arm64", "llvm", "wat", "cil",
+        "jvm",
+    ] {
         assert_eq!(declined(target), Vec::<String>::new(), "{target}");
     }
     assert_eq!(declined("rust"), Vec::<String>::new());

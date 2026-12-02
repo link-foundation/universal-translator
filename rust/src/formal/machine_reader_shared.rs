@@ -208,6 +208,8 @@ pub(super) fn procedure(
         parameter_count,
         slot_count: slot_names.len(),
         slot_arrays: vec![false; slot_names.len()],
+        slot_types: Vec::new(),
+        returns_real: false,
         slot_names,
         returns,
         max_depth: 0,
@@ -249,4 +251,66 @@ pub(super) fn exact(line: &str) -> String {
 /// The text that bytes spell.
 pub(super) fn decode_bytes(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+pub(super) fn float(text: &str) -> Result<f64> {
+    text.parse()
+        .map_err(|_| GrammarError::new(format!("Invalid real number {text}")))
+}
+
+pub(super) fn real_bits(text: &str) -> Result<f64> {
+    u64::from_str_radix(&text[2..], 16)
+        .map(f64::from_bits)
+        .map_err(|_| GrammarError::new(format!("Invalid binary64 value {text}")))
+}
+
+pub(super) fn real_arithmetic(operation: &str) -> &'static str {
+    match operation {
+        "add" => "add",
+        "sub" => "subtract",
+        "mul" => "multiply",
+        "div" => "divide",
+        _ => "remainder",
+    }
+}
+
+pub(super) fn real_comparisons() -> impl Iterator<Item = (&'static str, bool)> {
+    [true, false].into_iter().flat_map(|when| {
+        [
+            "equal",
+            "notEqual",
+            "less",
+            "lessOrEqual",
+            "greater",
+            "greaterOrEqual",
+        ]
+        .into_iter()
+        .map(move |operator| (operator, when))
+    })
+}
+
+pub(super) fn real_types(lines: &mut Vec<String>) -> (bool, Vec<String>) {
+    let prefix = pattern_regex(r"^(?:;;?|#|//) @types (real|_)((?: (?:real|array<real>|_))*)$");
+    let Some(index) = lines.iter().position(|line| prefix.is_match(line)) else {
+        return (false, Vec::new());
+    };
+    let line = lines.remove(index);
+    let captures = prefix.captures(&line).expect("matched type declaration");
+    let types = group(&captures, 2)
+        .split_whitespace()
+        .map(|kind| {
+            if kind == "_" {
+                String::new()
+            } else {
+                kind.to_owned()
+            }
+        })
+        .collect();
+    (group(&captures, 1) == "real", types)
+}
+
+pub(super) fn typed_procedure(mut item: Procedure, real: bool, types: Vec<String>) -> Procedure {
+    item.returns_real = real;
+    item.slot_types = types;
+    item
 }

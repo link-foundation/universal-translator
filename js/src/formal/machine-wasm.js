@@ -7,6 +7,8 @@
 // kept in a "$.stack.N" local, because a block starts with an empty stack.
 // The host provides print_integer, print_text and print_newline.
 
+import watRemainder from '../../../data/runtime/wasm-remainder.json' with { type: 'json' };
+import { machineTypeComment, floatingOperator } from './machine-reals.js';
 import {
   allFunctions,
   mapInstructions,
@@ -39,13 +41,16 @@ const watArithmetic = {
 // How much each instruction changes the stack depth.
 const stackEffect = {
   push: 1,
+  'push-real': 1,
   load: 1,
   store: -1,
   pop: -1,
   arithmetic: -1,
+  'real-arithmetic': -1,
   // compareJump consumes its operands before it records branch stack depths.
   return: -1,
   'print-integer': -1,
+  'print-real': -1,
   'new-array': -1,
   dup: 1,
   'load-element': -1,
@@ -80,13 +85,38 @@ function hasBackwardJump(item) {
     }
     const target = operation === 'jump' ? operands[0] : operands[1];
     return (
-      ['jump', 'compare-jump'].includes(operation) &&
+      ['jump', 'compare-jump', 'compare-real-jump'].includes(operation) &&
       labels.indexOf(target) + 1 <= section
     );
   });
 }
 
+const binaryRealOperands = [
+  'local.set $.real',
+  'f64.reinterpret_i64',
+  'local.get $.real',
+  'f64.reinterpret_i64',
+];
+
 const simple = {
+  'push-real': ([value]) => [
+    `f64.const ${Object.is(value, -0) ? '-0' : value}`,
+    'i64.reinterpret_f64',
+  ],
+  'to-real': () => ['f64.convert_i64_s', 'i64.reinterpret_f64'],
+  'real-negate': () => [
+    'f64.reinterpret_i64',
+    'f64.neg',
+    'i64.reinterpret_f64',
+  ],
+  'real-arithmetic': ([name]) => [
+    ...binaryRealOperands,
+    name === 'remainder'
+      ? 'call $real_remainder'
+      : `f64.${floatingOperator[name]}`,
+    'i64.reinterpret_f64',
+  ],
+  'print-real': () => ['f64.reinterpret_i64', 'call $print_real'],
   push: ([value]) => [`i64.const ${value}`],
   pop: () => ['drop'],
   arithmetic: ([name]) => [watArithmetic[name]],
@@ -97,13 +127,17 @@ const simple = {
   'new-array': () => ['call $new_array'],
   dup: () => ['local.tee $.dup', 'local.get $.dup'],
   'element-index': () => ['i64.const 3', 'i64.shl'],
-  'load-element': () => ['i64.add', 'i32.wrap_i64', 'i64.load'],
-  'store-element': () => [
+  'load-element': ([real]) => [
+    'i64.add',
+    'i32.wrap_i64',
+    ...(real ? ['f64.load', 'i64.reinterpret_f64'] : ['i64.load']),
+  ],
+  'store-element': ([real]) => [
     'local.set $.value',
     'i64.add',
     'i32.wrap_i64',
     'local.get $.value',
-    'i64.store',
+    ...(real ? ['f64.reinterpret_i64', 'f64.store'] : ['i64.store']),
   ],
   'array-length': () => ['i64.const 8', 'i64.sub', 'i32.wrap_i64', 'i64.load'],
 };
@@ -168,7 +202,7 @@ class WatFunction {
     this.terminated = true;
   }
 
-  compareJump(relation, label) {
+  compareJump(relation, label, when) {
     this.change(-2);
     const { depth } = this;
     this.recordDepth(label);
@@ -177,8 +211,19 @@ class WatFunction {
       this.helpers.add('.cond');
     }
     const condition = kept ? ['local.get $.cond'] : [];
+    if (when !== undefined) {
+      this.helpers.add('.real');
+    }
+    const compare =
+      when === undefined
+        ? [watRelations[relation]]
+        : [
+            ...binaryRealOperands,
+            watRelations[relation].replace('i64.', 'f64.').replace('_s', ''),
+            ...(when ? [] : ['i32.eqz']),
+          ];
     this.add(
-      watRelations[relation],
+      ...compare,
       ...(kept ? ['local.set $.cond', ...this.spill(depth)] : [])
     );
     if (this.number(label) > this.section) {
@@ -220,6 +265,8 @@ class WatFunction {
       label: ([name]) => this.label(name),
       jump: ([name]) => this.jump(name),
       'compare-jump': ([relation, name]) => this.compareJump(relation, name),
+      'compare-real-jump': ([relation, name, when]) =>
+        this.compareJump(relation, name, when),
       return: () => this.add('return'),
       'return-nothing': () => this.add('return'),
       'print-text': ([text]) => this.printText(text),
@@ -227,6 +274,9 @@ class WatFunction {
     if (special[operation]) {
       special[operation](operands);
     } else {
+      if (operation === 'real-arithmetic') {
+        this.helpers.add('.real');
+      }
       if (['dup', 'store-element'].includes(operation)) {
         this.helpers.add(operation === 'dup' ? '.dup' : '.value');
       }
@@ -261,7 +311,7 @@ class WatFunction {
   declarations() {
     const { item } = this;
     const types = { '.pc': 'i32', '.cond': 'i32' };
-    const helpers = ['.pc', '.cond', '.dup', '.value']
+    const helpers = ['.pc', '.cond', '.dup', '.value', '.real']
       .filter((name) => this.helpers.has(name))
       .map((name) => `(local $${name} ${types[name] ?? 'i64'})`);
     return [
@@ -296,6 +346,7 @@ class WatFunction {
     return [
       ...comments(';;', item.comments, '  '),
       `  (func $${item.name}${exported}${parameters}${result}`,
+      ...machineTypeComment(item, ';;').map((line) => `    ${line}`),
       ...this.declarations().map((line) => `    ${line}`),
       ...prologue.map((line) => `    ${line}`),
       ...this.body,
@@ -354,6 +405,7 @@ const watNewArray = [
   '  )',
 ];
 
+// Binary long division keeps precision even when the quotient overflows.
 export function writeWat(program) {
   const texts = new Map();
   let size = 0;
@@ -370,6 +422,12 @@ export function writeWat(program) {
     new WatFunction(item, calls, text).write()
   );
   const arrays = createsArrays(program);
+  const uses = (instruction, operand) =>
+    allFunctions(program).some((item) =>
+      item.code.some(
+        ([name, value]) => name === instruction && value === operand
+      )
+    );
   const heap = Math.ceil(size / 8) * 8;
   return renderMachine(
     [
@@ -377,6 +435,9 @@ export function writeWat(program) {
       ...(program.comments.length ? [''] : []),
       '(module',
       '  (import "env" "print_integer" (func $print_integer (param i64)))',
+      ...(uses('print-real')
+        ? ['  (import "env" "print_real" (func $print_real (param f64)))']
+        : []),
       '  (import "env" "print_text" (func $print_text (param i32 i32)))',
       '  (import "env" "print_newline" (func $print_newline))',
       '  (memory (export "memory") 256)',
@@ -391,6 +452,9 @@ export function writeWat(program) {
         ...lines,
       ]),
       ...(arrays ? ['', ...watNewArray] : []),
+      ...(uses('real-arithmetic', 'remainder')
+        ? ['', ...watRemainder.split('\n')]
+        : []),
       ')',
       '',
     ],

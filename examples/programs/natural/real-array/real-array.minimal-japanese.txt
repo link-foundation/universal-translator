@@ -1,0 +1,7 @@
+注：Real array values retain their fractional part when stored and read.
+Measurements が ある、 それ は これら の もの (1.0、 2.5) だ。
+この 後 measurements の 部分 0 は measurements の 部分 0 足す 2.75 だ。
+この 後 measurements の 部分 1 は measurements の 部分 1 引く 43 だ。
+Measurements の 部分 の 数 を 一つ の 行 に 言う。
+Measurements の 部分 0 を 一つ の 行 に 言う。
+Measurements の 部分 1 を 一つ の 行 に 言う。
