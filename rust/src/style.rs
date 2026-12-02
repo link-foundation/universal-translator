@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::formal::languages::{Blocks, Syntax};
-use crate::formal::lexer::{TokenType, tokenize};
+use crate::formal::lexer::{TokenType, tokenize, with_symbols};
 use crate::meta::GrammarError;
 
 /// Where the brace that opens a block goes.
@@ -113,8 +113,7 @@ struct BraceLine {
 }
 
 fn brace_lines(text: &str, syntax: &Syntax) -> Result<HashMap<usize, BraceLine>, GrammarError> {
-    let mut lexical = syntax.clone();
-    lexical.symbols = &["^", "~"];
+    let lexical = with_symbols(syntax, &["^", "~"]);
     let tokens: Vec<_> = tokenize(text, &lexical)?
         .into_iter()
         .filter(|token| {

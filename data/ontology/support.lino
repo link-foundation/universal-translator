@@ -4,10 +4,6 @@ support:
     bash: 'Bash arithmetic works with integers only'
     rocq: 'The Rocq prelude models numbers as integers (Z) only'
   real-printing:
-    fortran: 'List-directed and g0 output of a real prints 17 digits, not the shortest round-trip form'
-    pascal: 'WriteLn prints a real in exponent form (3.7500000000000000E+000)'
-    ada: 'Float Image prints exponent form, and the writer has no real literal spelling yet'
-    lean: 'Float toString prints fixed six decimals (3.750000)'
     common-library: 'The common library writes a text or an integer; it has no write for a real'
   text-variable:
     machine: 'Machine targets lower integers and booleans; a text is printed, never held'

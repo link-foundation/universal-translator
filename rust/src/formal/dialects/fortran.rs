@@ -8,6 +8,7 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::real_printing::{printed, routine_lines};
 use crate::meta::{GrammarError, Node, add, block, format_number, number, text};
 
 pub(crate) struct Fortran;
@@ -555,7 +556,7 @@ impl EmitterDialect for Fortran {
         };
         let items = parts
             .iter()
-            .map(|part| e.expression(part))
+            .map(|part| printed(e, part, 0.0))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
         Ok(if statement.flag("newline") == Some(true) {
@@ -699,7 +700,9 @@ impl EmitterDialect for Fortran {
         e.comments(program, "mainComments");
         e.body(field(program, "main")?)?;
         let functions = program.nodes("functions");
-        if !functions.is_empty() {
+        // The routine that writes a real is the last internal procedure: a
+        // function may be the first to print one.
+        if !functions.is_empty() || !routine_lines(e).is_empty() {
             e.depth -= 1;
             e.line("");
             e.line("contains");
@@ -709,6 +712,13 @@ impl EmitterDialect for Fortran {
                     e.line("");
                 }
                 e.function_definition(item)?;
+            }
+            let routine = routine_lines(e);
+            if !routine.is_empty() {
+                e.line("");
+                for line in &routine {
+                    e.line(line);
+                }
             }
         }
         e.depth -= 1;

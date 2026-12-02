@@ -54,7 +54,7 @@ no comments and no sub-issues. The earlier requirements live in
   (73%); the remaining four are blocked with the follow-up issue named.
 - Every example program is translated into every grammar language and machine
   target whose declared support covers it, read back to the same meta
-  program, and run natively; the 26 declined pairs are refused with their
+  program, and run natively; the 22 declined pairs are refused with their
   reason in both engines.
 - Three round-trip defects found by the new natural and formal round-trip
   experiments are fixed in both engines: `""` in Ruby and PHP, `fmt.Sprintf`

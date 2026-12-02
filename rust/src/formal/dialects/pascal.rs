@@ -6,6 +6,7 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::real_printing::printed;
 use crate::meta::{Node, add, block, number};
 
 pub(crate) struct Pascal;
@@ -215,6 +216,8 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     p.expect(";")?;
     p.skip_lines();
     if p.accept("forward") {
+        // Its separator is taken here: a comment may be the next line.
+        p.accept(";");
         return Ok(None);
     }
     while p.is("var") {
@@ -273,7 +276,7 @@ impl EmitterDialect for Pascal {
         };
         let written = parts
             .iter()
-            .map(|part| e.expression(part))
+            .map(|part| printed(e, part, 0.0))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
         let call = if statement.flag("newline") == Some(true) {

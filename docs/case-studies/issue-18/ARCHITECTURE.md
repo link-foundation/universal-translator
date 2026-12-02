@@ -168,9 +168,16 @@ each:
 The native check compares the standard output of every target, so a value
 must print the same everywhere. A real prints in the shortest round-trip
 form (`3.75`, `98.6`), and a whole real prints as the source language prints
-it. The targets that cannot print this form (Fortran, Pascal, Ada, Lean)
-decline `real-printing` with the observed output in the reason; the fix is
-[issue 23](https://github.com/link-foundation/universal-translator/issues/23).
+it. Fortran, Pascal, Ada and Lean have no such form of their own (seventeen
+digits in Fortran, `3.7500000000000000E+000` in Pascal, the exponent form of
+`Float'Image` in Ada, `3.750000` in Lean), and declined `real-printing` when
+this study was written. Since
+[issue 23](https://github.com/link-foundation/universal-translator/issues/23)
+their writer emits a routine of the target's own that prints this form
+(`data/runtime/real-printing.json`) whenever a program prints a real, and
+their reader drops the routine again, so the translation reads back to the
+same program. The common library still declines `real-printing`: it has no
+write for a real.
 
 ## How a Rosetta Code task is added
 
@@ -197,6 +204,6 @@ closed.
 | Groups and ways in `support.lino`                 | 2 / 1      |
 | Example programs                                  | 24         |
 | Grammar languages / machine targets               | 33 / 7     |
-| Declined (task, target) pairs, each with a reason | 26         |
+| Declined (task, target) pairs, each with a reason | 22         |
 | Rosetta categories covered                        | 11 of 15   |
 | Follow-up issues with blockers                    | #20 to #33 |

@@ -198,6 +198,8 @@ const parser = (Base) =>
       this.expect(';');
       this.skipLines();
       if (this.accept('forward')) {
+        // Its separator is taken here: a comment may be the next line.
+        this.accept(';');
         return undefined;
       }
       while (this.is('var')) {
@@ -237,7 +239,7 @@ const emitter = (Base) =>
 
     print({ value, newline }) {
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
-      const written = parts.map((part) => this.expression(part)).join(', ');
+      const written = parts.map((part) => this.printed(part)).join(', ');
       return `${newline ? 'WriteLn' : 'Write'}(${written});`;
     }
 

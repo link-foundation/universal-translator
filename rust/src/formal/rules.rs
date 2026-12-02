@@ -37,6 +37,7 @@ pub fn understanding_rules() -> Vec<Rule> {
     vec![
         rule("recognizeDocumentation", recognize_documentation),
         rule("recognizeSqlValues", super::sql_values::recognize),
+        rule("recognizeRealPrinting", super::real_printing::recognize),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))

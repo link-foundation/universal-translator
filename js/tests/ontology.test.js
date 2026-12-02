@@ -132,14 +132,16 @@ describe('the declared support of the targets', () => {
     expect(translator.translate(repeat, 'javascript', 'lean')).toContain(
       'repeat_ '
     );
-    // Real arithmetic is declined where a target has none or prints it
-    // differently.
+    // Real arithmetic is declined where a target has none; a target that
+    // prints a real through a routine of its own writes it.
     const temperature = readFileSync(
       'examples/programs/temperature-conversion.js',
       'utf8'
     );
     expect(declined(temperature, 'nasm')).toEqual(['real-number']);
-    expect(declined(temperature, 'lean')).toEqual(['real-printing']);
+    for (const target of ['fortran', 'pascal', 'ada', 'lean']) {
+      expect([target, declined(temperature, target)]).toEqual([target, []]);
+    }
     expect(declined(temperature, 'rust')).toEqual([]);
     expect(declined(temperature, 'c')).toEqual([]);
   });

@@ -12,6 +12,7 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
+import { isReal } from '../numbers.js';
 import { declaredVariables, keywordParser } from './shared.js';
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
@@ -342,10 +343,9 @@ const outputEmitter = (Base) =>
         return `${last ? 'Put_Line' : 'Put'} (${value});`;
       }
       this.uses.add('text_io');
-      if (part.type === 'real') {
-        this.uses.add('float_io');
-        const written = `Put (${value}, 0, 6, 0);`;
-        return last ? `${written} New_Line;` : written;
+      // A real is written as the text the routine makes of it.
+      if (isReal(part)) {
+        return `${last ? 'Put_Line' : 'Put'} (${this.printed(part)});`;
       }
       this.uses.add('integer_io');
       const written =
@@ -551,6 +551,7 @@ const emitter = (Base) =>
     // The subprograms come first, announced by their specifications when
     // an earlier one calls them, then the variables of the main procedure.
     program(program) {
+      this.nameRealPrinter(program);
       this.depth = 1;
       const announced = this.announcements(program.functions);
       program.functions.forEach((item, index) => {
@@ -595,7 +596,15 @@ const emitter = (Base) =>
       for (const unit of units) {
         this.line(`with ${unit}; use ${unit};`);
       }
-      if (units.length) {
+      // The routine that writes a real names what it uses in full.
+      const routine = this.realPrinterLines();
+      const needed = routine.length
+        ? ['Ada.Numerics.Big_Numbers.Big_Integers', 'Ada.Strings.Fixed']
+        : [];
+      for (const unit of needed.filter((unit) => !units.includes(unit))) {
+        this.line(`with ${unit};`);
+      }
+      if (units.length + needed.length) {
         this.line();
       }
       this.line('procedure Main is');
@@ -605,17 +614,16 @@ const emitter = (Base) =>
         );
         this.line();
       }
-      // Reals are written with six digits after the point, like C's %f.
-      if (this.uses.has('float_io')) {
-        this.line(
-          '    package Real_IO is new Float_IO (Long_Float); use Real_IO;'
-        );
-        this.line();
-      }
       if (this.uses.has('array')) {
         this.line(
           '    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;'
         );
+        this.line();
+      }
+      if (routine.length) {
+        for (const line of routine) {
+          this.line(line && `    ${line}`);
+        }
         this.line();
       }
     }

@@ -323,6 +323,13 @@ impl Emitter {
                 format!("{written}d0")
             };
         }
+        // Ada reads 1e+21 as an integer: a real has a point before the exponent.
+        if self.syntax.id == "ada"
+            && let Some((digits, power)) = written.split_once('e')
+            && !digits.contains('.')
+        {
+            written = format!("{digits}.0e{power}");
+        }
         Some(Ok(if (value < 0.0 || negative_zero) && parent > 6.0 {
             format!("({written})")
         } else {

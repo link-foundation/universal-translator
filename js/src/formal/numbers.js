@@ -269,6 +269,10 @@ export const withReals = (Base) =>
           ? written.replace('e', 'd')
           : `${written}d0`;
       }
+      // Ada reads 1e+21 as an integer: a real has a point before the exponent.
+      if (this.syntax.id === 'ada' && /^-?\d+e/.test(written)) {
+        written = written.replace('e', '.0e');
+      }
       return (value < 0 || negativeZero) && parent > 6
         ? `(${written})`
         : written;

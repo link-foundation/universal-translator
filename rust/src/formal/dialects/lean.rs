@@ -12,6 +12,7 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::real_printing::printed;
 use crate::meta::{GrammarError, Node, block, later_calls, name};
 
 pub(crate) struct Lean;
@@ -33,6 +34,7 @@ fn empty() -> Node {
 fn meta_type(spelled: &str) -> String {
     match spelled {
         "Int" => "integer",
+        "Float" => "real",
         "String" => "text",
         "Bool" => "boolean",
         "Unit" | "IO Unit" => "nothing",
@@ -531,7 +533,7 @@ impl EmitterDialect for Lean {
                 let value = e.escape(part.str("value").unwrap_or_default(), Format::None);
                 written.push_str(&value.replace('{', "\\{"));
             } else {
-                written.push_str(&format!("{{{}}}", e.expression(part)?));
+                written.push_str(&format!("{{{}}}", printed(e, part, 0.0)?));
             }
         }
         Ok(format!("s!\"{written}\""))
@@ -545,7 +547,7 @@ impl EmitterDialect for Lean {
                 } else {
                     "print"
                 };
-                let value = e.expression_in(field(statement, "value")?, 8.0)?;
+                let value = printed(e, field(statement, "value")?, 8.0)?;
                 e.line(&format!("IO.{printer} {value}"));
             }
             "Evaluate" => {

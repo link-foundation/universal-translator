@@ -1,0 +1,197 @@
+// A printed real is the shortest text that reads back as the same real, in
+// every target. Where the target's own output prints seventeen digits, an
+// exponent or six fixed decimals, the writer emits a routine that prints it,
+// and the reader drops that routine again.
+import { rewrite, walk } from '../meta/tree.js';
+import { languageSyntax } from './languages.js';
+import { isReal } from './numbers.js';
+import { libraryEnd, topLevel } from './objpak-reader.js';
+import routines from '../../../data/runtime/real-printing.json' with { type: 'json' };
+
+// The name the routine has unless the program has a name like it.
+const names = {
+  fortran: 'real_text',
+  pascal: 'RealText',
+  ada: 'Real_Text',
+  lean: 'realText',
+};
+
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+// The routine in a source text: its comment line and its heading, at any
+// indentation, with the name it has there.
+function declarations(id) {
+  const [comment, heading] = routines[id].split('\n');
+  const [before] = heading.split('$TEXT$');
+  return new RegExp(
+    `^[ \\t]*${escaped(comment)}\\r?\\n[ \\t]*${escaped(before)}(${names[id]}[0-9]*)\\b`,
+    'gmu'
+  );
+}
+
+// Blank out each routine the writer emitted, so that the parser reads the
+// program alone, and tell which names call it.
+export function realPrintingSource(source, syntax) {
+  const bindings = [];
+  const definitions = [];
+  let masked = source;
+  if (routines[syntax.id]) {
+    for (const match of source.matchAll(declarations(syntax.id))) {
+      if (!topLevel(source, match.index, syntax)) {
+        continue;
+      }
+      const end = libraryEnd(
+        source,
+        match.index,
+        routines[syntax.id].replaceAll('$TEXT$', match[1]),
+        syntax
+      );
+      if (end === undefined) {
+        continue;
+      }
+      bindings.push(match[1]);
+      definitions.push([match.index, end]);
+      masked =
+        masked.slice(0, match.index) +
+        source
+          .slice(match.index, end)
+          .replace(/[^\r\n]/gu, (character) => ' '.repeat(character.length)) +
+        masked.slice(end);
+    }
+  }
+  return { source: masked, bindings, definitions };
+}
+
+// The names of a program as one spelling: Fortran, Pascal and Ada do not
+// tell a capital from a small letter.
+const spelling = (syntax) => (name) =>
+  syntax?.caseInsensitive ? name.toLowerCase() : name;
+
+function namesOf(program, spelled) {
+  const used = new Set();
+  const add = (name) => used.add(spelled(name.split('.')[0]));
+  walk(program, (current) => {
+    if (typeof current.name === 'string') {
+      add(current.name);
+    }
+    if (typeof current.variable === 'string') {
+      add(current.variable);
+    }
+    if (current.kind === 'Call') {
+      add(current.callee);
+    }
+    if (current.kind === 'Lambda') {
+      current.parameters.forEach(add);
+    }
+    if (current.kind === 'Function') {
+      current.parameters.forEach((parameter) => add(parameter.name));
+    }
+  });
+  return used;
+}
+
+// `print *, real_text(ratio)` prints the real `ratio`: the routine is how the
+// target spells the print, so the meta program holds the value alone.
+export function recognizeRealPrinting(program, { from } = {}) {
+  const { realPrintingBindings = [], ...rest } = program;
+  if (!realPrintingBindings.length) {
+    return program;
+  }
+  const syntax = languageSyntax(from);
+  const spelled = spelling(syntax);
+  const bindings = new Set(realPrintingBindings.map(spelled));
+  const unwrap = (value) =>
+    value?.kind === 'Call' &&
+    bindings.has(spelled(value.callee)) &&
+    value.arguments.length === 1
+      ? value.arguments[0]
+      : value;
+  // Pascal's WriteLn is still a call here; its arguments are what it prints.
+  const printCalls = new Set(
+    [
+      ...(syntax.printCalls?.line ?? []),
+      ...(syntax.printCalls?.text ?? []),
+    ].map(spelled)
+  );
+  const read = rewrite(rest, (current) => {
+    if (current.kind === 'Print') {
+      return { ...current, value: unwrap(current.value) };
+    }
+    if (current.kind === 'Interpolation') {
+      return { ...current, parts: current.parts.map(unwrap) };
+    }
+    if (current.kind === 'Call' && printCalls.has(spelled(current.callee))) {
+      return { ...current, arguments: current.arguments.map(unwrap) };
+    }
+    return current;
+  });
+  const used = namesOf(read, spelled);
+  if ([...bindings].some((binding) => used.has(binding))) {
+    throw new Error(
+      'Real printing routine is redefined or used outside a printed text'
+    );
+  }
+  return read;
+}
+
+export const withRealPrinting = (Base) =>
+  class extends Base {
+    // The routine gets a name no name of the program is written as: a target
+    // spells `realText` in its own convention (real_text, Real_Text), so the
+    // names are compared without their capitals and underscores.
+    nameRealPrinter(program) {
+      const base = names[this.id];
+      if (!base) {
+        return;
+      }
+      const plain = (name) => name.toLowerCase().replaceAll('_', '');
+      const used = namesOf(program, plain);
+      let name = base;
+      for (let count = 2; used.has(plain(name)); count += 1) {
+        name = `${base}${count}`;
+      }
+      this.realPrinter = name;
+    }
+
+    program(program) {
+      this.nameRealPrinter(program);
+      return super.program(program);
+    }
+
+    // A printed value as the target writes it: a real goes through the routine.
+    printed(part, parent = 0) {
+      if (!names[this.id] || !isReal(part)) {
+        return this.expression(part, parent);
+      }
+      this.uses.add('real-printing');
+      const name = this.realPrinter ?? names[this.id];
+      if (this.id === 'lean') {
+        return this.application(name, [part], parent);
+      }
+      const written = this.expression(part);
+      return this.id === 'ada' ? `${name} (${written})` : `${name}(${written})`;
+    }
+
+    // The lines of the routine, when a real is printed.
+    realPrinterLines() {
+      if (!this.uses.has('real-printing')) {
+        return [];
+      }
+      return routines[this.id]
+        .replaceAll('$TEXT$', this.realPrinter ?? names[this.id])
+        .trimEnd()
+        .split('\n');
+    }
+
+    // Pascal and Lean define a routine before the functions that call it.
+    prelude(program) {
+      const lines = super.prelude(program);
+      if (['pascal', 'lean'].includes(this.id)) {
+        const routine = this.realPrinterLines();
+        if (routine.length) {
+          lines.push(...routine, '');
+        }
+      }
+      return lines;
+    }
+  };

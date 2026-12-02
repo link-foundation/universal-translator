@@ -6,7 +6,9 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::{Token, TokenType};
+use crate::formal::numbers::is_real;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::real_printing::{printed, routine_lines};
 use crate::meta::{Node, add, block, later_calls, number, text, walk};
 
 pub(crate) struct Ada;
@@ -583,14 +585,10 @@ fn put(e: &mut Emitter, part: &Node, last: bool) -> Result<String> {
         let call = if last { "Put_Line" } else { "Put" };
         return Ok(format!("{call} ({value});"));
     }
-    if part.str("type") == Some("real") {
-        e.uses.insert("float_io");
-        let written = format!("Put ({value}, 0, 6, 0);");
-        return Ok(if last {
-            format!("{written} New_Line;")
-        } else {
-            written
-        });
+    // A real is written as the text the routine makes of it.
+    if is_real(part) {
+        let call = if last { "Put_Line" } else { "Put" };
+        return Ok(format!("{call} ({});", printed(e, part, 0.0)?));
     }
     e.uses.insert("integer_io");
     let written = if part.str("type") == Some("boolean") {
@@ -717,7 +715,19 @@ fn prelude(e: &mut Emitter, program: &Node) {
     for unit in &units {
         e.line(&format!("with {unit}; use {unit};"));
     }
-    if !units.is_empty() {
+    // The routine that writes a real names what it uses in full.
+    let routine = routine_lines(e);
+    let needed: &[&str] = if routine.is_empty() {
+        &[]
+    } else {
+        &["Ada.Numerics.Big_Numbers.Big_Integers", "Ada.Strings.Fixed"]
+    };
+    for unit in needed {
+        if !units.iter().any(|used| used == unit) {
+            e.line(&format!("with {unit};"));
+        }
+    }
+    if !units.is_empty() || !needed.is_empty() {
         e.line("");
     }
     e.line("procedure Main is");
@@ -725,15 +735,20 @@ fn prelude(e: &mut Emitter, program: &Node) {
         e.line("    package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;");
         e.line("");
     }
-    // Reals are written with six digits after the point, like C's %f.
-    if e.uses.contains("float_io") {
-        e.line("    package Real_IO is new Float_IO (Long_Float); use Real_IO;");
-        e.line("");
-    }
     if e.uses.contains("array") {
         e.line(
             "    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;",
         );
+        e.line("");
+    }
+    if !routine.is_empty() {
+        for line in &routine {
+            if line.is_empty() {
+                e.line("");
+            } else {
+                e.line(&format!("    {line}"));
+            }
+        }
         e.line("");
     }
 }
