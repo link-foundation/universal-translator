@@ -698,6 +698,9 @@ impl Parser {
         if self.syntax.id == "python" {
             return self.type_hint();
         }
+        if self.reads_callable_type() {
+            return self.callable_type().map(Some);
+        }
         let mut words = Vec::new();
         let mut depth = 0i64;
         loop {
@@ -1348,6 +1351,12 @@ impl Parser {
                     }
                 }
                 self.expect(")")?;
+                if !expression.is("Name") && !expression.is("Method") {
+                    expression = Node::new("Invoke")
+                        .with("target", expression)
+                        .with("arguments", values);
+                    continue;
+                }
                 let (callee, values) = if expression.is("Method") {
                     let method = expression.str("name").unwrap_or_default();
                     let receiver = expression.node("receiver").cloned();

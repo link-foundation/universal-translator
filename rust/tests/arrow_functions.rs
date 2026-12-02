@@ -2,7 +2,8 @@
 //! arrow functions assigned to a constant and the static methods of a class.
 //! The JavaScript twin is js/tests/arrow-functions.test.js.
 
-use universal_translator::{Mode, Translator};
+use std::{fs, path::Path};
+use universal_translator::{Mode, Options, Translator, meta::meaning_difference};
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
@@ -49,4 +50,62 @@ fn reads_a_javascript_class_of_static_methods_as_functions() {
 fn calls_a_function_of_the_program_by_its_own_name() {
     let source = "public class Program {\n    static int square(int n) {\n        return n * n;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Program.square(3));\n    }\n}\n";
     assert!(translate(source, "java", "csharp").contains("System.Console.WriteLine(Square(3));"));
+}
+
+#[test]
+fn reads_callable_examples_back_in_javascript_typescript_and_python() {
+    let translator = Translator::new();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|value| value.to_str()) != Some("js") {
+            continue;
+        }
+        let source = fs::read_to_string(&path).unwrap();
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        for language in ["javascript", "typescript", "python"] {
+            let translated = translator
+                .from_meta(&meta, language, Some("javascript"), Mode::default())
+                .unwrap();
+            let reread = translator
+                .to_meta(&translated, language)
+                .unwrap_or_else(|error| panic!("{} -> {language}: {error}", path.display()));
+            assert_eq!(
+                meaning_difference(&meta, &reread),
+                None,
+                "{} -> {language}",
+                path.display()
+            );
+        }
+    }
+}
+
+#[test]
+fn records_nested_signatures_captures_and_support_reasons() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/callables/function-composition.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let compose = meta
+        .nodes("functions")
+        .into_iter()
+        .find(|item| item.str("name") == Some("compose"))
+        .unwrap();
+    let signature = Some("function<integer;integer>");
+    assert_eq!(compose.str("returnType"), signature);
+    assert!(
+        compose
+            .nodes("parameters")
+            .iter()
+            .all(|item| item.str("type") == signature)
+    );
+    let closure = compose.node("body").unwrap().nodes("statements")[0]
+        .node("value")
+        .unwrap();
+    assert_eq!(closure.texts("captures"), ["inner", "outer"]);
+    for target in ["c", "pascal", "fortran", "ada", "llvm"] {
+        let declines = translator
+            .unsupported_concepts(source, "javascript", target, Options::default())
+            .unwrap();
+        assert_eq!(declines[0].0, "function-value", "{target}");
+    }
 }

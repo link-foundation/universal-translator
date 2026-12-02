@@ -162,7 +162,7 @@ export const withQueryWriter = (Base) =>
       if (expression.kind === 'Query') {
         return writeQuery(this, expression);
       }
-      if (expression.kind === 'Lambda') {
+      if (expression.kind === 'Lambda' && !expression.type) {
         const parameters = expression.parameters
           .map((parameter) => this.variable(parameter))
           .join(', ');

@@ -5,7 +5,6 @@
 use std::any::Any;
 use std::collections::HashSet;
 
-use super::cpp_library::native_import_key;
 use super::dialects::{EmitterDialect, emitter_dialect};
 use super::languages::{
     Blocks, EntryPoint, ForwardDeclarations, IntegerDivision, Syntax, language_syntax,
@@ -117,26 +116,6 @@ pub(crate) struct Emitter {
     /// What a dialect remembers while it writes (see `state`).
     state: Box<dyn Any>,
 }
-
-/// The import lines a used feature needs, before and after the common
-/// library imports.
-const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
-    ("System.Linq", "using System.Linq;"),
-    ("inspect", "import inspect"),
-    ("sys", "import sys"),
-    ("typing", "from typing import Annotated"),
-    ("strformat", "import std/strformat"),
-    ("std.conv", "import std.conv;"),
-    ("dart:io", "import 'dart:io';"),
-];
-const IMPORTS_AFTER_LIBRARY: [(&str, &str); 6] = [
-    ("objc", super::dialects::OBJC_RUNTIME_HEADER),
-    ("stdbool", "#include <stdbool.h>"),
-    ("stdio", "#include <stdio.h>"),
-    ("iostream", "#include <iostream>"),
-    ("string", "#include <string>"),
-    ("fmt", "import \"fmt\""),
-];
 
 /// The lines of a comment in a language: a block comment where the language
 /// prefers one (or has no line comment), otherwise one line comment per line.
@@ -263,6 +242,9 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        if let Some(written) = super::callable_writer::type_name(self, meta) {
+            return written;
+        }
         if let Some(written) = super::query_writer::type_name(self, meta) {
             return written;
         }
@@ -295,37 +277,6 @@ impl Emitter {
             _ => types.integer,
         }
         .to_owned()
-    }
-
-    pub(crate) fn escape(&self, value: &str, format: Format) -> String {
-        let mut result = value
-            .replace('\\', "\\\\")
-            .replace('"', "\\\"")
-            .replace('\n', "\\n")
-            .replace('\t', "\\t")
-            .replace('\r', "\\r");
-        // Characters that would start an embedded variable, such as $ in PHP.
-        for sigil in self.syntax.escape_sigils {
-            result = result.replace(sigil, &format!("\\{sigil}"));
-        }
-        if self.id() == "ruby" {
-            result = result.replace("#{", "\\#{");
-        }
-        match format {
-            Format::Percent => result.replace('%', "%%"),
-            Format::Braces => result.replace('{', "{{").replace('}', "}}"),
-            Format::Dollar => result.replace('$', "$$"),
-            Format::None => result,
-        }
-    }
-
-    pub(crate) fn quote(&self, value: &str) -> String {
-        let dialect = self.dialect;
-        dialect.quote(self, value)
-    }
-
-    pub(crate) fn base_quote(&self, value: &str) -> String {
-        format!("\"{}\"", self.escape(value, Format::None))
     }
 
     // ---- expressions ----
@@ -410,7 +361,12 @@ impl Emitter {
             "Name" => {
                 let variable = self.variable(expression.str("name").unwrap_or_default());
                 Ok(
-                    if self.id() == "rust" && expression.str("type") == Some("set<text>") {
+                    if self.id() == "rust"
+                        && expression.str("type").is_some_and(|kind| {
+                            kind == "set<text>"
+                                || crate::meta::callables::function_signature(kind).is_some()
+                        })
+                    {
                         format!("{variable}.clone()")
                     } else {
                         variable
@@ -438,7 +394,12 @@ impl Emitter {
             "ProcessArguments" | "Update" | "SetLiteral" | "SetInsert" => {
                 super::objpak_writer::expression(self, expression)
             }
-            "Lambda" => super::query_writer::write_lambda(self, expression),
+            "Lambda" if expression.str("type").is_none() => {
+                super::query_writer::write_lambda(self, expression)
+            }
+            "Lambda" | "BlockLambda" => super::callable_writer::lambda(self, expression, parent),
+            "FunctionReference" => Ok(super::callable_writer::function_reference(self, expression)),
+            "Invoke" => super::callable_writer::invocation(self, expression),
             "Question" => super::questions::write_question(self, expression),
             "Method" if matches!(self.id(), "python" | "javascript" | "typescript") => {
                 let receiver = self.expression(field(expression, "receiver")?)?;
@@ -1223,7 +1184,14 @@ impl Emitter {
                 format!("fun {name}({list}){}", after(self, ": "))
             }
             "swift" => {
-                let list = typed(self, &|id, kind| format!("_ {id}: {kind}"));
+                let list = typed(self, &|id, kind| {
+                    let escaping = if kind.starts_with('(') {
+                        "@escaping "
+                    } else {
+                        ""
+                    };
+                    format!("_ {id}: {escaping}{kind}")
+                });
                 format!("func {name}({list}){}", after(self, " -> "))
             }
             "perl" => format!("sub {name}"),
@@ -1450,53 +1418,6 @@ impl Emitter {
         all.extend(self.prelude(program));
         all.extend(body);
         Ok(all.render(self.syntax.id))
-    }
-
-    pub(crate) fn prelude(&mut self, program: &Node) -> Vec<String> {
-        let dialect = self.dialect;
-        dialect.prelude(self, program)
-    }
-
-    pub(crate) fn base_prelude(&mut self, program: &Node) -> Vec<String> {
-        let mut lines: Vec<String> = Vec::new();
-        if self.id() == "go" {
-            lines.push("package main".into());
-            lines.push(String::new());
-        }
-        lines.extend(self.syntax.prelude.iter().map(|line| (*line).to_owned()));
-        let used = |headers: &[(&str, &str)]| -> Vec<String> {
-            headers
-                .iter()
-                .filter(|(use_, _)| self.uses.contains(*use_))
-                .map(|(_, line)| (*line).to_owned())
-                .collect()
-        };
-        let library = program.texts("libraryImports");
-        let imported: HashSet<_> = library.iter().map(|line| native_import_key(line)).collect();
-        let after = used(&IMPORTS_AFTER_LIBRARY);
-        lines.extend(used(&IMPORTS_BEFORE_LIBRARY));
-        lines.extend(library.iter().cloned());
-        lines.extend(
-            after
-                .into_iter()
-                .filter(|line| !imported.contains(native_import_key(line))),
-        );
-        if lines.last().is_some_and(|line| !line.is_empty()) {
-            lines.push(String::new());
-        }
-        // Objective-C includes each header once with #import.
-        if self.syntax.id == "objc" {
-            for line in &mut lines {
-                if let Some(rest) = line.strip_prefix("#include") {
-                    *line = format!("#import{rest}");
-                }
-            }
-        }
-        self.array_prelude(&mut lines);
-        super::objpak_writer::prelude(self, &mut lines);
-        super::sql_values::prelude(self, &mut lines);
-        super::real_printing::prelude(self, &mut lines);
-        lines
     }
 }
 

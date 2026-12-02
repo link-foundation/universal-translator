@@ -17,6 +17,9 @@ ontology:
   field:
     is: relation
     gloss: 'a key of a node kind named in its carries list; its value is the sort the field holds'
+  signatureParameters:
+    is: relation
+    gloss: 'the ordered types accepted by a callable signature'
   operands:
     is: relation
     gloss: 'the sorts of the operands of an operator'
@@ -41,6 +44,9 @@ ontology:
   shape:
     is: concept
     gloss: 'a property of a word'
+  nonempty:
+    is: shape
+    gloss: 'a list with at least one entry'
   dotted:
     is: shape
     gloss: 'a word that contains a period, such as std::puts or stack.push'
@@ -87,6 +93,9 @@ ontology:
   parameters:
     is: sort
     element: Parameter
+  types:
+    is: sort
+    element: type
   type:
     is: concept
     gloss: 'what a value is; a sort as well, since fields such as type hold one'
@@ -138,7 +147,9 @@ ontology:
     gloss: 'a value built from named fields'
   function:
     is: type
-    gloss: 'a value that can be called'
+    signatureParameters: type
+    yields: type
+    gloss: 'a callable value with ordered parameter types and a result type, written function<parameters;result>'
   language:
     is: concept
     gloss: 'a formal language the translator reads or writes'
@@ -520,18 +531,33 @@ ontology:
     arguments: expressions
     library: word
     type: type
+  FunctionReference:
+    is: expression
+    carries: name type
+    name: word
+    type: function
+  Invoke:
+    is: expression
+    carries: target arguments type
+    target: expression
+    arguments: expressions
+    type: type
   Lambda:
     is: expression
-    carries: parameters body
-    parameters: parameters
+    carries: parameters body type captures callableCaptures mutableCaptures parameterTypes returnType
+    parameters: words
     body: expression
+    type: function
+    captures: words
+    callableCaptures: words
+    mutableCaptures: words
+    parameterTypes: types
+    returnType: type
     yields: function
   BlockLambda:
-    is: expression
-    carries: parameters body
-    parameters: parameters
+    is: Lambda
+    carries: body
     body: block
-    yields: function
   ArrayLiteral:
     is: expression
     carries: elements type
@@ -756,8 +782,17 @@ ontology:
     with: array text
   function-value:
     is: capability
-    means: function Lambda BlockLambda
-    gloss: 'a function used as a value: a lambda, or a name of a function passed or called through a parameter'
+    means: function Lambda BlockLambda Invoke FunctionReference
+    gloss: 'a function used as a value, including a lambda, named function reference or indirect call'
+  mutable-closure:
+    is: capability
+    means: Lambda BlockLambda
+    with: mutableCaptures nonempty
+    gloss: 'a closure sharing a local binding that can be reassigned'
+  statement-closure:
+    is: capability
+    means: BlockLambda
+    gloss: 'a function value whose body contains statements'
   record-value:
     is: capability
     means: record RecordDefinition RecordConstruction RecordFieldRead PropertyAssignment

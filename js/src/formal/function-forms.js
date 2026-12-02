@@ -3,6 +3,7 @@
 // are read by the shared parser itself, see arrowFunctionDefinition in parser.js.)
 
 import { node } from '../meta/tree.js';
+import { functionType } from '../meta/callables.js';
 
 // Built-in hints use shared types; application types retain their spelling.
 const hintTypes = new Map([
@@ -34,9 +35,64 @@ const pythonKeywords = new Set([
 export const withFunctionForms = (Base) =>
   class extends Base {
     typeExpression() {
-      return this.syntax.id === 'python'
-        ? this.typeHint()
-        : super.typeExpression();
+      if (this.syntax.id === 'python') {
+        return this.typeHint();
+      }
+      if (this.syntax.id === 'typescript' && this.is('(')) {
+        const closing = this.closingParenthesis(0);
+        if (closing !== undefined && this.is('=>', closing + 1)) {
+          const parameters = this.parameterList();
+          this.expect('=>');
+          return functionType(
+            parameters.map(({ type }) => type ?? 'unknown'),
+            this.typeExpression() ?? 'unknown'
+          );
+        }
+      }
+      return super.typeExpression();
+    }
+
+    expression() {
+      if (this.syntax.id === 'python' && this.accept('lambda')) {
+        return this.pythonLambda();
+      }
+      const closing = this.closingParenthesis(0);
+      const wrapped = closing !== undefined && this.is('=>', closing + 1);
+      const plain = this.peek().type === 'name' && this.is('=>', 1);
+      const jsArrow = ['javascript', 'typescript'].includes(this.syntax.id);
+      if (
+        (jsArrow && (wrapped || plain)) ||
+        (this.syntax.id === 'csharp' && wrapped && closing === 1)
+      ) {
+        return this.arrowLambda(wrapped, jsArrow);
+      }
+      return super.expression();
+    }
+
+    pythonLambda() {
+      const parameters = [];
+      while (!this.is(':')) {
+        parameters.push(this.expectName());
+        if (!this.accept(',')) {
+          break;
+        }
+      }
+      this.expect(':');
+      return node('Lambda', { parameters, body: this.expression() });
+    }
+
+    arrowLambda(wrapped, allowsBlock) {
+      const parameters = wrapped
+        ? this.parameterList()
+        : [{ name: this.expectName() }];
+      this.expect('=>');
+      const hints = parameters.map(({ type }) => type ?? '');
+      const statements = allowsBlock && this.is('{');
+      return node(statements ? 'BlockLambda' : 'Lambda', {
+        parameters: parameters.map(({ name }) => name),
+        ...(hints.some(Boolean) ? { parameterTypes: hints } : {}),
+        body: statements ? this.block() : this.expression(),
+      });
     }
 
     simpleStatement() {

@@ -922,7 +922,13 @@ fn read(path: PathBuf) -> String {
 }
 
 fn source(task: &str) -> String {
-    read(programs().join(format!("{task}.js")))
+    let file = format!("{task}.js");
+    let callable = programs().join("callables").join(&file);
+    read(if callable.is_file() {
+        callable
+    } else {
+        programs().join(file)
+    })
 }
 
 fn extension(target: &str) -> &'static str {
@@ -1083,6 +1089,10 @@ fn every_translation_returns_to_the_same_meta_program() {
     let translator = Translator::new();
     for task in tasks() {
         let task = task.as_str();
+        // Callable fixtures exercise formal output in the golden and native tests.
+        if !programs().join(format!("{task}.js")).is_file() {
+            continue;
+        }
         let meta = translator.to_meta(&source(task), "javascript").unwrap();
         for language in language_ids() {
             if !translator

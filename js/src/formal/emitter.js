@@ -1,3 +1,10 @@
+import {
+  callableType,
+  writeCallable,
+  writeFunctionReference,
+  writeInvocation,
+} from './callable-writer.js';
+import { functionSignature } from '../meta/callables.js';
 // Emitter: renders a typed meta program in a target language. Every
 // language-specific spelling comes from languages.js or from the small
 // tables below; the structure of the output follows the meta tree.
@@ -46,6 +53,14 @@ import {
   withRealOperands,
   withReals,
 } from './numbers.js';
+
+const callableExpressions = {
+  FunctionReference: writeFunctionReference,
+  Invoke: writeInvocation,
+  Lambda: writeCallable,
+  BlockLambda: writeCallable,
+  Name: (emitter, expression) => emitter.nameExpression(expression),
+};
 
 const precedence = {
   or: 1,
@@ -164,6 +179,7 @@ const importsAfterLibrary = [
   ['stdio', '#include <stdio.h>'],
   ['iostream', '#include <iostream>'],
   ['string', '#include <string>'],
+  ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
 ];
 
@@ -232,6 +248,10 @@ class BaseEmitter {
   }
 
   type(meta) {
+    const callable = callableType(this, meta);
+    if (callable) {
+      return callable;
+    }
     if (meta?.startsWith('source:')) {
       return namedType(meta, this.id);
     }
@@ -291,6 +311,10 @@ class BaseEmitter {
   }
 
   expression(expression, parent = 0) {
+    const callable = callableExpressions[expression.kind];
+    if (callable) {
+      return callable(this, expression, parent);
+    }
     switch (expression.kind) {
       case 'Number':
         return this.number(expression, parent);
@@ -301,8 +325,6 @@ class BaseEmitter {
           (this.syntax.words ?? {})[String(expression.value)] ??
           String(expression.value)
         );
-      case 'Name':
-        return this.variable(expression.name);
       case 'Interpolation':
         return this.interpolation(expression.parts);
       case 'Call':
@@ -320,6 +342,13 @@ class BaseEmitter {
       default:
         return this.specialExpression(expression, parent);
     }
+  }
+
+  nameExpression(expression) {
+    const name = this.variable(expression.name);
+    return this.id === 'rust' && functionSignature(expression.type)
+      ? `${name}.clone()`
+      : name;
   }
 
   specialExpression(expression) {
@@ -1368,7 +1397,7 @@ const signatures = {
   kotlin: ({ name, typed, after }) =>
     `fun ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')}`,
   swift: ({ name, typed, after }) =>
-    `func ${name}(${typed((id, type) => `_ ${id}: ${type}`)})${after(' -> ')}`,
+    `func ${name}(${typed((id, type) => `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`)})${after(' -> ')}`,
   csharp: ({ name, typed, returns }) =>
     `static ${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
   perl: ({ name }) => `sub ${name}`,

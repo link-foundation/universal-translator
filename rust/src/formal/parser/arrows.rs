@@ -4,6 +4,7 @@
 
 use super::{MODIFIERS, Parsed, Parser};
 use crate::formal::lexer::TokenType;
+use crate::meta::callables::function_type;
 use crate::meta::{Node, block};
 
 /// The languages whose arrow functions are read as named functions.
@@ -12,6 +13,27 @@ const ARROW_LANGUAGES: [&str; 2] = ["javascript", "typescript"];
 impl Parser {
     fn reads_arrows(&self) -> bool {
         ARROW_LANGUAGES.contains(&self.syntax.id)
+    }
+
+    pub(crate) fn reads_callable_type(&self) -> bool {
+        self.syntax.id == "typescript"
+            && self
+                .closing_parenthesis(0)
+                .is_some_and(|offset| self.is_at("=>", offset + 1))
+    }
+
+    pub(crate) fn callable_type(&mut self) -> Parsed<String> {
+        let parameters = self
+            .parameter_list()?
+            .iter()
+            .map(|parameter| parameter.str("type").unwrap_or("unknown").to_owned())
+            .collect::<Vec<_>>();
+        self.expect("=>")?;
+        let result = self.type_expression()?;
+        Ok(function_type(
+            &parameters,
+            result.as_deref().unwrap_or("unknown"),
+        ))
     }
 
     /// The index of the parenthesis closing the one at `offset`.
@@ -81,7 +103,8 @@ impl Parser {
             None
         };
         self.expect("=>")?;
-        let body = if self.is("{") {
+        let statement_body = self.is("{");
+        let body = if statement_body {
             let body = self.block()?;
             self.accept(";");
             body
@@ -91,6 +114,14 @@ impl Parser {
             block(vec![Node::new("Return").with("value", value)])
         };
         Ok(Node::new("Function")
+            .with(
+                "arrow",
+                if statement_body {
+                    "block"
+                } else {
+                    "expression"
+                },
+            )
             .with("name", function_name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
