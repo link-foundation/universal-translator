@@ -645,6 +645,7 @@ jobs:
               node examples/queries/verify-native.mjs
               node examples/objpak/verify-native.mjs
               node examples/printing/verify-native.mjs
+              node examples/printing/verify-reals.mjs --require-all
               node examples/arithmetic/verify-native.mjs
               node examples/arithmetic/verify-rounding.mjs --require-all
               node examples/runtime-headers/verify-native.mjs
