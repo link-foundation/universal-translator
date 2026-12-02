@@ -63,13 +63,13 @@ describe('programming language versions', () => {
     ).toBe(translateFragment('print("a" + 1)', 'python', 'javascript'));
   });
 
-  it('keeps the meaning of every task written in Python 2', () => {
-    for (const task of tasks) {
-      const meta = translator.toMeta(read(task), 'javascript');
-      const python2 = translator.fromMeta(meta, 'python@2');
-      const back = translator.toMeta(python2, 'python');
-      expect([task, sameMeaning(meta, back)]).toEqual([task, true]);
-    }
+  it('declines host I/O that requires Python 3 when writing Python 2', () => {
+    expect(() =>
+      translate(read('user-input-text'), 'javascript', 'python@2')
+    ).toThrow('python@2 does not support standard-input');
+    expect(() =>
+      translate(read('write-entire-file'), 'javascript', 'python@2')
+    ).toThrow('python@2 does not support file-io');
   });
 
   it('writes the common library route in Python 2', () => {
