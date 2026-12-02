@@ -11,10 +11,16 @@ const y = 2.0;
 const zero = 0.0;
 const missing = zero / zero;
 
-if (x > y && (y !== x && y <= y)) {
+if (x > y && y <= y) {
   console.log(-x + 2.0 - (x * y) / 2.0);
 }
-if (missing < x || (missing <= x || (missing > x || missing >= x))) {
+if (y === x) {
+  console.log('Unequal numbers were equal');
+}
+if (missing < x || missing <= x) {
+  console.log('NaN was ordered');
+}
+if (missing > x || missing >= x) {
   console.log('NaN was ordered');
 }
 if (missing === missing) {

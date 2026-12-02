@@ -208,9 +208,9 @@ ontology:
     yields: real
   remainder:
     is: binary-operator
-    operands: integer integer
-    yields: integer
-    gloss: 'the remainder of divide, with the sign of the dividend'
+    operands: number number
+    yields: number
+    gloss: 'the remainder after truncating the quotient, with the sign of the dividend'
   modulo:
     is: binary-operator
     operands: integer integer
