@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+
+### Minor Changes
+
+- 95cc9be: Add portable Unicode scalar length, indexing, slicing, iteration and comparison to both translation engines. Target support reports operation-specific refusals. Add six native-verified Rosetta Code examples.
+
 ## 0.24.0
 
 ### Minor Changes
