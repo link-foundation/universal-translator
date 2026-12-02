@@ -1,7 +1,8 @@
 (* Host bindings for programs that use stdin, files or command-line arguments.
    Their Action interface remains available in Rocq. The external functions
    are supplied when the program is extracted to OCaml for execution. *)
-From Stdlib Require Import ExtrOcamlBasic ExtrOcamlNativeString.
+From Stdlib Require Import ExtrOcamlBasic ExtrOcamlNativeString
+  ExtrOCamlInt63 ExtrOCamlFloats.
 
 Module HostIO.
 

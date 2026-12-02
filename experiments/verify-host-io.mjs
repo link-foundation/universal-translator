@@ -37,9 +37,7 @@ for (const dialect of dialects) {
     }
     verify(dialect, file, input);
   }
-  if (dialect !== 'rocq') {
-    verify(dialect, 'machine-io-values.js', '');
-  }
+  verify(dialect, 'machine-io-values.js', '');
 }
 
 function verify(dialect, file, input) {

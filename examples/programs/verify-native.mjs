@@ -161,7 +161,7 @@ const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
 const rocq = process.env.ROCQ || 'rocq';
-const ocamlc = process.env.OCAMLC || 'ocamlc';
+const ocamlfind = process.env.OCAMLFIND || 'ocamlfind';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
 const run = (command, args, options = {}) => {
@@ -545,8 +545,13 @@ export const runners = {
       );
       const program = join(cwd, 'program');
       run(
-        ocamlc,
+        ocamlfind,
         [
+          'ocamlc',
+          '-thread',
+          '-package',
+          'rocq-runtime.kernel',
+          '-linkpkg',
           'rocq_host_io.ml',
           'extracted.mli',
           'extracted.ml',
