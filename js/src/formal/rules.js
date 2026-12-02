@@ -729,6 +729,11 @@ export function inferMutability(program) {
 
 export function dropSourceDetails(program) {
   return rewrite(program, (current) => {
+    if (current.kind === 'Print' && current.fromLibrary) {
+      const rest = { ...current };
+      delete rest.fromLibrary;
+      return rest;
+    }
     if (current.kind === 'Return' && current.implicit) {
       const rest = { ...current };
       delete rest.implicit;

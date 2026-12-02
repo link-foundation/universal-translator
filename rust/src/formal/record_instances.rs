@@ -76,7 +76,7 @@ fn preserves_source(statement: &Node, syntax: &Syntax, may_format: bool) -> bool
     {
         return false;
     }
-    if !statement.is("Print") {
+    if !statement.is("Print") || statement.flag("fromLibrary") == Some(true) {
         return true;
     }
     let [name, second, third, fourth, ..] = tokens.as_slice() else {

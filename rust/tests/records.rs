@@ -56,6 +56,22 @@ fn carries_named_field_sorts_and_mutations_through_whole_programs_and_meta() {
         &original,
         &translator.to_meta(&rust, "rust").unwrap()
     ));
+    let library_rust = translator
+        .from_meta_with(
+            &authored,
+            "rust",
+            None,
+            Options {
+                common_library: true,
+                ..Options::default()
+            },
+        )
+        .unwrap();
+    assert!(library_rust.contains("write_integer(point.x);"));
+    assert!(same_meaning(
+        &original,
+        &translator.to_meta(&library_rust, "rust").unwrap()
+    ));
     for target in ["bash", "rocq", "nasm", "javascript@es5"] {
         let reported = translator
             .unsupported_concepts(source, "javascript", target, Options::default())

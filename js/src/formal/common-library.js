@@ -10,6 +10,11 @@ import { nameWords, spellName } from './names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
 import { collectionOperations } from '../meta/collections.js';
+import {
+  combineOrigins,
+  sourceOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
 
 // The output operations supported by all common library implementations.
 export const commonLibraryOperations = [
@@ -147,12 +152,12 @@ function mergeLibraryPrints(statements) {
   let pending = [];
   const flush = (newline) => {
     if (pending.length > 0 || newline) {
-      merged.push(
-        node('Print', {
-          value: partsToValue(pending.map((print) => print.value)),
-          newline,
-        })
-      );
+      const print = node('Print', {
+        value: partsToValue(pending.map(({ value }) => value)),
+        newline,
+        fromLibrary: true,
+      });
+      merged.push(withOrigin(print, combineOrigins(pending.map(sourceOrigin))));
     }
     pending = [];
   };

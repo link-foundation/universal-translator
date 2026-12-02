@@ -1062,6 +1062,9 @@ pub fn infer_mutability(program: Node) -> Node {
 
 pub fn drop_source_details(program: Node) -> Node {
     rewrite(program, |mut current| {
+        if current.is("Print") {
+            current.remove("fromLibrary");
+        }
         if current.is("Return") && current.flag("implicit") == Some(true) {
             current.remove("implicit");
         }

@@ -66,7 +66,11 @@ function checkSource(statements, rust) {
     ) {
       return false;
     }
-    return statement.kind !== 'Print' || supportsPrint(tokens, rust, mayFormat);
+    return (
+      statement.kind !== 'Print' ||
+      statement.fromLibrary ||
+      supportsPrint(tokens, rust, mayFormat)
+    );
   };
 }
 

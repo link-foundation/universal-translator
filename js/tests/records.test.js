@@ -59,6 +59,13 @@ describe('record programs', () => {
     expect(rust).toContain('let mut point');
     expect(rust).toContain('point.x = point.x + 8;');
     expect(sameMeaning(original, translator.toMeta(rust, 'rust'))).toBe(true);
+    const libraryRust = translator.fromMeta(authored, 'rust', {
+      commonLibrary: true,
+    });
+    expect(libraryRust).toContain('write_integer(point.x);');
+    expect(sameMeaning(original, translator.toMeta(libraryRust, 'rust'))).toBe(
+      true
+    );
     for (const target of ['bash', 'rocq', 'nasm', 'javascript@es5']) {
       expect(
         translator.unsupportedConcepts(source, 'javascript', target)[0].concept

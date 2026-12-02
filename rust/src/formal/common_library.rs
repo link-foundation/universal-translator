@@ -15,6 +15,7 @@ use crate::meta::GrammarError;
 use crate::meta::Settings;
 use crate::meta::collections::OPERATIONS;
 use crate::meta::{Node, Value, rewrite, text, walk};
+use crate::source_origins::combine_origins;
 
 /// The output operations supported by all common library implementations.
 pub const COMMON_LIBRARY_OPERATIONS: [&str; 4] =
@@ -216,15 +217,20 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
     let mut pending: Vec<Node> = Vec::new();
     let flush = |merged: &mut Vec<Node>, pending: &mut Vec<Node>, newline: bool| {
         if !pending.is_empty() || newline {
+            let origins: Vec<_> = pending
+                .iter()
+                .filter_map(|print| print.origin.clone())
+                .collect();
             let parts = pending
                 .drain(..)
                 .filter_map(|print| print.node("value").cloned())
                 .collect();
-            merged.push(
-                Node::new("Print")
-                    .with("value", parts_to_value(parts))
-                    .with("newline", newline),
-            );
+            let mut print = Node::new("Print")
+                .with("value", parts_to_value(parts))
+                .with("newline", newline)
+                .with("fromLibrary", true);
+            print.origin = combine_origins(&origins);
+            merged.push(print);
         }
     };
     for statement in statements {

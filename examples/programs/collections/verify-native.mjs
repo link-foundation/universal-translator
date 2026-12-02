@@ -60,6 +60,7 @@ const cases = extendedArrays
       ['empty-collections', '0 0 0\n', ['rust'], true],
       ...arrayCases,
       ['record-write', '9 2\n', ['rust'], false],
+      ['record-write', '9 2\n', ['rust'], true],
       [
         'record-sorts',
         'south false 3.5\n',
