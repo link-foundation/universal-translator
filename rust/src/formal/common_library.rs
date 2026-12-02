@@ -6,9 +6,6 @@
 //! reverse, so a program that calls the library can be translated to any
 //! language.
 //!
-//! The library only smooths over standard-library differences: it writes
-//! text, integers and newlines, and it has no algorithms.
-
 use std::collections::HashSet;
 
 use super::languages::{Role, language_syntax};
@@ -16,9 +13,11 @@ use super::names::{name_words, spell_name};
 use super::rules::parts_to_value;
 use crate::meta::GrammarError;
 use crate::meta::Settings;
-use crate::meta::{Node, Value, rewrite, text};
+use crate::meta::collections::OPERATIONS;
+use crate::meta::{Node, Value, rewrite, text, walk};
+use crate::source_origins::combine_origins;
 
-/// Neutral names of the operations, as the meta language stores names.
+/// The output operations supported by all common library implementations.
 pub const COMMON_LIBRARY_OPERATIONS: [&str; 4] =
     ["print-line", "write-text", "write-integer", "end-line"];
 
@@ -218,15 +217,20 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
     let mut pending: Vec<Node> = Vec::new();
     let flush = |merged: &mut Vec<Node>, pending: &mut Vec<Node>, newline: bool| {
         if !pending.is_empty() || newline {
+            let origins: Vec<_> = pending
+                .iter()
+                .filter_map(|print| print.origin.clone())
+                .collect();
             let parts = pending
                 .drain(..)
                 .filter_map(|print| print.node("value").cloned())
                 .collect();
-            merged.push(
-                Node::new("Print")
-                    .with("value", parts_to_value(parts))
-                    .with("newline", newline),
-            );
+            let mut print = Node::new("Print")
+                .with("value", parts_to_value(parts))
+                .with("newline", newline)
+                .with("fromLibrary", true);
+            print.origin = combine_origins(&origins);
+            merged.push(print);
         }
     };
     for statement in statements {
@@ -244,15 +248,47 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
     merged
 }
 
-/// Understanding rule: a call to a library operation, however the source
-/// spells and qualifies it, is a print statement again.
+/// Read library calls as neutral collection operations and print statements.
 pub fn recognize_common_library(program: Node) -> Node {
+    let imported = program
+        .texts("imports")
+        .iter()
+        .any(|line| is_library_import(line))
+        || program
+            .node("main")
+            .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load));
     let own_functions: HashSet<String> = program
         .nodes("functions")
         .iter()
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
     let recognized = rewrite(program, |current| {
+        if current.is("Declaration")
+            && let Some(value) = current
+                .node("value")
+                .filter(|value| value.is("CollectionCall"))
+            && let Some(operation) = value
+                .str("operation")
+                .filter(|name| name.ends_with("-create"))
+            && let Some(contract) = OPERATIONS.get(operation)
+        {
+            return current.with("type", contract.result.as_str());
+        }
+        if imported && current.is("Call") {
+            let callee = current.str("callee").unwrap_or_default();
+            let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
+            let operation = name_words(leaf).join("-");
+            if !own_functions.contains(callee)
+                && let Some(spec) = OPERATIONS.get(&operation)
+            {
+                let arguments = current.node_list("arguments");
+                if spec.arity == arguments.len() {
+                    return Node::new("CollectionCall")
+                        .with("operation", operation)
+                        .with("arguments", arguments);
+                }
+            }
+        }
         let Some(expression) = current.node("expression") else {
             return current;
         };
@@ -329,7 +365,7 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         .texts("libraries")
         .iter()
         .any(|library| library == "common");
-    if !uses_library || !COMMON_LIBRARY_LANGUAGES.contains(&settings.to.as_str()) {
+    if !COMMON_LIBRARY_LANGUAGES.contains(&settings.to.as_str()) {
         return program;
     }
     let Ok(syntax) = language_syntax(&settings.to) else {
@@ -337,21 +373,59 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     };
     let convention = syntax.naming_convention(Role::Function);
     let prefix = library_prefix(&settings.to);
+    let operation = |node: &Node| -> Option<String> {
+        let neutral = if node.is("CollectionCall") {
+            node.str("operation")?
+        } else if uses_library && node.is("Call") && node.str("library") == Some("common") {
+            node.str("callee")?
+        } else {
+            return None;
+        };
+        Some(spell_name(neutral, convention))
+    };
     let mut used: Vec<String> = Vec::new();
     in_source_order(&program, &mut |node| {
-        if node.is("Call") && node.str("library") == Some("common") {
-            let spelling = spell_name(node.str("callee").unwrap_or_default(), convention);
-            if !used.contains(&spelling) {
-                used.push(spelling);
-            }
+        if let Some(spelling) = operation(node)
+            && !used.contains(&spelling)
+        {
+            used.push(spelling);
         }
     });
+    if used.is_empty() && !uses_library {
+        return program;
+    }
+    let mut initialized = HashSet::new();
+    if settings.to == "rust" {
+        walk(&program, |node| {
+            if node.is("CollectionCall")
+                && node
+                    .str("operation")
+                    .and_then(|op| OPERATIONS.get(op))
+                    .is_some_and(|op| op.stores.is_some())
+                && let Some(receiver) = node.nodes("arguments").first().filter(|arg| arg.is("Name"))
+                && let Some(name) = receiver.str("name")
+            {
+                initialized.insert(name.to_owned());
+            }
+        });
+    }
     let spelled = rewrite(program, |current| {
-        if !current.is("Call") || current.str("library") != Some("common") {
-            return current;
+        if settings.to == "rust"
+            && current.is("Declaration")
+            && current.node("value").is_some_and(|value| {
+                value.is("CollectionCall")
+                    && value
+                        .str("operation")
+                        .is_some_and(|name| name.ends_with("-create"))
+            })
+            && !initialized.contains(current.str("name").unwrap_or_default())
+        {
+            return current.with("emptyCollection", true);
         }
-        let spelling = spell_name(current.str("callee").unwrap_or_default(), convention);
-        current.with("callee", format!("{prefix}{spelling}"))
+        match operation(&current) {
+            Some(spelling) => current.with("callee", format!("{prefix}{spelling}")),
+            None => current,
+        }
     });
     spelled.with("libraryImports", library_imports(&settings.to, &used))
 }

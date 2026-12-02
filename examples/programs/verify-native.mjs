@@ -36,7 +36,11 @@ const translator = createGrammarTranslator();
 // The common library implementation of each language.
 export const libraryFiles = {
   javascript: 'common-library.mjs',
-  typescript: 'common-library.ts',
+  typescript: [
+    'common-library.ts',
+    'common-library.mjs',
+    'common-library.d.mts',
+  ],
   python: 'common_library.py',
   ruby: 'common_library.rb',
   lua: 'common_library.lua',
@@ -513,9 +517,15 @@ export const runners = {
 const languageOf = (file) =>
   Object.keys(extensions).find((id) => extensions[id] === extname(file));
 
-// The JavaScript programs, callable fixtures for formal targets, and
-// idiomatic versions hand-written in other languages.
-export function programFiles({ callables = true } = {}) {
+export const collectionTasks = new Set([
+  'associative-array-creation',
+  'associative-array-iteration',
+  'stack',
+  'queue-definition',
+]);
+
+// The JavaScript programs, formal-only fixtures and idiomatic hand-written versions.
+export function programFiles({ callables = true, collections = true } = {}) {
   const listed = (directory) =>
     readdirSync(join(folder, directory))
       .filter((file) => languageOf(file) && !file.endsWith('.mjs'))
@@ -526,7 +536,9 @@ export function programFiles({ callables = true } = {}) {
         language: languageOf(file),
       }));
   return [
-    ...listed('.'),
+    ...listed('.').filter(
+      ({ task }) => collections || !collectionTasks.has(task)
+    ),
     ...listed('hand-written'),
     ...(callables ? listed('callables') : []),
   ];
@@ -639,7 +651,7 @@ if (
           `program${extensions[target]}`
       );
       const library = [];
-      if (commonLibrary) {
+      if (commonLibrary || collectionTasks.has(task)) {
         for (const name of [libraryFiles[target]].flat()) {
           const copy = join(directory, name);
           copyFileSync(join(libraryFolder, name), copy);

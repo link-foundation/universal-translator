@@ -81,17 +81,24 @@ const withArrayConstructors = (Base) =>
       }
       this.next();
       this.next();
+      if (this.accept(']')) {
+        return node('ArrayLiteral', { elements: [], growable: true });
+      }
       const first = this.expression();
       if (this.accept(';')) {
         const length = this.expression();
         this.expect(']');
-        return node('NewArray', { length, fill: first });
+        return node('NewArray', { length, fill: first, growable: true });
       }
-      const rest = this.accept(',') ? this.elementList(']') : [];
-      if (!rest.length) {
-        this.expect(']');
+      if (this.accept(']')) {
+        return node('ArrayLiteral', { elements: [first], growable: true });
       }
-      return node('ArrayLiteral', { elements: [first, ...rest] });
+      this.expect(',');
+      const rest = this.elementList(']');
+      return node('ArrayLiteral', {
+        elements: [first, ...rest],
+        growable: true,
+      });
     }
 
     // Kotlin: IntArray(n) { v }.

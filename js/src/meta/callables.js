@@ -111,7 +111,7 @@ const scalarTypes = {
   NewArray: 'array',
   ProcessArguments: 'array<text>',
   Null: 'object',
-  RecordConstruction: 'record',
+  RecordConstruction: 'record-type',
   SetLiteral: 'set<text>',
 };
 const comparisons = new Set([

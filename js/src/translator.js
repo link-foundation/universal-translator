@@ -16,6 +16,7 @@ import {
 import { parseProgram } from './formal/parser.js';
 import {
   contextRules,
+  inferCompoundMutability,
   inferMutability,
   meaningRules,
   understandingRules,
@@ -30,7 +31,9 @@ import {
   raiseEvaluationOrder,
 } from './meta/evaluation-order.js';
 import { emitProgram, requireNativeEntrySupport } from './formal/emitter.js';
-import { requireRecordSupport } from './formal/record-model.js';
+import { supportsRecords } from './formal/record-model.js';
+import { supportsArrayGrowth } from './formal/array-growth.js';
+import { supportsCollections } from './formal/collection-writer.js';
 import {
   defineSupportGroup,
   requireConceptSupport,
@@ -214,6 +217,21 @@ function checkTarget(to, mode, commonLibrary) {
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
 defineSupportGroup('grammar', grammarLanguageIds);
+defineSupportGroup(
+  'writer-record',
+  (target) =>
+    isNaturalLanguage(target) ||
+    machineTargetIds.includes(target) ||
+    !supportsRecords(languageSyntax(target))
+);
+defineSupportGroup(
+  'writer-array-growth',
+  (target) => !supportsArrayGrowth(target)
+);
+defineSupportGroup(
+  'writer-collections',
+  (target) => !supportsCollections(target)
+);
 
 // Machine code is read and written as whole programs only.
 const involvesMachineCode = (from, to) =>
@@ -390,7 +408,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
 // texts, with the empty lists of a program that a hand-written one may
 // leave out.
 function completed(meta) {
-  const special = specialize(unnest(meta));
+  const special = inferCompoundMutability(specialize(unnest(meta)));
   return special.kind === 'Program'
     ? {
         ...special,
@@ -478,9 +496,7 @@ function supportApplies(to, from) {
 
 // Refuse a program the target cannot write faithfully.
 function requireSupport(adapted, to, from) {
-  if (supportApplies(to, from)) {
-    requireConceptSupport(adapted, to);
-  }
+  requireConceptSupport(adapted, to, { readBack: !supportApplies(to, from) });
 }
 
 // The declarations of the common library route: a print becomes library
@@ -498,7 +514,6 @@ function writeTarget(stages, adapted, to, from) {
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
   requireNativeEntrySupport(adapted, to);
-  requireRecordSupport(adapted, to, !natural && !machine);
   requireSupport(adapted, to, from);
   if (natural) {
     return stages.writeNatural(adapted, to);
@@ -646,9 +661,9 @@ export function createGrammarTranslator(settings = {}) {
             commonLibraryRoute
           )
         : [];
-    const own = supportApplies(to, options.from)
-      ? unsupportedConceptsOf(adapt(meta, to, rest), to)
-      : [];
+    const own = unsupportedConceptsOf(adapt(meta, to, rest), to, {
+      readBack: !supportApplies(to, options.from),
+    });
     return routeFirst(route, own);
   };
 

@@ -541,7 +541,8 @@ impl Translator {
     /// form (calls to the standard library), hold the readings of its
     /// nested texts and leave out empty lists and types.
     fn complete_meta(&self, meta: &Node, to: &str, from: Option<&str>) -> Node {
-        let mut special = library::specialize(crate::nesting::unnest(meta));
+        let mut special =
+            rules::infer_compound_mutability(library::specialize(crate::nesting::unnest(meta)));
         if special.is("Program") {
             for field in ["comments", "imports", "functions"] {
                 if special.get(field).is_none() {
@@ -704,21 +705,17 @@ impl Translator {
         } else {
             Vec::new()
         };
-        let own = if Self::support_applies(to, from) {
-            let plain = Options {
-                common_library: false,
-                ..options
-            };
-            let adapted = self.adapt(meta, to, from, plain)?;
-            meta::ontology::unsupported_concepts(
-                &adapted,
-                to,
-                support_groups(),
-                meta::ontology::Route::default(),
-            )
-        } else {
-            Vec::new()
+        let plain = Options {
+            common_library: false,
+            ..options
         };
+        let adapted = self.adapt(meta, to, from, plain)?;
+        let own = meta::ontology::unsupported_concepts(
+            &adapted,
+            to,
+            support_groups(),
+            Self::support_route(to, from),
+        );
         let mut found = route.clone();
         found.extend(
             own.into_iter()
@@ -730,9 +727,12 @@ impl Translator {
     /// Whether the support declarations apply: words can describe any
     /// program, and a language can write back what was read from it;
     /// another language cannot write every concept.
-    fn support_applies(to: &str, from: Option<&str>) -> bool {
+    fn support_route(to: &str, from: Option<&str>) -> meta::ontology::Route<'static> {
         let read_back = from.is_some_and(|from| split_version(from).0 == split_version(to).0);
-        !natural::is_natural_language(to) && !read_back
+        meta::ontology::Route {
+            read_back: read_back || natural::is_natural_language(to),
+            ..Default::default()
+        }
     }
 
     /// Refuse a program the target cannot write faithfully.
@@ -742,15 +742,12 @@ impl Translator {
         to: &str,
         from: Option<&str>,
     ) -> Result<(), GrammarError> {
-        if Self::support_applies(to, from) {
-            meta::ontology::require_concept_support(
-                adapted,
-                to,
-                support_groups(),
-                meta::ontology::Route::default(),
-            )?;
-        }
-        Ok(())
+        meta::ontology::require_concept_support(
+            adapted,
+            to,
+            support_groups(),
+            Self::support_route(to, from),
+        )
     }
 
     /// [`Translator::write`] for a program read from a source language: a
@@ -764,11 +761,6 @@ impl Translator {
     ) -> Result<String, GrammarError> {
         if natural::is_natural_language(to) || machine_target_ids().contains(&to) {
             crate::formal::emitter::require_native_entry_support(adapted, to)?;
-            if !adapted.nodes("definitions").is_empty() {
-                return Err(GrammarError::new(format!(
-                    "Record definitions cannot be emitted in {to}"
-                )));
-            }
         }
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
@@ -970,19 +962,44 @@ impl Translator {
 /// The groups of targets the support declarations (data/ontology/support.lino)
 /// may name.
 pub fn support_groups() -> meta::ontology::Groups<'static> {
-    static GROUPS: LazyLock<[(&str, Vec<&str>); 2]> = LazyLock::new(|| {
-        [
+    static GROUPS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| {
+        let all: Vec<_> = languages::language_ids()
+            .into_iter()
+            .chain(machine_target_ids())
+            .chain(natural::natural_language_ids())
+            .collect();
+        let missing = |supports: fn(&str) -> bool| {
+            all.iter()
+                .copied()
+                .filter(|id| !supports(id))
+                .collect::<Vec<_>>()
+        };
+        let mut without_records = missing(|id| {
+            !natural::is_natural_language(id)
+                && languages::language_syntax(id)
+                    .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
+        });
+        without_records.push("javascript@es5");
+        let mut without_collections = missing(crate::formal::collection_writer::supports);
+        without_collections.push("javascript@es5");
+        vec![
             ("machine", machine_target_ids()),
             ("grammar", languages::language_ids()),
+            ("writer-record", without_records),
+            (
+                "writer-array-growth",
+                missing(crate::formal::array_growth::supports),
+            ),
+            ("writer-collections", without_collections),
         ]
     });
-    static VIEW: LazyLock<[(&str, &[&str]); 2]> = LazyLock::new(|| {
-        [
-            (GROUPS[0].0, GROUPS[0].1.as_slice()),
-            (GROUPS[1].0, GROUPS[1].1.as_slice()),
-        ]
+    static VIEW: LazyLock<Vec<(&str, &[&str])>> = LazyLock::new(|| {
+        GROUPS
+            .iter()
+            .map(|(name, targets)| (*name, targets.as_slice()))
+            .collect()
     });
-    &*VIEW
+    &VIEW
 }
 
 /// The identifiers of the languages the translator reads and writes, in

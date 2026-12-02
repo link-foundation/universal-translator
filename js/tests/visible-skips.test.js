@@ -140,7 +140,18 @@ describe('Deno CI leg', () => {
 
   it('grants the permissions required by fixture tests', () => {
     // A Windows checkout ends lines with CRLF.
-    expect(workflow).toMatch(/"Deno test suite" deno test -A --parallel\r?\n/);
+    expect(workflow).toMatch(
+      /"Deno test suite" deno test -A --parallel --shard "\$DENO_TEST_SHARD"\r?\n/
+    );
+  });
+
+  it('runs both Deno shards within independent CI jobs', () => {
+    const shards = Array.from(
+      workflow.matchAll(/- runtime: deno\r?\n +shard: '([^']+)'/g),
+      ([, shard]) => shard
+    );
+    expect(shards).toEqual(['1/2', '2/2']);
+    expect(workflow).toContain('DENO_TEST_SHARD: ${{ matrix.shard }}');
   });
 });
 

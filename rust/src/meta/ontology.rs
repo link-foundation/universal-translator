@@ -538,9 +538,14 @@ pub type Groups<'a> = &'a [(&'a str, &'a [&'a str])];
 
 fn in_group(group: &str, target: &str, groups: Groups) -> bool {
     group == "all"
-        || groups
-            .iter()
-            .any(|(name, members)| *name == group && members.contains(&target))
+        || groups.iter().any(|(name, members)| {
+            *name == group
+                && (members.contains(&target)
+                    || (group.starts_with("writer-")
+                        && target
+                            .split_once('@')
+                            .is_some_and(|(base, _)| members.contains(&base))))
+        })
 }
 
 pub fn is_support_group(name: &str, groups: Groups) -> bool {
@@ -571,6 +576,7 @@ pub const COMMON_LIBRARY_ROUTE: Route<'static> = Route {
 impl Route<'_> {
     fn applies(&self, key: &str, target: &str, groups: Groups) -> bool {
         self.ways.contains(&key)
+            || (self.ways.is_empty() && key.starts_with("writer-") && in_group(key, target, groups))
             || (!self.read_back && (key == target || in_group(key, target, groups)))
     }
 }

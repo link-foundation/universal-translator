@@ -350,6 +350,7 @@ impl Emitter {
             "RecordConstruction" | "RecordFieldRead" => {
                 super::records::write_expression(self, expression)
             }
+            "CollectionCall" => super::collection_writer::write(self, expression),
             "Text" => Ok(self.quote(expression.str("value").unwrap_or_default())),
             "Boolean" => {
                 let value = expression.flag("value").unwrap_or(false);
@@ -747,6 +748,15 @@ impl Emitter {
                 let line = format!("{}{end}", self.expression(field(statement, "expression")?)?);
                 self.line(&line);
             }
+            "RecordFieldWrite" => {
+                let member = super::records::write_field(self, statement)?;
+                let value = self.expression(field(statement, "value")?)?;
+                self.line(&format!("{member} = {value}{end}"));
+            }
+            "ArrayAppend" => {
+                let line = super::array_growth::write(self, statement)?;
+                self.line(&line);
+            }
             "PropertyAssignment" if matches!(self.id(), "python" | "javascript" | "typescript") => {
                 let object = self.expression(field(statement, "object")?)?;
                 let value = self.expression(field(statement, "value")?)?;
@@ -853,8 +863,17 @@ impl Emitter {
             "lua" => format!("local {name} = {initial}"),
             "go" => format!("{name} := {initial}"),
             "rust" => {
-                let annotation = super::callable_writer::type_name(self, kind)
-                    .map_or_else(|| rust_type(kind).to_owned(), |kind| format!(": {kind}"));
+                let mutable = mutable
+                    || (matches!(kind, "record-type" | "map" | "stack" | "queue")
+                        && statement.flag("elementsAssigned") == Some(true));
+                let annotation = if statement.flag("emptyCollection") == Some(true) {
+                    super::collection_writer::empty_type(kind)
+                        .unwrap_or_default()
+                        .to_owned()
+                } else {
+                    super::callable_writer::type_name(self, kind)
+                        .map_or_else(|| rust_type(kind).to_owned(), |kind| format!(": {kind}"))
+                };
                 format!(
                     "let {}{name}{annotation} = {initial};",
                     if mutable { "mut " } else { "" },
@@ -1078,6 +1097,8 @@ impl Emitter {
         let written = self.expression(array)?;
         let header = if self.id() == "rust" && array.str("type") == Some("set<text>") {
             format!("for {variable} in {written}.iter()")
+        } else if self.id() == "rust" && array.str("type") == Some("array<text>") {
+            format!("for {variable} in &{written}")
         } else {
             self.syntax
                 .for_each
@@ -1452,11 +1473,6 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let syntax = language_syntax(language)?;
     require_native_entry_support(program, language)?;
     if !program.nodes("definitions").is_empty() {
-        if !super::records::supports_records(&syntax) {
-            return Err(GrammarError::new(format!(
-                "Record definitions cannot be emitted in {language}"
-            )));
-        }
         super::records::check_record_references(program)?;
     }
     let mut emitter = Emitter::new(syntax);

@@ -719,6 +719,16 @@ impl<'a> Lexer<'a> {
     }
 
     fn text(&mut self) -> Result<bool, GrammarError> {
+        if self.syntax.id == "rust"
+            && self.starts_with("'static", self.index)
+            && self
+                .at(7)
+                .is_none_or(|next| !(next.is_alphanumeric() || matches!(next, '_' | '\'')))
+        {
+            self.push(TokenType::Name, "'static");
+            self.index += 7;
+            return Ok(true);
+        }
         let Some(character) = self.at(0) else {
             return Ok(false);
         };

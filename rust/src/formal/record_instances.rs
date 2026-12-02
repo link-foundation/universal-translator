@@ -10,6 +10,10 @@ pub(super) fn literal_type(value: &Node) -> Option<&'static str> {
     match value.kind.as_str() {
         "Text" if value.str("value").is_some() => Some("text"),
         "Boolean" if value.flag("value").is_some() => Some("boolean"),
+        "Number" if value.str("type") == Some("real") => value
+            .number("value")
+            .filter(|value| value.is_finite())
+            .map(|_| "real"),
         "Number" if value.str("type") != Some("real") => value
             .number("value")
             .filter(|value| {
@@ -72,7 +76,7 @@ fn preserves_source(statement: &Node, syntax: &Syntax, may_format: bool) -> bool
     {
         return false;
     }
-    if !statement.is("Print") {
+    if !statement.is("Print") || statement.flag("fromLibrary") == Some(true) {
         return true;
     }
     let [name, second, third, fourth, ..] = tokens.as_slice() else {
@@ -119,18 +123,20 @@ fn standard_format(written: &str) -> bool {
     true
 }
 
-// Bind and consume only scalar literals and reads in the same linear scope.
+// Track scalar fields and their assignments within the same linear scope.
 struct RecordScope<'a> {
     constructors: HashMap<String, &'a Node>,
     names: HashSet<String>,
+    types: HashSet<String>,
     records: HashMap<String, HashMap<String, &'static str>>,
-    scalars: HashSet<String>,
+    scalars: HashMap<String, String>,
+    observed: HashMap<String, HashMap<String, &'static str>>,
     rust: bool,
 }
 
 impl<'a> RecordScope<'a> {
     fn new(definitions: Vec<&'a Node>, rust: bool) -> Self {
-        let mut names = HashSet::from(["console".to_owned()]);
+        let mut types = HashSet::new();
         let mut constructors = HashMap::new();
         for definition in definitions {
             let name = definition.str("name").unwrap_or_default();
@@ -140,13 +146,15 @@ impl<'a> RecordScope<'a> {
                 format!("new {name}")
             };
             constructors.insert(constructor, definition);
-            names.insert(neutral_name(name));
+            types.insert(name.to_owned());
         }
         Self {
             constructors,
-            names,
+            names: HashSet::from(["console".to_owned()]),
+            types,
             records: HashMap::new(),
-            scalars: HashSet::new(),
+            scalars: HashMap::new(),
+            observed: HashMap::new(),
             rust,
         }
     }
@@ -163,8 +171,25 @@ impl<'a> RecordScope<'a> {
                 .collect::<Option<Vec<_>>>()?;
             return Some(value.clone().with("parts", parts));
         }
+        if value.is("Binary")
+            && matches!(value.str("operator"), Some("add" | "subtract" | "multiply"))
+        {
+            let left = self.scalar(value.node("left")?)?;
+            let right = self.scalar(value.node("right")?)?;
+            let kind = self.scalar_type(&left)?;
+            if matches!(kind, "integer" | "real") && self.scalar_type(&right)? == kind {
+                return Some(
+                    value
+                        .clone()
+                        .with("type", kind)
+                        .with("left", left)
+                        .with("right", right),
+                );
+            }
+            return None;
+        }
         let name = value.str("name").filter(|_| value.is("Name"))?;
-        if self.scalars.contains(name) {
+        if self.scalars.contains_key(name) {
             return Some(value.clone());
         }
         let (receiver, property) = name.split_once('.')?;
@@ -207,9 +232,16 @@ impl<'a> RecordScope<'a> {
             .map(|field| {
                 let property = field.str("name")?.to_owned();
                 let kind = (*types.get(field.str("parameter")?)?)?;
+                if field.str("type").is_some_and(|declared| declared != kind) {
+                    return None;
+                }
                 Some((property, kind))
             })
             .collect::<Option<HashMap<_, _>>>()?;
+        self.observed
+            .entry(definition.str("name")?.to_owned())
+            .and_modify(|observed| observed.retain(|field, kind| fields.get(field) == Some(kind)))
+            .or_insert_with(|| fields.clone());
         self.records.insert(name.to_owned(), fields);
         Some(inherit(
             Node::new("RecordConstruction")
@@ -227,20 +259,68 @@ impl<'a> RecordScope<'a> {
         if statement.is("Print") {
             return Some(statement.clone().with("value", self.scalar(value)?));
         }
+        if statement.is("PropertyAssignment") {
+            let object = statement
+                .node("object")
+                .filter(|object| object.is("Name"))?;
+            let field = *self
+                .records
+                .get(object.str("name")?)?
+                .get(statement.str("property")?)?;
+            let value = self.scalar(value)?;
+            if self.scalar_type(&value)? != field {
+                return None;
+            }
+            let mut written = statement.clone().with("value", value);
+            written.kind = "RecordFieldWrite".into();
+            return Some(written);
+        }
         let name = statement
             .str("name")
             .filter(|_| statement.is("Declaration"))?;
-        if statement.flag("mutable") == Some(true) || !self.names.insert(neutral_name(name)) {
+        if self.types.contains(name) || !self.names.insert(neutral_name(name)) {
             return None;
         }
         let next = if value.is("Call") {
             self.construct(name, value)?
         } else {
             let scalar = self.scalar(value)?;
-            self.scalars.insert(name.to_owned());
+            self.scalars
+                .insert(name.to_owned(), self.scalar_type(&scalar)?.to_owned());
             scalar
         };
         Some(statement.clone().with("value", next))
+    }
+
+    fn scalar_type<'b>(&'b self, value: &'b Node) -> Option<&'b str> {
+        literal_type(value).or_else(|| match value.kind.as_str() {
+            "Interpolation" => Some("text"),
+            "Name" => self.scalars.get(value.str("name")?).map(String::as_str),
+            _ => value.str("type"),
+        })
+    }
+
+    fn typed_definition(&self, definition: &Node) -> Node {
+        let Some(observed) = definition
+            .str("name")
+            .and_then(|name| self.observed.get(name))
+        else {
+            return definition.clone();
+        };
+        let fields = definition
+            .node_list("fields")
+            .into_iter()
+            .map(|field| {
+                let kind = field.str("type").or_else(|| {
+                    field
+                        .str("name")
+                        .and_then(|name| observed.get(name).copied())
+                });
+                let kind = kind.map(str::to_owned);
+                field.with_opt("type", kind)
+            })
+            .collect::<Vec<_>>();
+        definition.clone().with("fields", fields)
     }
 }
 
@@ -268,7 +348,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let original = main.nodes("statements");
-    let mut scope = RecordScope::new(definitions, rust);
+    let mut scope = RecordScope::new(definitions.clone(), rust);
     if !original.iter().any(|statement| {
         statement.node("value").is_some_and(|value| {
             value.is("Call")
@@ -298,6 +378,10 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         };
         statements.push(next);
     }
+    let definitions = definitions
+        .into_iter()
+        .map(|definition| scope.typed_definition(definition))
+        .collect::<Vec<_>>();
     let main = main.clone().with("statements", statements);
-    program.with("main", main)
+    program.with("main", main).with("definitions", definitions)
 }

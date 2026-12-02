@@ -1,0 +1,40 @@
+import { collectionOperations } from '../meta/collections.js';
+import { splitVersion } from './versions.js';
+
+const targets = new Set(['javascript', 'typescript', 'python', 'ruby', 'rust']);
+
+export function supportsCollections(target) {
+  const { id, version } = splitVersion(target);
+  return targets.has(id) && !(id === 'javascript' && version === 'es5');
+}
+
+export const rustEmptyCollectionTypes = {
+  map: 'std::collections::BTreeMap<String, i64>',
+  stack: 'Vec<i64>',
+  queue: 'std::collections::VecDeque<i64>',
+};
+
+export function writeCollectionCall(emitter, expression) {
+  const contract = collectionOperations.get(expression.operation);
+  if (
+    !contract ||
+    !expression.callee ||
+    expression.arguments.length !== contract.arity
+  ) {
+    throw new Error(
+      `Invalid common-library collection operation ${expression.operation}`
+    );
+  }
+  const rust = emitter.id === 'rust';
+  const arguments_ = expression.arguments.map((argument, index) => {
+    const written = emitter.expression(argument, 9);
+    if (rust && index === 0 && contract.access) {
+      return `${contract.access === 'write' ? '&mut ' : '&'}${written}`;
+    }
+    if (rust && index === 1 && contract.key && argument.kind !== 'Text') {
+      return `&${written}`;
+    }
+    return written;
+  });
+  return `${expression.callee}(${arguments_.join(', ')})`;
+}

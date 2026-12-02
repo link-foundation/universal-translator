@@ -22,6 +22,8 @@ import { normalizeObjectiveCConditions, recognizeObjpak } from './objpak.js';
 import { recognizeSqlValues } from './sql-values.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { recognizeRecordInstances } from './record-instances.js';
+import { recognizeArrayGrowth } from './array-growth.js';
+import { collectionOperations } from '../meta/collections.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
 import { recognizeOwnedTexts } from './rust-texts.js';
 import {
@@ -647,9 +649,40 @@ export function declareOnFirstAssignment(program) {
   };
 }
 
-// A variable is mutable exactly when the program assigns it again. An array
-// whose elements the program assigns is marked too: Rust, Swift and Nim
-// declare it like a mutable variable.
+function compoundMutation(current) {
+  switch (current.kind) {
+    case 'RecordFieldWrite':
+      return current.object;
+    case 'ArrayAppend':
+      return current.array;
+    case 'CollectionCall':
+      return collectionOperations.get(current.operation)?.access === 'write'
+        ? current.arguments[0]
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+export function inferCompoundMutability(program) {
+  const changed = new Set();
+  walk(program, (current) => {
+    const receiver = compoundMutation(current);
+    if (receiver?.kind === 'Name') {
+      changed.add(receiver.name);
+    }
+  });
+  return changed.size
+    ? rewrite(program, (current) =>
+        current.kind === 'Declaration' && changed.has(current.name)
+          ? { ...current, elementsAssigned: true }
+          : current
+      )
+    : program;
+}
+
+// A variable is mutable exactly when the program assigns it again. Rust,
+// Swift and Nim also need mutable bindings for modified containers.
 export function inferMutability(program) {
   const assigned = new Set();
   const stored = new Set();
@@ -660,8 +693,12 @@ export function inferMutability(program) {
     if (current.kind === 'Update' && current.operand.kind === 'Name') {
       assigned.add(current.operand.name);
     }
-    if (current.kind === 'SetInsert' && current.collection.kind === 'Name') {
-      stored.add(current.collection.name);
+    const changed =
+      current.kind === 'SetInsert'
+        ? current.collection
+        : compoundMutation(current);
+    if (changed?.kind === 'Name') {
+      stored.add(changed.name);
     }
     if (current.kind === 'IndexAssignment') {
       stored.add(current.name);
@@ -692,6 +729,11 @@ export function inferMutability(program) {
 
 export function dropSourceDetails(program) {
   return rewrite(program, (current) => {
+    if (current.kind === 'Print' && current.fromLibrary) {
+      const rest = { ...current };
+      delete rest.fromLibrary;
+      return rest;
+    }
     if (current.kind === 'Return' && current.implicit) {
       const rest = { ...current };
       delete rest.implicit;
@@ -963,8 +1005,9 @@ export const understandingRules = [
   raiseArrayFills,
   raiseForEach,
   raiseTruthValues,
-  inferMutability,
   recognizeRecordInstances,
+  recognizeArrayGrowth,
+  inferMutability,
   dropSourceDetails,
   neutralNames,
 ];

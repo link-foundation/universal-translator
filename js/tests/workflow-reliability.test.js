@@ -253,7 +253,7 @@ describe('workflow concurrency policy', () => {
     expectCancellableCheckConcurrency(
       getJobBlock(releaseWorkflow, 'test'),
       'test',
-      '-${{ matrix.runtime }}',
+      '-${{ matrix.runtime }}-${{ matrix.shard }}',
       "${{ github.ref != 'refs/heads/main' }}"
     );
     expectCancellableCheckConcurrency(

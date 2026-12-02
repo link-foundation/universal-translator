@@ -39,7 +39,23 @@ describe('public translation API', () => {
     ).toEqual(grammarLanguageIds);
     expect(Object.keys(commonLibrary)).toEqual([
       'endLine',
+      'mapCreate',
+      'mapGet',
+      'mapHas',
+      'mapKeys',
+      'mapSet',
+      'mapSize',
       'printLine',
+      'queueCreate',
+      'queueDequeue',
+      'queueEnqueue',
+      'queuePeek',
+      'queueSize',
+      'stackCreate',
+      'stackPeek',
+      'stackPop',
+      'stackPush',
+      'stackSize',
       'writeInteger',
       'writeText',
     ]);

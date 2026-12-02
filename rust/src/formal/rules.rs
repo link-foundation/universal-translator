@@ -72,11 +72,12 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("raiseArrayFills", |program, _| raise_array_fills(program)),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule("raiseTruthValues", raise_truth_values),
-        rule("inferMutability", |program, _| infer_mutability(program)),
         rule(
             "recognizeRecordInstances",
             super::record_instances::recognize,
         ),
+        rule("recognizeArrayGrowth", super::array_growth::recognize),
+        rule("inferMutability", |program, _| infer_mutability(program)),
         rule("dropSourceDetails", |program, _| {
             drop_source_details(program)
         }),
@@ -972,9 +973,45 @@ fn assigned_names(tree: &Node, kind: &str) -> HashSet<String> {
     assigned
 }
 
-/// A variable is mutable exactly when the program assigns it again. An array
-/// whose elements the program assigns is marked too: Rust, Swift and Nim
-/// declare it like a mutable variable.
+fn compound_mutation(current: &Node) -> Option<&Node> {
+    match current.kind.as_str() {
+        "RecordFieldWrite" => current.node("object"),
+        "ArrayAppend" => current.node("array"),
+        "CollectionCall"
+            if current
+                .str("operation")
+                .and_then(|op| crate::meta::collections::OPERATIONS.get(op))
+                .is_some_and(|op| op.access.as_deref() == Some("write")) =>
+        {
+            current.nodes("arguments").first().copied()
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn infer_compound_mutability(program: Node) -> Node {
+    let mut changed = HashSet::new();
+    walk(&program, |node| {
+        if let Some(name) = compound_mutation(node)
+            .filter(|receiver| receiver.is("Name"))
+            .and_then(|receiver| receiver.str("name"))
+        {
+            changed.insert(name.to_owned());
+        }
+    });
+    if changed.is_empty() {
+        return program;
+    }
+    rewrite(program, |node| {
+        if node.is("Declaration") && node.str("name").is_some_and(|name| changed.contains(name)) {
+            return node.with("elementsAssigned", true);
+        }
+        node
+    })
+}
+
+/// A variable is mutable exactly when the program assigns it again. Rust,
+/// Swift and Nim also need mutable bindings for modified containers.
 pub fn infer_mutability(program: Node) -> Node {
     let mut assigned = assigned_names(&program, "Assignment");
     let mut stored = assigned_names(&program, "IndexAssignment");
@@ -988,8 +1025,12 @@ pub fn infer_mutability(program: Node) -> Node {
         {
             assigned.insert(operand.str("name").unwrap_or_default().to_owned());
         }
-        if current.is("SetInsert")
-            && let Some(collection) = current.node("collection")
+        let changed = if current.is("SetInsert") {
+            current.node("collection")
+        } else {
+            compound_mutation(current)
+        };
+        if let Some(collection) = changed
             && collection.is("Name")
         {
             stored.insert(collection.str("name").unwrap_or_default().to_owned());
@@ -1021,6 +1062,9 @@ pub fn infer_mutability(program: Node) -> Node {
 
 pub fn drop_source_details(program: Node) -> Node {
     rewrite(program, |mut current| {
+        if current.is("Print") {
+            current.remove("fromLibrary");
+        }
         if current.is("Return") && current.flag("implicit") == Some(true) {
             current.remove("implicit");
         }

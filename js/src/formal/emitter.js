@@ -35,12 +35,17 @@ import { withSqlValueWriter } from './sql-values.js';
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
+import { checkRecordReferences } from './record-model.js';
+import { writeArrayAppend } from './array-growth.js';
 import {
-  checkRecordReferences,
-  requireRecordSupport,
-  supportsRecords,
-} from './record-model.js';
-import { writeRecord, writeRecordExpression } from './record-writer.js';
+  rustEmptyCollectionTypes,
+  writeCollectionCall,
+} from './collection-writer.js';
+import {
+  writeRecord,
+  writeRecordExpression,
+  writeRecordField,
+} from './record-writer.js';
 import { isRustPrint } from './rust-print.js';
 import {
   mappedComments,
@@ -354,6 +359,9 @@ class BaseEmitter {
   }
 
   specialExpression(expression) {
+    if (expression.kind === 'CollectionCall') {
+      return writeCollectionCall(this, expression);
+    }
     if (
       expression.kind === 'SizeOf' &&
       ['c', 'cpp', 'objc'].includes(this.id)
@@ -756,11 +764,50 @@ class BaseEmitter {
       case 'ForEach':
         return this.forEachLoop(statement);
       default:
+        return this.compoundStatement(statement, end);
+    }
+  }
+
+  compoundStatement(statement, end) {
+    switch (statement.kind) {
+      case 'ArrayAppend':
+        return this.line(writeArrayAppend(this, statement));
+      case 'RecordFieldWrite':
+        return this.line(
+          `${writeRecordField(this, statement)} = ${this.expression(statement.value)}${end}`
+        );
+      default:
         throw new Error(`Cannot emit ${statement.kind} as a statement`);
     }
   }
 
-  declaration({ name, type, value, mutable, cppTemplateType, cppType }) {
+  rustCompoundDeclaration({
+    name,
+    type,
+    value,
+    mutable,
+    elementsAssigned,
+    emptyCollection,
+  }) {
+    if (
+      this.id !== 'rust' ||
+      !['record-type', 'map', 'stack', 'queue'].includes(type) ||
+      !value
+    ) {
+      return undefined;
+    }
+    const annotation = emptyCollection
+      ? `: ${rustEmptyCollectionTypes[type]}`
+      : '';
+    return `let ${mutable || elementsAssigned ? 'mut ' : ''}${name}${annotation} = ${this.expression(value)};`;
+  }
+
+  declaration(statement) {
+    const compound = this.rustCompoundDeclaration(statement);
+    if (compound !== undefined) {
+      return compound;
+    }
+    const { name, type, value, mutable, cppTemplateType, cppType } = statement;
     if (value?.kind === 'CppDirectInitializer') {
       if (this.id !== 'cpp') {
         throw new Error(
@@ -925,9 +972,11 @@ class BaseEmitter {
       array: this.expression(array),
       'array-name': array.name,
     };
-    this.openBlock(
-      this.syntax.forEach.replace(/\{([a-z-]+)\}/g, (_, key) => fill[key])
-    );
+    const template =
+      this.id === 'rust' && array.type === 'array<text>'
+        ? 'for {variable} in &{array}'
+        : this.syntax.forEach;
+    this.openBlock(template.replace(/\{([a-z-]+)\}/g, (_, key) => fill[key]));
     this.body(body);
     this.closeBlock();
   }
@@ -1234,7 +1283,6 @@ export function emitProgram(program, languageId) {
   const LanguageEmitter = emitterFor(languageId);
   const syntax = languageSyntax(languageId);
   requireNativeEntrySupport(program, languageId);
-  requireRecordSupport(program, languageId, supportsRecords(syntax));
   if (program.definitions?.length) {
     checkRecordReferences(program);
   }

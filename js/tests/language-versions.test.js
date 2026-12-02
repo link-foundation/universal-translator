@@ -130,8 +130,12 @@ describe('versions of popular languages', () => {
   }
 
   it('writes no let, const, fill or for...of in any ECMAScript 5 example', () => {
+    const target = 'javascript@es5';
     for (const task of tasks) {
-      const es5 = translate(read(task), 'javascript', 'javascript@es5');
+      if (declined(task, target)) {
+        continue;
+      }
+      const es5 = translate(read(task), 'javascript', target);
       expect(es5).not.toMatch(/^\s*(let|const) /m);
       expect(es5).not.toMatch(/^\s*for \(\w+ \w+ of /m);
       expect(es5).not.toContain('.fill(');

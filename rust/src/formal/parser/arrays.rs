@@ -180,22 +180,31 @@ impl Parser {
         // Rust: vec![a, b] and vec![v; n].
         if word == "vec!" && self.is_at("[", 1) {
             self.position += 2;
+            if self.accept("]") {
+                return Ok(Some(
+                    Node::new("ArrayLiteral")
+                        .with("elements", Vec::<Node>::new())
+                        .with("growable", true),
+                ));
+            }
             let first = self.expression()?;
             if self.accept(";") {
                 let length = self.expression()?;
                 self.expect("]")?;
-                return Ok(Some(new_array(length, first)));
+                return Ok(Some(new_array(length, first).with("growable", true)));
             }
             let rest = if self.accept(",") {
                 self.element_list("]")?
             } else {
+                self.expect("]")?;
                 Vec::new()
             };
-            if rest.is_empty() {
-                self.expect("]")?;
-            }
             let elements: Vec<Node> = std::iter::once(first).chain(rest).collect();
-            return Ok(Some(Node::new("ArrayLiteral").with("elements", elements)));
+            return Ok(Some(
+                Node::new("ArrayLiteral")
+                    .with("elements", elements)
+                    .with("growable", true),
+            ));
         }
         // Kotlin: IntArray(n) { v }.
         if word == "IntArray" && self.is_at("(", 1) {

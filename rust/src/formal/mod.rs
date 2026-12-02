@@ -3,10 +3,12 @@
 //! [`languages`]; the shared [`parser`] and [`emitter`] read and write it,
 //! dialects extend them, and machine code is lowered and lifted.
 
+pub(crate) mod array_growth;
 pub mod array_spellings;
 pub mod arrays;
 mod c_exceptions;
 mod callable_writer;
+pub(crate) mod collection_writer;
 pub(crate) mod comment_syntax;
 pub mod common_library;
 pub(crate) mod cpp_library;
@@ -50,7 +52,7 @@ pub(crate) mod questions;
 mod quotes;
 mod real_printing;
 mod record_instances;
-mod records;
+pub(crate) mod records;
 pub mod rocq_runtime;
 pub mod rules;
 mod rust_print;

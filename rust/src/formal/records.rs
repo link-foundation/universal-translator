@@ -3,8 +3,21 @@ use std::collections::{HashMap, HashSet};
 use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value, walk};
 
-pub(super) fn supports_records(syntax: &Syntax) -> bool {
+pub(crate) fn supports_records(syntax: &Syntax) -> bool {
     syntax.id == "rust" || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
+}
+
+pub(super) const RECORD_SORTS: &[(&str, &str)] = &[
+    ("integer", "i64"),
+    ("boolean", "bool"),
+    ("text", "&'static str"),
+    ("real", "f64"),
+];
+
+fn rust_sort(sort: &str) -> Option<&'static str> {
+    RECORD_SORTS
+        .iter()
+        .find_map(|&(kind, spelling)| (kind == sort).then_some(spelling))
 }
 
 fn portable_name(name: &str) -> bool {
@@ -74,7 +87,9 @@ pub(super) fn valid_record(definition: &Node) -> bool {
             };
             field.str("parameter").is_some_and(|parameter| {
                 names.insert(name) && parameters.contains(parameter) && bound.insert(parameter)
-            })
+            }) && field
+                .get("type")
+                .is_none_or(|value| value.as_str().and_then(rust_sort).is_some())
         })
 }
 
@@ -104,8 +119,18 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
             field_line(emitter, field, &format!("this.{name} = {parameter};"));
         }
     } else {
-        let types: Vec<String> = (0..parameters.len())
-            .map(|index| {
+        let declared: HashMap<_, _> = fields
+            .iter()
+            .filter_map(|field| Some((field.str("parameter")?, rust_sort(field.str("type")?)?)))
+            .collect();
+        let untyped: Vec<_> = parameters
+            .iter()
+            .filter(|parameter| !declared.contains_key(parameter.as_str()))
+            .collect();
+        let types: Vec<String> = untyped
+            .iter()
+            .enumerate()
+            .map(|(index, _)| {
                 let candidate = format!("Field{index}");
                 if candidate == name {
                     format!("{candidate}Type")
@@ -114,8 +139,12 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
                 }
             })
             .collect();
-        let kind_by_parameter: HashMap<_, _> =
-            parameters.iter().map(String::as_str).zip(&types).collect();
+        let kind_by_parameter: HashMap<_, _> = untyped
+            .iter()
+            .map(|name| name.as_str())
+            .zip(types.iter().map(String::as_str))
+            .chain(declared)
+            .collect();
         let generic = if types.is_empty() {
             String::new()
         } else {
@@ -137,8 +166,7 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
         emitter.comments(definition, "constructorComments");
         let args = parameters
             .iter()
-            .zip(&types)
-            .map(|(parameter, kind)| format!("{parameter}: {kind}"))
+            .map(|parameter| format!("{parameter}: {}", kind_by_parameter[parameter.as_str()]))
             .collect::<Vec<_>>()
             .join(", ");
         emitter.open_block(&format!("pub fn new({args}) -> Self"));
@@ -186,27 +214,28 @@ pub(super) fn check_record_references(program: &Node) -> Result<(), GrammarError
     Ok(())
 }
 
+pub(super) fn write_field(
+    emitter: &mut Emitter,
+    expression: &Node,
+) -> Result<String, GrammarError> {
+    let property = expression
+        .str("property")
+        .filter(|name| portable_name(name));
+    let object = expression.node("object").filter(|node| node.is("Name"));
+    let (Some(property), Some(object)) = (property, object) else {
+        return Err(GrammarError::new(
+            "A record field access requires a named object and field",
+        ));
+    };
+    Ok(format!("{}.{property}", emitter.expression(object)?))
+}
+
 pub(super) fn write_expression(
     emitter: &mut Emitter,
     expression: &Node,
 ) -> Result<String, GrammarError> {
-    if !supports_records(&emitter.syntax) {
-        return Err(GrammarError::new(format!(
-            "Record instances cannot be emitted in {}",
-            emitter.id()
-        )));
-    }
     if expression.is("RecordFieldRead") {
-        let property = expression
-            .str("property")
-            .filter(|name| portable_name(name));
-        let object = expression.node("object").filter(|node| node.is("Name"));
-        let (Some(property), Some(object)) = (property, object) else {
-            return Err(GrammarError::new(
-                "A record field read requires a named object and field",
-            ));
-        };
-        return Ok(format!("{}.{property}", emitter.expression(object)?));
+        return write_field(emitter, expression);
     }
     let record = expression.str("record").filter(|name| portable_name(name));
     let arguments = expression.get("arguments").and_then(Value::as_list);
@@ -226,7 +255,7 @@ pub(super) fn write_expression(
                     GrammarError::new("A record constructor requires scalar literal arguments")
                 })?;
             let mut written = emitter.expression(value)?;
-            if rust && value.is("Number") {
+            if rust && super::record_instances::literal_type(value) == Some("integer") {
                 written.push_str(" as i64");
             }
             Ok(written)

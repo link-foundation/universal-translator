@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import { runCli } from '../../bin/universal-translator.js';
+import { programFiles } from '../../examples/programs/verify-native.mjs';
 import { meaningDifference, sameMeaning } from '../src/meta/tree.js';
 import {
   checkDescription,
@@ -138,8 +139,8 @@ describe('controlled natural languages', () => {
 
 describe('every task in every natural language', () => {
   it('matches every file under examples/programs/natural', () => {
-    const tasks = readdirSync('examples/programs').filter((file) =>
-      file.endsWith('.js')
+    const tasks = programFiles({ callables: false, collections: false }).filter(
+      ({ language }) => language === 'javascript'
     );
     expect(texts.length).toBe(tasks.length * naturalLanguageIds().length);
     for (const { path, text } of texts) {

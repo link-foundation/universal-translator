@@ -294,7 +294,7 @@ jobs:
   # See docs/case-studies/issue-23 for why this is critical.
   # Fast-fail: slow test matrix only runs after fast checks pass (hive-mind principle #5)
   test:
-    name: Test (${{ matrix.runtime }})
+    name: Test (${{ matrix.runtime }}${{ matrix.job_suffix }})
     runs-on: ubuntu-24.04
     # Each test step owns an explicit
     # budget below (see scripts/run-with-budget-warning.sh); this cap is
@@ -303,7 +303,7 @@ jobs:
     # which hides the failure -- see docs/CI-TIMEOUT-BUDGETS.md.
     timeout-minutes: 15
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.runtime }}
+      group: check-${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.runtime }}-${{ matrix.shard }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs:
       [
@@ -333,7 +333,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: [node, bun, deno]
+        include:
+          - runtime: node
+          - runtime: bun
+          # Vocabulary and native fixture tests can overrun one Deno job on a cold runner.
+          - runtime: deno
+            shard: '1/2'
+          - runtime: deno
+            shard: '2/2'
+            job_suffix: ', shard 2'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -392,8 +400,10 @@ jobs:
 
       - name: Run tests (Deno)
         if: matrix.runtime == 'deno'
+        env:
+          DENO_TEST_SHARD: ${{ matrix.shard }}
         shell: bash
-        run: bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel
+        run: bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"
 
   # Exercise the shared data with both implementations and an independent oracle.
   translation:
@@ -505,6 +515,7 @@ jobs:
           node examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           node examples/translation/verify-exceptions.mjs target/debug/universal-translator
           node examples/translation/verify-records.mjs target/debug/universal-translator
+          node examples/programs/collections/verify-native.mjs target/debug/universal-translator
           node examples/translation/dependent-meanings.mjs
 
   native-translation:
@@ -644,6 +655,7 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native examples and experiments" \
             bash -e -c '
+              node examples/programs/collections/verify-native.mjs --extended-arrays
               node examples/queries/verify-native.mjs
               node examples/objpak/verify-native.mjs
               node examples/printing/verify-native.mjs

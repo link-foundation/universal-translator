@@ -49,8 +49,8 @@ rosetta-coverage:
     tasks: higher-order-functions function-composition apply-a-callback-to-an-array closures-value-capture
   data-structures:
     text: 'Records, maps, stacks and queues'
-    status: blocked
-    reason: 'The meta language has no compound values in whole programs (issue 21)'
+    status: covered
+    tasks: associative-array-creation associative-array-iteration stack queue-definition
   input-output:
     text: 'Reading input and files'
     status: blocked

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{Parsed, Parser, TokenType};
-use crate::formal::records::{supports_records, valid_record};
+use crate::formal::records::{RECORD_SORTS, supports_records, valid_record};
 use crate::meta::{GrammarError, Node};
 use crate::source_origins;
 
@@ -169,10 +169,15 @@ impl Parser {
     ) -> Parsed<Vec<(String, String)>> {
         self.record_list(open, close, |parser| {
             if public {
-                parser.expect("pub")?;
+                parser.accept("pub");
             }
             let key = parser.expect_name()?;
             if parser.accept(":") {
+                if !shorthand && parser.accept("&") {
+                    parser.expect("'static")?;
+                    parser.expect("str")?;
+                    return Ok((key, "&'static str".to_owned()));
+                }
                 Ok((key, parser.expect_name()?))
             } else if shorthand {
                 Ok((key.clone(), key))
@@ -183,7 +188,7 @@ impl Parser {
     }
 
     pub(super) fn rust_record(&mut self) -> Parsed {
-        self.expect("pub")?;
+        self.accept("pub");
         self.expect("struct")?;
         let name = self.expect_name()?;
         let types = self.record_types()?;
@@ -196,7 +201,7 @@ impl Parser {
         self.skip_newlines();
         self.expect("{")?;
         let comments = self.record_comments()?;
-        self.expect("pub")?;
+        self.accept("pub");
         self.expect("fn")?;
         self.expect("new")?;
         let parameters = self.record_entries("(", ")", false, false)?;
@@ -215,6 +220,15 @@ impl Parser {
         let declared_types: HashMap<_, _> = types.iter().zip(&type_arguments).collect();
         let field_types: HashMap<_, _> = declarations.iter().cloned().collect();
         let parameter_types: HashMap<_, _> = parameters.iter().cloned().collect();
+        let concrete_types: HashMap<_, _> = RECORD_SORTS
+            .iter()
+            .map(|&(sort, spelling)| (spelling, sort))
+            .collect();
+        let used_generics: Vec<_> = parameters
+            .iter()
+            .map(|(_, kind)| kind)
+            .filter(|kind| implementation_types.contains(kind))
+            .collect();
         let distinct = |names: &[String]| names.iter().collect::<HashSet<_>>().len();
         if types.len() != type_arguments.len()
             || distinct(&types) != types.len()
@@ -224,14 +238,17 @@ impl Parser {
             || !type_arguments
                 .iter()
                 .all(|kind| implementation_types.contains(kind))
-            || parameter_types.values().collect::<HashSet<_>>().len() != types.len()
-            || parameters.len() != types.len()
+            || used_generics.iter().collect::<HashSet<_>>().len() != types.len()
+            || used_generics.len() != types.len()
             || declarations.len() != field_types.len()
             || declarations.len() != initializers.len()
             || initializers.iter().any(|(key, parameter)| {
-                let actual = field_types
-                    .get(key)
-                    .and_then(|kind| declared_types.get(kind).copied());
+                let actual = field_types.get(key).and_then(|kind| {
+                    declared_types
+                        .get(kind)
+                        .copied()
+                        .or_else(|| concrete_types.contains_key(kind.as_str()).then_some(kind))
+                });
                 actual.is_none() || actual != parameter_types.get(parameter)
             })
         {
@@ -242,9 +259,14 @@ impl Parser {
         let fields = initializers
             .into_iter()
             .map(|(name, parameter)| {
-                Node::new("RecordField")
+                let sort = concrete_types.get(field_types[&name].as_str());
+                let field = Node::new("RecordField")
                     .with("name", name)
-                    .with("parameter", parameter)
+                    .with("parameter", parameter);
+                match sort {
+                    Some(sort) => field.with("type", *sort),
+                    None => field,
+                }
             })
             .collect();
         let parameters = parameters.into_iter().map(|(name, _)| name).collect();

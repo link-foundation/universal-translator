@@ -474,13 +474,12 @@ export function createFragmentTranslator({
     if (kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from);
     }
+    requireSupport(adapted, to, from);
     if (machineTargetIds.includes(to)) {
       throw new Error(
         `Machine targets hold whole programs only, not ${kind} on their own (${to})`
       );
     }
-    // A fragment is refused as a whole program is.
-    requireSupport(adapted, to, from);
     return writeBetweenMarkers(adapted, kind, to, emit);
   }
 
