@@ -1,0 +1,11 @@
+{
+  "name": "universal-app-node-gyp-tar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "tar 8 adapter for node-gyp 12's stream form of tar.extract",
+  "main": "index.cjs",
+  "license": "Unlicense",
+  "dependencies": {
+    "tar": "^8.0.5"
+  }
+}

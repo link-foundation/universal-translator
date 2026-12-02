@@ -160,7 +160,8 @@ jobs:
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       # The overrides in examples/universal-app/package.json swap in
-      # @electron/asar 4 and a native fs.rm adapter for temp's rimraf 2 (see
+      # @electron/asar 4, a native fs.rm adapter for temp's rimraf 2, and tar 8
+      # with an adapter for node-gyp's stream form of extract (see
       # examples/universal-app/compat/README.md). Run the real consumers.
       - name: Verify desktop compatibility APIs
         run: node --pending-deprecation --throw-deprecation scripts/check-desktop-compat.mjs
