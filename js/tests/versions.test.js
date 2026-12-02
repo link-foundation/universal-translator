@@ -63,10 +63,18 @@ describe('programming language versions', () => {
     ).toBe(translateFragment('print("a" + 1)', 'python', 'javascript'));
   });
 
-  it('keeps the meaning of every task written in Python 2', () => {
+  it('keeps the meaning of every supported task written in Python 2', () => {
+    const target = 'python@2';
     for (const task of tasks) {
       const meta = translator.toMeta(read(task), 'javascript');
-      const python2 = translator.fromMeta(meta, 'python@2');
+      if (
+        translator.unsupportedConceptsOfMeta(meta, target, {
+          from: 'javascript',
+        }).length
+      ) {
+        continue;
+      }
+      const python2 = translator.fromMeta(meta, target);
       const back = translator.toMeta(python2, 'python');
       expect([task, sameMeaning(meta, back)]).toEqual([task, true]);
     }

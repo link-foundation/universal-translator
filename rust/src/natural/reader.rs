@@ -375,13 +375,12 @@ impl<'a> SentenceReader<'a> {
                         Some(Slot::Arguments(arguments)) => arguments,
                         _ => Vec::new(),
                     };
-                    if let Some(operation) = crate::meta::text_operations::OPERATIONS
+                    if let Some(expression) = crate::meta::text_operations::OPERATIONS
                         .iter()
                         .find(|operation| operation.natural == callee)
+                        .and_then(|operation| operation.expression(arguments.clone()))
                     {
-                        if let Some(expression) = operation.expression(arguments.clone()) {
-                            return Some(expression);
-                        }
+                        return Some(expression);
                     }
                     return Some(
                         Node::new("Call")

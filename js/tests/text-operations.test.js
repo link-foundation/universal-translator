@@ -71,6 +71,9 @@ describe('Unicode scalar text operations', () => {
       translator.translate(read('substring'), 'javascript', 'c')
     ).toThrow('no owned text storage');
     expect(() =>
+      translator.translate(read('string-length'), 'javascript', 'python@2')
+    ).toThrow('no Unicode scalar length lowering');
+    expect(() =>
       translator.translate(
         read('reverse-a-string'),
         'javascript',
