@@ -1,0 +1,7 @@
+참고: Real array values retain their fractional part when stored and read.
+Measurements 을 값 목록 (1.0, 2.5) 로 만든다.
+Measurements 원소 0 을 measurements 원소 0 더하기 2.75 로 바꾼다.
+Measurements 원소 1 을 measurements 원소 1 빼기 43 로 바꾼다.
+Measurements 길이 을 쓰고 줄을 바꾼다.
+Measurements 원소 0 을 쓰고 줄을 바꾼다.
+Measurements 원소 1 을 쓰고 줄을 바꾼다.

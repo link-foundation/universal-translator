@@ -20,6 +20,7 @@ pub fn source_type(spelling: &str) -> Option<String> {
         _ if is_spaced_variant(&words) => "text",
         _ if text_array_pattern().is_match(&words) => "array<text>",
         _ if array_pattern().is_match(&words) => "array",
+        _ if real_array_pattern().is_match(&words.replace(' ', "")) => "array<real>",
         "double" | "float" | "f32" | "f64" | "float32" | "float64" | "Double" | "Float"
         | "Float64" | "Long_Float" | "real" | "Real" => "real",
         "bool" | "boolean" | "Bool" | "Boolean" | "BOOL" => "boolean",
@@ -48,6 +49,14 @@ fn array_pattern() -> &'static Regex {
             r"^((int|long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?int ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$",
         )
         .expect("valid pattern")
+    })
+}
+
+fn real_array_pattern() -> &'static Regex {
+    static ARRAY: OnceLock<Regex> = OnceLock::new();
+    ARRAY.get_or_init(|| {
+        Regex::new(r"^(?:(?:double|Double|float|float64|f64)\[\]|\[\](?:float64|double)|\[Double\]|DoubleArray|(?:std::vector|Vec|List)<(?:double|Double|f64)>|(?:Array|seq|list)\[(?:Double|float)\]|\[\d*\]f64)$")
+            .expect("valid pattern")
     })
 }
 

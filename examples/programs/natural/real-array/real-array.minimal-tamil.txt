@@ -1,0 +1,7 @@
+குறிப்பு: Real array values retain their fractional part when stored and read.
+Measurements உள்ளது, அது இந்தப் பொருட்கள் (1.0, 2.5).
+இதன் பிறகு measurements இல் பகுதி 0 இப்போது measurements இல் பகுதி 0 கூட்டல் 2.75.
+இதன் பிறகு measurements இல் பகுதி 1 இப்போது measurements இல் பகுதி 1 கழித்தல் 43.
+Measurements இல் எத்தனை பகுதிகள் ஐ ஒரு வரியில் சொல்.
+Measurements இல் பகுதி 0 ஐ ஒரு வரியில் சொல்.
+Measurements இல் பகுதி 1 ஐ ஒரு வரியில் சொல்.

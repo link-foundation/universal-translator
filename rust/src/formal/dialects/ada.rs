@@ -152,7 +152,7 @@ fn declare_block(p: &mut Parser) -> Parsed {
         let variable = p.expect_name()?;
         p.expect(":")?;
         p.accept("constant");
-        p.expect_name()?;
+        let array_type = p.expect_name()?;
         p.expect("(")?;
         p.expression()?;
         p.expect("..")?;
@@ -163,7 +163,14 @@ fn declare_block(p: &mut Parser) -> Parsed {
         found.push(
             Node::new("Declaration")
                 .with("name", variable)
-                .with("type", "array")
+                .with(
+                    "type",
+                    if array_type.eq_ignore_ascii_case("real_array") {
+                        "array<real>"
+                    } else {
+                        "array"
+                    },
+                )
                 .with("value", value),
         );
         p.expect(";")?;
@@ -692,7 +699,7 @@ fn indented(e: &mut Emitter, body: &Node) -> Result<()> {
 
 fn is_array_declaration(statement: &Node) -> bool {
     statement.is("Declaration")
-        && (statement.str("type") == Some("array")
+        && (matches!(statement.str("type"), Some("array" | "array<real>"))
             || statement
                 .node("value")
                 .is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray")))
@@ -715,7 +722,8 @@ fn changes(statements: &[Node], name: &str) -> bool {
 
 /// Name : Integer_Array (0 .. Last) := [others => V], or the values.
 fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Result<String> {
-    e.uses.insert("array");
+    let real = statement.str("type") == Some("array<real>");
+    e.uses.insert(if real { "real_array" } else { "array" });
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
     let elements = value.node_list("elements");
@@ -727,11 +735,11 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     let bounds = format!("0 .. {}", e.expression(&offset(length, -1))?);
     let values = if value.is("NewArray") || elements.is_empty() {
         let fill = value.node("fill").cloned().unwrap_or_else(|| number(0.0));
-        format!("[others => {}]", e.expression(&fill)?)
+        format!("[others => {}]", e.array_value(&fill, real)?)
     } else {
         let written = elements
             .iter()
-            .map(|element| e.expression(element))
+            .map(|element| e.array_value(element, real))
             .collect::<Result<Vec<_>>>()?;
         if written.len() == 1 {
             format!("[0 => {}]", written[0])
@@ -739,19 +747,18 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
             format!("[{}]", written.join(", "))
         }
     };
-    let kind = if constant {
-        "constant Integer_Array"
-    } else {
-        "Integer_Array"
-    };
-    Ok(format!("{name} : {kind} ({bounds}) := {values};"))
+    let qualifier = if constant { "constant " } else { "" };
+    let kind = if real { "Real_Array" } else { "Integer_Array" };
+    Ok(format!(
+        "{name} : {qualifier}{kind} ({bounds}) := {values};"
+    ))
 }
 
 /// Name : Long_Long_Integer;
 fn variables(e: &mut Emitter, body: &Node) -> usize {
     let variables: Vec<_> = declared_variables(body, false)
         .into_iter()
-        .filter(|(_, kind)| kind != "array")
+        .filter(|(_, kind)| !matches!(kind.as_str(), "array" | "array<real>"))
         .collect();
     for (variable, kind) in &variables {
         let written = e.type_name(kind);
@@ -830,6 +837,10 @@ fn prelude(e: &mut Emitter, program: &Node) {
         e.line(
             "    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;",
         );
+        e.line("");
+    }
+    if e.uses.contains("real_array") {
+        e.line("    type Real_Array is array (Long_Long_Integer range <>) of Long_Float;");
         e.line("");
     }
     if !routine.is_empty() {

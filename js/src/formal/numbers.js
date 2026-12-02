@@ -87,6 +87,7 @@ const casts = {
   zig: '@as(f64, @floatFromInt({}))',
   ada: 'Long_Float ({})',
   lean: 'Float.ofInt {}',
+  rocq: 'real_of_integer {}',
   nim: 'float({})',
   dart: '{}.toDouble()',
 };
@@ -94,7 +95,16 @@ const casts = {
 // Languages with one type for all numbers write 2.0 as 2.
 const oneNumberType = new Set(['javascript', 'typescript']);
 // Languages that never mix integers and reals in one operation.
-const strict = new Set(['go', 'rust', 'swift', 'zig', 'ada', 'lean', 'nim']);
+const strict = new Set([
+  'go',
+  'rust',
+  'swift',
+  'zig',
+  'ada',
+  'lean',
+  'nim',
+  'rocq',
+]);
 // Languages whose variables take the type of their first value, so a real
 // variable starts from a real.
 const typedByValue = new Set([...strict, 'kotlin', 'dart']);
@@ -129,6 +139,7 @@ export const realTypes = {
   matlab: 'double',
   zig: 'f64',
   lean: 'Float',
+  rocq: 'float',
 };
 
 const arithmetic = new Set([
@@ -285,7 +296,8 @@ export const withReals = (Base) =>
         () => this.expression(operand, 8)
       );
       // Rust reads `a as f64 < b` as the start of a generic type.
-      return this.syntax.id === 'rust' && parent === 4
+      return (this.syntax.id === 'rust' && parent === 4) ||
+        (this.syntax.id === 'lean' && parent > 6)
         ? `(${written})`
         : written;
     }

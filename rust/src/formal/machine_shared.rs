@@ -8,7 +8,14 @@ use super::lowering::{Instruction, LoweredProgram, Procedure};
 /// Whether a lowered program creates arrays, and so needs the helper that
 /// allocates and fills them.
 pub fn creates_arrays(program: &LoweredProgram) -> bool {
-    all_functions(program).any(|item| item.code.contains(&Instruction::NewArray))
+    all_functions(program).any(|item| {
+        item.code.iter().any(|instruction| {
+            matches!(
+                instruction,
+                Instruction::NewArray | Instruction::NewRealArray
+            )
+        })
+    })
 }
 
 /// Comment lines in a target's comment syntax.

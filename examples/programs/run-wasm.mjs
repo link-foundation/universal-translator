@@ -39,6 +39,9 @@ export async function runWasm(bytes) {
       print_integer: (value) => {
         output += String(value);
       },
+      print_real: (value) => {
+        output += Object.is(value, -0) ? '-0' : String(value);
+      },
       print_text: (address, length) => {
         output += decoder.decode(
           new Uint8Array(host.memory.buffer, address, length)

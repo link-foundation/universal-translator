@@ -1,0 +1,7 @@
+Note: Real array values retain their fractional part when stored and read.
+Measurements is classified as a variable with initial value the list (1.0, 2.5).
+Item 0 of measurements has as new value item 0 of measurements plus 2.75.
+Item 1 of measurements has as new value item 1 of measurements minus 43.
+The output has as next line the length of measurements.
+The output has as next line item 0 of measurements.
+The output has as next line item 1 of measurements.

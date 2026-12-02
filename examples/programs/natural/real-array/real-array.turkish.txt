@@ -1,0 +1,7 @@
+Not: Real array values retain their fractional part when stored and read.
+Measurements değişkenini liste (1.0, 2.5) değeriyle oluştur.
+Measurements listesinin 0 öğesini measurements listesinin 0 öğesi artı 2.75 yap.
+Measurements listesinin 1 öğesini measurements listesinin 1 öğesi eksi 43 yap.
+Measurements uzunluğu yaz ve satırı bitir.
+Measurements listesinin 0 öğesi yaz ve satırı bitir.
+Measurements listesinin 1 öğesi yaz ve satırı bitir.

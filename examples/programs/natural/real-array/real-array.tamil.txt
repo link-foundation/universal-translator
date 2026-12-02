@@ -1,0 +1,7 @@
+குறிப்பு: Real array values retain their fractional part when stored and read.
+Measurements ஐ மதிப்பு பட்டியல் (1.0, 2.5) உடன் உருவாக்கு.
+Measurements இல் உறுப்பு 0 ஐ measurements இல் உறுப்பு 0 கூட்டல் 2.75 ஆக மாற்று.
+Measurements இல் உறுப்பு 1 ஐ measurements இல் உறுப்பு 1 கழித்தல் 43 ஆக மாற்று.
+Measurements நீளம் எழுதி வரியை முடி.
+Measurements இல் உறுப்பு 0 எழுதி வரியை முடி.
+Measurements இல் உறுப்பு 1 எழுதி வரியை முடி.

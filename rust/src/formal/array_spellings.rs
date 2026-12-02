@@ -11,11 +11,12 @@
 
 use super::arrays::offset;
 use super::emitter::{Emitter, Result, field};
+use super::numbers::{real_text, real_value};
 use crate::meta::GrammarError;
 use crate::meta::Node;
 
 /// An array literal of the written elements.
-fn literal(id: &str, version: Option<&str>, elements: &str) -> Option<String> {
+fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Option<String> {
     // The [...] spelling of an array came with PHP 5.4.
     if (id, version) == ("php", Some("5")) {
         return Some(format!("array({elements})"));
@@ -24,8 +25,10 @@ fn literal(id: &str, version: Option<&str>, elements: &str) -> Option<String> {
         "javascript" | "typescript" | "python" | "ruby" | "php" | "swift" | "dart" | "julia"
         | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => format!("[{elements}]"),
         "lua" | "c" | "cpp" | "csharp" | "java" | "vb" => format!("{{{elements}}}"),
+        "go" if real => format!("[]float64{{{elements}}}"),
         "go" => format!("[]int{{{elements}}}"),
         "rust" => format!("vec![{elements}]"),
+        "kotlin" if real => format!("doubleArrayOf({elements})"),
         "kotlin" => format!("intArrayOf({elements})"),
         "perl" => format!("({elements})"),
         "scala" => format!("Array({elements})"),
@@ -38,11 +41,20 @@ fn literal(id: &str, version: Option<&str>, elements: &str) -> Option<String> {
 }
 
 /// The array of `length` values `fill`, both written.
-fn create(id: &str, version: Option<&str>, length: &str, fill: &str) -> Option<String> {
+fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool) -> Option<String> {
     // Array.prototype.fill is ES6: the array is created, then filled by a
     // loop.
     if (id, version) == ("javascript", Some("es5")) {
         return Some(format!("new Array({length})"));
+    }
+    if real {
+        match id {
+            "csharp" | "java" | "d" => return Some(format!("new double[{length}]")),
+            "go" => return Some(format!("make([]float64, {length})")),
+            "kotlin" => return Some(format!("DoubleArray({length}) {{ {fill} }}")),
+            "swift" => return Some(format!("[Double](repeating: {fill}, count: {length})")),
+            _ => {}
+        }
     }
     Some(match id {
         "javascript" | "typescript" => format!("new Array({length}).fill({fill})"),
@@ -131,7 +143,27 @@ fn brackets(id: &str) -> (&'static str, &'static str) {
 }
 
 /// The type of an array where a declaration or signature names it.
-fn array_type(id: &str) -> Option<&'static str> {
+fn array_type(id: &str, real: bool) -> Option<&'static str> {
+    if real {
+        return Some(match id {
+            "typescript" => "number[]",
+            "cpp" => "std::vector<double>",
+            "csharp" | "java" | "d" => "double[]",
+            "go" => "[]float64",
+            "rust" => "Vec<f64>",
+            "kotlin" => "DoubleArray",
+            "swift" => "[Double]",
+            "dart" => "List<double>",
+            "scala" => "Array[Double]",
+            "groovy" => "List<Double>",
+            "nim" => "seq[float]",
+            "pascal" => "array of Double",
+            "vb" => "Double()",
+            "lean" => "Array Float",
+            "rocq" => "list float",
+            _ => return None,
+        });
+    }
     Some(match id {
         "typescript" => "number[]",
         "cpp" => "std::vector<int>",
@@ -160,7 +192,7 @@ const MUTABLE_CONTAINERS: [&str; 3] = ["rust", "swift", "nim"];
 /// Whether a declaration declares an array.
 pub(crate) fn is_array_declaration(statement: &Node) -> bool {
     statement.is("Declaration")
-        && (statement.str("type") == Some("array")
+        && (matches!(statement.str("type"), Some("array" | "array<real>"))
             || statement
                 .node("value")
                 .is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray")))
@@ -185,7 +217,8 @@ impl Emitter {
     /// written type.
     pub(crate) fn array_type_name(&mut self, kind: &str) -> Option<String> {
         let written = match (kind, self.id()) {
-            ("array", id) => array_type(id)?,
+            ("array", id) => array_type(id, false)?,
+            ("array<real>", id) => array_type(id, true)?,
             ("array<text>", "cpp") => {
                 self.uses.insert("string");
                 "std::vector<std::string>"
@@ -210,7 +243,7 @@ impl Emitter {
         parent: f64,
     ) -> Option<Result<String>> {
         Some(match expression.kind.as_str() {
-            "ArrayLiteral" => self.array_literal(&expression.node_list("elements")),
+            "ArrayLiteral" => self.array_literal(expression),
             "NewArray" => self.new_array(expression, parent),
             "Index" => self.indexed(expression),
             "Length" => self.length_of(expression, parent),
@@ -218,13 +251,31 @@ impl Emitter {
         })
     }
 
-    pub(crate) fn array_literal(&mut self, elements: &[Node]) -> Result<String> {
-        let written = elements
+    pub(crate) fn array_value(&mut self, value: &Node, real: bool) -> Result<String> {
+        if real
+            && value.is("Number")
+            && matches!(
+                self.id(),
+                "javascript" | "typescript" | "lua" | "matlab" | "gml"
+            )
+        {
+            return Ok(real_text(value.number("value").unwrap_or_default()));
+        }
+        let converted = real
+            .then(|| real_value(value, "real", &self.syntax))
+            .flatten();
+        self.expression(converted.as_ref().unwrap_or(value))
+    }
+
+    fn array_literal(&mut self, expression: &Node) -> Result<String> {
+        let real = expression.str("type") == Some("array<real>");
+        let written = expression
+            .nodes("elements")
             .iter()
-            .map(|element| self.expression(element))
+            .map(|element| self.array_value(element, real))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
-        literal(self.array_id(), self.syntax.version, &written).ok_or_else(|| {
+        literal(self.array_id(), self.syntax.version, &written, real).ok_or_else(|| {
             GrammarError::new(format!("{} cannot write an array literal", self.syntax.id))
         })
     }
@@ -232,7 +283,8 @@ impl Emitter {
     fn new_array(&mut self, expression: &Node, parent: f64) -> Result<String> {
         let id = self.array_id();
         let version = self.syntax.version;
-        if create(id, version, "", "").is_none() {
+        let real = expression.str("type") == Some("array<real>");
+        if create(id, version, "", "", real).is_none() {
             return Err(GrammarError::new(format!(
                 "{} cannot write a filled array",
                 self.syntax.id
@@ -243,8 +295,8 @@ impl Emitter {
         }
         let binding = conversion_parent(id).or(create_parent(id)).unwrap_or(0.0);
         let length = self.expression_in(field(expression, "length")?, binding)?;
-        let fill = self.expression(field(expression, "fill")?)?;
-        let result = create(id, version, &length, &fill).unwrap_or_default();
+        let fill = self.array_value(field(expression, "fill")?, real)?;
+        let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
             format!("({result})")
         } else {
@@ -306,7 +358,10 @@ impl Emitter {
             statement.str("name").unwrap_or_default(),
             field(statement, "index")?,
         )?;
-        let value = self.expression(field(statement, "value")?)?;
+        let value = self.array_value(
+            field(statement, "value")?,
+            statement.str("type") == Some("real"),
+        )?;
         Ok(format!("{element} {operator} {value}{}", self.terminator()))
     }
 
@@ -314,11 +369,18 @@ impl Emitter {
         let name = statement.str("name").unwrap_or_default();
         let value = field(statement, "value")?;
         let created = value.is("NewArray");
+        let real = statement.str("type") == Some("array<real>");
+        let kind = if real { "array<real>" } else { "array" };
+        let element = if real {
+            self.type_name("real")
+        } else {
+            "int".into()
+        };
         let mutable = statement.flag("mutable").unwrap_or(false);
         let changes = mutable || statement.flag("elementsAssigned").unwrap_or(false);
-        let empty_type = match self.id() {
-            "swift" => Some("[Int]"),
-            "nim" => Some("seq[int]"),
+        let empty_type = match (self.id(), real) {
+            ("swift", _) => array_type("swift", real),
+            ("nim", _) => array_type("nim", real),
             _ => None,
         };
         if let Some(kind) = empty_type
@@ -331,14 +393,17 @@ impl Emitter {
         match self.id() {
             "c" if created => {
                 let length = self.expression(field(value, "length")?)?;
-                return Ok(format!("int {name}[{length}];"));
+                return Ok(format!("{element} {name}[{length}];"));
             }
-            "c" => return Ok(format!("int {name}[] = {};", self.expression(value)?)),
+            "c" => return Ok(format!("{element} {name}[] = {};", self.expression(value)?)),
             "cpp" if created => {
                 self.uses.insert("vector");
                 let length = self.expression(field(value, "length")?)?;
                 let fill = self.expression(field(value, "fill")?)?;
-                return Ok(format!("std::vector<int> {name}({length}, {fill});"));
+                return Ok(format!(
+                    "{} {name}({length}, {fill});",
+                    self.type_name(kind)
+                ));
             }
             // SetLength fills the new elements with zeros.
             "pascal" if created => {
@@ -352,20 +417,21 @@ impl Emitter {
                 let last = self.expression(&last)?;
                 return Ok(format!(
                     "Dim {name}({last}) As {}",
-                    self.type_name("integer")
+                    self.type_name(if real { "real" } else { "integer" })
                 ));
             }
             "perl" => return Ok(format!("my @{name} = {};", self.expression(value)?)),
             "rust" => {
                 return Ok(format!(
-                    "let {}{name}: Vec<i64> = {};",
+                    "let {}{name}: {} = {};",
                     if changes { "mut " } else { "" },
+                    self.type_name(kind),
                     self.expression(value)?
                 ));
             }
             _ => {}
         }
-        let declared = statement.clone().with("type", "array").with(
+        let declared = statement.clone().with("type", kind).with(
             "mutable",
             mutable || (changes && MUTABLE_CONTAINERS.contains(&self.id())),
         );

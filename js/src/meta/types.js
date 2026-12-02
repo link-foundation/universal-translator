@@ -3,7 +3,7 @@ import { textOperation, textOperations } from './text-operations.js';
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
 // declarations and call sites. Meta types: integer, real, text, boolean,
-// nothing, and array (a fixed-length array of integers). A variable that
+// nothing, and fixed-length arrays of integers or reals. A variable that
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
@@ -32,8 +32,6 @@ const fixedTypes = new Map([
   ['Interpolation', 'text'],
   ['CppCharacterConcat', 'text'],
   ['Boolean', 'boolean'],
-  ['ArrayLiteral', 'array'],
-  ['NewArray', 'array'],
   ['Length', 'integer'],
   ['ProcessArguments', 'array<text>'],
   ['SetLiteral', 'set<text>'],
@@ -68,6 +66,18 @@ const numberType = ({ type, value }) =>
   type === 'real' || !Number.isInteger(value) ? 'real' : 'integer';
 
 const dependentTypes = {
+  ArrayLiteral: (expression, scope, signatures) =>
+    expression.type === 'array<real>' ||
+    expression.elements.some(
+      (item) => expressionType(item, scope, signatures) === 'real'
+    )
+      ? 'array<real>'
+      : 'array',
+  NewArray: (expression, scope, signatures) =>
+    expression.type === 'array<real>' ||
+    expressionType(expression.fill, scope, signatures) === 'real'
+      ? 'array<real>'
+      : 'array',
   Invoke: (expression) =>
     functionSignature(expression.target.type)?.result ?? expression.type,
   FunctionReference: (expression) => expression.type,
@@ -145,6 +155,9 @@ function queryScope(expression, scope, signatures) {
 }
 
 function annotateTextLength(current, scope, signatures) {
+  if (signatures.nativeByteText) {
+    return current;
+  }
   if (current.kind === 'Name' || current.kind === 'Call') {
     const spelling = current.kind === 'Name' ? current.name : current.callee;
     const owner = /^(.+)\.(length|Length)$/u.exec(spelling)?.[1];
@@ -207,9 +220,7 @@ function annotate(expression, scope, signatures) {
     ),
     expression
   );
-  if (!signatures.nativeByteText) {
-    current = annotateTextLength(current, scope, signatures);
-  }
+  current = annotateTextLength(current, scope, signatures);
   const type = expressionType(current, scope, signatures);
   const slashDivision = current.slashDivision;
   if (slashDivision) {
@@ -225,6 +236,9 @@ function annotate(expression, scope, signatures) {
       : current.operator;
   if (!type) {
     return current;
+  }
+  if (type === 'array<real>' && current.kind === 'ArrayLiteral') {
+    current.elements = current.elements.map((item) => stored(item, 'real'));
   }
   return inheritOrigin(
     operator ? { ...current, operator, type } : { ...current, type },
@@ -242,10 +256,28 @@ function typeBlock(body, scope, signatures, returns) {
 }
 
 // An integer literal stored in a real variable is a real literal (0 is 0.0).
-const stored = (value, type) =>
-  type === 'real' && value?.kind === 'Number' && value.type === 'integer'
-    ? { ...value, type: 'real' }
-    : value;
+function stored(value, type) {
+  if (type === 'real' && value?.kind === 'Number' && value.type === 'integer') {
+    return inheritOrigin({ ...value, type: 'real' }, value);
+  }
+  if (type === 'array<real>' && value?.kind === 'ArrayLiteral') {
+    return inheritOrigin(
+      {
+        ...value,
+        type,
+        elements: value.elements.map((item) => stored(item, 'real')),
+      },
+      value
+    );
+  }
+  if (type === 'array<real>' && value?.kind === 'NewArray') {
+    return inheritOrigin(
+      { ...value, type, fill: stored(value.fill, 'real') },
+      value
+    );
+  }
+  return value;
+}
 
 function declare(statement, value, type, context) {
   bindType(context.scope, statement.name, type);
@@ -257,34 +289,39 @@ function declare(statement, value, type, context) {
 const statementTypers = {
   Declaration(statement, context) {
     const value = context.typed(statement.value);
-    const type = known(statement.type) ?? value?.type ?? 'integer';
-    const promoted =
-      type === 'integer' &&
-      context.reals.has(statement.name) &&
-      !context.reals.declared.has(statement.name);
-    if (promoted) {
-      return declare(statement, value, 'real', context);
-    }
-    return declare(statement, value, type, context);
+    const type =
+      statement.type === 'array' && value?.type === 'array<real>'
+        ? value.type
+        : (known(statement.type) ?? value?.type ?? 'integer');
+    const promoted = context.reals.declared.has(statement.name)
+      ? undefined
+      : context.reals.promoted.get(statement.name);
+    return declare(statement, value, promoted ?? type, context);
   },
   Assignment(statement, context) {
     const value = context.typed(statement.value);
-    if (
-      value?.type === 'real' &&
-      context.scope.get(statement.name) === 'integer'
-    ) {
-      context.reals.add(statement.name);
+    const type = context.scope.get(statement.name);
+    if (value?.type === 'real' && type === 'integer') {
+      context.reals.promoted.set(statement.name, 'real');
+    } else if (value?.type === 'array<real>' && type === 'array') {
+      context.reals.promoted.set(statement.name, 'array<real>');
+    }
+    return { ...statement, value: stored(value, type) };
+  },
+  IndexAssignment(statement, context) {
+    const type = context.scope.get(statement.name);
+    const value = context.typed(statement.value);
+    const real = type === 'array<real>';
+    if (type === 'array' && value.type === 'real') {
+      context.reals.promoted.set(statement.name, 'array<real>');
     }
     return {
       ...statement,
-      value: stored(value, context.scope.get(statement.name)),
+      ...(real ? { type: 'real' } : {}),
+      index: context.typed(statement.index),
+      value: stored(value, real ? 'real' : undefined),
     };
   },
-  IndexAssignment: (statement, context) => ({
-    ...statement,
-    index: context.typed(statement.index),
-    value: context.typed(statement.value),
-  }),
   RecordFieldWrite: (statement, context) => ({
     ...statement,
     object: context.typed(statement.object),
@@ -424,14 +461,18 @@ function known(type) {
   return type || undefined;
 }
 
-// Parameter types come from the first call site that tells them.
+// A real argument widens an inferred integer parameter, including through
+// a call whose own argument type became known in a later round.
+const mergeArgumentType = (previous, next) =>
+  previous === 'integer' && next === 'real' ? 'real' : (previous ?? next);
+
 function callSiteTypes(program, signatures) {
   const found = new Map();
   rewrite(program, (current) => {
     if (current.kind === 'Call' && signatures.has(current.callee)) {
       const types = found.get(current.callee) ?? [];
       current.arguments.forEach((argument, index) => {
-        types[index] ??= argument.type;
+        types[index] = mergeArgumentType(types[index], argument.type);
       });
       found.set(current.callee, types);
     }
@@ -470,6 +511,9 @@ export function inferTypes({ nativeByteText, ...input }) {
     program.functions.map((item) => [
       item.name,
       {
+        declaredParameters: item.parameters.map((parameter) =>
+          known(parameter.type)
+        ),
         parameters: item.parameters.map((parameter) => known(parameter.type)),
         returnType: known(item.returnType),
       },
@@ -480,8 +524,7 @@ export function inferTypes({ nativeByteText, ...input }) {
   const promoted = new Map();
   const reals = (owner, body) => {
     if (!promoted.has(owner)) {
-      const found = new Set();
-      found.declared = declaredNames(body);
+      const found = { promoted: new Map(), declared: declaredNames(body) };
       promoted.set(owner, found);
     }
     return promoted.get(owner);
@@ -519,7 +562,9 @@ export function inferTypes({ nativeByteText, ...input }) {
     for (const [callee, types] of sites) {
       const signature = signatures.get(callee);
       signature.parameters = signature.parameters.map(
-        (type, index) => type ?? types[index]
+        (type, index) =>
+          signature.declaredParameters[index] ??
+          mergeArgumentType(type, types[index])
       );
     }
   }

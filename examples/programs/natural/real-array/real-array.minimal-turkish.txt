@@ -1,0 +1,7 @@
+Not: Real array values retain their fractional part when stored and read.
+Measurements var, bu şu şeyler (1.0, 2.5).
+Bundan sonra measurements şeyinin 0 parçası şimdi measurements şeyinin 0 parçası artı 2.75 olur.
+Bundan sonra measurements şeyinin 1 parçası şimdi measurements şeyinin 1 parçası eksi 43 olur.
+Measurements şeyinin kaç parçası var bir satırda söyle.
+Measurements şeyinin 0 parçası bir satırda söyle.
+Measurements şeyinin 1 parçası bir satırda söyle.

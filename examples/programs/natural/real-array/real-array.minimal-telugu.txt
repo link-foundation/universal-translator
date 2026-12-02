@@ -1,0 +1,7 @@
+గమనిక: Real array values retain their fractional part when stored and read.
+Measurements ఉంది, అది ఈ వస్తువులు (1.0, 2.5).
+దీని తర్వాత measurements లో భాగం 0 ఇప్పుడు measurements లో భాగం 0 కూడిక 2.75.
+దీని తర్వాత measurements లో భాగం 1 ఇప్పుడు measurements లో భాగం 1 తీసివేత 43.
+Measurements లో ఎన్ని భాగాలు ను ఒక పంక్తిలో చెప్పు.
+Measurements లో భాగం 0 ను ఒక పంక్తిలో చెప్పు.
+Measurements లో భాగం 1 ను ఒక పంక్తిలో చెప్పు.

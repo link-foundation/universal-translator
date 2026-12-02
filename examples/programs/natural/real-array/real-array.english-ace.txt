@@ -1,0 +1,7 @@
+Note: Real array values retain their fractional part when stored and read.
+There is a variable measurements whose value is the list (1.0, 2.5).
+The value of item 0 of measurements becomes item 0 of measurements plus 2.75.
+The value of item 1 of measurements becomes item 1 of measurements minus 43.
+The program writes a line that contains the length of measurements.
+The program writes a line that contains item 0 of measurements.
+The program writes a line that contains item 1 of measurements.

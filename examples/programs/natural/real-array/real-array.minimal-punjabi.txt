@@ -1,0 +1,7 @@
+ਨੋਟ: Real array values retain their fractional part when stored and read.
+Measurements ਹੈ, ਉਹ ਇਹ ਚੀਜ਼ਾਂ (1.0, 2.5) ਹੈ।
+ਇਸ ਤੋਂ ਬਾਅਦ measurements ਵਿੱਚ ਹਿੱਸਾ 0 measurements ਵਿੱਚ ਹਿੱਸਾ 0 ਜਮ੍ਹਾਂ 2.75 ਹੈ।
+ਇਸ ਤੋਂ ਬਾਅਦ measurements ਵਿੱਚ ਹਿੱਸਾ 1 measurements ਵਿੱਚ ਹਿੱਸਾ 1 ਘਟਾਓ 43 ਹੈ।
+Measurements ਵਿੱਚ ਕਿੰਨੇ ਹਿੱਸੇ ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Measurements ਵਿੱਚ ਹਿੱਸਾ 0 ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Measurements ਵਿੱਚ ਹਿੱਸਾ 1 ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

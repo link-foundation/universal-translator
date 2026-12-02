@@ -1,0 +1,7 @@
+टिप्पणी: Real array values retain their fractional part when stored and read.
+एक measurements है, यह है ये चीज़ें (1.0, 2.5)।
+इसके बाद measurements का हिस्सा 0 अब measurements का हिस्सा 0 जमा 2.75 है।
+इसके बाद measurements का हिस्सा 1 अब measurements का हिस्सा 1 घटा 43 है।
+Measurements में कितने हिस्से हैं एक पंक्ति में कहें।
+Measurements का हिस्सा 0 एक पंक्ति में कहें।
+Measurements का हिस्सा 1 एक पंक्ति में कहें।

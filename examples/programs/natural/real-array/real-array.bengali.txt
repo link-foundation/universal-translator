@@ -1,0 +1,7 @@
+টীকা: Real array values retain their fractional part when stored and read.
+Measurements তৈরি করো মান তালিকা (1.0, 2.5) দিয়ে।
+Measurements মধ্যে উপাদান 0 কে measurements মধ্যে উপাদান 0 যোগ 2.75 তে বদলাও।
+Measurements মধ্যে উপাদান 1 কে measurements মধ্যে উপাদান 1 বিয়োগ 43 তে বদলাও।
+Measurements তালিকার দৈর্ঘ্য লেখো এবং লাইন শেষ করো।
+Measurements মধ্যে উপাদান 0 লেখো এবং লাইন শেষ করো।
+Measurements মধ্যে উপাদান 1 লেখো এবং লাইন শেষ করো।

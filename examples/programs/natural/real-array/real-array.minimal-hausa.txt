@@ -1,0 +1,7 @@
+Lura: Real array values retain their fractional part when stored and read.
+Akwai measurements, shi ne waɗannan abubuwa (1.0, 2.5).
+Bayan wannan, sashe 0 na measurements ya zama sashe 0 na measurements ƙari 2.75.
+Bayan wannan, sashe 1 na measurements ya zama sashe 1 na measurements ragi 43.
+Faɗi yawan sassan measurements a layi ɗaya.
+Faɗi sashe 0 na measurements a layi ɗaya.
+Faɗi sashe 1 na measurements a layi ɗaya.

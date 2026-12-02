@@ -119,6 +119,7 @@ fn cast(id: &str) -> Option<&'static str> {
         "zig" => "@as(f64, @floatFromInt({}))",
         "ada" => "Long_Float ({})",
         "lean" => "Float.ofInt {}",
+        "rocq" => "real_of_integer {}",
         _ => return None,
     })
 }
@@ -130,7 +131,10 @@ fn one_number_type(id: &str) -> bool {
 
 /// Languages that never mix integers and reals in one operation.
 fn strict(id: &str) -> bool {
-    matches!(id, "go" | "rust" | "swift" | "zig" | "ada" | "lean" | "nim")
+    matches!(
+        id,
+        "go" | "rust" | "swift" | "zig" | "ada" | "lean" | "nim" | "rocq"
+    )
 }
 
 /// Languages whose variables take the type of their first value, so a real
@@ -155,6 +159,7 @@ pub fn real_type(id: &str) -> Option<&'static str> {
         "fortran" => "real(8)",
         "ada" => "Long_Float",
         "lean" => "Float",
+        "rocq" => "float",
         _ => return None,
     })
 }
@@ -316,6 +321,12 @@ impl Emitter {
             return None;
         }
         let mut written = real_text(value);
+        if self.syntax.id == "rocq" {
+            return Some(Ok(match written.strip_prefix('-') {
+                Some(positive) => format!("(PrimFloat.opp ({positive}%float))"),
+                None => format!("({written}%float)"),
+            }));
+        }
         if self.syntax.id == "fortran" {
             written = if written.contains('e') {
                 written.replace('e', "d")
@@ -362,11 +373,15 @@ impl Emitter {
         };
         let written = template.replace("{}", &inner);
         // Rust reads `a as f64 < b` as the start of a generic type.
-        Ok(if self.syntax.id == "rust" && parent == 4.0 {
-            format!("({written})")
-        } else {
-            written
-        })
+        Ok(
+            if (self.syntax.id == "rust" && parent == 4.0)
+                || (matches!(self.syntax.id, "rocq" | "lean") && parent > 6.0)
+            {
+                format!("({written})")
+            } else {
+                written
+            },
+        )
     }
 
     /// The first value of a declaration, as the language writes it for the

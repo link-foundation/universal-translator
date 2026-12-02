@@ -1,0 +1,7 @@
+Opmerking: Real array values retain their fractional part when stored and read.
+Measurements is geclassificeerd als een variabele met beginwaarde de lijst (1.0, 2.5).
+Element 0 van measurements heeft als nieuwe waarde element 0 van measurements plus 2.75.
+Element 1 van measurements heeft als nieuwe waarde element 1 van measurements min 43.
+De uitvoer heeft als volgende regel de lengte van measurements.
+De uitvoer heeft als volgende regel element 0 van measurements.
+De uitvoer heeft als volgende regel element 1 van measurements.

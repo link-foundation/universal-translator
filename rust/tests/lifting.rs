@@ -196,12 +196,12 @@ fn reports_code_it_does_not_recognize() {
         .translate("ret", "nasm", "c", Mode::ContextDependent)
         .unwrap_err();
     assert!(error.to_string().contains("no entry point"), "{error}");
-    let broken = golden("factorial", "jvm").replacen("lmul", "dmul", 1);
+    let broken = golden("factorial", "jvm").replacen("lmul", "lshl", 1);
     let error = translator
         .translate(&broken, "jvm", "c", Mode::ContextDependent)
         .unwrap_err();
     assert!(
-        error.to_string().contains("Cannot read jvm line \"dmul\""),
+        error.to_string().contains("Cannot read jvm line \"lshl\""),
         "{error}"
     );
 }

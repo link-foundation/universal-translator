@@ -1,0 +1,7 @@
+หมายเหตุ: Real array values retain their fractional part when stored and read.
+สร้าง measurements ด้วย ค่า รายการ (1.0, 2.5).
+เปลี่ยน ช่อง 0 ของ measurements เป็น ช่อง 0 ของ measurements บวก 2.75.
+เปลี่ยน ช่อง 1 ของ measurements เป็น ช่อง 1 ของ measurements ลบ 43.
+เขียน ความยาว ของ measurements แล้ว ขึ้น บรรทัด ใหม่.
+เขียน ช่อง 0 ของ measurements แล้ว ขึ้น บรรทัด ใหม่.
+เขียน ช่อง 1 ของ measurements แล้ว ขึ้น บรรทัด ใหม่.

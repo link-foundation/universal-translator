@@ -1,0 +1,7 @@
+Note: Real array values retain their fractional part when stored and read.
+Let measurements start as the list (1.0, 2.5).
+Set item 0 of measurements to item 0 of measurements plus 2.75.
+Set item 1 of measurements to item 1 of measurements minus 43.
+Show the length of measurements on its own line.
+Show item 0 of measurements on its own line.
+Show item 1 of measurements on its own line.

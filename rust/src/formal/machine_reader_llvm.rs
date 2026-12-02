@@ -16,6 +16,8 @@ use super::machine_reader_shared::{
     Result, decode_bytes, group, integer, leading_comments, pattern_regex, procedure, program,
     read_error, trimmed_lines,
 };
+use super::machine_reader_shared::{real_arithmetic, real_bits, real_types, typed_procedure};
+use super::machine_reals::native_source;
 use crate::emission_map::{
     Origins, active_origins, clone_source_line, current, line_origins, register_instructions,
 };
@@ -115,6 +117,7 @@ fn argument_value(text: &str) -> &str {
 #[derive(Clone)]
 enum Operand {
     Push(f64),
+    PushReal(f64),
     Temp(String),
 }
 
@@ -122,15 +125,16 @@ enum Operand {
 enum Node {
     OnStack,
     Load(usize),
-    Binary(&'static str, Operand, Operand),
-    Negate(Operand),
+    Binary(&'static str, Operand, Operand, bool),
+    Negate(Operand, bool),
+    ToReal(Operand),
     Call(String, Vec<Operand>),
-    NewArray(Vec<Operand>),
-    LoadElement(String),
+    NewArray(Vec<Operand>, bool),
+    LoadElement(String, bool),
     ArrayLength(Operand),
-    Gep(Operand, Operand),
+    Gep(Operand, Operand, bool),
     LengthAddress(Operand),
-    Compare(&'static str, Operand, Operand),
+    Compare(&'static str, Operand, Operand, Option<bool>),
 }
 
 #[derive(Clone, Copy)]
@@ -140,6 +144,10 @@ enum Line {
     Negate,
     Binary,
     Compare,
+    RealCompare,
+    ToReal,
+    RealNegate,
+    RealBinary,
     Gep,
     LengthAddress,
     CallValue,
@@ -157,23 +165,36 @@ enum Line {
 fn line_rules() -> Vec<(Line, Regex)> {
     let named = |pattern: &str| pattern_regex(&format!(r"^(%t\.\d+) = {pattern}$"));
     vec![
+        (Line::ToReal, named(r"sitofp i64 (\S+) to double")),
+        (Line::RealNegate, named(r"fneg double (\S+)")),
+        (
+            Line::RealBinary,
+            named(r"f(add|sub|mul|div|rem) double (\S+), (\S+)"),
+        ),
+        (Line::RealCompare, named(r"fcmp (\w+) double (\S+), (\S+)")),
         (Line::Comment, pattern_regex(r"^; ?(.*)$")),
-        (Line::Load, named(r"load (?:i64|ptr), ptr (\S+)")),
+        (Line::Load, named(r"load (?:i64|double|ptr), ptr (\S+)")),
         (Line::Negate, named(r"sub nsw i64 0, (\S+)")),
         (
             Line::Binary,
             named(r"(add|sub|mul|sdiv|srem) i64 (\S+), (\S+)"),
         ),
         (Line::Compare, named(r"icmp (\w+) i64 (\S+), (\S+)")),
-        (Line::Gep, named(r"getelementptr i64, ptr (\S+), i64 (\S+)")),
+        (
+            Line::Gep,
+            named(r"getelementptr (i64|double), ptr (\S+), i64 (\S+)"),
+        ),
         (
             Line::LengthAddress,
             named(r"getelementptr i8, ptr (\S+), i64 -8"),
         ),
-        (Line::CallValue, named(r"call (?:i64|ptr) @(\w+)\((.*)\)")),
+        (
+            Line::CallValue,
+            named(r"call (?:i64|double|ptr) @(\w+)\((.*)\)"),
+        ),
         (
             Line::Store,
-            pattern_regex(r"^store (?:i64|ptr) (\S+), ptr (\S+)$"),
+            pattern_regex(r"^store (?:i64|double|ptr) (\S+), ptr (\S+)$"),
         ),
         (Line::CallVoid, pattern_regex(r"^call void @(\w+)\((.*)\)$")),
         (
@@ -186,7 +207,10 @@ fn line_rules() -> Vec<(Line, Regex)> {
             pattern_regex(r"^br i1 (\S+), label %(\S+), label %\S+$"),
         ),
         (Line::ReturnNothing, pattern_regex(r"^ret (?:void|i32 0)$")),
-        (Line::ReturnValue, pattern_regex(r"^ret i64 (\S+)$")),
+        (
+            Line::ReturnValue,
+            pattern_regex(r"^ret (?:i64|double) (\S+)$"),
+        ),
         (Line::Unreachable, pattern_regex(r"^unreachable$")),
         (Line::Label, pattern_regex(r"^([\w.]+):$")),
     ]
@@ -246,6 +270,9 @@ impl<'a> LlvmBody<'a> {
     }
 
     fn operand(&self, token: &str) -> Result<Operand> {
+        if pattern_regex(r"(?i)^0x[0-9a-f]{16}$").is_match(token) {
+            return Ok(Operand::PushReal(real_bits(token)?));
+        }
         if pattern_regex(r"^-?\d+$").is_match(token) {
             return Ok(Operand::Push(integer(token)?));
         }
@@ -267,6 +294,7 @@ impl<'a> LlvmBody<'a> {
     fn emit_operand(&mut self, operand: &Operand) -> Result<()> {
         match operand {
             Operand::Push(value) => self.push(Instruction::Push(*value)),
+            Operand::PushReal(value) => self.push(Instruction::PushReal(*value)),
             Operand::Temp(name) => self.emit_temporary(name)?,
         }
         Ok(())
@@ -303,7 +331,7 @@ impl<'a> LlvmBody<'a> {
 
     fn element(&mut self, address: &str) -> Result<()> {
         let _origin = active_origins(self.def_origins.get(address).cloned().unwrap_or_default());
-        let Some(Node::Gep(array, index)) = self.defs.get(address).cloned() else {
+        let Some(Node::Gep(array, index, _)) = self.defs.get(address).cloned() else {
             return Err(read_error("llvm", address, "not an element address"));
         };
         self.emit_operand(&array)?;
@@ -317,14 +345,26 @@ impl<'a> LlvmBody<'a> {
             Node::OnStack => self.attach_last(current()),
             Node::Gep(..) | Node::LengthAddress(_) | Node::Compare(..) => {}
             Node::Load(slot) => self.push(Instruction::Load(*slot)),
-            Node::Binary(operation, left, right) => {
+            Node::Binary(operation, left, right, real) => {
                 self.emit_operand(left)?;
                 self.emit_operand(right)?;
-                self.push(Instruction::Arithmetic(operation));
+                self.push(if *real {
+                    Instruction::RealArithmetic(operation)
+                } else {
+                    Instruction::Arithmetic(operation)
+                });
             }
-            Node::Negate(value) => {
+            Node::ToReal(value) => {
                 self.emit_operand(value)?;
-                self.push(Instruction::Negate);
+                self.push(Instruction::ToReal);
+            }
+            Node::Negate(value, real) => {
+                self.emit_operand(value)?;
+                self.push(if *real {
+                    Instruction::RealNegate
+                } else {
+                    Instruction::Negate
+                });
             }
             Node::Call(name, arguments) => {
                 for argument in arguments {
@@ -332,15 +372,23 @@ impl<'a> LlvmBody<'a> {
                 }
                 self.push(Instruction::Call(name.clone(), arguments.len()));
             }
-            Node::NewArray(arguments) => {
+            Node::NewArray(arguments, real) => {
                 for argument in arguments {
                     self.emit_operand(argument)?;
                 }
-                self.push(Instruction::NewArray);
+                self.push(if *real {
+                    Instruction::NewRealArray
+                } else {
+                    Instruction::NewArray
+                });
             }
-            Node::LoadElement(address) => {
+            Node::LoadElement(address, real) => {
                 self.element(address)?;
-                self.push(Instruction::LoadElement);
+                self.push(if *real {
+                    Instruction::LoadRealElement
+                } else {
+                    Instruction::LoadElement
+                });
             }
             Node::ArrayLength(array) => {
                 self.emit_operand(array)?;
@@ -371,8 +419,8 @@ impl<'a> LlvmBody<'a> {
             .into_iter()
             .map(|argument| self.operand(argument_value(argument)))
             .collect::<Result<Vec<_>>>()?;
-        Ok(if name == "new_array" {
-            Node::NewArray(values)
+        Ok(if matches!(name, "new_array" | "new_real_array") {
+            Node::NewArray(values, name == "new_real_array")
         } else {
             Node::Call(name.to_owned(), values)
         })
@@ -383,7 +431,7 @@ impl<'a> LlvmBody<'a> {
             return self.define(name, Node::OnStack);
         }
         let node = match self.defs.get(address) {
-            Some(Node::Gep(..)) => Node::LoadElement(address.to_owned()),
+            Some(Node::Gep(_, _, real)) => Node::LoadElement(address.to_owned(), *real),
             Some(Node::LengthAddress(array)) => Node::ArrayLength(array.clone()),
             _ => Node::Load(self.slot(address)?),
         };
@@ -394,16 +442,21 @@ impl<'a> LlvmBody<'a> {
         if self.parameters.contains(value) {
             return Ok(());
         }
-        let spill = pattern_regex(r"^%stack\.(?:ptr\.)?(\d+)$");
+        let spill = pattern_regex(r"^%stack\.(?:(?:ptr|double)\.)?(\d+)$");
         if let Some(found) = spill.captures(address) {
             let index = group(&found, 1).parse::<usize>().unwrap_or(0);
             let node = self.operand(value)?;
             self.spills.push((index, node, current()));
-        } else if matches!(self.defs.get(address), Some(Node::Gep(..))) {
+        } else if let Some(Node::Gep(_, _, real)) = self.defs.get(address) {
+            let real = *real;
             self.element(address)?;
             let operand = self.operand(value)?;
             self.emit_operand(&operand)?;
-            self.push(Instruction::StoreElement);
+            self.push(if real {
+                Instruction::StoreRealElement
+            } else {
+                Instruction::StoreElement
+            });
         } else {
             let operand = self.operand(value)?;
             self.emit_operand(&operand)?;
@@ -441,12 +494,16 @@ impl<'a> LlvmBody<'a> {
         origins.extend(self.def_origins.get(condition).cloned().unwrap_or_default());
         let _origin = active_origins(origins);
         self.flush_spills()?;
-        let Some(Node::Compare(relation, left, right)) = self.defs.get(condition).cloned() else {
+        let Some(Node::Compare(relation, left, right, when)) = self.defs.get(condition).cloned()
+        else {
             return Err(read_error("llvm", condition, "not a comparison"));
         };
         self.emit_operand(&left)?;
         self.emit_operand(&right)?;
-        self.push(Instruction::CompareJump(relation, target.to_owned()));
+        self.push(match when {
+            Some(when) => Instruction::CompareRealJump(relation, target.to_owned(), when),
+            None => Instruction::CompareJump(relation, target.to_owned()),
+        });
         Ok(())
     }
 
@@ -471,26 +528,58 @@ impl<'a> LlvmBody<'a> {
         match kind {
             Line::Comment => self.push(Instruction::Comment(at(1).into())),
             Line::Load => self.load(at(1), at(2))?,
-            Line::Negate => {
+            Line::ToReal => {
                 let value = self.operand(at(2))?;
-                self.define(at(1), Node::Negate(value))?;
+                self.define(at(1), Node::ToReal(value))?;
             }
-            Line::Binary => {
+            Line::Negate | Line::RealNegate => {
+                let value = self.operand(at(2))?;
+                self.define(at(1), Node::Negate(value, matches!(kind, Line::RealNegate)))?;
+            }
+            Line::Binary | Line::RealBinary => {
+                let real = matches!(kind, Line::RealBinary);
                 let node = Node::Binary(
-                    llvm_arithmetic(at(2)),
+                    if real {
+                        real_arithmetic(at(2))
+                    } else {
+                        llvm_arithmetic(at(2))
+                    },
                     self.operand(at(3))?,
                     self.operand(at(4))?,
+                    real,
                 );
                 self.define(at(1), node)?;
             }
-            Line::Compare => {
-                let relation = llvm_relation(at(2))
-                    .ok_or_else(|| read_error("llvm", at(0), "unknown comparison"))?;
-                let node = Node::Compare(relation, self.operand(at(3))?, self.operand(at(4))?);
+            Line::Compare | Line::RealCompare => {
+                let comparison = if matches!(kind, Line::Compare) {
+                    llvm_relation(at(2)).map(|relation| (relation, None))
+                } else {
+                    Some(match at(2) {
+                        "oeq" => ("equal", Some(true)),
+                        "une" => ("notEqual", Some(true)),
+                        "olt" => ("less", Some(true)),
+                        "ole" => ("lessOrEqual", Some(true)),
+                        "ogt" => ("greater", Some(true)),
+                        "oge" => ("greaterOrEqual", Some(true)),
+                        "uge" => ("less", Some(false)),
+                        "ugt" => ("lessOrEqual", Some(false)),
+                        "ule" => ("greater", Some(false)),
+                        "ult" => ("greaterOrEqual", Some(false)),
+                        _ => return Err(read_error("llvm", at(0), "unknown real comparison")),
+                    })
+                };
+                let (relation, when) =
+                    comparison.ok_or_else(|| read_error("llvm", at(0), "unknown comparison"))?;
+                let node =
+                    Node::Compare(relation, self.operand(at(3))?, self.operand(at(4))?, when);
                 self.define(at(1), node)?;
             }
             Line::Gep => {
-                let node = Node::Gep(self.operand(at(2))?, self.operand(at(3))?);
+                let node = Node::Gep(
+                    self.operand(at(3))?,
+                    self.operand(at(4))?,
+                    at(2) == "double",
+                );
                 self.define(at(1), node)?;
             }
             Line::LengthAddress => {
@@ -502,6 +591,11 @@ impl<'a> LlvmBody<'a> {
                 self.define(at(1), node)?;
             }
             Line::Store => self.store(at(1), at(2))?,
+            Line::CallVoid if at(1) == "ut_print_real" => {
+                let value = self.operand(argument_value(at(2)))?;
+                self.emit_operand(&value)?;
+                self.push(Instruction::PrintReal);
+            }
             Line::CallVoid => {
                 let node = self.call_node(at(1), at(2))?;
                 self.emit(&node)?;
@@ -578,23 +672,29 @@ fn read_llvm_function(
         }
     }
     let set: HashSet<String> = parameters.iter().cloned().collect();
+    let (_, types) = real_types(&mut body);
     let code = LlvmBody::new(&body, texts, &slots, &set).read()?;
-    Ok(procedure(
-        name.to_owned(),
-        parameters.len(),
-        slot_names,
-        result == "i64",
-        comments,
-        code,
+    Ok(typed_procedure(
+        procedure(
+            name.to_owned(),
+            parameters.len(),
+            slot_names,
+            matches!(result, "i64" | "double"),
+            comments,
+            code,
+        ),
+        result == "double",
+        types,
     ))
 }
 
 /// Read LLVM IR written in the style of the LLVM writer.
 pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
-    let lines = trimmed_lines(source);
+    let source = native_source(source, "llvm");
+    let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, ";", r"^declare i32 @printf");
     let texts = llvm_texts(&rest);
-    let header = pattern_regex(r"^define (i32|i64|void) @(\w+)\((.*)\) \{$");
+    let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;

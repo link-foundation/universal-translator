@@ -1,0 +1,7 @@
+Opmerking: Real array values retain their fractional part when stored and read.
+Er is measurements, het is deze dingen (1.0, 2.5).
+Hierna is deel 0 van measurements deel 0 van measurements plus 2.75.
+Hierna is deel 1 van measurements deel 1 van measurements min 43.
+Zeg hoeveel delen measurements heeft op één regel.
+Zeg deel 0 van measurements op één regel.
+Zeg deel 1 van measurements op één regel.

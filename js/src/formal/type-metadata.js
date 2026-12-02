@@ -34,6 +34,13 @@ export function sourceType(spelling) {
     return 'array';
   }
   if (
+    /^(?:(?:double|Double|float|float64|f64)\[\]|\[\](?:float64|double)|\[Double\]|DoubleArray|(?:std::vector|Vec|List)<(?:double|Double|f64)>|(?:Array|seq|list)\[(?:Double|float)\]|\[\d*\]f64)$/.test(
+      words.replace(/\s/g, '')
+    )
+  ) {
+    return 'array<real>';
+  }
+  if (
     /^(double|float|f32|f64|float32|float64|Double|Float|Float64|Long_Float|real|Real)$/.test(
       words
     )
@@ -83,6 +90,7 @@ export const withTypeMetadata = (Base) =>
             nothing: 'None',
             real: 'float',
             array: 'list[int]',
+            'array<real>': 'list[float]',
           }[kind] ?? 'object')
         : this.type(kind);
     }

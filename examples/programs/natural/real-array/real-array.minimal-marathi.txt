@@ -1,0 +1,7 @@
+टीप: Real array values retain their fractional part when stored and read.
+Measurements आहे, ते या गोष्टी (1.0, 2.5) आहे.
+यानंतर measurements चा भाग 0 हा measurements चा भाग 0 अधिक 2.75 आहे.
+यानंतर measurements चा भाग 1 हा measurements चा भाग 1 वजा 43 आहे.
+Measurements चे किती भाग एका ओळीवर म्हणा.
+Measurements चा भाग 0 एका ओळीवर म्हणा.
+Measurements चा भाग 1 एका ओळीवर म्हणा.

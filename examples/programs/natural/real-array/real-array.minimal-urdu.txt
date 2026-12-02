@@ -1,0 +1,7 @@
+نوٹ: Real array values retain their fractional part when stored and read.
+ایک measurements ہے، یہ ہے یہ چیزیں (1.0، 2.5)۔
+اس کے بعد measurements کا حصہ 0 اب measurements کا حصہ 0 جمع 2.75 ہے۔
+اس کے بعد measurements کا حصہ 1 اب measurements کا حصہ 1 تفریق 43 ہے۔
+Measurements میں کتنے حصے ہیں ایک سطر میں کہیں۔
+Measurements کا حصہ 0 ایک سطر میں کہیں۔
+Measurements کا حصہ 1 ایک سطر میں کہیں۔

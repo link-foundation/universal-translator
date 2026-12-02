@@ -49,7 +49,14 @@ fn opposite(operator: &str) -> Option<&'static str> {
 fn negate(condition: &Node) -> Node {
     let operator = condition.str("operator").unwrap_or_default();
     if condition.is("Binary") {
-        if let Some(flipped) = opposite(operator) {
+        if let Some(flipped) = opposite(operator)
+            && (matches!(operator, "equal" | "notEqual")
+                || !["left", "right"].iter().any(|side| {
+                    condition
+                        .node(side)
+                        .is_some_and(|node| node.str("type") == Some("real"))
+                }))
+        {
             return condition.clone().with("operator", flipped);
         }
         if operator == "and" || operator == "or" {
@@ -273,7 +280,11 @@ impl BlockLifting {
         };
         let mut origins = current();
         origins.extend(expression_origins(top));
-        self.stack[at] = Node::new("ArrayLiteral").with("elements", Vec::<Node>::new());
+        let mut literal = Node::new("ArrayLiteral").with("elements", Vec::<Node>::new());
+        if top.str("type") == Some("array<real>") {
+            literal.set("type", "array<real>");
+        }
+        self.stack[at] = literal;
         self.stack[at].origin = combine_origins(&origins);
         if length > 0.0 {
             self.building.push((at, length as usize));
@@ -342,7 +353,10 @@ impl BlockLifting {
         let _origin = active_instruction(instruction);
         if matches!(
             instruction,
-            Instruction::PrintInteger | Instruction::PrintText(_) | Instruction::PrintNewline
+            Instruction::PrintInteger
+                | Instruction::PrintReal
+                | Instruction::PrintText(_)
+                | Instruction::PrintNewline
         ) {
             self.print_origins.extend(current());
         }
@@ -352,6 +366,12 @@ impl BlockLifting {
             }
             Instruction::Store(slot) => {
                 let value = self.pop()?;
+                if let Some(kind) = value.str("type") {
+                    let mut types = lifting.slot_types.borrow_mut();
+                    if types[*slot].is_empty() {
+                        types[*slot] = kind.to_owned();
+                    }
+                }
                 self.store(lifting, lifting.name(*slot), value);
             }
             Instruction::Pop => {
@@ -363,14 +383,17 @@ impl BlockLifting {
                 self.add(Node::new("Return").with("value", value));
             }
             Instruction::ReturnNothing => self.add(Node::new("Return")),
-            Instruction::PrintInteger => {
-                let value = self.pop()?;
+            Instruction::PrintInteger | Instruction::PrintReal => {
+                let mut value = self.pop()?;
+                if matches!(instruction, Instruction::PrintReal) {
+                    value.set("type", "real");
+                }
                 self.prints.push(value);
             }
             Instruction::PrintText(value) => self.print_text(value),
             Instruction::PrintNewline => self.flush(true),
             Instruction::Dup => self.duplicate()?,
-            Instruction::StoreElement => self.store_element()?,
+            Instruction::StoreElement | Instruction::StoreRealElement => self.store_element()?,
             Instruction::Jump(label) => {
                 return Err(lift_error(format!("an unexpected jump to \"{label}\"")));
             }
@@ -404,6 +427,7 @@ struct FunctionLifting<'a> {
     names: Vec<String>,
     labels: HashMap<String, usize>,
     booleans: RefCell<HashSet<String>>,
+    slot_types: RefCell<Vec<String>>,
 }
 
 impl<'a> FunctionLifting<'a> {
@@ -432,6 +456,11 @@ impl<'a> FunctionLifting<'a> {
                 .collect(),
             labels,
             booleans: RefCell::new(HashSet::new()),
+            slot_types: RefCell::new({
+                let mut types = item.slot_types.clone();
+                types.resize(item.slot_count, String::new());
+                types
+            }),
         }
     }
 
@@ -461,10 +490,13 @@ impl<'a> FunctionLifting<'a> {
         let mut position = index;
         loop {
             match self.at(position) {
-                Some(Instruction::CompareJump(relation, target)) if values.len() == 2 => {
+                Some(
+                    instruction @ (Instruction::CompareJump(_, target)
+                    | Instruction::CompareRealJump(_, target, _)),
+                ) if values.len() == 2 => {
                     let right = values.pop().expect("two values");
                     let left = values.pop().expect("two values");
-                    let mut test = self.relation(relation, left, right);
+                    let mut test = self.branch_test(instruction, left, right);
                     let mut origins = self
                         .at(position)
                         .map(instruction_origins)
@@ -479,6 +511,11 @@ impl<'a> FunctionLifting<'a> {
                 }
                 Some(
                     instruction @ (Instruction::Push(_)
+                    | Instruction::PushReal(_)
+                    | Instruction::ToReal
+                    | Instruction::RealArithmetic(_)
+                    | Instruction::RealNegate
+                    | Instruction::LoadRealElement
                     | Instruction::Load(_)
                     | Instruction::Arithmetic(_)
                     | Instruction::Negate
@@ -492,6 +529,21 @@ impl<'a> FunctionLifting<'a> {
                 _ => return Ok(None),
             }
             position += 1;
+        }
+    }
+
+    fn branch_test(&self, instruction: &Instruction, left: Node, right: Node) -> Node {
+        match instruction {
+            Instruction::CompareJump(relation, _) => self.relation(relation, left, right),
+            Instruction::CompareRealJump(relation, _, when) => {
+                let test = binary(
+                    relation,
+                    left.with("type", "real"),
+                    right.with("type", "real"),
+                );
+                if *when { test } else { negate(&test) }
+            }
+            _ => unreachable!("a comparison instruction"),
         }
     }
 
@@ -589,36 +641,82 @@ impl<'a> FunctionLifting<'a> {
         };
         match instruction {
             Instruction::Push(value) => stack.push(number(*value)),
-            Instruction::Load(slot) => stack.push(name(self.name(*slot))),
-            Instruction::Arithmetic(operator) => {
+            Instruction::PushReal(value) => stack.push(number(*value).with("type", "real")),
+            Instruction::ToReal => {
+                let operand = pop(stack)?;
+                stack.push(operand.with("type", "real"));
+            }
+            Instruction::Load(slot) => {
+                let kind = &self.slot_types.borrow()[*slot];
+                let expression = name(self.name(*slot));
+                stack.push(if kind.is_empty() {
+                    expression
+                } else {
+                    expression.with("type", kind.as_str())
+                });
+            }
+            Instruction::Arithmetic(operator) | Instruction::RealArithmetic(operator) => {
                 let right = pop(stack)?;
                 let left = pop(stack)?;
-                stack.push(binary(operator, left, right));
+                let real = matches!(instruction, Instruction::RealArithmetic(_))
+                    || [&left, &right]
+                        .iter()
+                        .any(|operand| operand.str("type") == Some("real"));
+                let operator = if real && *operator == "divide" {
+                    "realDivide"
+                } else {
+                    operator
+                };
+                let expression = binary(operator, left, right);
+                stack.push(if real {
+                    expression.with("type", "real")
+                } else {
+                    expression
+                });
             }
-            Instruction::Negate => {
+            Instruction::Negate | Instruction::RealNegate => {
                 let operand = pop(stack)?;
-                stack.push(
-                    Node::new("Unary")
-                        .with("operator", "negate")
-                        .with("operand", operand),
-                );
+                let real = matches!(instruction, Instruction::RealNegate)
+                    || operand.str("type") == Some("real");
+                let expression = Node::new("Unary")
+                    .with("operator", "negate")
+                    .with("operand", operand);
+                stack.push(if real {
+                    expression.with("type", "real")
+                } else {
+                    expression
+                });
             }
             Instruction::ElementIndex => {}
-            Instruction::NewArray => {
+            Instruction::NewArray | Instruction::NewRealArray => {
                 let fill = pop(stack)?;
                 let length = pop(stack)?;
-                stack.push(if length.is_number(0.0) {
+                let real = matches!(instruction, Instruction::NewRealArray)
+                    || fill.str("type") == Some("real");
+                let array = if length.is_number(0.0) {
                     Node::new("ArrayLiteral").with("elements", Vec::<Node>::new())
                 } else {
                     Node::new("NewArray")
                         .with("length", length)
                         .with("fill", fill)
+                };
+                stack.push(if real {
+                    array.with("type", "array<real>")
+                } else {
+                    array
                 });
             }
-            Instruction::LoadElement => {
+            Instruction::LoadElement | Instruction::LoadRealElement => {
                 let index = pop(stack)?;
                 let array = pop(stack)?;
-                stack.push(Node::new("Index").with("array", array).with("index", index));
+                let real = matches!(instruction, Instruction::LoadRealElement)
+                    || array.str("type") == Some("array<real>");
+                let expression = Node::new("Index").with("array", array).with("index", index);
+                stack.push(if real {
+                    expression.with("type", "real")
+                } else {
+                    expression
+                });
             }
             Instruction::ArrayLength => {
                 let array = pop(stack)?;
@@ -658,10 +756,11 @@ impl<'a> FunctionLifting<'a> {
             let _origin = active_instruction(instruction);
             match instruction {
                 Instruction::Label(_) => index = self.while_loop(index, &mut lifted)?,
-                Instruction::CompareJump(relation, target) => {
+                Instruction::CompareJump(_, target)
+                | Instruction::CompareRealJump(_, target, _) => {
                     let right = lifted.pop()?;
                     let left = lifted.pop()?;
-                    let mut test = self.relation(relation, left, right);
+                    let mut test = self.branch_test(instruction, left, right);
                     let mut origins = current();
                     origins.extend(test.origin.clone());
                     test.origin = combine_origins(&origins);
@@ -789,10 +888,17 @@ impl<'a> FunctionLifting<'a> {
         }
         let parameters = parameters
             .into_iter()
-            .map(|parameter| {
+            .enumerate()
+            .map(|(slot, parameter)| {
+                let types = self.slot_types.borrow();
+                let kind = if types[slot].is_empty() {
+                    "integer"
+                } else {
+                    types[slot].as_str()
+                };
                 Node::new("Parameter")
                     .with("name", parameter)
-                    .with("type", "integer")
+                    .with("type", kind)
             })
             .collect();
         Ok((parameters, body))
@@ -833,6 +939,15 @@ fn building(at: usize) -> Node {
 
 fn operation_name(instruction: &Instruction) -> &'static str {
     match instruction {
+        Instruction::PushReal(_) => "push-real",
+        Instruction::ToReal => "to-real",
+        Instruction::RealArithmetic(_) => "real-arithmetic",
+        Instruction::RealNegate => "real-negate",
+        Instruction::CompareRealJump(..) => "compare-real-jump",
+        Instruction::PrintReal => "print-real",
+        Instruction::NewRealArray => "new-real-array",
+        Instruction::LoadRealElement => "load-real-element",
+        Instruction::StoreRealElement => "store-real-element",
         Instruction::Comment(_) => "comment",
         Instruction::Push(_) => "push",
         Instruction::Load(_) => "load",
@@ -1055,6 +1170,8 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
     for (item, (parameters, body)) in machine.functions.iter().zip(lifted) {
         let return_type = if !item.returns {
             "nothing"
+        } else if item.returns_real {
+            "real"
         } else if boolean_functions.contains(&neutral_name(&item.name)) {
             "boolean"
         } else {
