@@ -508,7 +508,7 @@ const textEmitter = (Base) =>
           pieces.push(`'${line.replace(/'/g, "''")}'`);
         }
       });
-      return pieces.join(' // ');
+      return pieces.join(` ${this.syntax.operators.concatenate} `);
     }
 
     interpolation(parts) {
@@ -529,11 +529,12 @@ const textEmitter = (Base) =>
       if (values.length < 2) {
         values.unshift("''");
       }
-      const joined = values.join(' // ');
+      const operator = this.syntax.operators.concatenate;
+      const joined = values.join(` ${operator} `);
       if (joined.length <= 88) {
         return `(${joined})`;
       }
-      return `(${values.join(' // &\n    & ')})`;
+      return `(${values.join(` ${operator} &\n    & `)})`;
     }
   };
 

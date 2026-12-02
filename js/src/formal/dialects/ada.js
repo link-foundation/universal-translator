@@ -447,7 +447,7 @@ const textEmitter = (Base) =>
       if (values.length < 2) {
         values.unshift(this.asText('""'));
       }
-      return `(${values.join(' & ')})`;
+      return `(${values.join(` ${this.syntax.operators.concatenate} `)})`;
     }
 
     // Ada writes a space between a subprogram and its arguments, and calls
@@ -460,7 +460,10 @@ const textEmitter = (Base) =>
         if (lines.length > 1) {
           this.uses.add('text-latin-1');
         }
-        return this.asText(lines.join(' & Ada.Characters.Latin_1.LF & '));
+        const operator = this.syntax.operators.concatenate;
+        return this.asText(
+          lines.join(` ${operator} Ada.Characters.Latin_1.LF ${operator} `)
+        );
       }
       if (expression.kind !== 'Call') {
         return super.expression(expression, parent);
