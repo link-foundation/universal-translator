@@ -16,6 +16,11 @@ const methods = {
 export const supportsArrayGrowth = (target) =>
   Object.hasOwn(methods, splitVersion(target).id);
 
+const emptyRustVec = (value) =>
+  value?.kind === 'Call' &&
+  value.callee === 'Vec::new' &&
+  value.arguments.length === 0;
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   const method = methods[language];
@@ -27,7 +32,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     if (
       (kind === 'Declaration' &&
         (language === 'rust'
-          ? value?.growable !== true
+          ? value?.growable !== true && !emptyRustVec(value)
           : !isArrayValue(value) && type !== 'array')) ||
       (kind === 'Parameter' && type && type !== 'array')
     ) {
@@ -35,6 +40,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     }
   });
   return rewrite(program, (current) => {
+    if (language === 'rust' && emptyRustVec(current)) {
+      return node('ArrayLiteral', { elements: [] });
+    }
     if (current.growable === true) {
       const value = { ...current };
       delete value.growable;

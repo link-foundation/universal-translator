@@ -541,7 +541,8 @@ impl Translator {
     /// form (calls to the standard library), hold the readings of its
     /// nested texts and leave out empty lists and types.
     fn complete_meta(&self, meta: &Node, to: &str, from: Option<&str>) -> Node {
-        let mut special = library::specialize(crate::nesting::unnest(meta));
+        let mut special =
+            rules::infer_compound_mutability(library::specialize(crate::nesting::unnest(meta)));
         if special.is("Program") {
             for field in ["comments", "imports", "functions"] {
                 if special.get(field).is_none() {

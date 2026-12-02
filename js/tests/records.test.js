@@ -6,7 +6,7 @@ import {
   parseFragment,
   translateFragment,
 } from '../src/index.js';
-import { sameMeaning } from '../src/meta/tree.js';
+import { rewrite, sameMeaning } from '../src/meta/tree.js';
 
 const point = readFileSync(
   new URL('../../examples/translation/point-class.txt', import.meta.url),
@@ -29,7 +29,7 @@ impl<X, Y> Pair<Y, X> {
 }
 `;
 
-describe('record definitions', () => {
+describe('record programs', () => {
   it('carries named field sorts and mutations through whole programs and meta', () => {
     const source = readFileSync(
       new URL(
@@ -49,7 +49,12 @@ describe('record definitions', () => {
     expect(
       original.main.statements.some(({ kind }) => kind === 'RecordFieldWrite')
     ).toBe(true);
-    const rust = translator.fromMeta(original, 'rust');
+    const authored = rewrite(original, (node) => {
+      const declaration = { ...node };
+      delete declaration.elementsAssigned;
+      return declaration;
+    });
+    const rust = translator.fromMeta(authored, 'rust');
     expect(rust).toContain('pub x: i64');
     expect(rust).toContain('let mut point');
     expect(rust).toContain('point.x = point.x + 8;');
@@ -65,7 +70,9 @@ describe('record definitions', () => {
       ).toThrow(`${target} does not support record`);
     }
   });
+});
 
+describe('record definitions', () => {
   it('round trips a class constructor through Rust and meta', () => {
     const original = parseFragment(point, 'javascript');
     expect(original.kind).toBe('definitions');

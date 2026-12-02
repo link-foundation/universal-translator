@@ -221,6 +221,20 @@ const arrayTypes = {
 // Languages that declare an array whose elements change like a variable
 // that changes: `let mut`, `var`.
 const mutableContainers = new Set(['rust', 'swift', 'nim']);
+const emptyArrayTypes = { swift: '[Int]', nim: 'seq[int]' };
+
+function emptyGrowingArray(emitter, { name, value, elementsAssigned }) {
+  const type = emptyArrayTypes[emitter.id];
+  if (
+    type &&
+    elementsAssigned &&
+    value.kind === 'ArrayLiteral' &&
+    !value.elements.length
+  ) {
+    return `var ${name}: ${type} = ${emitter.expression(value)}`;
+  }
+  return undefined;
+}
 
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
@@ -317,7 +331,8 @@ export const withArrays = (Base) =>
           statement.value?.kind === 'ArrayLiteral' ||
           statement.value?.kind === 'NewArray')
       ) {
-        return this.line(this.arrayDeclaration(statement));
+        const empty = emptyGrowingArray(this, statement);
+        return this.line(empty ?? this.arrayDeclaration(statement));
       }
       return super.statement(statement);
     }

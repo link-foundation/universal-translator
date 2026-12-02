@@ -648,9 +648,40 @@ export function declareOnFirstAssignment(program) {
   };
 }
 
-// A variable is mutable exactly when the program assigns it again. An array
-// whose elements the program assigns is marked too: Rust, Swift and Nim
-// declare it like a mutable variable.
+function compoundMutation(current) {
+  switch (current.kind) {
+    case 'RecordFieldWrite':
+      return current.object;
+    case 'ArrayAppend':
+      return current.array;
+    case 'CollectionCall':
+      return collectionOperations.get(current.operation)?.access === 'write'
+        ? current.arguments[0]
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+export function inferCompoundMutability(program) {
+  const changed = new Set();
+  walk(program, (current) => {
+    const receiver = compoundMutation(current);
+    if (receiver?.kind === 'Name') {
+      changed.add(receiver.name);
+    }
+  });
+  return changed.size
+    ? rewrite(program, (current) =>
+        current.kind === 'Declaration' && changed.has(current.name)
+          ? { ...current, elementsAssigned: true }
+          : current
+      )
+    : program;
+}
+
+// A variable is mutable exactly when the program assigns it again. Rust,
+// Swift and Nim also need mutable bindings for modified containers.
 export function inferMutability(program) {
   const assigned = new Set();
   const stored = new Set();
@@ -664,14 +695,7 @@ export function inferMutability(program) {
     const changed =
       current.kind === 'SetInsert'
         ? current.collection
-        : current.kind === 'RecordFieldWrite'
-          ? current.object
-          : current.kind === 'ArrayAppend'
-            ? current.array
-            : current.kind === 'CollectionCall' &&
-                collectionOperations.get(current.operation)?.access === 'write'
-              ? current.arguments[0]
-              : undefined;
+        : compoundMutation(current);
     if (changed?.kind === 'Name') {
       stored.add(changed.name);
     }

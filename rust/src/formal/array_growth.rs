@@ -18,6 +18,12 @@ pub(crate) fn supports(target: &str) -> bool {
     method(target).is_some()
 }
 
+fn empty_rust_vec(value: &Node) -> bool {
+    value.is("Call")
+        && value.str("callee") == Some("Vec::new")
+        && value.nodes("arguments").is_empty()
+}
+
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
     let Some(method) = method(language) else {
@@ -28,7 +34,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         let is_non_array = match current.kind.as_str() {
             "Declaration" if language == "rust" => current
                 .node("value")
-                .is_none_or(|value| value.flag("growable") != Some(true)),
+                .is_none_or(|value| value.flag("growable") != Some(true) && !empty_rust_vec(value)),
             "Declaration" => {
                 current
                     .node("value")
@@ -43,6 +49,9 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         }
     });
     rewrite(program, |mut current| {
+        if language == "rust" && empty_rust_vec(&current) {
+            return Node::new("ArrayLiteral").with("elements", Vec::<Node>::new());
+        }
         current.remove("growable");
         let call = match current.kind.as_str() {
             "Evaluate" => current.node("expression"),

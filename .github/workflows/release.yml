@@ -643,6 +643,7 @@ jobs:
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
             bash -e -c '
               node examples/programs/verify-native.mjs --require-all
+              node examples/programs/collections/verify-native.mjs --extended-arrays
               node examples/queries/verify-native.mjs
               node examples/objpak/verify-native.mjs
               node examples/printing/verify-native.mjs

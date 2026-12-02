@@ -304,6 +304,18 @@ impl Emitter {
         let created = value.is("NewArray");
         let mutable = statement.flag("mutable").unwrap_or(false);
         let changes = mutable || statement.flag("elementsAssigned").unwrap_or(false);
+        let empty_type = match self.id() {
+            "swift" => Some("[Int]"),
+            "nim" => Some("seq[int]"),
+            _ => None,
+        };
+        if let Some(kind) = empty_type
+            && changes
+            && value.is("ArrayLiteral")
+            && value.nodes("elements").is_empty()
+        {
+            return Ok(format!("var {name}: {kind} = {}", self.expression(value)?));
+        }
         match self.id() {
             "c" if created => {
                 let length = self.expression(field(value, "length")?)?;

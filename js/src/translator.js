@@ -16,6 +16,7 @@ import {
 import { parseProgram } from './formal/parser.js';
 import {
   contextRules,
+  inferCompoundMutability,
   inferMutability,
   meaningRules,
   understandingRules,
@@ -407,7 +408,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
 // texts, with the empty lists of a program that a hand-written one may
 // leave out.
 function completed(meta) {
-  const special = specialize(unnest(meta));
+  const special = inferCompoundMutability(specialize(unnest(meta)));
   return special.kind === 'Program'
     ? {
         ...special,

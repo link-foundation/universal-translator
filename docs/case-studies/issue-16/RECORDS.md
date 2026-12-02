@@ -49,12 +49,14 @@ inferred record types at the bindings and `i64` for integer constructor
 arguments. The native verifier also translates and runs this complete program
 without an added harness. The three executions agree on `-8 6 west true`.
 
-This program path supports linear local bindings, independent constructors
-with signed 32-bit integer, boolean or text literals, and read-only access to
-known fields. It retains source order and refuses uses that require shared
-identity, mutation, dynamic dispatch, coercion, custom formatting, or an
-unresolved class or property. Regressions cover forward references, aliases,
-writes, unknown fields, unsupported values and lossy Rust casts.
+The original program supports linear local bindings, independent constructors
+with signed 32-bit integer, boolean or text literals, and access to known
+fields. The [whole-program examples](../../../examples/programs/collections/README.md)
+also demonstrate sorted scalar fields and type-preserving writes. The reader
+retains source order and refuses uses that require shared identity, dynamic
+dispatch, coercion, custom formatting, or an unresolved class or property.
+Regressions cover forward references, aliases, writes, unknown fields,
+unsupported values and lossy Rust casts.
 
 Open scope also includes methods, inheritance, constructor effects,
 cross-scope object lifetimes, further numeric and text contracts, and

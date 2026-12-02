@@ -1,4 +1,5 @@
 use universal_translator::meta::same_meaning;
+use universal_translator::meta::tree::rewrite;
 use universal_translator::{
     FragmentKind, Mode, Options, Translator, parse_fragment, translate_fragment,
 };
@@ -41,8 +42,12 @@ fn carries_named_field_sorts_and_mutations_through_whole_programs_and_meta() {
             .iter()
             .any(|statement| statement.is("RecordFieldWrite"))
     );
+    let authored = rewrite(original.clone(), |mut node| {
+        node.remove("elementsAssigned");
+        node
+    });
     let rust = translator
-        .from_meta(&original, "rust", None, Mode::default())
+        .from_meta(&authored, "rust", None, Mode::default())
         .unwrap();
     assert!(rust.contains("pub x: i64"), "{rust}");
     assert!(rust.contains("let mut point"), "{rust}");

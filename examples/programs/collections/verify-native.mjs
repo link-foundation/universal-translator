@@ -12,7 +12,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTranslator } from '../../../js/src/index.js';
-import { extensions, libraryFiles, runners } from '../verify-native.mjs';
+import {
+  available,
+  extensions,
+  libraryFiles,
+  runners,
+} from '../verify-native.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const libraries = resolve(directory, '../../../common-library');
@@ -23,20 +28,45 @@ const collectionTargets = [
   'ruby',
   'rust',
 ];
-const cases = [
-  ['associative-array-creation', '2\n3\n', collectionTargets, true],
-  [
-    'associative-array-iteration',
-    'amber 1\nblue 2\nred 3\n',
-    collectionTargets,
-    true,
-  ],
-  ['stack', '2\n2\n1\n0\n', collectionTargets, true],
-  ['queue-definition', '1\n1\n2\n0\n', collectionTargets, true],
-  ['empty-collections', '0 0 0\n', ['rust'], true],
-  ['array-growth', '3\n3\n', ['python', 'rust'], false],
-  ['record-write', '9 2\n', ['rust'], false],
+const extraArrayTargets = ['swift', 'nim'];
+const [rustBinary] = process.argv
+  .slice(2)
+  .filter((arg) => !arg.startsWith('--'));
+const extendedArrays = process.argv.includes('--extended-arrays');
+const arrayTargets = extendedArrays
+  ? extraArrayTargets
+  : [
+      ...collectionTargets,
+      'cpp',
+      ...extraArrayTargets.filter((target) => available(runners[target].tool)),
+    ];
+const arrayCases = [
+  ['array-growth', '3\n3\n', arrayTargets, false],
+  ['empty-array-growth', '1\n3\n', arrayTargets, false, 'rust'],
 ];
+const cases = extendedArrays
+  ? arrayCases
+  : [
+      ['associative-array-creation', '2\n3\n', collectionTargets, true],
+      [
+        'associative-array-iteration',
+        'amber 1\nblue 2\nred 3\n',
+        collectionTargets,
+        true,
+      ],
+      ['stack', '2\n2\n1\n0\n', collectionTargets, true],
+      ['queue-definition', '1\n1\n2\n0\n', collectionTargets, true],
+      ['empty-collections', '0 0 0\n', ['rust'], true],
+      ...arrayCases,
+      ['record-write', '9 2\n', ['rust'], false],
+      [
+        'record-sorts',
+        'south false 3.5\n',
+        ['javascript', 'rust'],
+        false,
+        'rust',
+      ],
+    ];
 
 function run(command, args, input) {
   const result = spawnSync(command, args, { input, encoding: 'utf8' });
@@ -56,8 +86,8 @@ const implementations = [
       }),
   ],
 ];
-if (process.argv[2]) {
-  const binary = resolve(process.argv[2]);
+if (rustBinary) {
+  const binary = resolve(rustBinary);
   implementations.push([
     'Rust',
     (source, from, to, commonLibrary) =>
@@ -95,14 +125,24 @@ function verify(folder, code, target, expected, commonLibrary) {
 
 const temporary = mkdtempSync(join(tmpdir(), 'translator-collections-'));
 try {
-  for (const [name, expected, targets, commonLibrary] of cases) {
-    const file = join(directory, `${name}.js`);
+  for (const [
+    name,
+    expected,
+    targets,
+    commonLibrary,
+    from = 'javascript',
+  ] of cases) {
+    const file = join(directory, `${name}${extensions[from]}`);
     const source = readFileSync(file, 'utf8');
-    assert.equal(run(process.execPath, [file]), expected, file);
+    if (from === 'javascript') {
+      assert.equal(run(process.execPath, [file]), expected, file);
+    } else {
+      verify(join(temporary, name, 'original'), source, from, expected, false);
+    }
     for (const [implementation, translate] of implementations) {
       for (const target of targets) {
         const folder = join(temporary, name, implementation, target);
-        const emitted = translate(source, 'javascript', target, commonLibrary);
+        const emitted = translate(source, from, target, commonLibrary);
         verify(folder, emitted, target, expected, commonLibrary);
         const recovered = translate(
           emitted,
@@ -118,7 +158,7 @@ try {
           commonLibrary
         );
         console.log(
-          `PASS ${implementation}: ${name} (JavaScript → ${target} → JavaScript)`
+          `PASS ${implementation}: ${name} (${from} → ${target} → javascript)`
         );
       }
     }
