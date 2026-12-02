@@ -1,6 +1,6 @@
 import { ioOperations } from '../meta/io.js';
 import { node } from '../meta/tree.js';
-import { machineHostIo } from './machine-io.js';
+import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
 const targets = new Set([
@@ -11,7 +11,7 @@ const targets = new Set([
   'rust',
   'lean',
   'rocq',
-  ...machineHostIo,
+  ...machineTargetIds,
 ]);
 const argumentTargets = new Set([...targets, 'objc']);
 const operationsByName = new Map(

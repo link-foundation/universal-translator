@@ -23,11 +23,8 @@ import {
   expressionOrigins,
   withOrigin,
 } from '../translation/source-origins.js';
-import {
-  machineHostIo,
-  machineIoName,
-  machineIoParameters,
-} from './machine-io.js';
+import { machineIoName, machineIoParameters } from './machine-io.js';
+import { machineTargetIds } from './machine-targets.js';
 
 const relations = [
   'equal',
@@ -568,7 +565,7 @@ class FunctionLowering {
 
 // Lower a typed meta program (after the context rules) to stack machine code.
 export function lowerProgram(program, { target } = {}) {
-  const hostIo = machineHostIo.includes(target);
+  const hostIo = machineTargetIds.includes(target);
   const functions = new Map(
     program.functions.map((item) => [
       item.name,
