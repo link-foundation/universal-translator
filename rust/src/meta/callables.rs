@@ -535,7 +535,7 @@ impl Types {
             "ArrayLiteral" | "NewArray" => Some("array"),
             "ProcessArguments" => Some("array<text>"),
             "Null" => Some("object"),
-            "RecordConstruction" => Some("record"),
+            "RecordConstruction" => Some("record-type"),
             "SetLiteral" => Some("set<text>"),
             _ => None,
         }
