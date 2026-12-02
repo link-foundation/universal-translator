@@ -16,3 +16,22 @@ export function writeInteger(integer: number): void {
 export function endLine(): void {
   process.stdout.write('\n');
 }
+
+export {
+  mapCreate,
+  mapSet,
+  mapGet,
+  mapHas,
+  mapKeys,
+  mapSize,
+  stackCreate,
+  stackPush,
+  stackPop,
+  stackPeek,
+  stackSize,
+  queueCreate,
+  queueEnqueue,
+  queueDequeue,
+  queuePeek,
+  queueSize,
+} from './common-library.mjs';

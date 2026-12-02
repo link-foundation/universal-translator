@@ -1,5 +1,7 @@
 use universal_translator::meta::same_meaning;
-use universal_translator::{FragmentKind, Options, parse_fragment, translate_fragment};
+use universal_translator::{
+    FragmentKind, Mode, Options, Translator, parse_fragment, translate_fragment,
+};
 
 const POINT: &str = include_str!("../../examples/translation/point-class.txt");
 const POINT_INSTANCES: &str = include_str!("../../examples/translation/point-instances.txt");
@@ -18,6 +20,52 @@ impl<X, Y> Pair<Y, X> {
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     translate_fragment(source, from, to, Options::default()).unwrap()
+}
+
+#[test]
+fn carries_named_field_sorts_and_mutations_through_whole_programs_and_meta() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/record-write.js");
+    let original = translator.to_meta(source, "javascript").unwrap();
+    let definition = original.nodes("definitions")[0];
+    let fields = definition.nodes("fields");
+    assert_eq!(fields[0].str("name"), Some("x"));
+    assert_eq!(fields[0].str("type"), Some("integer"));
+    assert_eq!(fields[1].str("name"), Some("y"));
+    assert_eq!(fields[1].str("type"), Some("integer"));
+    assert!(
+        original
+            .node("main")
+            .unwrap()
+            .nodes("statements")
+            .iter()
+            .any(|statement| statement.is("RecordFieldWrite"))
+    );
+    let rust = translator
+        .from_meta(&original, "rust", None, Mode::default())
+        .unwrap();
+    assert!(rust.contains("pub x: i64"), "{rust}");
+    assert!(rust.contains("let mut point"), "{rust}");
+    assert!(rust.contains("point.x = point.x + 8;"), "{rust}");
+    assert!(same_meaning(
+        &original,
+        &translator.to_meta(&rust, "rust").unwrap()
+    ));
+    for target in ["bash", "rocq", "nasm", "javascript@es5"] {
+        let reported = translator
+            .unsupported_concepts(source, "javascript", target, Options::default())
+            .unwrap();
+        assert_eq!(reported[0].0, "record");
+        let error = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .starts_with(&format!("{target} does not support record")),
+            "{error}"
+        );
+    }
 }
 
 #[test]
@@ -121,11 +169,11 @@ fn round_trips_a_program_constructing_different_instances_and_reading_fields() {
 }
 
 #[test]
-fn rejects_aliases_writes_unknown_fields_and_forward_class_references() {
+fn rejects_aliases_sort_changing_writes_unknown_fields_and_forward_class_references() {
     const BINDING: &str = "const p = new Point(2, 3);";
     let unsupported = [
         format!("{POINT}\n{BINDING}\nconst alias = p;"),
-        format!("{POINT}\n{BINDING}\np.x = 9;"),
+        format!("{POINT}\n{BINDING}\np.x = \"invalid\";"),
         format!("{POINT}\n{BINDING}\nconsole.log(p.unknown);"),
         format!("{BINDING}\n{POINT}"),
         format!("{POINT}\nconst p = new Point(-0, 3);"),

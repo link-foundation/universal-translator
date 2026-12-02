@@ -1,0 +1,34 @@
+{
+  "map-create": { "arity": 0, "result": "map" },
+  "map-set": {
+    "arity": 3,
+    "result": "nothing",
+    "access": "write",
+    "stores": 2,
+    "key": true
+  },
+  "map-get": { "arity": 2, "result": "element", "access": "read", "key": true },
+  "map-has": { "arity": 2, "result": "boolean", "access": "read", "key": true },
+  "map-keys": { "arity": 1, "result": "array<text>", "access": "read" },
+  "map-size": { "arity": 1, "result": "integer", "access": "read" },
+  "stack-create": { "arity": 0, "result": "stack" },
+  "stack-push": {
+    "arity": 2,
+    "result": "nothing",
+    "access": "write",
+    "stores": 1
+  },
+  "stack-pop": { "arity": 1, "result": "element", "access": "write" },
+  "stack-peek": { "arity": 1, "result": "element", "access": "read" },
+  "stack-size": { "arity": 1, "result": "integer", "access": "read" },
+  "queue-create": { "arity": 0, "result": "queue" },
+  "queue-enqueue": {
+    "arity": 2,
+    "result": "nothing",
+    "access": "write",
+    "stores": 1
+  },
+  "queue-dequeue": { "arity": 1, "result": "element", "access": "write" },
+  "queue-peek": { "arity": 1, "result": "element", "access": "read" },
+  "queue-size": { "arity": 1, "result": "integer", "access": "read" }
+}

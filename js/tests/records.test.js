@@ -30,6 +30,42 @@ impl<X, Y> Pair<Y, X> {
 `;
 
 describe('record definitions', () => {
+  it('carries named field sorts and mutations through whole programs and meta', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/collections/record-write.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const translator = createTranslator();
+    const original = translator.toMeta(source, 'javascript');
+    expect(
+      original.definitions[0].fields.map(({ name, type }) => [name, type])
+    ).toEqual([
+      ['x', 'integer'],
+      ['y', 'integer'],
+    ]);
+    expect(
+      original.main.statements.some(({ kind }) => kind === 'RecordFieldWrite')
+    ).toBe(true);
+    const rust = translator.fromMeta(original, 'rust');
+    expect(rust).toContain('pub x: i64');
+    expect(rust).toContain('let mut point');
+    expect(rust).toContain('point.x = point.x + 8;');
+    expect(sameMeaning(original, translator.toMeta(rust, 'rust'))).toBe(true);
+    for (const target of ['bash', 'rocq', 'nasm', 'javascript@es5']) {
+      expect(
+        translator.unsupportedConcepts(source, 'javascript', target)[0].concept
+      ).toBe('record');
+      expect(() =>
+        translator.translate(source, 'javascript', target, {
+          allowPartial: false,
+        })
+      ).toThrow(`${target} does not support record`);
+    }
+  });
+
   it('round trips a class constructor through Rust and meta', () => {
     const original = parseFragment(point, 'javascript');
     expect(original.kind).toBe('definitions');
@@ -116,11 +152,11 @@ describe('record definitions', () => {
     ).toBe(true);
   });
 
-  it('rejects instance aliases, writes, unknown fields, and forward class references', () => {
+  it('rejects instance aliases, sort-changing writes, unknown fields, and forward class references', () => {
     const binding = 'const p = new Point(2, 3);';
     const unsupported = [
       `${point}\n${binding}\nconst alias = p;`,
-      `${point}\n${binding}\np.x = 9;`,
+      `${point}\n${binding}\np.x = "invalid";`,
       `${point}\n${binding}\nconsole.log(p.unknown);`,
       `${binding}\n${point}`,
       `${point}\nconst p = new Point(-0, 3);`,

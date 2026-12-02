@@ -11,17 +11,19 @@ export function recordLiteralType(value) {
   if (value?.kind === 'Boolean' && typeof value.value === 'boolean') {
     return 'boolean';
   }
-  if (
-    value?.kind === 'Number' &&
-    value.type !== 'real' &&
-    Number.isInteger(value.value) &&
-    value.value >= -2147483648 &&
-    value.value <= 2147483647 &&
-    !Object.is(value.value, -0)
-  ) {
-    return 'integer';
+  if (value?.kind !== 'Number') {
+    return undefined;
   }
-  return undefined;
+  if (value.type === 'real') {
+    return Number.isFinite(value.value) ? 'real' : undefined;
+  }
+  const number = value.value;
+  return Number.isInteger(number) &&
+    number >= -2147483648 &&
+    number <= 2147483647 &&
+    !Object.is(number, -0)
+    ? 'integer'
+    : undefined;
 }
 
 function constructorNames(definitions, rust) {
@@ -116,18 +118,24 @@ function preservesRustCasts(tokens) {
   );
 }
 
-// Bind and consume only scalar literals and reads in the same linear scope.
-// An object cannot be aliased, mutated, captured, or passed to user code.
+// Track scalar fields and their assignments within the same linear scope.
 class RecordScope {
   constructor(definitions, rust) {
     this.constructors = constructorNames(definitions, rust);
-    this.names = new Set([
-      'console',
-      ...definitions.map(({ name }) => neutralName(name)),
-    ]);
+    this.names = new Set(['console']);
+    this.types = new Set(definitions.map(({ name }) => name));
     this.records = new Map();
-    this.scalars = new Set();
+    this.scalars = new Map();
+    this.observed = new Map();
     this.rust = rust;
+  }
+
+  scalarType(value) {
+    return (
+      recordLiteralType(value) ??
+      value?.type ??
+      (value?.kind === 'Name' ? this.scalars.get(value.name) : undefined)
+    );
   }
 
   scalar(value) {
@@ -139,6 +147,21 @@ class RecordScope {
       return parts.every(Boolean)
         ? inheritOrigin({ ...value, parts }, value)
         : undefined;
+    }
+    if (
+      value.kind === 'Binary' &&
+      ['add', 'subtract', 'multiply'].includes(value.operator)
+    ) {
+      const left = this.scalar(value.left);
+      const right = this.scalar(value.right);
+      const type = this.scalarType(left);
+      if (
+        ['integer', 'real'].includes(type) &&
+        type === this.scalarType(right)
+      ) {
+        return inheritOrigin({ ...value, left, right, type }, value);
+      }
+      return undefined;
     }
     if (value.kind !== 'Name') {
       return undefined;
@@ -172,12 +195,22 @@ class RecordScope {
     ) {
       return undefined;
     }
-    return new Map(
-      definition.fields.map(({ name, parameter }) => [
-        name,
-        types[definition.parameters.indexOf(parameter)],
-      ])
+    const fields = new Map();
+    for (const { name, parameter, type } of definition.fields) {
+      const actual = types[definition.parameters.indexOf(parameter)];
+      if (type !== undefined && type !== actual) {
+        return undefined;
+      }
+      fields.set(name, actual);
+    }
+    const observed = this.observed.get(definition.name) ?? fields;
+    this.observed.set(
+      definition.name,
+      new Map(
+        [...observed].filter(([field, type]) => fields.get(field) === type)
+      )
     );
+    return fields;
   }
 
   statement(statement) {
@@ -192,12 +225,35 @@ class RecordScope {
       return value && inheritOrigin({ ...statement, value }, statement);
     }
     if (
+      statement.kind === 'PropertyAssignment' &&
+      statement.object.kind === 'Name'
+    ) {
+      return this.fieldWrite(statement);
+    }
+    if (
       statement.kind !== 'Declaration' ||
-      statement.mutable ||
+      this.types.has(statement.name) ||
       this.names.has(neutralName(statement.name))
     ) {
       return undefined;
     }
+    return this.declaration(statement);
+  }
+
+  fieldWrite(statement) {
+    const type = this.records
+      .get(statement.object.name)
+      ?.get(statement.property);
+    const value = this.scalar(statement.value);
+    return type && type === this.scalarType(value)
+      ? inheritOrigin(
+          { ...statement, kind: 'RecordFieldWrite', value },
+          statement
+        )
+      : undefined;
+  }
+
+  declaration(statement) {
     this.names.add(neutralName(statement.name));
     const definition =
       statement.value.kind === 'Call' &&
@@ -205,7 +261,7 @@ class RecordScope {
     if (!definition) {
       const value = this.scalar(statement.value);
       if (value) {
-        this.scalars.add(statement.name);
+        this.scalars.set(statement.name, this.scalarType(value) ?? 'text');
         return inheritOrigin({ ...statement, value }, statement);
       }
       return undefined;
@@ -223,6 +279,18 @@ class RecordScope {
       statement.value
     );
     return inheritOrigin({ ...statement, value }, statement);
+  }
+
+  typedDefinition(definition) {
+    const observed = this.observed.get(definition.name);
+    if (!observed?.size) {
+      return definition;
+    }
+    const fields = definition.fields.map((field) => {
+      const type = field.type ?? observed.get(field.name);
+      return type ? inheritOrigin({ ...field, type }, field) : field;
+    });
+    return inheritOrigin({ ...definition, fields }, definition);
   }
 }
 
@@ -261,6 +329,9 @@ export function recognizeRecordInstances(program, { from } = {}) {
   return inheritOrigin(
     {
       ...program,
+      definitions: program.definitions.map((definition) =>
+        scope.typedDefinition(definition)
+      ),
       main: inheritOrigin({ ...program.main, statements }, program.main),
     },
     program

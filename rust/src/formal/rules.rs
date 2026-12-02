@@ -72,11 +72,12 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("raiseArrayFills", |program, _| raise_array_fills(program)),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule("raiseTruthValues", raise_truth_values),
-        rule("inferMutability", |program, _| infer_mutability(program)),
         rule(
             "recognizeRecordInstances",
             super::record_instances::recognize,
         ),
+        rule("recognizeArrayGrowth", super::array_growth::recognize),
+        rule("inferMutability", |program, _| infer_mutability(program)),
         rule("dropSourceDetails", |program, _| {
             drop_source_details(program)
         }),
@@ -988,8 +989,21 @@ pub fn infer_mutability(program: Node) -> Node {
         {
             assigned.insert(operand.str("name").unwrap_or_default().to_owned());
         }
-        if current.is("SetInsert")
-            && let Some(collection) = current.node("collection")
+        let changed = match current.kind.as_str() {
+            "SetInsert" => current.node("collection"),
+            "RecordFieldWrite" => current.node("object"),
+            "ArrayAppend" => current.node("array"),
+            "CollectionCall"
+                if current
+                    .str("operation")
+                    .and_then(|op| crate::meta::collections::OPERATIONS.get(op))
+                    .is_some_and(|op| op.access.as_deref() == Some("write")) =>
+            {
+                current.nodes("arguments").first().copied()
+            }
+            _ => None,
+        };
+        if let Some(collection) = changed
             && collection.is("Name")
         {
             stored.insert(collection.str("name").unwrap_or_default().to_owned());

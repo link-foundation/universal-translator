@@ -3,9 +3,11 @@
 //! [`languages`]; the shared [`parser`] and [`emitter`] read and write it,
 //! dialects extend them, and machine code is lowered and lifted.
 
+pub(crate) mod array_growth;
 pub mod array_spellings;
 pub mod arrays;
 mod c_exceptions;
+pub(crate) mod collection_writer;
 pub(crate) mod comment_syntax;
 pub mod common_library;
 pub(crate) mod cpp_library;

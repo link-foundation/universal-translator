@@ -1,4 +1,10 @@
 support:
+  record:
+    writer-record: 'This target has no writer for record declarations, construction and named fields'
+  array-growth:
+    writer-array-growth: 'The target writer uses fixed-size arrays or has no growable-array lowering'
+  common-collections:
+    writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
   real-number:
     machine: 'Machine targets lower 64-bit integers only; real arithmetic has no lowering yet'
     bash: 'Bash arithmetic works with integers only'

@@ -25,10 +25,19 @@ export function supportsRecords(syntax) {
   );
 }
 
-export function requireRecordSupport(program, target, supported) {
-  if (program.definitions?.length && !supported) {
-    throw new Error(`Record definitions cannot be emitted in ${target}`);
-  }
+export const recordSorts = new Map([
+  ['integer', 'i64'],
+  ['boolean', 'bool'],
+  ['text', "&'static str"],
+  ['real', 'f64'],
+]);
+
+function validField(field) {
+  return (
+    field?.kind === 'RecordField' &&
+    portableRecordName(field.name) &&
+    (field.type === undefined || recordSorts.has(field.type))
+  );
 }
 
 export function validRecord(definition) {
@@ -48,8 +57,7 @@ export function validRecord(definition) {
   const bound = new Set();
   for (const field of fields) {
     if (
-      field?.kind !== 'RecordField' ||
-      !portableRecordName(field.name) ||
+      !validField(field) ||
       names.has(field.name) ||
       !inputs.has(field.parameter) ||
       bound.has(field.parameter)

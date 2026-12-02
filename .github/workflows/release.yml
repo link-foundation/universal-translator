@@ -505,6 +505,7 @@ jobs:
           node examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           node examples/translation/verify-exceptions.mjs target/debug/universal-translator
           node examples/translation/verify-records.mjs target/debug/universal-translator
+          node examples/programs/collections/verify-native.mjs target/debug/universal-translator
           node examples/translation/dependent-meanings.mjs
 
   native-translation:

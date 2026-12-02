@@ -7,6 +7,7 @@
 
 import { rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
+import { collectionResult, learnCollectionElement } from './collections.js';
 
 const comparisons = new Set([
   'equal',
@@ -36,7 +37,7 @@ const fixedTypes = new Map([
   ['SqlBetween', 'object'],
   ['SqlIn', 'object'],
   ['SqlTruth', 'boolean'],
-  ['RecordConstruction', 'record'],
+  ['RecordConstruction', 'record-type'],
 ]);
 
 function binaryType(expression, scope, signatures) {
@@ -110,6 +111,8 @@ function expressionType(expression, scope, signatures) {
       return binaryType(expression, scope, signatures);
     case 'Call':
       return signatures.get(expression.callee)?.returnType;
+    case 'CollectionCall':
+      return collectionResult(expression, scope);
     default:
       return undefined;
   }
@@ -226,14 +229,25 @@ const statementTypers = {
     index: context.typed(statement.index),
     value: context.typed(statement.value),
   }),
+  RecordFieldWrite: (statement, context) => ({
+    ...statement,
+    object: context.typed(statement.object),
+    value: context.typed(statement.value),
+  }),
+  ArrayAppend: (statement, context) => ({
+    ...statement,
+    array: context.typed(statement.array),
+    value: context.typed(statement.value),
+  }),
   Print: (statement, context) => ({
     ...statement,
     value: context.typed(statement.value),
   }),
-  Evaluate: (statement, context) => ({
-    ...statement,
-    expression: context.typed(statement.expression),
-  }),
+  Evaluate(statement, context) {
+    const expression = context.typed(statement.expression);
+    learnCollectionElement(expression, context.scope);
+    return { ...statement, expression };
+  },
   Throw: (statement, context) => ({
     ...statement,
     value: context.typed(statement.value),

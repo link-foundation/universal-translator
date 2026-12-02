@@ -5,15 +5,13 @@
 // spell a call. `recognizeCommonLibrary` does the reverse, so a program
 // that calls the library can be translated to any language.
 //
-// The library only smooths over standard-library differences: it writes
-// text, integers and newlines, and it has no algorithms.
-
 import { languageSyntax, namingConvention } from './languages.js';
 import { nameWords, spellName } from './names.js';
-import { node, rewrite } from '../meta/tree.js';
+import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
+import { collectionOperations } from '../meta/collections.js';
 
-// Neutral names of the operations, as the meta language stores names.
+// The output operations supported by all common library implementations.
 export const commonLibraryOperations = [
   'print-line',
   'write-text',
@@ -173,34 +171,17 @@ function mergeLibraryPrints(statements) {
   return merged;
 }
 
-// Understanding rule: a call to a library operation, however the source
-// spells and qualifies it, is a print statement again.
+// Read library calls as neutral collection operations and print statements.
 export function recognizeCommonLibrary(program) {
   const ownFunctions = new Set(program.functions.map((item) => item.name));
+  const imported =
+    program.imports.some(isLibraryImport) ||
+    program.main.statements.some(isLibraryLoad);
+  const mayRead = (call) =>
+    call?.kind === 'Call' && !ownFunctions.has(call.callee);
   const recognized = rewrite(program, (current) => {
-    const expression = current.expression;
-    if (
-      current.kind !== 'Evaluate' ||
-      expression?.kind !== 'Call' ||
-      ownFunctions.has(expression.callee)
-    ) {
-      return current;
-    }
-    const operation = nameWords(expression.callee.split(/\.|::/).at(-1)).join(
-      '-'
-    );
-    const [argument] = expression.arguments;
-    switch (operation) {
-      case 'print-line':
-        return libraryPrint(argument, true);
-      case 'write-text':
-      case 'write-integer':
-        return libraryPrint(argument, false);
-      case 'end-line':
-        return libraryPrint(node('Text', { value: '' }), true);
-      default:
-        return current;
-    }
+    const collection = imported && recognizeCollection(current, mayRead);
+    return collection || recognizeOutput(current, mayRead);
   });
   const merged = rewrite(recognized, (current) =>
     current.kind === 'Block'
@@ -219,28 +200,100 @@ export function recognizeCommonLibrary(program) {
   };
 }
 
+const operationOf = ({ callee }) =>
+  nameWords(callee.split(/\.|::/u).at(-1)).join('-');
+
+function recognizeCollection(current, mayRead) {
+  if (
+    current.kind === 'Declaration' &&
+    current.value?.kind === 'CollectionCall' &&
+    current.value.operation.endsWith('-create')
+  ) {
+    return {
+      ...current,
+      type: collectionOperations.get(current.value.operation).result,
+    };
+  }
+  if (!mayRead(current)) {
+    return undefined;
+  }
+  const operation = operationOf(current);
+  if (collectionOperations.get(operation)?.arity === current.arguments.length) {
+    return node('CollectionCall', { operation, arguments: current.arguments });
+  }
+  return undefined;
+}
+
+function recognizeOutput(current, mayRead) {
+  const expression = current.expression;
+  if (current.kind !== 'Evaluate' || !mayRead(expression)) {
+    return current;
+  }
+  const [argument] = expression.arguments;
+  switch (operationOf(expression)) {
+    case 'print-line':
+      return libraryPrint(argument, true);
+    case 'write-text':
+    case 'write-integer':
+      return libraryPrint(argument, false);
+    case 'end-line':
+      return libraryPrint(node('Text', { value: '' }), true);
+    default:
+      return current;
+  }
+}
+
 const libraryPrint = (value, newline) =>
   node('Print', { value, newline, fromLibrary: true });
 
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
 export function spellCommonLibrary(program, { to }) {
-  if (!program.libraries?.includes('common')) {
-    return program;
-  }
   const access = commonLibraryAccess[to];
   if (!access) {
-    throw new Error(`The common library has no ${to} implementation`);
+    return program;
   }
   const convention = namingConvention(languageSyntax(to), 'function');
   const used = new Set();
+  const initialized = new Set();
+  if (to === 'rust') {
+    walk(program, (current) => {
+      if (
+        current.kind === 'CollectionCall' &&
+        collectionOperations.get(current.operation)?.stores !== undefined &&
+        current.arguments[0]?.kind === 'Name'
+      ) {
+        initialized.add(current.arguments[0].name);
+      }
+    });
+  }
   const spelled = rewrite(program, (current) => {
-    if (current.kind !== 'Call' || current.library !== 'common') {
+    if (
+      to === 'rust' &&
+      current.kind === 'Declaration' &&
+      current.value?.kind === 'CollectionCall' &&
+      current.value.operation.endsWith('-create') &&
+      !initialized.has(current.name)
+    ) {
+      return { ...current, emptyCollection: true };
+    }
+    if (
+      current.kind !== 'CollectionCall' &&
+      !(
+        program.libraries?.includes('common') &&
+        current.kind === 'Call' &&
+        current.library === 'common'
+      )
+    ) {
       return current;
     }
-    const spelling = spellName(current.callee, convention);
+    const spelling = spellName(current.operation ?? current.callee, convention);
     used.add(spelling);
     return { ...current, callee: `${access.prefix ?? ''}${spelling}` };
   });
-  return { ...spelled, libraryImports: access.imports?.([...used]) ?? [] };
+  return used.size
+    ? { ...spelled, libraryImports: access.imports?.([...used]) ?? [] }
+    : program.libraries?.includes('common')
+      ? { ...program, libraryImports: access.imports?.([]) ?? [] }
+      : program;
 }

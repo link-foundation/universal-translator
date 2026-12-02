@@ -280,7 +280,10 @@ class BaseParser {
     if (this.isImportStart(token)) {
       return this.importStatement();
     }
-    if (this.syntax.id === 'rust' && this.is('pub') && this.is('struct', 1)) {
+    if (
+      this.syntax.id === 'rust' &&
+      (this.is('struct') || (this.is('pub') && this.is('struct', 1)))
+    ) {
       return readRustRecord(this);
     }
     if (isNamespaceOrClass(this, modifiers)) {
@@ -329,14 +332,22 @@ class BaseParser {
 
   importStatement() {
     const parts = [];
-    const line = this.peek().line;
+    let line = this.peek().line;
+    let bindings = false;
     while (
-      this.peek().type !== 'newline' &&
-      !this.is(';') &&
       this.peek().type !== 'end' &&
-      this.peek().line === line
+      !this.is(';') &&
+      (bindings ||
+        (this.peek().type !== 'newline' && this.peek().line === line))
     ) {
       const token = this.next();
+      if (token.type === 'newline') {
+        continue;
+      }
+      if (parts[0] === 'import' && arrowLanguages.has(this.syntax.id)) {
+        bindings = token.value === '{' || (bindings && token.value !== '}');
+      }
+      line = token.line;
       parts.push(token.type === 'text' ? `"${token.value}"` : token.value);
     }
     this.endStatement();

@@ -15,3 +15,61 @@ end
 def end_line
   $stdout.write("\n")
 end
+
+def map_create
+  {}
+end
+
+def map_set(values, key, value)
+  values[key] = value
+  nil
+end
+
+def map_get(values, key)
+  values.fetch(key)
+end
+
+def map_has(values, key)
+  values.key?(key)
+end
+
+def map_keys(values)
+  values.keys.sort
+end
+
+def map_size(values)
+  values.length
+end
+
+def stack_create
+  []
+end
+
+def stack_push(values, value)
+  values.push(value)
+  nil
+end
+
+def stack_pop(values)
+  values.fetch(-1)
+  values.pop
+end
+
+def stack_peek(values)
+  values.fetch(-1)
+end
+
+alias stack_size map_size
+alias queue_create stack_create
+alias queue_enqueue stack_push
+
+def queue_dequeue(values)
+  values.fetch(0)
+  values.shift
+end
+
+def queue_peek(values)
+  values.fetch(0)
+end
+
+alias queue_size map_size

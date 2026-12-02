@@ -32,7 +32,7 @@ fn is_comparison(operator: &str) -> bool {
 fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) -> Option<String> {
     match expression.kind.as_str() {
         "Number" => Some(number_type(expression).into()),
-        "RecordConstruction" => Some("record".into()),
+        "RecordConstruction" => Some("record-type".into()),
         "RecordFieldRead" => expression.str("type").map(str::to_owned),
         "Text" | "Interpolation" | "CppCharacterConcat" => Some("text".into()),
         "Boolean" => Some("boolean".into()),
@@ -102,6 +102,18 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
         "Call" => signatures
             .get(expression.str("callee")?)
             .and_then(|signature| signature.return_type.clone()),
+        "CollectionCall" => {
+            let result = &super::collections::OPERATIONS
+                .get(expression.str("operation")?)?
+                .result;
+            if result == "element" {
+                super::collections::element_binding(expression)
+                    .and_then(|binding| scope.get(&binding).cloned())
+                    .or_else(|| expression.str("type").map(str::to_owned))
+            } else {
+                Some(result.clone())
+            }
+        }
         "ArrayLiteral" | "NewArray" => Some("array".into()),
         "Length" => Some("integer".into()),
         "ProcessArguments" => Some("array<text>".into()),
@@ -358,8 +370,34 @@ impl Context<'_> {
                 self.typed(&mut statement, "value", scope);
                 statement
             }
+            "ArrayAppend" | "RecordFieldWrite" => {
+                let target = if statement.is("ArrayAppend") {
+                    "array"
+                } else {
+                    "object"
+                };
+                self.typed(&mut statement, target, scope);
+                self.typed(&mut statement, "value", scope);
+                statement
+            }
             "Evaluate" => {
                 self.typed(&mut statement, "expression", scope);
+                if let Some(expression) = statement
+                    .node("expression")
+                    .filter(|expr| expr.is("CollectionCall"))
+                    && let Some(binding) = super::collections::element_binding(expression)
+                    && let Some(op) = expression
+                        .str("operation")
+                        .and_then(|op| super::collections::OPERATIONS.get(op))
+                    && let Some(kind) = op.stores.and_then(|index| {
+                        expression
+                            .nodes("arguments")
+                            .get(index)
+                            .and_then(|value| value.str("type"))
+                    })
+                {
+                    scope.entry(binding).or_insert_with(|| kind.to_owned());
+                }
                 statement
             }
             "Return" => {
@@ -462,13 +500,14 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "Question" => &["subject"],
         "Query" => &["source", "condition", "projection"],
         "Lambda" => &["body"],
-        "PropertyAssignment" => &["object", "value"],
+        "PropertyAssignment" | "RecordFieldWrite" => &["object", "value"],
+        "ArrayAppend" => &["array", "value"],
         "While" => &["condition", "body"],
         "Binary" | "SqlBinary" | "CppCharacterConcat" => &["left", "right"],
         "Unary" | "SqlUnary" | "SqlTruth" => &["operand"],
         "SqlBetween" => &["value", "lower", "upper"],
         "SqlIn" => &["value", "choices"],
-        "Call" => &["arguments"],
+        "Call" | "CollectionCall" => &["arguments"],
         "IndexAssignment" => &["index", "value"],
         "ArrayLiteral" => &["elements"],
         "NewArray" => &["length", "fill"],

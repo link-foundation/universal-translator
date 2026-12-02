@@ -133,9 +133,18 @@ ontology:
   object:
     is: type
     gloss: 'a value whose type the reading did not settle'
-  record:
+  record-type:
     is: type
     gloss: 'a value built from named fields'
+  map:
+    is: type
+    gloss: 'an association from text keys to values of one sort'
+  stack:
+    is: type
+    gloss: 'a collection that removes the most recently inserted value first'
+  queue:
+    is: type
+    gloss: 'a collection that removes the least recently inserted value first'
   function:
     is: type
     gloss: 'a value that can be called'
@@ -352,9 +361,11 @@ ontology:
     constructorComments: statements
   RecordField:
     is: node
-    carries: name parameter
+    carries: name parameter type
     name: word
     parameter: word
+    type: type
+    gloss: 'a named constructor field with a declared sort, or a sort parameterized by its constructor argument'
   Method:
     is: node
     carries: name receiver
@@ -453,7 +464,19 @@ ontology:
     name: word
     index: expression
     value: expression
+  ArrayAppend:
+    is: statement
+    carries: array value
+    array: expression
+    value: expression
+    gloss: 'append one element to a growable array, discarding the native method result'
   PropertyAssignment:
+    is: statement
+    carries: object property value
+    object: expression
+    property: word
+    value: expression
+  RecordFieldWrite:
     is: statement
     carries: object property value
     object: expression
@@ -532,6 +555,13 @@ ontology:
     parameters: parameters
     body: block
     yields: function
+  CollectionCall:
+    is: expression
+    carries: operation arguments type
+    operation: word
+    arguments: expressions
+    type: type
+    gloss: 'an operation of the common library on a map, stack or queue; map key snapshots are sorted by Unicode scalar value'
   ArrayLiteral:
     is: expression
     carries: elements type
@@ -572,7 +602,7 @@ ontology:
     carries: record arguments
     record: word
     arguments: expressions
-    yields: record
+    yields: record-type
   RecordFieldRead:
     is: expression
     carries: object property type
@@ -758,9 +788,15 @@ ontology:
     is: capability
     means: function Lambda BlockLambda
     gloss: 'a function used as a value: a lambda, or a name of a function passed or called through a parameter'
-  record-value:
+  record:
     is: capability
-    means: record RecordDefinition RecordConstruction RecordFieldRead PropertyAssignment
+    means: record-type RecordDefinition RecordConstruction RecordFieldRead RecordFieldWrite
+  array-growth:
+    is: capability
+    means: ArrayAppend
+  common-collections:
+    is: capability
+    means: CollectionCall map stack queue
   set-value:
     is: capability
     means: set SetLiteral SetInsert

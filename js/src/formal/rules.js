@@ -21,6 +21,8 @@ import { normalizeObjectiveCConditions, recognizeObjpak } from './objpak.js';
 import { recognizeSqlValues } from './sql-values.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { recognizeRecordInstances } from './record-instances.js';
+import { recognizeArrayGrowth } from './array-growth.js';
+import { collectionOperations } from '../meta/collections.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
 import { recognizeOwnedTexts } from './rust-texts.js';
 import {
@@ -659,8 +661,19 @@ export function inferMutability(program) {
     if (current.kind === 'Update' && current.operand.kind === 'Name') {
       assigned.add(current.operand.name);
     }
-    if (current.kind === 'SetInsert' && current.collection.kind === 'Name') {
-      stored.add(current.collection.name);
+    const changed =
+      current.kind === 'SetInsert'
+        ? current.collection
+        : current.kind === 'RecordFieldWrite'
+          ? current.object
+          : current.kind === 'ArrayAppend'
+            ? current.array
+            : current.kind === 'CollectionCall' &&
+                collectionOperations.get(current.operation)?.access === 'write'
+              ? current.arguments[0]
+              : undefined;
+    if (changed?.kind === 'Name') {
+      stored.add(changed.name);
     }
     if (current.kind === 'IndexAssignment') {
       stored.add(current.name);
@@ -962,8 +975,9 @@ export const understandingRules = [
   raiseArrayFills,
   raiseForEach,
   raiseTruthValues,
-  inferMutability,
   recognizeRecordInstances,
+  recognizeArrayGrowth,
+  inferMutability,
   dropSourceDetails,
   neutralNames,
 ];

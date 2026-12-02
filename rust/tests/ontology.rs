@@ -187,7 +187,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
 #[test]
 fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
     let translator = Translator::new();
-    let source = "const stack = [1];\nstack.push(2);\n";
+    let source = "const stack = [1];\nstack.unresolved(2);\n";
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert_eq!(
         unsupported_concepts(&meta, "python", support_groups(), Route::default()),
@@ -216,8 +216,86 @@ fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
         translator
             .translate(source, "javascript", "javascript", Mode::default())
             .unwrap()
-            .contains("stack.push(2);")
+            .contains("stack.unresolved(2);")
     );
+}
+
+#[test]
+fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals() {
+    let translator = Translator::new();
+    let sources = [
+        (
+            "javascript",
+            "const values = [1, 2];\nvalues.push(3);",
+            "values.push(3);",
+        ),
+        (
+            "python",
+            "values = [1, 2]\nvalues.append(3)",
+            "values.append(3)",
+        ),
+        (
+            "rust",
+            "fn main() { let mut values = vec![1, 2]; values.push(3); }",
+            "values.push(3);",
+        ),
+    ];
+    for (language, program, fragment) in sources {
+        assert!(terms_of(&translator.to_meta(program, language).unwrap()).contains("array-growth"));
+        assert!(
+            translator
+                .translate(program, language, "python", Mode::default())
+                .unwrap()
+                .contains("values.append(3)")
+        );
+        assert!(
+            translator
+                .translate_fragment(fragment, language, "rust", Options::default())
+                .unwrap()
+                .contains("values.push(3);")
+        );
+        let reported = translator
+            .unsupported_concepts(program, language, "c", Options::default())
+            .unwrap();
+        let reason =
+            unsupported_reason("array-growth", "c", support_groups(), Route::default()).unwrap();
+        assert_eq!(reported, [("array-growth".to_owned(), reason)]);
+        for target in ["c", "nasm"] {
+            let error = translator
+                .translate_fragment(fragment, language, target, Options::default())
+                .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .starts_with(&format!("{target} does not support array-growth")),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
+fn reports_the_declared_collection_capability_on_the_common_library_route() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/stack.js");
+    let options = Options {
+        common_library: true,
+        ..Options::default()
+    };
+    assert!(
+        terms_of(&translator.to_meta(source, "javascript").unwrap()).contains("common-collections")
+    );
+    let reported = translator
+        .unsupported_concepts(source, "javascript", "c", options)
+        .unwrap();
+    let reason = unsupported_reason(
+        "common-collections",
+        "c",
+        support_groups(),
+        Route::default(),
+    )
+    .unwrap();
+    assert_eq!(reported, [("common-collections".to_owned(), reason)]);
 }
 
 #[test]

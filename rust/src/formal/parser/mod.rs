@@ -416,7 +416,9 @@ impl Parser {
             }
             _ => {}
         }
-        if self.syntax.id == "rust" && self.is("pub") && self.is_at("struct", 1) {
+        if self.syntax.id == "rust"
+            && (self.is("struct") || (self.is("pub") && self.is_at("struct", 1)))
+        {
             return self.rust_record();
         }
         if self.is_namespace_or_class() {
@@ -442,13 +444,22 @@ impl Parser {
 
     pub(crate) fn import_statement(&mut self) -> Parsed {
         let mut parts = Vec::new();
-        let line = self.current().line;
-        while self.kind(0) != TokenType::Newline
+        let mut line = self.current().line;
+        let mut bindings = false;
+        while self.kind(0) != TokenType::End
             && !self.is(";")
-            && self.kind(0) != TokenType::End
-            && self.current().line == line
+            && (bindings || (self.kind(0) != TokenType::Newline && self.current().line == line))
         {
             let token = self.next()?;
+            if token.kind == TokenType::Newline {
+                continue;
+            }
+            if parts.first().is_some_and(|word| word == "import")
+                && matches!(self.syntax.id, "javascript" | "typescript")
+            {
+                bindings = token.value == "{" || (bindings && token.value != "}");
+            }
+            line = token.line;
             parts.push(if token.kind == TokenType::Text {
                 format!("\"{}\"", token.value)
             } else {

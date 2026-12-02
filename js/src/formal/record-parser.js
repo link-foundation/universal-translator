@@ -4,7 +4,7 @@ import {
   inheritOrigin,
 } from '../translation/source-origins.js';
 import { SyntaxError } from './lexer.js';
-import { supportsRecords, validRecord } from './record-model.js';
+import { recordSorts, supportsRecords, validRecord } from './record-model.js';
 
 function skipLines(parser) {
   while (parser.peek().type === 'newline') {
@@ -155,10 +155,15 @@ function genericNames(parser) {
 function namedEntries(parser, open, close, { prefix, shorthand } = {}) {
   return commaList(parser, open, close, () => {
     if (prefix) {
-      parser.expect(prefix);
+      parser.accept(prefix);
     }
     const key = parser.expectName();
     if (parser.accept(':')) {
+      if (!shorthand && parser.accept('&')) {
+        parser.expect("'static");
+        parser.expect('str');
+        return [key, "&'static str"];
+      }
       return [key, parser.expectName()];
     }
     if (shorthand) {
@@ -169,7 +174,7 @@ function namedEntries(parser, open, close, { prefix, shorthand } = {}) {
 }
 
 export function readRustRecord(parser) {
-  parser.expect('pub');
+  parser.accept('pub');
   parser.expect('struct');
   const name = parser.expectName();
   const types = genericNames(parser);
@@ -187,7 +192,7 @@ export function readRustRecord(parser) {
     comments.push(parser.item());
     parser.skipSeparators();
   }
-  parser.expect('pub');
+  parser.accept('pub');
   parser.expect('fn');
   parser.expect('new');
   const parameters = namedEntries(parser, '(', ')');
@@ -208,18 +213,27 @@ export function readRustRecord(parser) {
   );
   const fieldTypes = new Map(declarations);
   const parameterTypes = new Map(parameters);
+  const concreteTypes = new Map(
+    [...recordSorts].map(([sort, spelling]) => [spelling, sort])
+  );
+  const usedGenerics = parameters.filter(([, type]) =>
+    implementationTypes.includes(type)
+  );
   if (
     argumentsToType.length !== types.length ||
     implementationTypes.length !== types.length ||
     new Set(types).size !== types.length ||
     new Set(argumentsToType).size !== types.length ||
     !argumentsToType.every((type) => implementationTypes.includes(type)) ||
-    parameters.length !== types.length ||
-    new Set(parameterTypes.values()).size !== types.length ||
+    usedGenerics.length !== types.length ||
+    new Set(usedGenerics.map(([, type]) => type)).size !== types.length ||
     declarations.length !== initializers.length ||
     declarations.length !== fieldTypes.size ||
     initializers.some(([key, parameter]) => {
-      const actual = declaredTypes.get(fieldTypes.get(key));
+      const field = fieldTypes.get(key);
+      const actual =
+        declaredTypes.get(field) ??
+        (concreteTypes.has(field) ? field : undefined);
       return actual === undefined || actual !== parameterTypes.get(parameter);
     })
   ) {
@@ -228,9 +242,10 @@ export function readRustRecord(parser) {
       'A record constructor requires one generic type per field'
     );
   }
-  const fields = initializers.map(([name, parameter]) =>
-    node('RecordField', { name, parameter })
-  );
+  const fields = initializers.map(([name, parameter]) => {
+    const type = concreteTypes.get(fieldTypes.get(name));
+    return node('RecordField', { name, parameter, ...(type && { type }) });
+  });
   return record(
     parser,
     name,

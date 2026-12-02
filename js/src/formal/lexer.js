@@ -506,6 +506,15 @@ class Lexer {
 
   text() {
     const character = this.source[this.index];
+    if (
+      this.syntax.id === 'rust' &&
+      this.source.startsWith("'static", this.index) &&
+      !/[\w']/u.test(this.source[this.index + 7] ?? '')
+    ) {
+      this.push('name', "'static");
+      this.index += 7;
+      return true;
+    }
     // A prefix such as Python's f or Nim's fmt marks an interpolated literal.
     const prefixed = (this.syntax.interpolation ?? []).find(
       ({ prefix }) =>

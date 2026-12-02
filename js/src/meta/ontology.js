@@ -421,7 +421,10 @@ export function supportDeclarations() {
 const groups = { all: () => true };
 
 export function defineSupportGroup(name, members) {
-  groups[name] = (target) => members.includes(target);
+  groups[name] =
+    typeof members === 'function'
+      ? members
+      : (target) => members.includes(target);
 }
 
 // The ways of a translation a declaration may name besides a target or a
@@ -433,6 +436,7 @@ export const supportWays = ['common-library'];
 // it (`readBack`), and those of the ways the translation takes.
 const applies = (key, target, { readBack = false, ways = [] }) =>
   ways.includes(key) ||
+  (ways.length === 0 && key.startsWith('writer-') && groups[key]?.(target)) ||
   (!readBack && (key === target || groups[key]?.(target)));
 
 // The reason a declaration declines a capability for a translation, or
