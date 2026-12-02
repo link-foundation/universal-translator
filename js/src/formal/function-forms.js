@@ -60,6 +60,12 @@ export const withFunctionForms = (Base) =>
       const wrapped = closing !== undefined && this.is('=>', closing + 1);
       const plain = this.peek().type === 'name' && this.is('=>', 1);
       const jsArrow = ['javascript', 'typescript'].includes(this.syntax.id);
+      if (jsArrow && this.is('function') && this.is('(', 1)) {
+        this.next();
+        const parameters = this.parameterList();
+        const returnType = this.accept(':') ? this.typeExpression() : undefined;
+        return this.lambdaBlock(parameters, returnType);
+      }
       if (
         (jsArrow && (wrapped || plain)) ||
         (this.syntax.id === 'csharp' && wrapped && closing === 1)
@@ -86,12 +92,29 @@ export const withFunctionForms = (Base) =>
         ? this.parameterList()
         : [{ name: this.expectName() }];
       this.expect('=>');
+      if (allowsBlock && this.is('{')) {
+        return this.lambdaBlock(parameters);
+      }
+      return this.lambda('Lambda', parameters, this.expression());
+    }
+
+    lambdaBlock(parameters, returnType) {
+      const body = this.block();
+      const [statement] = body.statements;
+      return body.statements.length === 1 &&
+        statement.kind === 'Return' &&
+        statement.value
+        ? this.lambda('Lambda', parameters, statement.value, returnType)
+        : this.lambda('BlockLambda', parameters, body, returnType);
+    }
+
+    lambda(kind, parameters, body, returnType) {
       const hints = parameters.map(({ type }) => type ?? '');
-      const statements = allowsBlock && this.is('{');
-      return node(statements ? 'BlockLambda' : 'Lambda', {
+      return node(kind, {
         parameters: parameters.map(({ name }) => name),
         ...(hints.some(Boolean) ? { parameterTypes: hints } : {}),
-        body: statements ? this.block() : this.expression(),
+        ...(returnType ? { returnType } : {}),
+        body,
       });
     }
 

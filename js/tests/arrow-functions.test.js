@@ -121,4 +121,34 @@ describe('callable values', () => {
     ).toBe('mutable-closure');
     expect(grammar.fromMeta(meta, 'go')).toContain('total += step');
   });
+
+  it('reads classic function expressions and types reassignable Rust callables', () => {
+    const source = `function add(n) { return n + 1; }
+      let action = add;
+      action = function (n) { return n * 2; };
+      console.log(action(9));`;
+    const meta = grammar.toMeta(source, 'javascript');
+    const es5 = grammar.fromMeta(meta, 'javascript@es5');
+    expect(
+      meaningDifference(meta, grammar.toMeta(es5, 'javascript'))
+    ).toBeUndefined();
+    expect(grammar.fromMeta(meta, 'rust')).toContain(
+      'let mut action: std::rc::Rc<dyn Fn(i64) -> i64>'
+    );
+    expect(grammar.fromMeta(meta, 'matlab')).toContain('action = @(n) n * 2;');
+  });
+
+  it('writes procedures as callbacks and invokes an inline lambda', () => {
+    const source = `function show(n) { console.log(n); }
+      function apply(callback) { callback(5); }
+      apply(n => show(n));
+      console.log((n => n + 1)(6));`;
+    const meta = grammar.toMeta(source, 'javascript');
+    expect(grammar.fromMeta(meta, 'go')).toContain(
+      'func(n int) {\n\t\tshow(n)'
+    );
+    expect(grammar.fromMeta(meta, 'csharp')).toContain(
+      '((System.Func<int, int>)'
+    );
+  });
 });

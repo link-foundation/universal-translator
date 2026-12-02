@@ -420,7 +420,12 @@ fn natural(e: &mut Emitter, index: &Node, parent: f64) -> Result<String> {
 
 /// Applications bind tighter than every operator, but not than `!` and `-`,
 /// and an argument that is not a single word is parenthesized.
-fn call(e: &mut Emitter, callee: &str, values: &[&Node], parent: f64) -> Result<String> {
+pub(in crate::formal) fn call(
+    e: &mut Emitter,
+    callee: &str,
+    values: &[&Node],
+    parent: f64,
+) -> Result<String> {
     let written = if values.is_empty() {
         "()".to_owned()
     } else {

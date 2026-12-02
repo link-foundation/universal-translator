@@ -13,7 +13,8 @@
 // itself. The last command evaluates `run main`, which Rocq prints.
 
 import { mappedLine } from '../../translation/emission-map.js';
-import { laterCalls, name, node } from '../../meta/tree.js';
+import { functionSignature } from '../../meta/callables.js';
+import { laterCalls, name, node, walk } from '../../meta/tree.js';
 import {
   blankNode,
   commentNode,
@@ -35,6 +36,19 @@ const keywords = new Set([
   'stop',
   'pure',
 ]);
+
+function standaloneCallable(item) {
+  if (!functionSignature(item.parameters[0]?.type)) {
+    return false;
+  }
+  let recursive = false;
+  walk(item, (part) => {
+    recursive ||=
+      (part.kind === 'Call' && part.callee === item.name) ||
+      (part.kind === 'FunctionReference' && part.name === item.name);
+  });
+  return !recursive;
+}
 
 // The meta types of Rocq's type spellings.
 const metaTypes = {
@@ -756,7 +770,7 @@ const emitter = (Base) =>
       return !item.returnType || item.returnType === 'nothing';
     }
 
-    signature(item, first) {
+    signature(item, first, definition) {
       const parameters = item.parameters.length
         ? item.parameters
         : [{ name: 'no_arguments', type: 'nothing' }];
@@ -765,11 +779,11 @@ const emitter = (Base) =>
           ({ name: parameter, type }) => `(${parameter} : ${this.type(type)})`
         )
         .join(' ');
-      const opening = first ? 'Fixpoint' : 'with';
-      const struct = `{struct ${parameters[0].name}}`;
+      const opening = definition ? 'Definition' : first ? 'Fixpoint' : 'with';
+      const struct = definition ? '' : ` {struct ${parameters[0].name}}`;
       return this.procedure(item)
-        ? `${opening} ${item.name} ${written} ${struct} : Action unit unit := (`
-        : `${opening} ${item.name} ${written} ${struct} : ${this.type(item.returnType)} := value (`;
+        ? `${opening} ${item.name} ${written}${struct} : Action unit unit := (`
+        : `${opening} ${item.name} ${written}${struct} : ${this.type(item.returnType)} := value (`;
     }
 
     // The statements of a function body; the last one ends the action.
@@ -786,10 +800,11 @@ const emitter = (Base) =>
       this.comments(item, 'comments');
       const grouped = this.group?.includes(item);
       const first = !grouped || item === this.group[0];
-      if (first) {
+      const definition = !grouped && standaloneCallable(item);
+      if (first && !definition) {
         this.line('#[bypass_check(guard)]');
       }
-      this.line(this.signature(item, first));
+      this.line(this.signature(item, first, definition));
       this.functionBody(
         item.body,
         this.procedure(item) ? 'pure tt' : 'stop default'

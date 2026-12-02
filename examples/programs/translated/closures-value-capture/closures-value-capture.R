@@ -1,6 +1,8 @@
 make_adder <- function(offset) {
+    base::force(offset)
     scale <- 2L
     add <- function(value) {
+        base::force(value)
         return(value + offset * scale)
     }
     return(add)

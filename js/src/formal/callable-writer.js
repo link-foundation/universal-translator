@@ -1,4 +1,17 @@
 import { functionSignature } from '../meta/callables.js';
+import { walk } from '../meta/tree.js';
+
+export function prepareCallableWriter(emitter, program) {
+  if (emitter.id === 'r') {
+    walk(program, ({ kind }) => {
+      if (
+        ['Lambda', 'BlockLambda', 'FunctionReference', 'Invoke'].includes(kind)
+      ) {
+        emitter.uses.add('eager-calls');
+      }
+    });
+  }
+}
 
 const functionTypes = {
   typescript: ({ args, returns }) =>
@@ -27,6 +40,25 @@ const functionTypes = {
   scala: ({ list, returns }) => `(${list}) => ${returns}`,
   dart: ({ list, returns }) => `${returns} Function(${list})`,
   groovy: () => 'groovy.lang.Closure',
+  d: ({ list, returns }) => `${returns} delegate(${list})`,
+  nim: ({ args, returns, voidResult }) =>
+    `(proc (${args.map((type, i) => `arg${i}: ${type}`).join(', ')})${voidResult ? '' : `: ${returns}`} {.closure.})`,
+  lean: ({ args, returns, voidResult }) =>
+    `(${[...(args.length ? args : ['Unit']), voidResult ? 'IO Unit' : returns].join(' → ')})`,
+  rocq: ({ args, returns, voidResult }) =>
+    `(${[...(args.length ? args : ['unit']), voidResult ? 'Action unit unit' : returns].join(' -> ')})`,
+  java: ({ emitter, type, args, returns }) => {
+    const interfaces = (emitter.callableInterfaces ??= new Map());
+    if (!interfaces.has(type)) {
+      const name = `Callable$${interfaces.size}`;
+      const parameters = args.map((kind, i) => `${kind} arg${i}`);
+      interfaces.set(type, {
+        name,
+        declaration: `private interface ${name} { ${returns} invoke(${parameters.join(', ')}); }`,
+      });
+    }
+    return interfaces.get(type).name;
+  },
 };
 
 export function callableType(emitter, type) {
@@ -40,6 +72,7 @@ export function callableType(emitter, type) {
   const returns = emitter.type(result);
   return write({
     emitter,
+    type,
     args,
     returns,
     list: args.join(', '),
@@ -58,6 +91,8 @@ export function writeFunctionReference(emitter, expression) {
       return emitter.quote(name);
     case 'perl':
       return `\\&${name}`;
+    case 'matlab':
+      return `@${name}`;
     case 'kotlin':
       return `::${name}`;
     case 'scala':
@@ -66,6 +101,19 @@ export function writeFunctionReference(emitter, expression) {
       return `this.&${name}`;
     case 'vb':
       return `CType(AddressOf ${name}, ${emitter.type(expression.type)})`;
+    case 'd':
+    case 'java': {
+      const { parameters, result } = functionSignature(expression.type);
+      const args = parameters.map((_, i) => `arg${i}`);
+      const typed = parameters.map(
+        (type, i) => `${emitter.type(type)} ${args[i]}`
+      );
+      const owner = emitter.id === 'java' ? 'Main.' : '';
+      const call = `${result === 'nothing' ? '' : 'return '}${owner}${name}(${args.join(', ')});`;
+      return emitter.id === 'java'
+        ? `new ${emitter.type(expression.type)}() { public ${emitter.type(result)} invoke(${typed.join(', ')}) { ${call} } }`
+        : `delegate (${typed.join(', ')}) { ${call} }`;
+    }
     default:
       return name;
   }
@@ -73,20 +121,41 @@ export function writeFunctionReference(emitter, expression) {
 
 export function writeInvocation(emitter, expression) {
   const { target } = expression;
+  if (['lean', 'rocq'].includes(emitter.id)) {
+    return emitter.application(
+      emitter.expression(target, 8),
+      expression.arguments,
+      8
+    );
+  }
   const subject = emitter.expression(target);
-  const callee = ['Name', 'Call', 'Invoke'].includes(target.kind)
+  let callee = ['Name', 'Call', 'Invoke'].includes(target.kind)
     ? subject
     : `(${subject})`;
+  if (
+    emitter.id === 'csharp' &&
+    ['Lambda', 'BlockLambda'].includes(target.kind)
+  ) {
+    callee = `((${emitter.type(target.type)}) ${callee})`;
+  }
   const args = expression.arguments
     .map((argument) => emitter.expression(argument))
     .join(', ');
+  if (emitter.id === 'matlab') {
+    return `feval(${[subject, args].filter(Boolean).join(', ')})`;
+  }
   const suffix =
-    { ruby: '.call', perl: '->', groovy: '.call', vb: '.Invoke' }[emitter.id] ??
-    '';
+    {
+      ruby: '.call',
+      perl: '->',
+      groovy: '.call',
+      vb: '.Invoke',
+      java: '.invoke',
+    }[emitter.id] ?? '';
   return `${callee}${suffix}(${args})`;
 }
 
-function lambdaBody(emitter, expression, preamble = []) {
+function lambdaBody(emitter, expression, voidResult, preamble) {
   const start = emitter.lines.length;
   emitter.depth += 1;
   for (const line of preamble) {
@@ -94,12 +163,62 @@ function lambdaBody(emitter, expression, preamble = []) {
   }
   if (expression.kind === 'BlockLambda') {
     emitter.body(expression.body);
+  } else if (voidResult) {
+    emitter.statement({ kind: 'Evaluate', expression: expression.body });
   } else {
     emitter.statement({ kind: 'Return', value: expression.body });
   }
   const lines = emitter.lines.splice(start);
   emitter.depth -= 1;
   return `\n${lines.join('\n')}\n${emitter.unit.repeat(emitter.depth)}`;
+}
+
+function javaClosure({ emitter, expression, prefix, returns, body }) {
+  const factories = (emitter.closureFactories ??= []);
+  const captures = expression.captures ?? [];
+  const environment = captures.map(
+    (name, index) =>
+      `final ${emitter.type(expression.captureTypes[index])} ${name}`
+  );
+  const signature = emitter.type(expression.type);
+  const name = `closure$${factories.length}`;
+  const index = factories.push([]) - 1;
+  const depth = emitter.depth;
+  const unit = emitter.unit;
+  emitter.depth = 3;
+  const written = body().trimEnd();
+  emitter.depth = depth;
+  factories[index] = [
+    `private static ${signature} ${name}(${environment.join(', ')}) {`,
+    `${unit}return new ${signature}() {`,
+    `${unit.repeat(2)}public ${returns} invoke(${prefix}) {${written}`,
+    `${unit.repeat(2)}}`,
+    `${unit}};`,
+    '}',
+  ];
+  return `${name}(${captures.join(', ')})`;
+}
+
+function proofLambda({ emitter, names, types, value }) {
+  const parameters = names.length
+    ? names.map((name, i) => `(${name} : ${types[i]})`).join(' ')
+    : emitter.id === 'lean'
+      ? '(_ : Unit)'
+      : '(_ : unit)';
+  return `(fun ${parameters} => ${value()})`;
+}
+
+export function writeJavaCallableDeclarations(emitter) {
+  for (const { declaration } of emitter.callableInterfaces?.values() ?? []) {
+    emitter.line();
+    emitter.line(declaration);
+  }
+  for (const factory of emitter.closureFactories ?? []) {
+    emitter.line();
+    for (const line of factory) {
+      emitter.line(line);
+    }
+  }
 }
 
 const callableWriters = {
@@ -160,7 +279,15 @@ const callableWriters = {
     grouped(
       isBlock ? `(${args}) -> begin${body()}end` : `(${args}) -> ${value()}`
     ),
-  r: ({ args, body }) => `function(${args}) {${body()}}`,
+  r: ({ names, args, body }) =>
+    `function(${args}) {${body(...names.map((name) => `base::force(${name})`))}}`,
+  matlab: ({ args, value }) => `@(${args}) ${value()}`,
+  d: ({ prefix, body }) => `delegate (${prefix}) {${body()}}`,
+  nim: ({ suffix, returns, voidResult, body }) =>
+    `(proc (${suffix})${voidResult ? '' : `: ${returns}`} {.closure.} =${body()})`,
+  java: javaClosure,
+  lean: proofLambda,
+  rocq: proofLambda,
   groovy: ({ args, body }) => `{ ${args} ->${body()}}`,
 };
 
@@ -177,7 +304,9 @@ export function writeCallable(emitter, expression, parent) {
     .map((name, index) => `${name}: ${types[index]}`)
     .join(', ');
   const value = () => emitter.expression(expression.body);
-  const body = (...preamble) => lambdaBody(emitter, expression, preamble);
+  const voidResult = signature?.result === 'nothing';
+  const body = (...preamble) =>
+    lambdaBody(emitter, expression, voidResult, preamble);
   const isBlock = expression.kind === 'BlockLambda';
   const compact = () => (isBlock ? `{${body()}}` : value());
   const grouped = (written) => (parent > 0 ? `(${written})` : written);
@@ -192,7 +321,7 @@ export function writeCallable(emitter, expression, parent) {
     args,
     types,
     returns,
-    voidResult: signature?.result === 'nothing',
+    voidResult,
     prefix,
     suffix,
     value,

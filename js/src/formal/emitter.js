@@ -1,8 +1,10 @@
 import {
   callableType,
+  prepareCallableWriter,
   writeCallable,
   writeFunctionReference,
   writeInvocation,
+  writeJavaCallableDeclarations,
 } from './callable-writer.js';
 import { functionSignature } from '../meta/callables.js';
 // Emitter: renders a typed meta program in a target language. Every
@@ -1030,6 +1032,11 @@ class BaseEmitter {
       const names = item.parameters.map(({ name: id }) => this.variable(id));
       this.line(`my (${names.join(', ')}) = @_;`);
     }
+    if (this.uses.has('eager-calls')) {
+      for (const { name } of item.parameters) {
+        this.line(`base::force(${this.variable(name)})`);
+      }
+    }
     this.body(item.body);
     this.closeBlock();
     writeDocumentationAssignment(this, item);
@@ -1053,6 +1060,7 @@ class BaseEmitter {
   }
 
   program(program) {
+    prepareCallableWriter(this, program);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
     if (insideClass) {
@@ -1093,6 +1101,7 @@ class BaseEmitter {
     });
     this.main(program);
     if (insideClass) {
+      writeJavaCallableDeclarations(this);
       this.closeBlock();
     }
     while (this.lines.at(-1) === '') {
@@ -1360,8 +1369,11 @@ const declarers = {
   php: (emitter, { name, initial }) => `$${name} = ${initial};`,
   lua: (emitter, { name, initial }) => `local ${name} = ${initial}`,
   go: (emitter, { name, initial }) => `${name} := ${initial}`,
-  rust: (emitter, { name, type, mutable, initial }) =>
-    `let ${mutable ? 'mut ' : ''}${name}${rustTypes[type] ?? ''} = ${initial};`,
+  rust: (emitter, { name, type, mutable, initial }) => {
+    const callable = callableType(emitter, type);
+    const annotation = callable ? `: ${callable}` : (rustTypes[type] ?? '');
+    return `let ${mutable ? 'mut ' : ''}${name}${annotation} = ${initial};`;
+  },
   kotlin: (emitter, { name, mutable, initial }) =>
     `${mutable ? 'var' : 'val'} ${name} = ${initial}${emitter.terminator()}`,
   swift: (emitter, { name, mutable, initial }) =>
@@ -1373,8 +1385,10 @@ const declarers = {
   scala: (emitter, { name, type, mutable, initial }) =>
     `${mutable ? 'var' : 'val'} ${name}: ${emitter.type(type)} = ${initial}`,
   r: (emitter, { name, initial }) => `${name} <- ${initial}`,
-  nim: (emitter, { name, mutable, initial }) =>
-    `${mutable ? 'var' : 'let'} ${name} = ${initial}`,
+  nim: (emitter, { name, type, mutable, initial }) => {
+    const callable = callableType(emitter, type);
+    return `${mutable ? 'var' : 'let'} ${name}${callable ? `: ${callable}` : ''} = ${initial}`;
+  },
   typedPrefix: (emitter, { name, type, initial }) =>
     `${emitter.type(type)} ${name} = ${initial}${emitter.terminator()}`,
 };

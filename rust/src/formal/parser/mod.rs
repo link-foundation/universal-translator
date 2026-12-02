@@ -1182,7 +1182,7 @@ impl Parser {
     }
 
     pub(crate) fn base_expression(&mut self) -> Parsed {
-        if let Some(lambda) = self.query_lambda()? {
+        if let Some(lambda) = self.lambda_expression()? {
             return Ok(lambda);
         }
         let value = self.binary(0)?;

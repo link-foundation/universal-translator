@@ -544,11 +544,12 @@ ontology:
     type: type
   Lambda:
     is: expression
-    carries: parameters body type captures callableCaptures mutableCaptures parameterTypes returnType
+    carries: parameters body type captures captureTypes callableCaptures mutableCaptures parameterTypes returnType
     parameters: words
     body: expression
     type: function
     captures: words
+    captureTypes: types
     callableCaptures: words
     mutableCaptures: words
     parameterTypes: types

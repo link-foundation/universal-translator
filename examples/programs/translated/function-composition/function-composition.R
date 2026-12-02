@@ -1,13 +1,18 @@
 square <- function(value) {
+    base::force(value)
     return(value * value)
 }
 
 add_one <- function(value) {
+    base::force(value)
     return(value + 1L)
 }
 
 compose <- function(outer, inner) {
+    base::force(outer)
+    base::force(inner)
     return(function(value) {
+        base::force(value)
         return(outer(inner(value)))
     })
 }

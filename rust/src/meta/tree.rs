@@ -433,10 +433,10 @@ pub fn later_calls<'a>(items: impl IntoIterator<Item = &'a Node>) -> Vec<Node> {
                 } else {
                     None
                 };
-                if let Some(callee) = callee {
-                    if !defined.contains(callee) {
-                        announced.insert(callee.to_owned());
-                    }
+                if let Some(callee) = callee
+                    && !defined.contains(callee)
+                {
+                    announced.insert(callee.to_owned());
                 }
             });
         }

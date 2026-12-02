@@ -852,11 +852,14 @@ impl Emitter {
             "php" => format!("${name} = {initial};"),
             "lua" => format!("local {name} = {initial}"),
             "go" => format!("{name} := {initial}"),
-            "rust" => format!(
-                "let {}{name}{} = {initial};",
-                if mutable { "mut " } else { "" },
-                rust_type(kind)
-            ),
+            "rust" => {
+                let annotation = super::callable_writer::type_name(self, kind)
+                    .map_or_else(|| rust_type(kind).to_owned(), |kind| format!(": {kind}"));
+                format!(
+                    "let {}{name}{annotation} = {initial};",
+                    if mutable { "mut " } else { "" },
+                )
+            }
             "kotlin" => format!(
                 "{} {name} = {initial}{}",
                 if mutable { "var" } else { "val" },
@@ -875,7 +878,14 @@ impl Emitter {
                 self.type_name(kind)
             ),
             "r" => format!("{name} <- {initial}"),
-            "nim" => format!("{} {name} = {initial}", if mutable { "var" } else { "let" }),
+            "nim" => {
+                let annotation = super::callable_writer::type_name(self, kind)
+                    .map_or_else(String::new, |kind| format!(": {kind}"));
+                format!(
+                    "{} {name}{annotation} = {initial}",
+                    if mutable { "var" } else { "let" },
+                )
+            }
             _ => format!(
                 "{} {name} = {initial}{}",
                 self.type_name(kind),
@@ -1265,6 +1275,12 @@ impl Emitter {
                 .collect::<Vec<_>>();
             self.line(&format!("my ({}) = @_;", names.join(", ")));
         }
+        if self.uses.contains("eager-calls") {
+            for parameter in &parameters {
+                let name = self.variable(parameter.str("name").unwrap_or_default());
+                self.line(&format!("base::force({name})"));
+            }
+        }
         self.body(field(item, "body")?)?;
         self.close_block();
         super::documentation::write_assignment(self, item)?;
@@ -1353,6 +1369,7 @@ impl Emitter {
 
     pub(crate) fn base_program(&mut self, program: &Node) -> Result<String> {
         self.prepare_exceptions(program);
+        super::callable_writer::prepare(self, program);
         let items = if self.id() == "cpp" {
             super::cpp_library::cpp_file_items(program)
         } else {
@@ -1398,6 +1415,9 @@ impl Emitter {
         }
         self.main(program)?;
         if inside_class {
+            if self.id() == "java" {
+                super::callable_writer::write_java_declarations(self);
+            }
             self.close_block();
         }
         while self.lines.last().is_some_and(String::is_empty) {

@@ -417,6 +417,25 @@ impl Types {
 
     fn expression(&mut self, expression: &Node, scope: ScopeId) -> Slot {
         match expression.kind.as_str() {
+            "AssignmentExpression" => {
+                let value = self.value_of(expression.node("value"), scope);
+                self.assignment(
+                    scope,
+                    expression.str("name").unwrap_or_default(),
+                    Some(value),
+                );
+                return value;
+            }
+            "Update" => {
+                let operand = expression.node("operand");
+                if let Some(name) = operand
+                    .filter(|node| node.is("Name"))
+                    .and_then(|node| node.str("name"))
+                {
+                    self.assignment(scope, name, None);
+                }
+                return self.value_of(operand, scope);
+            }
             "Name" | "FunctionReference" => {
                 if let Some(found) = expression
                     .str("name")
@@ -431,6 +450,14 @@ impl Types {
             }
             "Lambda" | "BlockLambda" => return self.closure(expression, scope),
             "Call" | "Invoke" => return self.call(expression, scope),
+            "Question"
+                if expression.str("aspect") == Some("documentation")
+                    && expression
+                        .node("subject")
+                        .is_some_and(|subject| subject.is("Name")) =>
+            {
+                return self.scalar("text");
+            }
             "Query" => {
                 self.value_of(expression.node("source"), scope);
                 let local = self.scope(Some(scope), false, false);
@@ -516,6 +543,15 @@ impl Types {
         self.read_type(fixed.as_deref().or_else(|| expression.str("type")))
     }
 
+    fn assignment(&mut self, scope: ScopeId, name: &str, value: Option<Slot>) {
+        if let Some(index) = self.lookup(scope, name) {
+            self.bindings[index].mutable = true;
+            if let Some(value) = value {
+                self.connect(self.bindings[index].slot, value);
+            }
+        }
+    }
+
     fn statement(&mut self, statement: &Node, scope: ScopeId, result: Slot) -> bool {
         let name = statement.str("name").unwrap_or_default();
         match statement.kind.as_str() {
@@ -539,10 +575,12 @@ impl Types {
             }
             "Assignment" => {
                 let value = self.value_of(statement.node("value"), scope);
-                if let Some(index) = self.lookup(scope, name) {
-                    self.bindings[index].mutable = true;
-                    self.connect(self.bindings[index].slot, value);
-                }
+                self.assignment(scope, name, Some(value));
+            }
+            "IndexAssignment" => {
+                self.assignment(scope, name, None);
+                self.value_of(statement.node("index"), scope);
+                self.value_of(statement.node("value"), scope);
             }
             "Return" => {
                 let value = self.value_of(statement.node("value"), scope);
@@ -730,6 +768,13 @@ impl Types {
                 .collect::<Vec<_>>();
             if !captures.is_empty() {
                 current.set("captures", captures.keys().cloned().collect::<Vec<_>>());
+                current.set(
+                    "captureTypes",
+                    captures
+                        .values()
+                        .map(|binding| self.spelling(self.bindings[*binding].slot))
+                        .collect::<Vec<_>>(),
+                );
             }
             if !mutable.is_empty() {
                 current.set("mutableCaptures", mutable);

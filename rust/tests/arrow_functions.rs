@@ -109,3 +109,31 @@ fn records_nested_signatures_captures_and_support_reasons() {
         assert_eq!(declines[0].0, "function-value", "{target}");
     }
 }
+
+#[test]
+fn reads_classic_function_expressions_and_types_reassignable_callables() {
+    let translator = Translator::new();
+    let source = "function add(n) { return n + 1; }\n\
+                  let action = add;\n\
+                  action = function (n) { return n * 2; };\n\
+                  console.log(action(9));";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let es5 = translate(source, "javascript", "javascript@es5");
+    let reread = translator.to_meta(&es5, "javascript").unwrap();
+    assert_eq!(meaning_difference(&meta, &reread), None);
+    assert!(
+        translate(source, "javascript", "rust")
+            .contains("let mut action: std::rc::Rc<dyn Fn(i64) -> i64>")
+    );
+    assert!(translate(source, "javascript", "matlab").contains("action = @(n) n * 2;"));
+}
+
+#[test]
+fn writes_procedures_as_callbacks_and_invokes_an_inline_lambda() {
+    let source = "function show(n) { console.log(n); }\n\
+                  function apply(callback) { callback(5); }\n\
+                  apply(n => show(n));\n\
+                  console.log((n => n + 1)(6));";
+    assert!(translate(source, "javascript", "go").contains("func(n int) {\n\t\tshow(n)"));
+    assert!(translate(source, "javascript", "csharp").contains("((System.Func<int, int>)"));
+}

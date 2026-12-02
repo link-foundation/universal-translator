@@ -250,6 +250,16 @@ class CallableTypes {
     return type;
   }
 
+  assignment(name, scope, value) {
+    const binding = this.lookup(scope, name);
+    if (binding) {
+      binding.mutable = true;
+      if (value) {
+        connect(binding.type, value);
+      }
+    }
+  }
+
   lambda(expression, scope) {
     const owner = { parent: scope.owner, captures: new Map() };
     this.owners.set(expression, owner);
@@ -333,6 +343,28 @@ class CallableTypes {
       case 'Unary':
         return this.operation(expression, scope);
       default:
+        return this.otherExpression(expression, scope);
+    }
+  }
+
+  otherExpression(expression, scope) {
+    switch (expression.kind) {
+      case 'Question':
+        return expression.aspect === 'documentation' &&
+          expression.subject.kind === 'Name'
+          ? slot('text')
+          : this.valueOfChildren(expression, scope);
+      case 'AssignmentExpression': {
+        const value = this.valueOf(expression.value, scope);
+        this.assignment(expression.name, scope, value);
+        return value;
+      }
+      case 'Update':
+        if (expression.operand.kind === 'Name') {
+          this.assignment(expression.operand.name, scope);
+        }
+        return this.valueOf(expression.operand, scope);
+      default:
         return this.valueOfChildren(expression, scope);
     }
   }
@@ -378,13 +410,12 @@ class CallableTypes {
         return false;
       case 'Assignment': {
         const value = this.valueOf(statement.value, scope);
-        const local = this.lookup(scope, statement.name);
-        if (local) {
-          local.mutable = true;
-          connect(local.type, value);
-        }
+        this.assignment(statement.name, scope, value);
         return false;
       }
+      case 'IndexAssignment':
+        this.assignment(statement.name, scope);
+        return this.statementChildren(statement, scope, result);
       case 'Return':
         connect(result, this.valueOf(statement.value, scope));
         return true;
@@ -517,7 +548,10 @@ class CallableTypes {
         ...current,
         type,
         ...(captures.length
-          ? { captures: captures.map(([name]) => name) }
+          ? {
+              captures: captures.map(([name]) => name),
+              captureTypes: captures.map(([, item]) => spelling(item.type)),
+            }
           : {}),
         ...(captures.some(([, item]) => item.mutable)
           ? {
