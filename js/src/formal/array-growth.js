@@ -24,6 +24,14 @@ const emptyRustVec = (value) =>
 
 const arrayType = (type) => type === 'array' || type?.startsWith('array<');
 
+function bindReceiver(nonArrays, binding, nonArray) {
+  if (nonArray) {
+    nonArrays.add(binding);
+  } else {
+    nonArrays.delete(binding);
+  }
+}
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   const method = methods[language];
@@ -45,11 +53,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       : nonArrays;
     if (source.kind === 'Function') {
       for (const { name: parameter, type } of source.parameters) {
-        if (type && !arrayType(type)) {
-          local.add(parameter);
-        } else {
-          local.delete(parameter);
-        }
+        bindReceiver(local, parameter, type && !arrayType(type));
       }
     }
     if (source.kind === 'BlockLambda') {
@@ -66,11 +70,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       const array = rust
         ? value?.growable === true || emptyRustVec(value)
         : isArrayValue(value) || arrayType(type);
-      if (array) {
-        nonArrays.delete(binding);
-      } else {
-        nonArrays.add(binding);
-      }
+      bindReceiver(nonArrays, binding, !array);
     }
     return inheritOrigin(recognize(current, local), source);
   };
