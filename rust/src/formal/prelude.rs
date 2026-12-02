@@ -55,13 +55,16 @@ impl Emitter {
                 .into_iter()
                 .filter(|line| !imported.contains(native_import_key(line))),
         );
+        super::text_building::c_prelude(self, &mut lines);
         if lines.last().is_some_and(|line| !line.is_empty()) {
             lines.push(String::new());
         }
         // Objective-C includes each header once with #import.
         if self.syntax.id == "objc" {
             for line in &mut lines {
-                if let Some(rest) = line.strip_prefix("#include") {
+                if line != "#include <stdarg.h>"
+                    && let Some(rest) = line.strip_prefix("#include")
+                {
                     *line = format!("#import{rest}");
                 }
             }

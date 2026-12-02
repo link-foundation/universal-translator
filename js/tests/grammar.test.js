@@ -460,3 +460,19 @@ describe('grammar translator: library spellings and names', () => {
     ).toContain('constructor');
   });
 });
+
+describe('text built at run time', () => {
+  const input = readFileSync(
+    new URL('../../examples/texts/growing-text.js', import.meta.url),
+    'utf8'
+  );
+  for (const target of ['c', 'objc', 'pascal', 'fortran', 'ada', 'zig']) {
+    it(`reads constructed text back from ${target}`, () => {
+      const expected = translator.toMeta(input, 'javascript');
+      const written = translator.fromMeta(expected, target);
+      expect(
+        meaningDifference(expected, translator.toMeta(written, target))
+      ).toBe(undefined);
+    });
+  }
+});

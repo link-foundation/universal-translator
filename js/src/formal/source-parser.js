@@ -2,6 +2,7 @@
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
+import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
 import {
   concreteParser,
@@ -12,7 +13,8 @@ import { registerOrigins } from '../translation/source-origins.js';
 export function parseSource(source, syntax, LanguageParser) {
   const sqlLibrary = sqlValueSource(source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const library = objpakSource(realLibrary.source, syntax.id, syntax);
+  const textLibrary = textBuildingSource(realLibrary.source, syntax);
+  const library = objpakSource(textLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(tokens, syntax),
@@ -34,6 +36,9 @@ export function parseSource(source, syntax, LanguageParser) {
   if (realLibrary.bindings.length) {
     tree.realPrintingBindings = realLibrary.bindings;
   }
+  if (textLibrary.bindings.length) {
+    tree.textBuildingBindings = textLibrary.bindings;
+  }
   registerOrigins(tree, locations, source);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
@@ -41,6 +46,7 @@ export function parseSource(source, syntax, LanguageParser) {
         ...library.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
+        ...textLibrary.definitions,
       ].some(
         ([start, end]) => rawSpan && rawSpan[0] >= start && rawSpan[1] <= end
       )
@@ -50,17 +56,22 @@ export function parseSource(source, syntax, LanguageParser) {
     syntax: objpakConcrete(
       objpakConcrete(
         objpakConcrete(
-          concreteSyntax(source, syntax.id, concreteTokens, tree, locations),
+          objpakConcrete(
+            concreteSyntax(source, syntax.id, concreteTokens, tree, locations),
+            source,
+            library.definitions
+          ),
           source,
-          library.definitions
+          sqlLibrary.definitions,
+          'sqlValueLibrary'
         ),
         source,
-        sqlLibrary.definitions,
-        'sqlValueLibrary'
+        realLibrary.definitions,
+        'realPrintingLibrary'
       ),
       source,
-      realLibrary.definitions,
-      'realPrintingLibrary'
+      textLibrary.definitions,
+      'textBuildingLibrary'
     ),
   };
 }

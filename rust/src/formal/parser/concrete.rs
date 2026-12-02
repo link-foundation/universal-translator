@@ -53,12 +53,14 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let (sql_library, between_bindings, in_bindings) =
         crate::formal::sql_values::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
+    let text_library = crate::formal::text_building::prepare_source(source, syntax);
     let library = objpak_reader::prepare(source, syntax);
     let definitions = library
         .definitions
         .iter()
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
+        .chain(&text_library.definitions)
         .copied()
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
@@ -80,6 +82,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     if !real_library.bindings.is_empty() {
         tree.set("realPrintingBindings", real_library.bindings.clone());
     }
+    if !text_library.bindings.is_empty() {
+        tree.set("textBuildingBindings", text_library.bindings.clone());
+    }
     crate::formal::sql_values::validate_bindings(&tree)?;
     crate::formal::real_printing::validate(&tree, syntax)?;
     if syntax.id == "objc" {
@@ -95,6 +100,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             (&library, "objpakLibrary"),
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
+            (&text_library, "textBuildingLibrary"),
         ],
     );
     Ok(tree.with("syntax", concrete))

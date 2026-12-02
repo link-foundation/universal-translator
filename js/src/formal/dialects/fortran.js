@@ -3,6 +3,7 @@
 
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text as textNode } from '../../meta/tree.js';
+import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import { SyntaxError } from '../lexer.js';
 import { commentNode, declaredVariables, keywordParser } from './shared.js';
 
@@ -395,6 +396,7 @@ const parser = (Base) =>
       this.expect('end');
       this.expect(kind);
       this.skipLine();
+      const resultType = types[this.result.toLowerCase()] ?? returnType;
       this.result = undefined;
       return node('Function', {
         name,
@@ -402,7 +404,7 @@ const parser = (Base) =>
           name: parameter,
           type: types[parameter.toLowerCase()] ?? 'integer',
         })),
-        returnType: types[name.toLowerCase()] ?? returnType,
+        returnType: resultType,
         body: block(body),
       });
     }
@@ -489,6 +491,12 @@ const emitter = (Base) =>
       return '';
     }
 
+    line(content = '') {
+      for (const line of content.split('\n')) {
+        super.line(line);
+      }
+    }
+
     // A line end inside text is new_line('a'): `'a' // new_line('a')`.
     quote(value) {
       const pieces = [];
@@ -501,6 +509,31 @@ const emitter = (Base) =>
         }
       });
       return pieces.join(' // ');
+    }
+
+    interpolation(parts) {
+      const values = parts.map((part) => {
+        if (part.type === 'text' || part.kind === 'Text') {
+          return this.expression(part, 6);
+        }
+        if (part.type === 'real') {
+          return this.printed(part);
+        }
+        const value = this.argument(part);
+        if (part.type === 'boolean') {
+          return `trim(merge('true ', 'false', ${value}))`;
+        }
+        this.uses.add('text-building');
+        return `${this.textBuilder ?? 'ut_text'}(${value})`;
+      });
+      if (values.length < 2) {
+        values.unshift("''");
+      }
+      const joined = values.join(' // ');
+      if (joined.length <= 88) {
+        return `(${joined})`;
+      }
+      return `(${values.join(' // &\n    & ')})`;
     }
 
     unary(expression, parent) {
@@ -589,6 +622,7 @@ const emitter = (Base) =>
 
     program(program) {
       this.nameRealPrinter(program);
+      this.textBuilder = nameTextBuilder(program, this.id);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -605,7 +639,11 @@ const emitter = (Base) =>
       this.body(program.main);
       // The routine that writes a real is the last internal procedure: a
       // function may be the first to print one.
-      if (program.functions.length + this.realPrinterLines().length) {
+      if (
+        program.functions.length ||
+        this.uses.has('text-building') ||
+        this.realPrinterLines().length
+      ) {
         this.depth -= 1;
         this.line();
         this.line('contains');
@@ -616,6 +654,12 @@ const emitter = (Base) =>
           }
           this.functionDefinition(item);
         });
+        if (this.uses.has('text-building')) {
+          this.line();
+          textRuntimeLines(this.id, this.textBuilder).forEach((line) =>
+            this.line(line)
+          );
+        }
         const routine = this.realPrinterLines();
         if (routine.length) {
           this.line();

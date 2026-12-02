@@ -65,6 +65,14 @@ export const keywordParser = (Base) =>
 
     // The meta type a language spells this way (Int64, Long, ...).
     typeOf(spelling) {
+      if (
+        (this.syntax.id === 'pascal' &&
+          spelling.toLowerCase() === 'ansistring') ||
+        (this.syntax.id === 'ada' &&
+          spelling.toLowerCase() === 'unbounded_string')
+      ) {
+        return 'text';
+      }
       const found = Object.entries(this.syntax.types ?? {}).find(
         ([, written]) =>
           written && written.toLowerCase() === spelling.toLowerCase()

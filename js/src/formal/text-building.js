@@ -1,0 +1,318 @@
+import { node, rewrite, text, walk } from '../meta/tree.js';
+import { splitVersion } from './versions.js';
+import { libraryEnd, topLevel } from './objpak-reader.js';
+import routines from '../../../data/runtime/text-building.json' with { type: 'json' };
+
+const runtimeId = (id) => (id === 'objc' ? 'c' : id);
+const runtimeName = (id) => (id === 'zig' ? 'utText' : 'ut_text');
+
+export function nameTextBuilder(program, id) {
+  const base = runtimeName(id);
+  const names = new Set();
+  const plain = (value) => value.toLowerCase().replaceAll('_', '');
+  const add = (value) => {
+    if (value) {
+      names.add(plain(value.split('.')[0]));
+    }
+  };
+  walk(program, ({ name, variable, callee, kind, parameters }) => {
+    add(name);
+    add(variable);
+    add(callee);
+    if (kind === 'Function') {
+      parameters.forEach((parameter) => add(parameter.name));
+    }
+  });
+  let candidate = base;
+  for (
+    let suffix = 2;
+    [...names].some((name) => name.startsWith(plain(candidate)));
+    suffix += 1
+  ) {
+    candidate = `${base}${suffix}`;
+  }
+  return candidate;
+}
+
+export function buildsText(program) {
+  const printed = new Set();
+  const interpolations = [];
+  walk(program, (current) => {
+    if (current.kind === 'Print') {
+      printed.add(current.value);
+    }
+    if (current.kind === 'Interpolation') {
+      interpolations.push(current);
+    }
+  });
+  return interpolations.some((current) => !printed.has(current));
+}
+
+export function textRuntimeLines(id, name) {
+  return routines[runtimeId(id)]
+    .replaceAll('$TEXT$', name)
+    .trimEnd()
+    .split('\n');
+}
+
+// Mask only the unchanged runtime, preserving offsets in the concrete tree.
+export function textBuildingSource(source, syntax) {
+  const id = runtimeId(syntax.id);
+  const definitions = [];
+  const bindings = [];
+  const routine = routines[id];
+  if (!routine) {
+    return { source, definitions, bindings };
+  }
+  const [comment, heading] = routine.split('\n');
+  const before = heading.split('$TEXT$')[0];
+  const base = runtimeName(id);
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const head = new RegExp(
+    `^[ \\t]*${escape(comment)}\\r?\\n[ \\t]*${escape(before)}(${base}[0-9]*)`,
+    'gmu'
+  );
+  for (const match of source.matchAll(head)) {
+    if (!topLevel(source, match.index, syntax)) {
+      continue;
+    }
+    const end = libraryEnd(
+      source,
+      match.index,
+      routine.replaceAll('$TEXT$', match[1]),
+      syntax
+    );
+    if (end !== undefined) {
+      definitions.push([match.index, end]);
+      bindings.push(match[1]);
+    }
+  }
+  let masked = source;
+  for (const [start, end] of definitions) {
+    masked =
+      masked.slice(0, start) +
+      source.slice(start, end).replace(/[^\r\n]/g, ' ') +
+      masked.slice(end);
+  }
+  return { source: masked, definitions, bindings };
+}
+
+// A single computed part is still text. A lone literal keeps its usual form.
+export function constructedText(parts) {
+  const merged = [];
+  for (const part of parts.flatMap((part) =>
+    part.kind === 'Interpolation' ? part.parts : [part]
+  )) {
+    if (part.kind === 'Text' && merged.at(-1)?.kind === 'Text') {
+      merged[merged.length - 1] = text(merged.at(-1).value + part.value);
+    } else if (part.kind !== 'Text' || part.value !== '') {
+      merged.push(part);
+    }
+  }
+  return merged.length && (merged.length !== 1 || merged[0].kind !== 'Text')
+    ? node('Interpolation', { parts: merged })
+    : (merged[0] ?? text(''));
+}
+
+export function recognizeBuiltTextCalls(program, { from } = {}, readPercent) {
+  const { textBuildingBindings = [], ...rest } = program;
+  if (!textBuildingBindings.length) {
+    return program;
+  }
+  const id = splitVersion(from).id;
+  const bindings = new Set(textBuildingBindings);
+  return rewrite(rest, (current) => {
+    if (current.kind !== 'Call') {
+      return current;
+    }
+    const [format, ...values] = current.arguments;
+    if (id === 'fortran') {
+      return bindings.has(current.callee) && values.length === 0 && format
+        ? node('BuiltTextPart', { value: format })
+        : current;
+    }
+    if (
+      bindings.has(current.callee.replace(/_bool$/u, '')) &&
+      current.callee.endsWith('_bool') &&
+      values.length === 0 &&
+      format
+    ) {
+      return node('BuiltTextPart', { value: format });
+    }
+    if (!bindings.has(current.callee) || format?.kind !== 'Text') {
+      return current;
+    }
+    const parts =
+      id === 'zig'
+        ? values.length === 1 && values[0].kind === 'ArrayLiteral'
+          ? zigTextParts(format.value, values[0].elements)
+          : undefined
+        : readPercent(format.value, values);
+    return parts ? constructedText(parts.map(unwrapTextPart)) : current;
+  });
+}
+
+export const unwrapTextPart = (part) =>
+  part.kind === 'BuiltTextPart' ? part.value : part;
+
+export function zigTextParts(format, values) {
+  let index = 0;
+  let literal = '';
+  const parts = [];
+  for (const piece of format.split(/(\{\{|\}\}|\{(?:any|[ds])?\}|[{}])/u)) {
+    if (piece === '{{' || piece === '}}') {
+      literal += piece[0];
+    } else if (piece.startsWith('{') && piece.length > 1) {
+      if (literal) {
+        parts.push(text(literal));
+      }
+      literal = '';
+      if (index >= values.length) {
+        return undefined;
+      }
+      parts.push(values[index++]);
+    } else if (piece === '{' || piece === '}') {
+      return undefined;
+    } else {
+      literal += piece;
+    }
+  }
+  if (literal) {
+    parts.push(text(literal));
+  }
+  return index === values.length ? parts : undefined;
+}
+// Keyword dialects join native strings and wrap only converted scalars.
+const textPart = (value) => node('BuiltTextPart', { value });
+const isCall = (value, callee) =>
+  value?.kind === 'Call' && value.callee.toLowerCase() === callee;
+
+const readNativeText = {
+  pascal(current, callee, [value, flag]) {
+    if (callee === 'system.concat') {
+      return node('BuiltTextJoin', { parts: current.arguments });
+    }
+    if (callee === 'system.chr' && value?.value === 10 && !flag) {
+      return text('\n');
+    }
+    if (callee === 'sysutils.inttostr' && value && !flag) {
+      return textPart(value);
+    }
+    if (
+      callee === 'sysutils.lowercase' &&
+      isCall(value, 'sysutils.booltostr') &&
+      value.arguments.length === 2 &&
+      value.arguments[1].value === true
+    ) {
+      return textPart(value.arguments[0]);
+    }
+    return current;
+  },
+  fortran(current, callee, [value, flag]) {
+    if (
+      callee === 'trim' &&
+      !flag &&
+      isCall(value, 'merge') &&
+      value.arguments.length === 3 &&
+      value.arguments[0].value === 'true ' &&
+      value.arguments[1].value === 'false'
+    ) {
+      return textPart(value.arguments[2]);
+    }
+    return current;
+  },
+  ada(current, callee, [value, flag, last]) {
+    if (
+      value &&
+      !flag &&
+      [
+        'ada.strings.unbounded.to_string',
+        'ada.strings.unbounded.to_unbounded_string',
+      ].includes(callee)
+    ) {
+      return value;
+    }
+    if (
+      value?.kind === 'AdaTextImage' &&
+      ((callee === 'ada.strings.fixed.trim' &&
+        flag?.name?.toLowerCase() === 'ada.strings.left' &&
+        !last) ||
+        (callee === 'ada.characters.handling.to_lower' && !flag))
+    ) {
+      return textPart(value.value);
+    }
+    return current;
+  },
+};
+
+export function recognizeNativeText(program, { from } = {}) {
+  const id = from && splitVersion(from).id;
+  const read = Object.hasOwn(readNativeText, id) && readNativeText[id];
+  if (!read) {
+    return program;
+  }
+  return rewrite(program, (current) => {
+    if (
+      id === 'ada' &&
+      current.kind === 'Name' &&
+      current.name.toLowerCase() === 'ada.characters.latin_1.lf'
+    ) {
+      return text('\n');
+    }
+    return current.kind === 'Call'
+      ? read(current, current.callee.toLowerCase(), current.arguments)
+      : current;
+  });
+}
+
+export function finishNativeText(program, { from } = {}) {
+  const id = from && splitVersion(from).id;
+  if (!['pascal', 'fortran', 'ada'].includes(id)) {
+    return program;
+  }
+  return rewrite(program, (current) => {
+    if (current.kind === 'BuiltTextPart') {
+      return constructedText([current.value]);
+    }
+    const parts =
+      current.kind === 'BuiltTextJoin'
+        ? current.parts
+        : current.kind === 'Binary' && current.operator === 'concatenate'
+          ? [current.left, current.right]
+          : undefined;
+    return parts ? constructedText(parts) : current;
+  });
+}
+
+export function cTextInterpolation(emitter, parts) {
+  emitter.uses.add('text-building');
+  const placeholders = { integer: '%d', real: '%g', text: '%s', boolean: '%s' };
+  const helper = emitter.textBuilder;
+  const format = parts
+    .map((part) =>
+      part.kind === 'Text'
+        ? emitter.escape(part.value, { format: 'percent' })
+        : (placeholders[part.type] ?? '%d')
+    )
+    .join('');
+  const values = parts
+    .filter((part) => part.kind !== 'Text')
+    .map((part) => {
+      const value = emitter.expression(part);
+      return part.type === 'boolean' ? `${helper}_bool(${value})` : value;
+    });
+  return `${helper}(${[`"${format}"`, ...values].join(', ')})`;
+}
+
+export function cTextPrelude(emitter, lines) {
+  if (!emitter.uses.has('text-building')) {
+    return;
+  }
+  for (const header of ['stdarg.h', 'stdint.h', 'stdio.h', 'stdlib.h']) {
+    const line = `#include <${header}>`;
+    if (!lines.includes(line)) {
+      lines.push(line);
+    }
+  }
+  lines.push('', ...textRuntimeLines(emitter.id, emitter.textBuilder));
+}

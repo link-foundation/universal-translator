@@ -350,6 +350,14 @@ class Lexer {
   }
 
   newline() {
+    if (this.syntax.id === 'fortran' && this.source[this.index] === '&') {
+      const continuation = /^&[ \t]*\r?\n[ \t]*&?/u.exec(this.rest());
+      if (continuation) {
+        this.index += continuation[0].length;
+        this.line += 1;
+        return true;
+      }
+    }
     if (this.source[this.index] !== '\n') {
       return false;
     }

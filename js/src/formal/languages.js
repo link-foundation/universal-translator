@@ -708,6 +708,7 @@ export const languages = {
       notEqual: '/=',
       remainder: 'rem',
       integerDivide: '/',
+      concatenate: '&',
     },
     words: { true: 'True', false: 'False' },
     entryPoint: 'top-level',
