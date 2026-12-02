@@ -25,7 +25,7 @@ const program = 'let ratio = 98.6;\nratio = ratio / 3;\nconsole.log(ratio);\n';
 describe('a printed real in Fortran, Pascal, Ada and Lean', () => {
   it('writes the committed translations of the sample programs', () => {
     const translations = expectedRealTranslations();
-    expect(translations.length).toBe(12);
+    expect(translations.length).toBe(16);
     for (const { path, text } of translations) {
       expect([path, readFileSync(path, 'utf8') === text]).toEqual([path, true]);
     }
@@ -83,6 +83,23 @@ describe('a printed real in Fortran, Pascal, Ada and Lean', () => {
       expect([target, read(write(source, target), target)]).toEqual([
         target,
         read(write(source, 'python'), 'python'),
+      ]);
+    }
+  });
+
+  it('writes the routine when a function alone prints a real', () => {
+    const source =
+      'function show(value) {\n  console.log(value / 4.0);\n}\nshow(98.6);\n';
+    for (const target of realPrintingTargets) {
+      const { name } = routine[target];
+      const written = write(source, target);
+      expect([target, written.split(`function ${name}`).length]).toEqual([
+        target,
+        target === 'lean' ? 1 : target === 'fortran' ? 3 : 2,
+      ]);
+      expect([target, written.includes(`def ${name} `)]).toEqual([
+        target,
+        target === 'lean',
       ]);
     }
   });

@@ -198,6 +198,8 @@ const parser = (Base) =>
       this.expect(';');
       this.skipLines();
       if (this.accept('forward')) {
+        // Its separator is taken here: a comment may be the next line.
+        this.accept(';');
         return undefined;
       }
       while (this.is('var')) {

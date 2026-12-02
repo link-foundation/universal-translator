@@ -99,3 +99,28 @@ it('maps formal header comments independently of their translated spelling', () 
     }
   }
 });
+
+it('reads a comment that follows a forward heading in Pascal', () => {
+  const program = [
+    '// Two functions that call each other.',
+    'function isEven(count) {',
+    '  if (count === 0) {',
+    '    return true;',
+    '  }',
+    '  return isOdd(count - 1);',
+    '}',
+    '',
+    'function isOdd(count) {',
+    '  if (count === 0) {',
+    '    return false;',
+    '  }',
+    '  return isEven(count - 1);',
+    '}',
+    '',
+  ].join('\n');
+  const pascal = translator.translate(program, 'javascript', 'pascal');
+  expect(pascal).toContain(
+    'function IsOdd(Count: Int64): Boolean; forward;\n\n// Two functions that call each other.\nfunction IsEven'
+  );
+  expect(translator.translate(pascal, 'pascal', 'pascal')).toBe(pascal);
+});

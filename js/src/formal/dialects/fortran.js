@@ -603,9 +603,9 @@ const emitter = (Base) =>
       this.line();
       this.comments(program, 'mainComments');
       this.body(program.main);
-      // The routine that writes a real is the last internal procedure.
-      const routine = this.realPrinterLines();
-      if (program.functions.length + routine.length) {
+      // The routine that writes a real is the last internal procedure: a
+      // function may be the first to print one.
+      if (program.functions.length + this.realPrinterLines().length) {
         this.depth -= 1;
         this.line();
         this.line('contains');
@@ -616,6 +616,7 @@ const emitter = (Base) =>
           }
           this.functionDefinition(item);
         });
+        const routine = this.realPrinterLines();
         if (routine.length) {
           this.line();
           routine.forEach((line) => this.line(line));
