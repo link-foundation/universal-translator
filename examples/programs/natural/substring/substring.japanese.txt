@@ -1,0 +1,6 @@
+注：Extract a range by scalar position
+
+Input を 値 「a😀éz」 で 作る。
+Scalar-slice (input、 1、 4) を 書いて 改行 する。
+Scalar-slice (input、 -2、 2) を 書いて 改行 する。
+Scalar-slice (input、 4、 2) を 書いて 改行 する。

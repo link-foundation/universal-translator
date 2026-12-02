@@ -87,6 +87,8 @@ function isBuiltText(value, variables, returning) {
     case 'Interpolation':
     case 'ReadLine':
     case 'ReadFile':
+    case 'TextItem':
+    case 'TextSlice':
       return true;
     case 'Name':
       return variables?.has(value.name) ?? false;

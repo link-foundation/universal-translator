@@ -503,7 +503,7 @@ impl Translator {
         self.report("parsed", &source_tree);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
-        let typed = apply_rules((self.stages.infer)(meta), &self.meaning, &settings);
+        let typed = apply_rules(self.infer_formal(meta, from), &self.meaning, &settings);
         self.report("typed", &typed);
         Ok(typed)
     }
@@ -556,7 +556,18 @@ impl Translator {
             target: to.to_owned(),
             mode: Mode::default(),
         };
-        apply_rules((self.stages.infer)(special), &self.meaning, &settings)
+        apply_rules(
+            self.infer_formal(special, &settings.from),
+            &self.meaning,
+            &settings,
+        )
+    }
+
+    fn infer_formal(&self, mut program: Node, from: &str) -> Node {
+        if meta::text_operations::uses_native_byte_text(split_version(from).0) {
+            program.set("nativeByteText", true);
+        }
+        (self.stages.infer)(program)
     }
 
     /// The settings of the rules for a target: the rules adapt to the
@@ -982,7 +993,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         without_records.push("javascript@es5");
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
-        vec![
+        let mut groups = vec![
             ("machine", machine_target_ids()),
             ("grammar", languages::language_ids()),
             ("writer-record", without_records),
@@ -1011,7 +1022,23 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     })
                     .collect(),
             ),
-        ]
+        ];
+        for operation in &meta::text_operations::OPERATIONS {
+            let mut unsupported = all
+                .iter()
+                .copied()
+                .filter(|id| {
+                    !natural::is_natural_language(id)
+                        && !crate::formal::text_operations::supports(operation.kind, id)
+                })
+                .collect::<Vec<_>>();
+            unsupported.push("python@2");
+            if operation.kind == "TextCharacters" {
+                unsupported.push("javascript@es5");
+            }
+            groups.push((operation.group, unsupported));
+        }
+        groups
     });
     static VIEW: LazyLock<Vec<(&str, &[&str])>> = LazyLock::new(|| {
         GROUPS

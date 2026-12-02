@@ -1,0 +1,20 @@
+Note: Count non-overlapping occurrences of a substring
+
+Rule occurrences with haystack and needle is defined as follows:
+  It is obligatory that width is initially scalar-length of (needle).
+  If width is equal to 0 then the following applies:
+    It is obligatory that the result is 0.
+  It is obligatory that count is initially 0.
+  It is obligatory that index is initially 0.
+  It is obligatory that size is initially scalar-length of (haystack).
+  As long as index plus width is at most size the following applies repeatedly:
+    If scalar-compare of (scalar-slice of (haystack, index, index plus width), needle) is equal to 0 then the following applies:
+      It is obligatory that count becomes count plus 1.
+      It is obligatory that index becomes index plus width.
+    Otherwise the following applies:
+      It is obligatory that index becomes index plus 1.
+  It is obligatory that the result is count.
+
+It is obligatory that the output shows occurrences of (“😀a😀a😀”, “😀a”) as a line.
+It is obligatory that the output shows occurrences of (“aaaaa”, “aa”) as a line.
+It is obligatory that the output shows occurrences of (“😀”, “”) as a line.

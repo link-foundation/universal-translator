@@ -1,0 +1,20 @@
+Opmerking: Count non-overlapping occurrences of a substring
+
+Zo doet iemand occurrences met haystack en needle:
+  Er is width, het is scalar-length van (needle).
+  Als width is hetzelfde als 0, doe dit:
+    Het antwoord is 0.
+  Er is aantal, het is 0.
+  Er is index, het is 0.
+  Er is size, het is scalar-length van (haystack).
+  Wanneer index plus width is niet meer dan size, doe dit veel keren:
+    Als scalar-compare van (scalar-slice van (haystack, index, index plus width), needle) is hetzelfde als 0, doe dit:
+      Hierna is aantal aantal plus 1.
+      Hierna is index index plus width.
+    Zo niet, doe dit:
+      Hierna is index index plus 1.
+  Het antwoord is aantal.
+
+Zeg occurrences van (“😀a😀a😀”, “😀a”) op één regel.
+Zeg occurrences van (“aaaaa”, “aa”) op één regel.
+Zeg occurrences van (“😀”, “”) op één regel.

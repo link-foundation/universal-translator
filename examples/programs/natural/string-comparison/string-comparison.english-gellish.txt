@@ -1,0 +1,6 @@
+Note: Compare texts in Unicode scalar order
+
+The output has as next line scalar-compare applied to (“😀”, “”).
+The output has as next line scalar-compare applied to (“cat”, “catalog”).
+The output has as next line scalar-compare applied to (“café”, “café”).
+The output has as next line scalar-compare applied to (“é”, “é”).

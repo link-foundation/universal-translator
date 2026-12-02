@@ -1,0 +1,6 @@
+Nota: Extract a range by scalar position
+
+Há input, é “a😀éz”.
+Dizer scalar-slice de (input, 1, 4) em uma linha.
+Dizer scalar-slice de (input, -2, 2) em uma linha.
+Dizer scalar-slice de (input, 4, 2) em uma linha.

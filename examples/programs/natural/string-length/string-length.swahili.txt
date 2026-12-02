@@ -1,0 +1,5 @@
+Kumbuka: Count the scalar values in a text
+
+Unda input yenye thamani “a😀é”.
+Andika scalar-length ya (input) na umalize mstari.
+Andika scalar-length ya (“”) na umalize mstari.

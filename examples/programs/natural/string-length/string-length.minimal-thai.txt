@@ -1,0 +1,5 @@
+หมายเหตุ: Count the scalar values in a text
+
+มี input ซึ่ง เป็น “a😀é”.
+พูด scalar-length (input) ใน บรรทัด เดียว.
+พูด scalar-length (“”) ใน บรรทัด เดียว.

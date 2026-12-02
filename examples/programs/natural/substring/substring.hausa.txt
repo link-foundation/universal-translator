@@ -1,0 +1,6 @@
+Lura: Extract a range by scalar position
+
+Ƙirƙiri input mai ƙima “a😀éz”.
+Rubuta scalar-slice na (input, 1, 4) kuma ka gama layi.
+Rubuta scalar-slice na (input, -2, 2) kuma ka gama layi.
+Rubuta scalar-slice na (input, 4, 2) kuma ka gama layi.

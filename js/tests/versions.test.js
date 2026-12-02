@@ -72,6 +72,23 @@ describe('programming language versions', () => {
     ).toThrow('python@2 does not support file-io');
   });
 
+  it('keeps the meaning of every supported task written in Python 2', () => {
+    const target = 'python@2';
+    for (const task of tasks) {
+      const meta = translator.toMeta(read(task), 'javascript');
+      if (
+        translator.unsupportedConceptsOfMeta(meta, target, {
+          from: 'javascript',
+        }).length
+      ) {
+        continue;
+      }
+      const python2 = translator.fromMeta(meta, target);
+      const back = translator.toMeta(python2, 'python');
+      expect([task, sameMeaning(meta, back)]).toEqual([task, true]);
+    }
+  });
+
   it('writes the common library route in Python 2', () => {
     expect(
       translate(read('hello-world'), 'javascript', 'python@2', {

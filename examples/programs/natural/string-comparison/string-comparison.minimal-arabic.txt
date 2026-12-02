@@ -1,0 +1,6 @@
+ملاحظة: Compare texts in Unicode scalar order
+
+قل scalar-compare («😀»، «») في سطر واحد.
+قل scalar-compare («cat»، «catalog») في سطر واحد.
+قل scalar-compare («café»، «café») في سطر واحد.
+قل scalar-compare («é»، «é») في سطر واحد.

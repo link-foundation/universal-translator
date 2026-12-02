@@ -1,0 +1,6 @@
+টীকা: Extract a range by scalar position
+
+একটি input আছে যা “a😀éz”।
+Scalar-slice (input, 1, 4) এক লাইনে বলো।
+Scalar-slice (input, -2, 2) এক লাইনে বলো।
+Scalar-slice (input, 4, 2) এক লাইনে বলো।

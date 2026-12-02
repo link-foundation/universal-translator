@@ -1,0 +1,5 @@
+નોંધ: Count the scalar values in a text
+
+Input ને કિંમત “a😀é” સાથે બનાવો.
+Scalar-length (input) લખો અને લીટી પૂરી કરો.
+Scalar-length (“”) લખો અને લીટી પૂરી કરો.

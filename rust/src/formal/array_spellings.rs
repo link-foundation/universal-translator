@@ -215,8 +215,23 @@ impl Emitter {
 
     /// The array type of the language, or `None` where arrays have no
     /// written type.
-    pub(crate) fn array_type_name(&mut self, real: bool) -> Option<String> {
-        let written = array_type(self.id(), real)?;
+    pub(crate) fn array_type_name(&mut self, kind: &str) -> Option<String> {
+        let written = match (kind, self.id()) {
+            ("array", id) => array_type(id, false)?,
+            ("array<real>", id) => array_type(id, true)?,
+            ("array<text>", "cpp") => {
+                self.uses.insert("string");
+                "std::vector<std::string>"
+            }
+            ("array<text>", "java") => "String[]",
+            ("array<text>", "go") => "[]string",
+            ("array<text>", "rust") => "Vec<String>",
+            ("array<text>", "kotlin" | "dart") => "List<String>",
+            ("array<text>", "swift") => "[String]",
+            ("array<text>", "lean") => "Array String",
+            ("array<text>", "rocq") => "list string",
+            _ => return None,
+        };
         if self.id() == "cpp" {
             self.uses.insert("vector");
         }

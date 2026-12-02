@@ -1,0 +1,14 @@
+ਨੋਟ: Check if a text reads the same in both directions
+
+Palindrome ਨੂੰ input ਨਾਲ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ:
+  Size ਨੂੰ ਮੁੱਲ scalar-length (input) ਨਾਲ ਬਣਾਓ।
+  ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ size ਘਟਾਓ 1 ਤੱਕ ਇਹ ਦੁਹਰਾਓ:
+    ਪਹਿਲਾ ਨੂੰ ਮੁੱਲ scalar-at (input, ਸੂਚਕ) ਨਾਲ ਬਣਾਓ।
+    Last ਨੂੰ ਮੁੱਲ scalar-at (input, size ਘਟਾਓ ਸੂਚਕ ਘਟਾਓ 1) ਨਾਲ ਬਣਾਓ।
+    ਜੇ scalar-compare (ਪਹਿਲਾ, last) ਦਾ ਮੁੱਲ 0 ਦੇ ਬਰਾਬਰ ਨਹੀਂ ਹੈ ਤਾਂ ਇਹ ਕਰੋ:
+      “no” ਵਾਪਸ ਕਰੋ।
+  “yes” ਵਾਪਸ ਕਰੋ।
+
+Palindrome (“😀a😀”) ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।
+Palindrome (“😀ab”) ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।
+Palindrome (“”) ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।

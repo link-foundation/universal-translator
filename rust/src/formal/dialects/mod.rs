@@ -15,7 +15,7 @@ mod matlab;
 mod objc;
 mod pascal;
 pub(super) mod rocq;
-mod rust;
+pub(crate) mod rust;
 pub(crate) mod shared;
 mod sql;
 mod vb;

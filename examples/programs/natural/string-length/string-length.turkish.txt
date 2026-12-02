@@ -1,0 +1,5 @@
+Not: Count the scalar values in a text
+
+Input değişkenini “a😀é” değeriyle oluştur.
+Scalar-length (input) yaz ve satırı bitir.
+Scalar-length (“”) yaz ve satırı bitir.

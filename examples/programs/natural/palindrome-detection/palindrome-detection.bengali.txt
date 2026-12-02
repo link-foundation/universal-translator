@@ -1,0 +1,14 @@
+টীকা: Check if a text reads the same in both directions
+
+Palindrome কে input দিয়ে সংজ্ঞায়িত করো:
+  Size তৈরি করো মান scalar-length (input) দিয়ে।
+  প্রতিটি সূচক এর জন্য 0 থেকে size বিয়োগ 1 পর্যন্ত এটি পুনরাবৃত্তি করো:
+    প্রথম তৈরি করো মান scalar-at (input, সূচক) দিয়ে।
+    Last তৈরি করো মান scalar-at (input, size বিয়োগ সূচক বিয়োগ 1) দিয়ে।
+    যদি scalar-compare (প্রথম, last) এর মান 0 এর সমান নয় হয় তবে এটি করো:
+      “no” ফেরত দাও।
+  “yes” ফেরত দাও।
+
+Palindrome (“😀a😀”) লেখো এবং লাইন শেষ করো।
+Palindrome (“😀ab”) লেখো এবং লাইন শেষ করো।
+Palindrome (“”) লেখো এবং লাইন শেষ করো।

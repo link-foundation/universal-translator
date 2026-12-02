@@ -1,0 +1,6 @@
+نوٹ: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”، “”) ایک سطر میں کہیں۔
+Scalar-compare (“cat”، “catalog”) ایک سطر میں کہیں۔
+Scalar-compare (“café”، “café”) ایک سطر میں کہیں۔
+Scalar-compare (“é”، “é”) ایک سطر میں کہیں۔

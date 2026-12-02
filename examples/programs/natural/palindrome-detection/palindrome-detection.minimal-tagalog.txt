@@ -1,0 +1,14 @@
+Tala: Check if a text reads the same in both directions
+
+Ganito ginagawa ng isang tao ang palindrome gamit ang input:
+  May size, ito ay scalar-length ng (input).
+  Para sa bawat indeks mula 0 hanggang size bawas 1, gawin ito:
+    May una, ito ay scalar-at ng (input, indeks).
+    May last, ito ay scalar-at ng (input, size bawas indeks bawas 1).
+    Kung scalar-compare ng (una, last) ay hindi pareho sa 0, gawin ito:
+      Ang sagot ay “no”.
+  Ang sagot ay “yes”.
+
+Sabihin ang palindrome ng (“😀a😀”) sa isang linya.
+Sabihin ang palindrome ng (“😀ab”) sa isang linya.
+Sabihin ang palindrome ng (“”) sa isang linya.

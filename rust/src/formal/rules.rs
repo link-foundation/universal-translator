@@ -46,6 +46,9 @@ pub fn understanding_rules() -> Vec<Rule> {
         }),
         rule("recognizeRealPrinting", super::real_printing::recognize),
         rule("finishNativeText", super::text_building::finish_native),
+        rule("recognizeTextHelpers", |program, _| {
+            super::text_operations::recognize(program)
+        }),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))
@@ -98,6 +101,9 @@ pub fn understanding_rules() -> Vec<Rule> {
 /// The rules that run after type inference.
 pub fn meaning_rules() -> Vec<Rule> {
     vec![
+        rule("recognizeTextReceivers", |program, settings| {
+            super::text_operations::recognize_receivers(program, split_version(&settings.from).0)
+        }),
         rule(
             "raiseIntegerArithmetic",
             crate::meta::integer_arithmetic::raise,
@@ -119,6 +125,9 @@ pub fn context_rules() -> Vec<Rule> {
         rule("copyReassignedParameters", copy_reassigned_parameters),
         rule("expandArrayFills", expand_array_fills),
         rule("expandForEach", expand_for_each),
+        rule("lowerTextEquality", |program, settings| {
+            super::text_operations::lower_equality(program, &settings.to)
+        }),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
     ]

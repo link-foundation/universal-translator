@@ -1,0 +1,20 @@
+Nota: Count non-overlapping occurrences of a substring
+
+É assim que alguém faz occurrences com haystack e needle:
+  Há width, é scalar-length de (needle).
+  Se width é o mesmo que 0, fazer isto:
+    A resposta é 0.
+  Há contagem, é 0.
+  Há índice, é 0.
+  Há size, é scalar-length de (haystack).
+  Quando índice mais width não é mais que size, fazer isto muitas vezes:
+    Se scalar-compare de (scalar-slice de (haystack, índice, índice mais width), needle) é o mesmo que 0, fazer isto:
+      Depois disto, contagem é contagem mais 1.
+      Depois disto, índice é índice mais width.
+    Se não, fazer isto:
+      Depois disto, índice é índice mais 1.
+  A resposta é contagem.
+
+Dizer occurrences de (“😀a😀a😀”, “😀a”) em uma linha.
+Dizer occurrences de (“aaaaa”, “aa”) em uma linha.
+Dizer occurrences de (“😀”, “”) em uma linha.

@@ -1,0 +1,6 @@
+Tala: Compare texts in Unicode scalar order
+
+Isulat ang scalar-compare ng (“😀”, “”) at tapusin ang linya.
+Isulat ang scalar-compare ng (“cat”, “catalog”) at tapusin ang linya.
+Isulat ang scalar-compare ng (“café”, “café”) at tapusin ang linya.
+Isulat ang scalar-compare ng (“é”, “é”) at tapusin ang linya.

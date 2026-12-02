@@ -1,0 +1,14 @@
+Lura: Check if a text reads the same in both directions
+
+Ayyana palindrome da input:
+  Ƙirƙiri size mai ƙima scalar-length na (input).
+  Ga kowane fihirisa daga 0 zuwa size ragi 1, maimaita wannan:
+    Ƙirƙiri farko mai ƙima scalar-at na (input, fihirisa).
+    Ƙirƙiri last mai ƙima scalar-at na (input, size ragi fihirisa ragi 1).
+    Idan scalar-compare na (farko, last) bai yi daidai da 0, yi wannan:
+      Mayar da “no”.
+  Mayar da “yes”.
+
+Rubuta palindrome na (“😀a😀”) kuma ka gama layi.
+Rubuta palindrome na (“😀ab”) kuma ka gama layi.
+Rubuta palindrome na (“”) kuma ka gama layi.

@@ -318,6 +318,7 @@ fn has_shape(shape: &str, word: Option<&Value>, declared: &BTreeSet<String>) -> 
         return false;
     };
     match shape {
+        "contains-nul" => word.contains('\0'),
         "dotted" => is_dotted(word),
         "member-of-declared" => is_dotted(word) && declared.contains(head_of(word)),
         _ => false,

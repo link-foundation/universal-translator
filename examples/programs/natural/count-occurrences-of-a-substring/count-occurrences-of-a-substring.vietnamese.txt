@@ -1,0 +1,20 @@
+Ghi chú: Count non-overlapping occurrences of a substring
+
+Định nghĩa occurrences với haystack và needle:
+  Tạo width với giá trị scalar-length của (needle).
+  Nếu width bằng 0, làm điều này:
+    Trả về 0.
+  Tạo số_lượng với giá trị 0.
+  Tạo chỉ_số với giá trị 0.
+  Tạo size với giá trị scalar-length của (haystack).
+  Trong khi chỉ_số cộng width không lớn hơn size, lặp lại điều này:
+    Nếu scalar-compare của (scalar-slice của (haystack, chỉ_số, chỉ_số cộng width), needle) bằng 0, làm điều này:
+      Đổi số_lượng thành số_lượng cộng 1.
+      Đổi chỉ_số thành chỉ_số cộng width.
+    Ngược lại, làm điều này:
+      Đổi chỉ_số thành chỉ_số cộng 1.
+  Trả về số_lượng.
+
+Viết occurrences của (“😀a😀a😀”, “😀a”) và xuống dòng.
+Viết occurrences của (“aaaaa”, “aa”) và xuống dòng.
+Viết occurrences của (“😀”, “”) và xuống dòng.

@@ -1,0 +1,6 @@
+Opmerking: Compare texts in Unicode scalar order
+
+Zeg scalar-compare van (“😀”, “”) op één regel.
+Zeg scalar-compare van (“cat”, “catalog”) op één regel.
+Zeg scalar-compare van (“café”, “café”) op één regel.
+Zeg scalar-compare van (“é”, “é”) op één regel.

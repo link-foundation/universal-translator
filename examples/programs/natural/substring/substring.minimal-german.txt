@@ -1,0 +1,6 @@
+Hinweis: Extract a range by scalar position
+
+Es gibt input, es ist „a😀éz“.
+Sage scalar-slice von (input, 1, 4) auf einer Zeile.
+Sage scalar-slice von (input, -2, 2) auf einer Zeile.
+Sage scalar-slice von (input, 4, 2) auf einer Zeile.

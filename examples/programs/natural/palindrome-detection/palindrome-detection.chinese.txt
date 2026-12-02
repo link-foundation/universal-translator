@@ -1,0 +1,14 @@
+注：Check if a text reads the same in both directions
+
+定义 palindrome 使用 input：
+  创建 size 值 为 scalar-length (input)。
+  对 每个 索引 从 0 到 size 减 1 重复 这些：
+    创建 第一 值 为 scalar-at (input， 索引)。
+    创建 last 值 为 scalar-at (input， size 减 索引 减 1)。
+    如果 scalar-compare (第一， last) 不 等于 0 就 做 这些：
+      返回 “no”。
+  返回 “yes”。
+
+输出 palindrome (“😀a😀”) 并 换行。
+输出 palindrome (“😀ab”) 并 换行。
+输出 palindrome (“”) 并 换行。

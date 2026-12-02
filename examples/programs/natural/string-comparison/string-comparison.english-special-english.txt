@@ -1,0 +1,6 @@
+Note: Compare texts in Unicode scalar order
+
+Show scalar-compare of (“😀”, “”) on a line.
+Show scalar-compare of (“cat”, “catalog”) on a line.
+Show scalar-compare of (“café”, “café”) on a line.
+Show scalar-compare of (“é”, “é”) on a line.

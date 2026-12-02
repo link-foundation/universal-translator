@@ -1,0 +1,5 @@
+টীকা: Count the scalar values in a text
+
+Input তৈরি করো মান “a😀é” দিয়ে।
+Scalar-length (input) লেখো এবং লাইন শেষ করো।
+Scalar-length (“”) লেখো এবং লাইন শেষ করো।

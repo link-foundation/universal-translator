@@ -1,0 +1,6 @@
+注：Compare texts in Unicode scalar order
+
+Scalar-compare (「😀」、 「」) を 書いて 改行 する。
+Scalar-compare (「cat」、 「catalog」) を 書いて 改行 する。
+Scalar-compare (「café」、 「café」) を 書いて 改行 する。
+Scalar-compare (「é」、 「é」) を 書いて 改行 する。

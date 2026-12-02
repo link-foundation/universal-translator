@@ -1,0 +1,14 @@
+Not: Check if a text reads the same in both directions
+
+Biri palindrome şeyini input ile şöyle yapar:
+  Size var, bu scalar-length (input).
+  Her indeks için 0 ile size eksi 1 arasında bunu yap:
+    Birinci var, bu scalar-at (input, indeks).
+    Last var, bu scalar-at (input, size eksi indeks eksi 1).
+    Eğer scalar-compare (birinci, last) ile 0 aynı değil ise bunu yap:
+      Cevap “no”.
+  Cevap “yes”.
+
+Palindrome (“😀a😀”) bir satırda söyle.
+Palindrome (“😀ab”) bir satırda söyle.
+Palindrome (“”) bir satırda söyle.

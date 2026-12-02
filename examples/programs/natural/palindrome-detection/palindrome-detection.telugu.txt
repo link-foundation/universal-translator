@@ -1,0 +1,14 @@
+గమనిక: Check if a text reads the same in both directions
+
+Palindrome ను input తో నిర్వచించు:
+  Size ను విలువ scalar-length (input) తో సృష్టించు.
+  ప్రతి సూచిక కి 0 నుండి size తీసివేత 1 వరకు ఇది పునరావృతం చేయి:
+    మొదటి ను విలువ scalar-at (input, సూచిక) తో సృష్టించు.
+    Last ను విలువ scalar-at (input, size తీసివేత సూచిక తీసివేత 1) తో సృష్టించు.
+    ఒకవేళ scalar-compare (మొదటి, last) విలువ 0 కి సమానం కాదు అయితే ఇది చేయి:
+      “no” తిరిగి ఇవ్వు.
+  “yes” తిరిగి ఇవ్వు.
+
+Palindrome (“😀a😀”) రాసి పంక్తి ముగించు.
+Palindrome (“😀ab”) రాసి పంక్తి ముగించు.
+Palindrome (“”) రాసి పంక్తి ముగించు.

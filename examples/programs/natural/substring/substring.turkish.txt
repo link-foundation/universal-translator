@@ -1,0 +1,6 @@
+Not: Extract a range by scalar position
+
+Input değişkenini “a😀éz” değeriyle oluştur.
+Scalar-slice (input, 1, 4) yaz ve satırı bitir.
+Scalar-slice (input, -2, 2) yaz ve satırı bitir.
+Scalar-slice (input, 4, 2) yaz ve satırı bitir.

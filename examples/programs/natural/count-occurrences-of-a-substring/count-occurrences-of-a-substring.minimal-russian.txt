@@ -1,0 +1,20 @@
+Примечание: Count non-overlapping occurrences of a substring
+
+Вот как делают occurrences с haystack и needle:
+  Есть width, это scalar-length от (needle).
+  Если width то же самое что 0, сделать это:
+    Ответ будет 0.
+  Есть количество, это 0.
+  Есть индекс, это 0.
+  Есть size, это scalar-length от (haystack).
+  Когда индекс плюс width не больше size, делать это много раз:
+    Если scalar-compare от (scalar-slice от (haystack, индекс, индекс плюс width), needle) то же самое что 0, сделать это:
+      После этого количество будет количество плюс 1.
+      После этого индекс будет индекс плюс width.
+    Если нет, сделать это:
+      После этого индекс будет индекс плюс 1.
+  Ответ будет количество.
+
+Сказать occurrences от («😀a😀a😀», «😀a») на одной строке.
+Сказать occurrences от («aaaaa», «aa») на одной строке.
+Сказать occurrences от («😀», «») на одной строке.

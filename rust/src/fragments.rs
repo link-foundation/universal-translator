@@ -18,7 +18,7 @@ use std::fmt;
 use regex::Regex;
 
 use crate::formal::dialects::declared_variables;
-use crate::formal::{emitter, languages};
+use crate::formal::{emitter, languages, text_building, text_operations};
 use crate::meta::{GrammarError, Node, block, later_calls, number, same_meaning, types};
 use crate::natural;
 use crate::translator::{Options, Translator};
@@ -660,7 +660,8 @@ fn write_between_markers(
         written.push(closing_function(vec![END_MARKER.to_owned()]));
         with_fields(adapted, written, Vec::new())
     };
-    let lines = source_lines(&translator.emit_text(&shape, to)?);
+    let source = translator.emit_text(&shape, to)?;
+    let lines = source_lines(&source);
     let (Some(start), Some(end)) = (
         marker_line(&lines, START_MARKER),
         marker_line(&lines, END_MARKER),
@@ -677,6 +678,35 @@ fn write_between_markers(
     let inner = dedent(&lines[start + 1..end]);
     if kind == FragmentKind::Definitions {
         return Ok(inner.join("\n") + "\n");
+    }
+    let syntax = languages::language_syntax(to)?;
+    let limit = source.find(START_MARKER).unwrap_or(0);
+    let mut builder = text_building::prepare_source(&source, &syntax);
+    let operations = text_operations::prepare_source(&source, &syntax, &builder.bindings);
+    if operations.definitions.is_empty() {
+        builder.definitions.clear();
+    }
+    let mut helpers = Vec::new();
+    if let Some(&(start, _)) = builder.definitions.first() {
+        helpers.extend(source_lines(&source[..start]).into_iter().filter(|line| {
+            ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h", "limits.h"]
+                .iter()
+                .any(|header| {
+                    *line == format!("#include <{header}>")
+                        || *line == format!("#import <{header}>")
+                })
+        }));
+        helpers.push(String::new());
+    }
+    for (start, end) in builder
+        .definitions
+        .into_iter()
+        .chain(operations.definitions)
+    {
+        if start < limit {
+            helpers.extend(dedent(&source_lines(&source[start..end])));
+            helpers.push(String::new());
+        }
     }
     let above = if kind == FragmentKind::Statements {
         let declared: Vec<String> = adapted
@@ -715,7 +745,8 @@ fn write_between_markers(
     } else {
         [dedent(&above), vec![String::new()], inner].concat()
     };
-    Ok(format!("{}\n", parts.join("\n")))
+    helpers.extend(parts);
+    Ok(format!("{}\n", helpers.join("\n")))
 }
 
 /// Translate a fragment into the same kind of fragment in the target.

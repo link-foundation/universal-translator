@@ -1,0 +1,6 @@
+نوٹ: Extract a range by scalar position
+
+ایک input ہے، یہ ہے “a😀éz”۔
+Scalar-slice (input، 1، 4) ایک سطر میں کہیں۔
+Scalar-slice (input، -2، 2) ایک سطر میں کہیں۔
+Scalar-slice (input، 4، 2) ایک سطر میں کہیں۔

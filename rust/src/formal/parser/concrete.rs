@@ -54,6 +54,8 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         crate::formal::sql_values::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
     let text_library = crate::formal::text_building::prepare_source(source, syntax);
+    let text_operations =
+        crate::formal::text_operations::prepare_source(source, syntax, &text_library.bindings);
     let library = objpak_reader::prepare(source, syntax);
     let definitions = library
         .definitions
@@ -61,6 +63,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
         .chain(&text_library.definitions)
+        .chain(&text_operations.definitions)
         .copied()
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
@@ -85,6 +88,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     if !text_library.bindings.is_empty() {
         tree.set("textBuildingBindings", text_library.bindings.clone());
     }
+    if !text_operations.bindings.is_empty() {
+        tree.set("textOperationBindings", text_operations.bindings.clone());
+    }
     crate::formal::sql_values::validate_bindings(&tree)?;
     crate::formal::real_printing::validate(&tree, syntax)?;
     if syntax.id == "objc" {
@@ -101,6 +107,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
             (&text_library, "textBuildingLibrary"),
+            (&text_operations, "textOperationLibrary"),
         ],
     );
     Ok(tree.with("syntax", concrete))

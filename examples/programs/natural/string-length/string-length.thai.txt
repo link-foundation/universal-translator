@@ -1,0 +1,5 @@
+หมายเหตุ: Count the scalar values in a text
+
+สร้าง input ด้วย ค่า “a😀é”.
+เขียน scalar-length (input) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน scalar-length (“”) แล้ว ขึ้น บรรทัด ใหม่.

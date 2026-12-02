@@ -1,0 +1,5 @@
+குறிப்பு: Count the scalar values in a text
+
+Input உள்ளது, அது “a😀é”.
+Scalar-length (input) ஐ ஒரு வரியில் சொல்.
+Scalar-length (“”) ஐ ஒரு வரியில் சொல்.

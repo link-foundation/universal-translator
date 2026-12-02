@@ -1,0 +1,5 @@
+Kumbuka: Count the scalar values in a text
+
+Kuna input, ni “a😀é”.
+Sema scalar-length ya (input) kwenye mstari mmoja.
+Sema scalar-length ya (“”) kwenye mstari mmoja.

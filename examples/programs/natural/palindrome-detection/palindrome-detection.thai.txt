@@ -1,0 +1,14 @@
+หมายเหตุ: Check if a text reads the same in both directions
+
+นิยาม palindrome ด้วย input:
+  สร้าง size ด้วย ค่า scalar-length (input).
+  สำหรับ แต่ละ ดัชนี จาก 0 ถึง size ลบ 1 ให้ ทำ ซ้ำ สิ่งนี้:
+    สร้าง แรก ด้วย ค่า scalar-at (input, ดัชนี).
+    สร้าง last ด้วย ค่า scalar-at (input, size ลบ ดัชนี ลบ 1).
+    ถ้า scalar-compare (แรก, last) ไม่ เท่ากับ 0 ให้ ทำ สิ่งนี้:
+      คืน ค่า “no”.
+  คืน ค่า “yes”.
+
+เขียน palindrome (“😀a😀”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน palindrome (“😀ab”) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน palindrome (“”) แล้ว ขึ้น บรรทัด ใหม่.

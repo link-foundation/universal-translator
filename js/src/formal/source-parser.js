@@ -2,6 +2,7 @@
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
+import { textOperationSource } from './text-operations.js';
 import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
 import {
@@ -11,10 +12,14 @@ import {
 import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
-  const sqlLibrary = sqlValueSource(source, syntax);
+  const textLibrary = textBuildingSource(source, syntax);
+  const textOperations = textOperationSource(textLibrary.source, syntax, [
+    '',
+    ...textLibrary.bindings,
+  ]);
+  const sqlLibrary = sqlValueSource(textOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const textLibrary = textBuildingSource(realLibrary.source, syntax);
-  const library = objpakSource(textLibrary.source, syntax.id, syntax);
+  const library = objpakSource(realLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(tokens, syntax),
@@ -39,11 +44,15 @@ export function parseSource(source, syntax, LanguageParser) {
   if (textLibrary.bindings.length) {
     tree.textBuildingBindings = textLibrary.bindings;
   }
+  if (textOperations.bindings.length) {
+    tree.textOperationBindings = textOperations.bindings;
+  }
   registerOrigins(tree, locations, source);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
       ![
         ...library.definitions,
+        ...textOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
         ...textLibrary.definitions,
@@ -53,25 +62,16 @@ export function parseSource(source, syntax, LanguageParser) {
   );
   return {
     ...tree,
-    syntax: objpakConcrete(
-      objpakConcrete(
-        objpakConcrete(
-          objpakConcrete(
-            concreteSyntax(source, syntax.id, concreteTokens, tree, locations),
-            source,
-            library.definitions
-          ),
-          source,
-          sqlLibrary.definitions,
-          'sqlValueLibrary'
-        ),
-        source,
-        realLibrary.definitions,
-        'realPrintingLibrary'
-      ),
-      source,
-      textLibrary.definitions,
-      'textBuildingLibrary'
+    syntax: [
+      [library, undefined],
+      [sqlLibrary, 'sqlValueLibrary'],
+      [realLibrary, 'realPrintingLibrary'],
+      [textLibrary, 'textBuildingLibrary'],
+      [textOperations, 'textOperationLibrary'],
+    ].reduce(
+      (concrete, [entry, kind]) =>
+        objpakConcrete(concrete, source, entry.definitions, kind),
+      concreteSyntax(source, syntax.id, concreteTokens, tree, locations)
     ),
   };
 }

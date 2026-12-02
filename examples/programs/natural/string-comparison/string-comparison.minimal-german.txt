@@ -1,0 +1,6 @@
+Hinweis: Compare texts in Unicode scalar order
+
+Sage scalar-compare von („😀“, „“) auf einer Zeile.
+Sage scalar-compare von („cat“, „catalog“) auf einer Zeile.
+Sage scalar-compare von („café“, „café“) auf einer Zeile.
+Sage scalar-compare von („é“, „é“) auf einer Zeile.

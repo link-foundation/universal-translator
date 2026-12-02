@@ -1,0 +1,20 @@
+Note: Count non-overlapping occurrences of a substring
+
+Occurrences is defined as a procedure with input haystack and needle:
+  Width is classified as a variable with initial value scalar-length applied to (needle).
+  If width is equal to 0 then the following is performed:
+    The procedure has as result 0.
+  Count is classified as a variable with initial value 0.
+  Index is classified as a variable with initial value 0.
+  Size is classified as a variable with initial value scalar-length applied to (haystack).
+  While index plus width is at most size the following is repeated:
+    If scalar-compare applied to (scalar-slice applied to (haystack, index, index plus width), needle) is equal to 0 then the following is performed:
+      Count has as new value count plus 1.
+      Index has as new value index plus width.
+    Else the following is performed:
+      Index has as new value index plus 1.
+  The procedure has as result count.
+
+The output has as next line occurrences applied to (“😀a😀a😀”, “😀a”).
+The output has as next line occurrences applied to (“aaaaa”, “aa”).
+The output has as next line occurrences applied to (“😀”, “”).

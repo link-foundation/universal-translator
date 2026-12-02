@@ -1,0 +1,5 @@
+Ghi chú: Count the scalar values in a text
+
+Có input, nó là “a😀é”.
+Nói scalar-length của (input) trên một dòng.
+Nói scalar-length của (“”) trên một dòng.

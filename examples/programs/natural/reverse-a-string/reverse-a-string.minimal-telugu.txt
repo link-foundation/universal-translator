@@ -1,0 +1,9 @@
+గమనిక: Reverse the scalar values in a text
+
+Input ఉంది, అది “a😀é”.
+Reversed ఉంది, అది “”.
+Characters ఉంది, అది scalar-characters (input).
+అన్ని సూచిక కి 0 నుండి characters లో ఎన్ని భాగాలు తీసివేత 1 వరకు ఇది చేయి:
+  Scalar ఉంది, అది characters లో భాగం సూచిక.
+  దీని తర్వాత reversed ఇప్పుడు scalar తర్వాత reversed.
+Reversed ను ఒక పంక్తిలో చెప్పు.

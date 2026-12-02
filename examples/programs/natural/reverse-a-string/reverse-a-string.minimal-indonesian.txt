@@ -1,0 +1,9 @@
+Catatan: Reverse the scalar values in a text
+
+Ada input, yaitu “a😀é”.
+Ada reversed, yaitu “”.
+Ada characters, yaitu scalar-characters dari (input).
+Untuk semua indeks dari 0 sampai berapa banyak bagian di dalam characters dikurangi 1, lakukan ini:
+  Ada scalar, yaitu bagian indeks dari characters.
+  Setelah ini, reversed adalah scalar lalu reversed.
+Katakan reversed pada satu baris.

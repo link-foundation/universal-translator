@@ -1,0 +1,6 @@
+टिप्पणी: Extract a range by scalar position
+
+एक input है, यह है “a😀éz”।
+Scalar-slice (input, 1, 4) एक पंक्ति में कहें।
+Scalar-slice (input, -2, 2) एक पंक्ति में कहें।
+Scalar-slice (input, 4, 2) एक पंक्ति में कहें।

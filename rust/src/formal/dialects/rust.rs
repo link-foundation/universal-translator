@@ -67,7 +67,7 @@ fn owned(e: &mut Emitter, value: &Node, taking: Taking) -> Node {
 }
 
 /// The value where a `&str` is expected.
-fn borrowed(e: &mut Emitter, value: &Node) -> Node {
+pub(crate) fn borrowed(e: &mut Emitter, value: &Node) -> Node {
     if is_built(e, value) {
         Node::new("RustBorrow").with("operand", value.clone())
     } else {

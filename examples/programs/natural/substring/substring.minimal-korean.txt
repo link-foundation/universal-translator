@@ -1,0 +1,6 @@
+참고: Extract a range by scalar position
+
+Input 이 있다, 그것은 “a😀éz” 이다.
+Scalar-slice (input, 1, 4) 을 한 줄에 말한다.
+Scalar-slice (input, -2, 2) 을 한 줄에 말한다.
+Scalar-slice (input, 4, 2) 을 한 줄에 말한다.

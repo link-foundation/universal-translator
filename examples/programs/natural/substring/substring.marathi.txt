@@ -1,0 +1,6 @@
+टीप: Extract a range by scalar position
+
+Input हे मूल्य “a😀éz” सह तयार करा.
+Scalar-slice (input, 1, 4) लिहा आणि ओळ संपवा.
+Scalar-slice (input, -2, 2) लिहा आणि ओळ संपवा.
+Scalar-slice (input, 4, 2) लिहा आणि ओळ संपवा.

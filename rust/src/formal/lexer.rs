@@ -159,6 +159,12 @@ pub fn decode_escapes(raw: &str) -> String {
 
 /// `u{hex}` at the start of `rest`: the character and the length consumed.
 fn unicode_escape(rest: &[char]) -> Option<(char, usize)> {
+    if rest.starts_with(&['u', '0', '0', '0', '0']) {
+        return Some(('\0', 5));
+    }
+    if rest.starts_with(&['x', '0', '0']) {
+        return Some(('\0', 3));
+    }
     if rest.first() != Some(&'u') || rest.get(1) != Some(&'{') {
         return None;
     }

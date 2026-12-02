@@ -1,0 +1,9 @@
+Tala: Reverse the scalar values in a text
+
+May input, ito ay “a😀é”.
+May reversed, ito ay “”.
+May characters, ito ay scalar-characters ng (input).
+Para sa bawat indeks mula 0 hanggang ang dami ng bahagi ng characters bawas 1, gawin ito:
+  May scalar, ito ay bahagi indeks ng characters.
+  Pagkatapos nito, ang reversed ay scalar saka reversed.
+Sabihin ang reversed sa isang linya.

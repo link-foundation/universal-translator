@@ -1,0 +1,14 @@
+یادداشت: Check if a text reads the same in both directions
+
+Palindrome را با input تعریف کن:
+  Size را با مقدار scalar-length (input) بساز.
+  برای هر نمایه از 0 تا size منهای 1 این را تکرار کن:
+    نخستین را با مقدار scalar-at (input، نمایه) بساز.
+    Last را با مقدار scalar-at (input، size منهای نمایه منهای 1) بساز.
+    اگر scalar-compare (نخستین، last) برابر 0 نیست آنگاه این را انجام بده:
+      «no» را برگردان.
+  «yes» را برگردان.
+
+Palindrome («😀a😀») را بنویس و سطر را تمام کن.
+Palindrome («😀ab») را بنویس و سطر را تمام کن.
+Palindrome («») را بنویس و سطر را تمام کن.

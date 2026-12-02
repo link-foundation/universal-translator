@@ -1,0 +1,14 @@
+टीप: Check if a text reads the same in both directions
+
+कोणीतरी palindrome हे input सह असे करते:
+  Size आहे, ते scalar-length (input) आहे.
+  सर्व निर्देशांक साठी 0 पासून size वजा 1 पर्यंत हे करा:
+    पहिला आहे, ते scalar-at (input, निर्देशांक) आहे.
+    Last आहे, ते scalar-at (input, size वजा निर्देशांक वजा 1) आहे.
+    जर scalar-compare (पहिला, last) हे 0 सारखेच नाही तर हे करा:
+      उत्तर “no” आहे.
+  उत्तर “yes” आहे.
+
+Palindrome (“😀a😀”) एका ओळीवर म्हणा.
+Palindrome (“😀ab”) एका ओळीवर म्हणा.
+Palindrome (“”) एका ओळीवर म्हणा.

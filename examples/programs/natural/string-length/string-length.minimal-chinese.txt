@@ -1,0 +1,5 @@
+注：Count the scalar values in a text
+
+有 input 它 是 “a😀é”。
+说 scalar-length (input) 在 一 行 上。
+说 scalar-length (“”) 在 一 行 上。

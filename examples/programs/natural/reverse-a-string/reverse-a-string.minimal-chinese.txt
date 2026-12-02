@@ -1,0 +1,9 @@
+注：Reverse the scalar values in a text
+
+有 input 它 是 “a😀é”。
+有 reversed 它 是 “”。
+有 characters 它 是 scalar-characters (input)。
+对 所有 索引 从 0 到 characters 有 多少 部分 减 1 做 这个：
+  有 scalar 它 是 characters 的 第 索引 部分。
+  这 以后 reversed 是 scalar 然后 reversed。
+说 reversed 在 一 行 上。

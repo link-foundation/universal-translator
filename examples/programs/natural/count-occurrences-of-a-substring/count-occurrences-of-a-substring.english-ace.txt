@@ -1,0 +1,20 @@
+Note: Count non-overlapping occurrences of a substring
+
+The procedure occurrences takes haystack and needle:
+  There is a variable width whose value is scalar-length of (needle).
+  If width is equal to 0 then the program does the following:
+    The procedure returns 0.
+  There is a variable count whose value is 0.
+  There is a variable index whose value is 0.
+  There is a variable size whose value is scalar-length of (haystack).
+  While index plus width is less than or equal to size the program repeats the following:
+    If scalar-compare of (scalar-slice of (haystack, index, index plus width), needle) is equal to 0 then the program does the following:
+      The value of count becomes count plus 1.
+      The value of index becomes index plus width.
+    Else the program does the following:
+      The value of index becomes index plus 1.
+  The procedure returns count.
+
+The program writes a line that contains occurrences of (“😀a😀a😀”, “😀a”).
+The program writes a line that contains occurrences of (“aaaaa”, “aa”).
+The program writes a line that contains occurrences of (“😀”, “”).

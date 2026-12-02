@@ -1,0 +1,5 @@
+참고: Count the scalar values in a text
+
+Input 을 값 “a😀é” 로 만든다.
+Scalar-length (input) 을 쓰고 줄을 바꾼다.
+Scalar-length (“”) 을 쓰고 줄을 바꾼다.

@@ -1,0 +1,6 @@
+참고: Compare texts in Unicode scalar order
+
+Scalar-compare (“😀”, “”) 을 한 줄에 말한다.
+Scalar-compare (“cat”, “catalog”) 을 한 줄에 말한다.
+Scalar-compare (“café”, “café”) 을 한 줄에 말한다.
+Scalar-compare (“é”, “é”) 을 한 줄에 말한다.

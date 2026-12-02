@@ -1,0 +1,9 @@
+ਨੋਟ: Reverse the scalar values in a text
+
+Input ਨੂੰ ਮੁੱਲ “a😀é” ਨਾਲ ਬਣਾਓ।
+Reversed ਨੂੰ ਮੁੱਲ “” ਨਾਲ ਬਣਾਓ।
+Characters ਨੂੰ ਮੁੱਲ scalar-characters (input) ਨਾਲ ਬਣਾਓ।
+ਹਰ ਸੂਚਕ ਲਈ 0 ਤੋਂ characters ਦੀ ਲੰਬਾਈ ਘਟਾਓ 1 ਤੱਕ ਇਹ ਦੁਹਰਾਓ:
+  Scalar ਨੂੰ ਮੁੱਲ characters ਵਿੱਚ ਤੱਤ ਸੂਚਕ ਨਾਲ ਬਣਾਓ।
+  Reversed ਨੂੰ scalar ਤੋਂ ਬਾਅਦ reversed ਵਿੱਚ ਬਦਲੋ।
+Reversed ਲਿਖੋ ਅਤੇ ਸਤਰ ਖਤਮ ਕਰੋ।

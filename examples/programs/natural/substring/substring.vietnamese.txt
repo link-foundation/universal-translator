@@ -1,0 +1,6 @@
+Ghi chú: Extract a range by scalar position
+
+Tạo input với giá trị “a😀éz”.
+Viết scalar-slice của (input, 1, 4) và xuống dòng.
+Viết scalar-slice của (input, -2, 2) và xuống dòng.
+Viết scalar-slice của (input, 4, 2) và xuống dòng.

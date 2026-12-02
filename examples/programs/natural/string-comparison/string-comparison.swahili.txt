@@ -1,0 +1,6 @@
+Kumbuka: Compare texts in Unicode scalar order
+
+Andika scalar-compare ya (“😀”, “”) na umalize mstari.
+Andika scalar-compare ya (“cat”, “catalog”) na umalize mstari.
+Andika scalar-compare ya (“café”, “café”) na umalize mstari.
+Andika scalar-compare ya (“é”, “é”) na umalize mstari.

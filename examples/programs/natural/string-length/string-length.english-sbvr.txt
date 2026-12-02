@@ -1,0 +1,5 @@
+Note: Count the scalar values in a text
+
+It is obligatory that input is initially “a😀é”.
+It is obligatory that the output shows scalar-length of (input) as a line.
+It is obligatory that the output shows scalar-length of (“”) as a line.

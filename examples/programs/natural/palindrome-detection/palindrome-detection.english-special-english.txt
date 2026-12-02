@@ -1,0 +1,14 @@
+Note: Check if a text reads the same in both directions
+
+Here is how to find palindrome from input:
+  Start size_ at scalar-length of (input).
+  For each index from 0 to size_ minus 1, do this:
+    Start first at scalar-at of (input, index).
+    Start last at scalar-at of (input, size_ minus index minus 1).
+    If scalar-compare of (first, last) is not 0, do this:
+      Return “no”.
+  Return “yes”.
+
+Show palindrome of (“😀a😀”) on a line.
+Show palindrome of (“😀ab”) on a line.
+Show palindrome of (“”) on a line.

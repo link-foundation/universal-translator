@@ -1,0 +1,5 @@
+Opmerking: Count the scalar values in a text
+
+Maak input met waarde “a😀é”.
+Schrijf scalar-length van (input) en beëindig de regel.
+Schrijf scalar-length van (“”) en beëindig de regel.

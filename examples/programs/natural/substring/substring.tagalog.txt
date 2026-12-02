@@ -1,0 +1,6 @@
+Tala: Extract a range by scalar position
+
+Lumikha ng input na may halagang “a😀éz”.
+Isulat ang scalar-slice ng (input, 1, 4) at tapusin ang linya.
+Isulat ang scalar-slice ng (input, -2, 2) at tapusin ang linya.
+Isulat ang scalar-slice ng (input, 4, 2) at tapusin ang linya.

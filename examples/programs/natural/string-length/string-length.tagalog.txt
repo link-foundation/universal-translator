@@ -1,0 +1,5 @@
+Tala: Count the scalar values in a text
+
+Lumikha ng input na may halagang “a😀é”.
+Isulat ang scalar-length ng (input) at tapusin ang linya.
+Isulat ang scalar-length ng (“”) at tapusin ang linya.

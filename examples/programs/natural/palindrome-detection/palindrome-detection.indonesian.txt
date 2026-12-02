@@ -1,0 +1,14 @@
+Catatan: Check if a text reads the same in both directions
+
+Definisikan palindrome dengan input:
+  Buat size dengan nilai scalar-length dari (input).
+  Untuk setiap indeks dari 0 sampai size dikurangi 1, ulangi ini:
+    Buat pertama dengan nilai scalar-at dari (input, indeks).
+    Buat last dengan nilai scalar-at dari (input, size dikurangi indeks dikurangi 1).
+    Jika scalar-compare dari (pertama, last) tidak sama dengan 0, lakukan ini:
+      Kembalikan “no”.
+  Kembalikan “yes”.
+
+Tulis palindrome dari (“😀a😀”) dan akhiri baris.
+Tulis palindrome dari (“😀ab”) dan akhiri baris.
+Tulis palindrome dari (“”) dan akhiri baris.

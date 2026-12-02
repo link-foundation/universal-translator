@@ -1,0 +1,5 @@
+గమనిక: Count the scalar values in a text
+
+Input ను విలువ “a😀é” తో సృష్టించు.
+Scalar-length (input) రాసి పంక్తి ముగించు.
+Scalar-length (“”) రాసి పంక్తి ముగించు.

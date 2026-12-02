@@ -1,0 +1,14 @@
+ملاحظة: Check if a text reads the same in both directions
+
+عرّف palindrome باستخدام input:
+  أنشئ size بالقيمة scalar-length (input).
+  لكل فهرس من 0 إلى size ناقص 1 كرر هذا:
+    أنشئ أول بالقيمة scalar-at (input، فهرس).
+    أنشئ last بالقيمة scalar-at (input، size ناقص فهرس ناقص 1).
+    إذا scalar-compare (أول، last) لا يساوي 0 فافعل هذا:
+      أعد «no».
+  أعد «yes».
+
+اكتب palindrome («😀a😀») ثم أنه السطر.
+اكتب palindrome («😀ab») ثم أنه السطر.
+اكتب palindrome («») ثم أنه السطر.

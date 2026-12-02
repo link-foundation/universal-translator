@@ -1,0 +1,20 @@
+Nota: Count non-overlapping occurrences of a substring
+
+Definisci occurrences usando haystack e needle:
+  Crea width con valore scalar-length di (needle).
+  Se width è uguale a 0, fai questo:
+    Restituisci 0.
+  Crea conteggio con valore 0.
+  Crea indice con valore 0.
+  Crea size con valore scalar-length di (haystack).
+  Finché indice più width è al massimo size, ripeti questo:
+    Se scalar-compare di (scalar-slice di (haystack, indice, indice più width), needle) è uguale a 0, fai questo:
+      Cambia conteggio in conteggio più 1.
+      Cambia indice in indice più width.
+    Altrimenti, fai questo:
+      Cambia indice in indice più 1.
+  Restituisci conteggio.
+
+Scrivi occurrences di («😀a😀a😀», «😀a») e termina la riga.
+Scrivi occurrences di («aaaaa», «aa») e termina la riga.
+Scrivi occurrences di («😀», «») e termina la riga.

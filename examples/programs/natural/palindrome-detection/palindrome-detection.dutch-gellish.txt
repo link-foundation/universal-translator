@@ -1,0 +1,14 @@
+Opmerking: Check if a text reads the same in both directions
+
+Palindrome is gedefinieerd als een procedure met invoer input:
+  Size is geclassificeerd als een variabele met beginwaarde scalar-length toegepast op (input).
+  Voor elke index van 0 tot en met size min 1 wordt het volgende herhaald:
+    Eerste is geclassificeerd als een variabele met beginwaarde scalar-at toegepast op (input, index).
+    Last is geclassificeerd als een variabele met beginwaarde scalar-at toegepast op (input, size min index min 1).
+    Als scalar-compare toegepast op (eerste, last) is ongelijk aan 0 dan wordt het volgende uitgevoerd:
+      De procedure heeft als resultaat “no”.
+  De procedure heeft als resultaat “yes”.
+
+De uitvoer heeft als volgende regel palindrome toegepast op (“😀a😀”).
+De uitvoer heeft als volgende regel palindrome toegepast op (“😀ab”).
+De uitvoer heeft als volgende regel palindrome toegepast op (“”).

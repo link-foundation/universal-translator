@@ -1,0 +1,14 @@
+Note: Check if a text reads the same in both directions
+
+Rule palindrome with input is defined as follows:
+  It is obligatory that size is initially scalar-length of (input).
+  For each index from 0 to size minus 1 the following applies:
+    It is obligatory that first is initially scalar-at of (input, index).
+    It is obligatory that last is initially scalar-at of (input, size minus index minus 1).
+    If scalar-compare of (first, last) is not equal to 0 then the following applies:
+      It is obligatory that the result is “no”.
+  It is obligatory that the result is “yes”.
+
+It is obligatory that the output shows palindrome of (“😀a😀”) as a line.
+It is obligatory that the output shows palindrome of (“😀ab”) as a line.
+It is obligatory that the output shows palindrome of (“”) as a line.

@@ -1,0 +1,6 @@
+ملاحظة: Extract a range by scalar position
+
+يوجد input وهو «a😀éz».
+قل scalar-slice (input، 1، 4) في سطر واحد.
+قل scalar-slice (input، -2، 2) في سطر واحد.
+قل scalar-slice (input، 4، 2) في سطر واحد.

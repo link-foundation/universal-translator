@@ -1,0 +1,14 @@
+Nota: Check if a text reads the same in both directions
+
+Definir palindrome usando input:
+  Crear size con valor scalar-length de (input).
+  Para cada índice desde 0 hasta size menos 1, repetir esto:
+    Crear primero con valor scalar-at de (input, índice).
+    Crear last con valor scalar-at de (input, size menos índice menos 1).
+    Si scalar-compare de (primero, last) es distinto de 0, hacer esto:
+      Devolver «no».
+  Devolver «yes».
+
+Escribir palindrome de («😀a😀») y terminar la línea.
+Escribir palindrome de («😀ab») y terminar la línea.
+Escribir palindrome de («») y terminar la línea.

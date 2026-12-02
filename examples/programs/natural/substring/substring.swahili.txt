@@ -1,0 +1,6 @@
+Kumbuka: Extract a range by scalar position
+
+Unda input yenye thamani “a😀éz”.
+Andika scalar-slice ya (input, 1, 4) na umalize mstari.
+Andika scalar-slice ya (input, -2, 2) na umalize mstari.
+Andika scalar-slice ya (input, 4, 2) na umalize mstari.

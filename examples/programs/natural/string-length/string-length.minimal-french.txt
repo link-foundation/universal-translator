@@ -1,0 +1,5 @@
+Remarque : Count the scalar values in a text
+
+Il y a input, c'est «a😀é».
+Dire scalar-length de (input) sur une ligne.
+Dire scalar-length de («») sur une ligne.

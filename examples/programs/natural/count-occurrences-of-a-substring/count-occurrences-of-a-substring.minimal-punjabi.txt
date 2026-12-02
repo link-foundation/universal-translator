@@ -1,0 +1,20 @@
+ਨੋਟ: Count non-overlapping occurrences of a substring
+
+ਕੋਈ occurrences ਨੂੰ haystack ਅਤੇ needle ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ:
+  Width ਹੈ, ਉਹ scalar-length (needle) ਹੈ।
+  ਜੇ width 0 ਵਰਗਾ ਹੀ ਹੈ ਤਾਂ ਇਹ ਕਰੋ:
+    ਜਵਾਬ 0 ਹੈ।
+  ਗਿਣਤੀ ਹੈ, ਉਹ 0 ਹੈ।
+  ਸੂਚਕ ਹੈ, ਉਹ 0 ਹੈ।
+  Size ਹੈ, ਉਹ scalar-length (haystack) ਹੈ।
+  ਜਦੋਂ ਸੂਚਕ ਜਮ੍ਹਾਂ width size ਤੋਂ ਵੱਧ ਨਹੀਂ ਹੈ ਤਦ ਇਹ ਕਈ ਵਾਰ ਕਰੋ:
+    ਜੇ scalar-compare (scalar-slice (haystack, ਸੂਚਕ, ਸੂਚਕ ਜਮ੍ਹਾਂ width), needle) 0 ਵਰਗਾ ਹੀ ਹੈ ਤਾਂ ਇਹ ਕਰੋ:
+      ਇਸ ਤੋਂ ਬਾਅਦ ਗਿਣਤੀ ਗਿਣਤੀ ਜਮ੍ਹਾਂ 1 ਹੈ।
+      ਇਸ ਤੋਂ ਬਾਅਦ ਸੂਚਕ ਸੂਚਕ ਜਮ੍ਹਾਂ width ਹੈ।
+    ਵਰਨਾ ਇਹ ਕਰੋ:
+      ਇਸ ਤੋਂ ਬਾਅਦ ਸੂਚਕ ਸੂਚਕ ਜਮ੍ਹਾਂ 1 ਹੈ।
+  ਜਵਾਬ ਗਿਣਤੀ ਹੈ।
+
+Occurrences (“😀a😀a😀”, “😀a”) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Occurrences (“aaaaa”, “aa”) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Occurrences (“😀”, “”) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

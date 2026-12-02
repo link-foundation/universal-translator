@@ -1,0 +1,20 @@
+Note: Count non-overlapping occurrences of a substring
+
+Procedure occurrences with haystack and needle:
+  Set width to scalar-length of (needle).
+  If width equals 0, do these steps:
+    Return 0.
+  Set count to 0.
+  Set index to 0.
+  Set size to scalar-length of (haystack).
+  While index plus width is not more than size, do these steps again:
+    If scalar-compare of (scalar-slice of (haystack, index, index plus width), needle) equals 0, do these steps:
+      Change count to count plus 1.
+      Change index to index plus width.
+    If not, do these steps:
+      Change index to index plus 1.
+  Return count.
+
+Write line occurrences of (“😀a😀a😀”, “😀a”).
+Write line occurrences of (“aaaaa”, “aa”).
+Write line occurrences of (“😀”, “”).

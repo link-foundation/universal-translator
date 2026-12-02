@@ -1,0 +1,5 @@
+Note: Count the scalar values in a text
+
+Input_ is classified as a variable with initial value “a😀é”.
+The output has as next line scalar-length applied to (input_).
+The output has as next line scalar-length applied to (“”).

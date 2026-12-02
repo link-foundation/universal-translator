@@ -1,0 +1,20 @@
+Opmerking: Count non-overlapping occurrences of a substring
+
+Occurrences is gedefinieerd als een procedure met invoer haystack en needle:
+  Width is geclassificeerd als een variabele met beginwaarde scalar-length toegepast op (needle).
+  Als width is gelijk aan 0 dan wordt het volgende uitgevoerd:
+    De procedure heeft als resultaat 0.
+  Aantal is geclassificeerd als een variabele met beginwaarde 0.
+  Index is geclassificeerd als een variabele met beginwaarde 0.
+  Size is geclassificeerd als een variabele met beginwaarde scalar-length toegepast op (haystack).
+  Zolang index plus width is hoogstens size wordt het volgende herhaald:
+    Als scalar-compare toegepast op (scalar-slice toegepast op (haystack, index, index plus width), needle) is gelijk aan 0 dan wordt het volgende uitgevoerd:
+      Aantal heeft als nieuwe waarde aantal plus 1.
+      Index heeft als nieuwe waarde index plus width.
+    Anders wordt het volgende uitgevoerd:
+      Index heeft als nieuwe waarde index plus 1.
+  De procedure heeft als resultaat aantal.
+
+De uitvoer heeft als volgende regel occurrences toegepast op (“😀a😀a😀”, “😀a”).
+De uitvoer heeft als volgende regel occurrences toegepast op (“aaaaa”, “aa”).
+De uitvoer heeft als volgende regel occurrences toegepast op (“😀”, “”).

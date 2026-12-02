@@ -1,0 +1,5 @@
+टिप्पणी: Count the scalar values in a text
+
+एक input है, यह है “a😀é”।
+Scalar-length (input) एक पंक्ति में कहें।
+Scalar-length (“”) एक पंक्ति में कहें।

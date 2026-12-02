@@ -1,0 +1,6 @@
+Lura: Compare texts in Unicode scalar order
+
+Faɗi scalar-compare na (“😀”, “”) a layi ɗaya.
+Faɗi scalar-compare na (“cat”, “catalog”) a layi ɗaya.
+Faɗi scalar-compare na (“café”, “café”) a layi ɗaya.
+Faɗi scalar-compare na (“é”, “é”) a layi ɗaya.

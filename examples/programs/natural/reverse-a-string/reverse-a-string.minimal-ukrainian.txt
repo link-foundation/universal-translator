@@ -1,0 +1,9 @@
+Примітка: Reverse the scalar values in a text
+
+Є input, це «a😀é».
+Є reversed, це «».
+Є characters, це scalar-characters від (input).
+Для всіх індекс від 0 до скільки частин має characters мінус 1, зробити це:
+  Є scalar, це частина індекс з characters.
+  Після цього reversed є scalar потім reversed.
+Сказати reversed в одному рядку.

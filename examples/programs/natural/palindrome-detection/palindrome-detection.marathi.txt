@@ -1,0 +1,14 @@
+टीप: Check if a text reads the same in both directions
+
+Palindrome ची व्याख्या input वापरून करा:
+  Size हे मूल्य scalar-length (input) सह तयार करा.
+  प्रत्येक निर्देशांक साठी 0 पासून size वजा 1 पर्यंत हे पुन्हा करा:
+    पहिला हे मूल्य scalar-at (input, निर्देशांक) सह तयार करा.
+    Last हे मूल्य scalar-at (input, size वजा निर्देशांक वजा 1) सह तयार करा.
+    जर scalar-compare (पहिला, last) चे मूल्य 0 इतके नाही तर हे करा:
+      “no” परत द्या.
+  “yes” परत द्या.
+
+Palindrome (“😀a😀”) लिहा आणि ओळ संपवा.
+Palindrome (“😀ab”) लिहा आणि ओळ संपवा.
+Palindrome (“”) लिहा आणि ओळ संपवा.
