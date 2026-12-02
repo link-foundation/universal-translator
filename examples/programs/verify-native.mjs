@@ -178,6 +178,15 @@ const run = (command, args, options = {}) => {
   return result.stdout;
 };
 
+function machineHostSources(file) {
+  const source = readFileSync(file, 'utf8');
+  return /^\s*(?:extern ut_host_|call ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
+    source
+  )
+    ? [join(libraryFolder, 'machine_host_io.c')]
+    : [];
+}
+
 const execute = (command, args, execution, options) =>
   execution
     ? run(command, [...args, ...execution.args], {
@@ -555,24 +564,41 @@ export const runners = {
   gml: { unavailable: 'GameMaker runs GML only inside its IDE' },
   nasm: {
     tool: 'nasm',
-    run: (file) => (
+    run: (file, _libraries, io) => (
       run('nasm', ['-f', 'elf64', '-o', `${file}.o`, file]),
-      run('gcc', ['-o', `${file}.out`, `${file}.o`]),
-      run(`${file}.out`, [])
+      run('gcc', [
+        '-o',
+        `${file}.out`,
+        `${file}.o`,
+        ...machineHostSources(file),
+      ]),
+      execute(`${file}.out`, [], io)
     ),
   },
   gas: {
     tool: 'gcc',
-    run: (file) => (
-      run('gcc', ['-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+    run: (file, _libraries, io) => (
+      run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file)]),
+      execute(`${file}.out`, [], io)
     ),
   },
   arm64: {
     tool: arm64Cc,
-    run: (file) => (
-      run(arm64Cc, ['-static', '-x', 'assembler', '-o', `${file}.out`, file]),
-      arm64 ? run(`${file}.out`, []) : run(arm64Run, [`${file}.out`])
+    run: (file, _libraries, io) => (
+      run(arm64Cc, [
+        '-static',
+        '-x',
+        'assembler',
+        '-o',
+        `${file}.out`,
+        file,
+        '-x',
+        'none',
+        ...machineHostSources(file),
+      ]),
+      arm64
+        ? execute(`${file}.out`, [], io)
+        : execute(arm64Run, [`${file}.out`], io)
     ),
   },
   cil: {
@@ -606,7 +632,18 @@ export const runners = {
       run('java', ['-cp', dirname(file), 'Program'])
     ),
   },
-  llvm: { tool: lli, run: (file) => run(lli, [file]) },
+  llvm: {
+    tool: lli,
+    run: (file, _libraries, io) => {
+      const sources = machineHostSources(file);
+      if (sources.length === 0) {
+        return execute(lli, [file], io);
+      }
+      const runtime = join(dirname(file), 'machine_host_io.so');
+      run('gcc', ['-shared', '-fPIC', '-o', runtime, ...sources]);
+      return execute(lli, [`--dlopen=${runtime}`, file], io);
+    },
+  },
   wat: {
     tool: wat2wasm,
     run: (file, _libraries, io) =>

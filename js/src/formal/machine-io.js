@@ -1,6 +1,8 @@
 import { ioOperations } from '../meta/io.js';
 import { node } from '../meta/tree.js';
 
+export const machineHostIo = ['wat', 'nasm', 'gas', 'arm64'];
+
 const operations = new Map(
   [...ioOperations].map(([kind, spec]) => [
     spec.name.replaceAll('-', '_'),
@@ -25,9 +27,7 @@ export function liftMachineIo(name, args) {
   if (kind === 'ProcessArguments') {
     const [flag] = args;
     if (flag.kind !== 'Number' || ![0, 1].includes(flag.value)) {
-      throw new Error(
-        'The WebAssembly arguments operation needs a constant flag'
-      );
+      throw new Error('The machine arguments operation needs a constant flag');
     }
     return node(kind, { includeProgram: flag.value === 1 });
   }

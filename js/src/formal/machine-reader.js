@@ -27,6 +27,8 @@ import {
 import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
 
+import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+
 const nasmRelations = relationsByJump({
   equal: 'je',
   notEqual: 'jne',
@@ -124,6 +126,7 @@ function nasmRules(texts, slots) {
     },
   ];
   return [
+    ...nativeIoRules('nasm', texts),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^push (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
@@ -215,6 +218,9 @@ function readNasmProcedure(name, comments, lines, texts) {
     argumentRegisters[parameterCount]
   ) {
     parameterCount += 1;
+    index += 1;
+  }
+  if (name === 'main' && lines[index] === nativeIoEntry('nasm')) {
     index += 1;
   }
   const end = lines.lastIndexOf('%pop');

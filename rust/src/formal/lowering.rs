@@ -89,7 +89,7 @@ pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Res
         .iter()
         .chain(std::iter::once(&program.main))
         .flat_map(|procedure| &procedure.code);
-    if target != "wat"
+    if !super::machine_io::supports(target)
         && instructions.into_iter().any(|instruction| {
             matches!(
                 instruction,
@@ -680,7 +680,7 @@ pub fn lower_program(program: &Node) -> Result<LoweredProgram> {
 }
 
 pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredProgram> {
-    let host_io = target == "wat";
+    let host_io = super::machine_io::supports(target);
     let items = program.nodes("functions");
     let functions: HashMap<String, bool> = items
         .iter()

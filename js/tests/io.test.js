@@ -27,15 +27,20 @@ describe('program input and output', () => {
   });
 
   it('recovers host I/O from WebAssembly text', () => {
-    for (const task of ioFixtures.keys()) {
-      const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
-      const meta = translator.toMeta(source, 'javascript');
-      const wat = translator.fromMeta(meta, 'wat', { from: 'javascript' });
-      const lifted = translator.toMeta(wat, 'wat');
-      expect([task, meaningDifference(meta, lifted)]).toEqual([
-        task,
-        undefined,
-      ]);
+    for (const target of ['wat', 'nasm', 'gas', 'arm64']) {
+      for (const task of ioFixtures.keys()) {
+        const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
+        const meta = translator.toMeta(source, 'javascript');
+        const output = translator.fromMeta(meta, target, {
+          from: 'javascript',
+        });
+        const lifted = translator.toMeta(output, target);
+        expect([target, task, meaningDifference(meta, lifted)]).toEqual([
+          target,
+          task,
+          undefined,
+        ]);
+      }
     }
   });
 
@@ -51,7 +56,7 @@ describe('program input and output', () => {
     expect(termsOf(meta).has('standard-input')).toBe(true);
     expect(
       translator
-        .unsupportedConcepts(source, 'javascript', 'nasm')
+        .unsupportedConcepts(source, 'javascript', 'cil')
         .map(({ concept }) => concept)
     ).toContain('standard-input');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });

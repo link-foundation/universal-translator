@@ -988,7 +988,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 "machine-without-text",
                 machine_target_ids()
                     .into_iter()
-                    .filter(|target| *target != "wat")
+                    .filter(|target| !crate::formal::machine_io::supports(target))
                     .collect(),
             ),
             ("grammar", languages::language_ids()),

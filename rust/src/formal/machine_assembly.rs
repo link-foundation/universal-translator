@@ -6,6 +6,7 @@ use crate::emission_map::{SourceLines, active_instruction};
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure, require_platform_io};
+use super::machine_native_io::{self, NativeAbi};
 use super::machine_shared::{
     all_functions, comments, creates_arrays, printable, returns_by_name, text_index,
 };
@@ -111,6 +112,7 @@ fn gas_function(
     item: &Procedure,
     calls: &HashMap<String, bool>,
     texts: &mut Vec<String>,
+    initialize_arguments: bool,
 ) -> Result<SourceLines> {
     let symbol = |slot: usize| format!("{}(%rbp)", slot_symbol(item, slot));
     let frame = item.slot_count.div_ceil(2) * 16;
@@ -136,11 +138,14 @@ fn gas_function(
     for (index, register) in GAS_ARGUMENTS.iter().enumerate().take(item.parameter_count) {
         body.push(format!("movq %{register}, {}", symbol(index)));
     }
+    if item.name == "main" && initialize_arguments {
+        body.push(NativeAbi::Gas.entry());
+    }
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
-                unreachable!("the writer checks its target before emitting instructions")
+                body.extend(NativeAbi::Gas.emit(instruction, texts));
             }
             Instruction::Comment(text) => {
                 body.extend(comments("#", std::slice::from_ref(text), ""))
@@ -283,8 +288,14 @@ pub fn write_gas(program: &LoweredProgram) -> Result<String> {
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();
+    let host = machine_native_io::calls(program);
     for item in all_functions(program) {
-        functions.push(gas_function(item, &calls, &mut texts)?);
+        functions.push(gas_function(
+            item,
+            &calls,
+            &mut texts,
+            host.contains("start"),
+        )?);
     }
     let mut lines: SourceLines = comments("#", &program.comments, "");
     if !program.comments.is_empty() {
@@ -301,6 +312,7 @@ pub fn write_gas(program: &LoweredProgram) -> Result<String> {
     if creates_arrays(program) {
         lines.extend(GAS_NEW_ARRAY.map(String::from));
     }
+    lines.extend(NativeAbi::Gas.bridges(&host));
     lines.extend(gas_helper("print_integer", &["movq %rdi, %rsi"]));
     lines.push(String::new());
     lines.extend(gas_helper("print_text", &["movq %rdi, %rsi"]));
@@ -348,6 +360,7 @@ fn arm_function(
     item: &Procedure,
     calls: &HashMap<String, bool>,
     texts: &mut Vec<String>,
+    initialize_arguments: bool,
 ) -> Result<SourceLines> {
     let offset = |slot: usize| format!("[x29, #{}]", slot_symbol(item, slot));
     let frame = item.slot_count.div_ceil(2) * 16;
@@ -372,11 +385,14 @@ fn arm_function(
     for index in 0..item.parameter_count {
         body.push(format!("str x{index}, {}", offset(index)));
     }
+    if item.name == "main" && initialize_arguments {
+        body.push(NativeAbi::Arm64.entry());
+    }
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
-                unreachable!("the writer checks its target before emitting instructions")
+                body.extend(NativeAbi::Arm64.emit(instruction, texts));
             }
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
@@ -535,8 +551,14 @@ pub fn write_arm64(program: &LoweredProgram) -> Result<String> {
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();
+    let host = machine_native_io::calls(program);
     for item in all_functions(program) {
-        functions.push(arm_function(item, &calls, &mut texts)?);
+        functions.push(arm_function(
+            item,
+            &calls,
+            &mut texts,
+            host.contains("start"),
+        )?);
     }
     let mut lines: SourceLines = comments("//", &program.comments, "");
     if !program.comments.is_empty() {

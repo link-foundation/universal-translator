@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine::jasmin_variable;
+use super::machine_native_io::NativeAbi;
 use super::machine_reader_assembly::{read_arm64, read_gas};
 use super::machine_reader_llvm::read_llvm;
 use super::machine_reader_shared::{
@@ -87,7 +88,8 @@ fn nasm_rules<'a>(
             .copied()
             .ok_or_else(|| GrammarError::new(format!("Unknown stack slot \"{name}\"")))
     };
-    let mut rules = vec![
+    let mut rules = NativeAbi::Nasm.rules(texts);
+    rules.extend(vec![
         rule(&[r"^; ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -146,7 +148,7 @@ fn nasm_rules<'a>(
             vec![Instruction::ArrayLength],
         ),
         fixed(&[r"^add rsp, 8$"], vec![Instruction::Pop]),
-    ];
+    ]);
     let operations: [(&[&str], &'static str); 5] = [
         (&["add rax, rcx"], "add"),
         (&["sub rax, rcx"], "subtract"),
@@ -264,6 +266,9 @@ fn read_nasm_procedure(
         && ARGUMENT_REGISTERS.get(parameter_count) == Some(&group(&found, 1))
     {
         parameter_count += 1;
+        index += 1;
+    }
+    if name == "main" && lines.get(index) == Some(&NativeAbi::Nasm.entry()) {
         index += 1;
     }
     let end = lines

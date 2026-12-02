@@ -1434,14 +1434,14 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
         .translate(
             "let name = \"Ada\";\n",
             "javascript",
-            "nasm",
+            "cil",
             Mode::ContextDependent,
         )
         .unwrap_err();
     assert!(
         error
             .to_string()
-            .contains("nasm does not support text-variable"),
+            .contains("cil does not support text-variable"),
         "{error}"
     );
 }

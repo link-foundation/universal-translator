@@ -48,7 +48,7 @@ fn covers_every_term_the_example_programs_use() {
 }
 
 #[test]
-fn input_and_files_keep_their_meaning_in_provers_and_controlled_languages() {
+fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
     let translator = Translator::new();
     for (task, capability) in [
         ("user-input-text", "standard-input"),
@@ -58,7 +58,9 @@ fn input_and_files_keep_their_meaning_in_provers_and_controlled_languages() {
     ] {
         let meta = translator.to_meta(&example(task), "javascript").unwrap();
         assert!(terms_of(&meta).contains(capability), "{task}");
-        for language in ["lean", "rocq", "wat", "english", "japanese", "spanish"] {
+        for language in [
+            "lean", "rocq", "wat", "nasm", "gas", "arm64", "english", "japanese", "spanish",
+        ] {
             let written = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
                 .unwrap();
@@ -414,17 +416,17 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
         );
     }
     assert_eq!(declined("rust"), Vec::<String>::new());
-    assert_eq!(declined("nasm"), ["text-variable"]);
+    assert_eq!(declined("cil"), ["text-variable"]);
     assert_eq!(declined("python"), Vec::<String>::new());
     assert_eq!(declined("lean"), Vec::<String>::new());
     // A declined pair is refused with its reason; a written pair runs.
     let error = translator
-        .translate(&repeat, "javascript", "nasm", Mode::default())
+        .translate(&repeat, "javascript", "cil", Mode::default())
         .expect_err("declined");
     assert!(
         error
             .to_string()
-            .starts_with("nasm does not support text-variable: "),
+            .starts_with("cil does not support text-variable: "),
         "{error}"
     );
     assert!(

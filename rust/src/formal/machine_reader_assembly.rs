@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_native_io::NativeAbi;
 use super::machine_reader_shared::{
     ReadRule, Result, decode_bytes, exact, fixed, group, integer, leading_comments, pattern_regex,
     procedure, program, read_error, read_instructions, resolve_results, rule, trimmed_lines,
@@ -258,7 +259,8 @@ fn gas_rules<'a>(
     slots: &'a HashMap<String, usize>,
 ) -> Vec<ReadRule<'a>> {
     let slot = slot_lookup(slots);
-    let mut rules = vec![
+    let mut rules = NativeAbi::Gas.rules(texts);
+    rules.extend(vec![
         rule(&[r"^# ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -323,7 +325,7 @@ fn gas_rules<'a>(
             vec![Instruction::ArrayLength],
         ),
         fixed(&[exact("addq $8, %rsp")], vec![Instruction::Pop]),
-    ];
+    ]);
     for (lines, operation) in GAS_ARITHMETIC {
         let mut patterns = vec![exact("popq %rcx"), exact("popq %rax")];
         patterns.extend(lines.iter().map(|line| exact(line)));
@@ -413,6 +415,9 @@ fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) ->
         parameter_count += 1;
         index += 1;
     }
+    if name == "main" && body.get(index) == Some(&NativeAbi::Gas.entry()) {
+        index += 1;
+    }
     let raw = read_instructions(
         body.get(index..).unwrap_or_default(),
         &gas_rules(&name, texts, &slots),
@@ -456,7 +461,8 @@ fn arm_rules<'a>(
         patterns.extend(arm_epilogue());
         patterns
     };
-    let mut rules = vec![
+    let mut rules = NativeAbi::Arm64.rules(texts);
+    rules.extend(vec![
         rule(&[r"^// ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -520,7 +526,7 @@ fn arm_rules<'a>(
             vec![Instruction::ArrayLength],
         ),
         fixed(&[exact("add sp, sp, #16")], vec![Instruction::Pop]),
-    ];
+    ]);
     for (lines, operation) in ARM_ARITHMETIC {
         let mut patterns = vec![arm_pop("x1"), arm_pop("x0")];
         patterns.extend(lines.iter().map(|line| exact(line)));
@@ -607,6 +613,9 @@ fn read_arm64_function(
         && group(&found, 1) == parameter_count.to_string()
     {
         parameter_count += 1;
+        index += 1;
+    }
+    if name == "main" && body.get(index) == Some(&NativeAbi::Arm64.entry()) {
         index += 1;
     }
     let raw = read_instructions(

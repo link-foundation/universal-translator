@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compare the executable Rocq and WAT translations with their JavaScript source.
+// Compare executable Rocq and machine translations with their JavaScript source.
 // Optionally pass the path to the Rust CLI as the first argument.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +13,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { libraryFiles, runners } from '../examples/programs/verify-native.mjs';
+import {
+  extensions,
+  libraryFiles,
+  runners,
+} from '../examples/programs/verify-native.mjs';
 import { createTranslator } from '../js/src/index.js';
 
 const [binary, requested] = process.argv.slice(2);
@@ -28,7 +32,7 @@ const cases = [
 
 for (const dialect of dialects) {
   for (const [file, input] of cases) {
-    if (dialect === 'wat' && file === 'lean-io-short-circuit.js') {
+    if (dialect !== 'rocq' && file === 'lean-io-short-circuit.js') {
       continue;
     }
     verify(dialect, file, input);
@@ -40,7 +44,7 @@ function verify(dialect, file, input) {
   try {
     const sourceFile = fileURLToPath(new URL(file, import.meta.url));
     const source = readFileSync(sourceFile, 'utf8');
-    const target = join(cwd, dialect === 'rocq' ? 'program.v' : 'program.wat');
+    const target = join(cwd, `program${extensions[dialect]}`);
     writeFileSync(
       target,
       binary

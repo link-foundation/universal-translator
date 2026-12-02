@@ -9,10 +9,12 @@ use crate::meta::{GrammarError, Node};
 
 pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
-    matches!(
-        id,
-        "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq" | "wat"
-    ) && !matches!(version, Some("es5" | "2"))
+    (super::machine_io::supports(id)
+        || matches!(
+            id,
+            "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq"
+        ))
+        && !matches!(version, Some("es5" | "2"))
 }
 
 pub(crate) fn supports_arguments(target: &str) -> bool {

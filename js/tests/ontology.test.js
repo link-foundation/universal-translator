@@ -124,12 +124,12 @@ describe('the declared support of the targets', () => {
       ).toBeGreaterThan(0);
     }
     expect(declined(repeat, 'rust')).toEqual([]);
-    expect(declined(repeat, 'nasm')).toEqual(['text-variable']);
+    expect(declined(repeat, 'cil')).toEqual(['text-variable']);
     expect(declined(repeat, 'python')).toEqual([]);
     expect(declined(repeat, 'lean')).toEqual([]);
     // A declined pair is refused with its reason; a written pair runs.
-    expect(() => translator.translate(repeat, 'javascript', 'nasm')).toThrow(
-      'nasm does not support text-variable'
+    expect(() => translator.translate(repeat, 'javascript', 'cil')).toThrow(
+      'cil does not support text-variable'
     );
     expect(translator.translate(repeat, 'javascript', 'rust')).toContain(
       'result.push_str(text);'

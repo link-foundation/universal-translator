@@ -1,7 +1,11 @@
 use crate::meta::{GrammarError, Node};
 
-/// Imports shared by the WAT emitter and reader. Each import returns an i64
-/// stack value, including the unit result of a write.
+pub(crate) fn supports(target: &str) -> bool {
+    matches!(target, "wat" | "nasm" | "gas" | "arm64")
+}
+
+/// Operations shared by the machine emitters and readers. Each returns a stack
+/// value, including the unit result of a write.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HostIo {
     ReadLine,
@@ -47,6 +51,10 @@ impl HostIo {
             .expect("listed host operation")
     }
 
+    pub(super) fn all() -> impl Iterator<Item = Self> {
+        Self::OPERATIONS.iter().map(|(_, _, op)| *op)
+    }
+
     pub fn parameters(self) -> usize {
         match self {
             Self::ReadLine => 0,
@@ -65,7 +73,7 @@ impl HostIo {
                 let flag = args.pop().and_then(|value| value.number("value"));
                 if !matches!(flag, Some(0.0 | 1.0)) {
                     return Err(GrammarError::new(
-                        "The WebAssembly arguments operation needs a constant flag",
+                        "The machine arguments operation needs a constant flag",
                     ));
                 }
                 Ok(Node::new(kind).with("includeProgram", flag == Some(1.0)))

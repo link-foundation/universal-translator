@@ -12,6 +12,7 @@ use super::lowering::{
 };
 use super::machine_assembly::{write_arm64, write_gas};
 use super::machine_llvm::write_llvm;
+use super::machine_native_io::{self, NativeAbi};
 use super::machine_shared::{comments, creates_arrays};
 use super::machine_wasm::write_wat;
 use crate::meta::GrammarError;
@@ -76,6 +77,7 @@ fn nasm_procedure(
     item: &Procedure,
     calls: &HashMap<String, bool>,
     texts: &mut Vec<String>,
+    initialize_arguments: bool,
 ) -> Result<SourceLines> {
     // Each procedure names its stack slots with context-local macros, such
     // as "%$remainder", so the names cannot clash with labels or procedures.
@@ -107,11 +109,14 @@ fn nasm_procedure(
     {
         body.push(format!("mov {}, {register}", offset(index)));
     }
+    if item.name == "main" && initialize_arguments {
+        body.push(NativeAbi::Nasm.entry());
+    }
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
-                unreachable!("the writer checks its target before emitting instructions")
+                body.extend(NativeAbi::Nasm.emit(instruction, texts));
             }
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
@@ -265,8 +270,14 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         .map(|item| (item.name.clone(), item.returns))
         .collect();
     let mut procedures = Vec::new();
+    let host = machine_native_io::calls(program);
     for item in program.functions.iter().chain([&program.main]) {
-        procedures.push(nasm_procedure(item, &returns, &mut texts)?);
+        procedures.push(nasm_procedure(
+            item,
+            &returns,
+            &mut texts,
+            host.contains("start"),
+        )?);
     }
     let mut lines: SourceLines = comments(";", &program.comments, "");
     if !program.comments.is_empty() {
@@ -274,6 +285,10 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
     }
     lines.push("default rel".into());
     lines.push("extern printf".into());
+    lines.extend(
+        host.iter()
+            .map(|name| format!("extern {}", machine_native_io::symbol(name))),
+    );
     if arrays {
         lines.push("extern malloc".into());
     }
@@ -289,7 +304,12 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         .map(String::from),
     );
     for (index, text) in texts.iter().enumerate() {
-        lines.push(format!("text_{index}: db {}, 0", nasm_text(text)));
+        let bytes = if text.is_empty() {
+            r#""""#.to_owned()
+        } else {
+            nasm_text(text)
+        };
+        lines.push(format!("text_{index}: db {bytes}, 0"));
     }
     lines.push(String::new());
     lines.push("section .text".into());
@@ -301,6 +321,7 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         lines.extend(NASM_NEW_ARRAY.map(String::from));
         lines.push(String::new());
     }
+    lines.extend(NativeAbi::Nasm.bridges(&host));
     lines.extend(nasm_helper(
         "print_integer",
         "integer_format",

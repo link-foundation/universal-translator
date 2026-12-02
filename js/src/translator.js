@@ -1,3 +1,4 @@
+import { machineHostIo } from './formal/machine-io.js';
 import { supportsIo, supportsProcessArguments } from './formal/io.js';
 // Grammar-based translation pipeline:
 //
@@ -219,7 +220,7 @@ function checkTarget(to, mode, commonLibrary) {
 defineSupportGroup('machine', machineTargetIds);
 defineSupportGroup(
   'machine-without-text',
-  machineTargetIds.filter((target) => target !== 'wat')
+  machineTargetIds.filter((target) => !machineHostIo.includes(target))
 );
 defineSupportGroup(
   'writer-io',

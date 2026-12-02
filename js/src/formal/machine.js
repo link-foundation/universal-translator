@@ -6,6 +6,11 @@
 // description.
 
 import { lowerProgram } from './lowering.js';
+import {
+  machineHostSymbol,
+  nativeHostCalls,
+  nativeIoEmitter,
+} from './machine-native-io.js';
 import { writeArm64, writeGas } from './machine-assembly.js';
 import { writeLlvm } from './machine-llvm.js';
 import {
@@ -159,6 +164,7 @@ const argumentRegisters = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 // Each procedure names its stack slots with context-local macros, such as
 // "%$remainder", so the names cannot clash with labels or procedures.
 function nasmProcedure(item, texts) {
+  const io = nativeIoEmitter('nasm', texts);
   const offset = (slot) => `%$${item.slotNames[slot]}`;
   const frame = Math.ceil(item.slotCount / 2) * 16;
   const lines = [...comments(';', item.comments), `${item.name}:`];
@@ -180,7 +186,11 @@ function nasmProcedure(item, texts) {
   for (let index = 0; index < item.parameterCount; index += 1) {
     body.push(`mov ${offset(index)}, ${argumentRegisters[index]}`);
   }
+  if (item.name === 'main' && item.host.includes('start')) {
+    body.push(io.entry);
+  }
   const instructions = {
+    ...io.operations,
     comment: (text) => comments(';', [text]),
     push: (value) =>
       Math.abs(value) < 2 ** 31
@@ -294,8 +304,9 @@ function writeNasm(program) {
   const returns = new Map(
     program.functions.map((item) => [item.name, item.returns])
   );
+  const host = nativeHostCalls(program);
   const procedures = [...program.functions, program.main].map((item) =>
-    nasmProcedure({ ...item, calls: returns }, textLabel)
+    nasmProcedure({ ...item, calls: returns, host }, textLabel)
   );
   const helper = (name, format, load) => [
     `${name}:`,
@@ -315,6 +326,7 @@ function writeNasm(program) {
       ...(program.comments.length ? [''] : []),
       'default rel',
       'extern printf',
+      ...host.map((name) => `extern ${machineHostSymbol(name)}`),
       ...(arrays ? ['extern malloc'] : []),
       'global main',
       '',
@@ -322,11 +334,14 @@ function writeNasm(program) {
       'integer_format: db "%lld", 0',
       'text_format: db "%s", 0',
       'newline_format: db 10, 0',
-      ...[...texts].map(([text, label]) => `${label}: db ${nasmText(text)}, 0`),
+      ...[...texts].map(
+        ([text, label]) => `${label}: db ${nasmText(text) || '""'}, 0`
+      ),
       '',
       'section .text',
       ...procedures.flatMap((lines) => [...lines, '']),
       ...(arrays ? nasmNewArray : []),
+      ...nativeIoEmitter('nasm', textLabel).complete(host),
       ...helper('print_integer', 'integer_format', ['mov rsi, rdi']),
       '',
       ...helper('print_text', 'text_format', ['mov rsi, rdi']),

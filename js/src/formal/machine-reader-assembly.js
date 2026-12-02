@@ -19,6 +19,8 @@ import {
   sourceLines,
 } from './machine-reader-shared.js';
 
+import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+
 const gasRelations = relationsByJump({
   equal: 'je',
   notEqual: 'jne',
@@ -191,6 +193,7 @@ function gasRules(name, texts, slot) {
   ];
   const memory = /^pushq ([\w.]+)\(%rbp\)$/;
   return [
+    ...nativeIoRules('gas', texts),
     [[/^# ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^pushq \$(-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
@@ -288,6 +291,9 @@ function readGasFunction({ name, comments, body }, texts) {
     parameterCount += 1;
     index += 1;
   }
+  if (name === 'main' && body[index] === nativeIoEntry('gas')) {
+    index += 1;
+  }
   const raw = readInstructions(
     body.slice(index),
     gasRules(name, texts, slot),
@@ -338,6 +344,7 @@ function armRules(name, texts, slot) {
     },
   ];
   return [
+    ...nativeIoRules('arm64', texts),
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [
       [/^(?:mov x0, #|ldr x0, =)(-?\d+)$/, armPush],
@@ -433,6 +440,9 @@ function readArm64Function({ name, comments, body }, texts) {
     String(parameterCount)
   ) {
     parameterCount += 1;
+    index += 1;
+  }
+  if (name === 'main' && body[index] === nativeIoEntry('arm64')) {
     index += 1;
   }
   const raw = readInstructions(
