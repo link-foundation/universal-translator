@@ -426,11 +426,17 @@ pub fn later_calls<'a>(items: impl IntoIterator<Item = &'a Node>) -> Vec<Node> {
         }
         if let Some(body) = item.node("body").or_else(|| item.node("value")) {
             walk(body, |current| {
-                if current.is("Call") {
-                    let callee = current.str("callee").unwrap_or_default();
-                    if !defined.contains(callee) {
-                        announced.insert(callee.to_owned());
-                    }
+                let callee = if current.is("Call") {
+                    current.str("callee")
+                } else if current.is("FunctionReference") {
+                    current.str("name")
+                } else {
+                    None
+                };
+                if let Some(callee) = callee
+                    && !defined.contains(callee)
+                {
+                    announced.insert(callee.to_owned());
                 }
             });
         }

@@ -12,6 +12,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseLinks } from '../js/src/meta/links.js';
+import { programFiles } from '../examples/programs/verify-native.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const caseStudies = ['issue-1', 'issue-6', 'issue-8', 'issue-14'].map((issue) =>
@@ -40,9 +41,12 @@ async function load() {
   const natural = await import('../js/src/natural/catalog.js');
   const { semanticPrimes, checkDescription } =
     await import('../js/src/natural/rules.js');
-  const tasks = files('examples/programs')
-    .filter((file) => file.endsWith('.js'))
-    .map((file) => file.slice(0, -3));
+  const taskNames = (programs) =>
+    programs
+      .filter(({ language }) => language === 'javascript')
+      .map(({ task }) => task);
+  const tasks = taskNames(programFiles());
+  const naturalTasks = taskNames(programFiles({ callables: false }));
   const naturalIds = natural.naturalLanguageIds();
   const variants = await import('../js/src/natural/variants.js');
   const standards = await import('../js/src/natural/standards.js');
@@ -61,6 +65,7 @@ async function load() {
     semanticPrimes,
     checkDescription,
     tasks,
+    naturalTasks,
   };
 }
 
@@ -99,8 +104,8 @@ function mentionsAll(path, words) {
 const translatedCount = (task) =>
   files(`examples/programs/translated/${task}`).length;
 
-const naturalTextsComplete = ({ tasks, naturalIds }) =>
-  tasks.every((task) =>
+const naturalTextsComplete = ({ naturalTasks, naturalIds }) =>
+  naturalTasks.every((task) =>
     naturalIds.every((id) =>
       existsSync(
         join(root, `examples/programs/natural/${task}/${task}.${id}.txt`)

@@ -5,6 +5,7 @@
 // nothing, and array (a fixed-length array of integers). A variable that
 // is given a real after an integer start is a real variable.
 
+import { functionSignature, inferCallables } from './callables.js';
 import { rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
@@ -61,6 +62,13 @@ const numberType = ({ type, value }) =>
   type === 'real' || !Number.isInteger(value) ? 'real' : 'integer';
 
 const dependentTypes = {
+  Invoke: (expression) =>
+    functionSignature(expression.target.type)?.result ?? expression.type,
+  FunctionReference: (expression) => expression.type,
+  Lambda: (expression) => expression.type,
+  BlockLambda: (expression) => expression.type,
+  RecordFieldRead: (expression) => expression.type,
+
   AssignmentExpression: (expression, scope, signatures) =>
     expressionType(expression.value, scope, signatures),
   ExpressionSequence: (expression, scope, signatures) =>
@@ -91,8 +99,6 @@ function expressionType(expression, scope, signatures) {
   switch (expression.kind) {
     case 'Number':
       return numberType(expression);
-    case 'RecordFieldRead':
-      return expression.type;
     case 'Name':
       return scope.get(expression.name);
     case 'Question':
@@ -130,10 +136,26 @@ function annotate(expression, scope, signatures) {
     expression.kind === 'Query'
       ? queryScope(expression, scope, signatures)
       : scope;
-  if (expression.kind === 'Lambda') {
+  if (expression.kind === 'Lambda' || expression.kind === 'BlockLambda') {
     local = new Map(scope);
-    for (const parameter of expression.parameters) {
-      local.delete(parameter);
+    local.reals = scope.reals;
+    const signature = functionSignature(expression.type);
+    expression.parameters.forEach((parameter, index) => {
+      const type = signature?.parameters[index];
+      if (type) {
+        local.set(parameter, type);
+      } else {
+        local.delete(parameter);
+      }
+    });
+    if (expression.kind === 'BlockLambda') {
+      return inheritOrigin(
+        {
+          ...expression,
+          body: typeBlock(expression.body, local, signatures, []),
+        },
+        expression
+      );
     }
   }
   const child = (value, context) =>
@@ -390,7 +412,8 @@ function returnType(signature, returns) {
   return signature.returnType ?? values[0];
 }
 
-export function inferTypes(program) {
+export function inferTypes(input) {
+  const program = inferCallables(input);
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,

@@ -217,7 +217,7 @@ fn collect_items(items: Vec<Node>) -> Node {
     let mut definitions = Vec::new();
     let mut statements = Vec::new();
     let mut pending: Vec<Node> = Vec::new();
-    for item in items {
+    for item in crate::meta::callables::lexical_arrows(items) {
         if item.is("Comment") || item.is("Blank") {
             pending.push(item);
             continue;

@@ -225,47 +225,6 @@ export const withQueryParser = (Base) =>
       return comprehension(this, ']', true);
     }
 
-    expression() {
-      if (this.syntax.id === 'python' && this.is('lambda') && this.is(':', 1)) {
-        this.position += 2;
-        return node('Lambda', { parameters: [], body: this.expression() });
-      }
-      if (
-        ['javascript', 'typescript', 'csharp'].includes(this.syntax.id) &&
-        this.is('(') &&
-        this.is(')', 1) &&
-        this.is('=>', 2)
-      ) {
-        this.position += 3;
-        return node('Lambda', { parameters: [], body: this.expression() });
-      }
-      if (['javascript', 'typescript'].includes(this.syntax.id)) {
-        if (this.peek().type === 'name' && this.is('=>', 1)) {
-          const parameter = this.next().value;
-          this.next();
-          return node('Lambda', {
-            parameters: [parameter],
-            body: this.expression(),
-          });
-        }
-        if (
-          this.is('(') &&
-          this.peek(1).type === 'name' &&
-          this.is(')', 2) &&
-          this.is('=>', 3)
-        ) {
-          this.next();
-          const parameter = this.next().value;
-          this.position += 2;
-          return node('Lambda', {
-            parameters: [parameter],
-            body: this.expression(),
-          });
-        }
-      }
-      return super.expression();
-    }
-
     postfix() {
       return queryCall(super.postfix());
     }

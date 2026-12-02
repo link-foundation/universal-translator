@@ -4,6 +4,7 @@
 
 use super::{MODIFIERS, Parsed, Parser};
 use crate::formal::lexer::TokenType;
+use crate::meta::callables::function_type;
 use crate::meta::{Node, block};
 
 /// The languages whose arrow functions are read as named functions.
@@ -12,6 +13,105 @@ const ARROW_LANGUAGES: [&str; 2] = ["javascript", "typescript"];
 impl Parser {
     fn reads_arrows(&self) -> bool {
         ARROW_LANGUAGES.contains(&self.syntax.id)
+    }
+
+    pub(super) fn lambda_expression(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id == "python" && self.accept("lambda") {
+            let mut parameters = Vec::new();
+            while !self.is(":") {
+                parameters.push(self.expect_name()?);
+                if !self.accept(",") {
+                    break;
+                }
+            }
+            self.expect(":")?;
+            return Ok(Some(
+                Node::new("Lambda")
+                    .with("parameters", parameters)
+                    .with("body", self.expression()?),
+            ));
+        }
+        if self.reads_arrows() && self.is("function") && self.is_at("(", 1) {
+            self.position += 1;
+            let parameters = self.parameter_list()?;
+            let result = if self.accept(":") {
+                self.type_expression()?
+            } else {
+                None
+            };
+            return self.lambda_block(&parameters, result).map(Some);
+        }
+        let closing = self
+            .closing_parenthesis(0)
+            .filter(|closing| self.is_at("=>", closing + 1));
+        let plain = self.kind(0) == TokenType::Name && self.is_at("=>", 1);
+        if !(self.reads_arrows() && (closing.is_some() || plain)
+            || self.syntax.id == "csharp" && closing == Some(1))
+        {
+            return Ok(None);
+        }
+        let parameters = if closing.is_some() {
+            self.parameter_list()?
+        } else {
+            vec![Node::new("Parameter").with("name", self.expect_name()?)]
+        };
+        self.expect("=>")?;
+        if self.reads_arrows() && self.is("{") {
+            return self.lambda_block(&parameters, None).map(Some);
+        }
+        let body = self.expression()?;
+        Ok(Some(Self::lambda("Lambda", &parameters, body, None)))
+    }
+
+    fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {
+        let body = self.block()?;
+        if let [statement] = body.nodes("statements").as_slice()
+            && statement.is("Return")
+            && let Some(value) = statement.node("value")
+        {
+            return Ok(Self::lambda("Lambda", parameters, value.clone(), result));
+        }
+        Ok(Self::lambda("BlockLambda", parameters, body, result))
+    }
+
+    fn lambda(kind: &str, parameters: &[Node], body: Node, result: Option<String>) -> Node {
+        let names = parameters
+            .iter()
+            .filter_map(|p| p.str("name").map(str::to_owned))
+            .collect::<Vec<_>>();
+        let hints = parameters
+            .iter()
+            .map(|p| p.str("type").unwrap_or_default().into())
+            .collect::<Vec<String>>();
+        Node::new(kind)
+            .with("parameters", names)
+            .with_opt(
+                "parameterTypes",
+                hints.iter().any(|hint| !hint.is_empty()).then_some(hints),
+            )
+            .with_opt("returnType", result)
+            .with("body", body)
+    }
+
+    pub(crate) fn reads_callable_type(&self) -> bool {
+        self.syntax.id == "typescript"
+            && self
+                .closing_parenthesis(0)
+                .is_some_and(|offset| self.is_at("=>", offset + 1))
+    }
+
+    pub(crate) fn callable_type(&mut self) -> Parsed<String> {
+        let parameters = self
+            .parameter_list()?
+            .iter()
+            .map(|parameter| parameter.str("type").unwrap_or("unknown").to_owned())
+            .collect::<Vec<_>>();
+        self.expect("=>")?;
+        let result = self.type_expression()?;
+        Ok(function_type(
+            &parameters,
+            result.as_deref().unwrap_or("unknown"),
+        ))
     }
 
     /// The index of the parenthesis closing the one at `offset`.
@@ -81,7 +181,8 @@ impl Parser {
             None
         };
         self.expect("=>")?;
-        let body = if self.is("{") {
+        let statement_body = self.is("{");
+        let body = if statement_body {
             let body = self.block()?;
             self.accept(";");
             body
@@ -91,6 +192,14 @@ impl Parser {
             block(vec![Node::new("Return").with("value", value)])
         };
         Ok(Node::new("Function")
+            .with(
+                "arrow",
+                if statement_body {
+                    "block"
+                } else {
+                    "expression"
+                },
+            )
             .with("name", function_name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)

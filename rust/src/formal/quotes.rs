@@ -1,0 +1,34 @@
+use super::emitter::{Emitter, Format};
+
+impl Emitter {
+    pub(crate) fn escape(&self, value: &str, format: Format) -> String {
+        let mut result = value
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n")
+            .replace('\t', "\\t")
+            .replace('\r', "\\r");
+        // Characters that would start an embedded variable, such as $ in PHP.
+        for sigil in self.syntax.escape_sigils {
+            result = result.replace(sigil, &format!("\\{sigil}"));
+        }
+        if self.id() == "ruby" {
+            result = result.replace("#{", "\\#{");
+        }
+        match format {
+            Format::Percent => result.replace('%', "%%"),
+            Format::Braces => result.replace('{', "{{").replace('}', "}}"),
+            Format::Dollar => result.replace('$', "$$"),
+            Format::None => result,
+        }
+    }
+
+    pub(crate) fn quote(&self, value: &str) -> String {
+        let dialect = self.dialect;
+        dialect.quote(self, value)
+    }
+
+    pub(crate) fn base_quote(&self, value: &str) -> String {
+        format!("\"{}\"", self.escape(value, Format::None))
+    }
+}

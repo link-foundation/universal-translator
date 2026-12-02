@@ -165,43 +165,4 @@ impl Parser {
         }
         false
     }
-
-    pub(super) fn query_lambda(&mut self) -> Parsed<Option<Node>> {
-        let empty = match self.syntax.id {
-            "python" if self.is("lambda") && self.is_at(":", 1) => Some(2),
-            "javascript" | "typescript" | "csharp"
-                if self.is("(") && self.is_at(")", 1) && self.is_at("=>", 2) =>
-            {
-                Some(3)
-            }
-            _ => None,
-        };
-        if let Some(width) = empty {
-            self.position += width;
-            return Ok(Some(
-                Node::new("Lambda")
-                    .with("parameters", Vec::<String>::new())
-                    .with("body", self.expression()?),
-            ));
-        }
-        if !["javascript", "typescript"].contains(&self.syntax.id) {
-            return Ok(None);
-        }
-        let plain = self.kind(0) == TokenType::Name && self.is_at("=>", 1);
-        let wrapped = self.is("(")
-            && self.kind(1) == TokenType::Name
-            && self.is_at(")", 2)
-            && self.is_at("=>", 3);
-        if !plain && !wrapped {
-            return Ok(None);
-        }
-        self.position += usize::from(wrapped);
-        let variable = self.expect_name()?;
-        self.position += if wrapped { 2 } else { 1 };
-        Ok(Some(
-            Node::new("Lambda")
-                .with("parameters", vec![variable])
-                .with("body", self.expression()?),
-        ))
-    }
 }

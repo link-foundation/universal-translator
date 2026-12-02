@@ -439,6 +439,7 @@ class BaseParser {
       const body = this.block();
       this.accept(';');
       return node('Function', {
+        arrow: 'block',
         name: functionName,
         parameters,
         returnType,
@@ -448,6 +449,7 @@ class BaseParser {
     const value = this.expression();
     this.endStatement();
     return node('Function', {
+      arrow: 'expression',
       name: functionName,
       parameters,
       returnType,
@@ -1438,6 +1440,9 @@ function closingIndex(value, start, close) {
 // expression, including its callee, as the observed concrete production.
 function callExpression(expression, values, typeArguments) {
   const member = expression.kind === 'Method';
+  if (!member && expression.kind !== 'Name') {
+    return node('Invoke', { target: expression, arguments: values });
+  }
   return node(typeArguments ? 'CppTemplateCall' : 'Call', {
     callee: member ? `.${expression.name}` : calleeName(expression),
     arguments: member ? [expression.receiver, ...values] : values,

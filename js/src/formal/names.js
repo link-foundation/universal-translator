@@ -60,7 +60,7 @@ export function declaredNames(program) {
     if (['CountingLoop', 'ForEach', 'Query'].includes(current.kind)) {
       names.add(current.variable);
     }
-    if (current.kind === 'Lambda') {
+    if (current.kind === 'Lambda' || current.kind === 'BlockLambda') {
       current.parameters.forEach((parameter) => names.add(parameter));
     }
     return current;
@@ -88,9 +88,24 @@ export function renameDeclared(program, rename) {
       ? change(identifier.slice(0, dot)) + identifier.slice(dot)
       : change(identifier);
   };
+  const changeClosureBindings = (closure) => {
+    const renamed = { ...closure };
+    for (const field of [
+      'parameters',
+      'captures',
+      'mutableCaptures',
+      'callableCaptures',
+    ]) {
+      if (closure[field]) {
+        renamed[field] = closure[field].map(change);
+      }
+    }
+    return renamed;
+  };
   const renamed = rewrite(program, (current) => {
     switch (current.kind) {
       case 'Name':
+      case 'FunctionReference':
         return { ...current, name: changeReference(current.name) };
       case 'Call':
       case 'CppTemplateCall':
@@ -106,7 +121,8 @@ export function renameDeclared(program, rename) {
       case 'Query':
         return { ...current, variable: change(current.variable) };
       case 'Lambda':
-        return { ...current, parameters: current.parameters.map(change) };
+      case 'BlockLambda':
+        return changeClosureBindings(current);
       default:
         return current;
     }
