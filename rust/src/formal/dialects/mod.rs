@@ -1,6 +1,7 @@
 //! Languages whose statements and program layout follow a grammar of their
 //! own (Pascal, Fortran, Ada, Visual Basic, Bash, MATLAB, Zig, Lean, Rocq,
-//! GameMaker Language).
+//! GameMaker Language), or whose values need a spelling of their own (Rust's
+//! owned texts).
 //! Each dialect overrides some steps of the shared parser and emitter and
 //! keeps their expressions, names and token helpers; a step it does not
 //! override, or calls back as `base_...`, behaves as in every other language.
@@ -14,6 +15,7 @@ mod matlab;
 mod objc;
 mod pascal;
 mod rocq;
+mod rust;
 pub(crate) mod shared;
 mod sql;
 mod vb;
@@ -185,6 +187,7 @@ pub(crate) fn emitter_dialect(language: &str) -> &'static dyn EmitterDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
+        "rust" => &rust::Rust,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
         "zig" => &zig::Zig,
@@ -204,6 +207,7 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
+        "rust" => &rust::Rust,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
         "zig" => &zig::Zig,

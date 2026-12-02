@@ -43,6 +43,10 @@ pub fn understanding_rules() -> Vec<Rule> {
         }),
         rule("recognizeQuestions", recognize_questions),
         rule("concatenationOperator", concatenation_operator),
+        rule(
+            "recognizeOwnedTexts",
+            super::rust_texts::recognize_owned_texts,
+        ),
         rule("integerDivisionCalls", integer_division_calls),
         rule("recognizeArrays", recognize_arrays),
         rule("recognizeCommonLibrary", |program, _| {
