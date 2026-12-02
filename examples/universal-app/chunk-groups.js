@@ -2,8 +2,9 @@
 // below the 500 kB warning limit and changes on its own schedule, so a
 // browser keeps the others cached across releases. A group must not import
 // a group that imports it back (Vite warns about a circular chunk): formal
-// imports only meta, so both share a chunk that the rest of js/src uses;
-// natural imports meta and source records too, so it has a chunk of its own,
+// and meta share a chunk that the rest of js/src uses. Native runtime
+// templates contain only data and form a separate chunk.
+// Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
 // each other, allowing parsers and writers to share their positions. Prose
 // readings and code detection both read corpus frequencies from a shared chunk.
@@ -22,6 +23,7 @@ const chunkGroups = [
     'translator-source',
     /[\\/]js[\\/]src[\\/]translation[\\/](comment-syntax|concrete-syntax|source-syntax|source-origins|source-spans|emission-map|layout)\.js$/,
   ],
+  ['translator-runtime', /[\\/]data[\\/]runtime[\\/][^\\/]+\.json$/],
   ['translator-formal', /[\\/]js[\\/]src[\\/](formal|meta)[\\/]/],
   [
     'translator-corpus',
