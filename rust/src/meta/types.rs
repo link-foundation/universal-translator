@@ -75,6 +75,9 @@ fn is_comparison(operator: &str) -> bool {
 }
 
 fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) -> Option<String> {
+    if let Some(result) = super::io::result(&expression.kind) {
+        return Some(result.into());
+    }
     match expression.kind.as_str() {
         "Number" => Some(number_type(expression).into()),
         "RecordConstruction" => Some("record-type".into()),
@@ -214,7 +217,7 @@ fn query_scope(expression: &Node, scope: &Scope, signatures: &Signatures) -> Sco
     local
 }
 
-fn collection_element(kind: &str) -> Option<&str> {
+pub(super) fn collection_element(kind: &str) -> Option<&str> {
     kind.strip_prefix("array<")
         .or_else(|| kind.strip_prefix("sequence<"))
         .or_else(|| kind.strip_prefix("set<"))

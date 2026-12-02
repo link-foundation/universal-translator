@@ -991,6 +991,26 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 missing(crate::formal::array_growth::supports),
             ),
             ("writer-collections", without_collections),
+            (
+                "writer-io",
+                all.iter()
+                    .copied()
+                    .filter(|id| {
+                        !natural::is_natural_language(id) && !crate::formal::io::supports(id)
+                    })
+                    .chain(["javascript@es5", "python@2"])
+                    .collect(),
+            ),
+            (
+                "writer-process-arguments",
+                all.iter()
+                    .copied()
+                    .filter(|id| {
+                        !natural::is_natural_language(id)
+                            && !crate::formal::io::supports_arguments(id)
+                    })
+                    .collect(),
+            ),
         ]
     });
     static VIEW: LazyLock<Vec<(&str, &[&str])>> = LazyLock::new(|| {

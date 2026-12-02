@@ -50,8 +50,8 @@ pub fn understanding_rules() -> Vec<Rule> {
         ),
         rule("integerDivisionCalls", integer_division_calls),
         rule("recognizeArrays", recognize_arrays),
-        rule("recognizeCommonLibrary", |program, _| {
-            recognize_common_library(program)
+        rule("recognizeCommonLibrary", |program, settings| {
+            recognize_common_library(program, &settings.from)
         }),
         rule("recognizePrint", recognize_print),
         rule("dropTextConversions", drop_text_conversions),

@@ -6,6 +6,7 @@
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
+import { ioOperations } from './io.js';
 import { rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
@@ -27,6 +28,7 @@ const comparisons = new Set([
 
 // Kinds whose type does not depend on their parts.
 const fixedTypes = new Map([
+  ...[...ioOperations].map(([kind, { result }]) => [kind, result]),
   ['Text', 'text'],
   ['Interpolation', 'text'],
   ['CppCharacterConcat', 'text'],

@@ -70,3 +70,34 @@ def queue_peek(values):
 
 
 queue_size = len
+
+
+def _line_text(line):
+    if line.endswith(b"\r\n"):
+        line = line[:-2]
+    elif line.endswith(b"\n"):
+        line = line[:-1]
+    return line.decode("utf-8")
+
+
+def read_line():
+    return _line_text(sys.stdin.buffer.readline())
+
+
+def read_file(path):
+    with open(path, "rb") as file:
+        return file.read().decode("utf-8")
+
+
+def read_file_lines(path):
+    with open(path, "rb") as file:
+        return [_line_text(line) for line in file]
+
+
+def write_file(path, contents):
+    with open(path, "wb") as file:
+        file.write(contents.encode("utf-8"))
+
+
+def process_arguments(include_program):
+    return sys.argv[:] if include_program else sys.argv[1:]

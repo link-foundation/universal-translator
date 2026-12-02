@@ -80,14 +80,19 @@ fn lowered(each: &Node, index: &str, body: Node) -> Node {
     let variable = each.str("variable").unwrap_or_default();
     let array = each.node("array").cloned().unwrap_or_else(|| name(""));
     let original = each.node("body").cloned().unwrap_or_else(|| block(vec![]));
+    let element_type = array
+        .str("type")
+        .and_then(super::types::collection_element)
+        .unwrap_or("integer");
     let element = Node::new("Declaration")
         .with("name", variable)
-        .with("type", "integer")
+        .with("type", element_type)
         .with(
             "value",
             Node::new("Index")
                 .with("array", array.clone())
-                .with("index", name(index)),
+                .with("index", name(index))
+                .with("type", element_type),
         )
         .with("mutable", changes(&original, variable));
     let mut statements = vec![element];

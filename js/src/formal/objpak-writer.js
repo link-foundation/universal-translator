@@ -47,7 +47,10 @@ export const withObjpakWriter = (Base) =>
     }
 
     forEachLoop(statement) {
-      if (this.syntax.id === 'objc' && statement.array.type === 'set<text>') {
+      if (
+        this.syntax.id === 'objc' &&
+        ['set<text>', 'array<text>'].includes(statement.array.type)
+      ) {
         this.line(
           `[${this.expression(statement.array)} do:{ :${this.variable(statement.variable)} |`
         );

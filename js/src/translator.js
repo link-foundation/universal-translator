@@ -1,3 +1,4 @@
+import { supportsIo, supportsProcessArguments } from './formal/io.js';
 // Grammar-based translation pipeline:
 //
 //   source text --parse--> source tree --understanding rules--> meta program
@@ -216,6 +217,14 @@ function checkTarget(to, mode, commonLibrary) {
 // The target groups the support declarations (data/ontology/support.lino)
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
+defineSupportGroup(
+  'writer-io',
+  (target) => !isNaturalLanguage(target) && !supportsIo(target)
+);
+defineSupportGroup(
+  'writer-process-arguments',
+  (target) => !isNaturalLanguage(target) && !supportsProcessArguments(target)
+);
 defineSupportGroup('grammar', grammarLanguageIds);
 defineSupportGroup(
   'writer-record',

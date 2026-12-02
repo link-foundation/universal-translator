@@ -13,7 +13,9 @@ export function expandForEach(program, { to, target = to }) {
   return lowerForEach(
     program,
     (loop) =>
-      (native || (to === 'objc' && loop.array.type === 'set<text>')) &&
+      (native ||
+        (to === 'objc' &&
+          ['set<text>', 'array<text>'].includes(loop.array.type))) &&
       isPlain(loop)
   );
 }

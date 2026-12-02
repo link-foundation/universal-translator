@@ -69,10 +69,12 @@ export const isPlain = (loop) =>
 // The ForEach written out as a counting loop over the index.
 function lowered(loop, index, body) {
   const { variable, array } = loop;
+  const type =
+    /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';
   const element = node('Declaration', {
     name: variable,
-    type: 'integer',
-    value: node('Index', { array, index: node('Name', { name: index }) }),
+    type,
+    value: node('Index', { array, index: node('Name', { name: index }), type }),
     mutable: changes(loop.body, variable),
   });
   return node('CountingLoop', {

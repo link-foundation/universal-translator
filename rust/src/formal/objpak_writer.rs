@@ -64,6 +64,10 @@ pub(crate) fn expression(e: &mut Emitter, expression: &Node) -> Result<String> {
     match expression.kind.as_str() {
         "ProcessArguments" => {
             let include = expression.flag("includeProgram").unwrap_or(false);
+            if let Some(callee) = expression.str("callee") {
+                let argument = e.expression(&Node::new("Boolean").with("value", include))?;
+                return Ok(format!("{callee}({argument})"));
+            }
             if e.syntax.id == "objc" {
                 e.uses.insert("objpak-set");
                 let state = e.state::<super::objpak_objc::State>();

@@ -17,7 +17,10 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     lower_for_each(program, &|each| {
         (native
             || settings.to == "objc"
-                && each.node("array").and_then(|a| a.str("type")) == Some("set<text>"))
+                && matches!(
+                    each.node("array").and_then(|a| a.str("type")),
+                    Some("set<text>" | "array<text>")
+                ))
             && is_plain(each)
     })
 }

@@ -10,6 +10,8 @@ import { nameWords, spellName } from './names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
 import { collectionOperations } from '../meta/collections.js';
+import { ioOperations } from '../meta/io.js';
+import { libraryArguments, recognizeIo } from './io.js';
 import {
   combineOrigins,
   sourceOrigin,
@@ -177,7 +179,7 @@ function mergeLibraryPrints(statements) {
 }
 
 // Read library calls as neutral collection operations and print statements.
-export function recognizeCommonLibrary(program) {
+export function recognizeCommonLibrary(program, { from } = {}) {
   const ownFunctions = new Set(program.functions.map((item) => item.name));
   const imported =
     program.imports.some(isLibraryImport) ||
@@ -186,8 +188,14 @@ export function recognizeCommonLibrary(program) {
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
   const recognized = rewrite(program, (current) => {
     const collection = imported && recognizeCollection(current, mayRead);
-    return collection || recognizeOutput(current, mayRead);
+    const io =
+      imported &&
+      mayRead(current) &&
+      recognizeIo(current, program, from, operationOf(current));
+    return io || collection || recognizeOutput(current, mayRead);
   });
+  const leanArguments =
+    from === 'lean' && program.imports.includes('import CommonLibrary');
   const merged = rewrite(recognized, (current) =>
     current.kind === 'Block'
       ? { ...current, statements: mergeLibraryPrints(current.statements) }
@@ -198,7 +206,13 @@ export function recognizeCommonLibrary(program) {
     main: {
       ...merged.main,
       statements: merged.main.statements.filter(
-        (statement) => !isLibraryLoad(statement)
+        (statement, index) =>
+          !isLibraryLoad(statement) &&
+          !(
+            leanArguments &&
+            index === 0 &&
+            statement.expression?.callee === 'CommonLibrary.setProcessArguments'
+          )
       ),
     },
     imports: merged.imports.filter((text) => !isLibraryImport(text)),
@@ -251,6 +265,22 @@ function recognizeOutput(current, mayRead) {
 const libraryPrint = (value, newline) =>
   node('Print', { value, newline, fromLibrary: true });
 
+function libraryOperation(current, to, useCommon) {
+  if (
+    current.kind === 'ProcessArguments' &&
+    libraryArguments(to, current.includeProgram)
+  ) {
+    return 'process-arguments';
+  }
+  if (current.kind === 'CollectionCall') {
+    return current.operation;
+  }
+  if (useCommon && current.kind === 'Call' && current.library === 'common') {
+    return current.callee;
+  }
+  return ioOperations.get(current.kind)?.name;
+}
+
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
 export function spellCommonLibrary(program, { to }) {
@@ -260,6 +290,7 @@ export function spellCommonLibrary(program, { to }) {
   }
   const convention = namingConvention(languageSyntax(to), 'function');
   const used = new Set();
+  const useCommon = program.libraries?.includes('common');
   const initialized = new Set();
   if (to === 'rust') {
     walk(program, (current) => {
@@ -282,23 +313,17 @@ export function spellCommonLibrary(program, { to }) {
     ) {
       return { ...current, emptyCollection: true };
     }
-    if (
-      current.kind !== 'CollectionCall' &&
-      !(
-        program.libraries?.includes('common') &&
-        current.kind === 'Call' &&
-        current.library === 'common'
-      )
-    ) {
+    const operation = libraryOperation(current, to, useCommon);
+    if (!operation) {
       return current;
     }
-    const spelling = spellName(current.operation ?? current.callee, convention);
+    const spelling = spellName(operation, convention);
     used.add(spelling);
     return { ...current, callee: `${access.prefix ?? ''}${spelling}` };
   });
   return used.size
     ? { ...spelled, libraryImports: access.imports?.([...used]) ?? [] }
-    : program.libraries?.includes('common')
+    : useCommon
       ? { ...program, libraryImports: access.imports?.([]) ?? [] }
       : program;
 }

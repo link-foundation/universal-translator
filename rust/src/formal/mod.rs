@@ -18,6 +18,7 @@ pub mod emitter;
 mod exceptions;
 pub mod for_each;
 pub mod interpolation;
+pub(crate) mod io;
 pub mod languages;
 pub mod lexer;
 pub mod lifting;

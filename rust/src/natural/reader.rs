@@ -383,7 +383,7 @@ impl<'a> SentenceReader<'a> {
                 }
             }
         }
-        for key in super::collection_templates::KEYS {
+        for key in super::collection_templates::keys() {
             for template in self.language.variants(key) {
                 let mut reader = |slot: &str, from: usize, to: usize| {
                     self.slot(tokens, slot, from, to, template)
@@ -561,6 +561,17 @@ fn expression_slot(slots: &mut Captured, name: &str) -> Option<Node> {
 }
 
 fn collection_node(key: &str, mut slots: Captured) -> Option<Node> {
+    if let Some((kind, operation)) = crate::meta::io::OPERATIONS
+        .iter()
+        .find(|(_, op)| op.name == key)
+    {
+        let arguments = operation
+            .parameters
+            .iter()
+            .map(|slot| expression_slot(&mut slots, slot))
+            .collect::<Option<Vec<_>>>()?;
+        return Some(Node::new(kind).with("arguments", arguments));
+    }
     Some(match key {
         "sql-null" => Node::new("Null"),
         "sql-truth" => {

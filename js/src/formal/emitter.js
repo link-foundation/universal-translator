@@ -41,6 +41,8 @@ import {
   rustEmptyCollectionTypes,
   writeCollectionCall,
 } from './collection-writer.js';
+import { ioOperations } from '../meta/io.js';
+import { writeIo } from './io.js';
 import {
   writeRecord,
   writeRecordExpression,
@@ -359,6 +361,9 @@ class BaseEmitter {
   }
 
   specialExpression(expression) {
+    if (ioOperations.has(expression.kind)) {
+      return writeIo(this, expression);
+    }
     if (expression.kind === 'CollectionCall') {
       return writeCollectionCall(this, expression);
     }
