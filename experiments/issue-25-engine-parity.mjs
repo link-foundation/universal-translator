@@ -55,6 +55,13 @@ const steps = [
     (_, written) => written,
     asWritten,
   ],
+  // The prints as calls of the common library, whose operations take a &str.
+  [
+    'library',
+    ['translate', 'typescript', 'rust', '--common-library'],
+    (source) => source,
+    asWritten,
+  ],
 ];
 
 const flags = process.argv.slice(2).filter((word) => word.startsWith('--'));

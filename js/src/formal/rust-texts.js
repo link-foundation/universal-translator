@@ -12,6 +12,9 @@ import { splitVersion } from './versions.js';
 // The scope of the statements outside every function.
 export const mainScope = '';
 
+// The library of the common library route, as its calls name it.
+const commonLibrary = 'common';
+
 const isFunction = (item) => item.kind === 'Function';
 
 // The texts a program builds at run time: per scope the variables that hold
@@ -217,15 +220,18 @@ export const withOwnedTexts = (Base) =>
       );
     }
 
-    // A text parameter is a `&str`, so a built text is passed as `&text`.
+    // A text parameter is a `&str`, so a built text is passed as `&text`:
+    // to a function of the program, and to an operation of the common
+    // library, which writes the text it is given.
     call(expression) {
+      const library = expression.library === commonLibrary;
       const parameters = this.texts?.parameters.get(expression.callee);
       return super.call(
-        parameters
+        library || parameters
           ? {
               ...expression,
               arguments: expression.arguments.map((value, index) =>
-                parameters[index]?.type === 'text'
+                library || parameters[index]?.type === 'text'
                   ? this.borrowed(value)
                   : value
               ),

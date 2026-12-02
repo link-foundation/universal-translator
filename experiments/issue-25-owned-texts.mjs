@@ -5,9 +5,13 @@
 // rustc, run, and compared with the output of the original; the written
 // program is also read back and compared with the meta program it came from.
 //
-//   node experiments/issue-25-owned-texts.mjs [--show] [--no-native] [case ...]
+// With --common-library the prints are calls of the common library, whose
+// operations take a &str, and the library is compiled with the program.
+//
+//   node experiments/issue-25-owned-texts.mjs [--show] [--no-native]
+//     [--common-library] [case ...]
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTranslator } from '../js/src/index.js';
@@ -117,6 +121,10 @@ function native(written) {
   try {
     const file = join(folder, 'main.rs');
     writeFileSync(file, written);
+    copyFileSync(
+      new URL('../common-library/common_library.rs', import.meta.url),
+      join(folder, 'common_library.rs')
+    );
     const binary = join(folder, 'main');
     const built = spawnSync('rustc', ['-o', binary, file], {
       encoding: 'utf8',
@@ -140,7 +148,9 @@ function main() {
       continue;
     }
     const meta = translator.toMeta(source, 'typescript');
-    const written = translator.fromMeta(meta, 'rust');
+    const written = translator.fromMeta(meta, 'rust', {
+      commonLibrary: flags.includes('--common-library'),
+    });
     const difference = meaningDifference(
       meta,
       translator.toMeta(written, 'rust')

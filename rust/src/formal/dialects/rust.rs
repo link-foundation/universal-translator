@@ -9,6 +9,9 @@ use crate::meta::{Node, walk};
 
 pub(crate) struct Rust;
 
+/// The library of the common library route, as its calls name it.
+const COMMON_LIBRARY: &str = "common";
+
 /// The built texts of the program being written, and the scope of the
 /// statement being written.
 #[derive(Default)]
@@ -123,21 +126,25 @@ impl EmitterDialect for Rust {
             let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
             return Ok(format!("&{operand}"));
         }
-        // A text parameter is a `&str`, so a built text is passed as `&text`.
+        // A text parameter is a `&str`, so a built text is passed as `&text`:
+        // to a function of the program, and to an operation of the common
+        // library, which writes the text it is given.
+        let library = expression.is("Call") && expression.str("library") == Some(COMMON_LIBRARY);
         let parameters = Some(expression)
-            .filter(|expression| expression.is("Call"))
+            .filter(|expression| expression.is("Call") && !library)
             .and_then(|expression| expression.str("callee"))
             .and_then(|callee| e.state::<Texts>().built.text_parameters(callee))
             .map(<[bool]>::to_vec);
-        let Some(parameters) = parameters else {
+        if !library && parameters.is_none() {
             return e.base_expression_in(expression, parent);
-        };
+        }
+        let parameters = parameters.unwrap_or_default();
         let arguments: Vec<Node> = expression
             .nodes("arguments")
             .into_iter()
             .enumerate()
             .map(|(index, value)| {
-                if parameters.get(index) == Some(&true) {
+                if library || parameters.get(index) == Some(&true) {
                     borrowed(e, value)
                 } else {
                     value.clone()

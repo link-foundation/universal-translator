@@ -122,6 +122,56 @@ console.log(size('plain', 2));",
 }
 
 #[test]
+fn borrows_a_built_text_where_the_common_library_takes_a_str() {
+    let library = |source: &str, from: &str| {
+        let options = Options {
+            common_library: true,
+            ..Default::default()
+        };
+        Translator::new()
+            .translate_with(source, from, "rust", options)
+            .unwrap_or_else(|error| panic!("{from} -> rust: {error}"))
+    };
+    assert_contains(
+        &library(&example("programs/repeat-a-string.js"), "javascript"),
+        &["print_line(&repeat(\"ha\", 5));"],
+    );
+    let written = library(
+        "function greet(person: string): string {
+  return 'Hello, ' + person;
+}
+const first = greet('World');
+const count: number = 2;
+console.log(first);
+console.log(first + count + greet('you'));
+console.log('plain');",
+        "typescript",
+    );
+    assert_contains(
+        &written,
+        &[
+            "print_line(&first);",
+            "write_text(&first);",
+            "write_integer(count);",
+            "write_text(&greet(\"you\"));",
+            "print_line(\"plain\");",
+        ],
+    );
+    let routed = library(&example("texts/owned-texts.ts"), "typescript");
+    assert_contains(
+        &routed,
+        &[
+            "print_line(&greet(&format!(\"a{}\", 1)));",
+            "print_line(pick(word, 1));",
+        ],
+    );
+    assert_eq!(
+        translate(&routed, "rust", "rust"),
+        example("texts/owned-texts.rs")
+    );
+}
+
+#[test]
 fn copies_a_parameter_that_grows_and_converts_what_is_returned() {
     let written = rust(
         "function shout(words: string, calm: boolean): string {

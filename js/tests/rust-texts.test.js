@@ -101,6 +101,33 @@ console.log(size('plain', 2));`);
     expect(written).toContain('println!("{}", size("plain", 2));');
   });
 
+  it('borrows a built text where the common library takes a &str', () => {
+    const library = (source, from = 'typescript') =>
+      translator.translate(source, from, 'rust', { commonLibrary: true });
+    expect(
+      library(example('programs/repeat-a-string.js'), 'javascript')
+    ).toContain('print_line(&repeat("ha", 5));');
+    const written = library(`function greet(person: string): string {
+  return 'Hello, ' + person;
+}
+const first = greet('World');
+const count: number = 2;
+console.log(first);
+console.log(first + count + greet('you'));
+console.log('plain');`);
+    expect(written).toContain('print_line(&first);');
+    expect(written).toContain('write_text(&first);');
+    expect(written).toContain('write_integer(count);');
+    expect(written).toContain('write_text(&greet("you"));');
+    expect(written).toContain('print_line("plain");');
+    const routed = library(example('texts/owned-texts.ts'));
+    expect(routed).toContain('print_line(&greet(&format!("a{}", 1)));');
+    expect(routed).toContain('print_line(pick(word, 1));');
+    expect(translator.translate(routed, 'rust', 'rust')).toBe(
+      example('texts/owned-texts.rs')
+    );
+  });
+
   it('copies a parameter that grows and converts what is returned', () => {
     const written = rust(`function shout(words: string, calm: boolean): string {
   if (calm) {

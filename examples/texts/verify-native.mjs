@@ -5,11 +5,21 @@
 // compiles it, the program prints the bytes of the original, and the written
 // program reads back to the meta program it came from.
 //
+// Common library: the same program written with calls of the common library,
+// whose operations take a &str, is compiled with the library and prints the
+// same bytes.
+//
 // Read: the hand-written owned-spellings.rs reads as the expected Python,
 // and both programs print the same bytes.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +52,17 @@ try {
     return run(binary);
   };
   assert.equal(compiled('owned-texts'), read('owned-texts.txt'));
+  const program = join(folder, 'library.rs');
+  writeFileSync(
+    program,
+    translator.fromMeta(meta, 'rust', { commonLibrary: true })
+  );
+  copyFileSync(
+    file('../../common-library/common_library.rs'),
+    join(folder, 'common_library.rs')
+  );
+  run('rustc', '-o', join(folder, 'library'), program);
+  assert.equal(run(join(folder, 'library')), read('owned-texts.txt'));
   assert.equal(
     compiled('owned-spellings'),
     run('python3', fileURLToPath(file('owned-spellings.py')))
@@ -52,4 +73,5 @@ try {
 console.log(
   'PASS owned texts: written Rust, its meta program and its output bytes'
 );
+console.log('PASS owned texts: the common library route and its output bytes');
 console.log('PASS owned spellings: read Rust and its output bytes');
