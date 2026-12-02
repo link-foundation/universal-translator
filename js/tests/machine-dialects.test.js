@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
@@ -21,7 +21,13 @@ const extensions = {
   wat: '.wat',
 };
 const dialects = ['gas', 'arm64', 'llvm', 'wat'];
-const source = (task) => readFileSync(join(programs, `${task}.js`), 'utf8');
+const source = (task) => {
+  const file = join(programs, `${task}.js`);
+  return readFileSync(
+    existsSync(file) ? file : join(programs, 'callables', `${task}.js`),
+    'utf8'
+  );
+};
 // The tasks the machine targets write: a task the support declarations
 // decline for a machine target (a real number, a held text) is refused by
 // every machine target, so it has no machine translation to compare.

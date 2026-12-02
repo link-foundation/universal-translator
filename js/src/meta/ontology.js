@@ -1,3 +1,4 @@
+import { functionSignature } from './callables.js';
 // The ontology of the meta language, described as data in data/ontology/.
 //
 // concepts.lino defines every term the meta language uses: node kinds and
@@ -219,6 +220,7 @@ function checkRelations(entry, report, defined) {
     }
   };
   expect('operands', ['type']);
+  expect('signatureParameters', ['type']);
   expect('yields', ['type']);
   expect('element', ['type', 'node', 'sort']);
   expect('surface', ['language']);
@@ -262,6 +264,7 @@ const headOf = (word) => word.split(/\.|::/)[0];
 // a meta type (a declaration whose type is kept from the source, such as
 // `source:std::string_view`, keeps its members as written too).
 const shapes = {
+  nonempty: (value) => Array.isArray(value) && value.length > 0,
   dotted: (word) => typeof word === 'string' && /\.|::/.test(word),
   'member-of-declared': (word, declared) =>
     shapes.dotted(word) && declared.has(headOf(word)),
@@ -374,6 +377,16 @@ const isNode = (value) =>
 export function termsOf(meta) {
   const present = new Set();
   const nodes = [];
+  const addType = (type) => {
+    const callable = functionSignature(type);
+    if (callable) {
+      present.add('function');
+      callable.parameters.forEach(addType);
+      addType(callable.result);
+    } else {
+      present.add(type);
+    }
+  };
   walk(meta, (node) => {
     if (!isNode(node) || typeof node.kind !== 'string') {
       return;
@@ -385,7 +398,7 @@ export function termsOf(meta) {
     }
     for (const field of typeFields) {
       if (typeof node[field] === 'string') {
-        present.add(node[field]);
+        addType(node[field]);
       }
     }
   });

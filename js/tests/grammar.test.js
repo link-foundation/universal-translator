@@ -125,7 +125,7 @@ int main(void) {
 });
 
 describe('grammar translator: meaning is preserved', () => {
-  for (const program of programs.filter(
+  for (const program of programFiles({ callables: false }).filter(
     ({ language }) => language === 'javascript'
   )) {
     it(`${program.file} returns to the same meta program from every language`, () => {
@@ -353,8 +353,8 @@ describe('shared golden translations', () => {
     // the translator refuses it with that reason.
     for (const { task, target, concept, reason } of declinedTranslations()) {
       expect(reason.length).toBeGreaterThan(0);
-      const source = readFileSync(`examples/programs/${task}.js`, 'utf8');
-      expect(() => translator.translate(source, 'javascript', target)).toThrow(
+      const input = read(source(task));
+      expect(() => translator.translate(input, 'javascript', target)).toThrow(
         `${target} does not support ${concept}: ${reason}`
       );
     }

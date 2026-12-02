@@ -45,8 +45,8 @@ rosetta-coverage:
     tasks: repeat-a-string
   higher-order-functions:
     text: 'Functions as values, closures and higher-order functions'
-    status: blocked
-    reason: 'Functions are top-level declarations only (issue 20)'
+    status: covered
+    tasks: higher-order-functions function-composition apply-a-callback-to-an-array closures-value-capture
   data-structures:
     text: 'Records, maps, stacks and queues'
     status: blocked

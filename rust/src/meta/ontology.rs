@@ -230,8 +230,9 @@ impl Ontology {
     }
 
     fn check_relations(&self, entry: &Entry, report: &mut impl FnMut(String)) {
-        let expectations: [(&str, &[&str]); 5] = [
+        let expectations: [(&str, &[&str]); 6] = [
             ("operands", &["type"]),
+            ("signatureParameters", &["type"]),
             ("yields", &["type"]),
             ("element", &["type", "node", "sort"]),
             ("surface", &["language"]),
@@ -308,6 +309,11 @@ fn head_of(word: &str) -> &str {
 /// meta type (a declaration whose type is kept from the source, such as
 /// `source:std::string_view`, keeps its members as written too).
 fn has_shape(shape: &str, word: Option<&Value>, declared: &BTreeSet<String>) -> bool {
+    if shape == "nonempty" {
+        return word
+            .and_then(Value::as_list)
+            .is_some_and(|parts| !parts.is_empty());
+    }
     let Some(Value::Text(word)) = word else {
         return false;
     };
@@ -462,6 +468,16 @@ fn capabilities_of(
 /// operators, the types its nodes carry, and the capabilities derived from
 /// them. Terms the ontology does not define are returned too.
 pub fn terms_of(meta: &Node) -> BTreeSet<String> {
+    fn add_type(kind: &str, present: &mut BTreeSet<String>) {
+        if let Some((parameters, result)) = super::callables::function_signature(kind) {
+            present.insert("function".into());
+            for part in parameters.into_iter().chain([result]) {
+                add_type(part, present);
+            }
+        } else {
+            present.insert(kind.into());
+        }
+    }
     let mut present = BTreeSet::new();
     let mut nodes = Vec::new();
     walk(meta, |node| {
@@ -474,7 +490,7 @@ pub fn terms_of(meta: &Node) -> BTreeSet<String> {
         }
         for field in TYPE_FIELDS {
             if let Some(Value::Text(text)) = node.get(field) {
-                present.insert(text.clone());
+                add_type(text, &mut present);
             }
         }
     });

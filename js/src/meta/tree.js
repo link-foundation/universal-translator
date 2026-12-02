@@ -180,6 +180,9 @@ export function laterCalls(items) {
       if (current.kind === 'Call' && !defined.has(current.callee)) {
         announced.add(current.callee);
       }
+      if (current.kind === 'FunctionReference' && !defined.has(current.name)) {
+        announced.add(current.name);
+      }
     });
   }
   return items.filter(

@@ -1,3 +1,12 @@
+import {
+  callableType,
+  prepareCallableWriter,
+  writeCallable,
+  writeFunctionReference,
+  writeInvocation,
+  writeJavaCallableDeclarations,
+} from './callable-writer.js';
+import { functionSignature } from '../meta/callables.js';
 // Emitter: renders a typed meta program in a target language. Every
 // language-specific spelling comes from languages.js or from the small
 // tables below; the structure of the output follows the meta tree.
@@ -51,6 +60,14 @@ import {
   withRealOperands,
   withReals,
 } from './numbers.js';
+
+const callableExpressions = {
+  FunctionReference: writeFunctionReference,
+  Invoke: writeInvocation,
+  Lambda: writeCallable,
+  BlockLambda: writeCallable,
+  Name: (emitter, expression) => emitter.nameExpression(expression),
+};
 
 const precedence = {
   or: 1,
@@ -169,6 +186,7 @@ const importsAfterLibrary = [
   ['stdio', '#include <stdio.h>'],
   ['iostream', '#include <iostream>'],
   ['string', '#include <string>'],
+  ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
 ];
 
@@ -237,6 +255,10 @@ class BaseEmitter {
   }
 
   type(meta) {
+    const callable = callableType(this, meta);
+    if (callable) {
+      return callable;
+    }
     if (meta?.startsWith('source:')) {
       return namedType(meta, this.id);
     }
@@ -296,6 +318,10 @@ class BaseEmitter {
   }
 
   expression(expression, parent = 0) {
+    const callable = callableExpressions[expression.kind];
+    if (callable) {
+      return callable(this, expression, parent);
+    }
     switch (expression.kind) {
       case 'Number':
         return this.number(expression, parent);
@@ -306,8 +332,6 @@ class BaseEmitter {
           (this.syntax.words ?? {})[String(expression.value)] ??
           String(expression.value)
         );
-      case 'Name':
-        return this.variable(expression.name);
       case 'Interpolation':
         return this.interpolation(expression.parts);
       case 'Call':
@@ -325,6 +349,13 @@ class BaseEmitter {
       default:
         return this.specialExpression(expression, parent);
     }
+  }
+
+  nameExpression(expression) {
+    const name = this.variable(expression.name);
+    return this.id === 'rust' && functionSignature(expression.type)
+      ? `${name}.clone()`
+      : name;
   }
 
   specialExpression(expression) {
@@ -1050,6 +1081,11 @@ class BaseEmitter {
       const names = item.parameters.map(({ name: id }) => this.variable(id));
       this.line(`my (${names.join(', ')}) = @_;`);
     }
+    if (this.uses.has('eager-calls')) {
+      for (const { name } of item.parameters) {
+        this.line(`base::force(${this.variable(name)})`);
+      }
+    }
     this.body(item.body);
     this.closeBlock();
     writeDocumentationAssignment(this, item);
@@ -1073,6 +1109,7 @@ class BaseEmitter {
   }
 
   program(program) {
+    prepareCallableWriter(this, program);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
     if (insideClass) {
@@ -1113,6 +1150,7 @@ class BaseEmitter {
     });
     this.main(program);
     if (insideClass) {
+      writeJavaCallableDeclarations(this);
       this.closeBlock();
     }
     while (this.lines.at(-1) === '') {
@@ -1379,8 +1417,11 @@ const declarers = {
   php: (emitter, { name, initial }) => `$${name} = ${initial};`,
   lua: (emitter, { name, initial }) => `local ${name} = ${initial}`,
   go: (emitter, { name, initial }) => `${name} := ${initial}`,
-  rust: (emitter, { name, type, mutable, initial }) =>
-    `let ${mutable ? 'mut ' : ''}${name}${rustTypes[type] ?? ''} = ${initial};`,
+  rust: (emitter, { name, type, mutable, initial }) => {
+    const callable = callableType(emitter, type);
+    const annotation = callable ? `: ${callable}` : (rustTypes[type] ?? '');
+    return `let ${mutable ? 'mut ' : ''}${name}${annotation} = ${initial};`;
+  },
   kotlin: (emitter, { name, mutable, initial }) =>
     `${mutable ? 'var' : 'val'} ${name} = ${initial}${emitter.terminator()}`,
   swift: (emitter, { name, mutable, initial }) =>
@@ -1392,8 +1433,10 @@ const declarers = {
   scala: (emitter, { name, type, mutable, initial }) =>
     `${mutable ? 'var' : 'val'} ${name}: ${emitter.type(type)} = ${initial}`,
   r: (emitter, { name, initial }) => `${name} <- ${initial}`,
-  nim: (emitter, { name, mutable, initial }) =>
-    `${mutable ? 'var' : 'let'} ${name} = ${initial}`,
+  nim: (emitter, { name, type, mutable, initial }) => {
+    const callable = callableType(emitter, type);
+    return `${mutable ? 'var' : 'let'} ${name}${callable ? `: ${callable}` : ''} = ${initial}`;
+  },
   typedPrefix: (emitter, { name, type, initial }) =>
     `${emitter.type(type)} ${name} = ${initial}${emitter.terminator()}`,
 };
@@ -1416,7 +1459,7 @@ const signatures = {
   kotlin: ({ name, typed, after }) =>
     `fun ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')}`,
   swift: ({ name, typed, after }) =>
-    `func ${name}(${typed((id, type) => `_ ${id}: ${type}`)})${after(' -> ')}`,
+    `func ${name}(${typed((id, type) => `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`)})${after(' -> ')}`,
   csharp: ({ name, typed, returns }) =>
     `static ${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
   perl: ({ name }) => `sub ${name}`,

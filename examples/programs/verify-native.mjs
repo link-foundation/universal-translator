@@ -513,9 +513,9 @@ export const runners = {
 const languageOf = (file) =>
   Object.keys(extensions).find((id) => extensions[id] === extname(file));
 
-// The JavaScript programs plus idiomatic versions hand-written in other
-// languages (hand-written/). Each one is a translation source.
-export function programFiles() {
+// The JavaScript programs, callable fixtures for formal targets, and
+// idiomatic versions hand-written in other languages.
+export function programFiles({ callables = true } = {}) {
   const listed = (directory) =>
     readdirSync(join(folder, directory))
       .filter((file) => languageOf(file) && !file.endsWith('.mjs'))
@@ -525,7 +525,11 @@ export function programFiles() {
         task: basename(file, extname(file)),
         language: languageOf(file),
       }));
-  return [...listed('.'), ...listed('hand-written')];
+  return [
+    ...listed('.'),
+    ...listed('hand-written'),
+    ...(callables ? listed('callables') : []),
+  ];
 }
 
 /**
@@ -591,13 +595,29 @@ if (
     }
     taskIndex += 1;
     // The expected output is the output of the JavaScript program for the task.
-    const expected = runners.javascript.run(join(folder, `${task}.js`));
+    const expected = runners.javascript.run(
+      language === 'javascript' ? path : join(folder, `${task}.js`)
+    );
+    const source = readFileSync(path, 'utf8');
     for (const [targetIndex, target] of targets.entries()) {
       if (shardOf(taskIndex, targetIndex, shards) !== shard) {
         continue;
       }
       const runner = runners[target];
       const label = `${file} -> ${target}`;
+      // Declined pairs need no toolchain. The golden tests check the refusal.
+      const [declined] = translator.unsupportedConcepts(
+        source,
+        language,
+        target,
+        {
+          commonLibrary,
+        }
+      );
+      if (declined) {
+        console.log(`SKIP ${label}: ${declined.concept}: ${declined.reason}`);
+        continue;
+      }
       // A language with no runtime outside its own environment is skipped
       // everywhere, so it does not count as missing.
       if (runner.unavailable) {
@@ -626,22 +646,10 @@ if (
           library.push(copy);
         }
       }
-      // A pair the support declarations (data/ontology/support.lino) decline
-      // is refused by the translator with its reason, so it is not a failure.
-      const [declined] = translator.unsupportedConcepts(
-        readFileSync(path, 'utf8'),
-        language,
-        target,
-        { commonLibrary }
-      );
-      if (declined) {
-        console.log(`SKIP ${label}: ${declined.concept}: ${declined.reason}`);
-        continue;
-      }
       try {
         writeFileSync(
           output,
-          translator.translate(readFileSync(path, 'utf8'), language, target, {
+          translator.translate(source, language, target, {
             commonLibrary,
           })
         );

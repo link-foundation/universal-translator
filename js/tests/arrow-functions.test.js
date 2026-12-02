@@ -2,8 +2,11 @@
 // arrow functions assigned to a constant and the static methods of a class.
 // The Rust twin is rust/tests/arrow_functions.rs.
 import { describe, expect, it } from 'test-anywhere';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { createTranslator } from '../../js/src/index.js';
+import { createGrammarTranslator } from '../src/translator.js';
+import { meaningDifference, walk } from '../src/meta/tree.js';
 
 const translator = createTranslator();
 
@@ -45,6 +48,107 @@ describe('static methods', () => {
       'public class Program {\n    static int square(int n) {\n        return n * n;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Program.square(3));\n    }\n}\n';
     expect(translator.translate(source, 'java', 'csharp')).toContain(
       'System.Console.WriteLine(Square(3));'
+    );
+  });
+});
+
+describe('callable values', () => {
+  const grammar = createGrammarTranslator();
+  const folder = new URL('../../examples/programs/callables/', import.meta.url);
+
+  for (const file of readdirSync(folder).filter((file) =>
+    file.endsWith('.js')
+  )) {
+    it(`reads ${file} back in JavaScript, TypeScript, and Python`, () => {
+      const source = readFileSync(new URL(file, folder), 'utf8');
+      const meta = grammar.toMeta(source, 'javascript');
+      for (const language of ['javascript', 'typescript', 'python']) {
+        const translated = grammar.fromMeta(meta, language);
+        expect([
+          language,
+          meaningDifference(meta, grammar.toMeta(translated, language)),
+        ]).toEqual([language, undefined]);
+      }
+    });
+  }
+
+  it('records nested signatures and captures and refuses targets with no callable lowering', () => {
+    const source = readFileSync(
+      new URL('function-composition.js', folder),
+      'utf8'
+    );
+    const meta = grammar.toMeta(source, 'javascript');
+    const compose = meta.functions.find(({ name }) => name === 'compose');
+    const signature = 'function<integer;integer>';
+    expect(compose.parameters.map(({ type }) => type)).toEqual([
+      signature,
+      signature,
+    ]);
+    expect(compose.returnType).toBe(signature);
+    expect(compose.body.statements[0].value.captures).toEqual([
+      'inner',
+      'outer',
+    ]);
+    const invocations = [];
+    walk(meta, (item) => {
+      if (item.kind === 'Invoke') {
+        invocations.push(item.target.kind);
+      }
+    });
+    expect(invocations).toContain('Call');
+    for (const target of ['c', 'pascal', 'fortran', 'ada', 'llvm']) {
+      expect(
+        grammar.unsupportedConcepts(source, 'javascript', target)[0].concept
+      ).toBe('function-value');
+    }
+  });
+
+  it('distinguishes a reassigned captured binding from a shadowed parameter', () => {
+    const source = `function factory(start) {
+      let total = start;
+      const next = (step) => { total += step; return total; };
+      return next;
+    }
+    const counter = factory(0);
+    console.log(counter(2));
+    const shadow = (counter, value) => counter + value;
+    console.log(shadow(4, 5));`;
+    const meta = grammar.toMeta(source, 'javascript');
+    const lambda = meta.functions[0].body.statements[1].value;
+    expect(lambda.mutableCaptures).toEqual(['total']);
+    expect(
+      grammar.unsupportedConcepts(source, 'javascript', 'rust')[0].concept
+    ).toBe('mutable-closure');
+    expect(grammar.fromMeta(meta, 'go')).toContain('total += step');
+  });
+
+  it('reads classic function expressions and types reassignable Rust callables', () => {
+    const source = `function add(n) { return n + 1; }
+      let action = add;
+      action = function (n) { return n * 2; };
+      console.log(action(9));`;
+    const meta = grammar.toMeta(source, 'javascript');
+    const es5 = grammar.fromMeta(meta, 'javascript@es5');
+    expect(
+      meaningDifference(meta, grammar.toMeta(es5, 'javascript'))
+    ).toBeUndefined();
+    expect(grammar.fromMeta(meta, 'rust')).toContain(
+      'let mut action: std::rc::Rc<dyn Fn(i64) -> i64>'
+    );
+    expect(grammar.fromMeta(meta, 'matlab')).toContain('action = @(n) n * 2;');
+  });
+
+  it('writes procedures as callbacks and invokes an inline lambda', () => {
+    const source = `function show(n) { console.log(n); }
+      function apply(callback) { callback(5); }
+      apply(n => show(n));
+      console.log((n => n + 1)(6));`;
+    const meta = grammar.toMeta(source, 'javascript');
+    expect(grammar.fromMeta(meta, 'go')).toContain(
+      'func(n int) {\n\t\tshow(n)'
+    );
+    expect(grammar.fromMeta(meta, 'csharp')).toContain(
+      '((System.Func<int, int>)'
     );
   });
 });

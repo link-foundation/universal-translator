@@ -708,6 +708,20 @@ describe('native translation tool setup', () => {
       'node examples/programs/verify-native.mjs --require-all',
     ]);
   });
+
+  it('gives the native program matrices and focused checks separate steps', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const job = getJobBlock(workflow, 'native-translation');
+
+    expectOrdered(job, [
+      'name: Run every translation with its native toolchain',
+      'node examples/programs/verify-native.mjs --require-all',
+      'name: Run native verification for focused examples and experiments',
+      'node examples/translation/verify-portable-programs.mjs --native-logic',
+      'name: Run every common library translation with its native toolchain',
+      'node examples/programs/verify-native.mjs --require-all --common-library',
+    ]);
+  });
 });
 
 describe('npm publish token bootstrap', () => {

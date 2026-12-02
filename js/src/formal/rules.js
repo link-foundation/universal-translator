@@ -1,3 +1,4 @@
+import { lexicalArrows } from '../meta/callables.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
 //
@@ -123,7 +124,7 @@ function collectItems(items) {
       pushComment(program.comments, item.text, sourceOrigin(item));
     }
   };
-  for (const item of items) {
+  for (const item of lexicalArrows(items)) {
     if (item.kind === 'Comment' || item.kind === 'Blank') {
       pending.push(item);
       continue;

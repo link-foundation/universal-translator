@@ -28,10 +28,13 @@ fn tasks() -> Vec<String> {
     // machine translation to compare.
     let translator = Translator::new();
     names.retain(|task| {
-        let source = fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js")),
-        )
-        .expect("the task source");
+        let source = programs().join(format!("{task}.js"));
+        let source = if source.is_file() {
+            source
+        } else {
+            programs().join("callables").join(format!("{task}.js"))
+        };
+        let source = read(source);
         translator
             .unsupported_concepts(&source, "javascript", "nasm", Options::default())
             .expect("the declined concepts")

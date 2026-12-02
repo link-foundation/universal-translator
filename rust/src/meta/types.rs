@@ -9,6 +9,7 @@ use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
 use super::tree::{Node, Value, walk};
 
@@ -143,6 +144,14 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 Some("integer".into())
             }
         }
+        "Invoke" => expression
+            .node("target")
+            .and_then(|target| target.str("type"))
+            .and_then(function_signature)
+            .map(|signature| signature.1)
+            .or_else(|| expression.str("type"))
+            .map(str::to_owned),
+        "FunctionReference" | "Lambda" | "BlockLambda" => expression.str("type").map(str::to_owned),
         "Call" => signatures
             .get(expression.str("callee")?)
             .and_then(|signature| signature.return_type.clone()),
@@ -237,10 +246,33 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
     }
     let local = if expression.is("Query") {
         Some(query_scope(&expression, scope, signatures))
-    } else if expression.is("Lambda") {
+    } else if expression.is("Lambda") || expression.is("BlockLambda") {
         let mut local = scope.clone();
-        for parameter in expression.texts("parameters") {
-            local.remove(&parameter);
+        let signature = expression.str("type").and_then(function_signature);
+        for (index, parameter) in expression.texts("parameters").into_iter().enumerate() {
+            if let Some(kind) = signature
+                .as_ref()
+                .and_then(|signature| signature.0.get(index))
+            {
+                local.insert(parameter, (*kind).into());
+            } else {
+                local.remove(&parameter);
+            }
+        }
+        if expression.is("BlockLambda") {
+            let mut returns = Vec::new();
+            let mut reals = Reals::default();
+            let body = expression
+                .node("body")
+                .cloned()
+                .unwrap_or_else(|| Node::new("Block"));
+            let body = Context {
+                signatures,
+                returns: &mut returns,
+                reals: &mut reals,
+            }
+            .block(body, &local);
+            return expression.with("body", body);
         }
         Some(local)
     } else {
@@ -617,6 +649,7 @@ fn call_site_types(
 /// Annotate expressions, declarations, parameters and function results with
 /// meta types.
 pub fn infer_types(program: Node) -> Node {
+    let program = infer_callables(program);
     let mut signatures: Signatures = program
         .nodes("functions")
         .iter()

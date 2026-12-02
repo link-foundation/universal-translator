@@ -19,7 +19,7 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{Node, binary, block, later_calls, name};
+use crate::meta::{Node, binary, block, callables::function_signature, later_calls, name, walk};
 
 pub(crate) struct Rocq;
 
@@ -671,7 +671,12 @@ fn applied(written: String, parent: f64) -> String {
 
 /// An application whose arguments that are not single words are
 /// parenthesized.
-fn call(e: &mut Emitter, callee: &str, values: &[&Node], parent: f64) -> Result<String> {
+pub(in crate::formal) fn call(
+    e: &mut Emitter,
+    callee: &str,
+    values: &[&Node],
+    parent: f64,
+) -> Result<String> {
     let written = if values.is_empty() {
         "tt".to_owned()
     } else {
@@ -716,7 +721,26 @@ fn is_procedure(item: &Node) -> bool {
     item.str("returnType").is_none_or(|kind| kind == "nothing")
 }
 
-fn signature(e: &mut Emitter, item: &Node, first: bool) -> String {
+fn standalone_callable(item: &Node) -> bool {
+    let parameters = item.nodes("parameters");
+    if parameters
+        .first()
+        .and_then(|param| param.str("type"))
+        .and_then(function_signature)
+        .is_none()
+    {
+        return false;
+    }
+    let name = item.str("name");
+    let mut recursive = false;
+    walk(item, |part| {
+        recursive |= (part.is("Call") && part.str("callee") == name)
+            || (part.is("FunctionReference") && part.str("name") == name);
+    });
+    !recursive
+}
+
+fn signature(e: &mut Emitter, item: &Node, first: bool, definition: bool) -> String {
     let parameters = item.nodes("parameters");
     let mut written = Vec::new();
     let mut structural = "no_arguments".to_owned();
@@ -731,12 +755,18 @@ fn signature(e: &mut Emitter, item: &Node, first: bool) -> String {
         let kind = e.type_name(parameter.str("type").unwrap_or_default());
         written.push(format!("({parameter_name} : {kind})"));
     }
-    let opening = if first { "Fixpoint" } else { "with" };
+    let opening = if definition {
+        "Definition"
+    } else if first {
+        "Fixpoint"
+    } else {
+        "with"
+    };
     let function_name = item.str("name").unwrap_or_default();
-    let head = format!(
-        "{opening} {function_name} {} {{struct {structural}}}",
-        written.join(" ")
-    );
+    let mut head = format!("{opening} {function_name} {}", written.join(" "));
+    if !definition {
+        head.push_str(&format!(" {{struct {structural}}}"));
+    }
     if is_procedure(item) {
         format!("{head} : Action unit unit := (")
     } else {
@@ -902,10 +932,11 @@ impl EmitterDialect for Rocq {
         let grouped = group.iter().any(|name| name == function_name);
         let first = !grouped || group.first().is_some_and(|name| name == function_name);
         let last = !grouped || group.last().is_some_and(|name| name == function_name);
-        if first {
+        let definition = !grouped && standalone_callable(item);
+        if first && !definition {
             e.line("#[bypass_check(guard)]");
         }
-        let heading = signature(e, item, first);
+        let heading = signature(e, item, first, definition);
         e.line(&heading);
         let ending = if is_procedure(item) {
             "pure tt"

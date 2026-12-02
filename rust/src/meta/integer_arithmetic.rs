@@ -197,7 +197,7 @@ pub(crate) fn lower(program: Node, settings: &Settings) -> Result<Node, GrammarE
                 used.insert(name.to_owned());
             }
         }
-        if current.is("Lambda") {
+        if matches!(current.kind.as_str(), "Lambda" | "BlockLambda") {
             used.extend(current.texts("parameters"));
         }
     });
@@ -254,7 +254,7 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
         walk(&program, |current| {
             if matches!(
                 current.kind.as_str(),
-                "Name" | "Declaration" | "Assignment" | "Catch"
+                "Name" | "FunctionReference" | "Declaration" | "Assignment" | "Catch"
             ) {
                 candidates.remove(current.str("name").unwrap_or_default());
             }
@@ -264,7 +264,7 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
             for parameter in current.node_list("parameters") {
                 candidates.remove(parameter.str("name").unwrap_or_default());
             }
-            if current.is("Lambda") {
+            if matches!(current.kind.as_str(), "Lambda" | "BlockLambda") {
                 for parameter in current.texts("parameters") {
                     candidates.remove(&parameter);
                 }

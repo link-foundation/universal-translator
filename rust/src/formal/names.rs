@@ -89,7 +89,7 @@ pub fn declared_names(program: &Node) -> HashSet<String> {
         }
     }
     walk(program, |current| {
-        if current.is("Lambda") {
+        if current.is("Lambda") || current.is("BlockLambda") {
             names.extend(current.texts("parameters"));
         }
         let field = match current.kind.as_str() {
@@ -136,18 +136,29 @@ pub fn rename_declared(program: Node, rename: impl Fn(&str, Role) -> String) -> 
         node
     };
     let mut renamed = rewrite(program, |current| match current.kind.as_str() {
-        "Name" => rename_field(current, "name", &rename_reference),
+        "Name" | "FunctionReference" => rename_field(current, "name", &rename_reference),
         "Call" | "CppTemplateCall" => rename_field(current, "callee", &rename_reference),
         "Declaration" | "Assignment" | "AssignmentExpression" | "IndexAssignment" | "Catch" => {
             rename_field(current, "name", &change)
         }
-        "Lambda" => {
-            let parameters = current
-                .texts("parameters")
-                .iter()
-                .map(|p| change(p))
-                .collect::<Vec<_>>();
-            current.with("parameters", parameters)
+        "Lambda" | "BlockLambda" => {
+            let mut current = current;
+            for field in [
+                "parameters",
+                "captures",
+                "mutableCaptures",
+                "callableCaptures",
+            ] {
+                if current.get(field).is_some() {
+                    let names = current
+                        .texts(field)
+                        .iter()
+                        .map(|p| change(p))
+                        .collect::<Vec<_>>();
+                    current.set(field, names);
+                }
+            }
+            current
         }
         "CountingLoop" | "ForEach" | "Query" => rename_field(current, "variable", &change),
         _ => current,

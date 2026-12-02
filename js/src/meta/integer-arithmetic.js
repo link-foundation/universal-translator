@@ -86,7 +86,7 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
     if (current.kind === 'Function') {
       current.parameters.forEach((p) => used.add(p.name));
     }
-    if (current.kind === 'Lambda') {
+    if (['Lambda', 'BlockLambda'].includes(current.kind)) {
       current.parameters.forEach((p) => used.add(p));
     }
   });
@@ -166,8 +166,13 @@ export function raiseIntegerArithmetic(program) {
     }
     walk(current, (item) => {
       if (
-        item.kind === 'Name' ||
-        ['Declaration', 'Assignment', 'Catch'].includes(item.kind)
+        [
+          'Name',
+          'FunctionReference',
+          'Declaration',
+          'Assignment',
+          'Catch',
+        ].includes(item.kind)
       ) {
         candidates.delete(item.name);
       }
@@ -177,7 +182,7 @@ export function raiseIntegerArithmetic(program) {
       if (item.kind === 'Function') {
         item.parameters.forEach((p) => candidates.delete(p.name));
       }
-      if (item.kind === 'Lambda') {
+      if (['Lambda', 'BlockLambda'].includes(item.kind)) {
         item.parameters.forEach((p) => candidates.delete(p));
       }
       if (item.kind === 'Call' && item.arguments.length !== 2) {
