@@ -547,7 +547,7 @@ export const runners = {
       run(
         ocamlfind,
         [
-          'ocamlc',
+          'ocamlopt',
           '-thread',
           '-package',
           'rocq-runtime.kernel',

@@ -70,7 +70,7 @@ made with `--common-library`.
 ```sh
 rocq compile program.v
 printf 'let () = ignore (Extracted.main () "")\n' > run.ml
-ocamlfind ocamlc -thread -package rocq-runtime.kernel -linkpkg \
+ocamlfind ocamlopt -thread -package rocq-runtime.kernel -linkpkg \
   rocq_host_io.ml extracted.mli extracted.ml run.ml -o program
 ./program 'first argument' 'second argument'
 ```
