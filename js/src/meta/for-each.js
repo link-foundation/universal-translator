@@ -136,6 +136,20 @@ export function lowerForEach(program, keep) {
   };
 }
 
+// Argument snapshots are stable, including when a machine target inlines them.
+function sameIterationArray(array, indexed) {
+  if (
+    array.kind === 'ProcessArguments' ||
+    indexed.kind === 'ProcessArguments'
+  ) {
+    return (
+      array.kind === indexed.kind &&
+      Boolean(array.includeProgram) === Boolean(indexed.includeProgram)
+    );
+  }
+  return array.name === indexed.name;
+}
+
 // `for index in 0..len(a): x = a[index]; ...` where the index is used for
 // nothing else is the loop `for x in a`.
 function raised(counting) {
@@ -149,7 +163,7 @@ function raised(counting) {
     start.value !== 0 ||
     first?.kind !== 'Declaration' ||
     reads?.kind !== 'Index' ||
-    reads.array.name !== array.name ||
+    !sameIterationArray(array, reads.array) ||
     reads.index.kind !== 'Name' ||
     reads.index.name !== variable
   ) {

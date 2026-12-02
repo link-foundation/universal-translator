@@ -187,13 +187,17 @@ fn raised(counting: &Node) -> Option<Node> {
     if !counting.node("start")?.is_number(0.0)
         || !first.is("Declaration")
         || !reads.is("Index")
-        || reads.node("array")?.str("name") != array.str("name")
+        || !same_iteration_array(array, reads.node("array")?)
         || !reads.node("index")?.is_name(variable)
     {
         return None;
     }
     let remaining = block(rest.to_vec());
-    if mentions(&remaining, variable) || changes(&remaining, array.str("name")?) {
+    if mentions(&remaining, variable)
+        || array
+            .str("name")
+            .is_some_and(|name| changes(&remaining, name))
+    {
         return None;
     }
     Some(
@@ -202,6 +206,18 @@ fn raised(counting: &Node) -> Option<Node> {
             .with("array", array.clone())
             .with("body", remaining),
     )
+}
+
+// Argument snapshots are stable, including when a machine target inlines them.
+fn same_iteration_array(array: &Node, indexed: &Node) -> bool {
+    match (array.kind.as_str(), indexed.kind.as_str()) {
+        ("Name", "Name") => array.str("name") == indexed.str("name"),
+        ("ProcessArguments", "ProcessArguments") => {
+            array.flag("includeProgram").unwrap_or_default()
+                == indexed.flag("includeProgram").unwrap_or_default()
+        }
+        _ => false,
+    }
 }
 
 pub fn raise_for_each(program: Node) -> Node {
