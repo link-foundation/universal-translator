@@ -18,7 +18,7 @@ use std::fmt;
 use regex::Regex;
 
 use crate::formal::dialects::declared_variables;
-use crate::formal::{emitter, languages, text_operations};
+use crate::formal::{emitter, languages, text_building, text_operations};
 use crate::meta::{GrammarError, Node, block, later_calls, number, same_meaning, types};
 use crate::natural;
 use crate::translator::{Options, Translator};
@@ -681,8 +681,28 @@ fn write_between_markers(
     }
     let syntax = languages::language_syntax(to)?;
     let limit = source.find(START_MARKER).unwrap_or(0);
+    let mut builder = text_building::prepare_source(&source, &syntax);
+    let operations = text_operations::prepare_source(&source, &syntax, &builder.bindings);
+    if operations.definitions.is_empty() {
+        builder.definitions.clear();
+    }
     let mut helpers = Vec::new();
-    for (start, end) in text_operations::prepare_source(&source, &syntax).definitions {
+    if let Some(&(start, _)) = builder.definitions.first() {
+        helpers.extend(source_lines(&source[..start]).into_iter().filter(|line| {
+            ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h", "limits.h"]
+                .iter()
+                .any(|header| {
+                    *line == format!("#include <{header}>")
+                        || *line == format!("#import <{header}>")
+                })
+        }));
+        helpers.push(String::new());
+    }
+    for (start, end) in builder
+        .definitions
+        .into_iter()
+        .chain(operations.definitions)
+    {
         if start < limit {
             helpers.extend(dedent(&source_lines(&source[start..end])));
             helpers.push(String::new());

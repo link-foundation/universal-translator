@@ -17,6 +17,7 @@ import { inferTypes } from '../meta/types.js';
 import { emitProgram } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
 import { languageSyntax } from '../formal/languages.js';
+import { textBuildingSource } from '../formal/text-building.js';
 import { textOperationSource } from '../formal/text-operations.js';
 import { machineTargetIds } from '../formal/machine.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
@@ -355,13 +356,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   if (kind === 'definitions') {
     return `${dedent(inner).join('\n')}\n`;
   }
-  const { definitions } = textOperationSource(source, languageSyntax(to));
-  const helpers = definitions
-    .filter(([start]) => start < source.indexOf(startMarker))
-    .flatMap(([start, end]) => [
-      ...dedent(sourceLines(source.slice(start, end))),
-      '',
-    ]);
+  const helpers = textHelpersForFragment(source, to);
   if (kind === 'statements') {
     const declarations = declarationLines(
       lines.slice(0, start),
@@ -385,6 +380,36 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     ? [...dedent(announcements), '', ...dedent(inner)]
     : dedent(inner);
   return `${[...helpers, ...parts].join('\n')}\n`;
+}
+
+function textHelpersForFragment(source, to) {
+  const syntax = languageSyntax(to);
+  const builder = textBuildingSource(source, syntax);
+  const { definitions } = textOperationSource(source, syntax, [
+    '',
+    ...builder.bindings,
+  ]);
+  if (!definitions.length) {
+    return [];
+  }
+  const limit = source.indexOf(startMarker);
+  const helpers = [...builder.definitions, ...definitions]
+    .filter(([start]) => start < limit)
+    .flatMap(([start, end]) => [
+      ...dedent(sourceLines(source.slice(start, end))),
+      '',
+    ]);
+  if (builder.definitions.length) {
+    const headers = sourceLines(
+      source.slice(0, builder.definitions[0][0])
+    ).filter((line) =>
+      /^#(?:include|import) <(?:stdarg|stdint|stdio|stdlib|limits)\.h>$/u.test(
+        line
+      )
+    );
+    helpers.unshift(...headers, '');
+  }
+  return helpers;
 }
 
 export function createFragmentTranslator({

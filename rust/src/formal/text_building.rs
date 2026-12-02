@@ -63,7 +63,7 @@ pub(super) fn runtime_lines(e: &Emitter) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
+pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
     find_runtime(
         source,
         syntax,
@@ -74,7 +74,14 @@ pub(super) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
 
 pub(super) fn c_prelude(e: &Emitter, lines: &mut Vec<String>) {
     if matches!(e.id(), "c" | "objc") && e.uses.contains("text-building") {
-        for header in ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h"] {
+        let slice = e
+            .text_operations
+            .iter()
+            .any(|(kind, _)| *kind == "TextSlice");
+        for header in ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h"]
+            .into_iter()
+            .chain(slice.then_some("limits.h"))
+        {
             let line = format!("#include <{header}>");
             if !lines.contains(&line) {
                 lines.push(line);

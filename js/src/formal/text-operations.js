@@ -32,20 +32,27 @@ function runtime(target) {
   if (id === 'python' && version === '2') {
     return undefined;
   }
-  return runtimes[id];
+  return runtimes[id === 'objc' ? 'c' : id];
 }
 
 export const supportsTextOperation = (kind, target) =>
   Boolean(runtime(target)?.[kind]) &&
   !(kind === 'TextCharacters' && target === 'javascript@es5');
 
-function definition(target, kind, binding) {
-  return runtime(target)[kind].replaceAll('@NAME@', binding).split('\n');
+function definition(target, kind, binding, textBuilder = '') {
+  const body = runtime(target)?.[kind];
+  if (!body || (body.includes('@TEXT@') && !textBuilder)) {
+    return undefined;
+  }
+  return body
+    .replaceAll('@NAME@', binding)
+    .replaceAll('@TEXT@', textBuilder)
+    .split('\n');
 }
 
 // Readers verify the entire helper body before giving a call its portable
 // meaning. An ordinary function using the same name is still an ordinary call.
-export function textOperationSource(source, syntax) {
+export function textOperationSource(source, syntax, textBuilders = ['']) {
   const definitions = [];
   const bindings = [];
   if (!source.includes(marker) || !runtime(syntax.id)) {
@@ -66,15 +73,17 @@ export function textOperationSource(source, syntax) {
     if (!kind) {
       continue;
     }
-    const body = definition(syntax.id, kind, binding);
     const indent = line.slice(0, line.indexOf(prefix));
-    if (
-      body.every(
-        (expected, offset) =>
-          lines[index + offset + 1]?.[0].trimEnd() ===
-          (expected ? indent + expected : '')
-      )
-    ) {
+    const body = textBuilders
+      .map((builder) => definition(syntax.id, kind, binding, builder))
+      .find((body) =>
+        body?.every(
+          (expected, offset) =>
+            lines[index + offset + 1]?.[0].trimEnd() ===
+            (expected ? indent + expected : '')
+        )
+      );
+    if (body) {
       bindings.push(binding);
       definitions.push([
         lines[index].index,
@@ -144,6 +153,12 @@ export function prepareTextOperations(emitter, program) {
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
+  if (
+    ['c', 'objc'].includes(emitter.id) &&
+    (used.has('TextItem') || used.has('TextSlice'))
+  ) {
+    emitter.uses.add('text-building');
+  }
 }
 
 export function textOperationDefinitions(emitter) {
@@ -153,7 +168,7 @@ export function textOperationDefinitions(emitter) {
     if (supportsTextOperation(kind, id)) {
       lines.push(
         `${lineComment} ${marker} ${binding}`,
-        ...definition(id, kind, binding),
+        ...definition(id, kind, binding, emitter.textBuilder),
         ''
       );
     }

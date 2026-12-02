@@ -57,4 +57,4 @@ export const naturalTextOperation = (callee, args) =>
   textOperation(naturalOperations.get(callee), args);
 
 export const usesNativeByteText = (language) =>
-  language === 'c' || language === 'cpp';
+  ['c', 'cpp', 'objc'].includes(language);

@@ -52,9 +52,10 @@ impl Parser {
 pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let (sql_library, between_bindings, in_bindings) =
         crate::formal::sql_values::prepare_source(source, syntax);
-    let text_operations = crate::formal::text_operations::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
     let text_library = crate::formal::text_building::prepare_source(source, syntax);
+    let text_operations =
+        crate::formal::text_operations::prepare_source(source, syntax, &text_library.bindings);
     let library = objpak_reader::prepare(source, syntax);
     let definitions = library
         .definitions

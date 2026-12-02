@@ -57,7 +57,7 @@ pub(crate) fn operation(kind: &str) -> Option<&'static Operation> {
 }
 
 pub(crate) fn uses_native_byte_text(language: &str) -> bool {
-    matches!(language, "c" | "cpp")
+    matches!(language, "c" | "cpp" | "objc")
 }
 
 impl Operation {

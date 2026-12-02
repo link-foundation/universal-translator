@@ -67,6 +67,27 @@ describe('Unicode scalar text operations', () => {
     );
   });
 
+  it('reads back C scalar results that use owned text storage', () => {
+    const source = 'word = "a😀é"\nprint(word[1])\n';
+    const fragment = translator.translateFragment(source, 'python', 'c');
+    expect(fragment).toContain('static const char *ut_text(');
+    expect(
+      termsOf(translator.parseFragment(fragment, 'c').program).has(
+        'text-indexing'
+      )
+    ).toBe(true);
+    for (const target of ['c', 'objc']) {
+      const written = translator.translate(
+        read('substring'),
+        'javascript',
+        target
+      );
+      expect(
+        termsOf(translator.toMeta(written, target)).has('text-substring')
+      ).toBe(true);
+    }
+  });
+
   it('preserves U+0000 where representable and refuses a truncated C literal', () => {
     const source = 'word = "a\\u0000😀"\nprint(len(word))\n';
     expect(native(translator.translate(source, 'python', 'javascript'))).toBe(
@@ -82,8 +103,8 @@ describe('Unicode scalar text operations', () => {
       translator.translate(read('string-length'), 'javascript', 'nasm')
     ).toThrow('UTF-8 scalar traversal');
     expect(() =>
-      translator.translate(read('substring'), 'javascript', 'c')
-    ).toThrow('no owned text storage');
+      translator.translate(read('reverse-a-string'), 'javascript', 'c')
+    ).toThrow('no array of owned one-scalar strings');
     expect(() =>
       translator.translate(read('string-length'), 'javascript', 'python@2')
     ).toThrow('no Unicode scalar length lowering');

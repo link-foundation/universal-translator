@@ -12,11 +12,14 @@ import {
 import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
-  const textOperations = textOperationSource(source, syntax);
+  const textLibrary = textBuildingSource(source, syntax);
+  const textOperations = textOperationSource(textLibrary.source, syntax, [
+    '',
+    ...textLibrary.bindings,
+  ]);
   const sqlLibrary = sqlValueSource(textOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const textLibrary = textBuildingSource(realLibrary.source, syntax);
-  const library = objpakSource(textLibrary.source, syntax.id, syntax);
+  const library = objpakSource(realLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(tokens, syntax),

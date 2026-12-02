@@ -451,12 +451,39 @@ fn scalar_operations_respect_target_text_storage() {
         .expect_err("C cannot represent the literal");
     assert!(error.to_string().contains("NUL-terminated"), "{error}");
     let error = translator
-        .translate(&example("substring"), "javascript", "c", Mode::default())
-        .expect_err("C cannot hold a substring");
+        .translate(
+            &example("reverse-a-string"),
+            "javascript",
+            "c",
+            Mode::default(),
+        )
+        .expect_err("C cannot hold a scalar sequence");
     assert!(
-        error.to_string().contains("no owned text storage"),
+        error
+            .to_string()
+            .contains("no array of owned one-scalar strings"),
         "{error}"
     );
+    for target in ["c", "objc"] {
+        let output = translator
+            .translate(&example("substring"), "javascript", target, Mode::default())
+            .expect("owned substring");
+        let meta = translator.to_meta(&output, target).expect("read substring");
+        assert!(terms_of(&meta).contains("text-substring"));
+    }
+    let fragment = translator
+        .translate_fragment(
+            "word = \"a😀é\"\nprint(word[1])\n",
+            "python",
+            "c",
+            Options::default(),
+        )
+        .expect("write scalar indexing fragment");
+    assert!(fragment.contains("static const char *ut_text("));
+    let meta = translator
+        .to_meta(&fragment, "c")
+        .expect("read fragment with helpers");
+    assert!(terms_of(&meta).contains("text-indexing"));
     let c = translator
         .translate(
             &example("string-length"),
