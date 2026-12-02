@@ -17,11 +17,9 @@
 //! array-length    (array → length)                 index, value → )
 //! ```
 //!
-//! Integers are 64-bit. Text exists only as literal parts of printed values,
-//! so every program that prints text, integers and their interpolations and
-//! computes with integer functions, loops and conditions can be lowered.
-//! Arrays of integers live in local slots; an array literal is a new array
-//! of zeros whose elements are stored one by one.
+//! Integers are 64-bit. Machine runtimes provide text handles and host I/O.
+//! Arrays live in local slots. An array literal is a new array of zeros
+//! whose elements are stored one by one.
 
 use std::collections::HashMap;
 
@@ -37,6 +35,7 @@ pub enum Instruction {
     Load(usize),
     Store(usize),
     Pop,
+    PopArray,
     Arithmetic(&'static str),
     Negate,
     Label(String),
@@ -162,7 +161,10 @@ fn compound(operator: &str) -> Option<&'static str> {
 }
 
 fn is_array_value(value: &Node) -> bool {
-    value.is("ArrayLiteral") || value.is("NewArray")
+    matches!(
+        value.kind.as_str(),
+        "ArrayLiteral" | "NewArray" | "ReadFileLines" | "ProcessArguments"
+    ) || matches!(value.str("type"), Some("array" | "array<text>"))
 }
 
 fn field<'a>(node: &'a Node, key: &str) -> Result<&'a Node> {
@@ -225,6 +227,7 @@ impl<'a> FunctionLowering<'a> {
             | Instruction::TextValue(_) => 1,
             Instruction::Store(_)
             | Instruction::Pop
+            | Instruction::PopArray
             | Instruction::Arithmetic(_)
             | Instruction::Return
             | Instruction::PrintInteger
@@ -339,7 +342,11 @@ impl<'a> FunctionLowering<'a> {
                 let expression = field(node, "expression")?;
                 self.value(expression)?;
                 if !expression.is("Call") || self.returns_value(expression) {
-                    self.emit(Instruction::Pop);
+                    self.emit(if is_array_value(expression) {
+                        Instruction::PopArray
+                    } else {
+                        Instruction::Pop
+                    });
                 }
             }
             kind => return Err(unsupported(&format!("the {kind} statement"))),
@@ -409,7 +416,10 @@ impl<'a> FunctionLowering<'a> {
         for part in parts {
             if part.is("Text") {
                 let text = part.str("value").unwrap_or_default();
-                if !text.is_empty() {
+                if self.host_io && text.contains('\0') {
+                    self.emit(Instruction::TextValue(text.to_owned()));
+                    self.emit(Instruction::PrintTextValue);
+                } else if !text.is_empty() {
                     self.emit(Instruction::PrintText(text.to_owned()));
                 }
             } else if part.str("type") == Some("integer") {
@@ -692,7 +702,7 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         })
         .collect();
     for item in &items {
-        if item.str("returnType") == Some("array") {
+        if matches!(item.str("returnType"), Some("array" | "array<text>")) {
             return Err(unsupported(&format!(
                 "the array returned by \"{}\"",
                 item.str("name").unwrap_or_default()

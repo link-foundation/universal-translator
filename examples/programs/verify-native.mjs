@@ -603,8 +603,38 @@ export const runners = {
   },
   cil: {
     tool: ilasm,
-    run: (file) => {
-      const assembly = join(dirname(file), 'Program.dll');
+    run: (file, _libraries, io) => {
+      const cwd = dirname(file);
+      const assembly = join(cwd, 'Program.dll');
+      if (
+        readFileSync(file, 'utf8').includes('.assembly extern MachineHostIO')
+      ) {
+        const project = join(cwd, 'host');
+        mkdirSync(project, { recursive: true });
+        writeFileSync(
+          join(project, 'MachineHostIO.csproj'),
+          `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>${dotnetFramework()}</TargetFramework></PropertyGroup></Project>`
+        );
+        copyFileSync(
+          join(libraryFolder, 'MachineHostIO.cs'),
+          join(project, 'MachineHostIO.cs')
+        );
+        const output = join(project, 'out');
+        run('dotnet', [
+          'build',
+          '-o',
+          output,
+          '--nologo',
+          '-v',
+          'quiet',
+          '--disable-build-servers',
+          project,
+        ]);
+        copyFileSync(
+          join(output, 'MachineHostIO.dll'),
+          join(cwd, 'MachineHostIO.dll')
+        );
+      }
       run(ilasm, ['-dll', '-quiet', `-output=${assembly}`, file]);
       const version = run('dotnet', ['--list-runtimes'])
         .split('\n')
@@ -620,17 +650,21 @@ export const runners = {
           },
         })
       );
-      return run('dotnet', [assembly]);
+      return execute('dotnet', [assembly], io);
     },
   },
   jvm: {
     tool: 'jasmin',
-    run: (file) => (
+    run: (file, _libraries, io) => {
+      const cwd = dirname(file);
+      if (readFileSync(file, 'utf8').includes('invokestatic MachineHostIO/')) {
+        run('javac', ['-d', cwd, join(libraryFolder, 'MachineHostIO.java')]);
+      }
       jasmin
-        ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', dirname(file), file])
-        : run('jasmin', ['-d', dirname(file), file]),
-      run('java', ['-cp', dirname(file), 'Program'])
-    ),
+        ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', cwd, file])
+        : run('jasmin', ['-d', cwd, file]);
+      return execute('java', ['-cp', cwd, 'Program'], io);
+    },
   },
   llvm: {
     tool: lli,

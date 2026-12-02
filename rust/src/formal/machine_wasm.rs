@@ -50,6 +50,7 @@ fn stack_effect(instruction: &Instruction) -> i64 {
         | Instruction::TextValue(_) => 1,
         Instruction::Store(_)
         | Instruction::Pop
+        | Instruction::PopArray
         | Instruction::Arithmetic(_)
         | Instruction::Return
         | Instruction::PrintInteger
@@ -300,7 +301,7 @@ impl<'a> WatFunction<'a> {
             Instruction::HostIo(op) => vec![format!("call $ut.{}", op.name())],
             Instruction::PrintTextValue => vec!["call $ut.print_text_value".into()],
             Instruction::Push(value) => vec![format!("i64.const {}", format_number(*value))],
-            Instruction::Pop => vec!["drop".into()],
+            Instruction::Pop | Instruction::PopArray => vec!["drop".into()],
             Instruction::Arithmetic(name) => vec![wat_arithmetic(name).into()],
             Instruction::Negate => ["i64.const -1", "i64.xor", "i64.const 1", "i64.add"]
                 .map(String::from)

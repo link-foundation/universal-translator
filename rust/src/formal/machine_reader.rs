@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine::jasmin_variable;
+use super::machine_managed_io::ManagedAbi;
 use super::machine_native_io::NativeAbi;
 use super::machine_reader_assembly::{read_arm64, read_gas};
 use super::machine_reader_llvm::read_llvm;
@@ -379,7 +380,8 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_integer = format!(r"^{console}Write\(int64\)$");
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
-    vec![
+    let mut rules = ManagedAbi::Cil.rules(cil_string);
+    rules.extend(vec![
         rule(&[r"^// ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -454,7 +456,8 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
                 Instruction::ReturnNothing
             }],
         ),
-    ]
+    ]);
+    rules
 }
 
 /// The second word of each comma separated "type name" item.
@@ -492,7 +495,8 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
         let returns = group(&found, 1) == "int64";
         let method_name = group(&found, 2);
         let parameter_list = group(&found, 3);
-        let parameters = if parameter_list.is_empty() {
+        let host_entry = method_name == "Main" && parameter_list == "string[] args";
+        let parameters = if parameter_list.is_empty() || host_entry {
             Vec::new()
         } else {
             declared_names(parameter_list)
@@ -516,6 +520,9 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
                 .map(|found| group(&found, 1).to_owned())
                 .ok_or_else(|| read_error("cil", &first, "unknown locals"))?;
             slot_names.extend(declared_names(&list));
+        }
+        if host_entry && body.starts_with(&ManagedAbi::Cil.entry()) {
+            body.drain(..2);
         }
         let code = read_instructions(&body, &cil_rules(parameters.len(), returns), "cil")?;
         items.push(procedure(
@@ -575,7 +582,8 @@ fn jvm_string(literal: &str) -> String {
 fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
     let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
-    vec![
+    let mut rules = ManagedAbi::Jvm.rules(jvm_string);
+    rules.extend(vec![
         rule(&[r"^; ?(.*)$"], |m| {
             Ok(Some(vec![Some(Instruction::Comment(
                 group(&m[0], 1).into(),
@@ -609,6 +617,7 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
             vec![Instruction::NewArray],
         ),
         fixed(&[r"^pop2$"], vec![Instruction::Pop]),
+        fixed(&[r"^pop$"], vec![Instruction::PopArray]),
         rule(&[r"^(ladd|lsub|lmul|ldiv|lrem)$"], |m| {
             Ok(arithmetic(group(&m[0], 1))
                 .map(|operation| vec![Some(Instruction::Arithmetic(operation))]))
@@ -661,7 +670,8 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
             &[out, r"^invokevirtual java/io/PrintStream/println\(\)V$"],
             vec![Instruction::PrintNewline],
         ),
-    ]
+    ]);
+    rules
 }
 
 /// Read Jasmin source written in the style of the JVM writer.
@@ -716,6 +726,9 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 named.resize(slot + 1, None);
             }
             named[slot] = Some(jasmin_variable(group(&declared, 2)).to_owned());
+        }
+        if is_main && body.starts_with(&ManagedAbi::Jvm.entry()) {
+            body.drain(..2);
         }
         let code = read_instructions(&body, &jvm_rules(base), "jvm")?;
         items.push(procedure(

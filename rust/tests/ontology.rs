@@ -59,7 +59,8 @@ fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
         let meta = translator.to_meta(&example(task), "javascript").unwrap();
         assert!(terms_of(&meta).contains(capability), "{task}");
         for language in [
-            "lean", "rocq", "wat", "nasm", "gas", "arm64", "llvm", "english", "japanese", "spanish",
+            "lean", "rocq", "wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm", "english",
+            "japanese", "spanish",
         ] {
             let written = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -416,18 +417,14 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
         );
     }
     assert_eq!(declined("rust"), Vec::<String>::new());
-    assert_eq!(declined("cil"), ["text-variable"]);
+    assert_eq!(declined("cil"), Vec::<String>::new());
     assert_eq!(declined("python"), Vec::<String>::new());
     assert_eq!(declined("lean"), Vec::<String>::new());
-    // A declined pair is refused with its reason; a written pair runs.
-    let error = translator
-        .translate(&repeat, "javascript", "cil", Mode::default())
-        .expect_err("declined");
     assert!(
-        error
-            .to_string()
-            .starts_with("cil does not support text-variable: "),
-        "{error}"
+        translator
+            .translate(&repeat, "javascript", "cil", Mode::default())
+            .unwrap()
+            .contains("MachineHostIO::join_text")
     );
     assert!(
         translator

@@ -334,7 +334,7 @@ impl<'a> LlvmFunction<'a> {
                 let value = self.pop();
                 self.emit(&format!("store {kind} {value}, ptr {address}"), false);
             }
-            Instruction::Pop => {
+            Instruction::Pop | Instruction::PopArray => {
                 self.pop();
             }
             Instruction::Arithmetic(name) => {

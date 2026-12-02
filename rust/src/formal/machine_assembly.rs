@@ -163,7 +163,7 @@ fn gas_function(
                 body.push("popq %rax".into());
                 body.push(format!("movq %rax, {}", symbol(*slot)));
             }
-            Instruction::Pop => body.push("addq $8, %rsp".into()),
+            Instruction::Pop | Instruction::PopArray => body.push("addq $8, %rsp".into()),
             Instruction::Arithmetic(operation) => {
                 body.extend(["popq %rcx", "popq %rax"].map(String::from));
                 body.extend(gas_arithmetic(operation));
@@ -413,7 +413,7 @@ fn arm_function(
                 body.push(arm_pop("x0"));
                 body.push(format!("str x0, {}", offset(*slot)));
             }
-            Instruction::Pop => body.push("add sp, sp, #16".into()),
+            Instruction::Pop | Instruction::PopArray => body.push("add sp, sp, #16".into()),
             Instruction::Arithmetic(operation) => {
                 body.push(arm_pop("x1"));
                 body.push(arm_pop("x0"));

@@ -15,11 +15,9 @@
 //   load-element    (array, index → value)       store-element (array,
 //   array-length    (array → length)                 index, value → )
 //
-// Integers are 64-bit. Text exists only as literal parts of printed values,
-// so every program that prints text, integers and their interpolations and
-// computes with integer functions, loops and conditions can be lowered.
-// Arrays of integers live in local slots; an array literal is a new array
-// of zeros whose elements are stored one by one.
+// Integers are 64-bit. Machine runtimes provide text handles and host I/O.
+// Arrays live in local slots. An array literal is a new array of zeros
+// whose elements are stored one by one.
 
 import {
   expressionOrigins,
@@ -284,7 +282,10 @@ class FunctionLowering {
       node.value.kind === 'Interpolation' ? node.value.parts : [node.value];
     for (const part of parts) {
       if (part.kind === 'Text') {
-        if (part.value) {
+        if (this.hostIo && part.value.includes('\0')) {
+          this.emit('text-value', part.value);
+          this.emit('print-text-value');
+        } else if (part.value) {
           this.emit('print-text', part.value);
         }
       } else if (part.type === 'integer') {
@@ -305,7 +306,20 @@ class FunctionLowering {
   lowerEvaluate(node) {
     this.value(node.expression);
     if (node.expression.kind !== 'Call' || this.returnsValue(node.expression)) {
-      this.emit('pop');
+      const { type, kind } = node.expression;
+      if (
+        ['array', 'array<text>'].includes(type) ||
+        [
+          'ArrayLiteral',
+          'NewArray',
+          'ReadFileLines',
+          'ProcessArguments',
+        ].includes(kind)
+      ) {
+        this.emit('pop', true);
+      } else {
+        this.emit('pop');
+      }
     }
   }
 
@@ -532,7 +546,7 @@ export function lowerProgram(program, { target } = {}) {
     ])
   );
   for (const item of program.functions) {
-    if (item.returnType === 'array') {
+    if (['array', 'array<text>'].includes(item.returnType)) {
       throw unsupported(`the array returned by "${item.name}"`);
     }
     for (const parameter of item.parameters) {

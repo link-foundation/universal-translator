@@ -37,11 +37,15 @@ for (const dialect of dialects) {
     }
     verify(dialect, file, input);
   }
+  if (dialect !== 'rocq') {
+    verify(dialect, 'machine-io-values.js', '');
+  }
 }
 
 function verify(dialect, file, input) {
   const cwd = mkdtempSync(join(tmpdir(), `${dialect}-io-`));
   try {
+    writeFileSync(join(cwd, 'input.txt'), 'café\r\n\n');
     const sourceFile = fileURLToPath(new URL(file, import.meta.url));
     const source = readFileSync(sourceFile, 'utf8');
     const target = join(cwd, `program${extensions[dialect]}`);

@@ -984,13 +984,6 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         without_collections.push("javascript@es5");
         vec![
             ("machine", machine_target_ids()),
-            (
-                "machine-without-text",
-                machine_target_ids()
-                    .into_iter()
-                    .filter(|target| !crate::formal::machine_io::supports(target))
-                    .collect(),
-            ),
             ("grammar", languages::language_ids()),
             ("writer-record", without_records),
             (

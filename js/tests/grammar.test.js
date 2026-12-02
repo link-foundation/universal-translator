@@ -419,8 +419,8 @@ describe('machine targets', () => {
   it('refuses programs it cannot lower, with the declared reason', () => {
     // data/ontology/support.lino names the capability and the reason.
     expect(() =>
-      translator.translate('let name = "Ada";\n', 'javascript', 'cil')
-    ).toThrow('cil does not support text-variable');
+      translator.translate('let count = 1.5;\n', 'javascript', 'nasm')
+    ).toThrow('nasm does not support real-number');
   });
 });
 

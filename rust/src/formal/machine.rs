@@ -12,6 +12,7 @@ use super::lowering::{
 };
 use super::machine_assembly::{write_arm64, write_gas};
 use super::machine_llvm::write_llvm;
+use super::machine_managed_io::ManagedAbi;
 use super::machine_native_io::{self, NativeAbi};
 use super::machine_shared::{comments, creates_arrays};
 use super::machine_wasm::write_wat;
@@ -134,7 +135,7 @@ fn nasm_procedure(
                 body.push("pop rax".into());
                 body.push(format!("mov {}, rax", offset(*slot)));
             }
-            Instruction::Pop => body.push("add rsp, 8".into()),
+            Instruction::Pop | Instruction::PopArray => body.push("add rsp, 8".into()),
             Instruction::Arithmetic(operation) => {
                 body.push("pop rcx".into());
                 body.push("pop rax".into());
@@ -381,14 +382,10 @@ fn int64_list(count: usize) -> String {
 fn cil_method(
     item: &Procedure,
     signatures: &HashMap<String, String>,
-    entry_name: &str,
+    initialize_arguments: bool,
 ) -> SourceLines {
     let is_main = item.name == "main";
-    let name = if is_main {
-        entry_name
-    } else {
-        item.name.as_str()
-    };
+    let name = if is_main { "Main" } else { item.name.as_str() };
     let named = |names: &[String]| {
         names
             .iter()
@@ -396,6 +393,7 @@ fn cil_method(
             .collect::<Vec<_>>()
             .join(", ")
     };
+    let host_entry = is_main && initialize_arguments;
     let locals: Vec<String> = item
         .slot_names
         .iter()
@@ -425,19 +423,25 @@ fn cil_method(
     if !locals.is_empty() {
         body.push(format!(".locals init ({})", locals.join(", ")));
     }
+    if host_entry {
+        body.extend(ManagedAbi::Cil.entry());
+    }
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
-                unreachable!("the writer checks its target before emitting instructions")
-            }
+            Instruction::TextValue(text) => body.extend([
+                format!("ldstr {}", cil_text(text)),
+                ManagedAbi::Cil.call("text_value"),
+            ]),
+            Instruction::PrintTextValue => body.push(ManagedAbi::Cil.call("print_text_value")),
+            Instruction::HostIo(operation) => body.push(ManagedAbi::Cil.call(operation.name())),
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }
             Instruction::Push(value) => body.push(format!("ldc.i8 {}", format_number(*value))),
             Instruction::Load(slot) => body.push(access(*slot, "ldarg", "ldloc")),
             Instruction::Store(slot) => body.push(access(*slot, "starg", "stloc")),
-            Instruction::Pop => body.push("pop".into()),
+            Instruction::Pop | Instruction::PopArray => body.push("pop".into()),
             Instruction::Arithmetic(operation) => body.push(cil_arithmetic(operation).into()),
             Instruction::Negate => body.push("neg".into()),
             Instruction::Label(label) => body.push(format!("{label}:")),
@@ -476,7 +480,11 @@ fn cil_method(
     lines.push(format!(
         "    .method public static {} {name}({}) cil managed",
         if item.returns { "int64" } else { "void" },
-        named(&item.slot_names[..item.parameter_count])
+        if host_entry {
+            "string[] args".into()
+        } else {
+            named(&item.slot_names[..item.parameter_count])
+        }
     ));
     lines.push("    {".into());
     lines.extend(body.map_text(|line| {
@@ -521,6 +529,7 @@ fn cil_new_array_method() -> Vec<String> {
 }
 
 fn write_cil(program: &LoweredProgram) -> String {
+    let host = machine_native_io::calls(program);
     let signatures: HashMap<String, String> = program
         .functions
         .iter()
@@ -544,6 +553,9 @@ fn write_cil(program: &LoweredProgram) -> String {
     lines.push(format!(
         ".assembly extern System.Console {{ .publickeytoken = {FRAMEWORK_KEY} .ver 4:0:0:0 }}"
     ));
+    if !host.is_empty() {
+        lines.push(".assembly extern MachineHostIO { }".into());
+    }
     lines.extend(
         [
             ".assembly Program { }",
@@ -558,7 +570,7 @@ fn write_cil(program: &LoweredProgram) -> String {
         if index != 0 {
             lines.push(String::new());
         }
-        lines.extend(cil_method(item, &signatures, "Main"));
+        lines.extend(cil_method(item, &signatures, host.contains("start")));
     }
     if creates_arrays(program) {
         lines.extend(cil_new_array_method());
@@ -658,7 +670,11 @@ pub(crate) fn jasmin_variable(name: &str) -> &str {
     }
 }
 
-fn jvm_method(item: &Procedure, descriptors: &HashMap<String, String>) -> SourceLines {
+fn jvm_method(
+    item: &Procedure,
+    descriptors: &HashMap<String, String>,
+    initialize_arguments: bool,
+) -> SourceLines {
     let is_main = item.name == "main";
     let base = usize::from(is_main);
     let slot = |index: usize| base + 2 * index;
@@ -680,12 +696,18 @@ fn jvm_method(item: &Procedure, descriptors: &HashMap<String, String>) -> Source
             .map_or("undefined", String::as_str)
             .to_owned()
     };
+    if is_main && initialize_arguments {
+        body.extend(ManagedAbi::Jvm.entry());
+    }
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
-                unreachable!("the writer checks its target before emitting instructions")
-            }
+            Instruction::TextValue(text) => body.extend([
+                format!("ldc {}", jvm_text(text)),
+                ManagedAbi::Jvm.call("text_value"),
+            ]),
+            Instruction::PrintTextValue => body.push(ManagedAbi::Jvm.call("print_text_value")),
+            Instruction::HostIo(operation) => body.push(ManagedAbi::Jvm.call(operation.name())),
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
@@ -697,6 +719,7 @@ fn jvm_method(item: &Procedure, descriptors: &HashMap<String, String>) -> Source
                 body.push(format!("{}store {}", prefix(*index), slot(*index)));
             }
             Instruction::Pop => body.push("pop2".into()),
+            Instruction::PopArray => body.push("pop".into()),
             Instruction::Arithmetic(operation) => body.push(jvm_arithmetic(operation).into()),
             Instruction::Negate => body.push("lneg".into()),
             Instruction::Label(label) => body.push(format!("{label}:")),
@@ -770,6 +793,7 @@ const JVM_NEW_ARRAY_METHOD: [&str; 12] = [
 ];
 
 fn write_jvm(program: &LoweredProgram) -> String {
+    let initialize_arguments = machine_native_io::calls(program).contains("start");
     let descriptors: HashMap<String, String> = program
         .functions
         .iter()
@@ -789,7 +813,7 @@ fn write_jvm(program: &LoweredProgram) -> String {
     }
     lines.extend([".class public Program", ".super java/lang/Object", ""].map(String::from));
     for item in program.functions.iter().chain([&program.main]) {
-        lines.extend(jvm_method(item, &descriptors));
+        lines.extend(jvm_method(item, &descriptors, initialize_arguments));
         lines.push(String::new());
     }
     if creates_arrays(program) {

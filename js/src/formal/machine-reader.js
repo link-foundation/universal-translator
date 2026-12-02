@@ -28,6 +28,7 @@ import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
 
 import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+import { managedHostEntry, managedHostRules } from './machine-managed-io.js';
 
 const nasmRelations = relationsByJump({
   equal: 'je',
@@ -293,6 +294,7 @@ function cilRules(parameterCount) {
     kind.endsWith('arg') ? Number(index) : parameterCount + Number(index);
   const console = 'call void \\[System\\.Console\\]System\\.Console::';
   return [
+    ...managedHostRules('cil', cilString),
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc\.i8 (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
@@ -363,9 +365,12 @@ export function readCil(source) {
       continue;
     }
     const [, returnType, methodName, parameterList] = header;
-    const parameters = parameterList
-      ? parameterList.split(',').map((item) => item.trim().split(' ')[1])
-      : [];
+    const hostEntry =
+      methodName === 'Main' && parameterList === 'string[] args';
+    const parameters =
+      parameterList && !hostEntry
+        ? parameterList.split(',').map((item) => item.trim().split(' ')[1])
+        : [];
     const end = rest.indexOf('}', index);
     const body = rest
       .slice(index + 2, end)
@@ -374,6 +379,12 @@ export function readCil(source) {
     if (body[0]?.startsWith('.locals')) {
       const list = body.shift().match(/^\.locals init \((.*)\)$/)[1];
       locals.push(...list.split(',').map((item) => item.trim().split(' ')[1]));
+    }
+    if (
+      hostEntry &&
+      managedHostEntry('cil').every((line, i) => line === body[i])
+    ) {
+      body.splice(0, 2);
     }
     const returns = returnType === 'int64';
     const code = mapOrigins(
@@ -412,6 +423,7 @@ function jvmString(literal) {
 function jvmRules(slotOf) {
   const out = /^getstatic java\/lang\/System\/out Ljava\/io\/PrintStream;$/;
   return [
+    ...managedHostRules('jvm', jvmString),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc2_w (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [[/^[la]load (\d+)$/], ([, index]) => [['load', slotOf(index)]]],
@@ -423,6 +435,7 @@ function jvmRules(slotOf) {
     [[/^arraylength$/, /^i2l$/], () => [['array-length']]],
     [[/^invokestatic Program\/newArray\(JJ\)\[J$/], () => [['new-array']]],
     [[/^pop2$/], () => [['pop']]],
+    [[/^pop$/], () => [['pop', true]]],
     [
       [/^(ladd|lsub|lmul|ldiv|lrem)$/],
       ([, operation]) => [['arithmetic', jvmArithmetic[operation]]],
@@ -495,6 +508,12 @@ export function readJvm(source) {
         .shift()
         .match(/^\.var (\d+) is (\w+) \[?J$/);
       slotNames[(Number(number) - base) / 2] = jasminVariable(slotName);
+    }
+    if (
+      isMain &&
+      managedHostEntry('jvm').every((line, i) => line === body[i])
+    ) {
+      body.splice(0, 2);
     }
     const slotOf = (number) => (Number(number) - base) / 2;
     items.push({

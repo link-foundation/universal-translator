@@ -1432,16 +1432,16 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     let translator = Translator::new();
     let error = translator
         .translate(
-            "let name = \"Ada\";\n",
+            "let count = 1.5;\n",
             "javascript",
-            "cil",
+            "nasm",
             Mode::ContextDependent,
         )
         .unwrap_err();
     assert!(
         error
             .to_string()
-            .contains("cil does not support text-variable"),
+            .contains("nasm does not support real-number"),
         "{error}"
     );
 }

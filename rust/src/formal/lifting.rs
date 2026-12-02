@@ -357,7 +357,7 @@ impl BlockLifting {
                 let value = self.pop()?;
                 self.store(lifting, lifting.name(*slot), value);
             }
-            Instruction::Pop => {
+            Instruction::Pop | Instruction::PopArray => {
                 let expression = self.pop()?;
                 self.add(Node::new("Evaluate").with("expression", expression));
             }
@@ -856,7 +856,7 @@ fn operation_name(instruction: &Instruction) -> &'static str {
         Instruction::Push(_) => "push",
         Instruction::Load(_) => "load",
         Instruction::Store(_) => "store",
-        Instruction::Pop => "pop",
+        Instruction::Pop | Instruction::PopArray => "pop",
         Instruction::Arithmetic(_) => "arithmetic",
         Instruction::Negate => "negate",
         Instruction::Label(_) => "label",

@@ -1,4 +1,3 @@
-import { machineHostIo } from './formal/machine-io.js';
 import { supportsIo, supportsProcessArguments } from './formal/io.js';
 // Grammar-based translation pipeline:
 //
@@ -218,10 +217,6 @@ function checkTarget(to, mode, commonLibrary) {
 // The target groups the support declarations (data/ontology/support.lino)
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
-defineSupportGroup(
-  'machine-without-text',
-  machineTargetIds.filter((target) => !machineHostIo.includes(target))
-);
 defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)

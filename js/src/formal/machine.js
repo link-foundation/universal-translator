@@ -11,6 +11,7 @@ import {
   nativeHostCalls,
   nativeIoEmitter,
 } from './machine-native-io.js';
+import { managedHostCall, managedHostEntry } from './machine-managed-io.js';
 import { writeArm64, writeGas } from './machine-assembly.js';
 import { writeLlvm } from './machine-llvm.js';
 import {
@@ -390,13 +391,16 @@ function cilText(text) {
   return `bytearray (${hex.join(' ')})`;
 }
 
-function cilMethod(item, signatures, entryName) {
+function cilMethod(item, signatures, initializeArguments) {
   const isMain = item.name === 'main';
-  const name = isMain ? entryName : item.name;
-  const parameters = item.slotNames
-    .slice(0, item.parameterCount)
-    .map((slotName) => `int64 ${slotName}`)
-    .join(', ');
+  const name = isMain ? 'Main' : item.name;
+  const hostEntry = isMain && initializeArguments;
+  const parameters = hostEntry
+    ? 'string[] args'
+    : item.slotNames
+        .slice(0, item.parameterCount)
+        .map((slotName) => `int64 ${slotName}`)
+        .join(', ');
   const local = (slotName, slot) =>
     `${item.slotTypes?.[slot] === 'array' ? 'int64[]' : 'int64'} ${slotName}`;
   const locals = item.slotNames.map(local).slice(item.parameterCount);
@@ -425,6 +429,12 @@ function cilMethod(item, signatures, entryName) {
       `ldstr ${cilText(text)}`,
       'call void [System.Console]System.Console::Write(string)',
     ],
+    'text-value': (text) => [
+      `ldstr ${cilText(text)}`,
+      managedHostCall('cil', 'text_value'),
+    ],
+    'print-text-value': () => [managedHostCall('cil', 'print_text_value')],
+    'host-io': (operation) => [managedHostCall('cil', operation)],
     'print-newline': () => [
       'call void [System.Console]System.Console::WriteLine()',
     ],
@@ -439,6 +449,7 @@ function cilMethod(item, signatures, entryName) {
     ...(isMain ? ['.entrypoint'] : []),
     `.maxstack ${Math.max(item.maxDepth, 1)}`,
     ...(locals.length ? [`.locals init (${locals.join(', ')})`] : []),
+    ...(hostEntry ? managedHostEntry('cil') : []),
   ];
   for (const instruction of item.code) {
     const [operation, ...operands] = instruction;
@@ -478,6 +489,7 @@ const cilNewArrayMethod = [
 ];
 
 function writeCil(program) {
+  const host = nativeHostCalls(program);
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,
@@ -490,6 +502,7 @@ function writeCil(program) {
       ...(program.comments.length ? [''] : []),
       `.assembly extern System.Runtime { .publickeytoken = ${frameworkKey} .ver 4:0:0:0 }`,
       `.assembly extern System.Console { .publickeytoken = ${frameworkKey} .ver 4:0:0:0 }`,
+      ...(host.length ? ['.assembly extern MachineHostIO { }'] : []),
       '.assembly Program { }',
       '',
       '.class public abstract sealed auto ansi Program',
@@ -497,7 +510,7 @@ function writeCil(program) {
       '{',
       ...[...program.functions, program.main].flatMap((item, index) => [
         ...(index ? [''] : []),
-        ...cilMethod(item, signatures, 'Main'),
+        ...cilMethod(item, signatures, host.includes('start')),
       ]),
       ...(createsArrays(program) ? cilNewArrayMethod : []),
       '}',
@@ -538,14 +551,15 @@ function jvmText(text) {
       if (code >= 0x20 && code < 0x7f) {
         return character;
       }
-      return [...character]
+      return character
+        .split('')
         .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`)
         .join('');
     })
     .join('')}"`;
 }
 
-function jvmMethod(item, descriptors) {
+function jvmMethod(item, descriptors, initializeArguments) {
   const isMain = item.name === 'main';
   const base = isMain ? 1 : 0;
   const slot = (index) => base + 2 * index;
@@ -557,7 +571,7 @@ function jvmMethod(item, descriptors) {
     push: (value) => [`ldc2_w ${value}`],
     load: (index) => [`${prefix(index)}load ${slot(index)}`],
     store: (index) => [`${prefix(index)}store ${slot(index)}`],
-    pop: () => ['pop2'],
+    pop: (array) => [array ? 'pop' : 'pop2'],
     arithmetic: (operation) => [jvmArithmetic[operation]],
     negate: () => ['lneg'],
     label: (label) => [`${label}:`],
@@ -580,6 +594,12 @@ function jvmMethod(item, descriptors) {
       `ldc ${jvmText(text)}`,
       'invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V',
     ],
+    'text-value': (text) => [
+      `ldc ${jvmText(text)}`,
+      managedHostCall('jvm', 'text_value'),
+    ],
+    'print-text-value': () => [managedHostCall('jvm', 'print_text_value')],
+    'host-io': (operation) => [managedHostCall('jvm', operation)],
     'print-newline': () => [
       `getstatic ${printStream}`,
       'invokevirtual java/io/PrintStream/println()V',
@@ -598,6 +618,7 @@ function jvmMethod(item, descriptors) {
       (slotName, index) =>
         `.var ${slot(index)} is ${jasminName(slotName)} ${isArray(index) ? '[J' : 'J'}`
     ),
+    ...(isMain && initializeArguments ? managedHostEntry('jvm') : []),
   ];
   for (const instruction of item.code) {
     const [operation, ...operands] = instruction;
@@ -630,6 +651,7 @@ const jvmNewArrayMethod = [
 ];
 
 function writeJvm(program) {
+  const initializeArguments = nativeHostCalls(program).includes('start');
   const descriptors = new Map(
     program.functions.map((item) => [
       item.name,
@@ -644,7 +666,7 @@ function writeJvm(program) {
       '.super java/lang/Object',
       '',
       ...[...program.functions, program.main].flatMap((item) => [
-        ...jvmMethod(item, descriptors),
+        ...jvmMethod(item, descriptors, initializeArguments),
         '',
       ]),
       ...(createsArrays(program) ? jvmNewArrayMethod : []),
