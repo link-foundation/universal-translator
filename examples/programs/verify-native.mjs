@@ -171,8 +171,10 @@ function rocqOutput(printed) {
   return printed.slice(start + 3, end).replace(/""/g, '"');
 }
 
+// The installed .NET is asked for its version once per worker.
+let framework;
 const dotnetFramework = () =>
-  `net${run('dotnet', ['--version']).split('.')[0]}.0`;
+  (framework ??= `net${run('dotnet', ['--version']).split('.')[0]}.0`);
 
 // A .NET project around one C# or Visual Basic file and the library.
 function dotnet(file, library) {
@@ -526,7 +528,6 @@ export function programFiles() {
   return [...listed('.'), ...listed('hand-written')];
 }
 
-// Run the checks in `jobs` worker processes and stream their output.
 /**
  * The shard that checks a (task, target) pair, by the position of each in
  * its list. The deal starts one shard further along for each task, so a
@@ -538,6 +539,7 @@ export function programFiles() {
 export const shardOf = (taskIndex, targetIndex, shards) =>
   (taskIndex + targetIndex) % shards;
 
+// Run the checks in `jobs` worker processes and stream their output.
 function runShards(jobs) {
   const script = fileURLToPath(import.meta.url);
   const options = process.argv.slice(2);
