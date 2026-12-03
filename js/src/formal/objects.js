@@ -48,7 +48,16 @@ export function readInstanceMethods(parser, comments = []) {
 
 function readFields(parser, constructor, receiver, parameters) {
   return constructor.body.statements
-    .filter(({ kind }) => kind !== 'Blank')
+    .filter(
+      ({ kind, expression }) =>
+        kind !== 'Blank' &&
+        !(
+          constructor.name === '__init__' &&
+          kind === 'Evaluate' &&
+          expression.kind === 'Name' &&
+          expression.name === 'pass'
+        )
+    )
     .map((statement) => {
       if (
         statement.kind !== 'PropertyAssignment' ||

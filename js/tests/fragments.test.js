@@ -71,6 +71,20 @@ describe('fragment kinds', () => {
     expect(translateFragment(python, 'python', 'javascript')).toBe(javascript);
   });
 
+  it('reads back the Python pass in an empty constructor', () => {
+    const javascript = `class Counter {
+    constructor() {
+    }
+    read() {
+        return 0;
+    }
+}
+`;
+    const python = translateFragment(javascript, 'javascript', 'python');
+    expect(python).toContain('def __init__(self):\n        pass\n');
+    expect(translateFragment(python, 'python', 'javascript')).toBe(javascript);
+  });
+
   it('writes statements and functions without a main or a class', () => {
     expect(translateFragment('x = x + 1;', 'javascript', 'java')).toBe(
       'x += 1;\n'

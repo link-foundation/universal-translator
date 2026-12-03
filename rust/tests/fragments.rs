@@ -85,6 +85,21 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
+#[test]
+fn reads_back_python_pass_in_an_empty_constructor() {
+    let javascript = "class Counter {
+    constructor() {
+    }
+    read() {
+        return 0;
+    }
+}
+";
+    let python = translate(javascript, "javascript", "python");
+    assert!(python.contains("def __init__(self):\n        pass\n"));
+    assert_eq!(translate(&python, "python", "javascript"), javascript);
+}
+
 fn error(source: &str, from: &str) -> String {
     parse_fragment(source, from)
         .err()

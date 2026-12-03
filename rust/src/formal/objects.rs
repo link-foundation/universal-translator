@@ -30,7 +30,14 @@ fn read_fields(item: &Node, receiver: &str, parameters: &[String]) -> Result<Vec
     field(item, "body")?
         .nodes("statements")
         .into_iter()
-        .filter(|statement| !statement.is("Blank"))
+        .filter(|statement| {
+            let pass = item.str("name") == Some("__init__")
+                && statement.is("Evaluate")
+                && statement
+                    .node("expression")
+                    .is_some_and(|expression| expression.is_name("pass"));
+            !statement.is("Blank") && !pass
+        })
         .map(|statement| {
             let pair = statement
                 .str("property")
