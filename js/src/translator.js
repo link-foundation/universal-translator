@@ -254,6 +254,11 @@ defineSupportGroup(
     !isNaturalLanguage(target) &&
     !absoluteValueSpelling(splitVersion(target).id)
 );
+defineSupportGroup(
+  'writer-documentation',
+  (target) =>
+    !['javascript', 'typescript', 'python'].includes(splitVersion(target).id)
+);
 
 for (const [kind, { capability }] of Object.entries(textOperations)) {
   defineSupportGroup(

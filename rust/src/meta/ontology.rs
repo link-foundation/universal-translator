@@ -379,6 +379,11 @@ fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
                 present.insert(format!("library-{operation}"));
             }
         }
+        "PropertyAssignment" => {
+            if let Some(member) = node.str("library") {
+                present.insert(member.to_owned());
+            }
+        }
         kind => {
             if let Some(terms) = MEMBER_TERMS_BY_KIND.get(kind) {
                 present.extend(terms.iter().map(|term| (*term).to_owned()));

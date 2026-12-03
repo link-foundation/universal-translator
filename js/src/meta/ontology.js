@@ -456,6 +456,9 @@ function libraryTerms(node) {
   if (node.kind === 'CollectionCall') {
     return [`library-${node.operation}`];
   }
+  if (node.kind === 'PropertyAssignment') {
+    return node.library ? [node.library] : [];
+  }
   if (!memberTermsByKind) {
     memberTermsByKind = new Map();
     for (const [member, { meanings }] of members()) {

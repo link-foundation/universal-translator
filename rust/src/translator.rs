@@ -1004,6 +1004,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             ("writer-collections", without_collections),
             (
+                "writer-documentation",
+                missing(|id| matches!(id, "javascript" | "typescript" | "python")),
+            ),
+            (
                 "writer-io",
                 all.iter()
                     .copied()

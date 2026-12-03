@@ -69,5 +69,7 @@ support:
     writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
   absolute-value:
     writer-absolute-value: 'The writer has no numeric absolute value binding for Math.abs'
+  documentation-write:
+    writer-documentation: 'The writer has no runtime documentation assignment binding'
   unknown-member:
     all: 'A member nothing in the reading resolved would be copied verbatim into the target'

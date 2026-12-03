@@ -137,6 +137,11 @@ ontology:
     is: library-member
     means: RecordFieldRead RecordFieldWrite
     gloss: 'a named value of a record; the record declaration defines the spelling and sort of each field'
+  library-documentation-write:
+    is: library-member
+    means: PropertyAssignment
+    binding: property __doc__ javascript typescript python
+    gloss: 'replace the runtime documentation associated with a value'
   library-read-line:
     is: library-member
     means: ReadLine
@@ -680,10 +685,11 @@ ontology:
     gloss: 'append one element to a growable array, discarding the native method result'
   PropertyAssignment:
     is: statement
-    carries: object property value
+    carries: object property value library
     object: expression
     property: word
     value: expression
+    library: word
   RecordFieldWrite:
     is: statement
     carries: object property value
@@ -1135,6 +1141,10 @@ ontology:
   question:
     is: capability
     means: Question
+  documentation-write:
+    is: capability
+    means: PropertyAssignment
+    with: library library-documentation-write
   text-utf16-length:
     is: capability
     means: TextUtf16Length
