@@ -9,6 +9,7 @@ import {
   naturalLanguageIds,
   queryLanguageIds,
 } from '../src/index.js';
+import { versionsOf } from '../src/formal/versions.js';
 import {
   fieldSort,
   fieldsOf,
@@ -360,7 +361,10 @@ describe('capability reporting and translation of whole examples', () => {
       language: 'csharp',
     }
   );
-  const allTargets = [...targets, ...naturalLanguageIds()];
+  const versionedTargets = grammarLanguageIds.flatMap((id) =>
+    versionsOf(id).map(({ version }) => `${id}@${version}`)
+  );
+  const allTargets = [...targets, ...versionedTargets, ...naturalLanguageIds()];
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {
       // Reuse the default reader's typed program across targets. Both public

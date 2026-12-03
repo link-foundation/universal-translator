@@ -217,8 +217,20 @@ fn reporting_matches_whole_example_translations() {
     let translator = Translator::new();
     let targets: Vec<_> = languages()
         .into_iter()
-        .map(|language| language.id)
-        .chain(universal_translator::natural::natural_language_ids())
+        .flat_map(|language| {
+            let id = language.id;
+            std::iter::once(id.to_owned()).chain(
+                language
+                    .versions
+                    .into_iter()
+                    .map(move |version| format!("{id}@{}", version.version)),
+            )
+        })
+        .chain(
+            universal_translator::natural::natural_language_ids()
+                .into_iter()
+                .map(str::to_owned),
+        )
         .collect();
     for (example, source, from) in examples {
         // Reuse the default reader's typed program across targets. Both public
@@ -232,7 +244,7 @@ fn reporting_matches_whole_example_translations() {
             .decorate_infer(|_| Arc::new(|program| program));
         typed.understanding.clear();
         typed.meaning.clear();
-        for &to in &targets {
+        for to in &targets {
             let pair = format!("{example} ({from} → {to})");
             let refusals = typed
                 .unsupported_concepts(&source, from, to, Options::default())
