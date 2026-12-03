@@ -927,6 +927,10 @@ ontology:
     is: capability
     means: function Lambda BlockLambda Invoke FunctionReference
     gloss: 'a function used as a value, including a lambda, named function reference or indirect call'
+  callable-expression:
+    is: capability
+    means: Lambda BlockLambda Invoke FunctionReference
+    gloss: 'an expression that produces or invokes a function value'
   mutable-closure:
     is: capability
     means: Lambda BlockLambda

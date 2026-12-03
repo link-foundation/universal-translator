@@ -77,8 +77,9 @@ support:
     lua: 'The Lua writer cannot spell embedded NUL across its supported versions'
     r: 'R character vectors cannot contain embedded NUL'
     bash: 'Bash variables cannot contain embedded NUL'
-  function-value:
+  callable-expression:
     writer-natural: 'The natural language writer has no wording for function values or indirect calls'
+  function-value:
     machine: 'The machine writers have no indirect calls or closure environments'
     c: 'Function pointers need an explicit environment record to carry lexical captures'
     pascal: 'The writer has no procedure type or escaping nested-procedure environment'
