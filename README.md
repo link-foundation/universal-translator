@@ -26,6 +26,11 @@ cargo run --locked -- translate-grammar javascript kotlin examples/programs/fact
 Both CLIs read a file, or standard input when you omit the file or pass `-`.
 The JavaScript package supports Node.js 20 and later, Bun and Deno.
 
+The [Tree-sitter grammar data](data/grammars/README.md) includes complete syntax
+definitions and production coverage reports for JavaScript, Python, and Rust.
+It also documents how to generate parsers and use them for lossless concrete
+source round trips.
+
 ```sh
 node bin/universal-translator.js translate wasm python examples/programs/binary/wasm-stack.wasm
 cargo run --locked -- translate wasm javascript examples/programs/binary/wasm-stack.wasm

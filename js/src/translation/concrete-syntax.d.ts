@@ -17,6 +17,7 @@ export interface ConcreteSyntax {
     kind: 'Production';
     rule: string;
     concept?: string;
+    surface?: string;
     start: number;
     end: number;
   }[];

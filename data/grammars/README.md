@@ -1,0 +1,101 @@
+# Tree-sitter grammar data
+
+JavaScript, Python, and Rust each have four Links Notation documents.
+
+- `grammar.lino` includes every upstream rule in source order. The first is
+  the start rule. The document also carries precedence, conflicts, aliases,
+  extras, reserved words, inline rules, supertypes, and external tokens.
+- `node-types.lino` records the upstream `node-types.json`, including anonymous
+  nodes, aliases, fields, child multiplicity, and supertypes.
+- `mapping.lino` links productions to [`concepts.lino`](../ontology/concepts.lino)
+  through `means`, or marks them language-specific through `surface`. These
+  links associate syntax with terms. Semantic lowering still needs to interpret
+  the node's children, fields, and context.
+- `coverage.lino` lists all rules and named external symbols by category.
+  `unmapped` lists the productions where a link has yet to be declared. An
+  external symbol with its own rule appears once. Anonymous external literals
+  remain in the grammar but are outside the production count.
+
+| Grammar    | Concept | Surface | Unmapped | Total |
+| ---------- | ------: | ------: | -------: | ----: |
+| JavaScript |      30 |      27 |       90 |   147 |
+| Python     |      35 |      29 |       92 |   156 |
+| Rust       |      32 |      31 |      130 |   193 |
+
+[`sources.json`](sources.json) records the exact upstream revisions, the MIT
+licenses, and SHA-256 digests of the source files. The JSON digests use
+`JSON.stringify(JSON.parse(source))` to ignore indentation. Each directory
+ships the corresponding external `scanner.c` and upstream `LICENSE`. Tree-sitter
+requires these scanners for features such as JavaScript automatic semicolon
+insertion, Python indentation, and Rust raw strings.
+
+## Import, inspect, and regenerate
+
+Run these commands from a checkout with `npm ci` completed.
+
+```sh
+node scripts/tree-sitter-grammar.mjs import grammar.json node-types.json /tmp/grammar-data
+node scripts/tree-sitter-grammar.mjs export data/grammars/python /tmp/python-json
+node scripts/tree-sitter-grammar.mjs coverage data/grammars/python
+```
+
+After updating a mapping, regenerate its `coverage.lino` by redirecting the
+coverage command to that file. Import and export preserve rule order, nested
+properties, array order, and JSON value types. Tree-sitter validates generator
+semantics when it compiles the reconstructed `grammar.json`.
+
+With Tree-sitter CLI 0.27.0 on `PATH`, build WebAssembly parsers from the three
+grammar files and their scanners. Set `TREE_SITTER_BIN` to use a specific
+executable. The CLI installs its WebAssembly toolchain on first use.
+
+```sh
+for language in javascript python rust; do
+  node scripts/tree-sitter-grammar.mjs build "$language" "/tmp/full-grammars/$language" || break
+done
+TREE_SITTER_GENERATED_DIR=/tmp/full-grammars node --test js/tests/tree-sitter-data.test.js
+```
+
+The build leaves the regenerated C parser and node metadata in `src/` under the
+output directory. CLI 0.27.0 expands the inlined Python `_compound_statement`
+and `_simple_statement` and Rust `_declaration_statement` in its generated node
+metadata. It also exposes Python's `as_pattern_target` alias. Use `export` to
+recover exactly the metadata stored by the pinned upstream grammar revisions.
+
+## Read and write concrete syntax
+
+Use the published `web-tree-sitter` runtime with the functions from
+`@link-foundation/universal-translator/grammar`. The three source arguments
+below are the contents of the grammar, node-types, and mapping files. `wasm`
+contains the bytes of the generated parser.
+
+When using the vendored Meta Language runtime in the same process, import
+`Language` and `Parser` from `web-tree-sitter/debug` to load a separate runtime
+instance with the published UTF-16 string offsets.
+
+```js
+import { Language, Parser } from 'web-tree-sitter';
+import {
+  createTreeSitterSyntax,
+  readTreeSitterData,
+  readTreeSitterMapping,
+} from '@link-foundation/universal-translator/grammar';
+
+const { grammar } = readTreeSitterData(grammarSource, nodeTypesSource);
+const mapping = readTreeSitterMapping(grammar, mappingSource);
+await Parser.init();
+const parser = new Parser();
+try {
+  parser.setLanguage(await Language.load(wasm));
+  const syntax = createTreeSitterSyntax(grammar, parser, mapping);
+  const tree = syntax.read(source);
+  const restored = syntax.write(tree);
+  console.log(restored === source, tree.errors);
+} finally {
+  parser.delete();
+}
+```
+
+The generated reader labels concrete productions and records UTF-8 byte ranges.
+The concrete writer preserves tokens, trivia, and text retained during error
+recovery. The existing semantic translators remain the default entry points
+for cross-language translation.

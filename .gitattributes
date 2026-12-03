@@ -1,3 +1,6 @@
 *.pdf binary
 # The upstream snapshot is verified byte for byte by its digest manifest.
 vendor/meta-language-grammar/src/** -text -whitespace
+data/grammars/*/scanner.c -text
+data/grammars/*/LICENSE -text
+data/grammars/*/*.lino text eol=lf
