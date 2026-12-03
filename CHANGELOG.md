@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.1
+
+### Patch Changes
+
+- 77d3172: Report unsupported query forms, records, native entry-point parameters, and native constructs consistently in JavaScript and Rust.
+
 ## 0.28.0
 
 ### Minor Changes
