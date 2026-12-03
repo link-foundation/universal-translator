@@ -1,0 +1,7 @@
+টীকা: Find an absolute value and count the elements of an array and a string.
+Signed-value তৈরি করো মান -4 দিয়ে।
+Items তৈরি করো মান তালিকা (1, 2, 3) দিয়ে।
+Text তৈরি করো মান “a😀” দিয়ে।
+Absolute-value (signed-value) লেখো এবং লাইন শেষ করো।
+Items তালিকার দৈর্ঘ্য লেখো এবং লাইন শেষ করো।
+Utf16-length (text) লেখো এবং লাইন শেষ করো।

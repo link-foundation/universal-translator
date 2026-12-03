@@ -333,7 +333,12 @@ impl Emitter {
     fn length_of(&mut self, expression: &Node, parent: f64) -> Result<String> {
         let array = field(expression, "array")?.str("name").unwrap_or_default();
         let id = self.array_id();
-        let result = length(id, &self.variable(array));
+        let owner = self.variable(array);
+        let result = if self.python_names.contains("len") {
+            format!("{owner}.__len__()")
+        } else {
+            length(id, &owner)
+        };
         Ok(if loose(id) && parent > 7.0 {
             format!("({result})")
         } else {

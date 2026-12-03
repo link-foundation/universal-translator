@@ -1,0 +1,7 @@
+Lura: Find an absolute value and count the elements of an array and a string.
+Ƙirƙiri signed-value mai ƙima -4.
+Ƙirƙiri items mai ƙima jeri (1, 2, 3).
+Ƙirƙiri text mai ƙima “a😀”.
+Rubuta absolute-value na (signed-value) kuma ka gama layi.
+Rubuta tsawon items kuma ka gama layi.
+Rubuta utf16-length na (text) kuma ka gama layi.

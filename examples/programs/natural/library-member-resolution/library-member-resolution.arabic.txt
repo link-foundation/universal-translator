@@ -1,0 +1,7 @@
+ملاحظة: Find an absolute value and count the elements of an array and a string.
+أنشئ signed-value بالقيمة -4.
+أنشئ items بالقيمة القائمة (1، 2، 3).
+أنشئ text بالقيمة «a😀».
+اكتب absolute-value (signed-value) ثم أنه السطر.
+اكتب طول items ثم أنه السطر.
+اكتب utf16-length (text) ثم أنه السطر.

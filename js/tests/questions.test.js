@@ -247,6 +247,10 @@ describe('runtime documentation', () => {
     assert.equal(read.main.statements[1].kind, 'PropertyAssignment');
     const python = translator.translate(source, 'javascript', 'python');
     assert.ok(python.indexOf('print(') < python.indexOf('__doc__ = "later"'));
+    assert.throws(
+      () => translator.translate(source, 'javascript', 'ruby'),
+      /documentation-write:.*meaning\.__doc__/u
+    );
   });
 
   it('executes translated documentation reads with the original contents', () => {

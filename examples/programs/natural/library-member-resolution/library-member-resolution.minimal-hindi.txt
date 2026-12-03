@@ -1,0 +1,7 @@
+टिप्पणी: Find an absolute value and count the elements of an array and a string.
+एक signed-value है, यह है -4।
+एक items है, यह है ये चीज़ें (1, 2, 3)।
+एक text है, यह है “a😀”।
+Absolute-value (signed-value) एक पंक्ति में कहें।
+Items में कितने हिस्से हैं एक पंक्ति में कहें।
+Utf16-length (text) एक पंक्ति में कहें।

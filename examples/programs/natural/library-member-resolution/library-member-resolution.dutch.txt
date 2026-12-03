@@ -1,0 +1,7 @@
+Opmerking: Find an absolute value and count the elements of an array and a string.
+Maak signed-value met waarde -4.
+Maak items met waarde de lijst (1, 2, 3).
+Maak text met waarde “a😀”.
+Schrijf absolute-value van (signed-value) en beëindig de regel.
+Schrijf de lengte van items en beëindig de regel.
+Schrijf utf16-length van (text) en beëindig de regel.

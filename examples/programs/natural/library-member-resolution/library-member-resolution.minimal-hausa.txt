@@ -1,0 +1,7 @@
+Lura: Find an absolute value and count the elements of an array and a string.
+Akwai signed-value, shi ne -4.
+Akwai items, shi ne waɗannan abubuwa (1, 2, 3).
+Akwai text, shi ne “a😀”.
+Faɗi absolute-value na (signed-value) a layi ɗaya.
+Faɗi yawan sassan items a layi ɗaya.
+Faɗi utf16-length na (text) a layi ɗaya.

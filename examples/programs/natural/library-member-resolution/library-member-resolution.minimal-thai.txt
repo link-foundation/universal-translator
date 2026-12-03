@@ -1,0 +1,7 @@
+หมายเหตุ: Find an absolute value and count the elements of an array and a string.
+มี signed-value ซึ่ง เป็น -4.
+มี items ซึ่ง เป็น สิ่ง เหล่า นี้ (1, 2, 3).
+มี text ซึ่ง เป็น “a😀”.
+พูด absolute-value (signed-value) ใน บรรทัด เดียว.
+พูด กี่ ส่วน ใน items ใน บรรทัด เดียว.
+พูด utf16-length (text) ใน บรรทัด เดียว.

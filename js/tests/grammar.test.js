@@ -235,7 +235,7 @@ describe('grammar translator: target conventions', () => {
     );
   });
 
-  it('keeps a format call whose placeholders it does not express', () => {
+  it('names a format call with unresolved placeholders in its refusal', () => {
     const go = (line) =>
       `package main\n\nimport "fmt"\n\nfunc main() {\n\ta := 1\n\tb := 2\n\t${line}\n\tfmt.Println(s)\n}\n`;
     const python = (program, from) =>
@@ -243,19 +243,20 @@ describe('grammar translator: target conventions', () => {
     expect(python(go('s := fmt.Sprintf("%d and %d", a, b)'), 'go')).toContain(
       's = f"{a} and {b}"'
     );
-    // A hexadecimal, a missing value and a precision keep the call.
-    expect(python(go('s := fmt.Sprintf("%x and %d", a, b)'), 'go')).toContain(
-      's = fmt.Sprintf("%x and %d", a, b)'
-    );
-    expect(python(go('s := fmt.Sprintf("%d %d", a)'), 'go')).toContain(
-      's = fmt.Sprintf("%d %d", a)'
-    );
-    expect(
+    for (const call of [
+      'fmt.Sprintf("%x and %d", a, b)',
+      'fmt.Sprintf("%d %d", a)',
+    ]) {
+      const source = go(`s := ${call}`);
+      expect(() => python(source, 'go')).toThrow('"fmt.Sprintf"');
+      expect(translator.translate(source, 'go', 'go')).toContain(call);
+    }
+    expect(() =>
       python(
         'int main(void) { double x = 1.5; printf("%.2f\\n", x); return 0; }',
         'c'
       )
-    ).toContain('printf("%.2f\\n", x)');
+    ).toThrow('"printf"');
   });
 
   it('escapes backslashes before braces in Lean interpolated text', () => {

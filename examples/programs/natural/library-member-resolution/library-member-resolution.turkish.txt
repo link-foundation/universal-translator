@@ -1,0 +1,7 @@
+Not: Find an absolute value and count the elements of an array and a string.
+Signed-value değişkenini -4 değeriyle oluştur.
+Items değişkenini liste (1, 2, 3) değeriyle oluştur.
+Text değişkenini “a😀” değeriyle oluştur.
+Absolute-value (signed-value) yaz ve satırı bitir.
+Items uzunluğu yaz ve satırı bitir.
+Utf16-length (text) yaz ve satırı bitir.

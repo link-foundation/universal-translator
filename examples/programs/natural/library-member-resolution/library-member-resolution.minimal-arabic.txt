@@ -1,0 +1,7 @@
+ملاحظة: Find an absolute value and count the elements of an array and a string.
+يوجد signed-value وهو -4.
+يوجد items وهو هذه الأشياء (1، 2، 3).
+يوجد text وهو «a😀».
+قل absolute-value (signed-value) في سطر واحد.
+قل كم جزءا في items في سطر واحد.
+قل utf16-length (text) في سطر واحد.

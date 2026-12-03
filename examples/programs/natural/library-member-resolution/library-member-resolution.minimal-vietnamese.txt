@@ -1,0 +1,7 @@
+Ghi chú: Find an absolute value and count the elements of an array and a string.
+Có signed-value, nó là -4.
+Có items, nó là những thứ này (1, 2, 3).
+Có text, nó là “a😀”.
+Nói absolute-value của (signed-value) trên một dòng.
+Nói items có bao nhiêu phần trên một dòng.
+Nói utf16-length của (text) trên một dòng.

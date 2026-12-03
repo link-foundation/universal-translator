@@ -172,7 +172,12 @@ function raised(counting) {
   const remaining = block(rest);
   return mentions(remaining, variable) || changes(remaining, array.name)
     ? undefined
-    : node('ForEach', { variable: first.name, array, body: remaining });
+    : node('ForEach', {
+        variable: first.name,
+        type: first.type,
+        array,
+        body: remaining,
+      });
 }
 
 export function raiseForEach(program) {

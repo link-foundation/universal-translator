@@ -1,0 +1,7 @@
+Note: Find an absolute value and count the elements of an array and a string.
+Start signed-value at -4.
+Start items at the list (1, 2, 3).
+Start text at “a😀”.
+Show absolute-value of (signed-value) on a line.
+Show the size of items on a line.
+Show utf16-length of (text) on a line.

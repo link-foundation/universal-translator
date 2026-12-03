@@ -382,6 +382,11 @@ impl<'a> SentenceReader<'a> {
                     {
                         return Some(expression);
                     }
+                    if let Some(expression) =
+                        crate::meta::library_members::absolute_value(&callee, arguments.clone())
+                    {
+                        return Some(expression);
+                    }
                     return Some(
                         Node::new("Call")
                             .with("callee", callee)

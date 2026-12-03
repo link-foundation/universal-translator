@@ -1,4 +1,5 @@
 import { textOperation, textOperations } from './text-operations.js';
+import { resolveLibraryExpression } from './library-members.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
@@ -8,7 +9,7 @@ import { textOperation, textOperations } from './text-operations.js';
 
 import { functionSignature, inferCallables } from './callables.js';
 import { ioOperations, systemRustTypes } from './io.js';
-import { node, rewrite, walk } from './tree.js';
+import { rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -93,6 +94,8 @@ const dependentTypes = {
   MethodCall: (expression, _scope, signatures) =>
     signatures.get(`.method.${expression.property}`)?.returnType,
 
+  AbsoluteValue: (expression, scope, signatures) =>
+    expressionType(expression.arguments[0], scope, signatures),
   AssignmentExpression: (expression, scope, signatures) =>
     expressionType(expression.value, scope, signatures),
   ExpressionSequence: (expression, scope, signatures) =>
@@ -162,34 +165,6 @@ function queryScope(expression, scope, signatures) {
   );
 }
 
-function annotateTextLength(current, scope, signatures) {
-  if (signatures.nativeByteText) {
-    return current;
-  }
-  if (current.kind === 'Name' || current.kind === 'Call') {
-    const spelling = current.kind === 'Name' ? current.name : current.callee;
-    const owner = /^(.+)\.(length|Length)$/u.exec(spelling)?.[1];
-    if (owner && scope.get(owner) === 'text' && !current.arguments?.length) {
-      return inheritOrigin(
-        textOperation('TextLength', [
-          node('Name', { name: owner, type: 'text' }),
-        ]),
-        current
-      );
-    }
-    const first = current.arguments?.[0];
-    if (
-      current.callee === 'len' &&
-      current.arguments.length === 1 &&
-      first.type === 'text' &&
-      !signatures.has('len')
-    ) {
-      return inheritOrigin(textOperation('TextLength', [first]), current);
-    }
-  }
-  return current;
-}
-
 // A division with a real operand is a true division (C's `7.0 / 2`).
 function annotate(expression, scope, signatures) {
   let local =
@@ -228,7 +203,15 @@ function annotate(expression, scope, signatures) {
     ),
     expression
   );
-  current = annotateTextLength(current, scope, signatures);
+  current = inheritOrigin(
+    resolveLibraryExpression(
+      current,
+      signatures.memberLanguage,
+      (value) => value.type ?? expressionType(value, scope, signatures),
+      (word) => scope.has(word) || signatures.has(word)
+    ),
+    current
+  );
   const type = expressionType(current, scope, signatures);
   const slashDivision = current.slashDivision;
   if (slashDivision) {
@@ -519,7 +502,7 @@ function returnType(signature, returns) {
   return values[0] ?? signature.returnType;
 }
 
-export function inferTypes({ nativeByteText, ...input }) {
+export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
   const program = inferCallables(input);
   const signatures = new Map(
     program.functions.map((item) => [
@@ -534,6 +517,7 @@ export function inferTypes({ nativeByteText, ...input }) {
     ])
   );
   signatures.nativeByteText = nativeByteText;
+  signatures.memberLanguage = memberLanguage;
   // The variables of each function that are given a real.
   const promoted = new Map();
   const reals = (owner, body) => {

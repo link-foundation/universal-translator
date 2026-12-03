@@ -14,9 +14,12 @@ Text inputs must contain valid Unicode scalar values. The support table records 
 
 Native writers emit the helpers a program uses. Both readers recognize these helpers by their definitions. Built-in operations on C and C++ byte strings retain their native meaning. The examples below exercise the scalar operations through both translation engines and use the repository's native verification runner.
 
+The shared ontology distinguishes source library bindings by their meaning. For example, Python `len(text)` counts Unicode scalars, and JavaScript `text.length` counts UTF-16 code units. The latter uses `TextUtf16Length` in the meta language and `utf16-length(text)` in controlled language. An unsupported translation names the source member in its diagnostic. Extend the bindings in `data/ontology/concepts.lino` and add a task that exercises the new meaning when introducing another member.
+
 - [Reverse a string](../examples/programs/reverse-a-string.js)
 - [String length](../examples/programs/string-length.js)
 - [Substring](../examples/programs/substring.js)
 - [String comparison](../examples/programs/string-comparison.js)
 - [Palindrome detection](../examples/programs/palindrome-detection.js)
 - [Count occurrences of a substring](../examples/programs/count-occurrences-of-a-substring.js)
+- [Library member resolution](../examples/programs/library-member-resolution.js)

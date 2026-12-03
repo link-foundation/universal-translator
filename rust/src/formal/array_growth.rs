@@ -5,13 +5,13 @@ use super::versions::split_version;
 use crate::meta::{GrammarError, Node, Settings, Value, name};
 
 fn method(target: &str) -> Option<&'static str> {
-    match split_version(target).0 {
-        "javascript" | "typescript" | "rust" | "ruby" => Some("push"),
-        "python" | "swift" => Some("append"),
-        "cpp" => Some("push_back"),
-        "nim" => Some("add"),
-        _ => None,
-    }
+    crate::meta::ontology::library_spellings(
+        "library-array-append",
+        "method",
+        Some(split_version(target).0),
+    )
+    .first()
+    .copied()
 }
 
 pub(crate) fn supports(target: &str) -> bool {
@@ -148,7 +148,13 @@ impl Reader {
         crate::source_origins::inherit(
             Node::new("ArrayAppend")
                 .with("array", name(receiver))
-                .with("value", arguments[0].clone()),
+                .with("value", arguments[0].clone())
+                .with(
+                    "sourceMember",
+                    call.str("sourceMember")
+                        .or_else(|| call.str("callee"))
+                        .unwrap_or_default(),
+                ),
             &current,
         )
     }

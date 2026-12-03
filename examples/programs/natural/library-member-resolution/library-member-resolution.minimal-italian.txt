@@ -1,0 +1,7 @@
+Nota: Find an absolute value and count the elements of an array and a string.
+C'è signed-value, è -4.
+C'è items, è queste cose (1, 2, 3).
+C'è text, è «a😀».
+Dire absolute-value di (signed-value) su una riga.
+Dire quante parti ha items su una riga.
+Dire utf16-length di (text) su una riga.

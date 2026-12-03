@@ -1,0 +1,7 @@
+Opmerking: Find an absolute value and count the elements of an array and a string.
+Er is signed-value, het is -4.
+Er is items, het is deze dingen (1, 2, 3).
+Er is text, het is “a😀”.
+Zeg absolute-value van (signed-value) op één regel.
+Zeg hoeveel delen items heeft op één regel.
+Zeg utf16-length van (text) op één regel.

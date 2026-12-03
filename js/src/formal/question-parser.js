@@ -1,4 +1,5 @@
 import { name, node } from '../meta/tree.js';
+import { librarySpellings } from '../meta/ontology.js';
 import { SyntaxError } from './lexer.js';
 
 export function questionSuffix(parser, expression) {
@@ -30,5 +31,18 @@ export function propertyAssignment(parser, expression) {
   }
   const value = parser.expression();
   parser.endStatement();
-  return node('PropertyAssignment', { object, property: field, value });
+  const member = 'library-documentation-write';
+  const language = parser.syntax.family ?? parser.syntax.id;
+  const documentation = librarySpellings(member, 'property', language).includes(
+    field
+  );
+  return node('PropertyAssignment', {
+    object,
+    property: field,
+    value,
+    ...(documentation && {
+      library: member,
+      sourceMember: `${object.name ?? ''}.${field}`,
+    }),
+  });
 }

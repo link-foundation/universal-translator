@@ -1,0 +1,7 @@
+குறிப்பு: Find an absolute value and count the elements of an array and a string.
+Signed-value உள்ளது, அது -4.
+Items உள்ளது, அது இந்தப் பொருட்கள் (1, 2, 3).
+Text உள்ளது, அது “a😀”.
+Absolute-value (signed-value) ஐ ஒரு வரியில் சொல்.
+Items இல் எத்தனை பகுதிகள் ஐ ஒரு வரியில் சொல்.
+Utf16-length (text) ஐ ஒரு வரியில் சொல்.

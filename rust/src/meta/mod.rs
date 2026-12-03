@@ -12,6 +12,7 @@ pub mod imprecision;
 pub(crate) mod integer_arithmetic;
 pub(crate) mod io;
 pub mod library;
+pub(crate) mod library_members;
 pub mod links;
 pub mod notation;
 pub mod ontology;
