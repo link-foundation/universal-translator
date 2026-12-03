@@ -89,6 +89,14 @@ pub fn declared_names(program: &Node) -> HashSet<String> {
         }
     }
     walk(program, |current| {
+        if current.is("InstanceMethod") {
+            names.extend(
+                current
+                    .nodes("parameters")
+                    .into_iter()
+                    .filter_map(|parameter| parameter.str("name").map(str::to_owned)),
+            );
+        }
         if current.is("Lambda") || current.is("BlockLambda") {
             names.extend(current.texts("parameters"));
         }
@@ -184,6 +192,14 @@ pub(super) fn rename_declared_with_member_spelling(
             current
         }
         "CountingLoop" | "ForEach" | "Query" => rename_field(current, "variable", &change),
+        "InstanceMethod" => {
+            let parameters = current
+                .node_list("parameters")
+                .into_iter()
+                .map(|parameter| rename_field(parameter, "name", &change))
+                .collect::<Vec<_>>();
+            current.with("parameters", parameters)
+        }
         _ => current,
     });
     let functions: Vec<Node> = renamed

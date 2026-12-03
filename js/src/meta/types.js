@@ -8,8 +8,8 @@ import { resolveLibraryExpression } from './library-members.js';
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
-import { ioOperations } from './io.js';
-import { rewrite, walk } from './tree.js';
+import { ioOperations, systemRustTypes } from './io.js';
+import { node, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -45,6 +45,8 @@ const fixedTypes = new Map([
   ['SqlIn', 'object'],
   ['SqlTruth', 'boolean'],
   ['RecordConstruction', 'record-type'],
+  ['ObjectConstruction', 'class-instance'],
+  ['ObjectSelf', 'class-instance'],
 ]);
 
 function binaryType(expression, scope, signatures) {
@@ -87,6 +89,10 @@ const dependentTypes = {
   Lambda: (expression) => expression.type,
   BlockLambda: (expression) => expression.type,
   RecordFieldRead: (expression) => expression.type,
+  ObjectFieldRead: (expression, _scope, signatures) =>
+    signatures.get(`.field.${expression.property}`)?.returnType,
+  MethodCall: (expression, _scope, signatures) =>
+    signatures.get(`.method.${expression.property}`)?.returnType,
 
   AbsoluteValue: (expression, scope, signatures) =>
     expressionType(expression.arguments[0], scope, signatures),
@@ -312,6 +318,11 @@ const statementTypers = {
     object: context.typed(statement.object),
     value: context.typed(statement.value),
   }),
+  ObjectFieldWrite: (statement, context) => ({
+    ...statement,
+    object: context.typed(statement.object),
+    value: context.typed(statement.value),
+  }),
   ArrayAppend: (statement, context) => ({
     ...statement,
     array: context.typed(statement.array),
@@ -446,10 +457,11 @@ function known(type) {
   return type || undefined;
 }
 
-// A real argument widens an inferred integer parameter, including through
-// a call whose own argument type became known in a later round.
+// Later call sites refine a provisional integer to a real or system handle.
 const mergeArgumentType = (previous, next) =>
-  previous === 'integer' && next === 'real' ? 'real' : (previous ?? next);
+  previous === 'integer' && (next === 'real' || systemRustTypes.has(next))
+    ? next
+    : (previous ?? next);
 
 function callSiteTypes(program, signatures) {
   const found = new Map();
@@ -519,8 +531,16 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
     signatures.get(item.name).declared = known(item.returnType);
   }
   let current = program;
+  const classes = new Map(
+    (program.definitions ?? [])
+      .filter(({ kind }) => kind === 'ClassDefinition')
+      .map((definition) => [definition.name, definition])
+  );
   // Revisit source declarations so a provisional type does not become declared.
   for (let round = 0; round < 4; round += 1) {
+    if (classes.size) {
+      current = typeClasses(program, current, classes, signatures, reals);
+    }
     const functions = program.functions.map((item) => {
       const signature = signatures.get(item.name);
       const scope = new Map();
@@ -571,4 +591,59 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
       );
     }),
   };
+}
+
+// A dynamically dispatched member has a single static sort only when the
+// observed implementations agree. Keep the receiver and dispatch intact.
+function typeClasses(program, current, classes, signatures, reals) {
+  const fields = new Map();
+  const methods = new Map();
+  const observe = (types, name, type) => {
+    if (type) {
+      types.set(
+        name,
+        types.has(name) && types.get(name) !== type ? 'object' : type
+      );
+    }
+  };
+  walk(current, (item) => {
+    if (item.kind === 'ObjectConstruction') {
+      const definition = classes.get(item.className);
+      for (const field of definition?.fields ?? []) {
+        const index = definition.parameters.indexOf(field.parameter);
+        const value = item.arguments[index];
+        const type =
+          value && (value.type ?? expressionType(value, new Map(), signatures));
+        observe(fields, field.name, type);
+      }
+    }
+    if (item.kind === 'ObjectFieldWrite') {
+      observe(fields, item.property, item.value.type);
+    }
+  });
+  for (const [name, type] of fields) {
+    signatures.set(`.field.${name}`, { returnType: type });
+  }
+  const definitions = program.definitions.map((definition) => {
+    if (definition.kind !== 'ClassDefinition') {
+      return definition;
+    }
+    const typed = definition.methods.map((item) => {
+      const scope = new Map(
+        item.parameters.map(({ name, type }) => [name, type ?? 'integer'])
+      );
+      scope.reals = reals(`method ${definition.name}.${item.name}`, item.body);
+      const returns = [];
+      const body = typeBlock(item.body, scope, signatures, returns);
+      for (const type of returns.length ? returns : ['nothing']) {
+        observe(methods, item.name, type);
+      }
+      return inheritOrigin({ ...item, body }, item);
+    });
+    return inheritOrigin({ ...definition, methods: typed }, definition);
+  });
+  for (const [name, type] of methods) {
+    signatures.set(`.method.${name}`, { returnType: type });
+  }
+  return { ...current, definitions };
 }

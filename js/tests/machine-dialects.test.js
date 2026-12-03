@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'test-anywhere';
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
+import { referencePrograms } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds, machineTargets } from '../src/formal/machine.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
@@ -21,21 +22,22 @@ const extensions = {
   wat: '.wat',
 };
 const dialects = ['gas', 'arm64', 'llvm', 'wat'];
-const source = (task) => {
-  const file = join(programs, `${task}.js`);
-  return readFileSync(
-    existsSync(file) ? file : join(programs, 'callables', `${task}.js`),
-    'utf8'
-  );
-};
+const sources = new Map(
+  referencePrograms().map((program) => [program.task, program])
+);
+const source = (task) => readFileSync(sources.get(task).path, 'utf8');
 // The tasks the machine targets write: a task the support declarations
 // decline for a machine target (a real number, a held text) is refused by
 // every machine target, so it has no machine translation to compare.
-const tasks = readdirSync(join(programs, 'translated'))
+const tasks = [...sources.keys()]
   .sort()
   .filter(
     (task) =>
-      !translator.unsupportedConcepts(source(task), 'javascript', 'nasm').length
+      !translator.unsupportedConcepts(
+        source(task),
+        sources.get(task).language,
+        'nasm'
+      ).length
   );
 const golden = (task, target) =>
   readFileSync(
@@ -91,9 +93,9 @@ describe('writing the Rosetta programs as machine code', () => {
   for (const task of tasks) {
     it(`writes ${task} in every dialect as the committed translation`, () => {
       for (const target of machineTargetIds) {
-        expect(translator.translate(source(task), 'javascript', target)).toBe(
-          golden(task, target)
-        );
+        expect(
+          translator.translate(source(task), sources.get(task).language, target)
+        ).toBe(golden(task, target));
       }
     });
   }

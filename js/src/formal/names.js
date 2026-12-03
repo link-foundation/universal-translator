@@ -54,6 +54,9 @@ export function declaredNames(program) {
     item.parameters.forEach((parameter) => names.add(parameter.name));
   }
   rewrite(program, (current) => {
+    if (current.kind === 'InstanceMethod') {
+      current.parameters.forEach(({ name }) => names.add(name));
+    }
     if (['Declaration', 'Catch'].includes(current.kind) && current.name) {
       names.add(current.name);
     }
@@ -114,7 +117,7 @@ export function renameDeclared(program, rename, keepMemberSpelling = false) {
     }
     return renamed;
   };
-  const renamed = rewrite(program, (current) => {
+  const renameItem = (current) => {
     switch (current.kind) {
       case 'Name':
       case 'FunctionReference':
@@ -138,7 +141,18 @@ export function renameDeclared(program, rename, keepMemberSpelling = false) {
       default:
         return current;
     }
-  });
+  };
+  const renamed = rewrite(program, (current) =>
+    current.kind === 'InstanceMethod'
+      ? {
+          ...current,
+          parameters: current.parameters.map((parameter) => ({
+            ...parameter,
+            name: change(parameter.name),
+          })),
+        }
+      : renameItem(current)
+  );
   return {
     ...renamed,
     ...(renamed.mainParameters && {

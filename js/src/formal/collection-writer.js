@@ -8,11 +8,28 @@ export function supportsCollections(target) {
   return targets.has(id) && !(id === 'javascript' && version === 'es5');
 }
 
-export const rustEmptyCollectionTypes = {
+const rustEmptyCollectionTypes = {
   map: 'std::collections::BTreeMap<String, i64>',
   stack: 'Vec<i64>',
   queue: 'std::collections::VecDeque<i64>',
 };
+
+export function rustCompoundDeclaration(
+  emitter,
+  { name, type, value, mutable, elementsAssigned, emptyCollection }
+) {
+  if (
+    emitter.id !== 'rust' ||
+    !['record-type', 'map', 'stack', 'queue'].includes(type) ||
+    !value
+  ) {
+    return undefined;
+  }
+  const annotation = emptyCollection
+    ? `: ${rustEmptyCollectionTypes[type]}`
+    : '';
+  return `let ${mutable || elementsAssigned ? 'mut ' : ''}${name}${annotation} = ${emitter.expression(value)};`;
+}
 
 export function writeCollectionCall(emitter, expression) {
   const contract = collectionOperations.get(expression.operation);

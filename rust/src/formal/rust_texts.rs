@@ -39,7 +39,9 @@ impl BuiltTexts {
     /// Whether the value, read in a scope, is a built text.
     pub(crate) fn is_built(&self, scope: &str, value: &Node) -> bool {
         match value.kind.as_str() {
-            "Interpolation" | "ReadLine" | "ReadFile" | "TextItem" | "TextSlice" => true,
+            "Interpolation" | "ReadLine" | "ReadFile" | "TcpReceive" | "TextItem" | "TextSlice" => {
+                true
+            }
             "Name" => value
                 .str("name")
                 .is_some_and(|identifier| self.is_variable(scope, identifier)),

@@ -75,3 +75,9 @@ support:
     writer-question: 'The writer has no runtime introspection binding'
   unknown-member:
     all: 'A member nothing in the reading resolved would be copied verbatim into the target'
+  threads:
+    writer-system-library: 'This target has no common-library binding for starting and joining threads'
+  tcp-sockets:
+    writer-system-library: 'This target has no common-library binding for TCP listeners and streams'
+  object-methods:
+    writer-objects: 'This target has no writer for classes with instance fields and dynamically dispatched methods'

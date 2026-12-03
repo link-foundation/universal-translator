@@ -250,6 +250,11 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        if self.id() == "rust"
+            && let Some(written) = crate::meta::io::rust_type(meta)
+        {
+            return written.into();
+        }
         if let Some(written) = super::callable_writer::type_name(self, meta) {
             return written;
         }
@@ -366,8 +371,11 @@ impl Emitter {
             "RecordConstruction" | "RecordFieldRead" => {
                 super::records::write_expression(self, expression)
             }
+            "ObjectConstruction" | "ObjectFieldRead" | "MethodCall" => {
+                super::objects::write_expression(self, expression)
+            }
             "CollectionCall" => super::collection_writer::write(self, expression),
-            "ReadLine" | "ReadFile" | "ReadFileLines" | "WriteFile" => {
+            kind if crate::meta::io::OPERATIONS.contains_key(kind) => {
                 super::io::write(self, expression)
             }
             "Text" => Ok(self.quote(expression.str("value").unwrap_or_default())),
@@ -796,7 +804,9 @@ impl Emitter {
                 let line = super::array_growth::write(self, statement)?;
                 self.line(&line);
             }
-            "PropertyAssignment" if matches!(self.id(), "python" | "javascript" | "typescript") => {
+            "PropertyAssignment" | "ObjectFieldWrite"
+                if matches!(self.id(), "python" | "javascript" | "typescript") =>
+            {
                 let object = self.expression(field(statement, "object")?)?;
                 let value = self.expression(field(statement, "value")?)?;
                 self.line(&format!(
@@ -1471,7 +1481,11 @@ impl Emitter {
             }
         }
         for definition in program.nodes("definitions") {
-            super::records::write_record(self, definition)?;
+            if definition.is("ClassDefinition") {
+                super::objects::write_class(self, definition)?;
+            } else {
+                super::records::write_record(self, definition)?;
+            }
             self.line("");
         }
         for (index, item) in items.iter().enumerate() {

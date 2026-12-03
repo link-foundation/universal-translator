@@ -143,6 +143,7 @@ describe('every task in every natural language', () => {
       callables: false,
       collections: false,
       io: false,
+      objects: false,
     }).filter(({ language }) => language === 'javascript');
     expect(texts.length).toBe(tasks.length * naturalLanguageIds().length);
     for (const { path, text } of texts) {

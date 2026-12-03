@@ -938,6 +938,12 @@ fn read(path: PathBuf) -> String {
 }
 
 fn source(task: &str) -> String {
+    let object_or_runtime = programs()
+        .join("objects-and-concurrency")
+        .join(format!("{task}.{}", extension(source_language(task))));
+    if object_or_runtime.is_file() {
+        return read(object_or_runtime);
+    }
     let file = format!("{task}.js");
     let callable = programs().join("callables").join(&file);
     read(if callable.is_file() {
@@ -945,6 +951,13 @@ fn source(task: &str) -> String {
     } else {
         programs().join(file)
     })
+}
+
+fn source_language(task: &str) -> &'static str {
+    match task {
+        "concurrent-computing" | "sockets" => "python",
+        _ => "javascript",
+    }
 }
 
 fn extension(target: &str) -> &'static str {
@@ -1036,12 +1049,14 @@ fn matches_every_golden_file_for_all_targets() {
     let mut mismatches = Vec::new();
     for task in tasks() {
         let task = task.as_str();
-        let meta = translator.to_meta(&source(task), "javascript").unwrap();
+        let source = source(task);
+        let from = source_language(task);
+        let meta = translator.to_meta(&source, from).unwrap();
         for target in &targets {
             // A pair the support declarations (data/ontology/support.lino)
             // decline has no golden: the writer refuses it with the reason.
             let declined = translator
-                .unsupported_concepts(&source(task), "javascript", target, Options::default())
+                .unsupported_concepts(&source, from, target, Options::default())
                 .unwrap();
             if let Some((concept, reason)) = declined.first() {
                 assert!(
@@ -1049,7 +1064,7 @@ fn matches_every_golden_file_for_all_targets() {
                     "{task} -> {target} is declined ({concept}) but has a golden"
                 );
                 let error = translator
-                    .from_meta(&meta, target, Some("javascript"), Mode::ContextDependent)
+                    .from_meta(&meta, target, Some(from), Mode::ContextDependent)
                     .expect_err("declined");
                 assert_eq!(
                     error.to_string(),
@@ -1058,7 +1073,7 @@ fn matches_every_golden_file_for_all_targets() {
                 continue;
             }
             let written = translator
-                .from_meta(&meta, target, Some("javascript"), Mode::ContextDependent)
+                .from_meta(&meta, target, Some(from), Mode::ContextDependent)
                 .unwrap_or_else(|error| panic!("{task} -> {target}: {error}"));
             if written != read(golden(task, target)) {
                 mismatches.push(format!("{task} -> {target}"));
@@ -1075,6 +1090,8 @@ fn every_golden_file_belongs_to_a_written_pair() {
     let translator = Translator::new();
     for task in tasks() {
         let task = task.as_str();
+        let source = source(task);
+        let from = source_language(task);
         let folder = programs().join("translated").join(task);
         let mut found = 0;
         for entry in fs::read_dir(&folder).expect("the task goldens") {
@@ -1086,7 +1103,7 @@ fn every_golden_file_belongs_to_a_written_pair() {
                 .find(|target| name == format!("{task}.{}", extension(target)))
                 .unwrap_or_else(|| panic!("{task}: {name} is not the golden of a target"));
             let declined = translator
-                .unsupported_concepts(&source(task), "javascript", target, Options::default())
+                .unsupported_concepts(&source, from, target, Options::default())
                 .unwrap();
             assert!(
                 declined.is_empty(),
@@ -1106,20 +1123,26 @@ fn every_translation_returns_to_the_same_meta_program() {
     for task in tasks() {
         let task = task.as_str();
         // Callable fixtures exercise formal output in the golden and native tests.
-        if !programs().join(format!("{task}.js")).is_file() {
+        if programs()
+            .join("callables")
+            .join(format!("{task}.js"))
+            .is_file()
+        {
             continue;
         }
-        let meta = translator.to_meta(&source(task), "javascript").unwrap();
+        let source = source(task);
+        let from = source_language(task);
+        let meta = translator.to_meta(&source, from).unwrap();
         for language in language_ids() {
             if !translator
-                .unsupported_concepts(&source(task), "javascript", language, Options::default())
+                .unsupported_concepts(&source, from, language, Options::default())
                 .unwrap()
                 .is_empty()
             {
                 continue; // Declined by the support declarations.
             }
             let target = translator
-                .from_meta(&meta, language, Some("javascript"), Mode::ContextDependent)
+                .from_meta(&meta, language, Some(from), Mode::ContextDependent)
                 .unwrap();
             let back = translator
                 .to_meta(&target, language)
@@ -1344,7 +1367,8 @@ fn lets_callers_remove_or_decorate_a_rule() {
             "expandForEach",
             "lowerTextEquality",
             "spellNames",
-            "spellCommonLibrary"
+            "spellCommonLibrary",
+            "lowerSocketParameters"
         ]
     );
     assert!(

@@ -16,6 +16,7 @@ import {
   recognizeCommonLibrary,
   spellCommonLibrary,
 } from './common-library.js';
+import { lowerSocketParameters } from './io.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
@@ -33,6 +34,7 @@ import {
 } from './text-building.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { recognizeRecordInstances } from './record-instances.js';
+import { recognizeObjects } from './objects.js';
 import { recognizeArrayGrowth } from './array-growth.js';
 import { collectionOperations } from '../meta/collections.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
@@ -163,7 +165,7 @@ function collectItems(items) {
       program.functions.push(
         attachComments(inheritOrigin({ ...item }, item), 'comments', pending)
       );
-    } else if (item.kind === 'RecordDefinition') {
+    } else if (['RecordDefinition', 'ClassDefinition'].includes(item.kind)) {
       (program.definitions ??= []).push(
         attachComments(inheritOrigin({ ...item }, item), 'comments', pending)
       );
@@ -993,6 +995,7 @@ export const understandingRules = [
   raiseArrayFills,
   raiseForEach,
   raiseTruthValues,
+  recognizeObjects,
   recognizeRecordInstances,
   recognizeArrayGrowth,
   inferMutability,
@@ -1201,4 +1204,5 @@ export const contextRules = [
   lowerTextEquality,
   spellNames,
   spellCommonLibrary,
+  lowerSocketParameters,
 ];
