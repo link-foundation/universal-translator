@@ -87,6 +87,7 @@ function isBuiltText(value, variables, returning) {
     case 'Interpolation':
     case 'ReadLine':
     case 'ReadFile':
+    case 'TcpReceive':
     case 'TextItem':
     case 'TextSlice':
       return true;

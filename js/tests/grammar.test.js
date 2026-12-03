@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
-import { programFiles } from '../../examples/programs/verify-native.mjs';
+import {
+  programFiles,
+  referencePrograms,
+} from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, rewrite } from '../src/meta/tree.js';
@@ -12,11 +15,8 @@ import { contextRules, understandingRules } from '../src/formal/rules.js';
 import { lowerProgram } from '../src/formal/lowering.js';
 
 const translator = createGrammarTranslator();
-const programs = programFiles();
-const source = (task) =>
-  programs.find(
-    (program) => program.task === task && program.language === 'javascript'
-  );
+const programs = referencePrograms();
+const source = (task) => programs.find((program) => program.task === task);
 const read = (program) => readFileSync(program.path, 'utf8');
 
 const issueC = `// Hello World in C
@@ -126,22 +126,20 @@ int main(void) {
 });
 
 describe('grammar translator: meaning is preserved', () => {
-  for (const program of programFiles({ callables: false }).filter(
-    ({ language }) => language === 'javascript'
-  )) {
+  for (const program of referencePrograms({ callables: false })) {
     it(`${program.file} returns to the same meta program from every language`, () => {
-      const meta = translator.toMeta(read(program), 'javascript');
+      const meta = translator.toMeta(read(program), program.language);
       for (const language of grammarLanguageIds) {
         // A pair the support declarations decline is refused, not written.
         if (
           translator.unsupportedConceptsOfMeta(meta, language, {
-            from: 'javascript',
+            from: program.language,
           }).length
         ) {
           continue;
         }
         const target = translator.fromMeta(meta, language, {
-          from: 'javascript',
+          from: program.language,
         });
         expect([
           language,
@@ -151,8 +149,8 @@ describe('grammar translator: meaning is preserved', () => {
     });
   }
 
-  for (const program of programs.filter(
-    ({ language }) => language !== 'javascript'
+  for (const program of programFiles().filter(
+    ({ file }) => dirname(file) === 'hand-written'
   )) {
     it(`hand-written ${program.file} preserves structure and native arithmetic contracts`, () => {
       let expected = translator.toMeta(
@@ -305,6 +303,7 @@ describe('grammar translator: replaceable rule layers', () => {
       'lowerTextEquality',
       'spellNames',
       'spellCommonLibrary',
+      'lowerSocketParameters',
     ]);
     expect(understandingRules.map((rule) => rule.name)).toContain(
       'recognizePrint'
@@ -355,10 +354,10 @@ describe('shared golden translations', () => {
     // the translator refuses it with that reason.
     for (const { task, target, concept, reason } of declinedTranslations()) {
       expect(reason.length).toBeGreaterThan(0);
-      const input = read(source(task));
-      expect(() => translator.translate(input, 'javascript', target)).toThrow(
-        `${target} does not support ${concept}: ${reason}`
-      );
+      const input = source(task);
+      expect(() =>
+        translator.translate(read(input), input.language, target)
+      ).toThrow(`${target} does not support ${concept}: ${reason}`);
     }
   });
 });

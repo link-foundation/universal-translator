@@ -31,23 +31,23 @@ export const recordSorts = new Map([
   ['real', 'f64'],
 ]);
 
-function validField(field) {
+function validField(field, portableName) {
   return (
     field?.kind === 'RecordField' &&
-    portableRecordName(field.name) &&
+    portableName(field.name) &&
     (field.type === undefined || recordSorts.has(field.type))
   );
 }
 
-export function validRecord(definition) {
+export function validRecord(definition, portableName = portableRecordName) {
   const { name, parameters, fields } = definition;
   if (
     definition.kind !== 'RecordDefinition' ||
-    !portableRecordName(name) ||
+    !portableName(name) ||
     !Array.isArray(parameters) ||
     !Array.isArray(fields) ||
     parameters.length !== fields.length ||
-    !parameters.every(portableRecordName)
+    !parameters.every(portableName)
   ) {
     return false;
   }
@@ -56,7 +56,7 @@ export function validRecord(definition) {
   const bound = new Set();
   for (const field of fields) {
     if (
-      !validField(field) ||
+      !validField(field, portableName) ||
       names.has(field.name) ||
       !inputs.has(field.parameter) ||
       bound.has(field.parameter)

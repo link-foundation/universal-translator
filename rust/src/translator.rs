@@ -1049,6 +1049,20 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             ("writer-collections", without_collections),
             (
+                "writer-objects",
+                missing(crate::formal::objects::supports)
+                    .into_iter()
+                    .chain(["javascript@es5", "python@2"])
+                    .collect(),
+            ),
+            (
+                "writer-system-library",
+                missing(crate::formal::io::supports_system_library)
+                    .into_iter()
+                    .chain(["python@2"])
+                    .collect(),
+            ),
+            (
                 "writer-io",
                 all.iter()
                     .copied()

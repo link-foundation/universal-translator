@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{Parsed, Parser, TokenType};
+use crate::formal::objects::{class_definition, normalize_method};
 use crate::formal::records::{RECORD_SORTS, supports_records, valid_record};
 use crate::meta::{GrammarError, Node};
 use crate::source_origins;
@@ -17,13 +18,17 @@ impl Parser {
         self.skip_modifiers();
         let form = self.next_value()?;
         let title = self.expect_name()?;
+        if self.syntax.id == "python" && form == "class" {
+            let body = self.block()?;
+            return class_definition(title, body.node_list("statements"), true);
+        }
         // A Scala App object supplies the program's body.
         if self.syntax.id == "scala" && self.is("extends") && self.is_at("App", 1) {
             self.position += 2;
         }
         self.skip_newlines();
         self.expect("{")?;
-        if self.syntax.id == "javascript" && form == "class" && self.js_record_starts() {
+        if self.syntax.id == "javascript" && form == "class" && self.js_instance_starts() {
             if !supports_records(&self.syntax) {
                 return Err(self.record_error("Class declarations require ECMAScript 2015"));
             }
@@ -32,7 +37,7 @@ impl Parser {
                     self.record_error("A record class must be an unmodified top-level declaration")
                 );
             }
-            return self.js_record(title);
+            return self.js_instance(title);
         }
         self.class_depth += 1;
         let items = self.items(&|parser| parser.is("}"));
@@ -49,12 +54,12 @@ impl Parser {
         GrammarError::syntax(message, self.current().line)
     }
 
-    fn js_record_starts(&self) -> bool {
+    fn js_instance_starts(&self) -> bool {
         let mut offset = 0;
         while matches!(self.kind(offset), TokenType::Newline | TokenType::Comment) {
             offset += 1;
         }
-        self.is_at("constructor", offset) && self.is_at("(", offset + 1)
+        self.kind(offset) == TokenType::Name && self.is_at("(", offset + 1)
     }
 
     fn record_comments(&mut self) -> Parsed<Vec<Node>> {
@@ -93,11 +98,42 @@ impl Parser {
         ))
     }
 
-    fn js_record(&mut self, name: String) -> Parsed {
+    fn js_methods(&mut self, mut items: Vec<Node>) -> Parsed<Vec<Node>> {
+        self.skip_separators();
+        while !self.is("}") {
+            if self.kind(0) == TokenType::Comment {
+                items.push(self.item()?);
+            } else {
+                let name = self.expect_name()?;
+                let parameters = self.parameter_list()?;
+                items.push(normalize_method(name, parameters, self.block()?));
+            }
+            self.skip_separators();
+        }
+        self.expect("}")?;
+        Ok(items)
+    }
+
+    fn js_instance(&mut self, name: String) -> Parsed {
         let comments = self.record_comments()?;
-        self.expect("constructor")?;
+        if !self.accept("constructor") {
+            return class_definition(name, self.js_methods(comments)?, false);
+        }
         let parameters = self.record_list("(", ")", Self::expect_name)?;
         let body = self.block()?;
+        self.skip_separators();
+        if !self.is("}") {
+            let constructor = normalize_method(
+                "constructor".into(),
+                parameters
+                    .into_iter()
+                    .map(|name| Node::new("Parameter").with("name", name))
+                    .collect(),
+                body,
+            );
+            let constructor = source_origins::attach_comments(constructor, "comments", &comments);
+            return class_definition(name, self.js_methods(vec![constructor])?, false);
+        }
         let fields = body
             .nodes("statements")
             .into_iter()

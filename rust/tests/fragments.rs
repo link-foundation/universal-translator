@@ -85,11 +85,51 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
+#[test]
+fn reads_back_python_pass_in_an_empty_constructor() {
+    let javascript = "class Counter {
+    constructor() {
+    }
+    read() {
+        return 0;
+    }
+}
+";
+    let python = translate(javascript, "javascript", "python");
+    assert!(python.contains("def __init__(self):\n        pass\n"));
+    assert_eq!(translate(&python, "python", "javascript"), javascript);
+}
+
 fn error(source: &str, from: &str) -> String {
     parse_fragment(source, from)
         .err()
         .unwrap_or_else(|| panic!("{source:?} should not be complete"))
         .to_string()
+}
+
+#[test]
+fn translates_a_standalone_class_with_an_instance_method_in_both_directions() {
+    let javascript = "class Counter {
+    constructor(self) {
+        this.value = self;
+    }
+    read() {
+        return this.value;
+    }
+}
+";
+    let python = "class Counter:
+    def __init__(self_, self):
+        self_.value = self
+    def read(self):
+        return self.value
+";
+    assert_eq!(
+        parse_fragment(javascript, "javascript").unwrap().kind,
+        FragmentKind::Definitions
+    );
+    assert_eq!(translate(javascript, "javascript", "python"), python);
+    assert_eq!(translate(python, "python", "javascript"), javascript);
 }
 
 #[test]

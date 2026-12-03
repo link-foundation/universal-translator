@@ -104,8 +104,9 @@ requirements:
   class-fragments:
     text: 'Parse and translate a class on its own'
     from: 'PR 5 review'
-    status: blocked
-    reason: 'The meta language has no objects or classes yet (objects-and-concurrency in rosetta-coverage.lino), so a class has no meaning to translate'
+    status: done
+    check: fragments
+    evidence: js/tests/fragments.test.js rust/tests/fragments.rs
   web-demo:
     text: 'Web demo that parses any fragment of any language and shows its equivalent in a target language'
     from: 'PR 5 review'

@@ -220,7 +220,14 @@ int main() {{ return sum(); }}"
 fn reporting_matches_whole_example_translations() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs");
     let mut examples = Vec::new();
-    for folder in ["", "hand-written", "callables", "collections", "library"] {
+    for folder in [
+        "",
+        "hand-written",
+        "callables",
+        "collections",
+        "library",
+        "objects-and-concurrency",
+    ] {
         for entry in fs::read_dir(root.join(folder)).unwrap() {
             let path = entry.unwrap().path();
             let from = match path.extension().and_then(|ext| ext.to_str()) {
