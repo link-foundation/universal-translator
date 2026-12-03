@@ -218,6 +218,7 @@ function checkTarget(to, mode, commonLibrary) {
 // The target groups the support declarations (data/ontology/support.lino)
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
+defineSupportGroup('writer-natural', isNaturalLanguage);
 defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)

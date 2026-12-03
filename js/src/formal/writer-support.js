@@ -1,24 +1,25 @@
 import { defineSupportGroup, requireConceptSupport } from '../meta/ontology.js';
-import { isNaturalLanguage } from '../natural/catalog.js';
-import { languageSyntax, queryLanguageIds } from './languages.js';
+import {
+  grammarLanguageIds,
+  languageSyntax,
+  queryLanguageIds,
+} from './languages.js';
 import { machineTargetIds } from './machine-targets.js';
 import { supportsRecords } from './record-model.js';
 import { splitVersion } from './versions.js';
 
 const baseId = (target) => splitVersion(target).id;
 
-defineSupportGroup('writer-natural', isNaturalLanguage);
 defineSupportGroup('writer-sql', (target) =>
   queryLanguageIds.includes(baseId(target))
 );
-defineSupportGroup(
-  'writer-without-query',
-  (target) =>
-    !isNaturalLanguage(target) &&
-    !['sql', 'python', 'csharp', 'javascript', 'typescript'].includes(
-      baseId(target)
-    )
-);
+defineSupportGroup('writer-without-query', (target) => {
+  const id = baseId(target);
+  return (
+    (grammarLanguageIds.includes(id) || machineTargetIds.includes(id)) &&
+    !['python', 'csharp', 'javascript', 'typescript'].includes(id)
+  );
+});
 defineSupportGroup('writer-query-es5', ['javascript@es5']);
 defineSupportGroup('writer-eager-query', (target) =>
   ['javascript', 'typescript'].includes(baseId(target))
@@ -57,7 +58,8 @@ defineSupportGroup(
 );
 
 const supportsRecordDefinitions = (target) =>
-  !isNaturalLanguage(target) && supportsRecords(languageSyntax(target));
+  grammarLanguageIds.includes(baseId(target)) &&
+  supportsRecords(languageSyntax(target));
 defineSupportGroup(
   'writer-record',
   (target) => !supportsRecordDefinitions(target)
