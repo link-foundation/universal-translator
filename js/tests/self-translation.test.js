@@ -23,8 +23,8 @@ describe('engine self-translation', () => {
   });
 
   it('preserves escaped string contents in a Rust module item', () => {
-    const source = String.raw`export const WORDS = Object.freeze(['\u0000', 'a"b', '🚀']);`;
-    const expected = String.raw`pub(crate) const WORDS: [&str; 3] = ["\u{0}", "a\"b", "🚀"];`;
+    const source = String.raw`export const WORDS = Object.freeze(['\u0000', 'a"b', '\u{1f680}']);`;
+    const expected = String.raw`pub(crate) const WORDS: [&str; 3] = ["\u{0}", "a\"b", "${'\u{1f680}'}"];`;
     assert.equal(generate(source), `${expected}\n`);
   });
 
