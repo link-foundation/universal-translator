@@ -167,6 +167,11 @@ describe('runtime documentation', () => {
       'typescript',
       ...naturalLanguageIds(),
     ]) {
+      assert.deepEqual(
+        translator.unsupportedConcepts(documented, 'python@3.12', language),
+        [],
+        language
+      );
       const text = translator.translate(documented, 'python@3.12', language);
       if (naturalLanguageIds().includes(language)) {
         assert.deepEqual(checkText(text, language), [], `${language}: ${text}`);

@@ -37,7 +37,7 @@ ontology:
     gloss: 'the language whose surface syntax a node copies instead of a language-independent concept'
   with:
     is: relation
-    gloss: 'a refinement of means: a field of the node followed by the type it must yield, the kind of node it must hold, or the shape its word must have'
+    gloss: 'a shape the node must have, or a field followed by the type it must yield, the node kind it must hold, or the shape it must have'
   without:
     is: relation
     gloss: 'a refinement of means: a field the node must leave empty'
@@ -329,7 +329,7 @@ ontology:
     binding: method __abs__ python
   shape:
     is: concept
-    gloss: 'a property of a word'
+    gloss: 'a property of a value or node'
   nonempty:
     is: shape
     gloss: 'a list with at least one entry'
@@ -345,6 +345,36 @@ ontology:
   member-of-declared:
     is: dotted
     gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+  non-selection-program:
+    is: shape
+    gloss: 'a program with a function or a main statement other than a selection query or trivia'
+  deferred:
+    is: shape
+    gloss: 'a false eager flag'
+  invalid-c-entry-signature:
+    is: shape
+    gloss: 'a nonempty parameter list other than an integer count followed by a text vector'
+  duplicate-record-names:
+    is: shape
+    gloss: 'a list of record definitions with a repeated name'
+  raw-record-references:
+    is: shape
+    gloss: 'a program that refers to a record by name without a record construction or field node'
+  short-row-projection:
+    is: shape
+    gloss: 'an array projection with fewer than two values'
+  non-scalar-row-projection:
+    is: shape
+    gloss: 'an array projection containing a nested array or the full row'
+  scoped-using:
+    is: shape
+    gloss: 'a block with a C++ using declaration'
+  enabled:
+    is: shape
+    gloss: 'a true flag'
+  file-scope-reference:
+    is: shape
+    gloss: 'a function refers to a declaration at file scope'
   sort:
     is: concept
     gloss: 'what a field of a node may hold'
@@ -571,6 +601,11 @@ ontology:
     operands: any any
     yields: any
     surface: cpp
+  rightShift:
+    is: binary-operator
+    operands: any any
+    yields: any
+    surface: cpp
     gloss: 'the << of an output stream expression'
   negate:
     is: unary-operator
@@ -582,13 +617,14 @@ ontology:
     yields: boolean
   Program:
     is: node
-    carries: comments imports definitions functions main mainComments
+    carries: comments imports definitions functions main mainComments mainParameters
     comments: statements
     imports: statements
     definitions: nodes
     functions: nodes
-    main: statements
+    main: block
     mainComments: statements
+    mainParameters: parameters
   SourceProgram:
     is: node
     carries: language syntax items
@@ -742,11 +778,13 @@ ontology:
     expression: expression
   Declaration:
     is: statement
-    carries: name type value mutable
+    carries: name type value mutable cppTemplateType cppFileOrder
     name: word
     type: type
     value: expression
     mutable: truth
+    cppTemplateType: truth
+    cppFileOrder: count
   Assignment:
     is: statement
     carries: name operator value
@@ -1300,6 +1338,10 @@ ontology:
     is: capability
     means: function Lambda BlockLambda Invoke FunctionReference
     gloss: 'a function used as a value, including a lambda, named function reference or indirect call'
+  callable-expression:
+    is: capability
+    means: Lambda BlockLambda Invoke FunctionReference
+    gloss: 'an expression that produces or invokes a function value'
   mutable-closure:
     is: capability
     means: Lambda BlockLambda
@@ -1312,6 +1354,14 @@ ontology:
   record:
     is: capability
     means: record-type RecordDefinition RecordConstruction RecordFieldRead RecordFieldWrite
+  duplicate-record-definition:
+    is: capability
+    means: Program
+    with: definitions duplicate-record-names
+  unresolved-record-reference:
+    is: capability
+    means: Program
+    with: raw-record-references
   object-methods:
     is: capability
     means: class-instance ClassDefinition InstanceMethod ObjectSelf ObjectConstruction ObjectFieldRead ObjectFieldWrite MethodCall
@@ -1345,6 +1395,60 @@ ontology:
   query:
     is: capability
     means: Query
+  deferred-query:
+    is: capability
+    means: Query
+    with: eager deferred
+  non-query-program:
+    is: capability
+    means: Program
+    with: non-selection-program
+  single-value-row-projection:
+    is: capability
+    means: Query
+    with: projection short-row-projection
+  non-scalar-query-projection:
+    is: capability
+    means: Query
+    with: non-scalar-row-projection
+  native-entry:
+    is: capability
+    means: Program
+    with: mainParameters nonempty
+  native-entry-signature:
+    is: capability
+    means: Program
+    with: mainParameters invalid-c-entry-signature
+  native-c-expression:
+    is: capability
+    means: AssignmentExpression ExpressionSequence SizeOf
+  cpp-character-operation:
+    is: capability
+    means: CppStringLiteral CppCharacter CppCharacterConcat CppIntegralCast
+  cpp-direct-initialization:
+    is: capability
+    means: CppDirectInitializer
+  cpp-list-initialization:
+    is: capability
+    means: CppInitializerList
+  cpp-template-call:
+    is: capability
+    means: CppTemplateCall
+  cpp-template-type:
+    is: capability
+    means: Declaration
+    with: cppTemplateType enabled
+  cpp-shift-or-stream:
+    is: capability
+    means: stream rightShift
+  cpp-scoped-using:
+    is: capability
+    means: Block
+    with: scoped-using
+  cpp-file-scope-state:
+    is: capability
+    means: Program
+    with: file-scope-reference
   question:
     is: capability
     means: Question

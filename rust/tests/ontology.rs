@@ -4,7 +4,9 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
+use universal_translator::meta::Value;
 use universal_translator::meta::ontology::{
     COMMON_LIBRARY_ROUTE, Route, ontology, terms_of, unsupported_concepts, unsupported_reason,
     validate_support,
@@ -23,6 +25,290 @@ fn defines_every_term_by_links_to_other_terms() {
     assert!(ontology().terms().count() > 150);
     for term in ontology().terms() {
         assert!(ontology().reaches(term, "concept"), "{term}");
+    }
+}
+
+#[test]
+fn derives_whole_program_refusals_with_their_declared_reasons() {
+    let translator = Translator::new();
+    let point = "class Point { constructor(x) { this.x = x; } }";
+    let duplicate_record = format!("{point}\n{point}");
+    let unresolved_record = format!("{point}\nconsole.log(Point);");
+    for (source, from, to, concept) in [
+        (
+            "// Print in JavaScript.\nconsole.log(1);",
+            "javascript",
+            "sql",
+            "non-query-program",
+        ),
+        (
+            "function f() { return 1; }",
+            "javascript",
+            "sql",
+            "non-query-program",
+        ),
+        (
+            "[row for row in rows]\nprint(7)",
+            "python",
+            "sql",
+            "non-query-program",
+        ),
+        ("(row for row in rows)", "python", "sql", "deferred-query"),
+        ("[row for row in rows]", "python", "javascript@es5", "query"),
+        (
+            "[[row[\"age\"]] for row in rows]",
+            "python",
+            "sql",
+            "single-value-row-projection",
+        ),
+        (
+            "[[row, row[\"age\"]] for row in rows]",
+            "python",
+            "sql",
+            "non-scalar-query-projection",
+        ),
+        (
+            include_str!("../../examples/programs/collections/record-write.js"),
+            "javascript",
+            "python",
+            "record",
+        ),
+        (
+            &duplicate_record,
+            "javascript",
+            "rust",
+            "duplicate-record-definition",
+        ),
+        (
+            &unresolved_record,
+            "javascript",
+            "javascript",
+            "unresolved-record-reference",
+        ),
+        (
+            include_str!("../../examples/programs/library/c-command-line.c"),
+            "c",
+            "english",
+            "native-entry",
+        ),
+    ] {
+        let meta = translator.to_meta(source, from).unwrap();
+        assert!(terms_of(&meta).contains(concept), "{concept}");
+        let reason = unsupported_reason(
+            concept,
+            to,
+            support_groups(),
+            Route {
+                read_back: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            translator
+                .unsupported_concepts(source, from, to, Options::default())
+                .unwrap(),
+            [(concept.to_owned(), reason.to_owned())]
+        );
+        assert_eq!(
+            translator
+                .translate(source, from, to, Mode::default())
+                .unwrap_err()
+                .message,
+            format!("{to} does not support {concept}: {reason}")
+        );
+    }
+}
+
+#[test]
+fn reports_an_invalid_c_entry_signature_on_an_authored_program() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/library/c-command-line.c");
+    let mut meta = translator.to_meta(source, "c").unwrap();
+    let Some(Value::List(parameters)) = meta.fields.get_mut("mainParameters") else {
+        panic!("expected native entry parameters");
+    };
+    parameters.truncate(1);
+    let concept = "native-entry-signature";
+    assert!(terms_of(&meta).contains(concept));
+    let reason = unsupported_reason(
+        concept,
+        "c",
+        support_groups(),
+        Route {
+            read_back: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        translator
+            .unsupported_concepts_of_meta(&meta, "c", Some("c"), Options::default())
+            .unwrap(),
+        [(concept.to_owned(), reason.to_owned())]
+    );
+    assert_eq!(
+        translator
+            .from_meta(&meta, "c", Some("c"), Mode::default())
+            .unwrap_err()
+            .message,
+        format!("c does not support {concept}: {reason}")
+    );
+}
+
+#[test]
+fn can_lower_a_file_scope_value_used_only_by_main_to_a_machine_local() {
+    let translator = Translator::new();
+    let source = "int value = 7; int main() { return value; }";
+    assert!(
+        translator
+            .unsupported_concepts(source, "cpp", "wat", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        translator
+            .translate(source, "cpp", "wat", Mode::default())
+            .unwrap()
+            .contains("local.get $value")
+    );
+}
+
+#[test]
+fn distinguishes_a_cpp_loop_binding_from_a_file_scope_reference() {
+    let translator = Translator::new();
+    let source = |result| {
+        format!(
+            "int value = 7;
+int sum() {{
+  int total = 0;
+  for (int value = 0; value < 3; value++) {{ total += value; }}
+  return {result};
+}}
+int main() {{ return sum(); }}"
+        )
+    };
+    let local = source("total");
+    assert!(
+        translator
+            .unsupported_concepts(&local, "cpp", "wat", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        translator
+            .translate(&local, "cpp", "wat", Mode::default())
+            .unwrap()
+            .contains("local.get $value")
+    );
+    let global = source("value");
+    let refusals = translator
+        .unsupported_concepts(&global, "cpp", "wat", Options::default())
+        .unwrap();
+    let (concept, reason) = &refusals[0];
+    assert_eq!(concept, "cpp-file-scope-state");
+    assert_eq!(
+        translator
+            .translate(&global, "cpp", "wat", Mode::default())
+            .unwrap_err()
+            .message,
+        format!("wat does not support {concept}: {reason}")
+    );
+}
+
+#[test]
+fn reporting_matches_whole_example_translations() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs");
+    let mut examples = Vec::new();
+    for folder in [
+        "",
+        "hand-written",
+        "callables",
+        "collections",
+        "library",
+        "objects-and-concurrency",
+    ] {
+        for entry in fs::read_dir(root.join(folder)).unwrap() {
+            let path = entry.unwrap().path();
+            let from = match path.extension().and_then(|ext| ext.to_str()) {
+                Some("js") => "javascript",
+                Some("rs") => "rust",
+                Some("c") => "c",
+                Some("cpp") => "cpp",
+                Some("cs") => "csharp",
+                Some("go") => "go",
+                Some("jl") => "julia",
+                Some("pl") => "perl",
+                Some("py") => "python",
+                Some("rb") => "ruby",
+                _ => continue,
+            };
+            examples.push((
+                path.strip_prefix(&root).unwrap().display().to_string(),
+                fs::read_to_string(path).unwrap(),
+                from,
+            ));
+        }
+    }
+    examples.extend([
+        (
+            "SQL selection".into(),
+            "-- Selection\nSELECT age FROM people;".into(),
+            "sql",
+        ),
+        (
+            "LINQ selection".into(),
+            "from person in people select person.Name;".into(),
+            "csharp",
+        ),
+    ]);
+
+    let translator = Translator::new();
+    let targets: Vec<_> = languages()
+        .into_iter()
+        .flat_map(|language| {
+            let id = language.id;
+            std::iter::once(id.to_owned()).chain(
+                language
+                    .versions
+                    .into_iter()
+                    .map(move |version| format!("{id}@{}", version.version)),
+            )
+        })
+        .chain(
+            universal_translator::natural::natural_language_ids()
+                .into_iter()
+                .map(str::to_owned),
+        )
+        .collect();
+    for (example, source, from) in examples {
+        // Reuse the default reader's typed program across targets. Both public
+        // calls still run their target adaptation and support checks.
+        let meta = translator
+            .to_meta(&source, from)
+            .unwrap_or_else(|error| panic!("{example}: {error}"));
+        let mut typed = translator
+            .clone()
+            .decorate_parse(|_| Arc::new(move |_, _| Ok(meta.clone())))
+            .decorate_infer(|_| Arc::new(|program| program));
+        typed.understanding.clear();
+        typed.meaning.clear();
+        for to in &targets {
+            let pair = format!("{example} ({from} → {to})");
+            let refusals = typed
+                .unsupported_concepts(&source, from, to, Options::default())
+                .unwrap_or_else(|error| panic!("{pair}: {error}"));
+            let translated = typed.translate(&source, from, to, Mode::default());
+            if let Some((concept, reason)) = refusals.first() {
+                assert_eq!(
+                    translated.unwrap_err().message,
+                    format!("{to} does not support {concept}: {reason}"),
+                    "{pair}"
+                );
+            } else {
+                assert!(translated.is_ok(), "{pair}: {translated:?}");
+            }
+        }
     }
 }
 

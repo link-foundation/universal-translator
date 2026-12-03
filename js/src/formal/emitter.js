@@ -32,11 +32,7 @@ import { languageSyntax } from './languages.js';
 import { splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
-import {
-  cppFileItems,
-  nativeImportKey,
-  requireNativeEntrySupport,
-} from './cpp-library.js';
+import { cppFileItems, nativeImportKey } from './cpp-library.js';
 import { withArrays } from './array-spellings.js';
 import { writePower } from './power.js';
 import { writeQuestion, writePropertyAccess } from './questions.js';
@@ -52,7 +48,7 @@ import {
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
-import { checkRecordReferences } from './record-model.js';
+import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
@@ -1319,10 +1315,7 @@ const Emitter = withRealPrinting(
 export function emitProgram(program, languageId) {
   const LanguageEmitter = emitterFor(languageId);
   const syntax = languageSyntax(languageId);
-  requireNativeEntrySupport(program, languageId);
-  if (program.definitions?.length) {
-    checkRecordReferences(program);
-  }
+  requireProgramWriterSupport(program, languageId, syntax);
   return mappedEmitter(new LanguageEmitter(syntax)).program(program);
 }
 

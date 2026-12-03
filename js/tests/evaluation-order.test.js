@@ -77,10 +77,11 @@ describe('C-family operand evaluation order', () => {
         retained ||= n.kind === 'ExpressionSequence';
       });
       assert.ok(retained, invalid);
-      assert.throws(
-        () => t.fromMeta(read, 'python'),
-        /Cannot emit ExpressionSequence/
-      );
+      const [refusal] = t.unsupportedConceptsOfMeta(read, 'python');
+      assert.equal(refusal?.concept, 'native-c-expression');
+      assert.throws(() => t.fromMeta(read, 'python'), {
+        message: `python does not support ${refusal.concept}: ${refusal.reason}`,
+      });
     }
   });
   it('avoids collisions and preserves nested function returns', () => {

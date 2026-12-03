@@ -64,7 +64,17 @@ fn preserves_escaping_rebound_reordered_and_changed_temporaries() {
     ] {
         let read = t.to_meta(&invalid, "c").unwrap();
         assert!(contains(&read, "ExpressionSequence"), "{invalid}");
-        assert!(t.from_meta(&read, "python", None, Mode::default()).is_err());
+        let refusals = t
+            .unsupported_concepts_of_meta(&read, "python", None, Default::default())
+            .unwrap();
+        let (concept, reason) = &refusals[0];
+        assert_eq!(concept, "native-c-expression");
+        assert_eq!(
+            t.from_meta(&read, "python", None, Mode::default())
+                .unwrap_err()
+                .message,
+            format!("python does not support {concept}: {reason}")
+        );
     }
 }
 #[test]

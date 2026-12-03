@@ -252,19 +252,6 @@ fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Resul
     }
     if projection.is("ArrayLiteral") {
         let elements = projection.nodes("elements");
-        if elements.len() < 2 {
-            return Err(GrammarError::new(
-                "SQL row projections require at least two values",
-            ));
-        }
-        if elements
-            .iter()
-            .any(|element| element.is("ArrayLiteral") || element.is_name(variable))
-        {
-            return Err(GrammarError::new(
-                "SQL row projection fields must be scalar",
-            ));
-        }
         let values = elements
             .iter()
             .map(|element| e.expression(element))
@@ -469,11 +456,6 @@ impl EmitterDialect for Sql {
         if !expression.is("Query") {
             return e.base_expression_in(expression, parent);
         }
-        if expression.flag("eager") == Some(false) {
-            return Err(GrammarError::new(
-                "SQL selection execution cannot preserve a deferred iterator",
-            ));
-        }
         let source = field(expression, "source")?;
         let relation = match source.kind.as_str() {
             "Name" => table(source.str("name").unwrap_or_default()),
@@ -504,15 +486,6 @@ impl EmitterDialect for Sql {
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
-        if !program.nodes("functions").is_empty()
-            || main.nodes("statements").iter().any(|item| {
-                !["Comment", "Blank"].contains(&item.kind.as_str())
-                    && !(item.is("Evaluate")
-                        && item.node("expression").is_some_and(|p| p.is("Query")))
-            })
-        {
-            return Err(GrammarError::new("SQL requires selection queries"));
-        }
         e.comments(program, "comments");
         for item in main.nodes("statements") {
             e.statement(item)?;

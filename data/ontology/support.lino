@@ -1,6 +1,44 @@
 support:
+  non-query-program:
+    writer-sql: 'SQL requires selection queries as top-level statements'
+  query:
+    writer-query-es5: 'Query emission requires ECMAScript 2015 arrow functions'
+    writer-without-query: 'This target has no writer for selection queries'
+  deferred-query:
+    writer-sql: 'SQL selection execution cannot preserve a deferred iterator'
+    writer-eager-query: 'Deferred query emission requires a lazy iterator'
+  single-value-row-projection:
+    writer-sql: 'SQL row projections require at least two values'
+  non-scalar-query-projection:
+    writer-sql: 'SQL row projection fields must be scalar'
   record:
     writer-record: 'This target has no writer for record declarations, construction and named fields'
+  duplicate-record-definition:
+    writer-record-definition: 'Duplicate record definitions'
+  unresolved-record-reference:
+    writer-record-definition: 'Record construction and references require instance translation'
+  native-entry:
+    writer-without-native-entry: 'C entry-point parameters require a target mapping'
+  native-entry-signature:
+    writer-c-entry: 'C entry point requires an integer count and a text vector'
+  native-c-expression:
+    writer-without-c-expressions: 'Native C expressions require a target mapping'
+  cpp-character-operation:
+    writer-without-cpp-expressions: 'C++ character and string expressions require a target mapping'
+  cpp-direct-initialization:
+    writer-without-cpp-expressions: 'C++ direct initialization requires a library mapping'
+  cpp-list-initialization:
+    writer-without-cpp-expressions: 'C++ initializer lists require a target mapping'
+  cpp-template-call:
+    writer-without-cpp-expressions: 'C++ template call requires a library mapping'
+  cpp-template-type:
+    writer-without-cpp-template-types: 'C++ template type requires a library mapping'
+  cpp-shift-or-stream:
+    writer-without-cpp-expressions: 'C++ shift or stream operator requires a mapping'
+  cpp-scoped-using:
+    writer-without-cpp-expressions: 'Block-scoped C++ using declarations require a target mapping'
+  cpp-file-scope-state:
+    writer-machine: 'The machine writers have no mapping for C++ file-scope state'
   array-growth:
     writer-array-growth: 'The target writer uses fixed-size arrays or has no growable-array lowering'
   common-collections:
@@ -39,6 +77,8 @@ support:
     lua: 'The Lua writer cannot spell embedded NUL across its supported versions'
     r: 'R character vectors cannot contain embedded NUL'
     bash: 'Bash variables cannot contain embedded NUL'
+  callable-expression:
+    writer-natural: 'The natural language writer has no wording for function values or indirect calls'
   function-value:
     machine: 'The machine writers have no indirect calls or closure environments'
     c: 'Function pointers need an explicit environment record to carry lexical captures'

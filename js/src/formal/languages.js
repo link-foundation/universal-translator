@@ -44,6 +44,7 @@ export const languages = {
     },
     entryPoint: 'top-level',
     typed: false,
+    terms: {},
   },
   javascript: {
     naming: 'camel',
