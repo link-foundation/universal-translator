@@ -165,6 +165,7 @@ export function validateOntology() {
             'property',
             'format',
             'stream',
+            'wrapper',
           ].includes(values[0])
         ) {
           report(
@@ -297,7 +298,9 @@ export function librarySpellings(term, form, language) {
   return (members().get(term)?.bindings ?? []).flatMap(
     ([kind, word, ...languages]) =>
       kind === form &&
-      (!language || !languages.length || languages.includes(language))
+      (language === undefined ||
+        !languages.length ||
+        languages.includes(language))
         ? [word]
         : []
   );
@@ -313,7 +316,9 @@ function isLibraryMember(word) {
       bindings
         .filter(
           ([kind, spelling]) =>
-            (kind === 'call' || kind === 'format') && shapes.dotted(spelling)
+            ['call', 'format', 'wrapper'].includes(kind) &&
+            shapes.dotted(spelling) &&
+            headOf(spelling)
         )
         .map(([, spelling]) => headOf(spelling))
     )
@@ -460,6 +465,10 @@ function libraryTerms(node) {
   if (node.kind === 'PropertyAssignment') {
     return node.library ? [node.library] : [];
   }
+  if (node.kind === 'Question') {
+    const term = `library-question-${node.aspect}`;
+    return members().has(term) ? [term] : [];
+  }
   if (!memberTermsByKind) {
     memberTermsByKind = new Map();
     for (const [member, { meanings }] of members()) {
@@ -470,7 +479,10 @@ function libraryTerms(node) {
       }
     }
   }
-  return memberTermsByKind.get(node.kind) ?? [];
+  return (
+    memberTermsByKind.get(node.kind === 'Binary' ? node.operator : node.kind) ??
+    []
+  );
 }
 
 function computedMember(node, declared) {

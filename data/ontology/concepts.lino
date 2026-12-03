@@ -121,6 +121,41 @@ ontology:
   library-array-construction:
     is: library-member
     means: NewArray ArrayLiteral
+    binding: call 'new Array' javascript typescript
+    binding: call Array javascript typescript scala
+    binding: call .fill javascript typescript
+    binding: call Array.new ruby
+    binding: call array php
+    binding: call array_fill php
+    binding: call make go
+    binding: call intArrayOf kotlin
+    binding: call doubleArrayOf kotlin
+    binding: call List.filled dart
+    binding: call fill julia
+    binding: call c r
+    binding: call rep r
+    binding: call newSeqWith nim
+    binding: call spread fortran
+    binding: call setlength pascal
+    binding: call repmat matlab
+    binding: call array_create gml
+  library-integer-division:
+    is: library-member
+    means: divide
+    binding: wrapper Math.trunc
+    binding: wrapper '~~'
+    binding: wrapper int
+    binding: call intdiv
+    binding: wrapper '(int) ' php
+    binding: wrapper fix matlab
+    binding: call div julia
+    binding: method intdiv groovy
+    binding: call '@divTrunc' zig
+  library-floor-division:
+    is: library-member
+    means: floorDivide
+    binding: wrapper Math.floor
+    binding: wrapper math.floor lua
   library-text-item:
     is: library-member
     means: TextItem
@@ -142,6 +177,23 @@ ontology:
     means: PropertyAssignment
     binding: property __doc__ javascript typescript python
     gloss: 'replace the runtime documentation associated with a value'
+  library-question-documentation:
+    is: library-member
+    means: Question
+    binding: property __doc__ javascript typescript python
+    gloss: 'read the runtime documentation associated with a value'
+  library-question-type:
+    is: library-member
+    means: Question
+    binding: call type python
+    binding: call Object.getPrototypeOf javascript typescript
+    gloss: 'inspect the runtime type of a value'
+  library-question-source:
+    is: library-member
+    means: Question
+    binding: call inspect.getsource python
+    binding: call Function.prototype.toString.call javascript typescript
+    gloss: 'inspect the source text of a value'
   library-read-line:
     is: library-member
     means: ReadLine

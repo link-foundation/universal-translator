@@ -211,7 +211,13 @@ impl Ontology {
                         || values.len() < 2
                         || !matches!(
                             values[0].as_str(),
-                            "call" | "common-call" | "method" | "property" | "format" | "stream"
+                            "call"
+                                | "common-call"
+                                | "method"
+                                | "property"
+                                | "format"
+                                | "stream"
+                                | "wrapper"
                         )
                     {
                         report(
@@ -342,7 +348,11 @@ static LIBRARY_NAMESPACES: LazyLock<BTreeSet<&'static str>> = LazyLock::new(|| {
         .iter()
         .flat_map(|entry| entry.values("binding"))
         .filter_map(|row| match row {
-            [form, word, ..] if matches!(form.as_str(), "call" | "format") && is_dotted(word) => {
+            [form, word, ..]
+                if matches!(form.as_str(), "call" | "format" | "wrapper")
+                    && is_dotted(word)
+                    && !head_of(word).is_empty() =>
+            {
                 Some(head_of(word))
             }
             _ => None,
@@ -384,7 +394,20 @@ fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
                 present.insert(member.to_owned());
             }
         }
+        "Question" => {
+            if let Some(aspect) = node.str("aspect") {
+                let term = format!("library-question-{aspect}");
+                if ontology().has(&term) {
+                    present.insert(term);
+                }
+            }
+        }
         kind => {
+            let kind = if kind == "Binary" {
+                node.str("operator").unwrap_or(kind)
+            } else {
+                kind
+            };
             if let Some(terms) = MEMBER_TERMS_BY_KIND.get(kind) {
                 present.extend(terms.iter().map(|term| (*term).to_owned()));
             }

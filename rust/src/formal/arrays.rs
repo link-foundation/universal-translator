@@ -387,8 +387,26 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         .iter()
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
+    let construction = library_spellings("library-array-construction", "call", Some(language));
     let constructed = rewrite(program, |current| {
-        construct(language, &current).unwrap_or(current)
+        let callee = current.str("callee").or_else(|| {
+            current
+                .node("expression")
+                .and_then(|value| value.str("callee"))
+        });
+        if callee.is_none_or(|callee| {
+            if language == "pascal" {
+                construction
+                    .iter()
+                    .any(|word| word.eq_ignore_ascii_case(callee))
+            } else {
+                construction.contains(&callee)
+            }
+        }) {
+            construct(language, &current).unwrap_or(current)
+        } else {
+            current
+        }
     });
     let mut fixed_arrays = HashSet::new();
     let arrays = array_names(&constructed, &mut fixed_arrays);

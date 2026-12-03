@@ -267,6 +267,30 @@ describe('library members', () => {
     ).toContain('"abs"');
   });
 
+  it('records array construction, division wrappers, and introspection as library operations', () => {
+    const source = `
+const values = new Array(3).fill(0);
+console.log(Math.trunc(7 / 2), Math.floor(-7 / 2));
+console.log(Object.getPrototypeOf(values).constructor);
+`;
+    const terms = termsOf(translator.toMeta(source, 'javascript'));
+    for (const term of [
+      'library-array-construction',
+      'library-integer-division',
+      'library-floor-division',
+      'library-question-type',
+    ]) {
+      expect(terms.has(term)).toBe(true);
+    }
+    const [issue] = translator.unsupportedConcepts(
+      'import inspect as details\ndetails.getsource(meaning)\n',
+      'python',
+      'ruby'
+    );
+    expect(issue.concept).toBe('question');
+    expect(issue.reason).toContain('"details.getsource"');
+  });
+
   it('keeps array and string overloads in scope and honors a user function', () => {
     const source = `
 function arrayCount() {

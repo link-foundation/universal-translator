@@ -415,10 +415,22 @@ export function recognizeArrays(program, { from } = {}) {
   const syntax = languageSyntax(from);
   // A version of a language (python@2) builds arrays like the language,
   // unless it has constructors of its own (GameMaker Language).
-  const construct =
-    constructors[syntax.id] ?? constructors[syntax.family ?? syntax.id];
+  const language = constructors[syntax.id] ? syntax.id : syntax.family;
+  const construct = constructors[language];
+  const bindings = librarySpellings(
+    'library-array-construction',
+    'call',
+    language
+  );
   const constructed = construct
-    ? rewrite(program, (current) => construct(current) ?? current)
+    ? rewrite(program, (current) => {
+        const callee = current.callee ?? current.expression?.callee;
+        const spelling =
+          syntax.id === 'pascal' ? callee?.toLowerCase() : callee;
+        return !spelling || bindings.includes(spelling)
+          ? (construct(current) ?? current)
+          : current;
+      })
     : program;
   const fixedArrays = new Set();
   const arrays = arrayNames(constructed, fixedArrays);

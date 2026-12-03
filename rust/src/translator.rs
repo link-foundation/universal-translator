@@ -1008,6 +1008,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 missing(|id| matches!(id, "javascript" | "typescript" | "python")),
             ),
             (
+                "writer-question",
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || matches!(id, "javascript" | "typescript" | "python")
+                }),
+            ),
+            (
                 "writer-io",
                 all.iter()
                     .copied()

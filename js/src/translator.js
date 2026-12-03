@@ -259,6 +259,12 @@ defineSupportGroup(
   (target) =>
     !['javascript', 'typescript', 'python'].includes(splitVersion(target).id)
 );
+defineSupportGroup(
+  'writer-question',
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !['javascript', 'typescript', 'python'].includes(splitVersion(target).id)
+);
 
 for (const [kind, { capability }] of Object.entries(textOperations)) {
   defineSupportGroup(

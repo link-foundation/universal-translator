@@ -328,6 +328,35 @@ fn resolves_array_length_text_length_and_absolute_value_by_meaning() {
 }
 
 #[test]
+fn records_array_construction_division_wrappers_and_introspection_as_library_operations() {
+    let translator = Translator::new();
+    let source = r#"
+const values = new Array(3).fill(0);
+console.log(Math.trunc(7 / 2), Math.floor(-7 / 2));
+console.log(Object.getPrototypeOf(values).constructor);
+"#;
+    let terms = terms_of(&translator.to_meta(source, "javascript").unwrap());
+    for term in [
+        "library-array-construction",
+        "library-integer-division",
+        "library-floor-division",
+        "library-question-type",
+    ] {
+        assert!(terms.contains(term), "{term}: {terms:?}");
+    }
+    let issues = translator
+        .unsupported_concepts(
+            "import inspect as details\ndetails.getsource(meaning)\n",
+            "python",
+            "ruby",
+            Options::default(),
+        )
+        .unwrap();
+    assert_eq!(issues[0].0, "question");
+    assert!(issues[0].1.ends_with("\"details.getsource\""), "{issues:?}");
+}
+
+#[test]
 fn keeps_array_and_string_overloads_in_scope_and_honors_a_user_function() {
     let translator = Translator::new();
     let source = r#"

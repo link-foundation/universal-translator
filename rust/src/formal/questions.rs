@@ -1,8 +1,28 @@
 //! Introspection questions keep their aspect and subject across readers.
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
 use super::emitter::Emitter;
+use crate::meta::ontology::library_spellings;
 use crate::meta::{GrammarError, Node, Settings, name, rewrite, walk};
+
+fn binding(term: &str, form: &str, language: Option<&str>) -> &'static str {
+    library_spellings(term, form, language)
+        .first()
+        .copied()
+        .unwrap_or_default()
+}
+
+static DOCUMENTATION_PROPERTY: LazyLock<&str> =
+    LazyLock::new(|| binding("library-question-documentation", "property", None));
+static PYTHON_TYPE: LazyLock<&str> =
+    LazyLock::new(|| binding("library-question-type", "call", Some("python")));
+static PYTHON_SOURCE: LazyLock<&str> =
+    LazyLock::new(|| binding("library-question-source", "call", Some("python")));
+static JAVASCRIPT_TYPE: LazyLock<&str> =
+    LazyLock::new(|| binding("library-question-type", "call", Some("javascript")));
+static JAVASCRIPT_SOURCE: LazyLock<&str> =
+    LazyLock::new(|| binding("library-question-source", "call", Some("javascript")));
 
 fn bindings(tree: &Node, initial: impl IntoIterator<Item = String>) -> HashSet<String> {
     let mut names: HashSet<_> = initial.into_iter().collect();
@@ -56,34 +76,33 @@ fn question(aspect: &str, subject: Node) -> Node {
         .with("subject", subject)
 }
 
-fn property_subject(current: &Node, property: &str) -> Option<Node> {
+fn documentation_question(current: &Node) -> Option<Node> {
+    let property = *DOCUMENTATION_PROPERTY;
     if current.is("Name") {
-        return current
-            .str("name")?
-            .strip_suffix(&format!(".{property}"))
-            .map(name);
+        let spelling = current.str("name")?;
+        let subject = spelling.strip_suffix(&format!(".{property}"))?;
+        return Some(question("documentation", name(subject)).with("sourceMember", spelling));
     }
     if current.is("Method") && current.str("name") == Some(property) {
-        return current.node("receiver").cloned();
+        let subject = current.node("receiver")?;
+        let spelling = format!("{}.{property}", subject.str("name").unwrap_or_default());
+        return Some(question("documentation", subject.clone()).with("sourceMember", spelling));
     }
     None
 }
 
 fn python_question(current: Node, shadowed: &HashSet<String>, readers: &HashSet<String>) -> Node {
-    if let Some(subject) = property_subject(&current, "__doc__") {
-        return question("documentation", subject);
-    }
     if !current.is("Call") {
         return current;
     }
     let args = current.nodes("arguments");
     let callee = current.str("callee").unwrap_or_default();
     if args.len() == 1 {
-        if callee == "type" && !shadowed.contains("type") {
-            return question("type", args[0].clone());
+        if callee == *PYTHON_TYPE && !shadowed.contains(callee) {
+            return question("type", args[0].clone()).with("sourceMember", callee);
         }
         if readers.contains(callee) {
-            return question("source", args[0].clone());
+            return question("source", args[0].clone()).with("sourceMember", callee);
         }
     }
     if callee == ".run_line_magic"
@@ -117,25 +136,24 @@ fn valid_subject(value: &str) -> bool {
 }
 
 fn javascript_question(current: Node, shadowed: &HashSet<String>) -> Node {
-    if let Some(subject) = property_subject(&current, "__doc__") {
-        return question("documentation", subject);
-    }
     if current.is("Call")
-        && current.str("callee") == Some("Function.prototype.toString.call")
+        && current.str("callee") == Some(*JAVASCRIPT_SOURCE)
         && current.nodes("arguments").len() == 1
         && !shadowed.contains("Function")
     {
-        return question("source", current.nodes("arguments")[0].clone());
+        return question("source", current.nodes("arguments")[0].clone())
+            .with("sourceMember", *JAVASCRIPT_SOURCE);
     }
     if current.is("Method")
         && current.str("name") == Some("constructor")
         && !shadowed.contains("Object")
         && let Some(receiver) = current.node("receiver")
         && receiver.is("Call")
-        && receiver.str("callee") == Some("Object.getPrototypeOf")
+        && receiver.str("callee") == Some(*JAVASCRIPT_TYPE)
         && receiver.nodes("arguments").len() == 1
     {
-        return question("type", receiver.nodes("arguments")[0].clone());
+        return question("type", receiver.nodes("arguments")[0].clone())
+            .with("sourceMember", *JAVASCRIPT_TYPE);
     }
     current
 }
@@ -154,19 +172,22 @@ pub(crate) fn recognize_questions(mut program: Node, settings: &Settings) -> Nod
             .filter_map(|item| item.str("name").map(str::to_owned)),
     );
     let imports = imported_bindings(&program.texts("imports"));
+    let (module, member) = PYTHON_SOURCE.split_once('.').unwrap_or_default();
     let apply = |tree, shadowed: HashSet<String>| {
         let readers = imports
             .iter()
             .filter(|(local, _)| !shadowed.contains(*local))
             .filter_map(|(local, qualified)| match qualified.as_str() {
-                "inspect" => Some(format!("{local}.getsource")),
-                "inspect.getsource" => Some(local.clone()),
+                qualified if qualified == module => Some(format!("{local}.{member}")),
+                qualified if qualified == *PYTHON_SOURCE => Some(local.clone()),
                 _ => None,
             })
             .collect();
         let builtin_shadowed = shadowed.iter().chain(imports.keys()).cloned().collect();
         rewrite(tree, |current| {
-            if python {
+            if let Some(question) = documentation_question(&current) {
+                question
+            } else if python {
                 python_question(current, &builtin_shadowed, &readers)
             } else {
                 javascript_question(current, &shadowed)

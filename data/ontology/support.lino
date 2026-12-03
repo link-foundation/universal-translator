@@ -71,5 +71,7 @@ support:
     writer-absolute-value: 'The writer has no numeric absolute value binding for Math.abs'
   documentation-write:
     writer-documentation: 'The writer has no runtime documentation assignment binding'
+  question:
+    writer-question: 'The writer has no runtime introspection binding'
   unknown-member:
     all: 'A member nothing in the reading resolved would be copied verbatim into the target'

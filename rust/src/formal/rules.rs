@@ -21,7 +21,7 @@ use super::names::{
 };
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
-use super::versions::{split_version, versions_of, with_version};
+use super::versions::split_version;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Mode, Rule, Settings};
 use crate::meta::{Node, binary, block, layout, rewrite, rewrite_opt, text, walk};
@@ -1172,13 +1172,6 @@ pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
 /// JavaScript writes `Math.trunc(a / b)`, Perl `int(a / b)`, PHP
 /// `intdiv(a, b)`, Julia `div(a, b)` and Groovy `a.intdiv(b)`. Each means
 /// the meta operator "divide". The language description names its spelling.
-const INTEGER_DIVISION_SPELLINGS: [IntegerDivision; 4] = [
-    IntegerDivision::Wrapper("Math.trunc"),
-    IntegerDivision::Wrapper("~~"),
-    IntegerDivision::Wrapper("int"),
-    IntegerDivision::Call("intdiv"),
-];
-
 fn integer_division(call: &Node, spelling: IntegerDivision, operator: &str) -> Option<Node> {
     let callee = call.str("callee").unwrap_or_default();
     let arguments = call.node_list("arguments");
@@ -1214,39 +1207,26 @@ fn integer_division(call: &Node, spelling: IntegerDivision, operator: &str) -> O
     }
 }
 
-/// The spellings of the language a program is read from, in every version
-/// of it: Lua 5.1 writes `math.floor(a / b)` for Lua 5.3's `a // b`.
-fn own_integer_divisions(from: &str) -> Vec<IntegerDivision> {
-    let (id, _) = split_version(from);
-    let Ok(syntax) = language_syntax(id) else {
-        return Vec::new();
-    };
-    std::iter::once(syntax.integer_division)
-        .chain(versions_of(id).into_iter().map(|version| {
-            with_version(syntax.clone(), Some(version.version))
-                .ok()
-                .and_then(|syntax| syntax.integer_division)
-        }))
-        .flatten()
-        .collect()
-}
-
 pub fn integer_division_calls(program: Node, settings: &Settings) -> Node {
-    let own_operator =
-        if crate::meta::integer_arithmetic::floor_division(split_version(&settings.from).0) {
-            "floorDivide"
-        } else {
-            "divide"
-        };
-    let spellings = own_integer_divisions(&settings.from)
+    type DivisionSpelling = fn(&'static str) -> IntegerDivision;
+    let forms: [(&str, DivisionSpelling); 3] = [
+        ("wrapper", IntegerDivision::Wrapper),
+        ("call", IntegerDivision::Call),
+        ("method", IntegerDivision::Method),
+    ];
+    let language = Some(split_version(&settings.from).0);
+    let spellings = forms
         .into_iter()
-        .map(|spelling| (spelling, own_operator))
-        .chain(
-            INTEGER_DIVISION_SPELLINGS
+        .flat_map(|(form, bind)| {
+            library_spellings("library-integer-division", form, language)
                 .into_iter()
-                .map(|spelling| (spelling, "divide")),
+                .map(move |word| (bind(word), "divide"))
+        })
+        .chain(
+            library_spellings("library-floor-division", "wrapper", language)
+                .into_iter()
+                .map(|word| (IntegerDivision::Wrapper(word), "floorDivide")),
         )
-        .chain([(IntegerDivision::Wrapper("Math.floor"), "floorDivide")])
         .collect::<Vec<_>>();
     rewrite(program, |current| {
         if !current.is("Call") {
