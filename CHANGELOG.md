@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0
+
+### Minor Changes
+
+- 5201016: Import full Tree-sitter grammar and node type data into Links Notation for JavaScript, Python, and Rust. Report how each production maps to the ontology and use generated parsers for lossless concrete source round trips.
+
 ## 0.28.1
 
 ### Patch Changes
