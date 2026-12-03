@@ -248,7 +248,7 @@ fn reads_the_length_of_an_array_the_fragment_only_indexes() {
         fragment(looped, "javascript", "python"),
         "for index in range(len(numbers)):\n    total += numbers[index]\n"
     );
-    for to in ["english", "arabic", "fortran", "minimal-english"] {
+    for to in ["python", "english", "arabic", "fortran", "minimal-english"] {
         let written = fragment(looped, "javascript", to);
         assert_eq!(fragment(&written, to, "javascript"), looped, "{to}");
     }

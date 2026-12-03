@@ -183,14 +183,38 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
     }
 }
 
-/// The names a program declares with an array value or type, or indexes (a
-/// fragment may use an array it does not declare).
-fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<String> {
-    let mut names = HashSet::new();
+#[derive(Default)]
+struct ArrayNames {
+    known: HashSet<String>,
+    unbound: HashSet<String>,
+    bindings: HashSet<String>,
+}
+
+impl ArrayNames {
+    fn length_receiver(&self, owner: &str, form: &str, member: &str, language: &str) -> bool {
+        if crate::meta::library_members::overloaded_length(form, member, language) {
+            self.unbound.contains(owner) && (form != "call" || !self.bindings.contains(member))
+        } else {
+            self.known.contains(owner)
+        }
+    }
+}
+
+/// A fragment may index an array it does not declare. Preserve that evidence
+/// for overloaded length expressions while leaving declared values to typing.
+fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames {
+    let mut names = ArrayNames::default();
+    let mut indexed = HashSet::new();
     walk(program, |current| {
         if current.is("Declaration") && current.flag("cppFixedArray") == Some(true) {
             fixed_arrays.extend(current.str("name").map(str::to_owned));
         }
+        let binding = match current.kind.as_str() {
+            "Declaration" | "Assignment" | "Parameter" => current.str("name"),
+            "CountingLoop" | "ForEach" | "Query" => current.str("variable"),
+            _ => None,
+        };
+        names.bindings.extend(binding.map(str::to_owned));
         if (current.is("Declaration") || current.is("Assignment"))
             && (is_array_value(current.node("value"))
                 || current
@@ -200,15 +224,15 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<St
                     .str("type")
                     .is_some_and(|kind| kind.starts_with("array")))
         {
-            names.extend(current.str("name").map(str::to_owned));
+            names.known.extend(current.str("name").map(str::to_owned));
         }
         if let Some(array) = current.node("array").filter(|_| current.is("Index"))
             && array.is("Name")
         {
-            names.extend(array.str("name").map(str::to_owned));
+            indexed.extend(array.str("name").map(str::to_owned));
         }
         if current.is("IndexAssignment") {
-            names.extend(current.str("name").map(str::to_owned));
+            indexed.extend(current.str("name").map(str::to_owned));
         }
         // Fortran: size(a, kind=8) only measures arrays.
         let arguments = current.nodes("arguments");
@@ -217,9 +241,12 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<St
             && arguments.get(1).is_some_and(|it| it.is("NamedArgument"))
             && let Some(first) = arguments.first().filter(|it| it.is("Name"))
         {
-            names.extend(first.str("name").map(str::to_owned));
+            names.known.extend(first.str("name").map(str::to_owned));
         }
     });
+    names.known.extend(indexed.iter().cloned());
+    indexed.retain(|owner| !names.bindings.contains(owner));
+    names.unbound = indexed;
     names
 }
 
@@ -245,19 +272,13 @@ fn fixed_array_call(expression: &Node, fixed_arrays: &HashSet<String>) -> Option
 }
 
 /// The array a member spelling such as `a.length` or `a.len()` names.
-fn member_array(
-    spelling: &str,
-    arrays: &HashSet<String>,
-    form: &str,
-    language: &str,
-) -> Option<String> {
+fn member_array(spelling: &str, arrays: &ArrayNames, form: &str, language: &str) -> Option<String> {
     let dot = spelling.rfind('.')?;
     let owner = &spelling[..dot];
     let member = &spelling[dot + 1..];
     (dot > 0
-        && arrays.contains(owner)
         && library_spellings("library-array-length", form, Some(language)).contains(&member)
-        && !crate::meta::library_members::overloaded_length(form, member, language))
+        && arrays.length_receiver(owner, form, member, language))
     .then(|| owner.to_owned())
 }
 
@@ -267,7 +288,7 @@ fn length(owner: String) -> Node {
 
 fn length_of(
     expression: &Node,
-    arrays: &HashSet<String>,
+    arrays: &ArrayNames,
     functions: &HashSet<String>,
     language: &str,
 ) -> Option<Node> {
@@ -299,8 +320,7 @@ fn length_of(
     let owner = first.str("name").filter(|_| first.is("Name"))?;
     (known
         && !functions.contains(callee)
-        && !crate::meta::library_members::overloaded_length("call", callee, language)
-        && arrays.contains(owner))
+        && arrays.length_receiver(owner, "call", callee, language))
     .then(|| length(owner.to_owned()))
 }
 
@@ -428,7 +448,7 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         }
         let callee = current.str("callee").unwrap_or_default();
         if current.is("Call")
-            && arrays.contains(callee)
+            && arrays.known.contains(callee)
             && !functions.contains(callee)
             && current.nodes("arguments").len() == 1
         {
