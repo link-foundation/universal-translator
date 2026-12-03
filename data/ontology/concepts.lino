@@ -145,6 +145,9 @@ ontology:
   object:
     is: type
     gloss: 'a value whose type the reading did not settle'
+  class-instance:
+    is: type
+    gloss: 'an object with named fields and methods'
   record-type:
     is: type
     gloss: 'a value built from named fields'
@@ -157,6 +160,15 @@ ontology:
   queue:
     is: type
     gloss: 'a collection that removes the least recently inserted value first'
+  thread-handle:
+    is: type
+    gloss: 'a handle for a started thread that can be joined once'
+  tcp-listener:
+    is: type
+    gloss: 'a listening TCP socket'
+  tcp-stream:
+    is: type
+    gloss: 'a connected TCP socket'
   function:
     is: type
     signatureParameters: type
@@ -379,6 +391,50 @@ ontology:
     fields: nodes
     comments: statements
     constructorComments: statements
+  ClassDefinition:
+    is: RecordDefinition
+    carries: name parameters fields methods comments constructorComments hasConstructor
+    name: word
+    parameters: words
+    fields: nodes
+    methods: nodes
+    comments: statements
+    constructorComments: statements
+    hasConstructor: truth
+    gloss: 'a record with behavior shared by its instances'
+  InstanceMethod:
+    is: node
+    carries: name parameters body comments
+    name: word
+    parameters: parameters
+    body: block
+    comments: statements
+  ObjectSelf:
+    is: expression
+    gloss: 'the current receiver of an instance method'
+  ObjectConstruction:
+    is: expression
+    carries: className arguments
+    className: word
+    arguments: expressions
+  ObjectFieldRead:
+    is: expression
+    carries: object property
+    object: expression
+    property: word
+  ObjectFieldWrite:
+    is: statement
+    carries: object property value
+    object: expression
+    property: word
+    value: expression
+  MethodCall:
+    is: expression
+    carries: object property arguments
+    object: expression
+    property: word
+    arguments: expressions
+    gloss: 'invokes a method selected by the actual object at run time'
   RecordField:
     is: node
     carries: name parameter type
@@ -592,6 +648,51 @@ ontology:
     is: Lambda
     carries: body
     body: block
+  ThreadStart:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'starts a new thread that runs a named zero-argument integer function'
+  ThreadJoin:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'waits for a thread to finish and yields its result'
+  TcpListen:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'binds a TCP listener to a host and port; zero selects an available port'
+  TcpLocalPort:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'returns the actual local port of the listener'
+  TcpConnect:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'opens a TCP connection to the given host and port'
+  TcpAccept:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'accepts the next TCP connection on a listener'
+  TcpSend:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'sends the entire UTF-8 encoding of a text'
+  TcpReceive:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'reads exactly the requested number of bytes and decodes UTF-8'
+  TcpClose:
+    is: expression
+    carries: arguments
+    arguments: expressions
+    gloss: 'closes a TCP stream or listener'
   CollectionCall:
     is: expression
     carries: operation arguments type
@@ -907,6 +1008,9 @@ ontology:
   record:
     is: capability
     means: record-type RecordDefinition RecordConstruction RecordFieldRead RecordFieldWrite
+  object-methods:
+    is: capability
+    means: class-instance ClassDefinition InstanceMethod ObjectSelf ObjectConstruction ObjectFieldRead ObjectFieldWrite MethodCall
   array-growth:
     is: capability
     means: ArrayAppend
@@ -922,6 +1026,12 @@ ontology:
   process-arguments:
     is: capability
     means: ProcessArguments
+  threads:
+    is: capability
+    means: ThreadStart ThreadJoin thread-handle
+  tcp-sockets:
+    is: capability
+    means: TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose tcp-listener tcp-stream
   standard-input:
     is: capability
     means: ReadLine

@@ -58,6 +58,30 @@ element type when creating a collection, as in `mapCreate<number>()`.
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.
 
+## Threads and TCP sockets
+
+Python 3 and Rust implement the following operations. Both languages spell
+the operation names with underscores in source. Import them from
+`common_library` in Python or declare `mod common_library;` and import them
+with `use common_library::{…};` in Rust. Translation adds the destination
+imports whenever a program uses these operations.
+
+| Meta operation                    | Effect                                                                                                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `thread-start(worker)`            | Start a native thread running a named zero-argument function that returns an integer.                      |
+| `thread-join(handle)`             | Wait for that thread, return its result, and propagate a worker failure. Join each handle once.            |
+| `tcp-listen(host, port)`          | Open a TCP listener. Port zero requests a free port.                                                       |
+| `tcp-local-port(listener)`        | Read the listener's assigned port.                                                                         |
+| `tcp-connect(host, port)`         | Connect to a TCP listener.                                                                                 |
+| `tcp-accept(listener)`            | Wait for and accept one incoming TCP connection.                                                           |
+| `tcp-send(stream, text)`          | Write the entire UTF-8 encoding of the text.                                                               |
+| `tcp-receive(stream, byte-count)` | Read exactly that many bytes and decode UTF-8. A short read at EOF or invalid UTF-8 raises a native error. |
+| `tcp-close(socket)`               | Close a connected stream or listener.                                                                      |
+
+Other targets declare unsupported capabilities for these operations. The
+[native examples](../examples/programs/objects-and-concurrency/) exercise
+independent workers and a bidirectional, local TCP exchange.
+
 ## Rocq host I/O
 
 Rocq programs with stdin, file, or command-line argument operations load

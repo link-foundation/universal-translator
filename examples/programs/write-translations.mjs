@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import { grammarLanguageIds } from '../../js/src/formal/languages.js';
 import { machineTargetIds } from '../../js/src/formal/machine.js';
-import { extensions, programFiles } from './verify-native.mjs';
+import { extensions, referencePrograms } from './verify-native.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
@@ -24,13 +24,12 @@ let programs;
 let declined;
 let expected;
 
-const javascriptPrograms = () =>
-  (programs ??= programFiles()
-    .filter(({ language }) => language === 'javascript')
-    .map(({ path, task }) => ({
-      task,
-      meta: translator.toMeta(readFileSync(path, 'utf8'), 'javascript'),
-    })));
+const sourcePrograms = () =>
+  (programs ??= referencePrograms().map(({ path, task, language }) => ({
+    task,
+    language,
+    meta: translator.toMeta(readFileSync(path, 'utf8'), language),
+  })));
 
 /**
  * Every (task, target) pair the translator declines, with the capability
@@ -38,10 +37,10 @@ const javascriptPrograms = () =>
  * file: the translator refuses it in both implementations.
  */
 export function declinedTranslations() {
-  declined ??= javascriptPrograms().flatMap(({ task, meta }) =>
+  declined ??= sourcePrograms().flatMap(({ task, meta, language }) =>
     [...grammarLanguageIds, ...machineTargetIds].flatMap((target) =>
       translator
-        .unsupportedConceptsOfMeta(meta, target, { from: 'javascript' })
+        .unsupportedConceptsOfMeta(meta, target, { from: language })
         .map(({ concept, reason }) => ({ task, target, concept, reason }))
     )
   );
@@ -54,14 +53,14 @@ export function isDeclined(task, target, declined = declinedTranslations()) {
 }
 
 export function expectedTranslations() {
-  expected ??= javascriptPrograms().flatMap(({ task, meta }) =>
+  expected ??= sourcePrograms().flatMap(({ task, meta, language }) =>
     [...grammarLanguageIds, ...machineTargetIds]
       .filter((target) => !isDeclined(task, target))
       .map((target) => ({
         task,
         target,
         path: join(folder, 'translated', task, `${task}${extensions[target]}`),
-        text: translator.fromMeta(meta, target, { from: 'javascript' }),
+        text: translator.fromMeta(meta, target, { from: language }),
       }))
   );
   return expected;

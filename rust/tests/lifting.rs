@@ -4,15 +4,16 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
+use universal_translator::Mode;
 use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::translator::{Translator, machine_target_ids};
-use universal_translator::{Mode, Options};
 
-/// Every task with goldens under `examples/programs/translated`.
+/// The tasks with committed machine output. The shared grammar tests
+/// verify that every unwritten pair has a declared refusal.
 fn tasks() -> Vec<String> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/translated");
-    let mut names: Vec<String> = fs::read_dir(folder)
+    let mut names: Vec<String> = fs::read_dir(&folder)
         .expect("the goldens folder")
         .map(|entry| {
             entry
@@ -21,25 +22,9 @@ fn tasks() -> Vec<String> {
                 .to_string_lossy()
                 .into_owned()
         })
+        .filter(|task| folder.join(task).join(format!("{task}.asm")).is_file())
         .collect();
     names.sort();
-    // The pairwise comparisons require a golden file in every dialect.
-    let translator = Translator::new();
-    names.retain(|task| {
-        let source = programs().join(format!("{task}.js"));
-        let source = if source.is_file() {
-            source
-        } else {
-            programs().join("callables").join(format!("{task}.js"))
-        };
-        let source = read(source);
-        machine_target_ids().into_iter().all(|target| {
-            translator
-                .unsupported_concepts(&source, "javascript", target, Options::default())
-                .expect("the declined concepts")
-                .is_empty()
-        })
-    });
     names
 }
 

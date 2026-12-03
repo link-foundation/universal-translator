@@ -325,7 +325,11 @@ impl<'a> RecordScope<'a> {
 }
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
-    let definitions = program.nodes("definitions");
+    let definitions = program
+        .nodes("definitions")
+        .into_iter()
+        .filter(|definition| definition.is("RecordDefinition"))
+        .collect::<Vec<_>>();
     if definitions.is_empty()
         || !program.nodes("functions").is_empty()
         || !program.texts("imports").is_empty()

@@ -152,9 +152,11 @@ fn read(path: PathBuf) -> String {
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
-/// Every task with goldens under `examples/programs/translated`.
+/// The tasks with committed machine output. The shared grammar tests
+/// verify that every unwritten pair has a declared refusal.
 fn tasks() -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(programs().join("translated"))
+    let folder = programs().join("translated");
+    let mut names: Vec<String> = fs::read_dir(&folder)
         .expect("the goldens folder")
         .map(|entry| {
             entry
@@ -163,25 +165,9 @@ fn tasks() -> Vec<String> {
                 .to_string_lossy()
                 .into_owned()
         })
+        .filter(|task| folder.join(task).join(format!("{task}.asm")).is_file())
         .collect();
     names.sort();
-    // The pairwise comparisons require a golden file in every dialect.
-    let translator = Translator::new();
-    names.retain(|task| {
-        let source = programs().join(format!("{task}.js"));
-        let source = if source.is_file() {
-            source
-        } else {
-            programs().join("callables").join(format!("{task}.js"))
-        };
-        let source = read(source);
-        machine_target_ids().into_iter().all(|target| {
-            translator
-                .unsupported_concepts(&source, "javascript", target, Options::default())
-                .expect("the declined concepts")
-                .is_empty()
-        })
-    });
     names
 }
 

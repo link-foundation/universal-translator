@@ -299,7 +299,10 @@ class RecordScope {
 }
 
 export function recognizeRecordInstances(program, { from } = {}) {
-  if (!program.definitions?.length || !from) {
+  const definitions = (program.definitions ?? []).filter(
+    ({ kind }) => kind === 'RecordDefinition'
+  );
+  if (!definitions.length || !from) {
     return program;
   }
   const rust = languageSyntax(from).id === 'rust';
@@ -311,7 +314,7 @@ export function recognizeRecordInstances(program, { from } = {}) {
   ) {
     return program;
   }
-  const scope = new RecordScope(program.definitions, rust);
+  const scope = new RecordScope(definitions, rust);
   const original = program.main.statements;
   if (
     !original.some(
