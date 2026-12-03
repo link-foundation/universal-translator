@@ -1,3 +1,4 @@
+// @deno-types="./tree-sitter-data.d.ts"
 import type { TreeSitterGrammarData } from './tree-sitter-data.js';
 
 export type TreeSitterMapping = Map<
