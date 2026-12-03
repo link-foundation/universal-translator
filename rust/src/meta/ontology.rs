@@ -306,6 +306,62 @@ fn head_of(word: &str) -> &str {
     word.split(['.', ':']).next().unwrap_or_default()
 }
 
+fn references_file_scope<'a>(
+    node: &'a Node,
+    names: &BTreeSet<&str>,
+    locals: &mut BTreeSet<&'a str>,
+) -> bool {
+    fn value_references_file_scope<'a>(
+        value: &'a Value,
+        names: &BTreeSet<&str>,
+        locals: &mut BTreeSet<&'a str>,
+    ) -> bool {
+        match value {
+            Value::Node(node) => references_file_scope(node, names, locals),
+            Value::List(items) => items
+                .iter()
+                .any(|item| value_references_file_scope(item, names, locals)),
+            _ => false,
+        }
+    }
+
+    let fields = |scope: &mut BTreeSet<&'a str>| {
+        node.fields
+            .values()
+            .any(|value| value_references_file_scope(value, names, scope))
+    };
+    match node.kind.as_str() {
+        "Assignment" | "IndexAssignment" | "Name"
+            if node
+                .str("name")
+                .is_some_and(|name| names.contains(name) && !locals.contains(name)) =>
+        {
+            true
+        }
+        "ForEach" => {
+            node.node("array")
+                .is_some_and(|array| references_file_scope(array, names, locals))
+                || node.node("body").is_some_and(|body| {
+                    let mut scope = locals.clone();
+                    scope.extend(node.str("variable"));
+                    references_file_scope(body, names, &mut scope)
+                })
+        }
+        "Block" | "CountingLoop" => {
+            let mut scope = locals.clone();
+            scope.extend(node.str("variable"));
+            fields(&mut scope)
+        }
+        _ => {
+            let found = fields(locals);
+            if node.is("Declaration") {
+                locals.extend(node.str("name"));
+            }
+            found
+        }
+    }
+}
+
 fn has_file_scope_references(program: &Node) -> bool {
     let names: BTreeSet<_> = program
         .node("main")
@@ -316,24 +372,14 @@ fn has_file_scope_references(program: &Node) -> bool {
         .collect();
     !names.is_empty()
         && program.nodes("functions").iter().any(|function| {
-            let mut locals: BTreeSet<_> = function
-                .nodes("parameters")
-                .into_iter()
-                .filter_map(|parameter| parameter.str("name").map(str::to_owned))
-                .collect();
-            let mut found = false;
-            if let Some(body) = function.node("body") {
-                walk(body, |item| {
-                    if let Some(name) = item.str("name") {
-                        if item.is("Declaration") {
-                            locals.insert(name.to_owned());
-                        } else if matches!(item.kind.as_str(), "Assignment" | "Name") {
-                            found |= names.contains(name) && !locals.contains(name);
-                        }
-                    }
-                });
-            }
-            found
+            function.node("body").is_some_and(|body| {
+                let mut locals = function
+                    .nodes("parameters")
+                    .into_iter()
+                    .filter_map(|parameter| parameter.str("name"))
+                    .collect();
+                references_file_scope(body, &names, &mut locals)
+            })
         })
 }
 

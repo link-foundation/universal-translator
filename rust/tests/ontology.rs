@@ -175,6 +175,48 @@ fn can_lower_a_file_scope_value_used_only_by_main_to_a_machine_local() {
 }
 
 #[test]
+fn distinguishes_a_cpp_loop_binding_from_a_file_scope_reference() {
+    let translator = Translator::new();
+    let source = |result| {
+        format!(
+            "int value = 7;
+int sum() {{
+  int total = 0;
+  for (int value = 0; value < 3; value++) {{ total += value; }}
+  return {result};
+}}
+int main() {{ return sum(); }}"
+        )
+    };
+    let local = source("total");
+    assert!(
+        translator
+            .unsupported_concepts(&local, "cpp", "wat", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        translator
+            .translate(&local, "cpp", "wat", Mode::default())
+            .unwrap()
+            .contains("local.get $value")
+    );
+    let global = source("value");
+    let refusals = translator
+        .unsupported_concepts(&global, "cpp", "wat", Options::default())
+        .unwrap();
+    let (concept, reason) = &refusals[0];
+    assert_eq!(concept, "cpp-file-scope-state");
+    assert_eq!(
+        translator
+            .translate(&global, "cpp", "wat", Mode::default())
+            .unwrap_err()
+            .message,
+        format!("wat does not support {concept}: {reason}")
+    );
+}
+
+#[test]
 fn reporting_matches_whole_example_translations() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs");
     let mut examples = Vec::new();

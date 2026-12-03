@@ -194,6 +194,35 @@ describe('whole-program writer refusals', () => {
       /local\.get \$value/
     );
   });
+
+  it('distinguishes a C++ loop binding from a file-scope reference', () => {
+    const source = (result) => `
+int value = 7;
+int sum() {
+  int total = 0;
+  for (int value = 0; value < 3; value++) { total += value; }
+  return ${result};
+}
+int main() { return sum(); }
+`;
+    assert.deepEqual(
+      translator.unsupportedConcepts(source('total'), 'cpp', 'wat'),
+      []
+    );
+    assert.match(
+      translator.translate(source('total'), 'cpp', 'wat'),
+      /local\.get \$value/
+    );
+    const [refusal] = translator.unsupportedConcepts(
+      source('value'),
+      'cpp',
+      'wat'
+    );
+    assert.equal(refusal?.concept, 'cpp-file-scope-state');
+    assert.throws(() => translator.translate(source('value'), 'cpp', 'wat'), {
+      message: `wat does not support ${refusal.concept}: ${refusal.reason}`,
+    });
+  });
 });
 
 describe('translation by declared target support', () => {

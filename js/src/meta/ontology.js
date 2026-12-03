@@ -279,6 +279,42 @@ function hasRawRecordReferences(program) {
   return found;
 }
 
+function referencesFileScope(tree, names, locals) {
+  if (Array.isArray(tree)) {
+    return tree.some((item) => referencesFileScope(item, names, locals));
+  }
+  if (!tree?.kind) {
+    return false;
+  }
+  const { kind, name, variable } = tree;
+  if (
+    ['Assignment', 'IndexAssignment', 'Name'].includes(kind) &&
+    names.has(name) &&
+    !locals.has(name)
+  ) {
+    return true;
+  }
+  if (kind === 'ForEach') {
+    return (
+      referencesFileScope(tree.array, names, locals) ||
+      referencesFileScope(tree.body, names, new Set([...locals, variable]))
+    );
+  }
+  const scope = ['Block', 'CountingLoop'].includes(kind)
+    ? new Set(locals)
+    : locals;
+  if (kind === 'CountingLoop') {
+    scope.add(variable);
+  }
+  const found = Object.values(tree).some((item) =>
+    referencesFileScope(item, names, scope)
+  );
+  if (kind === 'Declaration') {
+    locals.add(name);
+  }
+  return found;
+}
+
 function hasFileScopeReferences({ main, functions }) {
   const fileNames = new Set(
     main?.statements
@@ -290,18 +326,13 @@ function hasFileScopeReferences({ main, functions }) {
   );
   return (
     fileNames.size > 0 &&
-    functions?.some(({ parameters, body }) => {
-      const locals = new Set(parameters?.map(({ name }) => name));
-      let found = false;
-      walk(body, ({ kind, name }) => {
-        if (kind === 'Declaration') {
-          locals.add(name);
-        } else if (['Assignment', 'Name'].includes(kind)) {
-          found ||= fileNames.has(name) && !locals.has(name);
-        }
-      });
-      return found;
-    })
+    functions?.some(({ parameters, body }) =>
+      referencesFileScope(
+        body,
+        fileNames,
+        new Set(parameters?.map(({ name }) => name))
+      )
+    )
   );
 }
 
