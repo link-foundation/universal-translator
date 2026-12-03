@@ -93,13 +93,30 @@ describe('full Tree-sitter grammar data', () => {
       assert.deepEqual(categorized, [...expected].sort());
       assert.deepEqual(mapping.get(example.root), { concept: 'SourceProgram' });
       assert.ok(coverage.surface.length > 0);
-      assert.ok(coverage.unmapped.length > 0);
+      assert.deepEqual(coverage.unmapped, []);
       assert.equal(
         formatTreeSitterCoverage(coverage),
         read(`${language}/coverage.lino`)
       );
     });
   }
+
+  it('reports newly imported productions without a declared relation', () => {
+    const grammar = {
+      name: 'javascript',
+      rules: { program: {}, lexical_declaration: {}, new_rule: {} },
+    };
+    const mapping = readTreeSitterMapping(
+      grammar,
+      'production-mapping:\n  (language: javascript)\n  (program: (means: SourceProgram))\n  (lexical_declaration: (surface: javascript))\n'
+    );
+    assert.deepEqual(treeSitterCoverage(grammar, mapping), {
+      language: 'javascript',
+      concepts: [{ production: 'program', concept: 'SourceProgram' }],
+      surface: ['lexical_declaration'],
+      unmapped: ['new_rule'],
+    });
+  });
 
   it('distinguishes scalar and collection types and preserves escaped terminals', () => {
     const grammar = {

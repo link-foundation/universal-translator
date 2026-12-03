@@ -8,9 +8,11 @@ JavaScript, Python, and Rust each have four Links Notation documents.
 - `node-types.lino` records the upstream `node-types.json`, including anonymous
   nodes, aliases, fields, child multiplicity, and supertypes.
 - `mapping.lino` links productions to [`concepts.lino`](../ontology/concepts.lino)
-  through `means`, or marks them language-specific through `surface`. These
-  links associate syntax with terms. Semantic lowering still needs to interpret
-  the node's children, fields, and context.
+  through `means`, or declares that the reader preserves the production as
+  language-specific syntax through `surface`. Every production in the three
+  pinned grammars has an explicit relation. The `means` links associate syntax
+  with terms. Semantic lowering interprets the node's children, fields, and
+  context.
 - `coverage.lino` lists all rules and named external symbols by category.
   `unmapped` lists the productions where a link has yet to be declared. An
   external symbol with its own rule appears once. Anonymous external literals
@@ -18,9 +20,9 @@ JavaScript, Python, and Rust each have four Links Notation documents.
 
 | Grammar    | Concept | Surface | Unmapped | Total |
 | ---------- | ------: | ------: | -------: | ----: |
-| JavaScript |      30 |      27 |       90 |   147 |
-| Python     |      35 |      29 |       92 |   156 |
-| Rust       |      32 |      31 |      130 |   193 |
+| JavaScript |      36 |     111 |        0 |   147 |
+| Python     |      44 |     112 |        0 |   156 |
+| Rust       |      39 |     154 |        0 |   193 |
 
 [`sources.json`](sources.json) records the exact upstream revisions, the MIT
 licenses, and SHA-256 digests of the source files. The JSON digests use
