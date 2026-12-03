@@ -5,6 +5,7 @@ import {
 } from '../translation/source-origins.js';
 import { SyntaxError } from './lexer.js';
 import { recordSorts, supportsRecords, validRecord } from './record-model.js';
+import { classDefinition, readInstanceMethods } from './objects.js';
 
 function skipLines(parser) {
   while (parser.peek().type === 'newline') {
@@ -49,6 +50,9 @@ export function readClass(parser, modifiers) {
   const modified = parser.position !== start;
   const kind = parser.next().value;
   const name = parser.expectName();
+  if (parser.syntax.id === 'python' && kind === 'class') {
+    return classDefinition(parser, name, parser.block().statements, 'python');
+  }
   if (
     parser.syntax.id === 'scala' &&
     parser.is('extends') &&
@@ -61,7 +65,7 @@ export function readClass(parser, modifiers) {
   if (
     parser.syntax.id === 'javascript' &&
     kind === 'class' &&
-    jsRecordStarts(parser)
+    jsInstanceStarts(parser)
   ) {
     if (!supportsRecords(parser.syntax)) {
       throw recordError(parser, 'Class declarations require ECMAScript 2015');
@@ -72,7 +76,7 @@ export function readClass(parser, modifiers) {
         'A record class must be an unmodified top-level declaration'
       );
     }
-    return readJsRecord(parser, name);
+    return readJsInstance(parser, name);
   }
   parser.classDepth = (parser.classDepth ?? 0) + 1;
   try {
@@ -84,24 +88,46 @@ export function readClass(parser, modifiers) {
   }
 }
 
-function jsRecordStarts(parser) {
+function jsInstanceStarts(parser) {
   let offset = 0;
   while (['newline', 'comment'].includes(parser.peek(offset).type)) {
     offset += 1;
   }
-  return parser.is('constructor', offset) && parser.is('(', offset + 1);
+  return parser.peek(offset).type === 'name' && parser.is('(', offset + 1);
 }
 
-function readJsRecord(parser, name) {
+function readJsInstance(parser, name) {
   parser.skipSeparators();
   const comments = [];
   while (parser.peek().type === 'comment') {
     comments.push(parser.item());
     parser.skipSeparators();
   }
-  parser.expect('constructor');
+  if (!parser.accept('constructor')) {
+    const methods = readInstanceMethods(parser, comments);
+    return classDefinition(parser, name, methods, 'javascript');
+  }
   const parameters = commaList(parser, '(', ')', () => parser.expectName());
-  const { statements } = parser.block();
+  const body = parser.block();
+  parser.skipSeparators();
+  if (!parser.is('}')) {
+    const constructor = attachComments(
+      node('Function', {
+        name: 'constructor',
+        parameters: parameters.map((name) => ({ name })),
+        body,
+      }),
+      'comments',
+      comments
+    );
+    return classDefinition(
+      parser,
+      name,
+      [constructor, ...readInstanceMethods(parser)],
+      'javascript'
+    );
+  }
+  const { statements } = body;
   const fields = statements
     .filter(({ kind }) => kind !== 'Blank')
     .map((statement) => {

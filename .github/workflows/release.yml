@@ -526,6 +526,7 @@ jobs:
           node examples/translation/verify-records.mjs target/debug/universal-translator
           node examples/programs/collections/verify-native.mjs target/debug/universal-translator
           node examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator=target/debug/universal-translator javascript typescript python ruby rust wat nasm gas llvm
+          node examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=classes,polymorphism,concurrent-computing,sockets --translator=target/debug/universal-translator javascript python rust
           node experiments/verify-host-io.mjs target/debug/universal-translator wat
           node examples/translation/dependent-meanings.mjs
 

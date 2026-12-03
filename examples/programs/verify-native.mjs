@@ -700,11 +700,14 @@ export const collectionTasks = new Set([
   'queue-definition',
 ]);
 
+const runtimeTasks = new Set(['concurrent-computing', 'sockets']);
+
 // The JavaScript programs, formal-only fixtures and idiomatic hand-written versions.
 export function programFiles({
   callables = true,
   collections = true,
   io = true,
+  objects = true,
 } = {}) {
   const listed = (directory) =>
     readdirSync(join(folder, directory))
@@ -723,7 +726,14 @@ export function programFiles({
     ),
     ...listed('hand-written'),
     ...(callables ? listed('callables') : []),
+    ...(objects ? listed('objects-and-concurrency') : []),
   ];
+}
+
+export function referencePrograms(options) {
+  return programFiles(options).filter(
+    ({ language, task }) => language === 'javascript' || runtimeTasks.has(task)
+  );
 }
 
 /**
@@ -792,9 +802,17 @@ if (
       taskIndex += 1;
       const fixture = ioFixtures.get(task);
       const original = join(work, `${task}-original`);
+      let reference =
+        language === 'javascript' ? path : join(folder, `${task}.js`);
+      if (runtimeTasks.has(task)) {
+        mkdirSync(original, { recursive: true });
+        copyLibraries(original, language);
+        reference = join(original, basename(path));
+        copyFileSync(path, reference);
+      }
       const expected = {
-        stdout: runners.javascript.run(
-          language === 'javascript' ? path : join(folder, `${task}.js`),
+        stdout: runners[runtimeTasks.has(task) ? language : 'javascript'].run(
+          reference,
           [],
           fixture && prepareExecution(original, fixture)
         ),
@@ -838,7 +856,10 @@ if (
             `program${extensions[target]}`
         );
         const library =
-          commonLibrary || collectionTasks.has(task) || fixture
+          commonLibrary ||
+          collectionTasks.has(task) ||
+          runtimeTasks.has(task) ||
+          fixture
             ? copyLibraries(directory, target)
             : [];
         try {

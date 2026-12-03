@@ -1,6 +1,14 @@
 {
-  "ReadLine": { "name": "read-line", "parameters": [], "result": "text" },
-  "ReadFile": { "name": "read-file", "parameters": ["path"], "result": "text" },
+  "ReadLine": {
+    "name": "read-line",
+    "parameters": [],
+    "result": "text"
+  },
+  "ReadFile": {
+    "name": "read-file",
+    "parameters": ["path"],
+    "result": "text"
+  },
   "ReadFileLines": {
     "name": "read-file-lines",
     "parameters": ["path"],
@@ -10,5 +18,62 @@
     "name": "write-file",
     "parameters": ["path", "contents"],
     "result": "nothing"
+  },
+  "ThreadStart": {
+    "name": "thread-start",
+    "parameters": ["worker"],
+    "result": "thread-handle",
+    "rustType": "common_library::ThreadHandle",
+    "borrows": []
+  },
+  "ThreadJoin": {
+    "name": "thread-join",
+    "parameters": ["thread"],
+    "result": "integer",
+    "borrows": []
+  },
+  "TcpListen": {
+    "name": "tcp-listen",
+    "parameters": ["host", "port"],
+    "result": "tcp-listener",
+    "rustType": "common_library::TcpListener",
+    "borrows": [0]
+  },
+  "TcpLocalPort": {
+    "name": "tcp-local-port",
+    "parameters": ["listener"],
+    "result": "integer",
+    "borrows": [0]
+  },
+  "TcpConnect": {
+    "name": "tcp-connect",
+    "parameters": ["host", "port"],
+    "result": "tcp-stream",
+    "rustType": "common_library::TcpStream",
+    "borrows": [0]
+  },
+  "TcpAccept": {
+    "name": "tcp-accept",
+    "parameters": ["listener"],
+    "result": "tcp-stream",
+    "borrows": [0]
+  },
+  "TcpSend": {
+    "name": "tcp-send",
+    "parameters": ["stream", "text"],
+    "result": "nothing",
+    "borrows": [0, 1]
+  },
+  "TcpReceive": {
+    "name": "tcp-receive",
+    "parameters": ["stream", "byte-count"],
+    "result": "text",
+    "borrows": [0]
+  },
+  "TcpClose": {
+    "name": "tcp-close",
+    "parameters": ["socket"],
+    "result": "nothing",
+    "borrows": []
   }
 }

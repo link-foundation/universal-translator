@@ -57,5 +57,5 @@ rosetta-coverage:
     tasks: user-input-text read-a-file-line-by-line write-entire-file command-line-arguments
   objects-and-concurrency:
     text: 'Classes, objects, threads and networking'
-    status: blocked
-    reason: 'Outside the meta language; these differ most between languages and need the common library to grow first (issue 30)'
+    status: covered
+    tasks: classes polymorphism concurrent-computing sockets

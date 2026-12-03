@@ -87,6 +87,19 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
         "Number" => Some(number_type(expression).into()),
         "RecordConstruction" => Some("record-type".into()),
         "RecordFieldRead" => expression.str("type").map(str::to_owned),
+        "ObjectConstruction" | "ObjectSelf" => Some("class-instance".into()),
+        "ObjectFieldRead" | "MethodCall" => {
+            let member = expression.str("property")?;
+            let kind = if expression.is("ObjectFieldRead") {
+                "field"
+            } else {
+                "method"
+            };
+            signatures
+                .get(&format!(".{kind}.{member}"))?
+                .return_type
+                .clone()
+        }
         "Text" | "Interpolation" | "CppCharacterConcat" => Some("text".into()),
         "Boolean" => Some("boolean".into()),
         "Null" | "SqlBinary" | "SqlUnary" | "SqlBetween" | "SqlIn" => Some("object".into()),
@@ -567,7 +580,7 @@ impl Context<'_> {
                 }
                 statement
             }
-            "ArrayAppend" | "RecordFieldWrite" => {
+            "ArrayAppend" | "RecordFieldWrite" | "ObjectFieldWrite" => {
                 let target = if statement.is("ArrayAppend") {
                     "array"
                 } else {
@@ -746,10 +759,12 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// A real argument widens an inferred integer parameter, including through
-/// a call whose own argument type became known in a later round.
+/// Later call sites refine a provisional integer to a real or system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
-    if slot.is_none() || (slot.as_deref() == Some("integer") && next == Some("real")) {
+    if slot.is_none()
+        || (slot.as_deref() == Some("integer")
+            && next.is_some_and(|kind| kind == "real" || super::io::rust_type(kind).is_some()))
+    {
         *slot = known(next);
     }
 }
@@ -778,6 +793,135 @@ fn call_site_types(
         }
     });
     found
+}
+
+fn observe_member(types: &mut HashMap<String, String>, name: &str, kind: &str) {
+    let observed = types
+        .entry(name.to_owned())
+        .or_insert_with(|| kind.to_owned());
+    if observed != kind {
+        *observed = "object".into();
+    }
+}
+
+fn type_classes(
+    program: &Node,
+    current: &mut Node,
+    signatures: &mut Signatures,
+    reals: &mut HashMap<String, Reals>,
+) {
+    let classes: HashMap<_, _> = program
+        .nodes("definitions")
+        .into_iter()
+        .filter(|item| item.is("ClassDefinition"))
+        .filter_map(|item| Some((item.str("name")?, item)))
+        .collect();
+    if classes.is_empty() {
+        return;
+    }
+    let mut fields = HashMap::new();
+    walk(current, |item| {
+        if item.is("ObjectConstruction")
+            && let Some(class) = item.str("className").and_then(|name| classes.get(name))
+        {
+            let parameters = class.texts("parameters");
+            let arguments = item.nodes("arguments");
+            for field in class.nodes("fields") {
+                let argument = parameters
+                    .iter()
+                    .position(|param| Some(param.as_str()) == field.str("parameter"))
+                    .and_then(|index| arguments.get(index));
+                if let (Some(name), Some(argument)) = (field.str("name"), argument)
+                    && let Some(kind) = known(argument.str("type"))
+                        .or_else(|| expression_type(argument, &Scope::default(), signatures))
+                {
+                    observe_member(&mut fields, name, &kind);
+                }
+            }
+        }
+        if item.is("ObjectFieldWrite")
+            && let (Some(name), Some(kind)) = (
+                item.str("property"),
+                item.node("value").and_then(|value| value.str("type")),
+            )
+        {
+            observe_member(&mut fields, name, kind);
+        }
+    });
+    for (name, kind) in fields {
+        signatures.insert(
+            format!(".field.{name}"),
+            Signature {
+                return_type: Some(kind),
+                ..Signature::default()
+            },
+        );
+    }
+    let mut methods = HashMap::new();
+    let definitions: Vec<_> = program
+        .node_list("definitions")
+        .into_iter()
+        .map(|definition| {
+            if !definition.is("ClassDefinition") {
+                return definition;
+            }
+            let typed: Vec<_> = definition
+                .node_list("methods")
+                .into_iter()
+                .map(|method| {
+                    let name = method.str("name").unwrap_or_default();
+                    let scope = method
+                        .nodes("parameters")
+                        .into_iter()
+                        .filter_map(|parameter| {
+                            Some((
+                                parameter.str("name")?.to_owned(),
+                                parameter.str("type").unwrap_or("integer").to_owned(),
+                            ))
+                        })
+                        .collect();
+                    let body = method
+                        .node("body")
+                        .cloned()
+                        .unwrap_or_else(|| Node::new("Block"));
+                    let owner = reals
+                        .entry(format!(
+                            "method {}.{name}",
+                            definition.str("name").unwrap_or_default()
+                        ))
+                        .or_insert_with(|| Reals {
+                            declared: declared_names(&body),
+                            ..Reals::default()
+                        });
+                    let mut returns = Vec::new();
+                    let body = Context {
+                        signatures,
+                        returns: &mut returns,
+                        reals: owner,
+                    }
+                    .block(body, &scope);
+                    if returns.is_empty() {
+                        returns.push("nothing".into());
+                    }
+                    for kind in returns {
+                        observe_member(&mut methods, name, &kind);
+                    }
+                    method.with("body", body)
+                })
+                .collect();
+            definition.with("methods", typed)
+        })
+        .collect();
+    for (name, kind) in methods {
+        signatures.insert(
+            format!(".method.{name}"),
+            Signature {
+                return_type: Some(kind),
+                ..Signature::default()
+            },
+        );
+    }
+    current.set("definitions", definitions);
 }
 
 /// Annotate expressions, declarations, parameters and function results with
@@ -839,6 +983,7 @@ pub fn infer_types(mut program: Node) -> Node {
     let mut current = program.clone();
     // Revisit source declarations so a provisional type does not become declared.
     for _ in 0..4 {
+        type_classes(&program, &mut current, &mut signatures, &mut reals);
         let mut functions = Vec::new();
         for item in program.node_list("functions") {
             let name = item.str("name").unwrap_or_default().to_owned();

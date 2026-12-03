@@ -20,7 +20,7 @@ fn rust_sort(sort: &str) -> Option<&'static str> {
         .find_map(|&(kind, spelling)| (kind == sort).then_some(spelling))
 }
 
-fn portable_name(name: &str) -> bool {
+pub(super) fn portable_name(name: &str) -> bool {
     let mut bytes = name.bytes();
     bytes
         .next()
@@ -58,7 +58,11 @@ fn portable_name(name: &str) -> bool {
 }
 
 pub(super) fn valid_record(definition: &Node) -> bool {
-    if !definition.is("RecordDefinition") || !definition.str("name").is_some_and(portable_name) {
+    valid_record_with(definition, portable_name)
+}
+
+pub(super) fn valid_record_with(definition: &Node, portable: fn(&str) -> bool) -> bool {
+    if !definition.is("RecordDefinition") || !definition.str("name").is_some_and(portable) {
         return false;
     }
     let Some(parameters) = definition.get("parameters").and_then(Value::as_list) else {
@@ -73,7 +77,7 @@ pub(super) fn valid_record(definition: &Node) -> bool {
     let parameters: HashSet<_> = parameters
         .iter()
         .filter_map(Value::as_str)
-        .filter(|parameter| portable_name(parameter))
+        .filter(|parameter| portable(parameter))
         .collect();
     let mut names = HashSet::new();
     let mut bound = HashSet::new();
@@ -82,7 +86,7 @@ pub(super) fn valid_record(definition: &Node) -> bool {
             let Some(field) = field.as_node().filter(|field| field.is("RecordField")) else {
                 return false;
             };
-            let Some(name) = field.str("name").filter(|name| portable_name(name)) else {
+            let Some(name) = field.str("name").filter(|name| portable(name)) else {
                 return false;
             };
             field.str("parameter").is_some_and(|parameter| {
@@ -93,7 +97,7 @@ pub(super) fn valid_record(definition: &Node) -> bool {
         })
 }
 
-fn field_line(emitter: &mut Emitter, field: &Node, line: &str) {
+pub(super) fn field_line(emitter: &mut Emitter, field: &Node, line: &str) {
     let _origin = crate::emission_map::active(field);
     emitter.line(line);
 }
