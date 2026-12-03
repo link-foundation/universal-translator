@@ -1,0 +1,7 @@
+หมายเหตุ: Find an absolute value and count the elements of an array and a string.
+สร้าง signed-value ด้วย ค่า -4.
+สร้าง items ด้วย ค่า รายการ (1, 2, 3).
+สร้าง text ด้วย ค่า “a😀”.
+เขียน absolute-value (signed-value) แล้ว ขึ้น บรรทัด ใหม่.
+เขียน ความยาว ของ items แล้ว ขึ้น บรรทัด ใหม่.
+เขียน utf16-length (text) แล้ว ขึ้น บรรทัด ใหม่.

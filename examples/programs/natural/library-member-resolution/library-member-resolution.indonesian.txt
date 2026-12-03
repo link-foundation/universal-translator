@@ -1,0 +1,7 @@
+Catatan: Find an absolute value and count the elements of an array and a string.
+Buat signed-value dengan nilai -4.
+Buat items dengan nilai daftar (1, 2, 3).
+Buat text dengan nilai “a😀”.
+Tulis absolute-value dari (signed-value) dan akhiri baris.
+Tulis panjang items dan akhiri baris.
+Tulis utf16-length dari (text) dan akhiri baris.

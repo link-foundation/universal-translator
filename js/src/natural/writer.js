@@ -1,4 +1,5 @@
 import { textOperations } from '../meta/text-operations.js';
+import { absoluteValueName } from '../meta/library-members.js';
 // Meta program -> controlled natural language text.
 //
 // Every sentence is the first template the language lists for the statement,
@@ -201,10 +202,17 @@ function numberToken({ type, value }) {
   return { type: 'number', value: real ? `${value}.0` : value };
 }
 
+const naturalCalls = {
+  ...Object.fromEntries(
+    Object.entries(textOperations).map(([kind, { natural }]) => [kind, natural])
+  ),
+  AbsoluteValue: absoluteValueName,
+};
+
 function primary(expression, language) {
-  const operation = textOperations[expression.kind];
-  if (operation) {
-    return writeCall({ ...expression, callee: operation.natural }, language);
+  const callee = naturalCalls[expression.kind];
+  if (callee) {
+    return writeCall({ ...expression, callee }, language);
   }
   switch (expression.kind) {
     case 'Query':

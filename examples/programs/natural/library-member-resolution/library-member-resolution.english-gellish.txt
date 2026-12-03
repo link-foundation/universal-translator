@@ -1,0 +1,7 @@
+Note: Find an absolute value and count the elements of an array and a string.
+Signed-value is classified as a variable with initial value -4.
+Items is classified as a variable with initial value the list (1, 2, 3).
+Text is classified as a variable with initial value “a😀”.
+The output has as next line absolute-value applied to (signed-value).
+The output has as next line the length of items.
+The output has as next line utf16-length applied to (text).

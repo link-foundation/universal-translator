@@ -1,0 +1,7 @@
+注：Find an absolute value and count the elements of an array and a string.
+创建 signed-value 值 为 -4。
+创建 items 值 为 列表 (1， 2， 3)。
+创建 text 值 为 “a😀”。
+输出 absolute-value (signed-value) 并 换行。
+输出 items 长度 并 换行。
+输出 utf16-length (text) 并 换行。

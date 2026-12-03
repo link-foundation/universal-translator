@@ -295,6 +295,12 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
             )]),
         ),
         "Call" => write_call(expression, language),
+        "AbsoluteValue" => write_call(
+            &Node::new("Call")
+                .with("callee", "absolute-value")
+                .with("arguments", expression.node_list("arguments")),
+            language,
+        ),
         kind if let Some(operation) = crate::meta::text_operations::operation(kind) => write_call(
             &expression.clone().with("callee", operation.natural),
             language,

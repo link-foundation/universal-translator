@@ -1,0 +1,7 @@
+Note: Find an absolute value and count the elements of an array and a string.
+It is obligatory that signed-value is initially -4.
+It is obligatory that items is initially the list (1, 2, 3).
+It is obligatory that text is initially “a😀”.
+It is obligatory that the output shows absolute-value of (signed-value) as a line.
+It is obligatory that the output shows the length of items as a line.
+It is obligatory that the output shows utf16-length of (text) as a line.

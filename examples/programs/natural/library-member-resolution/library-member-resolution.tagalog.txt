@@ -1,0 +1,7 @@
+Tala: Find an absolute value and count the elements of an array and a string.
+Lumikha ng signed-value na may halagang -4.
+Lumikha ng items na may halagang listahan (1, 2, 3).
+Lumikha ng text na may halagang “a😀”.
+Isulat ang absolute-value ng (signed-value) at tapusin ang linya.
+Isulat ang haba ng items at tapusin ang linya.
+Isulat ang utf16-length ng (text) at tapusin ang linya.

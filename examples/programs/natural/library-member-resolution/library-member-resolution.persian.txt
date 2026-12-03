@@ -1,0 +1,7 @@
+یادداشت: Find an absolute value and count the elements of an array and a string.
+Signed-value را با مقدار -4 بساز.
+Items را با مقدار فهرست (1، 2، 3) بساز.
+Text را با مقدار «a😀» بساز.
+Absolute-value (signed-value) را بنویس و سطر را تمام کن.
+طول items را بنویس و سطر را تمام کن.
+Utf16-length (text) را بنویس و سطر را تمام کن.

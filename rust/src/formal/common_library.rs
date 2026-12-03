@@ -285,10 +285,13 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
                 && let Some(spec) = OPERATIONS.get(&operation)
             {
                 let arguments = current.node_list("arguments");
-                if spec.arity == arguments.len() {
+                if spec.arity == arguments.len()
+                    && crate::meta::ontology::common_library_member(&operation)
+                {
                     return Node::new("CollectionCall")
                         .with("operation", operation)
-                        .with("arguments", arguments);
+                        .with("arguments", arguments)
+                        .with("sourceMember", callee);
                 }
             }
         }

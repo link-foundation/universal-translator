@@ -1,5 +1,31 @@
 import { name, node, rewrite, walk } from '../meta/tree.js';
+import { librarySpellings } from '../meta/ontology.js';
 import { inheritOrigin } from '../translation/source-origins.js';
+
+const [documentationProperty] = librarySpellings(
+  'library-question-documentation',
+  'property'
+);
+const [pythonType] = librarySpellings(
+  'library-question-type',
+  'call',
+  'python'
+);
+const [pythonSource] = librarySpellings(
+  'library-question-source',
+  'call',
+  'python'
+);
+const [javascriptType] = librarySpellings(
+  'library-question-type',
+  'call',
+  'javascript'
+);
+const [javascriptSource] = librarySpellings(
+  'library-question-source',
+  'call',
+  'javascript'
+);
 
 function bindings(tree, initial = []) {
   const names = new Set(initial);
@@ -36,11 +62,12 @@ function importedBindings(imports) {
 
 function sourceReaders(imports, shadowed) {
   const readers = new Set();
+  const [module, member] = pythonSource.split('.');
   for (const [local, qualified] of importedBindings(imports)) {
     if (!shadowed.has(local)) {
-      if (qualified === 'inspect') {
-        readers.add(`${local}.getsource`);
-      } else if (qualified === 'inspect.getsource') {
+      if (qualified === module) {
+        readers.add(`${local}.${member}`);
+      } else if (qualified === pythonSource) {
         readers.add(local);
       }
     }
@@ -48,26 +75,48 @@ function sourceReaders(imports, shadowed) {
   return readers;
 }
 
-const question = (aspect, subject, original) =>
-  inheritOrigin(node('Question', { aspect, subject }), original);
+const question = (aspect, subject, original, sourceMember) =>
+  inheritOrigin(
+    node('Question', {
+      aspect,
+      subject,
+      ...(sourceMember && { sourceMember }),
+    }),
+    original
+  );
+
+function documentationQuestion(current) {
+  const suffix = `.${documentationProperty}`;
+  if (current.kind === 'Name' && current.name.endsWith(suffix)) {
+    return question(
+      'documentation',
+      name(current.name.slice(0, -suffix.length)),
+      current,
+      current.name
+    );
+  }
+  if (current.kind === 'Method' && current.name === documentationProperty) {
+    return question(
+      'documentation',
+      current.receiver,
+      current,
+      `${current.receiver.name ?? ''}${suffix}`
+    );
+  }
+  return undefined;
+}
 
 function pythonQuestion(current, shadowed, readers) {
-  if (current.kind === 'Name' && current.name.endsWith('.__doc__')) {
-    return question('documentation', name(current.name.slice(0, -8)), current);
-  }
-  if (current.kind === 'Method' && current.name === '__doc__') {
-    return question('documentation', current.receiver, current);
-  }
   if (current.kind !== 'Call') {
     return current;
   }
   const args = current.arguments;
   if (args.length === 1) {
-    if (current.callee === 'type' && !shadowed.has('type')) {
-      return question('type', args[0], current);
+    if (current.callee === pythonType && !shadowed.has(current.callee)) {
+      return question('type', args[0], current, current.callee);
     }
     if (readers.has(current.callee)) {
-      return question('source', args[0], current);
+      return question('source', args[0], current, current.callee);
     }
   }
   return detailedQuestion(current, shadowed);
@@ -95,29 +144,26 @@ function detailedQuestion(current, shadowed) {
 function javascriptQuestion(current, shadowed) {
   if (
     current.kind === 'Call' &&
-    current.callee === 'Function.prototype.toString.call' &&
+    current.callee === javascriptSource &&
     current.arguments.length === 1 &&
     !shadowed.has('Function')
   ) {
-    return question('source', current.arguments[0], current);
+    return question('source', current.arguments[0], current, current.callee);
   }
   if (
     current.kind === 'Method' &&
     current.name === 'constructor' &&
     current.receiver.kind === 'Call' &&
-    current.receiver.callee === 'Object.getPrototypeOf' &&
+    current.receiver.callee === javascriptType &&
     current.receiver.arguments.length === 1 &&
     !shadowed.has('Object')
   ) {
-    return question('type', current.receiver.arguments[0], current);
-  }
-  // __doc__ is the portable documentation property written below. It is
-  // separate from JavaScript comments, which do not exist at runtime.
-  if (current.kind === 'Name' && current.name.endsWith('.__doc__')) {
-    return question('documentation', name(current.name.slice(0, -8)), current);
-  }
-  if (current.kind === 'Method' && current.name === '__doc__') {
-    return question('documentation', current.receiver, current);
+    return question(
+      'type',
+      current.receiver.arguments[0],
+      current,
+      current.receiver.callee
+    );
   }
   return current;
 }
@@ -137,10 +183,13 @@ export function recognizeQuestions(program, { from } = {}) {
       ...shadowed,
       ...importedBindings(program.imports).keys(),
     ]);
-    return rewrite(tree, (current) =>
-      python
-        ? pythonQuestion(current, builtinShadowed, readers)
-        : javascriptQuestion(current, shadowed)
+    return rewrite(
+      tree,
+      (current) =>
+        documentationQuestion(current) ??
+        (python
+          ? pythonQuestion(current, builtinShadowed, readers)
+          : javascriptQuestion(current, shadowed))
     );
   };
   const result = program;

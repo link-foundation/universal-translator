@@ -1,0 +1,7 @@
+Примечание: Find an absolute value and count the elements of an array and a string.
+Создать signed-value со значением -4.
+Создать items со значением список (1, 2, 3).
+Создать text со значением «a😀».
+Написать absolute-value от (signed-value) и закончить строку.
+Написать длина items и закончить строку.
+Написать utf16-length от (text) и закончить строку.

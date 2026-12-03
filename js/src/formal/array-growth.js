@@ -2,20 +2,13 @@ import { name, node } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
 import { isArrayValue } from './arrays.js';
+import { librarySpellings } from '../meta/ontology.js';
 
-const methods = {
-  javascript: 'push',
-  typescript: 'push',
-  python: 'append',
-  rust: 'push',
-  ruby: 'push',
-  cpp: 'push_back',
-  swift: 'append',
-  nim: 'add',
-};
+const methodOf = (language) =>
+  librarySpellings('library-array-append', 'method', language)[0];
 
 export const supportsArrayGrowth = (target) =>
-  Object.hasOwn(methods, splitVersion(target).id);
+  Boolean(methodOf(splitVersion(target).id));
 
 const emptyRustVec = (value) =>
   value?.kind === 'Call' &&
@@ -34,7 +27,7 @@ function bindReceiver(nonArrays, binding, nonArray) {
 
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  const method = methods[language];
+  const method = language && methodOf(language);
   if (!method) {
     return program;
   }
@@ -103,6 +96,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     return node('ArrayAppend', {
       array: name(receiver),
       value: call.arguments[0],
+      sourceMember: call.sourceMember ?? call.callee,
     });
   };
 
@@ -111,5 +105,5 @@ export function recognizeArrayGrowth(program, { from } = {}) {
 
 export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
-  return `${receiver}.${methods[emitter.id]}(${emitter.expression(value)})${emitter.terminator()}`;
+  return `${receiver}.${methodOf(emitter.id)}(${emitter.expression(value)})${emitter.terminator()}`;
 }

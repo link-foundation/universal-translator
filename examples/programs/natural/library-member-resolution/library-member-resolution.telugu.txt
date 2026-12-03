@@ -1,0 +1,7 @@
+గమనిక: Find an absolute value and count the elements of an array and a string.
+Signed-value ను విలువ -4 తో సృష్టించు.
+Items ను విలువ జాబితా (1, 2, 3) తో సృష్టించు.
+Text ను విలువ “a😀” తో సృష్టించు.
+Absolute-value (signed-value) రాసి పంక్తి ముగించు.
+Items పొడవు రాసి పంక్తి ముగించు.
+Utf16-length (text) రాసి పంక్తి ముగించు.

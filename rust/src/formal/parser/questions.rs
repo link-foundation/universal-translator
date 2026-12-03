@@ -1,4 +1,5 @@
 use super::{Parsed, Parser};
+use crate::meta::ontology::library_spellings;
 use crate::meta::{GrammarError, Node, name};
 
 impl Parser {
@@ -46,7 +47,17 @@ impl Parser {
         };
         let value = self.expression()?;
         self.end_statement()?;
-        Ok(Node::new("PropertyAssignment")
+        let member = "library-documentation-write";
+        let language = self.syntax.family.unwrap_or(self.syntax.id);
+        let mut statement = Node::new("PropertyAssignment");
+        if library_spellings(member, "property", Some(language)).contains(&property.as_str()) {
+            statement.set("library", member);
+            statement.set(
+                "sourceMember",
+                format!("{}.{property}", object.str("name").unwrap_or_default()),
+            );
+        }
+        Ok(statement
             .with("object", object)
             .with("property", property)
             .with("value", value))

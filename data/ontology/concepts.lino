@@ -41,12 +41,301 @@ ontology:
   without:
     is: relation
     gloss: 'a refinement of means: a field the node must leave empty'
+  binding:
+    is: relation
+    gloss: 'a source spelling: its form, the spelling, and optional language ids; common-call uses the normalized name of an imported common library member'
+  library-member:
+    is: concept
+    gloss: 'a standard library operation with a language-independent meaning and optional source bindings'
+  library-array-length:
+    is: library-member
+    means: Length
+    binding: call len python go nim
+    binding: call length julia r pascal
+    binding: call count php
+    binding: call numel matlab
+    binding: call scalar perl
+    binding: call array_length gml
+    binding: property length javascript typescript java dart scala d ruby
+    binding: property Length csharp vb
+    binding: property size ruby kotlin
+    binding: property count swift
+    binding: property len nim zig
+    binding: method length ruby
+    binding: method size ruby cpp groovy
+    binding: method len rust
+    binding: method __len__ python
+  library-scalar-length:
+    is: library-member
+    means: TextLength
+    binding: call len python
+    binding: property length ruby
+    binding: property size ruby
+    binding: method length ruby
+    binding: method size ruby
+    binding: method __len__ python
+  library-utf16-length:
+    is: library-member
+    means: TextUtf16Length
+    binding: property length javascript typescript kotlin dart
+    binding: property Length csharp vb
+    binding: method length java
+  library-print-line:
+    is: library-member
+    means: Print
+    binding: call console.log javascript typescript
+    binding: call System.Console.WriteLine csharp vb
+    binding: call Console.WriteLine csharp vb
+    binding: call Console.Out.WriteLine csharp vb
+    binding: call System.out.println java
+    binding: call fmt.Println go
+    binding: call print
+    binding: call puts
+    binding: call println
+    binding: call println! rust
+    binding: stream 'std::cout' cpp
+  library-print:
+    is: library-member
+    means: Print
+    binding: call System.Console.Write csharp vb
+    binding: call Console.Write csharp vb
+    binding: call System.out.print java
+    binding: call fmt.Print go
+    binding: call process.stdout.write javascript typescript
+    binding: call sys.stdout.write python
+    binding: call io.write lua
+    binding: format printf c objc php
+    binding: format fmt.Printf go
+    binding: format print! rust
+  library-array-append:
+    is: library-member
+    means: ArrayAppend
+    binding: method push javascript typescript ruby rust
+    binding: method append python swift
+    binding: method push_back cpp
+    binding: method add nim
+  library-format-text:
+    is: library-member
+    means: Interpolation
+    binding: format fmt.Sprintf go
+  library-array-construction:
+    is: library-member
+    means: NewArray ArrayLiteral
+    binding: call 'new Array' javascript typescript
+    binding: call Array javascript typescript scala
+    binding: call .fill javascript typescript
+    binding: call Array.new ruby
+    binding: call array php
+    binding: call array_fill php
+    binding: call make go
+    binding: call intArrayOf kotlin
+    binding: call doubleArrayOf kotlin
+    binding: call List.filled dart
+    binding: call fill julia
+    binding: call c r
+    binding: call rep r
+    binding: call newSeqWith nim
+    binding: call spread fortran
+    binding: call setlength pascal
+    binding: call repmat matlab
+    binding: call array_create gml
+  library-integer-division:
+    is: library-member
+    means: divide
+    binding: wrapper Math.trunc
+    binding: wrapper '~~'
+    binding: wrapper int
+    binding: call intdiv
+    binding: wrapper '(int) ' php
+    binding: wrapper fix matlab
+    binding: call div julia
+    binding: method intdiv groovy
+    binding: call '@divTrunc' zig
+  library-floor-division:
+    is: library-member
+    means: floorDivide
+    binding: wrapper Math.floor
+    binding: wrapper math.floor lua
+  library-text-item:
+    is: library-member
+    means: TextItem
+  library-text-slice:
+    is: library-member
+    means: TextSlice
+  library-text-characters:
+    is: library-member
+    means: TextCharacters
+  library-text-comparison:
+    is: library-member
+    means: TextCompare
+  library-record-field:
+    is: library-member
+    means: RecordFieldRead RecordFieldWrite
+    gloss: 'a named value of a record; the record declaration defines the spelling and sort of each field'
+  library-documentation-write:
+    is: library-member
+    means: PropertyAssignment
+    binding: property __doc__ javascript typescript python
+    gloss: 'replace the runtime documentation associated with a value'
+  library-question-documentation:
+    is: library-member
+    means: Question
+    binding: property __doc__ javascript typescript python
+    gloss: 'read the runtime documentation associated with a value'
+  library-question-type:
+    is: library-member
+    means: Question
+    binding: call type python
+    binding: call Object.getPrototypeOf javascript typescript
+    gloss: 'inspect the runtime type of a value'
+  library-question-source:
+    is: library-member
+    means: Question
+    binding: call inspect.getsource python
+    binding: call Function.prototype.toString.call javascript typescript
+    gloss: 'inspect the source text of a value'
+  library-read-line:
+    is: library-member
+    means: ReadLine
+    binding: common-call read-line
+  library-read-file:
+    is: library-member
+    means: ReadFile
+    binding: common-call read-file
+  library-read-file-lines:
+    is: library-member
+    means: ReadFileLines
+    binding: common-call read-file-lines
+  library-write-file:
+    is: library-member
+    means: WriteFile
+    binding: common-call write-file
+  library-process-arguments:
+    is: library-member
+    means: ProcessArguments
+    binding: common-call process-arguments
+  library-thread-start:
+    is: library-member
+    means: ThreadStart
+    binding: common-call thread-start
+  library-thread-join:
+    is: library-member
+    means: ThreadJoin
+    binding: common-call thread-join
+  library-tcp-listen:
+    is: library-member
+    means: TcpListen
+    binding: common-call tcp-listen
+  library-tcp-local-port:
+    is: library-member
+    means: TcpLocalPort
+    binding: common-call tcp-local-port
+  library-tcp-connect:
+    is: library-member
+    means: TcpConnect
+    binding: common-call tcp-connect
+  library-tcp-accept:
+    is: library-member
+    means: TcpAccept
+    binding: common-call tcp-accept
+  library-tcp-send:
+    is: library-member
+    means: TcpSend
+    binding: common-call tcp-send
+  library-tcp-receive:
+    is: library-member
+    means: TcpReceive
+    binding: common-call tcp-receive
+  library-tcp-close:
+    is: library-member
+    means: TcpClose
+    binding: common-call tcp-close
+  library-map-create:
+    is: library-member
+    means: CollectionCall
+    binding: common-call map-create
+  library-map-set:
+    is: library-member
+    means: CollectionCall
+    binding: common-call map-set
+  library-map-get:
+    is: library-member
+    means: CollectionCall
+    binding: common-call map-get
+  library-map-has:
+    is: library-member
+    means: CollectionCall
+    binding: common-call map-has
+  library-map-keys:
+    is: library-member
+    means: CollectionCall
+    binding: common-call map-keys
+  library-map-size:
+    is: library-member
+    means: CollectionCall
+    binding: common-call map-size
+  library-stack-create:
+    is: library-member
+    means: CollectionCall
+    binding: common-call stack-create
+  library-stack-push:
+    is: library-member
+    means: CollectionCall
+    binding: common-call stack-push
+  library-stack-pop:
+    is: library-member
+    means: CollectionCall
+    binding: common-call stack-pop
+  library-stack-peek:
+    is: library-member
+    means: CollectionCall
+    binding: common-call stack-peek
+  library-stack-size:
+    is: library-member
+    means: CollectionCall
+    binding: common-call stack-size
+  library-queue-create:
+    is: library-member
+    means: CollectionCall
+    binding: common-call queue-create
+  library-queue-enqueue:
+    is: library-member
+    means: CollectionCall
+    binding: common-call queue-enqueue
+  library-queue-dequeue:
+    is: library-member
+    means: CollectionCall
+    binding: common-call queue-dequeue
+  library-queue-peek:
+    is: library-member
+    means: CollectionCall
+    binding: common-call queue-peek
+  library-queue-size:
+    is: library-member
+    means: CollectionCall
+    binding: common-call queue-size
+  library-absolute-value:
+    is: library-member
+    means: AbsoluteValue
+    binding: call Math.abs javascript typescript java
+    binding: call abs python
+    binding: call System.Math.Abs csharp vb
+    binding: call Math.Abs csharp vb
+    binding: call 'i64::abs' rust
+    binding: call 'f64::abs' rust
+    binding: call 'i32::abs' rust
+    binding: call 'f32::abs' rust
+    binding: method abs ruby rust
+    binding: method __abs__ python
   shape:
     is: concept
     gloss: 'a property of a word'
   nonempty:
     is: shape
     gloss: 'a list with at least one entry'
+  library-binding:
+    is: shape
+    gloss: 'the name of a resolved library member'
   contains-nul:
     is: shape
     gloss: 'text containing the Unicode scalar U+0000'
@@ -543,10 +832,11 @@ ontology:
     gloss: 'append one element to a growable array, discarding the native method result'
   PropertyAssignment:
     is: statement
-    carries: object property value
+    carries: object property value library
     object: expression
     property: word
     value: expression
+    library: word
   RecordFieldWrite:
     is: statement
     carries: object property value
@@ -716,6 +1006,20 @@ ontology:
     carries: array type
     array: expression
     type: integer
+  AbsoluteValue:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: number
+    yields: number
+    gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+  TextUtf16Length:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the number of UTF-16 code units in a text'
   TextLength:
     is: expression
     carries: arguments type
@@ -1038,10 +1342,20 @@ ontology:
   question:
     is: capability
     means: Question
+  documentation-write:
+    is: capability
+    means: PropertyAssignment
+    with: library library-binding
+  text-utf16-length:
+    is: capability
+    means: TextUtf16Length
+  absolute-value:
+    is: capability
+    means: AbsoluteValue
   unknown-member:
     is: capability
     means: Name Call
     with: name member-of-declared
     with: callee member-of-declared
     without: library
-    gloss: 'a member of a declared value, or a call of one, that no reading rule resolved, such as values.length or stack.push; a member of an unknown receiver (std::puts, factory().first) is kept as written'
+    gloss: 'an unresolved member of a declared value or a recognized library namespace'

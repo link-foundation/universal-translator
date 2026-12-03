@@ -1,3 +1,4 @@
+import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
   recognizeTextHelpers,
@@ -20,7 +21,7 @@ import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
 import { languageSyntax, namingConvention } from './languages.js';
-import { splitVersion, versionsOf } from './versions.js';
+import { splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
 import { recognizeQuestions } from './questions.js';
 import { recognizeDocumentation } from './documentation.js';
@@ -38,10 +39,7 @@ import { recognizeArrayGrowth } from './array-growth.js';
 import { collectionOperations } from '../meta/collections.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
 import { recognizeOwnedTexts } from './rust-texts.js';
-import {
-  floorDivision,
-  raiseIntegerArithmetic,
-} from '../meta/integer-arithmetic.js';
+import { raiseIntegerArithmetic } from '../meta/integer-arithmetic.js';
 import {
   asciiName,
   avoidReserved,
@@ -267,27 +265,9 @@ export function findEntryPoint(source, { from } = {}) {
 }
 
 // The output procedures of each language, described as data.
-const lineCalls = new Set([
-  'console.log',
-  'print',
-  'puts',
-  'System.Console.WriteLine',
-  'Console.WriteLine',
-  'System.out.println',
-  'fmt.Println',
-  'println',
-  'Console.Out.WriteLine',
-]);
-const textCalls = new Set([
-  'System.Console.Write',
-  'Console.Write',
-  'System.out.print',
-  'fmt.Print',
-  'process.stdout.write',
-  'sys.stdout.write',
-  'io.write',
-]);
-const percentCalls = new Set(['printf', 'fmt.Printf']);
+const lineCalls = new Set(librarySpellings('library-print-line', 'call'));
+const textCalls = new Set(librarySpellings('library-print', 'call'));
+const percentCalls = new Set(librarySpellings('library-print', 'format'));
 
 function joinWithSpaces(values, separator = text(' ')) {
   if (values.length === 1) {
@@ -874,14 +854,6 @@ const copyName = (name) => ['initial', ...nameWords(name)].join('-');
 // JavaScript writes `Math.trunc(a / b)`, Perl `int(a / b)`, PHP
 // `intdiv(a, b)`, Julia `div(a, b)` and Groovy `a.intdiv(b)`. Each means
 // the meta operator "divide". The language description names its spelling.
-const integerDivisionSpellings = [
-  { wrapper: 'Math.trunc' },
-  { wrapper: 'Math.floor', operator: 'floorDivide' },
-  { wrapper: '~~' },
-  { wrapper: 'int' },
-  { call: 'intdiv' },
-];
-
 function integerDivision(
   call,
   { wrapper, call: callee, method, operator = 'divide' }
@@ -916,27 +888,23 @@ function integerDivision(
   return undefined;
 }
 
-// The spellings of the language a program is read from, in every version
-// of it: Lua 5.1 writes `math.floor(a / b)` for Lua 5.3's `a // b`.
-function ownIntegerDivisions(from) {
-  if (!from) {
-    return [];
-  }
-  const { id } = splitVersion(from);
-  return [
-    languageSyntax(id),
-    ...versionsOf(id).map(({ version }) => languageSyntax(`${id}@${version}`)),
-  ]
-    .map(({ integerDivision }) => integerDivision)
-    .filter(Boolean)
-    .map((spelling) => ({
-      ...spelling,
-      operator: floorDivision(id) ? 'floorDivide' : 'divide',
-    }));
-}
-
 export function integerDivisionCalls(program, { from } = {}) {
-  const spellings = [...ownIntegerDivisions(from), ...integerDivisionSpellings];
+  const { id } = splitVersion(from ?? '');
+  const spellings = [
+    ...['wrapper', 'call', 'method'].flatMap((form) =>
+      librarySpellings('library-integer-division', form, id).map(
+        (spelling) => ({
+          [form]: spelling,
+        })
+      )
+    ),
+    ...librarySpellings('library-floor-division', 'wrapper', id).map(
+      (wrapper) => ({
+        wrapper,
+        operator: 'floorDivide',
+      })
+    ),
+  ];
   return rewrite(program, (current) => {
     if (current.kind !== 'Call') {
       return current;
@@ -954,8 +922,13 @@ export function integerDivisionCalls(program, { from } = {}) {
 // `greatest_common_divisor` and `greatestCommonDivisor` are one name.
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  return renameDeclared(program, (identifier) =>
-    neutralName(language ? restoreReserved(identifier, language) : identifier)
+  return renameDeclared(
+    program,
+    (identifier) =>
+      neutralName(
+        language ? restoreReserved(identifier, language) : identifier
+      ),
+    Boolean(language)
   );
 }
 
@@ -1062,6 +1035,7 @@ export function concatenationToInterpolation(program, { from } = {}) {
 
 export const meaningRules = [
   recognizeTextReceivers,
+  raiseForEach,
   raiseIntegerArithmetic,
   concatenationToInterpolation,
   normalizeObjectiveCConditions,

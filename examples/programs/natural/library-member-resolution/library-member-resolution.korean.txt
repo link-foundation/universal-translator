@@ -1,0 +1,7 @@
+참고: Find an absolute value and count the elements of an array and a string.
+Signed-value 을 값 -4 로 만든다.
+Items 을 값 목록 (1, 2, 3) 로 만든다.
+Text 을 값 “a😀” 로 만든다.
+Absolute-value (signed-value) 을 쓰고 줄을 바꾼다.
+Items 길이 을 쓰고 줄을 바꾼다.
+Utf16-length (text) 을 쓰고 줄을 바꾼다.

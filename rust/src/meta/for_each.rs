@@ -200,12 +200,14 @@ fn raised(counting: &Node) -> Option<Node> {
     {
         return None;
     }
-    Some(
-        Node::new("ForEach")
-            .with("variable", first.str("name")?)
-            .with("array", array.clone())
-            .with("body", remaining),
-    )
+    let mut lifted = Node::new("ForEach")
+        .with("variable", first.str("name")?)
+        .with("array", array.clone())
+        .with("body", remaining);
+    if let Some(kind) = first.str("type") {
+        lifted.set("type", kind);
+    }
+    Some(lifted)
 }
 
 // Argument snapshots are stable, including when a machine target inlines them.

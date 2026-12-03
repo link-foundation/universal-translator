@@ -1,0 +1,7 @@
+注：Find an absolute value and count the elements of an array and a string.
+Signed-value を 値 -4 で 作る。
+Items を 値 リスト (1、 2、 3) で 作る。
+Text を 値 「a😀」 で 作る。
+Absolute-value (signed-value) を 書いて 改行 する。
+Items の 長さ を 書いて 改行 する。
+Utf16-length (text) を 書いて 改行 する。

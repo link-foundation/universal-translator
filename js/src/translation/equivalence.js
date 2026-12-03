@@ -18,7 +18,9 @@ const WITHOUT_EFFECT = new Set([
   'mainComments',
   'mutable',
   'returnType',
+  'sourceMember',
   'type',
+  'unresolvedMember',
 ]);
 
 // Statements that do not change what a program does.

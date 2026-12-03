@@ -72,8 +72,8 @@ describe('program input and output', () => {
     expect(
       translator
         .unsupportedConcepts(source, 'javascript', 'javascript@es5')
-        .map(({ concept }) => concept)
-    ).toContain('standard-input');
+        .find(({ concept }) => concept === 'standard-input').reason
+    ).toContain('"readLine"');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
     expect(lean).toContain(': IO String := do');
     expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
