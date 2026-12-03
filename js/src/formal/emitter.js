@@ -1319,6 +1319,14 @@ export function emitProgram(program, languageId) {
   return mappedEmitter(new LanguageEmitter(syntax)).program(program);
 }
 
+// Module items have crate scope. Reuse the Rust expression writer for the
+// literal elements, with an array type that is valid in a constant item.
+export function emitRustTextArrayConstant(name, array) {
+  const emitter = new Emitter(languageSyntax('rust'));
+  const values = array.elements.map((element) => emitter.expression(element));
+  return `pub(crate) const ${name}: [&str; ${values.length}] = [${values.join(', ')}];`;
+}
+
 // Languages with a program layout of their own (Fortran, Pascal, Ada,
 // Visual Basic, Bash, MATLAB, Zig, Lean, Rocq) extend the shared emitter in
 // dialects/.

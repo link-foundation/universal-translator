@@ -485,6 +485,9 @@ jobs:
         run: |
           node scripts/build-ontology-sources.mjs --check
 
+      - name: Regenerate and compare derived Rust modules
+        run: node experiments/issue-32/self-translate.mjs --check-derived
+
       # Test driven: fails while any requirement of issue 1 is neither done
       # (with its evidence and check) nor reported as blocked with a reason.
       - name: Check the requirements of issue 1

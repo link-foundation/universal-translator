@@ -77,6 +77,7 @@
     "node": ">=20.0.0"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.2",
     "@changesets/cli": "^3.0.3",
     "@eslint/js": "^10.0.1",
     "command-stream": "3.0.0",
