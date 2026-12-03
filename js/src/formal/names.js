@@ -70,7 +70,7 @@ export function declaredNames(program) {
 
 // Apply `rename(name, role)` to every declared name; role is "function" or
 // "variable" so languages such as C# can spell methods differently.
-export function renameDeclared(program, rename) {
+export function renameDeclared(program, rename, keepMemberSpelling = false) {
   const declared = declaredNames(program);
   const functionNames = new Set(program.functions.map((item) => item.name));
   const change = (identifier) => {
@@ -87,6 +87,18 @@ export function renameDeclared(program, rename) {
     return dot > 0 && !declared.has(identifier)
       ? change(identifier.slice(0, dot)) + identifier.slice(dot)
       : change(identifier);
+  };
+  const renameReference = (current, field) => {
+    const spelling = current[field];
+    const renamed = changeReference(spelling);
+    return {
+      ...current,
+      [field]: renamed,
+      ...(keepMemberSpelling &&
+        spelling !== renamed &&
+        spelling.includes('.') &&
+        !current.sourceMember && { sourceMember: spelling }),
+    };
   };
   const changeClosureBindings = (closure) => {
     const renamed = { ...closure };
@@ -106,10 +118,10 @@ export function renameDeclared(program, rename) {
     switch (current.kind) {
       case 'Name':
       case 'FunctionReference':
-        return { ...current, name: changeReference(current.name) };
+        return renameReference(current, 'name');
       case 'Call':
       case 'CppTemplateCall':
-        return { ...current, callee: changeReference(current.callee) };
+        return renameReference(current, 'callee');
       case 'Declaration':
       case 'Catch':
       case 'Assignment':

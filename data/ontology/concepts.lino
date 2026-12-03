@@ -41,6 +41,167 @@ ontology:
   without:
     is: relation
     gloss: 'a refinement of means: a field the node must leave empty'
+  binding:
+    is: relation
+    gloss: 'a source spelling: its form, the spelling, and the language ids that use it (omitted for shared reader forms)'
+  library-member:
+    is: concept
+    gloss: 'a standard library operation with a language-independent meaning and optional source bindings'
+  library-array-length:
+    is: library-member
+    means: Length
+    binding: call len python go
+    binding: call length julia r pascal
+    binding: call count php
+    binding: call numel matlab
+    binding: call scalar perl
+    binding: call array_length gml
+    binding: member length
+    binding: member Length
+    binding: member size
+    binding: member count
+    binding: member len
+  library-scalar-length:
+    is: library-member
+    means: TextLength
+    binding: call len python
+    binding: member length ruby
+    binding: member size ruby
+  library-utf16-length:
+    is: library-member
+    means: TextUtf16Length
+    binding: property length javascript typescript kotlin dart
+    binding: property Length csharp vb
+    binding: method length java
+  library-print-line:
+    is: library-member
+    means: Print
+    binding: call console.log javascript typescript
+    binding: call System.Console.WriteLine csharp vb
+    binding: call Console.WriteLine csharp vb
+    binding: call Console.Out.WriteLine csharp vb
+    binding: call System.out.println java
+    binding: call fmt.Println go
+    binding: call print
+    binding: call puts
+    binding: call println
+    binding: call println! rust
+    binding: stream 'std::cout' cpp
+  library-print:
+    is: library-member
+    means: Print
+    binding: call System.Console.Write csharp vb
+    binding: call Console.Write csharp vb
+    binding: call System.out.print java
+    binding: call fmt.Print go
+    binding: call process.stdout.write javascript typescript
+    binding: call sys.stdout.write python
+    binding: call io.write lua
+    binding: format printf c objc php
+    binding: format fmt.Printf go
+    binding: format print! rust
+  library-array-append:
+    is: library-member
+    means: ArrayAppend
+    binding: method push javascript typescript ruby rust
+    binding: method append python swift
+    binding: method push_back cpp
+    binding: method add nim
+  library-format-text:
+    is: library-member
+    means: Interpolation
+    binding: format fmt.Sprintf go
+  library-array-construction:
+    is: library-member
+    means: NewArray ArrayLiteral
+  library-text-item:
+    is: library-member
+    means: TextItem
+  library-text-slice:
+    is: library-member
+    means: TextSlice
+  library-text-characters:
+    is: library-member
+    means: TextCharacters
+  library-text-comparison:
+    is: library-member
+    means: TextCompare
+  library-record-field:
+    is: library-member
+    means: RecordFieldRead RecordFieldWrite
+    gloss: 'a named value of a record; the record declaration defines the spelling and sort of each field'
+  library-read-line:
+    is: library-member
+    means: ReadLine
+  library-read-file:
+    is: library-member
+    means: ReadFile
+  library-read-file-lines:
+    is: library-member
+    means: ReadFileLines
+  library-write-file:
+    is: library-member
+    means: WriteFile
+  library-process-arguments:
+    is: library-member
+    means: ProcessArguments
+  library-map-create:
+    is: library-member
+    means: CollectionCall
+  library-map-set:
+    is: library-member
+    means: CollectionCall
+  library-map-get:
+    is: library-member
+    means: CollectionCall
+  library-map-has:
+    is: library-member
+    means: CollectionCall
+  library-map-keys:
+    is: library-member
+    means: CollectionCall
+  library-map-size:
+    is: library-member
+    means: CollectionCall
+  library-stack-create:
+    is: library-member
+    means: CollectionCall
+  library-stack-push:
+    is: library-member
+    means: CollectionCall
+  library-stack-pop:
+    is: library-member
+    means: CollectionCall
+  library-stack-peek:
+    is: library-member
+    means: CollectionCall
+  library-stack-size:
+    is: library-member
+    means: CollectionCall
+  library-queue-create:
+    is: library-member
+    means: CollectionCall
+  library-queue-enqueue:
+    is: library-member
+    means: CollectionCall
+  library-queue-dequeue:
+    is: library-member
+    means: CollectionCall
+  library-queue-peek:
+    is: library-member
+    means: CollectionCall
+  library-queue-size:
+    is: library-member
+    means: CollectionCall
+  library-absolute-value:
+    is: library-member
+    means: AbsoluteValue
+    binding: call Math.abs javascript typescript java
+    binding: call abs python
+    binding: call System.Math.Abs csharp vb
+    binding: call 'i64::abs' rust
+    binding: call 'f64::abs' rust
+    binding: method abs ruby
   shape:
     is: concept
     gloss: 'a property of a word'
@@ -615,6 +776,20 @@ ontology:
     carries: array type
     array: expression
     type: integer
+  AbsoluteValue:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: number
+    yields: number
+    gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+  TextUtf16Length:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the number of UTF-16 code units in a text'
   TextLength:
     is: expression
     carries: arguments type
@@ -928,10 +1103,16 @@ ontology:
   question:
     is: capability
     means: Question
+  text-utf16-length:
+    is: capability
+    means: TextUtf16Length
+  absolute-value:
+    is: capability
+    means: AbsoluteValue
   unknown-member:
     is: capability
     means: Name Call
     with: name member-of-declared
     with: callee member-of-declared
     without: library
-    gloss: 'a member of a declared value, or a call of one, that no reading rule resolved, such as values.length or stack.push; a member of an unknown receiver (std::puts, factory().first) is kept as written'
+    gloss: 'an unresolved member of a declared value or a recognized library namespace'

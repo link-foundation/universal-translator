@@ -203,6 +203,8 @@ const ignoredKeys = new Set([
   'elementsAssigned',
   'blankAfter',
   'imprecision',
+  'sourceMember',
+  'unresolvedMember',
 ]);
 
 // The meaning of a program, without details that do not change behaviour:

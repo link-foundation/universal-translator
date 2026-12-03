@@ -1,5 +1,6 @@
 {
   "javascript": {
+    "TextUtf16Length": "function @NAME@(text) {\n    return text.length;\n}",
     "TextLength": "// prettier-ignore\nfunction @NAME@(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}",
     "TextItem": "// prettier-ignore\nfunction @NAME@(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}",
     "TextSlice": "// prettier-ignore\nfunction @NAME@(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}",
@@ -7,6 +8,7 @@
     "TextCompare": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(left, right) {\n    var a = left.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    var b = right.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    function scalar(character) {\n        var high = character.charCodeAt(0);\n        return character.length === 1 ? high\n            : (high - 0xD800) * 0x400 + character.charCodeAt(1) - 0xDC00 + 0x10000;\n    }\n    for (var index = 0; index < Math.min(a.length, b.length); index++) {\n        var order = scalar(a[index]) - scalar(b[index]);\n        if (order !== 0) {\n            return order < 0 ? -1 : 1;\n        }\n    }\n    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;\n}\n/* eslint-enable no-var */"
   },
   "python": {
+    "TextUtf16Length": "def @NAME@(text):\n    return len(text.encode(\"utf-16-le\", \"surrogatepass\")) // 2",
     "TextLength": "def @NAME@(text):\n    return len(text)",
     "TextItem": "def @NAME@(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"",
     "TextSlice": "def @NAME@(text, start, end):\n    return text[max(0, start):max(0, end)]",
@@ -14,6 +16,7 @@
     "TextCompare": "def @NAME@(left, right):\n    return (left > right) - (left < right)"
   },
   "ruby": {
+    "TextUtf16Length": "def @NAME@(text)\n    text.encode(\"UTF-16LE\").bytesize / 2\nend",
     "TextLength": "def @NAME@(text)\n    text.length\nend",
     "TextItem": "def @NAME@(text, index)\n    index < 0 ? \"\" : (text[index] || \"\")\nend",
     "TextSlice": "def @NAME@(text, start, finish)\n    text[([start, 0].max)...([finish, 0].max)] || \"\"\nend",
@@ -21,6 +24,7 @@
     "TextCompare": "def @NAME@(left, right)\n    left <=> right\nend"
   },
   "rust": {
+    "TextUtf16Length": "fn @NAME@(text: &str) -> i64 {\n    text.encode_utf16().count() as i64\n}",
     "TextLength": "fn @NAME@(text: &str) -> i64 {\n    text.chars().count() as i64\n}",
     "TextItem": "fn @NAME@(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}",
     "TextSlice": "fn @NAME@(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}",
@@ -28,6 +32,7 @@
     "TextCompare": "fn @NAME@(left: &str, right: &str) -> i64 {\n    match left.cmp(right) {\n        std::cmp::Ordering::Less => -1,\n        std::cmp::Ordering::Equal => 0,\n        std::cmp::Ordering::Greater => 1,\n    }\n}"
   },
   "go": {
+    "TextUtf16Length": "func @NAME@(text string) int {\n    count := 0\n    for _, value := range text {\n        count++\n        if value > 0xFFFF {\n            count++\n        }\n    }\n    return count\n}",
     "TextLength": "func @NAME@(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}",
     "TextItem": "func @NAME@(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}",
     "TextSlice": "func @NAME@(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}",
@@ -41,6 +46,7 @@
     "TextSlice": "static const char *@NAME@(const char *text, int start, int end) {\n    if (start < 0) start = 0;\n    if (end <= start) return \"\";\n    const unsigned char *first = (const unsigned char *)text;\n    while (*first && start > 0) {\n        --start;\n        --end;\n        ++first;\n        while ((*first & 0xC0) == 0x80) ++first;\n    }\n    const unsigned char *last = first;\n    while (*last && end > 0) {\n        --end;\n        ++last;\n        while ((*last & 0xC0) == 0x80) ++last;\n    }\n    if (last == first) return \"\";\n    if ((size_t)(last - first) > INT_MAX) abort();\n    return @TEXT@(\"%.*s\", (int)(last - first), (const char *)first);\n}"
   },
   "cpp": {
+    "TextUtf16Length": "static int @NAME@(const std::string& text) {\n    int count = 0;\n    for (unsigned char byte : text) {\n        if ((byte & 0xC0) != 0x80) count += (byte >= 0xF0) ? 2 : 1;\n    }\n    return count;\n}",
     "TextLength": "static int @NAME@(const std::string& text) {\n    int length = 0;\n    for (unsigned char byte : text) {\n        if ((byte & 0xC0) != 0x80) ++length;\n    }\n    return length;\n}",
     "TextSlice": "static std::string @NAME@(const std::string& text, int start, int end) {\n    if (start < 0) start = 0;\n    if (end <= start) return \"\";\n    int index = 0;\n    auto begin = text.size(), finish = text.size();\n    for (std::size_t offset = 0; offset < text.size(); ++offset) {\n        if ((static_cast<unsigned char>(text[offset]) & 0xC0) == 0x80) continue;\n        if (index == start) begin = offset;\n        if (index == end) {\n            finish = offset;\n            break;\n        }\n        ++index;\n    }\n    return text.substr(begin, finish - begin);\n}",
     "TextItem": "static std::string @NAME@(const std::string& text, int index) {\n    if (index < 0) return \"\";\n    for (std::size_t offset = 0; offset < text.size(); ++offset) {\n        if ((static_cast<unsigned char>(text[offset]) & 0xC0) == 0x80) continue;\n        if (index-- != 0) continue;\n        auto end = offset + 1;\n        while (end < text.size() &&\n               (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) ++end;\n        return text.substr(offset, end - offset);\n    }\n    return \"\";\n}",
@@ -48,6 +54,7 @@
     "TextCompare": "static int @NAME@(const std::string& left, const std::string& right) {\n    const int order = left.compare(right);\n    return (order > 0) - (order < 0);\n}"
   },
   "java": {
+    "TextUtf16Length": "static int @NAME@(String text) {\n    return text.length();\n}",
     "TextLength": "static int @NAME@(String text) {\n    return text.codePointCount(0, text.length());\n}",
     "TextItem": "static String @NAME@(String text, int index) {\n    if (index < 0 || index >= text.codePointCount(0, text.length())) return \"\";\n    return new String(Character.toChars(text.codePointAt(text.offsetByCodePoints(0, index))));\n}",
     "TextSlice": "static String @NAME@(String text, int start, int end) {\n    int length = text.codePointCount(0, text.length());\n    start = Math.max(0, start);\n    end = Math.min(end, length);\n    if (end <= start) return \"\";\n    return text.substring(text.offsetByCodePoints(0, start), text.offsetByCodePoints(0, end));\n}",
@@ -55,6 +62,7 @@
     "TextCompare": "static int @NAME@(String left, String right) {\n    java.util.PrimitiveIterator.OfInt a = left.codePoints().iterator();\n    java.util.PrimitiveIterator.OfInt b = right.codePoints().iterator();\n    while (a.hasNext() && b.hasNext()) {\n        int order = Integer.compare(a.nextInt(), b.nextInt());\n        if (order != 0) return order;\n    }\n    return Boolean.compare(a.hasNext(), b.hasNext());\n}"
   },
   "swift": {
+    "TextUtf16Length": "func @NAME@(_ text: String) -> Int {\n    return text.utf16.count\n}",
     "TextLength": "func @NAME@(_ text: String) -> Int {\n    return text.unicodeScalars.count\n}",
     "TextItem": "func @NAME@(_ text: String, _ index: Int) -> String {\n    return index < 0 ? \"\" : (text.unicodeScalars.dropFirst(index).first.map { String($0) } ?? \"\")\n}",
     "TextSlice": "func @NAME@(_ text: String, _ start: Int, _ end: Int) -> String {\n    let first = max(0, start)\n    if end <= first { return \"\" }\n    return String(String.UnicodeScalarView(text.unicodeScalars.dropFirst(first).prefix(end - first)))\n}",
@@ -69,6 +77,7 @@
     "TextCompare": "function @NAME@($left, $right) {\n    $order = strcmp($left, $right);\n    return ($order > 0) - ($order < 0);\n}"
   },
   "kotlin": {
+    "TextUtf16Length": "fun @NAME@(text: String): Int {\n    return text.length\n}",
     "TextLength": "fun @NAME@(text: String): Int = text.codePointCount(0, text.length)",
     "TextItem": "fun @NAME@(text: String, index: Int): String {\n    if (index < 0 || index >= text.codePointCount(0, text.length)) return \"\"\n    return String(Character.toChars(text.codePointAt(text.offsetByCodePoints(0, index))))\n}",
     "TextSlice": "fun @NAME@(text: String, start: Int, end: Int): String {\n    val first = maxOf(0, start)\n    val last = minOf(end, text.codePointCount(0, text.length))\n    if (last <= first) return \"\"\n    return text.substring(text.offsetByCodePoints(0, first), text.offsetByCodePoints(0, last))\n}",
@@ -76,6 +85,7 @@
     "TextCompare": "fun @NAME@(left: String, right: String): Int {\n    val a = left.codePoints().iterator()\n    val b = right.codePoints().iterator()\n    while (a.hasNext() && b.hasNext()) {\n        val order = a.nextInt().compareTo(b.nextInt())\n        if (order != 0) return order\n    }\n    return a.hasNext().compareTo(b.hasNext())\n}"
   },
   "csharp": {
+    "TextUtf16Length": "static int @NAME@(string text) {\n    return text.Length;\n}",
     "TextLength": "static int @NAME@(string text) {\n    int length = 0;\n    foreach (char unit in text) {\n        if (!char.IsLowSurrogate(unit)) ++length;\n    }\n    return length;\n}",
     "TextItem": "static string @NAME@(string text, int index) {\n    if (index < 0) return \"\";\n    for (int offset = 0; offset < text.Length;) {\n        int width = char.IsHighSurrogate(text[offset]) ? 2 : 1;\n        if (index-- == 0) return text.Substring(offset, width);\n        offset += width;\n    }\n    return \"\";\n}",
     "TextSlice": "static string @NAME@(string text, int start, int end) {\n    start = System.Math.Max(0, start);\n    if (end <= start) return \"\";\n    int first = text.Length, last = text.Length;\n    for (int offset = 0, index = 0; offset < text.Length; ++index) {\n        if (index == start) first = offset;\n        if (index == end) {\n            last = offset;\n            break;\n        }\n        offset += char.IsHighSurrogate(text[offset]) ? 2 : 1;\n    }\n    return text.Substring(first, last - first);\n}",
@@ -103,6 +113,7 @@
     "TextCompare": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    return $_[0] cmp $_[1];\n}"
   },
   "dart": {
+    "TextUtf16Length": "int @NAME@(String text) {\n    return text.length;\n}",
     "TextLength": "int @NAME@(String text) => text.runes.length;",
     "TextItem": "String @NAME@(String text, int index) {\n    if (index < 0) return '';\n    final tail = text.runes.skip(index);\n    return tail.isEmpty ? '' : String.fromCharCode(tail.first);\n}",
     "TextSlice": "String @NAME@(String text, int start, int end) {\n    final first = start < 0 ? 0 : start;\n    if (end <= first) return '';\n    return String.fromCharCodes(text.runes.skip(first).take(end - first));\n}",
@@ -110,6 +121,7 @@
     "TextCompare": "int @NAME@(String left, String right) {\n    final a = left.runes.iterator;\n    final b = right.runes.iterator;\n    while (true) {\n        final hasA = a.moveNext();\n        final hasB = b.moveNext();\n        if (!hasA || !hasB) return hasA == hasB ? 0 : hasA ? 1 : -1;\n        final order = a.current.compareTo(b.current);\n        if (order != 0) return order;\n    }\n}"
   },
   "typescript": {
+    "TextUtf16Length": "function @NAME@(text: string): number {\n    return text.length;\n}",
     "TextLength": "// prettier-ignore\nfunction @NAME@(text: string) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}",
     "TextItem": "// prettier-ignore\nfunction @NAME@(text: string, index: number) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}",
     "TextSlice": "// prettier-ignore\nfunction @NAME@(text: string, start: number, end: number) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}",

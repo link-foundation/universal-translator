@@ -3,7 +3,9 @@
 //! Length, and the rules that move between NewArray and the fill loop that
 //! languages without a filled array constructor write instead.
 
+use crate::meta::ontology::library_spellings;
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
 use super::languages::{ArrayFill, Syntax, language_syntax};
 use crate::meta::Settings;
@@ -183,9 +185,10 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
 }
 
 /// Calls that return the length of the array they are given.
-const LENGTH_CALLS: [&str; 6] = ["len", "length", "count", "numel", "scalar", "array_length"];
-/// Properties and methods that return the length of their receiver.
-const LENGTH_MEMBERS: [&str; 5] = ["length", "Length", "size", "count", "len"];
+static LENGTH_CALLS: LazyLock<Vec<&str>> =
+    LazyLock::new(|| library_spellings("library-array-length", "call", None));
+static LENGTH_MEMBERS: LazyLock<Vec<&str>> =
+    LazyLock::new(|| library_spellings("library-array-length", "member", None));
 
 /// The names a program declares with an array value or type, or indexes (a
 /// fragment may use an array it does not declare).
@@ -249,20 +252,34 @@ fn fixed_array_call(expression: &Node, fixed_arrays: &HashSet<String>) -> Option
 }
 
 /// The array a member spelling such as `a.length` or `a.len()` names.
-fn member_array(spelling: &str, arrays: &HashSet<String>) -> Option<String> {
+fn member_array(
+    spelling: &str,
+    arrays: &HashSet<String>,
+    form: &str,
+    language: &str,
+) -> Option<String> {
     let dot = spelling.rfind('.')?;
     let owner = &spelling[..dot];
-    (dot > 0 && arrays.contains(owner) && LENGTH_MEMBERS.contains(&&spelling[dot + 1..]))
-        .then(|| owner.to_owned())
+    let member = &spelling[dot + 1..];
+    (dot > 0
+        && arrays.contains(owner)
+        && LENGTH_MEMBERS.contains(&member)
+        && !crate::meta::library_members::overloaded_length(form, member, language))
+    .then(|| owner.to_owned())
 }
 
 fn length(owner: String) -> Node {
     Node::new("Length").with("array", name(owner))
 }
 
-fn length_of(expression: &Node, arrays: &HashSet<String>) -> Option<Node> {
+fn length_of(
+    expression: &Node,
+    arrays: &HashSet<String>,
+    functions: &HashSet<String>,
+    language: &str,
+) -> Option<Node> {
     if expression.is("Name") {
-        return member_array(expression.str("name")?, arrays).map(length);
+        return member_array(expression.str("name")?, arrays, "property", language).map(length);
     }
     if !expression.is("Call") {
         return None;
@@ -270,7 +287,7 @@ fn length_of(expression: &Node, arrays: &HashSet<String>) -> Option<Node> {
     let arguments = expression.nodes("arguments");
     let callee = expression.str("callee")?;
     let Some(first) = arguments.first() else {
-        return member_array(callee, arrays).map(length);
+        return member_array(callee, arrays, "method", language).map(length);
     };
     // Fortran asks for the size as an integer(8): size(a, kind=8).
     let known = LENGTH_CALLS.contains(&callee.to_lowercase().as_str())
@@ -279,7 +296,11 @@ fn length_of(expression: &Node, arrays: &HashSet<String>) -> Option<Node> {
                 .get(1)
                 .is_some_and(|second| second.is("NamedArgument")));
     let owner = first.str("name").filter(|_| first.is("Name"))?;
-    (known && arrays.contains(owner)).then(|| length(owner.to_owned()))
+    (known
+        && !functions.contains(callee)
+        && !crate::meta::library_members::overloaded_length("call", callee, language)
+        && arrays.contains(owner))
+    .then(|| length(owner.to_owned()))
 }
 
 /// C: sizeof a / sizeof a[0].
@@ -399,7 +420,7 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             return current.node("receiver").cloned().unwrap_or(current);
         }
         if let Some(recognized) = fixed_array_call(&current, &fixed_arrays)
-            .or_else(|| length_of(&current, &arrays))
+            .or_else(|| length_of(&current, &arrays, &functions, language))
             .or_else(|| size_of_length(&current))
         {
             return recognized;

@@ -5,8 +5,9 @@
 //! independent meta program; "meaning" rules run after type inference;
 //! "context" rules adapt the program to its target (for example comments).
 
+use crate::meta::ontology::library_spellings;
 use std::collections::HashSet;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
 use super::common_library::{recognize_common_library, spell_common_library};
@@ -388,27 +389,12 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
     )
 }
 
-const LINE_CALLS: [&str; 9] = [
-    "console.log",
-    "print",
-    "puts",
-    "System.Console.WriteLine",
-    "Console.WriteLine",
-    "System.out.println",
-    "fmt.Println",
-    "println",
-    "Console.Out.WriteLine",
-];
-
-const TEXT_CALLS: [&str; 7] = [
-    "System.Console.Write",
-    "Console.Write",
-    "System.out.print",
-    "fmt.Print",
-    "process.stdout.write",
-    "sys.stdout.write",
-    "io.write",
-];
+static LINE_CALLS: LazyLock<Vec<&str>> =
+    LazyLock::new(|| library_spellings("library-print-line", "call", None));
+static TEXT_CALLS: LazyLock<Vec<&str>> =
+    LazyLock::new(|| library_spellings("library-print", "call", None));
+static FORMAT_CALLS: LazyLock<Vec<&str>> =
+    LazyLock::new(|| library_spellings("library-print", "format", None));
 
 fn join_with_spaces(values: Vec<Node>) -> Node {
     join_with(values, &text(" "))
@@ -634,6 +620,9 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
     let (named, values): (Vec<Node>, Vec<Node>) = arguments
         .into_iter()
         .partition(|value| value.is("NamedArgument"));
+    if super::rust_print::is_print(callee) {
+        return print_from_rust(call, &values, &named);
+    }
     // D's writeln prints its arguments one after another, without spaces.
     let adjacent = syntax.and_then(|syntax| syntax.print_calls);
     if kind == Some(PrintKind::Line) && adjacent.is_some_and(|calls| calls.adjacent) {
@@ -646,10 +635,7 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
         let (parts, newline) = without_trailing_newline(spread_interpolations(values));
         return Some(print(parts_to_value(parts), newline));
     }
-    if super::rust_print::is_print(callee) {
-        return print_from_rust(call, &values, &named);
-    }
-    if !matches!(callee, "printf" | "fmt.Printf") {
+    if !FORMAT_CALLS.contains(&callee) {
         return None;
     }
     let (format, values) = values.split_first()?;
@@ -1326,9 +1312,11 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
 /// `greatest_common_divisor` and `greatestCommonDivisor` are one name.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
-    rename_declared(program, |identifier, _| {
-        neutral_name(&restore_reserved(identifier, language))
-    })
+    super::names::rename_declared_with_member_spelling(
+        program,
+        |identifier, _| neutral_name(&restore_reserved(identifier, language)),
+        true,
+    )
 }
 
 // ---------------------------------------------------------------------------

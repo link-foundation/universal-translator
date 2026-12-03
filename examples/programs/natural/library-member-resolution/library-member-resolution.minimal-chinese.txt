@@ -1,0 +1,7 @@
+注：Find an absolute value and count the elements of an array and a string.
+有 signed-value 它 是 -4。
+有 items 它 是 这些 东西 (1， 2， 3)。
+有 text 它 是 “a😀”。
+说 absolute-value (signed-value) 在 一 行 上。
+说 items 有 多少 部分 在 一 行 上。
+说 utf16-length (text) 在 一 行 上。

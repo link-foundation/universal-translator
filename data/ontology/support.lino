@@ -65,5 +65,9 @@ support:
     matlab: 'An anonymous function handle only permits an expression'
     lean: 'The writer has no effect analysis for a statement lambda'
     rocq: 'The writer has no action lowering for a statement lambda'
+  text-utf16-length:
+    writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
+  absolute-value:
+    writer-absolute-value: 'The writer has no numeric absolute value binding for Math.abs'
   unknown-member:
     all: 'A member nothing in the reading resolved would be copied verbatim into the target'

@@ -1,0 +1,7 @@
+টীকা: Find an absolute value and count the elements of an array and a string.
+একটি signed-value আছে যা -4।
+একটি items আছে যা এই জিনিসগুলো (1, 2, 3)।
+একটি text আছে যা “a😀”।
+Absolute-value (signed-value) এক লাইনে বলো।
+Items এর কতগুলো অংশ আছে এক লাইনে বলো।
+Utf16-length (text) এক লাইনে বলো।

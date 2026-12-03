@@ -1,0 +1,7 @@
+Not: Find an absolute value and count the elements of an array and a string.
+Signed-value var, bu -4.
+Items var, bu şu şeyler (1, 2, 3).
+Text var, bu “a😀”.
+Absolute-value (signed-value) bir satırda söyle.
+Items şeyinin kaç parçası var bir satırda söyle.
+Utf16-length (text) bir satırda söyle.

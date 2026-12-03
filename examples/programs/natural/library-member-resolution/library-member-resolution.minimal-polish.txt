@@ -1,0 +1,7 @@
+Uwaga: Find an absolute value and count the elements of an array and a string.
+Jest signed-value, to jest -4.
+Jest items, to jest te rzeczy (1, 2, 3).
+Jest text, to jest „a😀”.
+Powiedzieć absolute-value dla (signed-value) w jednej linii.
+Powiedzieć ile części ma items w jednej linii.
+Powiedzieć utf16-length dla (text) w jednej linii.

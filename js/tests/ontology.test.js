@@ -200,18 +200,22 @@ describe('the declared support of the targets', () => {
   });
 
   it('refuses a member of a declared value no reading resolved', () => {
-    const source = 'const stack = [1];\nstack.unresolved(2);\n';
+    const source =
+      'const someItems = [1];\nsomeItems.unresolved(2);\nMath.max(1, 2);\nsomeItems.unresolved(3);\n';
     expect(
       unsupportedConcepts(translator.toMeta(source, 'javascript'), 'python')
     ).toEqual([
       {
         concept: 'unknown-member',
-        reason: unsupportedReason('unknown-member', 'python'),
+        reason: `${unsupportedReason('unknown-member', 'python')}: "Math.max", "someItems.unresolved"`,
       },
     ]);
     expect(() => translator.translate(source, 'javascript', 'python')).toThrow(
-      'python does not support unknown-member'
+      '"Math.max", "someItems.unresolved"'
     );
+    expect(() =>
+      translator.translateFragment('Math.max(1, 2);', 'javascript', 'python')
+    ).toThrow('"Math.max"');
     // A library call on an undeclared receiver is kept as written.
     expect(
       translator.translate(
@@ -222,8 +226,67 @@ describe('the declared support of the targets', () => {
     ).toContain('factory().first(1).second(2)');
     // A language writes back what was read from it.
     expect(translator.translate(source, 'javascript', 'javascript')).toContain(
-      'stack.unresolved(2);'
+      'someItems.unresolved(2);'
     );
+  });
+});
+
+describe('library members', () => {
+  it('resolves array length, text length and absolute value by meaning', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/library-member-resolution.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const terms = termsOf(translator.toMeta(source, 'javascript'));
+    for (const term of [
+      'library-array-length',
+      'library-utf16-length',
+      'library-absolute-value',
+      'library-print-line',
+    ]) {
+      expect(terms.has(term)).toBe(true);
+    }
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('abs(signed_value)');
+    expect(python).toContain('len(items)');
+    expect(python).toContain('ut_utf16_length(text)');
+    expect(
+      termsOf(translator.toMeta(python, 'python')).has('library-utf16-length')
+    ).toBe(true);
+    expect(
+      termsOf(translator.toMeta('print(len("a😀"))', 'python')).has(
+        'library-scalar-length'
+      )
+    ).toBe(true);
+    expect(
+      translator.unsupportedConcepts('print(abs(-4))', 'python', 'bash')[0]
+        .reason
+    ).toContain('"abs"');
+  });
+
+  it('keeps array and string overloads in scope and honors a user function', () => {
+    const source = `
+function arrayCount() {
+  const values = [1];
+  return values.length;
+}
+function stringCount() {
+  const values = '😀';
+  return values.length;
+}
+console.log(arrayCount(), stringCount());
+`;
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('return len(values)');
+    expect(python).toContain('return ut_utf16_length(values)');
+    const shadowed =
+      'def len(items):\n    return 17\nitems = [1]\nprint(len(items))\n';
+    expect(
+      termsOf(translator.toMeta(shadowed, 'python')).has('library-array-length')
+    ).toBe(false);
   });
 });
 

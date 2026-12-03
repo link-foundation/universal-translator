@@ -1,0 +1,7 @@
+Nota: Find an absolute value and count the elements of an array and a string.
+Há signed-value, é -4.
+Há items, é estas coisas (1, 2, 3).
+Há text, é “a😀”.
+Dizer absolute-value de (signed-value) em uma linha.
+Dizer quantas partes há em items em uma linha.
+Dizer utf16-length de (text) em uma linha.

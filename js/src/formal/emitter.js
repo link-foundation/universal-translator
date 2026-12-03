@@ -1,4 +1,5 @@
 import { textOperations } from '../meta/text-operations.js';
+import { absoluteValueCall } from '../meta/library-members.js';
 import {
   escapeTextNul,
   prepareTextOperations,
@@ -86,8 +87,9 @@ const callableExpressions = {
   Lambda: writeCallable,
   BlockLambda: writeCallable,
   Name: (emitter, expression) => emitter.nameExpression(expression),
+  AbsoluteValue: (emitter, value) =>
+    emitter.call(absoluteValueCall(emitter.id, value)),
 };
-
 const precedence = {
   or: 1,
   and: 2,
@@ -327,7 +329,6 @@ class BaseEmitter {
     return `"${this.escape(value)}"`;
   }
 
-  // ---- expressions ----
   unary(expression, parent) {
     const operator =
       expression.operator === 'not' ? this.syntax.operators.not : '-';

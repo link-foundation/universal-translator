@@ -9,6 +9,15 @@ use crate::meta::text_operations::{OPERATIONS, Operation, operation, uses_native
 use crate::meta::{GrammarError, Node, number, rewrite, walk};
 
 const MARKER: &str = "Universal Translator Unicode scalar operation:";
+const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
+
+fn marker_for(kind: &str) -> &'static str {
+    if kind == "TextUtf16Length" {
+        UTF16_MARKER
+    } else {
+        MARKER
+    }
+}
 
 static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../data/runtime/text-operations.json"))
@@ -53,7 +62,8 @@ pub(crate) fn prepare_source(
     text_builders: &[String],
 ) -> LibrarySource {
     let mut found = LibrarySource::default();
-    if !source.contains(MARKER) || runtime(syntax.id).is_none() {
+    if (!source.contains(MARKER) && !source.contains(UTF16_MARKER)) || runtime(syntax.id).is_none()
+    {
         return found;
     }
     let mut position = 0;
@@ -65,13 +75,20 @@ pub(crate) fn prepare_source(
             (start, line.trim_end())
         })
         .collect();
-    let prefix = format!("{} {MARKER} ", syntax.line_comment);
+    let prefixes =
+        [MARKER, UTF16_MARKER].map(|marker| (marker, format!("{} {marker} ", syntax.line_comment)));
     for (index, &(start, line)) in lines.iter().enumerate() {
         let heading = line.trim_start();
-        let Some(binding) = heading.strip_prefix(&prefix) else {
+        let Some((marker, binding)) = prefixes.iter().find_map(|(marker, prefix)| {
+            heading
+                .strip_prefix(prefix)
+                .map(|binding| (*marker, binding))
+        }) else {
             continue;
         };
-        let Some(operation) = binding_operation(binding) else {
+        let Some(operation) =
+            binding_operation(binding).filter(|operation| marker_for(operation.kind) == marker)
+        else {
             continue;
         };
         let indent = &line[..line.len() - heading.len()];
@@ -159,8 +176,9 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     for (kind, binding) in &emitter.text_operations {
         if let Some(body) = definition(emitter.syntax.id, kind, binding, &emitter.text_builder) {
             lines.push(format!(
-                "{} {MARKER} {binding}",
-                emitter.syntax.line_comment
+                "{} {} {binding}",
+                emitter.syntax.line_comment,
+                marker_for(kind)
             ));
             lines.extend(body.lines().map(str::to_owned));
             lines.push(String::new());

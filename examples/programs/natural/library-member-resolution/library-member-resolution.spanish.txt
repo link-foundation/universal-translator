@@ -1,0 +1,7 @@
+Nota: Find an absolute value and count the elements of an array and a string.
+Crear signed-value con valor -4.
+Crear items con valor la lista (1, 2, 3).
+Crear text con valor «a😀».
+Escribir absolute-value de (signed-value) y terminar la línea.
+Escribir la longitud de items y terminar la línea.
+Escribir utf16-length de (text) y terminar la línea.

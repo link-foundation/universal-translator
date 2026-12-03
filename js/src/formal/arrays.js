@@ -4,6 +4,8 @@
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
+import { librarySpellings } from '../meta/ontology.js';
+import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
 import { mapOrigins, inheritOrigin } from '../translation/source-origins.js';
 import {
@@ -208,17 +210,10 @@ constructors.gml = (expression) =>
     : undefined;
 constructors.groovy = constructors.python;
 
-// Calls that return the length of the array they are given.
-const lengthCalls = new Set([
-  'len',
-  'length',
-  'count',
-  'numel',
-  'scalar',
-  'array_length',
-]);
-// Properties and methods that return the length of their receiver.
-const lengthMembers = new Set(['length', 'Length', 'size', 'count', 'len']);
+const lengthCalls = new Set(librarySpellings('library-array-length', 'call'));
+const lengthMembers = new Set(
+  librarySpellings('library-array-length', 'member')
+);
 
 function arrayBinding(current) {
   return (
@@ -275,20 +270,22 @@ function fixedArrayCall(expression, fixedArrays) {
 }
 
 // The array a member spelling such as `a.length` or `a.len()` names.
-function memberArray(spelling, arrays) {
+function memberArray(spelling, arrays, form, language) {
   const dot = spelling.lastIndexOf('.');
   const owner = spelling.slice(0, dot);
+  const member = spelling.slice(dot + 1);
   return dot > 0 &&
     arrays.has(owner) &&
-    lengthMembers.has(spelling.slice(dot + 1))
+    lengthMembers.has(member) &&
+    !overloadedLength(form, member, language)
     ? owner
     : undefined;
 }
 
-function lengthOf(expression, arrays) {
+function lengthOf(expression, arrays, functions, language) {
   const length = (owner) => node('Length', { array: name(owner) });
   if (expression.kind === 'Name') {
-    const owner = memberArray(expression.name, arrays);
+    const owner = memberArray(expression.name, arrays, 'property', language);
     return owner && length(owner);
   }
   if (expression.kind !== 'Call') {
@@ -296,7 +293,7 @@ function lengthOf(expression, arrays) {
   }
   const [first] = expression.arguments;
   if (expression.arguments.length === 0) {
-    const owner = memberArray(expression.callee, arrays);
+    const owner = memberArray(expression.callee, arrays, 'method', language);
     return owner && length(owner);
   }
   // Fortran asks for the size as an integer(8): size(a, kind=8).
@@ -304,7 +301,11 @@ function lengthOf(expression, arrays) {
     lengthCalls.has(expression.callee.toLowerCase()) ||
     (expression.callee === 'size' &&
       expression.arguments[1]?.kind === 'NamedArgument');
-  return known && first.kind === 'Name' && arrays.has(first.name)
+  return known &&
+    !functions.has(expression.callee) &&
+    !overloadedLength('call', expression.callee, language) &&
+    first?.kind === 'Name' &&
+    arrays.has(first.name)
     ? length(first.name)
     : undefined;
 }
@@ -415,7 +416,7 @@ export function recognizeArrays(program, { from } = {}) {
     }
     const recognized =
       fixedArrayCall(current, fixedArrays) ??
-      lengthOf(current, arrays) ??
+      lengthOf(current, arrays, functions, syntax.family ?? syntax.id) ??
       sizeOfLength(current);
     if (recognized) {
       return recognized;

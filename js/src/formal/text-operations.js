@@ -9,6 +9,8 @@ import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
 const marker = 'Universal Translator Unicode scalar operation:';
+const utf16Marker = 'Universal Translator UTF-16 operation:';
+const markerFor = (kind) => (kind === 'TextUtf16Length' ? utf16Marker : marker);
 
 const nulEscapes = {
   javascript: '\\u0000',
@@ -56,20 +58,27 @@ function definition(target, kind, binding, textBuilder = '') {
 export function textOperationSource(source, syntax, textBuilders = ['']) {
   const definitions = [];
   const bindings = [];
-  if (!source.includes(marker) || !runtime(syntax.id)) {
+  if (
+    (!source.includes(marker) && !source.includes(utf16Marker)) ||
+    !runtime(syntax.id)
+  ) {
     return { source, definitions, bindings };
   }
   const lines = [...source.matchAll(/[^\n]*\n|[^\n]+$/gu)];
   for (const [index, [line]] of lines.entries()) {
-    const prefix = `${syntax.lineComment} ${marker} `;
     const heading = line.trim();
-    if (!heading.startsWith(prefix)) {
+    const prefix = [marker, utf16Marker]
+      .map((label) => `${syntax.lineComment} ${label} `)
+      .find((candidate) => heading.startsWith(candidate));
+    if (!prefix) {
       continue;
     }
     const binding = heading.slice(prefix.length);
     const kind = Object.keys(textOperations).find(
       (kind) =>
-        bindingIs(kind, binding) && supportsTextOperation(kind, syntax.id)
+        bindingIs(kind, binding) &&
+        prefix.includes(markerFor(kind)) &&
+        supportsTextOperation(kind, syntax.id)
     );
     if (!kind) {
       continue;
@@ -168,7 +177,7 @@ export function textOperationDefinitions(emitter) {
   for (const [kind, binding] of emitter.textOperations) {
     if (supportsTextOperation(kind, id)) {
       lines.push(
-        `${lineComment} ${marker} ${binding}`,
+        `${lineComment} ${markerFor(kind)} ${binding}`,
         ...definition(id, kind, binding, emitter.textBuilder),
         ''
       );

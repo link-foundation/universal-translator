@@ -84,6 +84,7 @@ import { compileCustomRules } from './translation/custom-rules.js';
 import { transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
 import { specialize } from './meta/library.js';
+import { absoluteValueSpelling } from './meta/library-members.js';
 import {
   captureEmission,
   emittedMap,
@@ -245,6 +246,13 @@ defineSupportGroup(
 defineSupportGroup(
   'writer-collections',
   (target) => !supportsCollections(target)
+);
+
+defineSupportGroup(
+  'writer-absolute-value',
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !absoluteValueSpelling(splitVersion(target).id)
 );
 
 for (const [kind, { capability }] of Object.entries(textOperations)) {
@@ -574,11 +582,13 @@ const routeFirst = (route, own) => [
   ),
 ];
 
-function typeFormal(infer, meaning, program, from) {
-  const input = usesNativeByteText(splitVersion(from).id)
+function typeFormal(infer, meaning, program, from, reading = false) {
+  const language = splitVersion(from).id;
+  const input = usesNativeByteText(language)
     ? { ...program, nativeByteText: true }
     : program;
-  return applyRules(infer(input), meaning, { from });
+  const source = reading ? { ...input, memberLanguage: language } : input;
+  return applyRules(infer(source), meaning, { from });
 }
 
 export function createGrammarTranslator(settings = {}) {
@@ -623,7 +633,7 @@ export function createGrammarTranslator(settings = {}) {
     trace('parsed', sourceTree);
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
-    const typed = typeFormal(infer, meaning, meta, from);
+    const typed = typeFormal(infer, meaning, meta, from, true);
     trace('typed', typed);
     return typed;
   }

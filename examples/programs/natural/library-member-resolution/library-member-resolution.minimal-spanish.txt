@@ -1,0 +1,7 @@
+Nota: Find an absolute value and count the elements of an array and a string.
+Hay signed-value, es -4.
+Hay items, es estas cosas (1, 2, 3).
+Hay text, es «a😀».
+Decir absolute-value de (signed-value) en una línea.
+Decir cuántas partes hay en items en una línea.
+Decir utf16-length de (text) en una línea.

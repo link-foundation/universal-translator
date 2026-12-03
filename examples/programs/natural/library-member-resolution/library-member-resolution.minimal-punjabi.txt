@@ -1,0 +1,7 @@
+ਨੋਟ: Find an absolute value and count the elements of an array and a string.
+Signed-value ਹੈ, ਉਹ -4 ਹੈ।
+Items ਹੈ, ਉਹ ਇਹ ਚੀਜ਼ਾਂ (1, 2, 3) ਹੈ।
+Text ਹੈ, ਉਹ “a😀” ਹੈ।
+Absolute-value (signed-value) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Items ਵਿੱਚ ਕਿੰਨੇ ਹਿੱਸੇ ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।
+Utf16-length (text) ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ।

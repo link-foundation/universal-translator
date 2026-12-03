@@ -1,0 +1,7 @@
+Примечание: Find an absolute value and count the elements of an array and a string.
+Есть signed-value, это -4.
+Есть items, это эти вещи (1, 2, 3).
+Есть text, это «a😀».
+Сказать absolute-value от (signed-value) на одной строке.
+Сказать сколько частей в items на одной строке.
+Сказать utf16-length от (text) на одной строке.

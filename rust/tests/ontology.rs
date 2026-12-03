@@ -262,36 +262,97 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
 #[test]
 fn refuses_a_member_of_a_declared_value_no_reading_resolved() {
     let translator = Translator::new();
-    let source = "const stack = [1];\nstack.unresolved(2);\n";
+    let source = "const someItems = [1];\nsomeItems.unresolved(2);\nMath.max(1, 2);\nsomeItems.unresolved(3);\n";
+    let members = "\"Math.max\", \"someItems.unresolved\"";
+    let reason = unsupported_reason(
+        "unknown-member",
+        "python",
+        support_groups(),
+        Route::default(),
+    )
+    .unwrap();
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert_eq!(
         unsupported_concepts(&meta, "python", support_groups(), Route::default()),
-        vec![(
-            "unknown-member".to_owned(),
-            unsupported_reason(
-                "unknown-member",
-                "python",
-                support_groups(),
-                Route::default()
-            )
-            .unwrap()
-        )]
+        vec![("unknown-member".to_owned(), format!("{reason}: {members}"))]
     );
     let error = translator
         .translate(source, "javascript", "python", Mode::default())
         .expect_err("declined");
-    assert!(
-        error
-            .to_string()
-            .starts_with("python does not support unknown-member"),
-        "{error}"
-    );
+    assert!(error.to_string().ends_with(members), "{error}");
+    let error = translator
+        .translate_fragment(
+            "Math.max(1, 2);",
+            "javascript",
+            "python",
+            Options::default(),
+        )
+        .expect_err("declined");
+    assert!(error.to_string().ends_with("\"Math.max\""), "{error}");
     // A language writes back what was read from it.
     assert!(
         translator
             .translate(source, "javascript", "javascript", Mode::default())
             .unwrap()
-            .contains("stack.unresolved(2);")
+            .contains("someItems.unresolved(2);")
+    );
+}
+
+#[test]
+fn resolves_array_length_text_length_and_absolute_value_by_meaning() {
+    let translator = Translator::new();
+    let source = example("library-member-resolution");
+    let terms = terms_of(&translator.to_meta(&source, "javascript").unwrap());
+    for term in [
+        "library-array-length",
+        "library-utf16-length",
+        "library-absolute-value",
+        "library-print-line",
+    ] {
+        assert!(terms.contains(term), "{term}");
+    }
+    let python = translator
+        .translate(&source, "javascript", "python", Mode::default())
+        .unwrap();
+    for spelling in ["abs(signed_value)", "len(items)", "ut_utf16_length(text)"] {
+        assert!(python.contains(spelling), "{python}");
+    }
+    let read_back = translator.to_meta(&python, "python").unwrap();
+    assert!(terms_of(&read_back).contains("library-utf16-length"));
+    let scalar = translator.to_meta("print(len(\"a😀\"))", "python").unwrap();
+    assert!(terms_of(&scalar).contains("library-scalar-length"));
+    let declined = translator
+        .unsupported_concepts("print(abs(-4))", "python", "bash", Options::default())
+        .unwrap();
+    assert!(declined[0].1.ends_with("\"abs\""), "{declined:?}");
+}
+
+#[test]
+fn keeps_array_and_string_overloads_in_scope_and_honors_a_user_function() {
+    let translator = Translator::new();
+    let source = r#"
+function arrayCount() {
+  const values = [1];
+  return values.length;
+}
+function stringCount() {
+  const values = '😀';
+  return values.length;
+}
+console.log(arrayCount(), stringCount());
+"#;
+    let python = translator
+        .translate(source, "javascript", "python", Mode::default())
+        .unwrap();
+    assert!(python.contains("return len(values)"), "{python}");
+    assert!(
+        python.contains("return ut_utf16_length(values)"),
+        "{python}"
+    );
+    let shadowed = "def len(items):\n    return 17\nitems = [1]\nprint(len(items))\n";
+    assert!(
+        !terms_of(&translator.to_meta(shadowed, "python").unwrap())
+            .contains("library-array-length")
     );
 }
 
@@ -365,7 +426,7 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
             .unwrap();
         let reason =
             unsupported_reason("array-growth", "c", support_groups(), Route::default()).unwrap();
-        assert_eq!(reported, [("array-growth".to_owned(), reason)]);
+        assert_eq!(reported, [("array-growth".to_owned(), reason.to_owned())]);
         for target in ["c", "nasm"] {
             let error = translator
                 .translate_fragment(fragment, language, target, Options::default())
@@ -401,7 +462,10 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
         Route::default(),
     )
     .unwrap();
-    assert_eq!(reported, [("common-collections".to_owned(), reason)]);
+    assert_eq!(
+        reported,
+        [("common-collections".to_owned(), reason.to_owned())]
+    );
 }
 
 #[test]
@@ -494,7 +558,7 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
                 Options::default()
             )
             .unwrap(),
-        Vec::<(String, &str)>::new()
+        Vec::<(String, String)>::new()
     );
 }
 

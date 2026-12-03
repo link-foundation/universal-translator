@@ -106,6 +106,14 @@ pub fn declared_names(program: &Node) -> HashSet<String> {
 /// functions from variables so languages such as C# can spell methods
 /// differently.
 pub fn rename_declared(program: Node, rename: impl Fn(&str, Role) -> String) -> Node {
+    rename_declared_with_member_spelling(program, rename, false)
+}
+
+pub(super) fn rename_declared_with_member_spelling(
+    program: Node,
+    rename: impl Fn(&str, Role) -> String,
+    keep_member_spelling: bool,
+) -> Node {
     let declared = declared_names(&program);
     let function_names: HashSet<String> = program
         .nodes("functions")
@@ -123,11 +131,26 @@ pub fn rename_declared(program: Node, rename: impl Fn(&str, Role) -> String) -> 
         };
         rename(identifier, role)
     };
-    let rename_reference = |identifier: &str| match identifier.split_once('.') {
-        Some((receiver, member)) if !receiver.is_empty() && !declared.contains(identifier) => {
-            format!("{}.{member}", change(receiver))
+    let rename_reference = |mut node: Node, field: &str| {
+        if let Some(identifier) = node.str(field).map(str::to_owned) {
+            let renamed = match identifier.split_once('.') {
+                Some((receiver, member))
+                    if !receiver.is_empty() && !declared.contains(&identifier) =>
+                {
+                    format!("{}.{member}", change(receiver))
+                }
+                _ => change(&identifier),
+            };
+            if keep_member_spelling
+                && renamed != identifier
+                && identifier.contains('.')
+                && node.get("sourceMember").is_none()
+            {
+                node.set("sourceMember", identifier);
+            }
+            node.set(field, renamed);
         }
-        _ => change(identifier),
+        node
     };
     let rename_field = |mut node: Node, field: &str, rename: &dyn Fn(&str) -> String| {
         if let Some(identifier) = node.str(field).map(str::to_owned) {
@@ -136,8 +159,8 @@ pub fn rename_declared(program: Node, rename: impl Fn(&str, Role) -> String) -> 
         node
     };
     let mut renamed = rewrite(program, |current| match current.kind.as_str() {
-        "Name" | "FunctionReference" => rename_field(current, "name", &rename_reference),
-        "Call" | "CppTemplateCall" => rename_field(current, "callee", &rename_reference),
+        "Name" | "FunctionReference" => rename_reference(current, "name"),
+        "Call" | "CppTemplateCall" => rename_reference(current, "callee"),
         "Declaration" | "Assignment" | "AssignmentExpression" | "IndexAssignment" | "Catch" => {
             rename_field(current, "name", &change)
         }

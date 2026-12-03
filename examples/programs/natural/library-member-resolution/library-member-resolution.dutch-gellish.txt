@@ -1,0 +1,7 @@
+Opmerking: Find an absolute value and count the elements of an array and a string.
+Signed-value is geclassificeerd als een variabele met beginwaarde -4.
+Items is geclassificeerd als een variabele met beginwaarde de lijst (1, 2, 3).
+Text is geclassificeerd als een variabele met beginwaarde “a😀”.
+De uitvoer heeft als volgende regel absolute-value toegepast op (signed-value).
+De uitvoer heeft als volgende regel de lengte van items.
+De uitvoer heeft als volgende regel utf16-length toegepast op (text).

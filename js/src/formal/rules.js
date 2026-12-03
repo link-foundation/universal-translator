@@ -1,3 +1,4 @@
+import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
   recognizeTextHelpers,
@@ -265,27 +266,9 @@ export function findEntryPoint(source, { from } = {}) {
 }
 
 // The output procedures of each language, described as data.
-const lineCalls = new Set([
-  'console.log',
-  'print',
-  'puts',
-  'System.Console.WriteLine',
-  'Console.WriteLine',
-  'System.out.println',
-  'fmt.Println',
-  'println',
-  'Console.Out.WriteLine',
-]);
-const textCalls = new Set([
-  'System.Console.Write',
-  'Console.Write',
-  'System.out.print',
-  'fmt.Print',
-  'process.stdout.write',
-  'sys.stdout.write',
-  'io.write',
-]);
-const percentCalls = new Set(['printf', 'fmt.Printf']);
+const lineCalls = new Set(librarySpellings('library-print-line', 'call'));
+const textCalls = new Set(librarySpellings('library-print', 'call'));
+const percentCalls = new Set(librarySpellings('library-print', 'format'));
 
 function joinWithSpaces(values, separator = text(' ')) {
   if (values.length === 1) {
@@ -952,8 +935,13 @@ export function integerDivisionCalls(program, { from } = {}) {
 // `greatest_common_divisor` and `greatestCommonDivisor` are one name.
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  return renameDeclared(program, (identifier) =>
-    neutralName(language ? restoreReserved(identifier, language) : identifier)
+  return renameDeclared(
+    program,
+    (identifier) =>
+      neutralName(
+        language ? restoreReserved(identifier, language) : identifier
+      ),
+    Boolean(language)
   );
 }
 

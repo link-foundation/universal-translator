@@ -448,6 +448,21 @@ impl Emitter {
             "CppStringLiteral" if self.id() == "cpp" => {
                 Ok(format!("\"{}\"", expression.str("raw").unwrap_or_default()))
             }
+            "AbsoluteValue" => {
+                let callee = crate::meta::library_members::absolute_value_spelling(
+                    self.id(),
+                    expression.str("type"),
+                )
+                .ok_or_else(|| {
+                    GrammarError::new("No numeric absolute value binding for Math.abs")
+                })?;
+                self.base_expression_in(
+                    &Node::new("Call")
+                        .with("callee", callee)
+                        .with("arguments", expression.node_list("arguments")),
+                    parent,
+                )
+            }
             "Call" | "CppTemplateCall" => {
                 let types = match expression.str("typeArguments") {
                     Some(types) if self.id() == "cpp" => {
