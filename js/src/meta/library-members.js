@@ -101,7 +101,10 @@ function resolveReceiver(current, language, typeOf) {
   if (textLength) {
     return withSpelling(textOperation(textLength, [receiver]), spelling());
   }
-  if (array(receiver, type) && overloadedLength(form, member, language)) {
+  if (
+    array(receiver, type) &&
+    hasSpelling(arrayLength, form, member, language)
+  ) {
     return node('Length', { array: receiver });
   }
   if (
@@ -129,15 +132,13 @@ function resolveCall(current, language, typeOf, shadowed) {
       ? withSpelling(absoluteValue(absoluteValueName, args), callee)
       : { ...current, unresolvedMember: callee };
   }
-  if (hasSpelling(scalarLength, 'call', callee, language)) {
-    if (type === 'text') {
+  const scalar = hasSpelling(scalarLength, 'call', callee, language);
+  const arrayCall = hasSpelling(arrayLength, 'call', callee, language);
+  if (scalar || arrayCall) {
+    if (scalar && type === 'text') {
       return withSpelling(textOperation('TextLength', args), callee);
     }
-    if (
-      type &&
-      array(value, type) &&
-      hasSpelling(arrayLength, 'call', callee, language)
-    ) {
+    if (arrayCall && type && array(value, type)) {
       return node('Length', { array: value });
     }
     return { ...current, unresolvedMember: callee };

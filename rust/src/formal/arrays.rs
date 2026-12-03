@@ -5,7 +5,6 @@
 
 use crate::meta::ontology::library_spellings;
 use std::collections::HashSet;
-use std::sync::LazyLock;
 
 use super::languages::{ArrayFill, Syntax, language_syntax};
 use crate::meta::Settings;
@@ -184,12 +183,6 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
     }
 }
 
-/// Calls that return the length of the array they are given.
-static LENGTH_CALLS: LazyLock<Vec<&str>> =
-    LazyLock::new(|| library_spellings("library-array-length", "call", None));
-static LENGTH_MEMBERS: LazyLock<Vec<&str>> =
-    LazyLock::new(|| library_spellings("library-array-length", "member", None));
-
 /// The names a program declares with an array value or type, or indexes (a
 /// fragment may use an array it does not declare).
 fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<String> {
@@ -263,7 +256,7 @@ fn member_array(
     let member = &spelling[dot + 1..];
     (dot > 0
         && arrays.contains(owner)
-        && LENGTH_MEMBERS.contains(&member)
+        && library_spellings("library-array-length", form, Some(language)).contains(&member)
         && !crate::meta::library_members::overloaded_length(form, member, language))
     .then(|| owner.to_owned())
 }
@@ -290,8 +283,16 @@ fn length_of(
         return member_array(callee, arrays, "method", language).map(length);
     };
     // Fortran asks for the size as an integer(8): size(a, kind=8).
-    let known = LENGTH_CALLS.contains(&callee.to_lowercase().as_str())
-        || (callee == "size"
+    let word = if language == "pascal" {
+        callee.to_lowercase()
+    } else {
+        callee.to_owned()
+    };
+    let known = (arguments.len() == 1
+        && library_spellings("library-array-length", "call", Some(language))
+            .contains(&word.as_str()))
+        || (language == "fortran"
+            && callee == "size"
             && arguments
                 .get(1)
                 .is_some_and(|second| second.is("NamedArgument")));

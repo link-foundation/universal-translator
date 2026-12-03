@@ -288,6 +288,18 @@ console.log(arrayCount(), stringCount());
       termsOf(translator.toMeta(shadowed, 'python')).has('library-array-length')
     ).toBe(false);
   });
+
+  it('requires the array length member form used by the source language', () => {
+    for (const member of ['values.length()', 'values.count']) {
+      const source = `const values = [1];\nconsole.log(${member});`;
+      const [issue] = translator.unsupportedConcepts(
+        source,
+        'javascript',
+        'python'
+      );
+      expect(issue.reason).toContain(`"${member.replace('()', '')}"`);
+    }
+  });
 });
 
 describe('compound values', () => {

@@ -117,7 +117,7 @@ pub(super) fn resolve_expression(
             && kind
                 .as_deref()
                 .is_some_and(|kind| kind.starts_with("array"))
-            && overloaded_length(form, member, language)
+            && has_spelling(ARRAY_LENGTH, form, member, language)
         {
             return Some(Node::new("Length").with("array", receiver));
         }
@@ -144,18 +144,16 @@ pub(super) fn resolve_expression(
         }
         return Some(current.clone().with("unresolvedMember", callee));
     }
-    if has_spelling(SCALAR_LENGTH, "call", callee, language) {
+    let scalar = has_spelling(SCALAR_LENGTH, "call", callee, language);
+    let array = has_spelling(ARRAY_LENGTH, "call", callee, language);
+    if scalar || array {
         if let [value] = args.as_slice() {
             match type_of(value).as_deref() {
-                Some("text") => {
+                Some("text") if scalar => {
                     return text_length("TextLength", vec![(*value).clone()])
                         .map(|value| value.with("sourceMember", callee));
                 }
-                Some(kind)
-                    if value.is("Name")
-                        && kind.starts_with("array")
-                        && has_spelling(ARRAY_LENGTH, "call", callee, language) =>
-                {
+                Some(kind) if array && value.is("Name") && kind.starts_with("array") => {
                     return Some(Node::new("Length").with("array", (*value).clone()));
                 }
                 _ => {}

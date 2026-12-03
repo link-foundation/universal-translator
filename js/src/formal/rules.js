@@ -1047,6 +1047,7 @@ export function concatenationToInterpolation(program, { from } = {}) {
 
 export const meaningRules = [
   recognizeTextReceivers,
+  raiseForEach,
   raiseIntegerArithmetic,
   concatenationToInterpolation,
   normalizeObjectiveCConditions,

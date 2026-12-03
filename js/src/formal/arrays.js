@@ -210,11 +210,6 @@ constructors.gml = (expression) =>
     : undefined;
 constructors.groovy = constructors.python;
 
-const lengthCalls = new Set(librarySpellings('library-array-length', 'call'));
-const lengthMembers = new Set(
-  librarySpellings('library-array-length', 'member')
-);
-
 function arrayBinding(current) {
   return (
     ['Declaration', 'Assignment'].includes(current.kind) &&
@@ -276,10 +271,25 @@ function memberArray(spelling, arrays, form, language) {
   const member = spelling.slice(dot + 1);
   return dot > 0 &&
     arrays.has(owner) &&
-    lengthMembers.has(member) &&
+    librarySpellings('library-array-length', form, language).includes(member) &&
     !overloadedLength(form, member, language)
     ? owner
     : undefined;
+}
+
+function arrayLengthCall({ callee, arguments: args }, language) {
+  if (args.length === 1) {
+    const spelling = language === 'pascal' ? callee.toLowerCase() : callee;
+    return librarySpellings('library-array-length', 'call', language).includes(
+      spelling
+    );
+  }
+  // Fortran asks for the size as an integer(8): size(a, kind=8).
+  return (
+    language === 'fortran' &&
+    callee === 'size' &&
+    args[1]?.kind === 'NamedArgument'
+  );
 }
 
 function lengthOf(expression, arrays, functions, language) {
@@ -296,12 +306,7 @@ function lengthOf(expression, arrays, functions, language) {
     const owner = memberArray(expression.callee, arrays, 'method', language);
     return owner && length(owner);
   }
-  // Fortran asks for the size as an integer(8): size(a, kind=8).
-  const known =
-    lengthCalls.has(expression.callee.toLowerCase()) ||
-    (expression.callee === 'size' &&
-      expression.arguments[1]?.kind === 'NamedArgument');
-  return known &&
+  return arrayLengthCall(expression, language) &&
     !functions.has(expression.callee) &&
     !overloadedLength('call', expression.callee, language) &&
     first?.kind === 'Name' &&

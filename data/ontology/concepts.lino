@@ -50,17 +50,20 @@ ontology:
   library-array-length:
     is: library-member
     means: Length
-    binding: call len python go
+    binding: call len python go nim
     binding: call length julia r pascal
     binding: call count php
     binding: call numel matlab
     binding: call scalar perl
     binding: call array_length gml
-    binding: member length
-    binding: member Length
-    binding: member size
-    binding: member count
-    binding: member len
+    binding: property length javascript typescript java dart scala d ruby
+    binding: property Length csharp vb
+    binding: property size ruby kotlin
+    binding: property count swift
+    binding: property len nim zig
+    binding: method length ruby
+    binding: method size ruby cpp groovy
+    binding: method len rust
   library-scalar-length:
     is: library-member
     means: TextLength
@@ -199,9 +202,12 @@ ontology:
     binding: call Math.abs javascript typescript java
     binding: call abs python
     binding: call System.Math.Abs csharp vb
+    binding: call Math.Abs csharp vb
     binding: call 'i64::abs' rust
     binding: call 'f64::abs' rust
-    binding: method abs ruby
+    binding: call 'i32::abs' rust
+    binding: call 'f32::abs' rust
+    binding: method abs ruby rust
   shape:
     is: concept
     gloss: 'a property of a word'

@@ -357,6 +357,24 @@ console.log(arrayCount(), stringCount());
 }
 
 #[test]
+fn requires_the_array_length_member_form_used_by_the_source_language() {
+    let translator = Translator::new();
+    for (expression, member) in [
+        ("values.length()", "values.length"),
+        ("values.count", "values.count"),
+    ] {
+        let source = format!("const values = [1];\nconsole.log({expression});");
+        let issues = translator
+            .unsupported_concepts(&source, "javascript", "python", Options::default())
+            .unwrap();
+        assert!(
+            issues[0].1.ends_with(&format!("\"{member}\"")),
+            "{issues:?}"
+        );
+    }
+}
+
+#[test]
 fn resolves_array_append_receivers_in_their_own_lexical_scope() {
     let translator = Translator::new();
     let source = r#"

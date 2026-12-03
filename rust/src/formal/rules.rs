@@ -105,6 +105,7 @@ pub fn meaning_rules() -> Vec<Rule> {
         rule("recognizeTextReceivers", |program, settings| {
             super::text_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),
+        rule("raiseForEach", |program, _| raise_for_each(program)),
         rule(
             "raiseIntegerArithmetic",
             crate::meta::integer_arithmetic::raise,
