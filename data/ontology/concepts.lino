@@ -496,6 +496,12 @@ ontology:
   language:
     is: concept
     gloss: 'a formal language the translator reads or writes'
+  javascript:
+    is: language
+  python:
+    is: language
+  rust:
+    is: language
   cpp:
     is: language
   c:

@@ -13,7 +13,10 @@ export function sourceNode(source, kind, fields, range) {
   ) {
     throw new Error('Grammar tree has an invalid source range');
   }
-  const decode = new globalThis.TextDecoder('utf-8', { fatal: true });
+  const decode = new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  });
   const start = decode.decode(bytes.slice(0, range.start)).length;
   const end = decode.decode(bytes.slice(0, range.end)).length;
   return withOrigin({ kind, ...fields }, sourceLocator(source)(start, end));
@@ -36,9 +39,24 @@ function checkRange(tree, bytes, parentStart, parentEnd) {
   }
 }
 
+function production(tree) {
+  const { concept, surface } = tree.mapping ?? {};
+  return {
+    kind: 'Production',
+    rule: tree.kind ?? tree.language,
+    start: tree.start,
+    end: tree.end,
+    ...(concept === undefined ? {} : { concept }),
+    ...(surface === undefined ? {} : { surface }),
+  };
+}
+
 export function grammarConcrete(source, language, outcome, provenance) {
   const bytes = new globalThis.TextEncoder().encode(source);
-  const decode = new globalThis.TextDecoder('utf-8', { fatal: true });
+  const decode = new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  });
   const children = [];
   const productions = [];
   const errors = [];
@@ -57,12 +75,7 @@ export function grammarConcrete(source, language, outcome, provenance) {
   const visit = (tree, parentStart = 0, parentEnd = bytes.length) => {
     checkRange(tree, bytes, parentStart, parentEnd);
     if (tree.type === 'node' || tree.type === 'embed') {
-      productions.push({
-        kind: 'Production',
-        rule: tree.kind ?? tree.language,
-        start: tree.start,
-        end: tree.end,
-      });
+      productions.push(production(tree));
       for (const child of tree.children ?? [tree.root]) {
         visit(child, tree.start, tree.end);
       }
