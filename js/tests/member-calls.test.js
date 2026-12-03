@@ -496,7 +496,7 @@ int main() {
       /int main\(\) \{\n +using namespace std;\n +if \(true\) \{\n +using std::flush;/u
     );
     expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'Cannot emit Import as a statement'
+      'python does not support cpp-scoped-using'
     );
   });
 

@@ -880,7 +880,7 @@ fn cpp_using_declarations_stay_in_their_blocks() {
             .translate(source, "cpp", "python", Mode::default())
             .unwrap_err()
             .to_string()
-            .contains("Cannot emit Import as a statement")
+            .contains("python does not support cpp-scoped-using")
     );
 }
 
