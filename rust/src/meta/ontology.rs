@@ -463,6 +463,7 @@ fn has_shape(shape: &str, word: Option<&Value>, declared: &BTreeSet<String>) -> 
         return false;
     };
     match shape {
+        "library-binding" => ontology().reaches(word, "library-member"),
         "contains-nul" => word.contains('\0'),
         "dotted" => is_dotted(word),
         "member-of-declared" => {

@@ -245,6 +245,9 @@ ontology:
   nonempty:
     is: shape
     gloss: 'a list with at least one entry'
+  library-binding:
+    is: shape
+    gloss: 'the name of a resolved library member'
   contains-nul:
     is: shape
     gloss: 'text containing the Unicode scalar U+0000'
@@ -1144,7 +1147,7 @@ ontology:
   documentation-write:
     is: capability
     means: PropertyAssignment
-    with: library library-documentation-write
+    with: library library-binding
   text-utf16-length:
     is: capability
     means: TextUtf16Length
