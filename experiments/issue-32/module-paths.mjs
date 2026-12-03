@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const derivedModules = new Map([
@@ -49,17 +49,19 @@ const portPaths = new Map([
 ]);
 
 export function sourcePaths(root, extension, directory) {
-  return readdirSync(new URL(`${directory}/`, root), {
-    recursive: true,
-    withFileTypes: true,
-  })
-    .filter((entry) => entry.isFile() && extension.test(entry.name))
-    .map((entry) =>
-      relative(fileURLToPath(root), join(entry.parentPath, entry.name))
-        .split(sep)
-        .join('/')
-    )
-    .sort();
+  const base = fileURLToPath(root);
+  function walk(path) {
+    return readdirSync(join(base, path), { withFileTypes: true }).flatMap(
+      (entry) => {
+        const child = `${path}/${entry.name}`;
+        if (entry.isDirectory()) {
+          return walk(child);
+        }
+        return entry.isFile() && extension.test(entry.name) ? [child] : [];
+      }
+    );
+  }
+  return walk(directory).sort();
 }
 
 export function rustPortPaths(path, rustFiles) {
