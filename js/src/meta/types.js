@@ -9,7 +9,7 @@ import { resolveLibraryExpression } from './library-members.js';
 
 import { functionSignature, inferCallables } from './callables.js';
 import { ioOperations, systemRustTypes } from './io.js';
-import { node, rewrite, walk } from './tree.js';
+import { rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
