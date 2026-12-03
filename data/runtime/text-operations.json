@@ -8,7 +8,7 @@
     "TextCompare": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(left, right) {\n    var a = left.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    var b = right.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    function scalar(character) {\n        var high = character.charCodeAt(0);\n        return character.length === 1 ? high\n            : (high - 0xD800) * 0x400 + character.charCodeAt(1) - 0xDC00 + 0x10000;\n    }\n    for (var index = 0; index < Math.min(a.length, b.length); index++) {\n        var order = scalar(a[index]) - scalar(b[index]);\n        if (order !== 0) {\n            return order < 0 ? -1 : 1;\n        }\n    }\n    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;\n}\n/* eslint-enable no-var */"
   },
   "python": {
-    "TextUtf16Length": "def @NAME@(text):\n    return len(text.encode(\"utf-16-le\", \"surrogatepass\")) // 2",
+    "TextUtf16Length": "def @NAME@(text):\n    return text.encode(\"utf-16-le\", \"surrogatepass\").__len__() // 2",
     "TextLength": "def @NAME@(text):\n    return len(text)",
     "TextItem": "def @NAME@(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"",
     "TextSlice": "def @NAME@(text, start, end):\n    return text[max(0, start):max(0, end)]",

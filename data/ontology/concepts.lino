@@ -64,12 +64,16 @@ ontology:
     binding: method length ruby
     binding: method size ruby cpp groovy
     binding: method len rust
+    binding: method __len__ python
   library-scalar-length:
     is: library-member
     means: TextLength
     binding: call len python
-    binding: member length ruby
-    binding: member size ruby
+    binding: property length ruby
+    binding: property size ruby
+    binding: method length ruby
+    binding: method size ruby
+    binding: method __len__ python
   library-utf16-length:
     is: library-member
     means: TextUtf16Length
@@ -208,6 +212,7 @@ ontology:
     binding: call 'i32::abs' rust
     binding: call 'f32::abs' rust
     binding: method abs ruby rust
+    binding: method __abs__ python
   shape:
     is: concept
     gloss: 'a property of a word'

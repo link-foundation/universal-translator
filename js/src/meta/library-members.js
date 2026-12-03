@@ -13,12 +13,7 @@ const hasSpelling = (term, form, spelling, language) =>
 
 export const overloadedLength = (form, spelling, language) =>
   hasSpelling(utf16Length, form, spelling, language) ||
-  hasSpelling(
-    scalarLength,
-    form === 'call' ? form : 'member',
-    spelling,
-    language
-  );
+  hasSpelling(scalarLength, form, spelling, language);
 
 export function absoluteValue(callee, args) {
   return callee === absoluteValueName && args.length === 1
@@ -26,21 +21,15 @@ export function absoluteValue(callee, args) {
     : undefined;
 }
 
-export const absoluteValueCall = (language, value) => ({
-  callee: absoluteValueSpelling(language, value.type),
-  arguments: value.arguments,
-});
-
-export function absoluteValueSpelling(language, type) {
+export function absoluteValueSpelling(language, type, shadowed = false) {
   if (language === 'rust') {
     return librarySpellings(absMember, 'call', language).find((spelling) =>
       spelling.startsWith(type === 'real' ? 'f64::' : 'i64::')
     );
   }
-  return (
-    librarySpellings(absMember, 'call', language)[0] ??
-    librarySpellings(absMember, 'method', language).map((word) => `.${word}`)[0]
-  );
+  const [call] = librarySpellings(absMember, 'call', language);
+  const [method] = librarySpellings(absMember, 'method', language);
+  return shadowed || !call ? method && `.${method}` : call;
 }
 
 function memberAccess(current, typeOf) {
@@ -79,7 +68,7 @@ function textLengthKind(form, member, language) {
   if (hasSpelling(utf16Length, form, member, language)) {
     return 'TextUtf16Length';
   }
-  if (hasSpelling(scalarLength, 'member', member, language)) {
+  if (hasSpelling(scalarLength, form, member, language)) {
     return 'TextLength';
   }
   return undefined;

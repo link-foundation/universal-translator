@@ -31,4 +31,17 @@ assert.equal(
   execFileSync('python3', ['-'], { input: output, encoding: 'utf8' }),
   expected
 );
+const shadowed = `
+function abs(value) { return value; }
+function len(value) { return 12; }
+const values = [1, 2, 3];
+console.log(Math.abs(-4), abs(-4), 'a😀'.length, values.length, len(values));
+`;
+assert.equal(
+  execFileSync('python3', ['-'], {
+    input: translator.translate(shadowed, 'javascript', 'python'),
+    encoding: 'utf8',
+  }),
+  '4 -4 3 3 12\n'
+);
 console.log('JavaScript and its Python translation both printed 4, 3, 3.');

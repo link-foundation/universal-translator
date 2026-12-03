@@ -454,7 +454,10 @@ export const withArrays = (Base) =>
 
     lengthOf({ array }, parent) {
       const spelling = this.spelling();
-      const result = spelling.length(this.variable(array.name));
+      const owner = this.variable(array.name);
+      const result = this.pythonNames?.has('len')
+        ? `${owner}.__len__()`
+        : spelling.length(owner);
       return spelling.loose && parent > 7 ? `(${result})` : result;
     }
 

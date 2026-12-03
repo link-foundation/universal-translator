@@ -1028,7 +1028,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             "writer-absolute-value",
             missing(|id| {
                 natural::is_natural_language(id)
-                    || meta::library_members::absolute_value_spelling(id, None).is_some()
+                    || meta::library_members::absolute_value_spelling(id, None, false).is_some()
             }),
         ));
         for operation in &meta::text_operations::OPERATIONS {

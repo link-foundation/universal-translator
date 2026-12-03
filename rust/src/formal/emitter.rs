@@ -106,6 +106,7 @@ pub(crate) struct Emitter {
     pub(crate) text_builder: String,
     pub(crate) built_text: bool,
     pub(crate) text_operations: Vec<(&'static str, String)>,
+    pub(crate) python_names: HashSet<String>,
     pub(crate) syntax: Syntax,
     pub(crate) unit: &'static str,
     pub(crate) lines: crate::emission_map::SourceLines,
@@ -173,6 +174,7 @@ impl Emitter {
             text_builder: String::new(),
             built_text: false,
             text_operations: Vec::new(),
+            python_names: HashSet::new(),
             syntax,
             unit,
             lines: Default::default(),
@@ -449,13 +451,18 @@ impl Emitter {
                 Ok(format!("\"{}\"", expression.str("raw").unwrap_or_default()))
             }
             "AbsoluteValue" => {
+                let shadowed = self.python_names.contains("abs");
                 let callee = crate::meta::library_members::absolute_value_spelling(
                     self.id(),
                     expression.str("type"),
+                    shadowed,
                 )
                 .ok_or_else(|| {
                     GrammarError::new("No numeric absolute value binding for Math.abs")
                 })?;
+                if shadowed && let [value] = expression.nodes("arguments").as_slice() {
+                    return Ok(format!("({}){callee}()", self.expression(value)?));
+                }
                 self.base_expression_in(
                     &Node::new("Call")
                         .with("callee", callee)
@@ -1429,6 +1436,9 @@ impl Emitter {
     }
 
     pub(crate) fn base_program(&mut self, program: &Node) -> Result<String> {
+        if self.id() == "python" {
+            self.python_names = super::names::declared_names(program);
+        }
         self.prepare_exceptions(program);
         super::callable_writer::prepare(self, program);
         let items = if self.id() == "cpp" {

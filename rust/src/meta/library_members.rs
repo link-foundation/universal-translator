@@ -12,12 +12,7 @@ fn has_spelling(term: &str, form: &str, word: &str, language: &str) -> bool {
 
 pub(crate) fn overloaded_length(form: &str, word: &str, language: &str) -> bool {
     has_spelling(UTF16_LENGTH, form, word, language)
-        || has_spelling(
-            SCALAR_LENGTH,
-            if form == "call" { form } else { "member" },
-            word,
-            language,
-        )
+        || has_spelling(SCALAR_LENGTH, form, word, language)
 }
 
 pub(crate) fn absolute_value(callee: &str, args: Vec<Node>) -> Option<Node> {
@@ -25,7 +20,11 @@ pub(crate) fn absolute_value(callee: &str, args: Vec<Node>) -> Option<Node> {
         .then(|| Node::new("AbsoluteValue").with("arguments", args))
 }
 
-pub(crate) fn absolute_value_spelling(language: &str, kind: Option<&str>) -> Option<String> {
+pub(crate) fn absolute_value_spelling(
+    language: &str,
+    kind: Option<&str>,
+    shadowed: bool,
+) -> Option<String> {
     let calls = library_spellings(ABS, "call", Some(language));
     if language == "rust" {
         let path = if kind == Some("real") {
@@ -38,11 +37,12 @@ pub(crate) fn absolute_value_spelling(language: &str, kind: Option<&str>) -> Opt
             .find(|word| word.starts_with(path))
             .map(str::to_owned);
     }
-    calls.first().map(|word| (*word).to_owned()).or_else(|| {
-        library_spellings(ABS, "method", Some(language))
-            .first()
-            .map(|word| format!(".{word}"))
-    })
+    if !shadowed && let Some(word) = calls.first() {
+        return Some((*word).to_owned());
+    }
+    library_spellings(ABS, "method", Some(language))
+        .first()
+        .map(|word| format!(".{word}"))
 }
 
 fn member_access(current: &Node) -> Option<(&'static str, &str, Node)> {
@@ -108,7 +108,7 @@ pub(super) fn resolve_expression(
                 return text_length("TextUtf16Length", vec![receiver])
                     .map(|value| value.with("sourceMember", spelling));
             }
-            if has_spelling(SCALAR_LENGTH, "member", member, language) {
+            if has_spelling(SCALAR_LENGTH, form, member, language) {
                 return text_length("TextLength", vec![receiver])
                     .map(|value| value.with("sourceMember", spelling));
             }

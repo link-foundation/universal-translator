@@ -1,5 +1,5 @@
 import { textOperations } from '../meta/text-operations.js';
-import { absoluteValueCall } from '../meta/library-members.js';
+import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
   escapeTextNul,
   prepareTextOperations,
@@ -17,8 +17,7 @@ import {
 import { functionSignature } from '../meta/callables.js';
 
 // Emitter: renders a typed meta program in a target language. Every
-// language-specific spelling comes from languages.js or from the small
-// tables below; the structure of the output follows the meta tree.
+// language-specific spelling comes from languages.js or the tables below.
 
 import {
   add,
@@ -87,8 +86,7 @@ const callableExpressions = {
   Lambda: writeCallable,
   BlockLambda: writeCallable,
   Name: (emitter, expression) => emitter.nameExpression(expression),
-  AbsoluteValue: (emitter, value) =>
-    emitter.call(absoluteValueCall(emitter.id, value)),
+  AbsoluteValue: writeAbsoluteValue,
 };
 const precedence = {
   or: 1,
@@ -1130,6 +1128,7 @@ class BaseEmitter {
   }
 
   program(program) {
+    prepareLibraryWriter(this, program);
     prepareCText(this, program);
     prepareCallableWriter(this, program);
     prepareTextOperations(this, program);

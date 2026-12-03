@@ -375,6 +375,25 @@ fn requires_the_array_length_member_form_used_by_the_source_language() {
 }
 
 #[test]
+fn preserves_library_operations_when_python_names_shadow_builtins() {
+    let translator = Translator::new();
+    let source = r#"
+function abs(value) { return value; }
+function len(value) { return 12; }
+const values = [1, 2, 3];
+console.log(Math.abs(4), abs(-4), values.length, len(values));
+"#;
+    let python = translator
+        .translate(source, "javascript", "python", Mode::default())
+        .unwrap();
+    assert!(python.contains("(4).__abs__()"), "{python}");
+    assert!(python.contains("values.__len__()"), "{python}");
+    let terms = terms_of(&translator.to_meta(&python, "python").unwrap());
+    assert!(terms.contains("library-absolute-value"), "{terms:?}");
+    assert!(terms.contains("library-array-length"), "{terms:?}");
+}
+
+#[test]
 fn resolves_array_append_receivers_in_their_own_lexical_scope() {
     let translator = Translator::new();
     let source = r#"

@@ -300,6 +300,21 @@ console.log(arrayCount(), stringCount());
       expect(issue.reason).toContain(`"${member.replace('()', '')}"`);
     }
   });
+
+  it('preserves library operations when Python names shadow builtins', () => {
+    const source = `
+function abs(value) { return value; }
+function len(value) { return 12; }
+const values = [1, 2, 3];
+console.log(Math.abs(4), abs(-4), values.length, len(values));
+`;
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('(4).__abs__()');
+    expect(python).toContain('values.__len__()');
+    const terms = termsOf(translator.toMeta(python, 'python'));
+    expect(terms.has('library-absolute-value')).toBe(true);
+    expect(terms.has('library-array-length')).toBe(true);
+  });
 });
 
 describe('compound values', () => {
