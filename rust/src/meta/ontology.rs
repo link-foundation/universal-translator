@@ -206,6 +206,26 @@ impl Ontology {
                 if field && values.len() != 1 {
                     report(format!("field {key} holds exactly one sort"));
                 }
+                if key == "binding" {
+                    if !self.reaches(term, "library-member")
+                        || values.len() < 2
+                        || !matches!(
+                            values[0].as_str(),
+                            "call"
+                                | "common-call"
+                                | "method"
+                                | "property"
+                                | "format"
+                                | "stream"
+                                | "wrapper"
+                        )
+                    {
+                        report(
+                            "binding needs a source form and spelling on a library member".into(),
+                        );
+                    }
+                    continue;
+                }
                 if matches!(key.as_str(), "carries" | "with" | "without") {
                     continue;
                 }
@@ -282,6 +302,154 @@ impl Ontology {
             report("has operands but is not an operator".into());
         }
     }
+}
+
+static LIBRARY_MEMBERS: LazyLock<Vec<&'static Entry>> = LazyLock::new(|| {
+    let ontology = ontology();
+    ontology
+        .terms_under("library-member")
+        .into_iter()
+        .map(|term| &ontology.entries[term])
+        .collect()
+});
+
+/// Source spellings of a library operation. Passing no language collects
+/// the spellings used by existing readers that share a parsing rule.
+pub(crate) fn library_spellings(
+    term: &str,
+    form: &str,
+    language: Option<&str>,
+) -> Vec<&'static str> {
+    let Some(entry) = ontology().get(term) else {
+        return Vec::new();
+    };
+    entry
+        .values("binding")
+        .into_iter()
+        .filter_map(|row| match row {
+            [kind, spelling, languages @ ..]
+                if kind == form
+                    && language.is_none_or(|id| {
+                        languages.is_empty() || languages.iter().any(|language| language == id)
+                    }) =>
+            {
+                Some(spelling.as_str())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+pub(crate) fn common_library_member(operation: &str) -> bool {
+    library_spellings(&format!("library-{operation}"), "common-call", None).contains(&operation)
+}
+
+static LIBRARY_NAMESPACES: LazyLock<BTreeSet<&'static str>> = LazyLock::new(|| {
+    LIBRARY_MEMBERS
+        .iter()
+        .flat_map(|entry| entry.values("binding"))
+        .filter_map(|row| match row {
+            [form, word, ..]
+                if matches!(form.as_str(), "call" | "format" | "wrapper")
+                    && is_dotted(word)
+                    && !head_of(word).is_empty() =>
+            {
+                Some(head_of(word))
+            }
+            _ => None,
+        })
+        .collect()
+});
+
+static MEMBER_TERMS_BY_KIND: LazyLock<BTreeMap<&'static str, Vec<&'static str>>> =
+    LazyLock::new(|| {
+        let mut kinds: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for entry in LIBRARY_MEMBERS.iter() {
+            for kind in entry.first("means") {
+                kinds
+                    .entry(kind.as_str())
+                    .or_default()
+                    .push(entry.id.as_str());
+            }
+        }
+        kinds
+    });
+
+fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
+    match node.kind.as_str() {
+        "Print" => {
+            let term = if node.flag("newline") == Some(true) {
+                "library-print-line"
+            } else {
+                "library-print"
+            };
+            present.insert(term.to_owned());
+        }
+        "CollectionCall" => {
+            if let Some(operation) = node.str("operation") {
+                present.insert(format!("library-{operation}"));
+            }
+        }
+        "PropertyAssignment" => {
+            if let Some(member) = node.str("library") {
+                present.insert(member.to_owned());
+            }
+        }
+        "Question" => {
+            if let Some(aspect) = node.str("aspect") {
+                let term = format!("library-question-{aspect}");
+                if ontology().has(&term) {
+                    present.insert(term);
+                }
+            }
+        }
+        kind => {
+            let kind = if kind == "Binary" {
+                node.str("operator").unwrap_or(kind)
+            } else {
+                kind
+            };
+            if let Some(terms) = MEMBER_TERMS_BY_KIND.get(kind) {
+                present.extend(terms.iter().map(|term| (*term).to_owned()));
+            }
+        }
+    }
+}
+
+fn unresolved_member(node: &Node, declared: &BTreeSet<String>) -> Option<String> {
+    if node
+        .str("library")
+        .is_some_and(|library| !library.is_empty())
+    {
+        return None;
+    }
+    if let Some(spelling) = node.str("unresolvedMember") {
+        return Some(spelling.to_owned());
+    }
+    let word = node.str(if node.is("Name") { "name" } else { "callee" });
+    if matches!(node.kind.as_str(), "Name" | "Call")
+        && word.is_some_and(|word| {
+            is_dotted(word)
+                && (declared.contains(head_of(word)) || LIBRARY_NAMESPACES.contains(head_of(word)))
+        })
+    {
+        return node.str("sourceMember").or(word).map(str::to_owned);
+    }
+    let (receiver, member) = match node.kind.as_str() {
+        "Call" if word.is_some_and(|word| word.starts_with('.')) => {
+            (node.nodes("arguments").first().copied()?, word?.to_owned())
+        }
+        "Method" => (node.node("receiver")?, format!(".{}", node.str("name")?)),
+        "PropertyAssignment" => (node.node("object")?, format!(".{}", node.str("property")?)),
+        _ => return None,
+    };
+    let receiver_name = receiver.str("name").unwrap_or_default();
+    (receiver
+        .str("type")
+        .is_some_and(|kind| !matches!(kind, "object" | "any") && !kind.starts_with("source:"))
+        || declared.contains(receiver_name)
+        || LIBRARY_NAMESPACES.contains(receiver_name))
+    .then(|| format!("{receiver_name}{member}"))
 }
 
 // --- Terms a program uses ----------------------------------------------
@@ -461,10 +629,12 @@ fn has_shape(shape: &str, held: Option<&Value>, declared: &BTreeSet<String>) -> 
         ("short-row-projection", Some(Value::Node(projection))) => {
             projection.is("ArrayLiteral") && projection.nodes("elements").len() < 2
         }
+        ("library-binding", Some(Value::Text(word))) => ontology().reaches(word, "library-member"),
         ("contains-nul", Some(Value::Text(word))) => word.contains('\0'),
         ("dotted", Some(Value::Text(word))) => is_dotted(word),
         ("member-of-declared", Some(Value::Text(word))) => {
-            is_dotted(word) && declared.contains(head_of(word))
+            is_dotted(word)
+                && (declared.contains(head_of(word)) || LIBRARY_NAMESPACES.contains(head_of(word)))
         }
         _ => false,
     }
@@ -594,13 +764,13 @@ fn capabilities_of(
     node: &Node,
     present: &BTreeSet<String>,
     declared: &BTreeSet<String>,
-) -> Vec<String> {
+) -> Vec<(&'static str, bool)> {
     let mut found = Vec::new();
     for rule in CAPABILITY_RULES.iter() {
+        let by_kind = rule.kinds.contains(&node.kind) && matches_refinements(node, rule, declared);
         let by_term = rule.evidence.iter().any(|term| present.contains(*term));
-        if by_term || (rule.kinds.contains(&node.kind) && matches_refinements(node, rule, declared))
-        {
-            found.push(rule.term.to_owned());
+        if by_kind || by_term {
+            found.push((rule.term, by_kind));
         }
     }
     found
@@ -628,6 +798,12 @@ fn matches_refinements(node: &Node, rule: &CapabilityRule, declared: &BTreeSet<S
 /// operators, the types its nodes carry, and the capabilities derived from
 /// them. Terms the ontology does not define are returned too.
 pub fn terms_of(meta: &Node) -> BTreeSet<String> {
+    evidence_of(meta).0
+}
+
+type MemberSpellings = BTreeMap<String, BTreeSet<String>>;
+
+fn evidence_of(meta: &Node) -> (BTreeSet<String>, MemberSpellings) {
     fn add_type(kind: &str, present: &mut BTreeSet<String>) {
         if let Some((parameters, result)) = super::callables::function_signature(kind) {
             present.insert("function".into());
@@ -643,6 +819,7 @@ pub fn terms_of(meta: &Node) -> BTreeSet<String> {
     walk(meta, |node| {
         nodes.push(node.clone());
         present.insert(node.kind.clone());
+        add_member_terms(node, &mut present);
         if matches!(node.kind.as_str(), "Binary" | "Unary")
             && let Some(operator) = node.str("operator")
         {
@@ -655,12 +832,26 @@ pub fn terms_of(meta: &Node) -> BTreeSet<String> {
         }
     });
     let declared = declared_names(&nodes);
+    let mut member_spellings = MemberSpellings::new();
     for node in &nodes {
-        for capability in capabilities_of(node, &present, &declared) {
-            present.insert(capability);
+        if let Some(member) = unresolved_member(node, &declared) {
+            member_spellings
+                .entry("unknown-member".into())
+                .or_default()
+                .insert(member);
+            present.insert("unknown-member".to_owned());
+        }
+        for (capability, by_kind) in capabilities_of(node, &present, &declared) {
+            if by_kind && let Some(spelling) = node.str("sourceMember") {
+                member_spellings
+                    .entry(capability.into())
+                    .or_default()
+                    .insert(spelling.into());
+            }
+            present.insert(capability.to_owned());
         }
     }
-    present
+    (present, member_spellings)
 }
 
 // --- Declared support ----------------------------------------------------
@@ -771,11 +962,23 @@ pub fn unsupported_concepts(
     target: &str,
     groups: Groups,
     route: Route,
-) -> Vec<(String, &'static str)> {
-    terms_of(meta)
+) -> Vec<(String, String)> {
+    let (present, member_spellings) = evidence_of(meta);
+    present
         .into_iter()
         .filter_map(|term| {
-            unsupported_reason(&term, target, groups, route).map(|reason| (term, reason))
+            let reason = unsupported_reason(&term, target, groups, route)?;
+            let reason = if let Some(spellings) = member_spellings.get(&term) {
+                let members = spellings
+                    .iter()
+                    .map(|member| serde_json::to_string(member).expect("a string is valid JSON"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{reason}: {members}")
+            } else {
+                reason.to_owned()
+            };
+            Some((term, reason))
         })
         .collect()
 }

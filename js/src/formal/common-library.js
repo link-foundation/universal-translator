@@ -11,6 +11,7 @@ import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
+import { commonLibraryMember } from '../meta/ontology.js';
 import { libraryArguments, recognizeIo } from './io.js';
 import {
   combineOrigins,
@@ -237,8 +238,15 @@ function recognizeCollection(current, mayRead) {
     return undefined;
   }
   const operation = operationOf(current);
-  if (collectionOperations.get(operation)?.arity === current.arguments.length) {
-    return node('CollectionCall', { operation, arguments: current.arguments });
+  if (
+    collectionOperations.get(operation)?.arity === current.arguments.length &&
+    commonLibraryMember(operation)
+  ) {
+    return node('CollectionCall', {
+      operation,
+      arguments: current.arguments,
+      sourceMember: current.callee,
+    });
   }
   return undefined;
 }

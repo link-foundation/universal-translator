@@ -1,0 +1,7 @@
+// Find an absolute value and count the elements of an array and a string.
+const signedValue = -4;
+const items = [1, 2, 3];
+const text = 'a😀';
+console.log(Math.abs(signedValue));
+console.log(items.length);
+console.log(text.length);

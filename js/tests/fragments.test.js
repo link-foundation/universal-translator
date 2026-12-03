@@ -220,7 +220,13 @@ describe('fragments that use an array they do not declare', () => {
     expect(translateFragment(loop, 'javascript', 'python')).toBe(
       'for index in range(len(numbers)):\n    total += numbers[index]\n'
     );
-    for (const to of ['english', 'arabic', 'fortran', 'minimal-english']) {
+    for (const to of [
+      'python',
+      'english',
+      'arabic',
+      'fortran',
+      'minimal-english',
+    ]) {
       const written = translateFragment(loop, 'javascript', to);
       expect(translateFragment(written, to, 'javascript')).toBe(loop);
     }

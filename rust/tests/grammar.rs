@@ -107,33 +107,36 @@ fn keeps_a_name_declared_over_a_built_in_the_writer_avoids() {
 }
 
 #[test]
-fn keeps_a_format_call_whose_placeholders_it_does_not_express() {
+fn names_a_format_call_with_unresolved_placeholders_in_its_refusal() {
     let translator = Translator::new();
     let go = |line: &str| {
         format!(
             "package main\n\nimport \"fmt\"\n\nfunc main() {{\n\ta := 1\n\tb := 2\n\t{line}\n\tfmt.Println(s)\n}}\n"
         )
     };
-    let python = |program: &str, from: &str| {
-        translator
-            .translate(program, from, "python", Mode::default())
-            .unwrap()
-    };
-    let read = python(&go("s := fmt.Sprintf(\"%d and %d\", a, b)"), "go");
+    let python =
+        |program: &str, from: &str| translator.translate(program, from, "python", Mode::default());
+    let read = python(&go("s := fmt.Sprintf(\"%d and %d\", a, b)"), "go").unwrap();
     assert!(read.contains("s = f\"{a} and {b}\""), "{read}");
-    // A hexadecimal, a missing value and a precision keep the call.
-    let kept = python(&go("s := fmt.Sprintf(\"%x and %d\", a, b)"), "go");
-    assert!(
-        kept.contains("s = fmt.Sprintf(\"%x and %d\", a, b)"),
-        "{kept}"
-    );
-    let kept = python(&go("s := fmt.Sprintf(\"%d %d\", a)"), "go");
-    assert!(kept.contains("s = fmt.Sprintf(\"%d %d\", a)"), "{kept}");
-    let kept = python(
+    for call in [
+        r#"fmt.Sprintf("%x and %d", a, b)"#,
+        r#"fmt.Sprintf("%d %d", a)"#,
+    ] {
+        let source = go(&format!("s := {call}"));
+        let reason = python(&source, "go").unwrap_err().to_string();
+        assert!(reason.ends_with("\"fmt.Sprintf\""), "{reason}");
+        let kept = translator
+            .translate(&source, "go", "go", Mode::default())
+            .unwrap();
+        assert!(kept.contains(call), "{kept}");
+    }
+    let reason = python(
         "int main(void) { double x = 1.5; printf(\"%.2f\\n\", x); return 0; }",
         "c",
-    );
-    assert!(kept.contains("printf(\"%.2f\\n\", x)"), "{kept}");
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(reason.ends_with("\"printf\""), "{reason}");
 }
 
 #[test]

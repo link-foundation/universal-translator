@@ -16,14 +16,16 @@ use crate::meta::tree::{Node, Value};
 use crate::translator::{Options, Translator};
 
 /// Fields that do not change what a program does.
-const WITHOUT_EFFECT: [&str; 7] = [
+const WITHOUT_EFFECT: [&str; 9] = [
     "blankAfter",
     "comments",
     "imports",
     "mainComments",
     "mutable",
     "returnType",
+    "sourceMember",
     "type",
+    "unresolvedMember",
 ];
 
 /// Statements that do not change what a program does.

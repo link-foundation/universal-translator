@@ -1,0 +1,7 @@
+గమనిక: Find an absolute value and count the elements of an array and a string.
+Signed-value ఉంది, అది -4.
+Items ఉంది, అది ఈ వస్తువులు (1, 2, 3).
+Text ఉంది, అది “a😀”.
+Absolute-value (signed-value) ను ఒక పంక్తిలో చెప్పు.
+Items లో ఎన్ని భాగాలు ను ఒక పంక్తిలో చెప్పు.
+Utf16-length (text) ను ఒక పంక్తిలో చెప్పు.

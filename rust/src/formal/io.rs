@@ -79,22 +79,32 @@ pub(crate) fn recognize(
     operation: &str,
 ) -> Option<Node> {
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
+    let callee = current.str("callee")?;
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     if (spec.is_none() && !arguments_call)
-        || !imports_operation(imports, language, current.str("callee")?)
+        || !crate::meta::ontology::common_library_member(operation)
+        || !imports_operation(imports, language, callee)
     {
         return None;
     }
     let arguments = current.node_list("arguments");
     if let Some((kind, _)) = spec.filter(|(_, spec)| spec.parameters.len() == arguments.len()) {
-        return Some(Node::new(kind).with("arguments", arguments));
+        return Some(
+            Node::new(kind)
+                .with("arguments", arguments)
+                .with("sourceMember", callee),
+        );
     }
     if arguments_call
         && let [value] = arguments.as_slice()
         && value.is("Boolean")
     {
-        return Some(Node::new("ProcessArguments").with("includeProgram", value.flag("value")?));
+        return Some(
+            Node::new("ProcessArguments")
+                .with("includeProgram", value.flag("value")?)
+                .with("sourceMember", callee),
+        );
     }
     None
 }

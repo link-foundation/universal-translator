@@ -1,0 +1,7 @@
+Hinweis: Find an absolute value and count the elements of an array and a string.
+Es gibt signed-value, es ist -4.
+Es gibt items, es ist diese Dinge (1, 2, 3).
+Es gibt text, es ist „a😀“.
+Sage absolute-value von (signed-value) auf einer Zeile.
+Sage wie viele Teile items hat auf einer Zeile.
+Sage utf16-length von (text) auf einer Zeile.

@@ -1,0 +1,7 @@
+Note: Find an absolute value and count the elements of an array and a string.
+There is a variable signed-value whose value is -4.
+There is a variable items whose value is the list (1, 2, 3).
+There is a variable text whose value is “a😀”.
+The program writes a line that contains absolute-value of (signed-value).
+The program writes a line that contains the length of items.
+The program writes a line that contains utf16-length of (text).

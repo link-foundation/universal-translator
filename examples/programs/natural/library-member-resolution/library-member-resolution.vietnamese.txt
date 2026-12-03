@@ -1,0 +1,7 @@
+Ghi chú: Find an absolute value and count the elements of an array and a string.
+Tạo signed-value với giá trị -4.
+Tạo items với giá trị danh sách (1, 2, 3).
+Tạo text với giá trị “a😀”.
+Viết absolute-value của (signed-value) và xuống dòng.
+Viết độ dài items và xuống dòng.
+Viết utf16-length của (text) và xuống dòng.

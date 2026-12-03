@@ -1,0 +1,7 @@
+注：Find an absolute value and count the elements of an array and a string.
+Signed-value が ある、 それ は -4 だ。
+Items が ある、 それ は これら の もの (1、 2、 3) だ。
+Text が ある、 それ は 「a😀」 だ。
+Absolute-value (signed-value) を 一つ の 行 に 言う。
+Items の 部分 の 数 を 一つ の 行 に 言う。
+Utf16-length (text) を 一つ の 行 に 言う。

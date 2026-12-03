@@ -4,6 +4,8 @@
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
+import { librarySpellings } from '../meta/ontology.js';
+import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
 import { mapOrigins, inheritOrigin } from '../translation/source-origins.js';
 import {
@@ -208,18 +210,6 @@ constructors.gml = (expression) =>
     : undefined;
 constructors.groovy = constructors.python;
 
-// Calls that return the length of the array they are given.
-const lengthCalls = new Set([
-  'len',
-  'length',
-  'count',
-  'numel',
-  'scalar',
-  'array_length',
-]);
-// Properties and methods that return the length of their receiver.
-const lengthMembers = new Set(['length', 'Length', 'size', 'count', 'len']);
-
 function arrayBinding(current) {
   return (
     ['Declaration', 'Assignment'].includes(current.kind) &&
@@ -229,22 +219,30 @@ function arrayBinding(current) {
   );
 }
 
-// The names a program declares with an array value or type, or indexes (a
-// fragment may use an array it does not declare).
+// A fragment may index an array it does not declare. Preserve that evidence
+// for overloaded length expressions while leaving declared values to typing.
 function arrayNames(program, fixedArrays) {
-  const names = new Set();
+  const known = new Set();
+  const indexed = new Set();
+  const bindings = new Set();
   walk(program, (current) => {
     if (current.cppFixedArray) {
       fixedArrays.add(current.name);
     }
+    if (['Declaration', 'Assignment', 'Parameter'].includes(current.kind)) {
+      bindings.add(current.name);
+    }
+    if (['CountingLoop', 'ForEach', 'Query'].includes(current.kind)) {
+      bindings.add(current.variable);
+    }
     if (arrayBinding(current)) {
-      names.add(current.name);
+      known.add(current.name);
     }
     if (current.kind === 'Index' && current.array?.kind === 'Name') {
-      names.add(current.array.name);
+      indexed.add(current.array.name);
     }
     if (current.kind === 'IndexAssignment') {
-      names.add(current.name);
+      indexed.add(current.name);
     }
     // Fortran: size(a, kind=8) only measures arrays.
     const [first, second] = current.kind === 'Call' ? current.arguments : [];
@@ -253,10 +251,14 @@ function arrayNames(program, fixedArrays) {
       first?.kind === 'Name' &&
       second?.kind === 'NamedArgument'
     ) {
-      names.add(first.name);
+      known.add(first.name);
     }
   });
-  return names;
+  for (const owner of indexed) {
+    known.add(owner);
+  }
+  const unbound = new Set([...indexed].filter((owner) => !bindings.has(owner)));
+  return { known, unbound, bindings };
 }
 
 // The native member keeps its return type and follows renames of its receiver.
@@ -275,20 +277,43 @@ function fixedArrayCall(expression, fixedArrays) {
 }
 
 // The array a member spelling such as `a.length` or `a.len()` names.
-function memberArray(spelling, arrays) {
+function memberArray(spelling, arrays, form, language) {
   const dot = spelling.lastIndexOf('.');
   const owner = spelling.slice(0, dot);
+  const member = spelling.slice(dot + 1);
   return dot > 0 &&
-    arrays.has(owner) &&
-    lengthMembers.has(spelling.slice(dot + 1))
+    librarySpellings('library-array-length', form, language).includes(member) &&
+    lengthReceiver(arrays, owner, form, member, language)
     ? owner
     : undefined;
 }
 
-function lengthOf(expression, arrays) {
+function lengthReceiver(arrays, owner, form, member, language) {
+  return overloadedLength(form, member, language)
+    ? arrays.unbound.has(owner) &&
+        (form !== 'call' || !arrays.bindings.has(member))
+    : arrays.known.has(owner);
+}
+
+function arrayLengthCall({ callee, arguments: args }, language) {
+  if (args.length === 1) {
+    const spelling = language === 'pascal' ? callee.toLowerCase() : callee;
+    return librarySpellings('library-array-length', 'call', language).includes(
+      spelling
+    );
+  }
+  // Fortran asks for the size as an integer(8): size(a, kind=8).
+  return (
+    language === 'fortran' &&
+    callee === 'size' &&
+    args[1]?.kind === 'NamedArgument'
+  );
+}
+
+function lengthOf(expression, arrays, functions, language) {
   const length = (owner) => node('Length', { array: name(owner) });
   if (expression.kind === 'Name') {
-    const owner = memberArray(expression.name, arrays);
+    const owner = memberArray(expression.name, arrays, 'property', language);
     return owner && length(owner);
   }
   if (expression.kind !== 'Call') {
@@ -296,15 +321,13 @@ function lengthOf(expression, arrays) {
   }
   const [first] = expression.arguments;
   if (expression.arguments.length === 0) {
-    const owner = memberArray(expression.callee, arrays);
+    const owner = memberArray(expression.callee, arrays, 'method', language);
     return owner && length(owner);
   }
-  // Fortran asks for the size as an integer(8): size(a, kind=8).
-  const known =
-    lengthCalls.has(expression.callee.toLowerCase()) ||
-    (expression.callee === 'size' &&
-      expression.arguments[1]?.kind === 'NamedArgument');
-  return known && first.kind === 'Name' && arrays.has(first.name)
+  return arrayLengthCall(expression, language) &&
+    !functions.has(expression.callee) &&
+    first?.kind === 'Name' &&
+    lengthReceiver(arrays, first.name, 'call', expression.callee, language)
     ? length(first.name)
     : undefined;
 }
@@ -392,10 +415,22 @@ export function recognizeArrays(program, { from } = {}) {
   const syntax = languageSyntax(from);
   // A version of a language (python@2) builds arrays like the language,
   // unless it has constructors of its own (GameMaker Language).
-  const construct =
-    constructors[syntax.id] ?? constructors[syntax.family ?? syntax.id];
+  const language = constructors[syntax.id] ? syntax.id : syntax.family;
+  const construct = constructors[language];
+  const bindings = librarySpellings(
+    'library-array-construction',
+    'call',
+    language
+  );
   const constructed = construct
-    ? rewrite(program, (current) => construct(current) ?? current)
+    ? rewrite(program, (current) => {
+        const callee = current.callee ?? current.expression?.callee;
+        const spelling =
+          syntax.id === 'pascal' ? callee?.toLowerCase() : callee;
+        return !spelling || bindings.includes(spelling)
+          ? (construct(current) ?? current)
+          : current;
+      })
     : program;
   const fixedArrays = new Set();
   const arrays = arrayNames(constructed, fixedArrays);
@@ -415,14 +450,14 @@ export function recognizeArrays(program, { from } = {}) {
     }
     const recognized =
       fixedArrayCall(current, fixedArrays) ??
-      lengthOf(current, arrays) ??
+      lengthOf(current, arrays, functions, syntax.family ?? syntax.id) ??
       sizeOfLength(current);
     if (recognized) {
       return recognized;
     }
     if (
       current.kind === 'Call' &&
-      arrays.has(current.callee) &&
+      arrays.known.has(current.callee) &&
       !functions.has(current.callee) &&
       current.arguments.length === 1
     ) {

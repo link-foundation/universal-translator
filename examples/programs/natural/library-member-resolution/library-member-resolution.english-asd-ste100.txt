@@ -1,0 +1,7 @@
+Note: Find an absolute value and count the elements of an array and a string.
+Set signed-value to -4.
+Set items_ to the list (1, 2, 3).
+Set text to “a😀”.
+Write line absolute-value of (signed-value).
+Write line the length of items_.
+Write line utf16-length of (text).

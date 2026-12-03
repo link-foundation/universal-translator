@@ -1,0 +1,7 @@
+Kumbuka: Find an absolute value and count the elements of an array and a string.
+Kuna signed-value, ni -4.
+Kuna items, ni vitu hivi (1, 2, 3).
+Kuna text, ni “a😀”.
+Sema absolute-value ya (signed-value) kwenye mstari mmoja.
+Sema idadi ya sehemu za items kwenye mstari mmoja.
+Sema utf16-length ya (text) kwenye mstari mmoja.

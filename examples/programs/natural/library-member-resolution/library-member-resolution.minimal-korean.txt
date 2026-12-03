@@ -1,0 +1,7 @@
+참고: Find an absolute value and count the elements of an array and a string.
+Signed-value 이 있다, 그것은 -4 이다.
+Items 이 있다, 그것은 이것들 (1, 2, 3) 이다.
+Text 이 있다, 그것은 “a😀” 이다.
+Absolute-value (signed-value) 을 한 줄에 말한다.
+Items 의 부분 수 을 한 줄에 말한다.
+Utf16-length (text) 을 한 줄에 말한다.

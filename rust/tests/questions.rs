@@ -148,6 +148,22 @@ fn documentation_is_runtime_metadata_and_retains_multiline_contents() {
 }
 
 #[test]
+fn documentation_assignments_keep_their_order_and_report_unsupported_members() {
+    let translator = Translator::new();
+    let source = "function meaning(value) { return value; }\nconsole.log(meaning.__doc__);\nmeaning.__doc__ = \"later\";\nconsole.log(meaning.__doc__);\n";
+    let python = translator
+        .translate(source, "javascript", "python", Mode::ContextDependent)
+        .unwrap();
+    assert!(python.find("print(").unwrap() < python.find("__doc__ = \"later\"").unwrap());
+    let refusal = translator
+        .translate(source, "javascript", "ruby", Mode::ContextDependent)
+        .unwrap_err()
+        .to_string();
+    assert!(refusal.contains("documentation-write"), "{refusal}");
+    assert!(refusal.contains("meaning.__doc__"), "{refusal}");
+}
+
+#[test]
 fn imports_are_resolved_and_custom_names_stay_calls() {
     assert_eq!(
         aspect(

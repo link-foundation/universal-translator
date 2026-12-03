@@ -1,4 +1,5 @@
 import { textOperations } from '../meta/text-operations.js';
+import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
   escapeTextNul,
   prepareTextOperations,
@@ -16,8 +17,7 @@ import {
 import { functionSignature } from '../meta/callables.js';
 
 // Emitter: renders a typed meta program in a target language. Every
-// language-specific spelling comes from languages.js or from the small
-// tables below; the structure of the output follows the meta tree.
+// language-specific spelling comes from languages.js or the tables below.
 
 import {
   add,
@@ -83,8 +83,8 @@ const callableExpressions = {
   Lambda: writeCallable,
   BlockLambda: writeCallable,
   Name: (emitter, expression) => emitter.nameExpression(expression),
+  AbsoluteValue: writeAbsoluteValue,
 };
-
 const precedence = {
   or: 1,
   and: 2,
@@ -327,7 +327,6 @@ class BaseEmitter {
     return `"${this.escape(value)}"`;
   }
 
-  // ---- expressions ----
   unary(expression, parent) {
     const operator =
       expression.operator === 'not' ? this.syntax.operators.not : '-';
@@ -1116,6 +1115,7 @@ class BaseEmitter {
   }
 
   program(program) {
+    prepareLibraryWriter(this, program);
     prepareCText(this, program);
     prepareCallableWriter(this, program);
     prepareTextOperations(this, program);

@@ -1,4 +1,5 @@
 import { naturalTextOperation } from '../meta/text-operations.js';
+import { absoluteValue } from '../meta/library-members.js';
 // Controlled natural language text -> meta program.
 //
 // The reader accepts every template a language lists (the first one is the
@@ -21,6 +22,7 @@ import { attachComments, withOrigin } from '../translation/source-origins.js';
 
 const readCall = (callee, args = []) =>
   naturalTextOperation(callee, args) ??
+  absoluteValue(callee, args) ??
   node('Call', { callee, arguments: args });
 
 const nameSlots = new Set(['name', 'variable', 'callee']);

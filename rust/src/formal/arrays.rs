@@ -3,6 +3,7 @@
 //! Length, and the rules that move between NewArray and the fill loop that
 //! languages without a filled array constructor write instead.
 
+use crate::meta::ontology::library_spellings;
 use std::collections::HashSet;
 
 use super::languages::{ArrayFill, Syntax, language_syntax};
@@ -182,19 +183,38 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
     }
 }
 
-/// Calls that return the length of the array they are given.
-const LENGTH_CALLS: [&str; 6] = ["len", "length", "count", "numel", "scalar", "array_length"];
-/// Properties and methods that return the length of their receiver.
-const LENGTH_MEMBERS: [&str; 5] = ["length", "Length", "size", "count", "len"];
+#[derive(Default)]
+struct ArrayNames {
+    known: HashSet<String>,
+    unbound: HashSet<String>,
+    bindings: HashSet<String>,
+}
 
-/// The names a program declares with an array value or type, or indexes (a
-/// fragment may use an array it does not declare).
-fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<String> {
-    let mut names = HashSet::new();
+impl ArrayNames {
+    fn length_receiver(&self, owner: &str, form: &str, member: &str, language: &str) -> bool {
+        if crate::meta::library_members::overloaded_length(form, member, language) {
+            self.unbound.contains(owner) && (form != "call" || !self.bindings.contains(member))
+        } else {
+            self.known.contains(owner)
+        }
+    }
+}
+
+/// A fragment may index an array it does not declare. Preserve that evidence
+/// for overloaded length expressions while leaving declared values to typing.
+fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames {
+    let mut names = ArrayNames::default();
+    let mut indexed = HashSet::new();
     walk(program, |current| {
         if current.is("Declaration") && current.flag("cppFixedArray") == Some(true) {
             fixed_arrays.extend(current.str("name").map(str::to_owned));
         }
+        let binding = match current.kind.as_str() {
+            "Declaration" | "Assignment" | "Parameter" => current.str("name"),
+            "CountingLoop" | "ForEach" | "Query" => current.str("variable"),
+            _ => None,
+        };
+        names.bindings.extend(binding.map(str::to_owned));
         if (current.is("Declaration") || current.is("Assignment"))
             && (is_array_value(current.node("value"))
                 || current
@@ -204,15 +224,15 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<St
                     .str("type")
                     .is_some_and(|kind| kind.starts_with("array")))
         {
-            names.extend(current.str("name").map(str::to_owned));
+            names.known.extend(current.str("name").map(str::to_owned));
         }
         if let Some(array) = current.node("array").filter(|_| current.is("Index"))
             && array.is("Name")
         {
-            names.extend(array.str("name").map(str::to_owned));
+            indexed.extend(array.str("name").map(str::to_owned));
         }
         if current.is("IndexAssignment") {
-            names.extend(current.str("name").map(str::to_owned));
+            indexed.extend(current.str("name").map(str::to_owned));
         }
         // Fortran: size(a, kind=8) only measures arrays.
         let arguments = current.nodes("arguments");
@@ -221,9 +241,12 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> HashSet<St
             && arguments.get(1).is_some_and(|it| it.is("NamedArgument"))
             && let Some(first) = arguments.first().filter(|it| it.is("Name"))
         {
-            names.extend(first.str("name").map(str::to_owned));
+            names.known.extend(first.str("name").map(str::to_owned));
         }
     });
+    names.known.extend(indexed.iter().cloned());
+    indexed.retain(|owner| !names.bindings.contains(owner));
+    names.unbound = indexed;
     names
 }
 
@@ -249,20 +272,28 @@ fn fixed_array_call(expression: &Node, fixed_arrays: &HashSet<String>) -> Option
 }
 
 /// The array a member spelling such as `a.length` or `a.len()` names.
-fn member_array(spelling: &str, arrays: &HashSet<String>) -> Option<String> {
+fn member_array(spelling: &str, arrays: &ArrayNames, form: &str, language: &str) -> Option<String> {
     let dot = spelling.rfind('.')?;
     let owner = &spelling[..dot];
-    (dot > 0 && arrays.contains(owner) && LENGTH_MEMBERS.contains(&&spelling[dot + 1..]))
-        .then(|| owner.to_owned())
+    let member = &spelling[dot + 1..];
+    (dot > 0
+        && library_spellings("library-array-length", form, Some(language)).contains(&member)
+        && arrays.length_receiver(owner, form, member, language))
+    .then(|| owner.to_owned())
 }
 
 fn length(owner: String) -> Node {
     Node::new("Length").with("array", name(owner))
 }
 
-fn length_of(expression: &Node, arrays: &HashSet<String>) -> Option<Node> {
+fn length_of(
+    expression: &Node,
+    arrays: &ArrayNames,
+    functions: &HashSet<String>,
+    language: &str,
+) -> Option<Node> {
     if expression.is("Name") {
-        return member_array(expression.str("name")?, arrays).map(length);
+        return member_array(expression.str("name")?, arrays, "property", language).map(length);
     }
     if !expression.is("Call") {
         return None;
@@ -270,16 +301,27 @@ fn length_of(expression: &Node, arrays: &HashSet<String>) -> Option<Node> {
     let arguments = expression.nodes("arguments");
     let callee = expression.str("callee")?;
     let Some(first) = arguments.first() else {
-        return member_array(callee, arrays).map(length);
+        return member_array(callee, arrays, "method", language).map(length);
     };
     // Fortran asks for the size as an integer(8): size(a, kind=8).
-    let known = LENGTH_CALLS.contains(&callee.to_lowercase().as_str())
-        || (callee == "size"
+    let word = if language == "pascal" {
+        callee.to_lowercase()
+    } else {
+        callee.to_owned()
+    };
+    let known = (arguments.len() == 1
+        && library_spellings("library-array-length", "call", Some(language))
+            .contains(&word.as_str()))
+        || (language == "fortran"
+            && callee == "size"
             && arguments
                 .get(1)
                 .is_some_and(|second| second.is("NamedArgument")));
     let owner = first.str("name").filter(|_| first.is("Name"))?;
-    (known && arrays.contains(owner)).then(|| length(owner.to_owned()))
+    (known
+        && !functions.contains(callee)
+        && arrays.length_receiver(owner, "call", callee, language))
+    .then(|| length(owner.to_owned()))
 }
 
 /// C: sizeof a / sizeof a[0].
@@ -345,8 +387,26 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         .iter()
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
+    let construction = library_spellings("library-array-construction", "call", Some(language));
     let constructed = rewrite(program, |current| {
-        construct(language, &current).unwrap_or(current)
+        let callee = current.str("callee").or_else(|| {
+            current
+                .node("expression")
+                .and_then(|value| value.str("callee"))
+        });
+        if callee.is_none_or(|callee| {
+            if language == "pascal" {
+                construction
+                    .iter()
+                    .any(|word| word.eq_ignore_ascii_case(callee))
+            } else {
+                construction.contains(&callee)
+            }
+        }) {
+            construct(language, &current).unwrap_or(current)
+        } else {
+            current
+        }
     });
     let mut fixed_arrays = HashSet::new();
     let arrays = array_names(&constructed, &mut fixed_arrays);
@@ -399,14 +459,14 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             return current.node("receiver").cloned().unwrap_or(current);
         }
         if let Some(recognized) = fixed_array_call(&current, &fixed_arrays)
-            .or_else(|| length_of(&current, &arrays))
+            .or_else(|| length_of(&current, &arrays, &functions, language))
             .or_else(|| size_of_length(&current))
         {
             return recognized;
         }
         let callee = current.str("callee").unwrap_or_default();
         if current.is("Call")
-            && arrays.contains(callee)
+            && arrays.known.contains(callee)
             && !functions.contains(callee)
             && current.nodes("arguments").len() == 1
         {

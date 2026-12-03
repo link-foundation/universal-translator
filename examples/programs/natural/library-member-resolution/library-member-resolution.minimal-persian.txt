@@ -1,0 +1,7 @@
+یادداشت: Find an absolute value and count the elements of an array and a string.
+Signed-value هست، آن -4 است.
+Items هست، آن این چیزها (1، 2، 3) است.
+Text هست، آن «a😀» است.
+Absolute-value (signed-value) را در یک سطر بگو.
+تعداد بخش‌های items را در یک سطر بگو.
+Utf16-length (text) را در یک سطر بگو.

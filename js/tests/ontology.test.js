@@ -329,18 +329,22 @@ describe('translation by declared target support', () => {
   });
 
   it('refuses a member of a declared value no reading resolved', () => {
-    const source = 'const stack = [1];\nstack.unresolved(2);\n';
+    const source =
+      'const someItems = [1];\nsomeItems.unresolved(2);\nMath.max(1, 2);\nsomeItems.unresolved(3);\n';
     expect(
       unsupportedConcepts(translator.toMeta(source, 'javascript'), 'python')
     ).toEqual([
       {
         concept: 'unknown-member',
-        reason: unsupportedReason('unknown-member', 'python'),
+        reason: `${unsupportedReason('unknown-member', 'python')}: "Math.max", "someItems.unresolved"`,
       },
     ]);
     expect(() => translator.translate(source, 'javascript', 'python')).toThrow(
-      'python does not support unknown-member'
+      '"Math.max", "someItems.unresolved"'
     );
+    expect(() =>
+      translator.translateFragment('Math.max(1, 2);', 'javascript', 'python')
+    ).toThrow('"Math.max"');
     // A library call on an undeclared receiver is kept as written.
     expect(
       translator.translate(
@@ -351,7 +355,7 @@ describe('translation by declared target support', () => {
     ).toContain('factory().first(1).second(2)');
     // A language writes back what was read from it.
     expect(translator.translate(source, 'javascript', 'javascript')).toContain(
-      'stack.unresolved(2);'
+      'someItems.unresolved(2);'
     );
   });
 });
@@ -425,6 +429,116 @@ describe('capability reporting and translation of whole examples', () => {
   }
 });
 
+describe('library members', () => {
+  it('resolves array length, text length and absolute value by meaning', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/library-member-resolution.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const terms = termsOf(translator.toMeta(source, 'javascript'));
+    for (const term of [
+      'library-array-length',
+      'library-utf16-length',
+      'library-absolute-value',
+      'library-print-line',
+    ]) {
+      expect(terms.has(term)).toBe(true);
+    }
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('abs(signed_value)');
+    expect(python).toContain('len(items)');
+    expect(python).toContain('ut_utf16_length(text)');
+    expect(
+      termsOf(translator.toMeta(python, 'python')).has('library-utf16-length')
+    ).toBe(true);
+    expect(
+      termsOf(translator.toMeta('print(len("a😀"))', 'python')).has(
+        'library-scalar-length'
+      )
+    ).toBe(true);
+    expect(
+      translator.unsupportedConcepts('print(abs(-4))', 'python', 'bash')[0]
+        .reason
+    ).toContain('"abs"');
+  });
+
+  it('records array construction, division wrappers, and introspection as library operations', () => {
+    const source = `
+const values = new Array(3).fill(0);
+console.log(Math.trunc(7 / 2), Math.floor(-7 / 2));
+console.log(Object.getPrototypeOf(values).constructor);
+`;
+    const terms = termsOf(translator.toMeta(source, 'javascript'));
+    for (const term of [
+      'library-array-construction',
+      'library-integer-division',
+      'library-floor-division',
+      'library-question-type',
+    ]) {
+      expect(terms.has(term)).toBe(true);
+    }
+    const [issue] = translator.unsupportedConcepts(
+      'import inspect as details\ndetails.getsource(meaning)\n',
+      'python',
+      'ruby'
+    );
+    expect(issue.concept).toBe('question');
+    expect(issue.reason).toContain('"details.getsource"');
+  });
+
+  it('keeps array and string overloads in scope and honors a user function', () => {
+    const source = `
+function arrayCount() {
+  const values = [1];
+  return values.length;
+}
+function stringCount() {
+  const values = '😀';
+  return values.length;
+}
+console.log(arrayCount(), stringCount());
+`;
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('return len(values)');
+    expect(python).toContain('return ut_utf16_length(values)');
+    const shadowed =
+      'def len(items):\n    return 17\nitems = [1]\nprint(len(items))\n';
+    expect(
+      termsOf(translator.toMeta(shadowed, 'python')).has('library-array-length')
+    ).toBe(false);
+  });
+
+  it('requires the array length member form used by the source language', () => {
+    for (const member of ['values.length()', 'values.count']) {
+      const source = `const values = [1];\nconsole.log(${member});`;
+      const [issue] = translator.unsupportedConcepts(
+        source,
+        'javascript',
+        'python'
+      );
+      expect(issue.reason).toContain(`"${member.replace('()', '')}"`);
+    }
+  });
+
+  it('preserves library operations when Python names shadow builtins', () => {
+    const source = `
+function abs(value) { return value; }
+function len(value) { return 12; }
+const values = [1, 2, 3];
+console.log(Math.abs(4), abs(-4), values.length, len(values));
+`;
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('(4).__abs__()');
+    expect(python).toContain('values.__len__()');
+    const terms = termsOf(translator.toMeta(python, 'python'));
+    expect(terms.has('library-absolute-value')).toBe(true);
+    expect(terms.has('library-array-length')).toBe(true);
+  });
+});
+
 describe('compound values', () => {
   it('resolves array append receivers in their own lexical scope', () => {
     const source = `
@@ -463,6 +577,7 @@ console.log(total(), scalar());
       ],
     ];
     for (const [language, program, fragment] of sources) {
+      const member = fragment.split('(')[0];
       expect(
         termsOf(translator.toMeta(program, language)).has('array-growth')
       ).toBe(true);
@@ -475,13 +590,13 @@ console.log(total(), scalar());
       expect(translator.unsupportedConcepts(program, language, 'c')).toEqual([
         {
           concept: 'array-growth',
-          reason: unsupportedReason('array-growth', 'c'),
+          reason: `${unsupportedReason('array-growth', 'c')}: "${member}"`,
         },
       ]);
       for (const target of ['c', 'nasm']) {
         expect(() =>
           translator.translateFragment(fragment, language, target)
-        ).toThrow(`${target} does not support array-growth`);
+        ).toThrow(`"${member}"`);
       }
     }
   });
@@ -497,7 +612,7 @@ console.log(total(), scalar());
     ).toEqual([
       {
         concept: 'common-collections',
-        reason: unsupportedReason('common-collections', 'c'),
+        reason: `${unsupportedReason('common-collections', 'c')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
       },
     ]);
   });

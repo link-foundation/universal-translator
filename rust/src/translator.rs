@@ -503,6 +503,7 @@ impl Translator {
         self.report("parsed", &source_tree);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
+        let meta = meta.with("memberLanguage", split_version(from).0);
         let typed = apply_rules(self.infer_formal(meta, from), &self.meaning, &settings);
         self.report("typed", &typed);
         Ok(typed)
@@ -689,7 +690,7 @@ impl Translator {
         from: &str,
         to: &str,
         options: Options,
-    ) -> Result<Vec<(String, &'static str)>, GrammarError> {
+    ) -> Result<Vec<(String, String)>, GrammarError> {
         let meta = self.to_meta(source, from)?;
         self.unsupported_concepts_of_meta(&meta, to, Some(from), options)
     }
@@ -704,7 +705,7 @@ impl Translator {
         to: &str,
         from: Option<&str>,
         options: Options,
-    ) -> Result<Vec<(String, &'static str)>, GrammarError> {
+    ) -> Result<Vec<(String, String)>, GrammarError> {
         let route = if options.common_library && !natural::is_natural_language(to) {
             let settings = Self::settings_of(to, from, options)?;
             meta::ontology::unsupported_concepts(
@@ -1049,6 +1050,17 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             ("writer-collections", without_collections),
             (
+                "writer-documentation",
+                missing(|id| matches!(id, "javascript" | "typescript" | "python")),
+            ),
+            (
+                "writer-question",
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || matches!(id, "javascript" | "typescript" | "python")
+                }),
+            ),
+            (
                 "writer-objects",
                 missing(crate::formal::objects::supports)
                     .into_iter()
@@ -1083,6 +1095,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .collect(),
             ),
         ];
+        groups.push((
+            "writer-absolute-value",
+            missing(|id| {
+                natural::is_natural_language(id)
+                    || meta::library_members::absolute_value_spelling(id, None, false).is_some()
+            }),
+        ));
         for operation in &meta::text_operations::OPERATIONS {
             let mut unsupported = all
                 .iter()

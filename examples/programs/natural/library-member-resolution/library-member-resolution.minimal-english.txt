@@ -1,0 +1,7 @@
+Note: Find an absolute value and count the elements of an array and a string.
+There is signed-value, it is -4.
+There is items, it is these things (1, 2, 3).
+There is text, it is “a😀”.
+Say absolute-value of (signed-value) on one line.
+Say how many parts items has on one line.
+Say utf16-length of (text) on one line.

@@ -1,0 +1,7 @@
+Catatan: Find an absolute value and count the elements of an array and a string.
+Ada signed-value, yaitu -4.
+Ada items, yaitu semua hal ini (1, 2, 3).
+Ada text, yaitu “a😀”.
+Katakan absolute-value dari (signed-value) pada satu baris.
+Katakan berapa banyak bagian di dalam items pada satu baris.
+Katakan utf16-length dari (text) pada satu baris.

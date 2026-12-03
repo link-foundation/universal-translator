@@ -154,6 +154,27 @@ export function validateOntology() {
         report(entry, `key ${key} is neither a relation nor a carried field`);
         continue;
       }
+      if (key === 'binding') {
+        if (
+          !reaches(entry.id, 'library-member') ||
+          values.length < 2 ||
+          ![
+            'call',
+            'common-call',
+            'method',
+            'property',
+            'format',
+            'stream',
+            'wrapper',
+          ].includes(values[0])
+        ) {
+          report(
+            entry,
+            'binding needs a source form and spelling on a library member'
+          );
+        }
+        continue;
+      }
       checkValues(entry, key, values, field, report, defined);
     }
     checkCarried(entry, node, report);
@@ -252,6 +273,58 @@ function checkRelations(entry, report, defined) {
   if (valuesOf(entry, 'operands').length && !reaches(entry.id, 'operator')) {
     report(entry, 'has operands but is not an operator');
   }
+}
+
+let libraryMembers;
+
+function members() {
+  libraryMembers ??= new Map(
+    termsUnder('library-member').map((term) => {
+      const entry = ontology().get(term);
+      return [
+        term,
+        {
+          meanings: firstValues(entry, 'means'),
+          bindings: valuesOf(entry, 'binding'),
+        },
+      ];
+    })
+  );
+  return libraryMembers;
+}
+
+// Source spellings of a library operation. Passing no language collects
+// the spellings used by existing readers that share a parsing rule.
+export function librarySpellings(term, form, language) {
+  return (members().get(term)?.bindings ?? []).flatMap(
+    ([kind, word, ...languages]) =>
+      kind === form &&
+      (language === undefined ||
+        !languages.length ||
+        languages.includes(language))
+        ? [word]
+        : []
+  );
+}
+
+export const commonLibraryMember = (operation) =>
+  librarySpellings(`library-${operation}`, 'common-call').includes(operation);
+
+let libraryNamespaces;
+function isLibraryMember(word) {
+  libraryNamespaces ??= new Set(
+    [...members().values()].flatMap(({ bindings }) =>
+      bindings
+        .filter(
+          ([kind, spelling]) =>
+            ['call', 'format', 'wrapper'].includes(kind) &&
+            shapes.dotted(spelling) &&
+            headOf(spelling)
+        )
+        .map(([, spelling]) => headOf(spelling))
+    )
+  );
+  return libraryNamespaces.has(headOf(word));
 }
 
 // --- Terms a program uses ----------------------------------------------
@@ -375,10 +448,12 @@ const shapes = {
     ),
   enabled: (value) => value === true,
   'file-scope-reference': hasFileScopeReferences,
+  'library-binding': (word) => members().has(word),
   'contains-nul': (value) => typeof value === 'string' && value.includes('\0'),
   dotted: (word) => typeof word === 'string' && /\.|::/.test(word),
   'member-of-declared': (word, declared) =>
-    shapes.dotted(word) && declared.has(headOf(word)),
+    shapes.dotted(word) &&
+    (declared.has(headOf(word)) || isLibraryMember(word)),
 };
 
 // The fields whose words a program declares as names of values, with the
@@ -460,13 +535,12 @@ function capabilityRules() {
 function capabilitiesOf(node, present, declared) {
   const found = [];
   for (const rule of capabilityRules()) {
+    const byKind =
+      rule.kinds.includes(node.kind) &&
+      matchesRefinements(node, rule, declared);
     const byTerm = rule.evidence.some((term) => present.has(term));
-    if (
-      byTerm ||
-      (rule.kinds.includes(node.kind) &&
-        matchesRefinements(node, rule, declared))
-    ) {
-      found.push(rule.term);
+    if (byKind || byTerm) {
+      found.push([rule.term, byKind]);
     }
   }
   return found;
@@ -491,6 +565,89 @@ const isNode = (value) =>
 // them. Terms the ontology does not define are returned too, so a test can
 // find the vocabulary the engines grow without defining it.
 export function termsOf(meta) {
+  return evidenceOf(meta).present;
+}
+
+let memberTermsByKind;
+function libraryTerms(node) {
+  if (node.kind === 'Print') {
+    return [node.newline ? 'library-print-line' : 'library-print'];
+  }
+  if (node.kind === 'CollectionCall') {
+    return [`library-${node.operation}`];
+  }
+  if (node.kind === 'PropertyAssignment') {
+    return node.library ? [node.library] : [];
+  }
+  if (node.kind === 'Question') {
+    const term = `library-question-${node.aspect}`;
+    return members().has(term) ? [term] : [];
+  }
+  if (!memberTermsByKind) {
+    memberTermsByKind = new Map();
+    for (const [member, { meanings }] of members()) {
+      for (const kind of meanings) {
+        const terms = memberTermsByKind.get(kind) ?? [];
+        terms.push(member);
+        memberTermsByKind.set(kind, terms);
+      }
+    }
+  }
+  return (
+    memberTermsByKind.get(node.kind === 'Binary' ? node.operator : node.kind) ??
+    []
+  );
+}
+
+function computedMember(node, declared) {
+  // The parser keeps a computed receiver as a node. Its member spelling is
+  // still useful, even if the full receiver cannot be written as one word.
+  switch (node.kind) {
+    case 'Call':
+      return (
+        node.callee?.startsWith('.') &&
+        spelling(node.arguments?.[0], node.callee)
+      );
+    case 'Method':
+      return spelling(node.receiver, `.${node.name}`);
+    case 'PropertyAssignment':
+      return spelling(node.object, `.${node.property}`);
+    default:
+      return undefined;
+  }
+
+  function spelling(receiver, member) {
+    if (!receiver) {
+      return undefined;
+    }
+    const name = receiver.name ?? '';
+    const type = receiver.type;
+    const typed =
+      type && !['object', 'any'].includes(type) && !type.startsWith('source:');
+    return typed || declared.has(name) || isLibraryMember(name)
+      ? `${name}${member}`
+      : undefined;
+  }
+}
+
+function unresolvedMember(node, declared) {
+  if (node.library) {
+    return undefined;
+  }
+  if (node.unresolvedMember) {
+    return node.unresolvedMember;
+  }
+  const word = node.kind === 'Name' ? node.name : node.callee;
+  if (
+    ['Name', 'Call'].includes(node.kind) &&
+    shapes['member-of-declared'](word, declared)
+  ) {
+    return node.sourceMember ?? word;
+  }
+  return computedMember(node, declared);
+}
+
+function evidenceOf(meta) {
   const present = new Set();
   const nodes = [];
   const addType = (type) => {
@@ -509,6 +666,9 @@ export function termsOf(meta) {
     }
     nodes.push(node);
     present.add(node.kind);
+    for (const term of libraryTerms(node)) {
+      present.add(term);
+    }
     if (['Binary', 'Unary'].includes(node.kind)) {
       present.add(node.operator);
     }
@@ -519,12 +679,30 @@ export function termsOf(meta) {
     }
   });
   const declared = declaredNames(nodes);
+  const memberSpellings = new Map();
+  const addSpelling = (term, spelling) => {
+    const spellings = memberSpellings.get(term) ?? new Set();
+    spellings.add(spelling);
+    memberSpellings.set(term, spellings);
+  };
   for (const node of nodes) {
-    for (const capability of capabilitiesOf(node, present, declared)) {
+    const member = unresolvedMember(node, declared);
+    if (member) {
+      addSpelling('unknown-member', member);
+      present.add('unknown-member');
+    }
+    for (const [capability, byKind] of capabilitiesOf(
+      node,
+      present,
+      declared
+    )) {
       present.add(capability);
+      if (byKind && node.sourceMember) {
+        addSpelling(capability, node.sourceMember);
+      }
     }
   }
-  return present;
+  return { present, memberSpellings };
 }
 
 // --- Declared support ----------------------------------------------------
@@ -590,10 +768,18 @@ export function unsupportedReason(capability, target, route = {}) {
 // name, so both engines refuse with the same first one.
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
-  for (const term of termsOf(meta)) {
+  const { present, memberSpellings } = evidenceOf(meta);
+  for (const term of present) {
     const reason = unsupportedReason(term, target, route);
     if (reason !== undefined) {
-      found.push({ concept: term, reason });
+      const spellings = memberSpellings.get(term);
+      const detail = spellings
+        ? `${reason}: ${[...spellings]
+            .sort()
+            .map((member) => JSON.stringify(member))
+            .join(', ')}`
+        : reason;
+      found.push({ concept: term, reason: detail });
     }
   }
   return found.sort((a, b) => (a.concept < b.concept ? -1 : 1));

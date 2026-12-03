@@ -1,0 +1,7 @@
+குறிப்பு: Find an absolute value and count the elements of an array and a string.
+Signed-value ஐ மதிப்பு -4 உடன் உருவாக்கு.
+Items ஐ மதிப்பு பட்டியல் (1, 2, 3) உடன் உருவாக்கு.
+Text ஐ மதிப்பு “a😀” உடன் உருவாக்கு.
+Absolute-value (signed-value) எழுதி வரியை முடி.
+Items நீளம் எழுதி வரியை முடி.
+Utf16-length (text) எழுதி வரியை முடி.

@@ -1,0 +1,7 @@
+Примітка: Find an absolute value and count the elements of an array and a string.
+Є signed-value, це -4.
+Є items, це ці речі (1, 2, 3).
+Є text, це «a😀».
+Сказати absolute-value від (signed-value) в одному рядку.
+Сказати скільки частин має items в одному рядку.
+Сказати utf16-length від (text) в одному рядку.

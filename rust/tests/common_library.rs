@@ -87,7 +87,7 @@ fn refuses_what_the_library_cannot_write_even_in_the_source_language() {
             .unwrap();
         assert_eq!(
             found,
-            vec![("real-printing".to_owned(), reason)],
+            vec![("real-printing".to_owned(), reason.to_owned())],
             "{target}"
         );
         let error = translator

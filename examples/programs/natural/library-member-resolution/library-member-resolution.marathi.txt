@@ -1,0 +1,7 @@
+टीप: Find an absolute value and count the elements of an array and a string.
+Signed-value हे मूल्य -4 सह तयार करा.
+Items हे मूल्य यादी (1, 2, 3) सह तयार करा.
+Text हे मूल्य “a😀” सह तयार करा.
+Absolute-value (signed-value) लिहा आणि ओळ संपवा.
+Items ची लांबी लिहा आणि ओळ संपवा.
+Utf16-length (text) लिहा आणि ओळ संपवा.
