@@ -31,6 +31,8 @@ support:
     rust: 'The Rust writer supports a constrained class and record model and needs resolved class and receiver semantics'
   conditional-value:
     rust: 'The Rust writer has no general JavaScript conditional expression and truthiness lowering'
+  sequence-value:
+    rust: 'The Rust writer needs ordered evaluation that preserves side effects and yields the final operand'
   nullish-value:
     rust: 'The Rust writer has no general JS null and undefined value model or nullish fallback lowering'
   optional-chain:
@@ -45,6 +47,8 @@ support:
     rust: 'The Rust writer has no arbitrary-precision integer runtime mapping'
   javascript-coercion:
     rust: 'The Rust writer requires known input types and does not implement ECMAScript coercion and runtime type tests'
+  javascript-strict-equality:
+    rust: 'The Rust writer needs known operand types or an equality operation with JavaScript type and identity rules'
   bitwise-number:
     rust: 'The Rust writer has no general JavaScript signed or unsigned 32-bit coercion and shift lowering'
   switch-fallthrough:

@@ -74,6 +74,7 @@ describe('engine self-translation', () => {
       "import { readFile } from 'node:fs';",
       'export const copy = JSON.parse(readFile());',
       "throw new Error('failed');",
+      'export const ready = (copy.prepare(), copy.value === 42);',
     ].join('\n');
     const { gaps, failures, status } = translateSource(
       source,
@@ -92,6 +93,15 @@ describe('engine self-translation', () => {
     assert.deepEqual(
       gaps.find(({ concept }) => concept === 'exception').lines,
       ['3']
+    );
+    assert.deepEqual(
+      gaps.find(({ concept }) => concept === 'sequence-value').lines,
+      ['4']
+    );
+    assert.deepEqual(
+      gaps.find(({ concept }) => concept === 'javascript-strict-equality')
+        .spellings,
+      ['===']
     );
     assert.ok(
       failures.some(

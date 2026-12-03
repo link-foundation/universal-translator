@@ -1577,6 +1577,13 @@ ontology:
   conditional-value:
     is: source-capability
     means: EcmaConditionalValue
+  EcmaSequenceValue:
+    is: node
+    surface: javascript
+    gloss: 'a comma expression that evaluates operands in order and returns the last value'
+  sequence-value:
+    is: source-capability
+    means: EcmaSequenceValue
   EcmaNullishValue:
     is: node
     surface: javascript
@@ -1626,6 +1633,13 @@ ontology:
   javascript-coercion:
     is: source-capability
     means: EcmaValueCoercion
+  EcmaStrictEquality:
+    is: node
+    surface: javascript
+    gloss: 'strict equality using ECMAScript type tags, primitive values and object identity'
+  javascript-strict-equality:
+    is: source-capability
+    means: EcmaStrictEquality
   EcmaBitwiseNumber:
     is: node
     surface: javascript

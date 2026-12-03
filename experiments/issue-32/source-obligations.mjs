@@ -42,7 +42,6 @@ const coreSyntax = new Set([
   'ObjectProperty',
   'Program',
   'ReturnStatement',
-  'SequenceExpression',
   'StringLiteral',
   'SwitchCase',
   'TemplateElement',
@@ -73,6 +72,7 @@ const syntaxGaps = new Map(
     'prototype-object':
       'ClassDeclaration ClassExpression ClassMethod ClassProperty NewExpression Super ThisExpression',
     'conditional-value': 'ConditionalExpression',
+    'sequence-value': 'SequenceExpression',
     'nullish-value': 'NullLiteral',
     'optional-chain': 'OptionalCallExpression OptionalMemberExpression',
     'async-function': 'AwaitExpression',
@@ -119,6 +119,7 @@ const coercive = new Set([
   '||',
   '||=',
   '&&=',
+  '!',
   'typeof',
   'delete',
   'in',
@@ -238,6 +239,9 @@ function inspectRuntime(node, parent, add) {
   }
   if (coercive.has(node.operator)) {
     add('javascript-coercion', node.operator);
+  }
+  if (node.operator === '===' || node.operator === '!==') {
+    add('javascript-strict-equality', node.operator);
   }
   if (node.type === 'SpreadElement' && invocations.has(parent.type)) {
     add('variadic-arguments');
