@@ -93,7 +93,8 @@ function queryProjection(emitter, projection) {
 }
 
 export function writeQuery(emitter, expression) {
-  const { source, variable, condition, projection, eager } = expression;
+  const { source, variable, condition, projection } = expression;
+  const eager = expression.eager !== false;
   const row = emitter.variable(variable);
   const from = querySource(emitter, source);
   const selected = queryProjection(emitter, projection);

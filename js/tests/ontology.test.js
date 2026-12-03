@@ -1,12 +1,15 @@
-import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import {
   createTranslator,
   grammarLanguageIds,
   machineTargetIds,
+  naturalLanguageIds,
   queryLanguageIds,
 } from '../src/index.js';
+import { versionsOf } from '../src/formal/versions.js';
 import {
   fieldSort,
   fieldsOf,
@@ -96,7 +99,133 @@ describe('the declared support of the targets', () => {
     expect(unsupportedReason('real-printing', 'javascript')).toBe(undefined);
     expect(unsupportedReason('real-number', 'bash', route)).toBe(undefined);
   });
+});
 
+describe('whole-program writer refusals', () => {
+  it('derives whole-program refusals with their declared reasons', () => {
+    const point = 'class Point { constructor(x) { this.x = x; } }';
+    const cases = [
+      [
+        '// Print in JavaScript.\nconsole.log(1);',
+        'javascript',
+        'sql',
+        'non-query-program',
+      ],
+      ['function f() { return 1; }', 'javascript', 'sql', 'non-query-program'],
+      ['[row for row in rows]\nprint(7)', 'python', 'sql', 'non-query-program'],
+      ['(row for row in rows)', 'python', 'sql', 'deferred-query'],
+      ['[row for row in rows]', 'python', 'javascript@es5', 'query'],
+      [
+        '[[row["age"]] for row in rows]',
+        'python',
+        'sql',
+        'single-value-row-projection',
+      ],
+      [
+        '[[row, row["age"]] for row in rows]',
+        'python',
+        'sql',
+        'non-scalar-query-projection',
+      ],
+      [
+        readFileSync('examples/programs/collections/record-write.js', 'utf8'),
+        'javascript',
+        'python',
+        'record',
+      ],
+      [
+        `${point}\n${point}`,
+        'javascript',
+        'rust',
+        'duplicate-record-definition',
+      ],
+      [
+        `${point}\nconsole.log(Point);`,
+        'javascript',
+        'javascript',
+        'unresolved-record-reference',
+      ],
+      [
+        readFileSync('examples/programs/library/c-command-line.c', 'utf8'),
+        'c',
+        'english',
+        'native-entry',
+      ],
+    ];
+    for (const [source, from, to, concept] of cases) {
+      const meta = translator.toMeta(source, from);
+      assert.ok(termsOf(meta).has(concept), concept);
+      const reason = unsupportedReason(concept, to, { readBack: true });
+      assert.ok(reason, concept);
+      assert.deepEqual(translator.unsupportedConcepts(source, from, to), [
+        { concept, reason },
+      ]);
+      assert.throws(() => translator.translate(source, from, to), {
+        message: `${to} does not support ${concept}: ${reason}`,
+      });
+    }
+  });
+
+  it('reports an invalid C entry signature on an authored program', () => {
+    const source = readFileSync(
+      'examples/programs/library/c-command-line.c',
+      'utf8'
+    );
+    const meta = translator.toMeta(source, 'c');
+    meta.mainParameters = meta.mainParameters.slice(0, 1);
+    const concept = 'native-entry-signature';
+    const reason = unsupportedReason(concept, 'c', { readBack: true });
+    const options = { from: 'c' };
+    assert.ok(termsOf(meta).has(concept));
+    assert.ok(reason);
+    assert.deepEqual(translator.unsupportedConceptsOfMeta(meta, 'c', options), [
+      { concept, reason },
+    ]);
+    assert.throws(() => translator.fromMeta(meta, 'c', options), {
+      message: `c does not support ${concept}: ${reason}`,
+    });
+  });
+
+  it('can lower a file-scope value used only by main to a machine local', () => {
+    const source = 'int value = 7; int main() { return value; }';
+    assert.deepEqual(translator.unsupportedConcepts(source, 'cpp', 'wat'), []);
+    assert.match(
+      translator.translate(source, 'cpp', 'wat'),
+      /local\.get \$value/
+    );
+  });
+
+  it('distinguishes a C++ loop binding from a file-scope reference', () => {
+    const source = (result) => `
+int value = 7;
+int sum() {
+  int total = 0;
+  for (int value = 0; value < 3; value++) { total += value; }
+  return ${result};
+}
+int main() { return sum(); }
+`;
+    assert.deepEqual(
+      translator.unsupportedConcepts(source('total'), 'cpp', 'wat'),
+      []
+    );
+    assert.match(
+      translator.translate(source('total'), 'cpp', 'wat'),
+      /local\.get \$value/
+    );
+    const [refusal] = translator.unsupportedConcepts(
+      source('value'),
+      'cpp',
+      'wat'
+    );
+    assert.equal(refusal?.concept, 'cpp-file-scope-state');
+    assert.throws(() => translator.translate(source('value'), 'cpp', 'wat'), {
+      message: `wat does not support ${refusal.concept}: ${refusal.reason}`,
+    });
+  });
+});
+
+describe('translation by declared target support', () => {
   it('refuses a real number for a target without real arithmetic', () => {
     const source = 'const half = 7 / 2;\nconsole.log(half);\n';
     expect(unsupportedReason('real-number', 'bash')).toContain('integers');
@@ -229,6 +358,75 @@ describe('the declared support of the targets', () => {
       'someItems.unresolved(2);'
     );
   });
+});
+
+describe('capability reporting and translation of whole examples', () => {
+  const collections = readdirSync('examples/programs/collections')
+    .filter((file) => file.endsWith('.js') || file.endsWith('.rs'))
+    .map((file) => ({
+      file: `collections/${file}`,
+      path: `examples/programs/collections/${file}`,
+      language: file.endsWith('.js') ? 'javascript' : 'rust',
+    }));
+  const library = readdirSync('examples/programs/library')
+    .filter((file) => file.endsWith('.c') || file.endsWith('.cpp'))
+    .map((file) => ({
+      file: `library/${file}`,
+      path: `examples/programs/library/${file}`,
+      language: file.endsWith('.c') ? 'c' : 'cpp',
+    }));
+  const programs = [...programFiles(), ...collections, ...library].map(
+    ({ file, path, language }) => ({
+      file,
+      source: readFileSync(path, 'utf8'),
+      language,
+    })
+  );
+  programs.push(
+    {
+      file: 'SQL selection',
+      source: '-- Selection\nSELECT age FROM people;',
+      language: 'sql',
+    },
+    {
+      file: 'LINQ selection',
+      source: 'from person in people select person.Name;',
+      language: 'csharp',
+    }
+  );
+  const versionedTargets = grammarLanguageIds.flatMap((id) =>
+    versionsOf(id).map(({ version }) => `${id}@${version}`)
+  );
+  const allTargets = [...targets, ...versionedTargets, ...naturalLanguageIds()];
+  for (const { file, source, language } of programs) {
+    it(`reports exactly when translation refuses ${file}`, () => {
+      // Reuse the default reader's typed program across targets. Both public
+      // calls still run their target adaptation and support checks.
+      const meta = translator.toMeta(source, language);
+      const typed = createTranslator({
+        parse: () => meta,
+        understanding: [],
+        infer: (program) => program,
+        meaning: [],
+      });
+      for (const target of allTargets) {
+        const [refusal] = typed.unsupportedConcepts(source, language, target);
+        const translate = () => typed.translate(source, language, target);
+        const pair = `${file} (${language} → ${target})`;
+        if (refusal) {
+          assert.throws(
+            translate,
+            {
+              message: `${target} does not support ${refusal.concept}: ${refusal.reason}`,
+            },
+            pair
+          );
+        } else {
+          assert.doesNotThrow(translate, pair);
+        }
+      }
+    });
+  }
 });
 
 describe('library members', () => {

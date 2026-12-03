@@ -189,18 +189,6 @@ function writeProjection(emitter, projection, variable) {
     return '*';
   }
   if (projection.kind === 'ArrayLiteral') {
-    if (projection.elements.length < 2) {
-      throw new Error('SQL row projections require at least two values');
-    }
-    if (
-      projection.elements.some(
-        (value) =>
-          value.kind === 'ArrayLiteral' ||
-          (value.kind === 'Name' && value.name === variable)
-      )
-    ) {
-      throw new Error('SQL row projection fields must be scalar');
-    }
     return projection.elements
       .map((value) => emitter.expression(value))
       .join(', ');
@@ -210,11 +198,6 @@ function writeProjection(emitter, projection, variable) {
 
 function writeSelection(emitter, expression) {
   const { source, variable, projection, condition } = expression;
-  if (!expression.eager) {
-    throw new Error(
-      'SQL selection execution cannot preserve a deferred iterator'
-    );
-  }
   const from = emitter.expression(source);
   const relation = ['Name', 'SqlRelation'].includes(source.kind)
     ? from
@@ -389,16 +372,6 @@ const emitter = (Base) =>
     }
 
     program(program) {
-      if (
-        program.functions.length ||
-        program.main.statements.some(
-          (item) =>
-            !['Comment', 'Blank'].includes(item.kind) &&
-            (item.kind !== 'Evaluate' || item.expression.kind !== 'Query')
-        )
-      ) {
-        throw new Error('SQL requires selection queries');
-      }
       this.comments(program);
       for (const item of program.main.statements) {
         this.statement(item);

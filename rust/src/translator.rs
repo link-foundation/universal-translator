@@ -771,9 +771,6 @@ impl Translator {
         to: &str,
         from: Option<&str>,
     ) -> Result<String, GrammarError> {
-        if natural::is_natural_language(to) || machine_target_ids().contains(&to) {
-            crate::formal::emitter::require_native_entry_support(adapted, to)?;
-        }
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
@@ -977,6 +974,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
     static GROUPS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| {
         let all: Vec<_> = languages::language_ids()
             .into_iter()
+            .chain(crate::formal::query_languages::query_language_ids())
             .chain(machine_target_ids())
             .chain(natural::natural_language_ids())
             .collect();
@@ -994,9 +992,57 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         without_records.push("javascript@es5");
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
+        let native_entry_targets = vec!["c", "cpp"];
         let mut groups = vec![
             ("machine", machine_target_ids()),
             ("grammar", languages::language_ids()),
+            ("writer-natural", natural::natural_language_ids()),
+            (
+                "writer-sql",
+                crate::formal::query_languages::query_language_ids(),
+            ),
+            (
+                "writer-without-query",
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || matches!(
+                            id,
+                            "sql" | "python" | "csharp" | "javascript" | "typescript"
+                        )
+                }),
+            ),
+            ("writer-query-es5", vec!["javascript@es5"]),
+            ("writer-eager-query", vec!["javascript", "typescript"]),
+            (
+                "writer-without-native-entry",
+                missing(|id| matches!(id, "c" | "cpp")),
+            ),
+            ("writer-c-entry", native_entry_targets),
+            ("writer-machine", machine_target_ids()),
+            (
+                "writer-without-c-expressions",
+                missing(|id| matches!(id, "c" | "cpp" | "objc")),
+            ),
+            ("writer-without-cpp-expressions", missing(|id| id == "cpp")),
+            (
+                "writer-without-cpp-template-types",
+                missing(|id| {
+                    matches!(
+                        id,
+                        "cpp"
+                            | "pascal"
+                            | "fortran"
+                            | "ada"
+                            | "vb"
+                            | "bash"
+                            | "matlab"
+                            | "zig"
+                            | "lean"
+                            | "rocq"
+                    )
+                }),
+            ),
+            ("writer-record-definition", vec!["javascript", "rust"]),
             ("writer-record", without_records),
             (
                 "writer-array-growth",

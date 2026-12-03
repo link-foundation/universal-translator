@@ -56,7 +56,7 @@ describe('C-family entry point', () => {
     }
     expect(translator.fromMeta(main, 'c')).toContain('printf("%s\\n",');
     expect(() => translator.fromMeta(main, 'python')).toThrow(
-      'C entry-point parameters require a mapping for python'
+      'python does not support native-entry: C entry-point parameters require a target mapping'
     );
   });
 

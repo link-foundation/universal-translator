@@ -1,5 +1,5 @@
 use universal_translator::natural::{check_description, check_text, natural_language_ids};
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Options, Translator};
 
 const CASES: [(&str, &str); 4] = [
     ("type(meaning)\n", "type"),
@@ -122,6 +122,13 @@ fn documentation_is_runtime_metadata_and_retains_multiline_contents() {
     let mut languages = natural_language_ids();
     languages.extend(["javascript", "typescript"]);
     for language in languages {
+        assert!(
+            translator
+                .unsupported_concepts(source, "python", language, Options::default())
+                .unwrap()
+                .is_empty(),
+            "{language}"
+        );
         let text = translator
             .translate(source, "python", language, Mode::ContextDependent)
             .unwrap();
