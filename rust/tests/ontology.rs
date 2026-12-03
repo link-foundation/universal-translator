@@ -328,6 +328,23 @@ fn resolves_array_length_text_length_and_absolute_value_by_meaning() {
 }
 
 #[test]
+fn resolved_array_length_keeps_the_receivers_inferred_type() {
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(
+            "const items = [1];\nconst count = items.length;",
+            "javascript",
+        )
+        .unwrap();
+    let statements = meta.node("main").unwrap().nodes("statements");
+    let length = statements[1].node("value").unwrap();
+    assert!(length.is("Length"));
+    let receiver = length.node("array").unwrap();
+    assert_eq!(receiver.str("name"), Some("items"));
+    assert_eq!(receiver.str("type"), Some("array"));
+}
+
+#[test]
 fn records_array_construction_division_wrappers_and_introspection_as_library_operations() {
     let translator = Translator::new();
     let source = r#"

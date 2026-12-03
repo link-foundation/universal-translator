@@ -114,11 +114,10 @@ pub(super) fn resolve_expression(
             }
         }
         if receiver.is("Name")
-            && kind
-                .as_deref()
-                .is_some_and(|kind| kind.starts_with("array"))
+            && let Some(kind) = kind.as_deref().filter(|kind| kind.starts_with("array"))
             && has_spelling(ARRAY_LENGTH, form, member, language)
         {
+            receiver.set("type", kind);
             return Some(Node::new("Length").with("array", receiver));
         }
         if form == "method" && has_spelling(ABS, form, member, language) && numeric(&receiver) {
