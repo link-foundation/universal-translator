@@ -131,6 +131,7 @@ pub fn context_rules() -> Vec<Rule> {
         }),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
+        rule("lowerSocketParameters", super::io::lower_socket_parameters),
     ]
 }
 

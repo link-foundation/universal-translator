@@ -1,6 +1,6 @@
-import { ioOperations } from '../meta/io.js';
+import { ioOperations, systemRustTypes } from '../meta/io.js';
 import { functionSignature } from '../meta/callables.js';
-import { node } from '../meta/tree.js';
+import { node, rewrite, walk } from '../meta/tree.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
@@ -117,4 +117,92 @@ export function writeIo(emitter, expression) {
       : written;
   });
   return `${expression.callee}(${values.join(', ')})`;
+}
+
+const isSocket = ({ type }) => type === 'tcp-listener' || type === 'tcp-stream';
+
+function borrowedArguments(expression, functions) {
+  return expression.kind === 'Call'
+    ? functions.get(expression.callee)
+    : ioOperations.get(expression.kind)?.borrows;
+}
+
+// Keep a socket in the caller when a helper only borrows it. A parameter
+// returned, stored or consumed by a helper remains an owned Rust value.
+function socketBorrows(functions) {
+  const borrows = new Map(
+    functions.map((item) => [
+      item.name,
+      item.parameters.flatMap((parameter, index) =>
+        isSocket(parameter) ? [index] : []
+      ),
+    ])
+  );
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const item of functions) {
+      const positions = borrows.get(item.name);
+      if (positions.length === 0) {
+        continue;
+      }
+      const uses = new Map();
+      const count = (identifier, difference) =>
+        uses.set(identifier, (uses.get(identifier) ?? 0) + difference);
+      walk(item.body, (expression) => {
+        if (expression.kind === 'Name') {
+          count(expression.name, 1);
+        }
+        for (const index of borrowedArguments(expression, borrows) ?? []) {
+          const argument = expression.arguments[index];
+          if (argument?.kind === 'Name') {
+            count(argument.name, -1);
+          }
+        }
+      });
+      const kept = positions.filter(
+        (index) => !uses.get(item.parameters[index].name)
+      );
+      changed ||= kept.length !== positions.length;
+      borrows.set(item.name, kept);
+    }
+  }
+  return borrows;
+}
+
+export function lowerSocketParameters(program, { to }) {
+  if (splitVersion(to).id !== 'rust') {
+    return program;
+  }
+  const functions = program.functions.filter(({ kind }) => kind === 'Function');
+  if (!functions.some(({ parameters }) => parameters.some(isSocket))) {
+    return program;
+  }
+  const borrows = socketBorrows(functions);
+  return rewrite(program, (item) => {
+    if (item.kind === 'Function' && borrows.get(item.name)?.length) {
+      return {
+        ...item,
+        parameters: item.parameters.map((parameter, index) =>
+          borrows.get(item.name).includes(index)
+            ? {
+                ...parameter,
+                type: `source:&${systemRustTypes.get(parameter.type)}`,
+              }
+            : parameter
+        ),
+      };
+    }
+    if (item.kind === 'Call' && borrows.get(item.callee)?.length) {
+      return {
+        ...item,
+        arguments: item.arguments.map((argument, index) =>
+          borrows.get(item.callee).includes(index)
+            ? node('RustBorrow', { operand: argument })
+            : argument
+        ),
+      };
+    }
+    return item;
+  });
 }

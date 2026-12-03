@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -6,7 +7,7 @@ use super::emitter::{Emitter, Result};
 use super::versions::split_version;
 use crate::meta::callables::function_signature;
 use crate::meta::io::OPERATIONS;
-use crate::meta::{GrammarError, Node};
+use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
 
 pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
@@ -143,4 +144,151 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(format!("{callee}({})", values.join(", ")))
+}
+
+type Borrows = HashMap<String, Vec<usize>>;
+
+fn is_socket(parameter: &Node) -> bool {
+    matches!(parameter.str("type"), Some("tcp-listener" | "tcp-stream"))
+}
+
+fn borrowed_arguments<'a>(expression: &Node, functions: &'a Borrows) -> &'a [usize] {
+    let indices = if expression.is("Call") {
+        expression
+            .str("callee")
+            .and_then(|callee| functions.get(callee))
+    } else {
+        OPERATIONS
+            .get(&expression.kind)
+            .and_then(|op| op.borrows.as_ref())
+    };
+    indices.map_or(&[], Vec::as_slice)
+}
+
+fn name_uses(body: &Node, borrows: &Borrows) -> HashMap<String, isize> {
+    let mut uses = HashMap::new();
+    walk(body, |expression| {
+        if expression.is("Name")
+            && let Some(name) = expression.str("name")
+        {
+            *uses.entry(name.to_owned()).or_default() += 1;
+        }
+        let positions = borrowed_arguments(expression, borrows);
+        if !positions.is_empty() {
+            let arguments = expression.nodes("arguments");
+            for index in positions {
+                if let Some(argument) = arguments.get(*index)
+                    && argument.is("Name")
+                    && let Some(name) = argument.str("name")
+                {
+                    *uses.entry(name.to_owned()).or_default() -= 1;
+                }
+            }
+        }
+    });
+    uses
+}
+
+// Keep a socket in the caller when a helper only borrows it. A parameter
+// returned, stored or consumed by a helper remains an owned Rust value.
+fn socket_borrows(functions: &[&Node]) -> Borrows {
+    let mut borrows: Borrows = functions
+        .iter()
+        .filter_map(|item| {
+            let positions = item
+                .nodes("parameters")
+                .into_iter()
+                .enumerate()
+                .filter_map(|(index, parameter)| is_socket(parameter).then_some(index))
+                .collect();
+            Some((item.str("name")?.to_owned(), positions))
+        })
+        .collect();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for item in functions {
+            let (Some(name), Some(body)) = (item.str("name"), item.node("body")) else {
+                continue;
+            };
+            if borrows.get(name).is_none_or(Vec::is_empty) {
+                continue;
+            }
+            let uses = name_uses(body, &borrows);
+            let parameters = item.nodes("parameters");
+            let positions = borrows
+                .get_mut(name)
+                .expect("function has borrow positions");
+            let before = positions.len();
+            positions.retain(|index| {
+                parameters[*index]
+                    .str("name")
+                    .and_then(|name| uses.get(name))
+                    .copied()
+                    .unwrap_or(0)
+                    == 0
+            });
+            changed |= positions.len() != before;
+        }
+    }
+    borrows
+}
+
+pub(super) fn lower_socket_parameters(program: Node, settings: &Settings) -> Node {
+    if split_version(&settings.to).0 != "rust" {
+        return program;
+    }
+    let functions: Vec<_> = program
+        .nodes("functions")
+        .into_iter()
+        .filter(|item| item.is("Function"))
+        .collect();
+    if !functions
+        .iter()
+        .any(|item| item.nodes("parameters").into_iter().any(is_socket))
+    {
+        return program;
+    }
+    let borrows = socket_borrows(&functions);
+    rewrite(program, |mut item| {
+        if item.is("Function")
+            && let Some(positions) = item.str("name").and_then(|name| borrows.get(name))
+            && !positions.is_empty()
+        {
+            let parameters: Vec<_> = item
+                .node_list("parameters")
+                .into_iter()
+                .enumerate()
+                .map(|(index, parameter)| {
+                    if positions.contains(&index)
+                        && let Some(kind) =
+                            parameter.str("type").and_then(crate::meta::io::rust_type)
+                    {
+                        return parameter.with("type", format!("source:&{kind}"));
+                    }
+                    parameter
+                })
+                .collect();
+            item.set("parameters", parameters);
+        }
+        if item.is("Call") {
+            let positions = borrowed_arguments(&item, &borrows);
+            if !positions.is_empty() {
+                let arguments: Vec<_> = item
+                    .node_list("arguments")
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, argument)| {
+                        if positions.contains(&index) {
+                            Node::new("RustBorrow").with("operand", argument)
+                        } else {
+                            argument
+                        }
+                    })
+                    .collect();
+                item.set("arguments", arguments);
+            }
+        }
+        item
+    })
 }

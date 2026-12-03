@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import {
   programFiles,
@@ -149,8 +149,8 @@ describe('grammar translator: meaning is preserved', () => {
     });
   }
 
-  for (const program of programFiles().filter(({ file }) =>
-    file.startsWith('hand-written/')
+  for (const program of programFiles().filter(
+    ({ file }) => dirname(file) === 'hand-written'
   )) {
     it(`hand-written ${program.file} preserves structure and native arithmetic contracts`, () => {
       let expected = translator.toMeta(
@@ -303,6 +303,7 @@ describe('grammar translator: replaceable rule layers', () => {
       'lowerTextEquality',
       'spellNames',
       'spellCommonLibrary',
+      'lowerSocketParameters',
     ]);
     expect(understandingRules.map((rule) => rule.name)).toContain(
       'recognizePrint'

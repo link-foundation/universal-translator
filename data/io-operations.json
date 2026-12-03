@@ -23,6 +23,7 @@
     "name": "thread-start",
     "parameters": ["worker"],
     "result": "thread-handle",
+    "rustType": "common_library::ThreadHandle",
     "borrows": []
   },
   "ThreadJoin": {
@@ -35,6 +36,7 @@
     "name": "tcp-listen",
     "parameters": ["host", "port"],
     "result": "tcp-listener",
+    "rustType": "common_library::TcpListener",
     "borrows": [0]
   },
   "TcpLocalPort": {
@@ -47,6 +49,7 @@
     "name": "tcp-connect",
     "parameters": ["host", "port"],
     "result": "tcp-stream",
+    "rustType": "common_library::TcpStream",
     "borrows": [0]
   },
   "TcpAccept": {

@@ -59,7 +59,7 @@ import {
   rustCompoundDeclaration,
   writeCollectionCall,
 } from './collection-writer.js';
-import { ioOperations } from '../meta/io.js';
+import { ioOperations, systemRustTypes } from '../meta/io.js';
 import { writeIo } from './io.js';
 import {
   writeRecord,
@@ -275,6 +275,9 @@ class BaseEmitter {
   }
 
   type(meta) {
+    if (this.id === 'rust' && systemRustTypes.has(meta)) {
+      return systemRustTypes.get(meta);
+    }
     const callable = callableType(this, meta);
     if (callable) {
       return callable;

@@ -7,7 +7,7 @@ import { textOperation, textOperations } from './text-operations.js';
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
-import { ioOperations } from './io.js';
+import { ioOperations, systemRustTypes } from './io.js';
 import { node, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
@@ -474,10 +474,11 @@ function known(type) {
   return type || undefined;
 }
 
-// A real argument widens an inferred integer parameter, including through
-// a call whose own argument type became known in a later round.
+// Later call sites refine a provisional integer to a real or system handle.
 const mergeArgumentType = (previous, next) =>
-  previous === 'integer' && next === 'real' ? 'real' : (previous ?? next);
+  previous === 'integer' && (next === 'real' || systemRustTypes.has(next))
+    ? next
+    : (previous ?? next);
 
 function callSiteTypes(program, signatures) {
   const found = new Map();

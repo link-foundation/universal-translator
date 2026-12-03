@@ -248,6 +248,11 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        if self.id() == "rust"
+            && let Some(written) = crate::meta::io::rust_type(meta)
+        {
+            return written.into();
+        }
         if let Some(written) = super::callable_writer::type_name(self, meta) {
             return written;
         }

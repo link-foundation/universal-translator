@@ -1364,7 +1364,8 @@ fn lets_callers_remove_or_decorate_a_rule() {
             "expandForEach",
             "lowerTextEquality",
             "spellNames",
-            "spellCommonLibrary"
+            "spellCommonLibrary",
+            "lowerSocketParameters"
         ]
     );
     assert!(

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::convert::TryFrom;
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+pub use std::net::{TcpListener, TcpStream};
 use std::thread::{self, JoinHandle};
 
 pub fn print_line(text: &str) {
@@ -124,11 +124,13 @@ pub fn process_arguments(include_program: bool) -> Vec<String> {
         .collect()
 }
 
-pub fn thread_start(worker: fn() -> i64) -> JoinHandle<i64> {
+pub type ThreadHandle = JoinHandle<i64>;
+
+pub fn thread_start(worker: fn() -> i64) -> ThreadHandle {
     thread::spawn(worker)
 }
 
-pub fn thread_join(handle: JoinHandle<i64>) -> i64 {
+pub fn thread_join(handle: ThreadHandle) -> i64 {
     match handle.join() {
         Ok(result) => result,
         Err(error) => std::panic::resume_unwind(error),

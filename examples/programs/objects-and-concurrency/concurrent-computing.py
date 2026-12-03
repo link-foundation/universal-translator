@@ -9,7 +9,15 @@ def double():
     return 2 * 11
 
 
-first = thread_start(count)
+def start_count():
+    return thread_start(count)
+
+
+def collect(worker):
+    return thread_join(worker)
+
+
+first = start_count()
 second = thread_start(double)
-print(thread_join(first))
+print(collect(first))
 print(thread_join(second))

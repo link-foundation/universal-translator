@@ -1,7 +1,7 @@
-"""Output and collection operations of the common library for Python."""
+"""Common-library operations for Python."""
 
-import sys
 import socket
+import sys
 from collections import deque
 from concurrent.futures import Future
 from threading import Thread
@@ -130,13 +130,15 @@ def tcp_listen(host, port):
     addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     last_error = OSError("No address found for the TCP listener")
     for family, kind, protocol, _, address in addresses:
-        listener = socket.socket(family, kind, protocol)
+        listener = None
         try:
+            listener = socket.socket(family, kind, protocol)
             listener.bind(address)
             listener.listen()
             return listener
         except OSError as error:
-            listener.close()
+            if listener is not None:
+                listener.close()
             last_error = error
     raise last_error
 

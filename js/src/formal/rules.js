@@ -15,6 +15,7 @@ import {
   recognizeCommonLibrary,
   spellCommonLibrary,
 } from './common-library.js';
+import { lowerSocketParameters } from './io.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
@@ -1229,4 +1230,5 @@ export const contextRules = [
   lowerTextEquality,
   spellNames,
   spellCommonLibrary,
+  lowerSocketParameters,
 ];

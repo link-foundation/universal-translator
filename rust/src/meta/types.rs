@@ -759,10 +759,12 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// A real argument widens an inferred integer parameter, including through
-/// a call whose own argument type became known in a later round.
+/// Later call sites refine a provisional integer to a real or system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
-    if slot.is_none() || (slot.as_deref() == Some("integer") && next == Some("real")) {
+    if slot.is_none()
+        || (slot.as_deref() == Some("integer")
+            && next.is_some_and(|kind| kind == "real" || super::io::rust_type(kind).is_some()))
+    {
         *slot = known(next);
     }
 }

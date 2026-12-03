@@ -13,6 +13,9 @@ pub fn source_type(spelling: &str) -> Option<String> {
     });
     let stripped = qualifiers.replace_all(spelling, "");
     let words = stripped.split_whitespace().collect::<Vec<_>>().join(" ");
+    if let Some(meta) = crate::meta::io::meta_type(&words) {
+        return Some(meta.into());
+    }
     let meta = match words.as_str() {
         "int" | "long" | "short" | "i8" | "i16" | "i32" | "i64" | "isize" | "u8" | "u16"
         | "u32" | "u64" | "usize" | "Int" | "Long" | "number" | "integer" => "integer",

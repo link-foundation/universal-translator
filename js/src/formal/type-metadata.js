@@ -1,12 +1,22 @@
 // Keep application-defined types and declaration annotations through the
 // shared representation. Framework-specific rewrites can inspect the same
 // annotation expressions as calls in the body.
+import { systemMetaTypes } from '../meta/io.js';
+
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
   const words = spelling
     .replace(/\b(const|static|unsigned|signed|mut)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  const systemType = words.includes('common_library')
+    ? systemMetaTypes.get(
+        words.replace(/^&\s*/u, '').replace(/\s*::\s*/gu, '::')
+      )
+    : undefined;
+  if (systemType) {
+    return systemType;
+  }
   if (
     /^(?:[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|List ?< ?String ?>|\[ ?\] ?string|\[ ?String ?\])$/u.test(
       words

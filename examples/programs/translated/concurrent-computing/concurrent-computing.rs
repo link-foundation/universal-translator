@@ -9,9 +9,17 @@ fn double() -> i64 {
     return 2 * 11;
 }
 
+fn start_count() -> common_library::ThreadHandle {
+    return thread_start(count);
+}
+
+fn collect(worker: common_library::ThreadHandle) -> i64 {
+    return thread_join(worker);
+}
+
 fn main() {
-    let first = thread_start(count);
+    let first = start_count();
     let second = thread_start(double);
-    println!("{}", thread_join(first));
+    println!("{}", collect(first));
     println!("{}", thread_join(second));
 }
