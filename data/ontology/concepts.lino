@@ -43,7 +43,7 @@ ontology:
     gloss: 'a refinement of means: a field the node must leave empty'
   binding:
     is: relation
-    gloss: 'a source spelling: its form, the spelling, and the language ids that use it (omitted for shared reader forms)'
+    gloss: 'a source spelling: its form, the spelling, and optional language ids; common-call uses the normalized name of an imported common library member'
   library-member:
     is: concept
     gloss: 'a standard library operation with a language-independent meaning and optional source bindings'
@@ -140,66 +140,87 @@ ontology:
   library-read-line:
     is: library-member
     means: ReadLine
+    binding: common-call read-line
   library-read-file:
     is: library-member
     means: ReadFile
+    binding: common-call read-file
   library-read-file-lines:
     is: library-member
     means: ReadFileLines
+    binding: common-call read-file-lines
   library-write-file:
     is: library-member
     means: WriteFile
+    binding: common-call write-file
   library-process-arguments:
     is: library-member
     means: ProcessArguments
+    binding: common-call process-arguments
   library-map-create:
     is: library-member
     means: CollectionCall
+    binding: common-call map-create
   library-map-set:
     is: library-member
     means: CollectionCall
+    binding: common-call map-set
   library-map-get:
     is: library-member
     means: CollectionCall
+    binding: common-call map-get
   library-map-has:
     is: library-member
     means: CollectionCall
+    binding: common-call map-has
   library-map-keys:
     is: library-member
     means: CollectionCall
+    binding: common-call map-keys
   library-map-size:
     is: library-member
     means: CollectionCall
+    binding: common-call map-size
   library-stack-create:
     is: library-member
     means: CollectionCall
+    binding: common-call stack-create
   library-stack-push:
     is: library-member
     means: CollectionCall
+    binding: common-call stack-push
   library-stack-pop:
     is: library-member
     means: CollectionCall
+    binding: common-call stack-pop
   library-stack-peek:
     is: library-member
     means: CollectionCall
+    binding: common-call stack-peek
   library-stack-size:
     is: library-member
     means: CollectionCall
+    binding: common-call stack-size
   library-queue-create:
     is: library-member
     means: CollectionCall
+    binding: common-call queue-create
   library-queue-enqueue:
     is: library-member
     means: CollectionCall
+    binding: common-call queue-enqueue
   library-queue-dequeue:
     is: library-member
     means: CollectionCall
+    binding: common-call queue-dequeue
   library-queue-peek:
     is: library-member
     means: CollectionCall
+    binding: common-call queue-peek
   library-queue-size:
     is: library-member
     means: CollectionCall
+    binding: common-call queue-size
   library-absolute-value:
     is: library-member
     means: AbsoluteValue

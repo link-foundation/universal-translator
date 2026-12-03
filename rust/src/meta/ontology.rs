@@ -211,7 +211,7 @@ impl Ontology {
                         || values.len() < 2
                         || !matches!(
                             values[0].as_str(),
-                            "call" | "member" | "method" | "property" | "format" | "stream"
+                            "call" | "common-call" | "method" | "property" | "format" | "stream"
                         )
                     {
                         report(
@@ -331,6 +331,10 @@ pub(crate) fn library_spellings(
             _ => None,
         })
         .collect()
+}
+
+pub(crate) fn common_library_member(operation: &str) -> bool {
+    library_spellings(&format!("library-{operation}"), "common-call", None).contains(&operation)
 }
 
 static LIBRARY_NAMESPACES: LazyLock<BTreeSet<&'static str>> = LazyLock::new(|| {
@@ -579,7 +583,7 @@ fn capabilities_of(
     node: &Node,
     present: &BTreeSet<String>,
     declared: &BTreeSet<String>,
-) -> Vec<String> {
+) -> Vec<(&'static str, bool)> {
     let mut found = Vec::new();
     for rule in CAPABILITY_RULES.iter() {
         let refinements: Vec<&Refinement> = rule
@@ -598,7 +602,7 @@ fn capabilities_of(
                 .all(|field| is_empty(node.get(field)));
         let by_term = rule.evidence.iter().any(|term| present.contains(*term));
         if by_kind || by_term {
-            found.push(rule.term.to_owned());
+            found.push((rule.term, by_kind));
         }
     }
     found
@@ -651,18 +655,14 @@ fn evidence_of(meta: &Node) -> (BTreeSet<String>, MemberSpellings) {
                 .insert(member);
             present.insert("unknown-member".to_owned());
         }
-        for capability in capabilities_of(node, &present, &declared) {
-            if matches!(
-                capability.as_str(),
-                "absolute-value" | "text-length" | "text-utf16-length"
-            ) && let Some(spelling) = node.str("sourceMember")
-            {
+        for (capability, by_kind) in capabilities_of(node, &present, &declared) {
+            if by_kind && let Some(spelling) = node.str("sourceMember") {
                 member_spellings
-                    .entry(capability.clone())
+                    .entry(capability.into())
                     .or_default()
                     .insert(spelling.into());
             }
-            present.insert(capability);
+            present.insert(capability.to_owned());
         }
     }
     (present, member_spellings)

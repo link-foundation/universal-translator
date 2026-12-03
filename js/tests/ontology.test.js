@@ -355,6 +355,7 @@ console.log(total(), scalar());
       ],
     ];
     for (const [language, program, fragment] of sources) {
+      const member = fragment.split('(')[0];
       expect(
         termsOf(translator.toMeta(program, language)).has('array-growth')
       ).toBe(true);
@@ -367,13 +368,13 @@ console.log(total(), scalar());
       expect(translator.unsupportedConcepts(program, language, 'c')).toEqual([
         {
           concept: 'array-growth',
-          reason: unsupportedReason('array-growth', 'c'),
+          reason: `${unsupportedReason('array-growth', 'c')}: "${member}"`,
         },
       ]);
       for (const target of ['c', 'nasm']) {
         expect(() =>
           translator.translateFragment(fragment, language, target)
-        ).toThrow(`${target} does not support array-growth`);
+        ).toThrow(`"${member}"`);
       }
     }
   });
@@ -389,7 +390,7 @@ console.log(total(), scalar());
     ).toEqual([
       {
         concept: 'common-collections',
-        reason: unsupportedReason('common-collections', 'c'),
+        reason: `${unsupportedReason('common-collections', 'c')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
       },
     ]);
   });

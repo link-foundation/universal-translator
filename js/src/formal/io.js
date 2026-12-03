@@ -1,4 +1,5 @@
 import { ioOperations } from '../meta/io.js';
+import { commonLibraryMember } from '../meta/ontology.js';
 import { node } from '../meta/tree.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
@@ -68,15 +69,19 @@ export function recognizeIo(current, program, language, operation) {
     operation === 'process-arguments';
   if (
     (!spec && !argumentsCall) ||
+    !commonLibraryMember(operation) ||
     !importsOperation(program, language, current.callee)
   ) {
     return undefined;
   }
   if (spec?.parameters.length === values.length) {
-    return node(spec.kind, { arguments: values });
+    return node(spec.kind, { arguments: values, sourceMember: current.callee });
   }
   if (argumentsCall && values.length === 1 && values[0].kind === 'Boolean') {
-    return node('ProcessArguments', { includeProgram: values[0].value });
+    return node('ProcessArguments', {
+      includeProgram: values[0].value,
+      sourceMember: current.callee,
+    });
   }
   return undefined;
 }

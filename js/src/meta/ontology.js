@@ -160,7 +160,7 @@ export function validateOntology() {
           values.length < 2 ||
           ![
             'call',
-            'member',
+            'common-call',
             'method',
             'property',
             'format',
@@ -294,15 +294,17 @@ function members() {
 // Source spellings of a library operation. Passing no language collects
 // the spellings used by existing readers that share a parsing rule.
 export function librarySpellings(term, form, language) {
-  return members()
-    .get(term)
-    .bindings.flatMap(([kind, word, ...languages]) =>
+  return (members().get(term)?.bindings ?? []).flatMap(
+    ([kind, word, ...languages]) =>
       kind === form &&
       (!language || !languages.length || languages.includes(language))
         ? [word]
         : []
-    );
+  );
 }
+
+export const commonLibraryMember = (operation) =>
+  librarySpellings(`library-${operation}`, 'common-call').includes(operation);
 
 let libraryNamespaces;
 function isLibraryMember(word) {
@@ -429,7 +431,7 @@ function capabilitiesOf(node, present, declared) {
       rule.exclusions.every((field) => empty(node[field]));
     const byTerm = rule.evidence.some((term) => present.has(term));
     if (byKind || byTerm) {
-      found.push(rule.term);
+      found.push([rule.term, byKind]);
     }
   }
   return found;
@@ -473,7 +475,8 @@ function computedMember(node, declared) {
   switch (node.kind) {
     case 'Call':
       return (
-        node.callee.startsWith('.') && spelling(node.arguments[0], node.callee)
+        node.callee?.startsWith('.') &&
+        spelling(node.arguments?.[0], node.callee)
       );
     case 'Method':
       return spelling(node.receiver, `.${node.name}`);
@@ -558,14 +561,13 @@ function evidenceOf(meta) {
       addSpelling('unknown-member', member);
       present.add('unknown-member');
     }
-    for (const capability of capabilitiesOf(node, present, declared)) {
+    for (const [capability, byKind] of capabilitiesOf(
+      node,
+      present,
+      declared
+    )) {
       present.add(capability);
-      if (
-        node.sourceMember &&
-        ['absolute-value', 'text-length', 'text-utf16-length'].includes(
-          capability
-        )
-      ) {
+      if (byKind && node.sourceMember) {
         addSpelling(capability, node.sourceMember);
       }
     }

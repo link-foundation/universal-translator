@@ -445,6 +445,7 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
         ),
     ];
     for (language, program, fragment) in sources {
+        let member = fragment.split_once('(').unwrap().0;
         assert!(terms_of(&translator.to_meta(program, language).unwrap()).contains("array-growth"));
         assert!(
             translator
@@ -463,15 +464,16 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
             .unwrap();
         let reason =
             unsupported_reason("array-growth", "c", support_groups(), Route::default()).unwrap();
-        assert_eq!(reported, [("array-growth".to_owned(), reason.to_owned())]);
+        assert_eq!(
+            reported,
+            [("array-growth".to_owned(), format!("{reason}: \"{member}\""))]
+        );
         for target in ["c", "nasm"] {
             let error = translator
                 .translate_fragment(fragment, language, target, Options::default())
                 .unwrap_err();
             assert!(
-                error
-                    .to_string()
-                    .starts_with(&format!("{target} does not support array-growth")),
+                error.to_string().ends_with(&format!("\"{member}\"")),
                 "{error}"
             );
         }
@@ -501,7 +503,31 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
     .unwrap();
     assert_eq!(
         reported,
-        [("common-collections".to_owned(), reason.to_owned())]
+        [(
+            "common-collections".to_owned(),
+            format!(
+                "{reason}: \"stackCreate\", \"stackPeek\", \"stackPop\", \"stackPush\", \"stackSize\""
+            )
+        )]
+    );
+}
+
+#[test]
+fn reports_the_standard_input_binding_in_a_refusal() {
+    let translator = Translator::new();
+    let reported = translator
+        .unsupported_concepts(
+            &example("user-input-text"),
+            "javascript",
+            "javascript@es5",
+            Options::default(),
+        )
+        .unwrap();
+    assert!(
+        reported
+            .iter()
+            .any(|(term, reason)| term == "standard-input" && reason.ends_with("\"readLine\"")),
+        "{reported:?}"
     );
 }
 

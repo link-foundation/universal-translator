@@ -96,6 +96,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     return node('ArrayAppend', {
       array: name(receiver),
       value: call.arguments[0],
+      sourceMember: call.sourceMember ?? call.callee,
     });
   };
 
