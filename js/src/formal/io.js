@@ -1,4 +1,5 @@
 import { ioOperations } from '../meta/io.js';
+import { functionSignature } from '../meta/callables.js';
 import { node } from '../meta/tree.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
@@ -25,6 +26,11 @@ export function supportsIo(target) {
 
 export function supportsProcessArguments(target) {
   return argumentTargets.has(splitVersion(target).id);
+}
+
+export function supportsSystemLibrary(target) {
+  const { id, version } = splitVersion(target);
+  return id === 'rust' || (id === 'python' && version !== '2');
 }
 
 export const libraryArguments = (id, includeProgram = false) =>
@@ -89,9 +95,24 @@ export function writeIo(emitter, expression) {
   ) {
     throw new Error(`Invalid or unsupported ${spec.name} expression`);
   }
-  const values = expression.arguments.map((value) => {
+  const values = expression.arguments.map((value, index) => {
+    if (expression.kind === 'ThreadStart') {
+      const signature = functionSignature(value.type);
+      if (
+        value.kind !== 'FunctionReference' ||
+        signature?.parameters.length !== 0 ||
+        signature.result !== 'integer'
+      ) {
+        throw new Error(
+          'thread-start requires a named zero-argument integer function'
+        );
+      }
+      return value.name;
+    }
     const written = emitter.expression(value, 9);
-    return emitter.id === 'rust' && value.kind !== 'Text'
+    return emitter.id === 'rust' &&
+      value.kind !== 'Text' &&
+      (spec.borrows?.includes(index) ?? true)
       ? `&${written}`
       : written;
   });

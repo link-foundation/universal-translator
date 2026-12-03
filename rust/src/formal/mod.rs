@@ -43,6 +43,7 @@ pub mod machine_wasm;
 pub mod more_languages;
 pub mod names;
 pub mod numbers;
+pub(crate) mod objects;
 pub(crate) mod objpak;
 mod objpak_objc;
 mod objpak_reader;

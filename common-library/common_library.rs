@@ -1,9 +1,12 @@
-//! Output and collection operations of the common library for Rust.
+//! Common-library operations for Rust.
 #![allow(dead_code)]
 
 use std::collections::{BTreeMap, VecDeque};
+use std::convert::TryFrom;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::thread::{self, JoinHandle};
 
 pub fn print_line(text: &str) {
     print!("{text}\n");
@@ -119,4 +122,83 @@ pub fn process_arguments(include_program: bool) -> Vec<String> {
     std::env::args()
         .skip(usize::from(!include_program))
         .collect()
+}
+
+pub fn thread_start(worker: fn() -> i64) -> JoinHandle<i64> {
+    thread::spawn(worker)
+}
+
+pub fn thread_join(handle: JoinHandle<i64>) -> i64 {
+    match handle.join() {
+        Ok(result) => result,
+        Err(error) => std::panic::resume_unwind(error),
+    }
+}
+
+pub fn tcp_listen(host: &str, port: i64) -> TcpListener {
+    TcpListener::bind((host, u16::try_from(port).expect("Invalid TCP port")))
+        .expect("Could not bind the TCP listener")
+}
+
+pub fn tcp_local_port(listener: &TcpListener) -> i64 {
+    i64::from(
+        listener
+            .local_addr()
+            .expect("Could not read the local address")
+            .port(),
+    )
+}
+
+pub fn tcp_connect(host: &str, port: i64) -> TcpStream {
+    TcpStream::connect((host, u16::try_from(port).expect("Invalid TCP port")))
+        .expect("Could not connect the TCP socket")
+}
+
+pub fn tcp_accept(listener: &TcpListener) -> TcpStream {
+    listener
+        .accept()
+        .expect("Could not accept a TCP connection")
+        .0
+}
+
+pub fn tcp_send(mut stream: &TcpStream, text: &str) {
+    stream
+        .write_all(text.as_bytes())
+        .expect("Could not send TCP data");
+}
+
+pub fn tcp_receive(stream: &TcpStream, byte_count: i64) -> String {
+    let count = usize::try_from(byte_count).expect("TCP receive requires a nonnegative byte count");
+    let mut data = Vec::new();
+    stream
+        .take(u64::try_from(count).expect("TCP receive byte count out of range"))
+        .read_to_end(&mut data)
+        .expect("Could not read TCP data");
+    assert_eq!(
+        data.len(),
+        count,
+        "Socket closed before receiving the requested bytes"
+    );
+    String::from_utf8(data).expect("TCP data is not valid UTF-8")
+}
+
+pub fn tcp_close(socket_handle: impl Into<SocketHandle>) {
+    drop(socket_handle.into());
+}
+
+pub enum SocketHandle {
+    Listener(TcpListener),
+    Stream(TcpStream),
+}
+
+impl From<TcpListener> for SocketHandle {
+    fn from(listener: TcpListener) -> Self {
+        Self::Listener(listener)
+    }
+}
+
+impl From<TcpStream> for SocketHandle {
+    fn from(stream: TcpStream) -> Self {
+        Self::Stream(stream)
+    }
 }

@@ -1,0 +1,321 @@
+import { SyntaxError } from './lexer.js';
+import { avoidReserved, declaredNames } from './names.js';
+import { portableRecordName, validRecord } from './record-model.js';
+import { splitVersion } from './versions.js';
+import { node, rewrite, walk } from '../meta/tree.js';
+import {
+  attachComments,
+  inheritOrigin,
+} from '../translation/source-origins.js';
+
+export function supportsObjects(target) {
+  const { id, version } = splitVersion(target);
+  return (
+    (id === 'javascript' && version !== 'es5') ||
+    (id === 'python' && version !== '2')
+  );
+}
+
+function error(parser, message) {
+  return new SyntaxError(message, parser.peek().line);
+}
+
+function portableMember(name) {
+  return (
+    (name === 'self' || portableRecordName(name)) &&
+    avoidReserved(name, 'python') === name &&
+    !name.startsWith('__') &&
+    name !== 'constructor'
+  );
+}
+
+export function readInstanceMethods(parser, comments = []) {
+  const items = [...comments];
+  parser.skipSeparators();
+  while (!parser.is('}')) {
+    if (parser.peek().type === 'comment') {
+      items.push(parser.item());
+    } else {
+      const name = parser.expectName();
+      const parameters = parser.parameterList();
+      items.push(node('Function', { name, parameters, body: parser.block() }));
+    }
+    parser.skipSeparators();
+  }
+  parser.expect('}');
+  return items;
+}
+
+function readFields(parser, constructor, receiver, parameters) {
+  return constructor.body.statements
+    .filter(({ kind }) => kind !== 'Blank')
+    .map((statement) => {
+      if (
+        statement.kind !== 'PropertyAssignment' ||
+        statement.object.kind !== 'Name' ||
+        statement.object.name !== receiver ||
+        statement.value.kind !== 'Name' ||
+        !parameters.includes(statement.value.name) ||
+        !portableMember(statement.property)
+      ) {
+        throw error(
+          parser,
+          'Expected a constructor assignment from a parameter to an instance field'
+        );
+      }
+      return inheritOrigin(
+        node('RecordField', {
+          name: statement.property,
+          parameter: statement.value.name,
+        }),
+        statement
+      );
+    });
+}
+
+function readReceiver(body, receiver) {
+  const prefix = `${receiver}.`;
+  return rewrite(body, (current) => {
+    if (current.kind === 'Name' && current.name === receiver) {
+      return node('ObjectSelf');
+    }
+    if (current.kind === 'Name' && current.name.startsWith(prefix)) {
+      return node('Method', {
+        receiver: node('ObjectSelf'),
+        name: current.name.slice(prefix.length),
+      });
+    }
+    if (current.kind === 'Call' && current.callee.startsWith(prefix)) {
+      return node('Call', {
+        callee: current.callee.slice(receiver.length),
+        arguments: [node('ObjectSelf'), ...current.arguments],
+      });
+    }
+    return current;
+  });
+}
+
+function readInitializer(
+  parser,
+  definition,
+  item,
+  receiver,
+  parameters,
+  comments
+) {
+  const fields = readFields(parser, item, receiver, parameters);
+  const record = node('RecordDefinition', {
+    name: definition.name,
+    parameters,
+    fields,
+  });
+  if (!validRecord(record, portableMember)) {
+    throw error(
+      parser,
+      'A class constructor requires one field per distinct parameter'
+    );
+  }
+  return attachComments(
+    { ...definition, parameters, fields, hasConstructor: true },
+    'constructorComments',
+    [...comments, ...(item.comments ?? [])]
+  );
+}
+
+export function classDefinition(parser, name, items, language) {
+  const python = language === 'python';
+  const initializer = python ? '__init__' : 'constructor';
+  const methods = [];
+  const methodNames = new Set();
+  const comments = [];
+  let definition = node('ClassDefinition', {
+    name,
+    parameters: [],
+    fields: [],
+    methods,
+  });
+  for (const item of items) {
+    if (item.kind === 'Comment') {
+      comments.push(item);
+      continue;
+    }
+    if (item.kind === 'Blank') {
+      continue;
+    }
+    if (item.kind !== 'Function' || methodNames.has(item.name)) {
+      throw error(parser, 'Expected distinct instance methods in a class');
+    }
+    methodNames.add(item.name);
+    const parameters = item.parameters.slice(python ? 1 : 0);
+    const receiver = python ? item.parameters[0]?.name : 'this';
+    if (!receiver || parameters.some(({ name }) => name === receiver)) {
+      throw error(parser, 'An instance method requires a distinct receiver');
+    }
+    if (item.name === initializer) {
+      definition = readInitializer(
+        parser,
+        definition,
+        item,
+        receiver,
+        parameters.map(({ name }) => name),
+        comments
+      );
+    } else {
+      if (!portableMember(item.name)) {
+        throw error(parser, `Unsupported instance method name ${item.name}`);
+      }
+      const method = inheritOrigin(
+        node('InstanceMethod', {
+          name: item.name,
+          parameters,
+          body: readReceiver(item.body, receiver),
+        }),
+        item
+      );
+      methods.push(attachComments(method, 'comments', comments));
+    }
+    comments.length = 0;
+  }
+  if (!portableMember(name)) {
+    throw error(parser, `Unsupported class name ${name}`);
+  }
+  return definition;
+}
+
+function member(current, declared) {
+  if (current.kind === 'Method') {
+    return [current.receiver, current.name];
+  }
+  const spelling = current.kind === 'Call' ? current.callee : current.name;
+  const dot = spelling.indexOf('.');
+  if (current.kind === 'Call' && dot === 0) {
+    return [current.arguments[0], spelling.slice(1)];
+  }
+  const receiver = spelling.slice(0, dot);
+  return dot > 0 && declared.has(receiver)
+    ? [node('Name', { name: receiver }), spelling.slice(dot + 1)]
+    : [];
+}
+
+export function recognizeObjects(program, { from }) {
+  const classes = new Set();
+  const methods = new Set();
+  const fields = new Set();
+  for (const definition of program.definitions ?? []) {
+    if (definition.kind === 'ClassDefinition') {
+      classes.add(definition.name);
+      definition.methods.forEach(({ name }) => methods.add(name));
+      definition.fields.forEach(({ name }) => fields.add(name));
+    }
+  }
+  if (classes.size === 0) {
+    return program;
+  }
+  const declared = declaredNames(program);
+  const javascript = splitVersion(from).id === 'javascript';
+  return rewrite(program, (current) => {
+    if (current.kind === 'Call') {
+      const className = javascript
+        ? current.callee.startsWith('new ') && current.callee.slice(4)
+        : current.callee;
+      if (classes.has(className)) {
+        return node('ObjectConstruction', {
+          className,
+          arguments: current.arguments,
+        });
+      }
+      const [object, property] = member(current, declared);
+      if (object && methods.has(property)) {
+        const args = current.callee.startsWith('.')
+          ? current.arguments.slice(1)
+          : current.arguments;
+        return node('MethodCall', { object, property, arguments: args });
+      }
+    }
+    if (current.kind === 'Name' || current.kind === 'Method') {
+      const [object, property] = member(current, declared);
+      if (object && fields.has(property)) {
+        return node('ObjectFieldRead', { object, property });
+      }
+    }
+    if (current.kind === 'PropertyAssignment' && fields.has(current.property)) {
+      return { ...current, kind: 'ObjectFieldWrite' };
+    }
+    return current;
+  });
+}
+
+function pythonReceiver(occupied) {
+  let receiver = 'self';
+  while (occupied.has(receiver)) {
+    receiver += '_';
+  }
+  return receiver;
+}
+
+export function writeClass(emitter, definition) {
+  const python = emitter.id === 'python';
+  const { name, parameters, fields, methods } = definition;
+  emitter.comments(definition);
+  emitter.openBlock(`class ${name}`);
+  if (definition.hasConstructor === true) {
+    emitter.comments(definition, 'constructorComments');
+    const receiver = python ? pythonReceiver(new Set(parameters)) : 'this';
+    const names = python ? [receiver, ...parameters] : parameters;
+    const init = python ? 'def __init__' : 'constructor';
+    emitter.openBlock(`${init}(${names.join(', ')})`);
+    for (const field of fields) {
+      emitter.recordField(
+        field,
+        `${receiver}.${field.name} = ${field.parameter}${emitter.terminator()}`
+      );
+    }
+    if (python && fields.length === 0) {
+      emitter.line('pass');
+    }
+    emitter.closeBlock();
+  }
+  for (const method of methods) {
+    const names = method.parameters.map(({ name }) => emitter.variable(name));
+    const occupied = new Set(names);
+    walk(method.body, (current) => {
+      if (current.name && current.kind !== 'Method') {
+        occupied.add(emitter.variable(current.name));
+      }
+    });
+    const receiver = python ? pythonReceiver(occupied) : 'this';
+    emitter.comments(method);
+    emitter.openBlock(
+      python
+        ? `def ${method.name}(${[receiver, ...names].join(', ')})`
+        : `${method.name}(${names.join(', ')})`
+    );
+    emitter.body(
+      rewrite(method.body, (current) =>
+        current.kind === 'ObjectSelf'
+          ? node('Name', { name: receiver })
+          : current
+      )
+    );
+    emitter.closeBlock();
+  }
+  if (python && methods.length === 0 && definition.hasConstructor !== true) {
+    emitter.line('pass');
+  }
+  emitter.closeBlock();
+}
+
+export function writeObjectExpression(emitter, expression) {
+  switch (expression.kind) {
+    case 'ObjectConstruction': {
+      const prefix = emitter.id === 'python' ? '' : 'new ';
+      return `${prefix}${expression.className}(${expression.arguments.map((arg) => emitter.expression(arg)).join(', ')})`;
+    }
+    case 'ObjectFieldRead':
+      return `${emitter.expression(expression.object, 100)}.${expression.property}`;
+    case 'MethodCall':
+      return `${emitter.expression(expression.object, 100)}.${expression.property}(${expression.arguments.map((arg) => emitter.expression(arg)).join(', ')})`;
+    default:
+      throw new Error(`Unknown object expression ${expression.kind}`);
+  }
+}

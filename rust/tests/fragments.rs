@@ -93,6 +93,31 @@ fn error(source: &str, from: &str) -> String {
 }
 
 #[test]
+fn translates_a_standalone_class_with_an_instance_method_in_both_directions() {
+    let javascript = "class Counter {
+    constructor(self) {
+        this.value = self;
+    }
+    read() {
+        return this.value;
+    }
+}
+";
+    let python = "class Counter:
+    def __init__(self_, self):
+        self_.value = self
+    def read(self):
+        return self.value
+";
+    assert_eq!(
+        parse_fragment(javascript, "javascript").unwrap().kind,
+        FragmentKind::Definitions
+    );
+    assert_eq!(translate(javascript, "javascript", "python"), python);
+    assert_eq!(translate(python, "python", "javascript"), javascript);
+}
+
+#[test]
 fn reads_a_whole_program_functions_or_statements() {
     let kinds: Vec<(String, &str)> = sources()
         .into_iter()

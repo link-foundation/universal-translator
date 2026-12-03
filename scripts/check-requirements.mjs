@@ -12,7 +12,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseLinks } from '../js/src/meta/links.js';
-import { programFiles } from '../examples/programs/verify-native.mjs';
+import { referencePrograms } from '../examples/programs/verify-native.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const caseStudies = ['issue-1', 'issue-6', 'issue-8', 'issue-14'].map((issue) =>
@@ -41,13 +41,15 @@ async function load() {
   const natural = await import('../js/src/natural/catalog.js');
   const { semanticPrimes, checkDescription } =
     await import('../js/src/natural/rules.js');
-  const taskNames = (programs) =>
-    programs
-      .filter(({ language }) => language === 'javascript')
-      .map(({ task }) => task);
-  const tasks = taskNames(programFiles());
+  const taskNames = (programs) => programs.map(({ task }) => task);
+  const tasks = taskNames(referencePrograms());
   const naturalTasks = taskNames(
-    programFiles({ callables: false, collections: false, io: false })
+    referencePrograms({
+      callables: false,
+      collections: false,
+      io: false,
+      objects: false,
+    })
   );
   const naturalIds = natural.naturalLanguageIds();
   const variants = await import('../js/src/natural/variants.js');

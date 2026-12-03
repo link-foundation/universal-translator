@@ -53,9 +53,10 @@ import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
 import { checkRecordReferences } from './record-model.js';
+import { writeClass, writeObjectExpression } from './objects.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
-  rustEmptyCollectionTypes,
+  rustCompoundDeclaration,
   writeCollectionCall,
 } from './collection-writer.js';
 import { ioOperations } from '../meta/io.js';
@@ -396,6 +397,13 @@ class BaseEmitter {
     }
     if (['RecordConstruction', 'RecordFieldRead'].includes(expression.kind)) {
       return writeRecordExpression(this, expression);
+    }
+    if (
+      ['ObjectConstruction', 'ObjectFieldRead', 'MethodCall'].includes(
+        expression.kind
+      )
+    ) {
+      return writeObjectExpression(this, expression);
     }
     if (expression.kind === 'CppTemplateCall') {
       if (this.id !== 'cpp') {
@@ -761,6 +769,7 @@ class BaseEmitter {
       case 'Evaluate':
         return this.line(`${this.expression(statement.expression)}${end}`);
       case 'PropertyAssignment':
+      case 'ObjectFieldWrite':
         if (!['python', 'javascript', 'typescript'].includes(this.id)) {
           throw new Error(
             `Cannot emit property assignment in ${this.syntax.id}`
@@ -801,29 +810,8 @@ class BaseEmitter {
     }
   }
 
-  rustCompoundDeclaration({
-    name,
-    type,
-    value,
-    mutable,
-    elementsAssigned,
-    emptyCollection,
-  }) {
-    if (
-      this.id !== 'rust' ||
-      !['record-type', 'map', 'stack', 'queue'].includes(type) ||
-      !value
-    ) {
-      return undefined;
-    }
-    const annotation = emptyCollection
-      ? `: ${rustEmptyCollectionTypes[type]}`
-      : '';
-    return `let ${mutable || elementsAssigned ? 'mut ' : ''}${name}${annotation} = ${this.expression(value)};`;
-  }
-
   declaration(statement) {
-    const compound = this.rustCompoundDeclaration(statement);
+    const compound = rustCompoundDeclaration(this, statement);
     if (compound !== undefined) {
       return compound;
     }
@@ -1155,7 +1143,7 @@ class BaseEmitter {
       }
     }
     for (const definition of program.definitions ?? []) {
-      this.recordDefinition(definition);
+      this.typeDefinition(definition);
       this.line();
     }
     items.forEach((item, index) => {
@@ -1198,8 +1186,12 @@ class BaseEmitter {
     ]);
   }
 
-  recordDefinition(definition) {
-    writeRecord(this, definition);
+  typeDefinition(definition) {
+    if (definition.kind === 'ClassDefinition') {
+      writeClass(this, definition);
+    } else {
+      writeRecord(this, definition);
+    }
   }
 
   recordField(_field, line) {

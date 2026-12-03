@@ -8,6 +8,7 @@ pub(crate) struct Operation {
     pub name: String,
     pub parameters: Vec<String>,
     pub result: String,
+    pub borrows: Option<Vec<usize>>,
 }
 
 pub(crate) static OPERATIONS: LazyLock<BTreeMap<String, Operation>> = LazyLock::new(|| {

@@ -50,6 +50,27 @@ describe('fragment kinds', () => {
     expect(translateFragment(rust, 'rust', 'python')).toBe('print("hi")\n');
   });
 
+  it('translates a standalone class with an instance method in both directions', () => {
+    const javascript = `class Counter {
+    constructor(self) {
+        this.value = self;
+    }
+    read() {
+        return this.value;
+    }
+}
+`;
+    const python = `class Counter:
+    def __init__(self_, self):
+        self_.value = self
+    def read(self):
+        return self.value
+`;
+    expect(parseFragment(javascript, 'javascript').kind).toBe('definitions');
+    expect(translateFragment(javascript, 'javascript', 'python')).toBe(python);
+    expect(translateFragment(python, 'python', 'javascript')).toBe(javascript);
+  });
+
   it('writes statements and functions without a main or a class', () => {
     expect(translateFragment('x = x + 1;', 'javascript', 'java')).toBe(
       'x += 1;\n'

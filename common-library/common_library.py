@@ -1,7 +1,10 @@
 """Output and collection operations of the common library for Python."""
 
 import sys
+import socket
 from collections import deque
+from concurrent.futures import Future
+from threading import Thread
 
 
 def print_line(text):
@@ -101,3 +104,71 @@ def write_file(path, contents):
 
 def process_arguments(include_program):
     return sys.argv[:] if include_program else sys.argv[1:]
+
+
+def thread_start(worker):
+    result = Future()
+
+    def run():
+        try:
+            result.set_result(worker())
+        except BaseException as error:
+            result.set_exception(error)
+
+    thread = Thread(target=run)
+    thread.start()
+    return thread, result
+
+
+def thread_join(handle):
+    thread, result = handle
+    thread.join()
+    return result.result()
+
+
+def tcp_listen(host, port):
+    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    last_error = OSError("No address found for the TCP listener")
+    for family, kind, protocol, _, address in addresses:
+        listener = socket.socket(family, kind, protocol)
+        try:
+            listener.bind(address)
+            listener.listen()
+            return listener
+        except OSError as error:
+            listener.close()
+            last_error = error
+    raise last_error
+
+
+def tcp_local_port(listener):
+    return listener.getsockname()[1]
+
+
+def tcp_connect(host, port):
+    return socket.create_connection((host, port))
+
+
+def tcp_accept(listener):
+    stream, _ = listener.accept()
+    return stream
+
+
+def tcp_send(stream, text):
+    stream.sendall(text.encode("utf-8"))
+
+
+def tcp_receive(stream, byte_count):
+    if byte_count < 0:
+        raise ValueError("TCP receive requires a nonnegative byte count")
+    data = bytearray()
+    while len(data) < byte_count:
+        chunk = stream.recv(min(65536, byte_count - len(data)))
+        if not chunk:
+            raise EOFError("Socket closed before receiving the requested bytes")
+        data.extend(chunk)
+    return data.decode("utf-8")
+
+
+def tcp_close(socket_handle):
+    socket_handle.close()

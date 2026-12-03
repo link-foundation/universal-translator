@@ -1,4 +1,8 @@
-import { supportsIo, supportsProcessArguments } from './formal/io.js';
+import {
+  supportsIo,
+  supportsProcessArguments,
+  supportsSystemLibrary,
+} from './formal/io.js';
 import { textOperations, usesNativeByteText } from './meta/text-operations.js';
 import { supportsTextOperation } from './formal/text-operations.js';
 // Grammar-based translation pipeline:
@@ -35,6 +39,7 @@ import {
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
 import { supportsRecords } from './formal/record-model.js';
+import { supportsObjects } from './formal/objects.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
 import {
@@ -246,6 +251,11 @@ defineSupportGroup(
   'writer-collections',
   (target) => !supportsCollections(target)
 );
+defineSupportGroup(
+  'writer-system-library',
+  (target) => !supportsSystemLibrary(target)
+);
+defineSupportGroup('writer-objects', (target) => !supportsObjects(target));
 
 for (const [kind, { capability }] of Object.entries(textOperations)) {
   defineSupportGroup(

@@ -4,6 +4,7 @@ use regex::Regex;
 
 use super::emitter::{Emitter, Result};
 use super::versions::split_version;
+use crate::meta::callables::function_signature;
 use crate::meta::io::OPERATIONS;
 use crate::meta::{GrammarError, Node};
 
@@ -19,6 +20,11 @@ pub(crate) fn supports(target: &str) -> bool {
 
 pub(crate) fn supports_arguments(target: &str) -> bool {
     supports(split_version(target).0) || split_version(target).0 == "objc"
+}
+
+pub(crate) fn supports_system_library(target: &str) -> bool {
+    let (id, version) = split_version(target);
+    id == "rust" || (id == "python" && version != Some("2"))
 }
 
 pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
@@ -106,13 +112,34 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
     };
     let values = arguments
         .into_iter()
-        .map(|value| {
+        .enumerate()
+        .map(|(index, value)| {
+            if expression.is("ThreadStart") {
+                if value.is("FunctionReference")
+                    && value.str("type").and_then(function_signature).is_some_and(
+                        |(parameters, result)| parameters.is_empty() && result == "integer",
+                    )
+                {
+                    return Ok(value.str("name").unwrap_or_default().to_owned());
+                }
+                return Err(GrammarError::new(
+                    "thread-start requires a named zero-argument integer function",
+                ));
+            }
             let written = e.expression_in(value, 9.0)?;
-            Ok(if e.id() == "rust" && !value.is("Text") {
-                format!("&{written}")
-            } else {
-                written
-            })
+            Ok(
+                if e.id() == "rust"
+                    && !value.is("Text")
+                    && spec
+                        .borrows
+                        .as_ref()
+                        .is_none_or(|borrows| borrows.contains(&index))
+                {
+                    format!("&{written}")
+                } else {
+                    written
+                },
+            )
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(format!("{callee}({})", values.join(", ")))

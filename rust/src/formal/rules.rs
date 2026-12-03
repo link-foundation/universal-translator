@@ -83,6 +83,7 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("raiseArrayFills", |program, _| raise_array_fills(program)),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule("raiseTruthValues", raise_truth_values),
+        rule("recognizeObjects", super::objects::recognize),
         rule(
             "recognizeRecordInstances",
             super::record_instances::recognize,
@@ -266,7 +267,7 @@ fn collect_items(items: Vec<Node>) -> Node {
             functions.push(crate::source_origins::attach_comments(
                 item, "comments", &pending,
             ));
-        } else if item.is("RecordDefinition") {
+        } else if item.is("RecordDefinition") || item.is("ClassDefinition") {
             definitions.push(crate::source_origins::attach_comments(
                 item, "comments", &pending,
             ));
