@@ -34,7 +34,6 @@ import {
   raiseEvaluationOrder,
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
-import { supportsRecords } from './formal/record-model.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
 import {
@@ -53,10 +52,7 @@ import { readWasmBinary } from './formal/machine-reader-wasm-binary.js';
 import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
-import {
-  adaptNativeCProgram,
-  requireNativeEntrySupport,
-} from './formal/cpp-library.js';
+import { adaptNativeCProgram } from './formal/cpp-library.js';
 import { splitVersion, versionsOf } from './formal/versions.js';
 import {
   isNaturalLanguage,
@@ -207,7 +203,7 @@ function checkTarget(to, mode, commonLibrary) {
   if (commonLibrary && machineTargetIds.includes(to)) {
     throw new Error(`Machine targets have no common library (${to})`);
   }
-  if (commonLibrary && queryLanguageIds.includes(to)) {
+  if (commonLibrary && queryLanguageIds.includes(splitVersion(to).id)) {
     throw new Error(`Query languages have no common library (${to})`);
   }
   const natural = isNaturalLanguage(to);
@@ -231,13 +227,6 @@ defineSupportGroup(
   (target) => !isNaturalLanguage(target) && !supportsProcessArguments(target)
 );
 defineSupportGroup('grammar', grammarLanguageIds);
-defineSupportGroup(
-  'writer-record',
-  (target) =>
-    isNaturalLanguage(target) ||
-    machineTargetIds.includes(target) ||
-    !supportsRecords(languageSyntax(target))
-);
 defineSupportGroup(
   'writer-array-growth',
   (target) => !supportsArrayGrowth(target)
@@ -535,7 +524,6 @@ function requireRouteSupport(transformed, to) {
 function writeTarget(stages, adapted, to, from) {
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
-  requireNativeEntrySupport(adapted, to);
   requireSupport(adapted, to, from);
   if (natural) {
     return stages.writeNatural(adapted, to);

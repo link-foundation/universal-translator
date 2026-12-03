@@ -1502,9 +1502,19 @@ pub fn spaced_after<N: std::borrow::Borrow<Node>>(functions: &[N], index: usize)
 
 pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let syntax = language_syntax(language)?;
-    require_native_entry_support(program, language)?;
-    if !program.nodes("definitions").is_empty() {
-        super::records::check_record_references(program)?;
+    if syntax.id == "sql"
+        || !program.nodes("definitions").is_empty()
+        || !program.nodes("mainParameters").is_empty()
+    {
+        crate::meta::ontology::require_concept_support(
+            program,
+            language,
+            crate::translator::support_groups(),
+            crate::meta::ontology::Route {
+                read_back: true,
+                ..Default::default()
+            },
+        )?;
     }
     let mut emitter = Emitter::new(syntax);
     super::objpak_writer::prepare(&mut emitter, program);
@@ -1517,25 +1527,4 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     } else {
         emitter.program(program)
     }
-}
-
-pub(crate) fn require_native_entry_support(program: &Node, target: &str) -> Result<()> {
-    let parameters = program.nodes("mainParameters");
-    if parameters.is_empty() {
-        return Ok(());
-    }
-    if !matches!(super::versions::split_version(target).0, "c" | "cpp") {
-        return Err(GrammarError::new(format!(
-            "C entry-point parameters require a mapping for {target}"
-        )));
-    }
-    if let [count, vector] = parameters.as_slice()
-        && count.str("type") == Some("integer")
-        && vector.str("type") == Some("array<text>")
-    {
-        return Ok(());
-    }
-    Err(GrammarError::new(
-        "C entry point requires an integer count and a text vector",
-    ))
 }

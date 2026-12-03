@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
-use crate::meta::{GrammarError, Node, Value, walk};
+use crate::meta::{GrammarError, Node, Value};
 
 pub(crate) fn supports_records(syntax: &Syntax) -> bool {
     syntax.id == "rust" || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
@@ -180,37 +180,6 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
     }
     emitter.close_block();
     emitter.close_block();
-    Ok(())
-}
-
-// Keep raw class names out of executable output until their references have
-// a representation independent of the source's constructor syntax.
-pub(super) fn check_record_references(program: &Node) -> Result<(), GrammarError> {
-    let definitions = program.nodes("definitions");
-    let names: HashSet<_> = definitions
-        .iter()
-        .filter_map(|definition| definition.str("name"))
-        .collect();
-    if names.len() != definitions.len() {
-        return Err(GrammarError::new("Duplicate record definitions"));
-    }
-    let mut found = false;
-    walk(program, |node| {
-        let name = match node.kind.as_str() {
-            "Name" => node.str("name"),
-            "Call" => node
-                .str("callee")
-                .map(|name| name.strip_prefix("new ").unwrap_or(name)),
-            _ => None,
-        };
-        found |=
-            name.is_some_and(|name| names.contains(name.split([':', '.']).next().unwrap_or(name)));
-    });
-    if found {
-        return Err(GrammarError::new(
-            "Record construction and references require instance translation",
-        ));
-    }
     Ok(())
 }
 

@@ -69,7 +69,7 @@ int main() {
     expect(emitted).toContain('std::optional<std::optional<unsigned>> empty;');
     expect(emitted).toContain('std::optional<unsigned> count = 7;');
     expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'C++ template type requires a library mapping for python'
+      'python does not support cpp-template-type'
     );
   });
 
@@ -168,7 +168,7 @@ int main() {
     expect(emitted).toContain('lookup<std::vector<unsigned>>(1);');
     expect(emitted).toContain('std::get<1>(values);');
     expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'C++ template call requires a library mapping for python'
+      'python does not support cpp-template-call'
     );
   });
 });
@@ -261,7 +261,7 @@ int main() {
       program.main.statements
     );
     expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'C++ direct initialization requires a library mapping for python'
+      'python does not support cpp-character-operation'
     );
   });
 });
@@ -295,7 +295,7 @@ describe('C++ fixed arrays', () => {
       undefined
     );
     expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'C++ template type requires a library mapping for python'
+      'python does not support cpp-list-initialization'
     );
   });
 });
@@ -341,7 +341,7 @@ std::string decorate(const std::string& prefix, std::string word) {
       undefined
     );
     expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'Cannot emit CppCharacterConcat as an expression'
+      'python does not support cpp-character-operation'
     );
   });
 });

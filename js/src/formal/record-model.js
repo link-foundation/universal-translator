@@ -1,4 +1,3 @@
-import { walk } from '../meta/tree.js';
 import { avoidReserved } from './names.js';
 
 const strictWords =
@@ -68,26 +67,4 @@ export function validRecord(definition) {
     bound.add(field.parameter);
   }
   return inputs.size === parameters.length;
-}
-
-// Until a reference has a portable representation, emitting it verbatim can
-// produce a valid definition alongside invalid or misleading executable code.
-export function checkRecordReferences(program) {
-  const names = new Set(program.definitions.map(({ name }) => name));
-  if (names.size !== program.definitions.length) {
-    throw new Error('Duplicate record definitions');
-  }
-  walk(program, (current) => {
-    const name =
-      current.kind === 'Name'
-        ? current.name
-        : current.kind === 'Call'
-          ? current.callee.replace(/^new /, '')
-          : null;
-    if (name && names.has(name.split(/::|[.]/u)[0])) {
-      throw new Error(
-        'Record construction and references require instance translation'
-      );
-    }
-  });
 }

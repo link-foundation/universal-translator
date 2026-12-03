@@ -1,4 +1,3 @@
-import { splitVersion } from './versions.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { node, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
@@ -498,23 +497,4 @@ export function cppFileItems(program) {
   return [...declarations, ...program.functions].sort(
     (a, b) => order(a) - order(b)
   );
-}
-
-export function requireNativeEntrySupport(program, target) {
-  if (!program.mainParameters?.length) {
-    return;
-  }
-  if (!['c', 'cpp'].includes(splitVersion(target).id)) {
-    throw new Error(`C entry-point parameters require a mapping for ${target}`);
-  }
-  const [count, vector] = program.mainParameters;
-  if (
-    program.mainParameters.length !== 2 ||
-    count.type !== 'integer' ||
-    vector.type !== 'array<text>'
-  ) {
-    throw new Error(
-      'C entry point requires an integer count and a text vector'
-    );
-  }
 }

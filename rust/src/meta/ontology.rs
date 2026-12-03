@@ -259,6 +259,7 @@ impl Ontology {
         };
         for values in entry.values("with") {
             match values {
+                [shape] if !nodes.is_empty() && self.reaches(shape, "shape") => {}
                 [field, condition] if carried(field) => {
                     if !self.has(condition) {
                         report(format!("with condition {condition} is not defined"));
@@ -269,7 +270,7 @@ impl Ontology {
                         report(format!("with {condition} is not a type, a node or a shape"));
                     }
                 }
-                _ => report("with names a field of a means node and one condition".into()),
+                _ => report("with names a node shape or a field and one condition".into()),
             }
         }
         for values in entry.values("without") {
@@ -305,22 +306,120 @@ fn head_of(word: &str) -> &str {
     word.split(['.', ':']).next().unwrap_or_default()
 }
 
-/// Whether a word has a shape, given the names the program declares with a
-/// meta type (a declaration whose type is kept from the source, such as
-/// `source:std::string_view`, keeps its members as written too).
-fn has_shape(shape: &str, word: Option<&Value>, declared: &BTreeSet<String>) -> bool {
-    if shape == "nonempty" {
-        return word
-            .and_then(Value::as_list)
-            .is_some_and(|parts| !parts.is_empty());
-    }
-    let Some(Value::Text(word)) = word else {
-        return false;
-    };
+fn has_file_scope_references(program: &Node) -> bool {
+    let names: BTreeSet<_> = program
+        .node("main")
+        .into_iter()
+        .flat_map(|main| main.nodes("statements"))
+        .filter(|item| item.is("Declaration") && item.number("cppFileOrder").is_some())
+        .filter_map(|item| item.str("name"))
+        .collect();
+    !names.is_empty()
+        && program.nodes("functions").iter().any(|function| {
+            let mut locals: BTreeSet<_> = function
+                .nodes("parameters")
+                .into_iter()
+                .filter_map(|parameter| parameter.str("name").map(str::to_owned))
+                .collect();
+            let mut found = false;
+            if let Some(body) = function.node("body") {
+                walk(body, |item| {
+                    if let Some(name) = item.str("name") {
+                        if item.is("Declaration") {
+                            locals.insert(name.to_owned());
+                        } else if matches!(item.kind.as_str(), "Assignment" | "Name") {
+                            found |= names.contains(name) && !locals.contains(name);
+                        }
+                    }
+                });
+            }
+            found
+        })
+}
+
+fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
-        "contains-nul" => word.contains('\0'),
-        "dotted" => is_dotted(word),
-        "member-of-declared" => is_dotted(word) && declared.contains(head_of(word)),
+        "non-selection-program" => {
+            !node.nodes("functions").is_empty()
+                || node.node("main").is_some_and(|main| {
+                    main.nodes("statements").iter().any(|item| {
+                        !matches!(item.kind.as_str(), "Comment" | "Blank")
+                            && !(item.is("Evaluate")
+                                && item.node("expression").is_some_and(|expr| expr.is("Query")))
+                    })
+                })
+        }
+        "raw-record-references" => {
+            let names: BTreeSet<_> = node
+                .nodes("definitions")
+                .into_iter()
+                .filter_map(|definition| definition.str("name"))
+                .collect();
+            if names.is_empty() {
+                return false;
+            }
+            let mut found = false;
+            walk(node, |current| {
+                let reference = match current.kind.as_str() {
+                    "Name" => current.str("name"),
+                    "Call" => current
+                        .str("callee")
+                        .map(|name| name.strip_prefix("new ").unwrap_or(name)),
+                    _ => None,
+                };
+                found |= reference.is_some_and(|name| names.contains(head_of(name)));
+            });
+            found
+        }
+        "non-scalar-row-projection" => node
+            .node("projection")
+            .filter(|projection| projection.is("ArrayLiteral"))
+            .is_some_and(|projection| {
+                projection.nodes("elements").iter().any(|value| {
+                    value.is("ArrayLiteral")
+                        || node.str("variable").is_some_and(|name| value.is_name(name))
+                })
+            }),
+        "scoped-using" => node.nodes("statements").iter().any(|statement| {
+            statement.is("Import")
+                && statement
+                    .str("text")
+                    .and_then(|text| text.strip_prefix("using"))
+                    .is_some_and(|rest| rest.starts_with(char::is_whitespace))
+        }),
+        "file-scope-reference" => has_file_scope_references(node),
+        _ => false,
+    }
+}
+
+/// Whether a field holds a value with the given shape.
+fn has_shape(shape: &str, held: Option<&Value>, declared: &BTreeSet<String>) -> bool {
+    match (shape, held) {
+        ("nonempty", Some(Value::List(parts))) => !parts.is_empty(),
+        ("deferred", Some(Value::Bool(eager))) => !eager,
+        ("enabled", Some(Value::Bool(enabled))) => *enabled,
+        ("invalid-c-entry-signature", Some(Value::List(parts))) => match parts.as_slice() {
+            [] => false,
+            [Value::Node(count), Value::Node(vector)] => {
+                count.str("type") != Some("integer") || vector.str("type") != Some("array<text>")
+            }
+            _ => true,
+        },
+        ("duplicate-record-names", Some(Value::List(parts))) => {
+            let names: BTreeSet<_> = parts
+                .iter()
+                .filter_map(|part| part.as_node()?.str("name"))
+                .collect();
+            names.len() != parts.len()
+        }
+        ("short-row-projection", Some(Value::Node(projection))) => {
+            projection.is("ArrayLiteral") && projection.nodes("elements").len() < 2
+        }
+        ("contains-nul", Some(Value::Text(word))) => word.contains('\0'),
+        ("dotted", Some(Value::Text(word))) => is_dotted(word),
+        ("member-of-declared", Some(Value::Text(word))) => {
+            is_dotted(word) && declared.contains(head_of(word))
+        }
         _ => false,
     }
 }
@@ -360,7 +459,10 @@ fn declared_names(nodes: &[Node]) -> BTreeSet<String> {
 }
 
 fn satisfies(node: &Node, refinement: &Refinement, declared: &BTreeSet<String>) -> bool {
-    let held = node.get(refinement.field);
+    let Some(field) = refinement.field else {
+        return has_node_shape(refinement.condition, node);
+    };
+    let held = node.get(field);
     if refinement.shape {
         return has_shape(refinement.condition, held, declared);
     }
@@ -381,10 +483,9 @@ fn is_empty(value: Option<&Value>) -> bool {
     }
 }
 
-/// One `with` refinement of a capability: the field, the type or shape it
-/// must yield, and whether the condition is a shape.
+/// One `with` refinement of a capability on a node or one of its fields.
 struct Refinement {
-    field: &'static str,
+    field: Option<&'static str>,
     condition: &'static str,
     shape: bool,
 }
@@ -415,10 +516,17 @@ static CAPABILITY_RULES: LazyLock<Vec<CapabilityRule>> = LazyLock::new(|| {
                 refinements: entry
                     .values("with")
                     .into_iter()
-                    .map(|values| Refinement {
-                        field: &values[0],
-                        condition: &values[1],
-                        shape: ontology.reaches(&values[1], "shape"),
+                    .map(|values| {
+                        let (field, condition) = match values {
+                            [field, condition] => (Some(field.as_str()), condition.as_str()),
+                            [shape] => (None, shape.as_str()),
+                            _ => unreachable!("invalid with refinement for {term}"),
+                        };
+                        Refinement {
+                            field,
+                            condition,
+                            shape: ontology.reaches(condition, "shape"),
+                        }
                     })
                     .collect(),
                 exclusions: entry
@@ -443,26 +551,31 @@ fn capabilities_of(
 ) -> Vec<String> {
     let mut found = Vec::new();
     for rule in CAPABILITY_RULES.iter() {
-        let refinements: Vec<&Refinement> = rule
-            .refinements
-            .iter()
-            .filter(|refinement| node.get(refinement.field).is_some())
-            .collect();
-        let by_kind = rule.kinds.iter().any(|kind| kind == &node.kind)
-            && (rule.refinements.is_empty() || !refinements.is_empty())
-            && refinements
-                .iter()
-                .all(|refinement| satisfies(node, refinement, declared))
-            && rule
-                .exclusions
-                .iter()
-                .all(|field| is_empty(node.get(field)));
         let by_term = rule.evidence.iter().any(|term| present.contains(*term));
-        if by_kind || by_term {
+        if by_term || (rule.kinds.contains(&node.kind) && matches_refinements(node, rule, declared))
+        {
             found.push(rule.term.to_owned());
         }
     }
     found
+}
+
+fn matches_refinements(node: &Node, rule: &CapabilityRule, declared: &BTreeSet<String>) -> bool {
+    let mut refinements = rule
+        .refinements
+        .iter()
+        .filter(|refinement| {
+            refinement
+                .field
+                .is_none_or(|field| node.get(field).is_some())
+        })
+        .peekable();
+    (rule.refinements.is_empty() || refinements.peek().is_some())
+        && refinements.all(|refinement| satisfies(node, refinement, declared))
+        && rule
+            .exclusions
+            .iter()
+            .all(|field| is_empty(node.get(field)))
 }
 
 /// The terms of the ontology a typed meta program uses: its node kinds, its

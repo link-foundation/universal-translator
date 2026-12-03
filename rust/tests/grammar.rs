@@ -53,11 +53,9 @@ fn c_entry_point_retains_argument_bindings_and_types() {
     let error = translator
         .from_meta(&program, "python", None, Mode::default())
         .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains("C entry-point parameters require a mapping for python")
-    );
+    assert!(error.to_string().contains(
+        "python does not support native-entry: C entry-point parameters require a target mapping"
+    ));
 }
 
 #[test]
@@ -316,7 +314,7 @@ int main() {
     assert!(
         error
             .to_string()
-            .contains("C++ template call requires a library mapping for python")
+            .contains("python does not support cpp-template-call")
     );
 }
 
@@ -345,7 +343,7 @@ int main() {
     assert!(
         error
             .to_string()
-            .contains("C++ template type requires a library mapping for python")
+            .contains("python does not support cpp-template-type")
     );
 }
 
@@ -388,7 +386,7 @@ fn cpp_fixed_arrays_retain_extent_and_brace_initialization() {
     assert!(
         error
             .to_string()
-            .contains("C++ template type requires a library mapping for python")
+            .contains("python does not support cpp-list-initialization")
     );
 }
 
@@ -499,7 +497,7 @@ std::string decorate(const std::string& prefix, std::string word) {
     assert!(
         error
             .to_string()
-            .contains("Cannot emit CppCharacterConcat as an expression")
+            .contains("python does not support cpp-character-operation")
     );
 }
 
@@ -739,7 +737,7 @@ int main() {
     assert!(
         error
             .to_string()
-            .contains("C++ direct initialization requires a library mapping for python")
+            .contains("python does not support cpp-character-operation")
     );
 }
 

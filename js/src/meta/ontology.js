@@ -231,14 +231,15 @@ function checkRelations(entry, report, defined) {
   const carriedByMeans = (field) =>
     nodes.some((kind) => fieldsOf(kind).includes(field));
   for (const values of valuesOf(entry, 'with')) {
-    const [field, condition, ...rest] = values;
-    if (rest.length || !carriedByMeans(field)) {
-      report(entry, `with names a field of a means node and one condition`);
+    const [field, condition] = values;
+    if (values.length === 1 && nodes.length && reaches(field, 'shape')) {
+      continue;
+    }
+    if (values.length !== 2 || !carriedByMeans(field)) {
+      report(entry, 'with names a node shape or a field and one condition');
     } else if (
       defined(entry, condition, 'with condition') &&
-      !reaches(condition, 'type') &&
-      !reaches(condition, 'node') &&
-      !reaches(condition, 'shape')
+      !['type', 'node', 'shape'].some((root) => reaches(condition, root))
     ) {
       report(entry, `with ${condition} is not a type, a node or a shape`);
     }
@@ -260,11 +261,89 @@ const typeFields = ['type', 'returnType', 'castType'];
 // The head of a dotted word: `stack` of `stack.push`.
 const headOf = (word) => word.split(/\.|::/)[0];
 
-// The shapes a word may have, given the names the program declares with
-// a meta type (a declaration whose type is kept from the source, such as
-// `source:std::string_view`, keeps its members as written too).
+function hasRawRecordReferences(program) {
+  if (!program.definitions?.length) {
+    return false;
+  }
+  const names = new Set(program.definitions.map(({ name }) => name));
+  let found = false;
+  walk(program, ({ kind, name, callee }) => {
+    const reference =
+      kind === 'Name'
+        ? name
+        : kind === 'Call'
+          ? callee?.replace(/^new /, '')
+          : undefined;
+    found ||= typeof reference === 'string' && names.has(headOf(reference));
+  });
+  return found;
+}
+
+function hasFileScopeReferences({ main, functions }) {
+  const fileNames = new Set(
+    main?.statements
+      ?.filter(
+        ({ kind, cppFileOrder }) =>
+          kind === 'Declaration' && Number.isInteger(cppFileOrder)
+      )
+      .map(({ name }) => name)
+  );
+  return (
+    fileNames.size > 0 &&
+    functions?.some(({ parameters, body }) => {
+      const locals = new Set(parameters?.map(({ name }) => name));
+      let found = false;
+      walk(body, ({ kind, name }) => {
+        if (kind === 'Declaration') {
+          locals.add(name);
+        } else if (['Assignment', 'Name'].includes(kind)) {
+          found ||= fileNames.has(name) && !locals.has(name);
+        }
+      });
+      return found;
+    })
+  );
+}
+
+// Shapes of nodes and fields in the typed program.
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
+  'non-selection-program': ({ functions, main }) =>
+    Boolean(
+      functions?.length ||
+      main?.statements?.some(
+        ({ kind, expression }) =>
+          kind !== 'Comment' &&
+          kind !== 'Blank' &&
+          (kind !== 'Evaluate' || expression?.kind !== 'Query')
+      )
+    ),
+  deferred: (value) => value === false,
+  'invalid-c-entry-signature': (parameters) =>
+    Array.isArray(parameters) &&
+    parameters.length > 0 &&
+    (parameters.length !== 2 ||
+      parameters[0]?.type !== 'integer' ||
+      parameters[1]?.type !== 'array<text>'),
+  'duplicate-record-names': (definitions) =>
+    Array.isArray(definitions) &&
+    new Set(definitions.map(({ name }) => name)).size !== definitions.length,
+  'raw-record-references': hasRawRecordReferences,
+  'short-row-projection': (projection) =>
+    projection?.kind === 'ArrayLiteral' && projection.elements.length < 2,
+  'non-scalar-row-projection': ({ projection, variable }) =>
+    projection?.kind === 'ArrayLiteral' &&
+    projection.elements.some(
+      (value) =>
+        value.kind === 'ArrayLiteral' ||
+        (value.kind === 'Name' && value.name === variable)
+    ),
+  'scoped-using': ({ statements }) =>
+    statements?.some(
+      ({ kind, text }) => kind === 'Import' && /^using\s/u.test(text)
+    ),
+  enabled: (value) => value === true,
+  'file-scope-reference': hasFileScopeReferences,
   'contains-nul': (value) => typeof value === 'string' && value.includes('\0'),
   dotted: (word) => typeof word === 'string' && /\.|::/.test(word),
   'member-of-declared': (word, declared) =>
@@ -306,7 +385,7 @@ function declaredNames(nodes) {
 // Whether a node satisfies one `with` refinement: the field yields the type
 // or its word has the shape.
 function satisfies(node, { field, condition, shape }, declared) {
-  const held = node[field];
+  const held = field === undefined ? node : node[field];
   if (shape) {
     return shapes[condition]?.(held, declared) ?? false;
   }
@@ -333,10 +412,10 @@ function capabilityRules() {
       return {
         term,
         kinds: means,
-        refinements: valuesOf(entry, 'with').map(([field, condition]) => ({
-          field,
-          condition,
-          shape: reaches(condition, 'shape'),
+        refinements: valuesOf(entry, 'with').map(([name, condition]) => ({
+          field: condition === undefined ? undefined : name,
+          condition: condition ?? name,
+          shape: reaches(condition ?? name, 'shape'),
         })),
         exclusions: valuesOf(entry, 'without').map(([field]) => field),
         evidence: means.filter((meant) => !reaches(meant, 'node')),
@@ -350,22 +429,27 @@ function capabilityRules() {
 function capabilitiesOf(node, present, declared) {
   const found = [];
   for (const rule of capabilityRules()) {
-    const refinements = rule.refinements.filter(
-      ({ field }) => node[field] !== undefined
-    );
-    const byKind =
-      rule.kinds.includes(node.kind) &&
-      (!rule.refinements.length || refinements.length) &&
-      refinements.every((refinement) =>
-        satisfies(node, refinement, declared)
-      ) &&
-      rule.exclusions.every((field) => empty(node[field]));
     const byTerm = rule.evidence.some((term) => present.has(term));
-    if (byKind || byTerm) {
+    if (
+      byTerm ||
+      (rule.kinds.includes(node.kind) &&
+        matchesRefinements(node, rule, declared))
+    ) {
       found.push(rule.term);
     }
   }
   return found;
+}
+
+function matchesRefinements(node, rule, declared) {
+  const refinements = rule.refinements.filter(
+    ({ field }) => field === undefined || node[field] !== undefined
+  );
+  return (
+    (!rule.refinements.length || refinements.length) &&
+    refinements.every((refinement) => satisfies(node, refinement, declared)) &&
+    rule.exclusions.every((field) => empty(node[field]))
+  );
 }
 
 const isNode = (value) =>
