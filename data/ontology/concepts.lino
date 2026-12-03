@@ -1469,3 +1469,260 @@ ontology:
     with: callee member-of-declared
     without: library
     gloss: 'an unresolved member of a declared value or a recognized library namespace'
+  source-capability:
+    is: capability
+    gloss: 'a capability inventoried directly from source syntax before the formal reader'
+  EcmaModuleImport:
+    is: node
+    surface: javascript
+    gloss: 'a linkage to another module that evaluates it and can bind live names'
+  module-import:
+    is: source-capability
+    means: EcmaModuleImport
+  EcmaModuleExport:
+    is: node
+    surface: javascript
+    gloss: 'a binding made visible to importers of its defining module'
+  module-export:
+    is: source-capability
+    means: EcmaModuleExport
+  EcmaModuleReexport:
+    is: node
+    surface: javascript
+    gloss: 'forwarding bindings defined in another module through the current module'
+  module-reexport:
+    is: source-capability
+    means: EcmaModuleReexport
+  EcmaModuleState:
+    is: node
+    surface: javascript
+    gloss: 'module-scope storage evaluated once and shared by importers'
+  module-state:
+    is: source-capability
+    means: EcmaModuleState
+  EcmaModuleAssetImport:
+    is: node
+    surface: javascript
+    gloss: 'importing a data asset according to declared import attributes'
+  module-asset-import:
+    is: source-capability
+    means: EcmaModuleAssetImport
+  EcmaHostImport:
+    is: node
+    surface: javascript
+    gloss: 'loading a package or host-provided module by its specifier'
+  module-host-import:
+    is: source-capability
+    means: EcmaHostImport
+  EcmaModuleMeta:
+    is: node
+    surface: javascript
+    gloss: 'a runtime metadata object belonging to the current module'
+  module-meta:
+    is: source-capability
+    means: EcmaModuleMeta
+  EcmaBindingPattern:
+    is: node
+    surface: javascript
+    gloss: 'binding names or assignment targets from the members or elements of a value'
+  binding-pattern:
+    is: source-capability
+    means: EcmaBindingPattern
+  EcmaParameterInitializer:
+    is: node
+    surface: javascript
+    gloss: 'a binding initializer evaluated only when the argument or destructured value is undefined'
+  parameter-initializer:
+    is: source-capability
+    means: EcmaParameterInitializer
+  EcmaVariadicArguments:
+    is: node
+    surface: javascript
+    gloss: 'expanding iterable arguments or collecting a variable number of them'
+  variadic-arguments:
+    is: source-capability
+    means: EcmaVariadicArguments
+  EcmaSpread:
+    is: node
+    surface: javascript
+    gloss: 'expanding iterable values or copying enumerable properties into an aggregate'
+  spread:
+    is: source-capability
+    means: EcmaSpread
+  EcmaDynamicObject:
+    is: node
+    surface: javascript
+    gloss: 'a JavaScript object with runtime property keys, defaults and object identity'
+  dynamic-object:
+    is: source-capability
+    means: EcmaDynamicObject
+  EcmaDynamicProperty:
+    is: node
+    surface: javascript
+    gloss: 'a property access resolved at runtime by receiver and key'
+  dynamic-property:
+    is: source-capability
+    means: EcmaDynamicProperty
+  EcmaPrototypeObject:
+    is: node
+    surface: javascript
+    gloss: 'an object or class relying on JavaScript receiver, construction or prototype semantics'
+  prototype-object:
+    is: source-capability
+    means: EcmaPrototypeObject
+  EcmaConditionalValue:
+    is: node
+    surface: javascript
+    gloss: 'a value produced by one branch according to JavaScript truthiness'
+  conditional-value:
+    is: source-capability
+    means: EcmaConditionalValue
+  EcmaNullishValue:
+    is: node
+    surface: javascript
+    gloss: 'a value carrying JavaScript null or undefined and operations that distinguish them from falsiness'
+  nullish-value:
+    is: source-capability
+    means: EcmaNullishValue
+  EcmaOptionalChain:
+    is: node
+    surface: javascript
+    gloss: 'short-circuiting access or invocation when the receiver is null or undefined'
+  optional-chain:
+    is: source-capability
+    means: EcmaOptionalChain
+  EcmaAsyncFunction:
+    is: node
+    surface: javascript
+    gloss: 'a computation that resolves or rejects a promise and can suspend at await'
+  async-function:
+    is: source-capability
+    means: EcmaAsyncFunction
+  EcmaGeneratorFunction:
+    is: node
+    surface: javascript
+    gloss: 'a resumable iterator whose suspended body yields and can receive values'
+  generator-function:
+    is: source-capability
+    means: EcmaGeneratorFunction
+  EcmaRegExp:
+    is: node
+    surface: javascript
+    gloss: 'an ECMAScript regular expression including its flags and matching semantics'
+  regular-expression:
+    is: source-capability
+    means: EcmaRegExp
+  EcmaBigInt:
+    is: node
+    surface: javascript
+    gloss: 'an arbitrary-precision integer distinct from JavaScript Number'
+  arbitrary-integer:
+    is: source-capability
+    means: EcmaBigInt
+  EcmaValueCoercion:
+    is: node
+    surface: javascript
+    gloss: 'a JavaScript operator whose meaning depends on coercion, truthiness or a runtime type test'
+  javascript-coercion:
+    is: source-capability
+    means: EcmaValueCoercion
+  EcmaBitwiseNumber:
+    is: node
+    surface: javascript
+    gloss: 'an ECMAScript Number converted to a 32-bit operand for bitwise operations'
+  bitwise-number:
+    is: source-capability
+    means: EcmaBitwiseNumber
+  EcmaSwitch:
+    is: node
+    surface: javascript
+    gloss: 'selection by strict equality with optional case fallthrough'
+  switch-fallthrough:
+    is: source-capability
+    means: EcmaSwitch
+  EcmaDoWhile:
+    is: node
+    surface: javascript
+    gloss: 'a loop whose continuation test follows its first body execution'
+  do-while:
+    is: source-capability
+    means: EcmaDoWhile
+  EcmaRuntimeBinding:
+    is: node
+    surface: javascript
+    gloss: 'a call or reference to an intrinsic or host operation whose semantics depend on its library'
+  standard-runtime-binding:
+    is: source-capability
+    means: EcmaRuntimeBinding
+  EcmaKeyedCollection:
+    is: node
+    surface: javascript
+    gloss: 'a Map or Set that uses value identity and preserves insertion order'
+  keyed-collection:
+    is: source-capability
+    means: EcmaKeyedCollection
+  EcmaWeakCollection:
+    is: node
+    surface: javascript
+    gloss: 'a keyed collection that does not retain keys on its own'
+  weak-collection:
+    is: source-capability
+    means: EcmaWeakCollection
+  EcmaJsonCodec:
+    is: node
+    surface: javascript
+    gloss: 'converting ECMAScript values to and from JSON text according to the host rules'
+  json-codec:
+    is: source-capability
+    means: EcmaJsonCodec
+  EcmaByteBuffer:
+    is: node
+    surface: javascript
+    gloss: 'a byte buffer or a byte view whose reads and writes can share backing storage'
+  byte-buffer:
+    is: source-capability
+    means: EcmaByteBuffer
+  typescript:
+    is: language
+  TypeScriptDeclaration:
+    is: node
+    surface: typescript
+    gloss: 'a compile-time TypeScript API contract without a JavaScript implementation'
+  typescript-declaration:
+    is: source-capability
+    means: TypeScriptDeclaration
+  TypeScriptGeneric:
+    is: node
+    surface: typescript
+    gloss: 'a type-level parameter, argument or declaration based on such parameters'
+  typescript-generic:
+    is: source-capability
+    means: TypeScriptGeneric
+  TypeScriptStructuralType:
+    is: node
+    surface: typescript
+    gloss: 'a compile-time structural object, callable or indexed signature'
+  typescript-structural-type:
+    is: source-capability
+    means: TypeScriptStructuralType
+  TypeScriptComposedType:
+    is: node
+    surface: typescript
+    gloss: 'a type built from alternatives or intersecting structural constraints'
+  typescript-composed-type:
+    is: source-capability
+    means: TypeScriptComposedType
+  TypeScriptTypeProjection:
+    is: node
+    surface: typescript
+    gloss: 'a type computed from another type, value or module interface'
+  typescript-type-projection:
+    is: source-capability
+    means: TypeScriptTypeProjection
+  EcmaStaticTextArrayExport:
+    is: node
+    surface: javascript
+    gloss: 'a module export whose value is an immutable array of text literals'
+  static-text-array-export:
+    is: source-capability
+    means: EcmaStaticTextArrayExport

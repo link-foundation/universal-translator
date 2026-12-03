@@ -512,21 +512,23 @@ let rules;
 // check cost more than the translation itself.
 function capabilityRules() {
   if (!rules) {
-    rules = termsUnder('capability').map((term) => {
-      const entry = ontology().get(term);
-      const means = firstValues(entry, 'means');
-      return {
-        term,
-        kinds: means,
-        refinements: valuesOf(entry, 'with').map(([name, condition]) => ({
-          field: condition === undefined ? undefined : name,
-          condition: condition ?? name,
-          shape: reaches(condition ?? name, 'shape'),
-        })),
-        exclusions: valuesOf(entry, 'without').map(([field]) => field),
-        evidence: means.filter((meant) => !reaches(meant, 'node')),
-      };
-    });
+    rules = termsUnder('capability')
+      .filter((term) => !reaches(term, 'source-capability'))
+      .map((term) => {
+        const entry = ontology().get(term);
+        const means = firstValues(entry, 'means');
+        return {
+          term,
+          kinds: means,
+          refinements: valuesOf(entry, 'with').map(([name, condition]) => ({
+            field: condition === undefined ? undefined : name,
+            condition: condition ?? name,
+            shape: reaches(condition ?? name, 'shape'),
+          })),
+          exclusions: valuesOf(entry, 'without').map(([field]) => field),
+          evidence: means.filter((meant) => !reaches(meant, 'node')),
+        };
+      });
   }
   return rules;
 }

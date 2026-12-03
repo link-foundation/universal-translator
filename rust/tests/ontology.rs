@@ -48,6 +48,12 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "non-query-program",
         ),
         (
+            "throw new Error(\"failed\");",
+            "javascript",
+            "rust",
+            "exception",
+        ),
+        (
             "[row for row in rows]\nprint(7)",
             "python",
             "sql",
@@ -99,7 +105,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             to,
             support_groups(),
             Route {
-                read_back: true,
+                read_back: from == to,
                 ..Default::default()
             },
         )
