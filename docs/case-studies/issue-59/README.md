@@ -42,6 +42,28 @@ SHA. Successful comparison runs show whether an earlier issue persisted.
 | Dec 4 implementation | [Rust audit before](data/rust-audit-before.txt) and [after](data/rust-audit-after.txt)                                                                                                                                                                               | The new committed-lock scan found `pin-project-lite 0.2.18` yanked. Updated only that lock entry to compatible `0.2.19` and configured the audit to fail on future yanked entries. [Crates.io index](https://index.crates.io/pi/n-/pin-project-lite)                                                                                                                                                                                                                                                                                  |
 | Dec 4 implementation | Local Bun coverage run plus `js/tests/natural.test.js`                                                                                                                                                                                                               | Coverage made two large tests exceed 30 seconds. They held an entire corpus sweep in each test. Group by input language and representative translation target with the same fixtures, assertions and one shared cache per target.                                                                                                                                                                                                                                                                                                     |
 
+During verification, the v0.31.0 release added `hasInstallScript` to the
+root project entry in `package-lock.json`. The Bun policy test treated that
+entry as an npm dependency and demanded an approval for the repository's
+own postinstall. The regression fixture now checks that the project
+lifecycle is skipped and nested optional dependencies are still evaluated.
+Bun also runs the policy checks when `deno.json` or `deno.lock` changes.
+[Failing Bun job, lines 1124–1169](data/job-145364945592.log.gz) ·
+[Job metadata](data/47413927995-jobs.json) ·
+[npm CLI lifecycle implementation](https://github.com/npm/cli/blob/v11.20.0/lib/commands/ci.js)
+
+At 21:36, Rust parity and native translation both expected `42` from a
+generated JavaScript fixture but received Bun's help text. The harnesses
+selected Bun while retaining Node's stdin flag. All hosted parity and native
+fixture commands now launch with Bun. The fixture runner uses `bun run -`
+for piped source and forwards program options, including the theorem check.
+`js/tests/ci-runtime.test.js` runs a piped TypeScript module and checks its
+stdout and argument. [Rust parity, lines 9715–9803](data/job-145356255509.log.gz) ·
+[Native translation, lines 3753–3844](data/job-145356255616.log.gz) ·
+[Job metadata](data/47413075788-jobs.json) ·
+[Bun stdin documentation](https://bun.com/docs/runtime#bun-run-to-pipe-code-from-stdin) ·
+[Upstream reproduction](https://github.com/oven-sh/bun/pull/43068#issuecomment-7425109353)
+
 The local coverage run exposed a second timeout in the published-package smoke test.
 Tarball creation, a fresh install, and CLI and library subprocesses shared a
 30-second limit. Five smaller cases now share the same installed tarball and bound each
@@ -54,7 +76,7 @@ still fetch them on a cold machine. [Before and after logs](data/bun-package-smo
 | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Prose, archived logs, inert placeholders                                                                           | None. The docs and link checks have manual dispatches.                                                                                   |
 | `.changeset` fragment or config                                                                                    | Version and release checks. Main also validates the full release when a pending or unpublished version is detected.                      |
-| JS tests or Bun config                                                                                             | Bun. A JS test that CodeQL scans also selects that language in the Security workflow.                                                    |
+| JS tests, Bun config, or Deno lock and script policy fixtures                                                      | Bun. A JS test that CodeQL scans also selects that language in the Security workflow.                                                    |
 | Rust source and tests                                                                                              | Rust. Cargo dependency metadata also selects dependency review, and a lock change selects the Rust audit.                                |
 | Translator source shared with the golden verifiers, common libraries, grammar, lock or an unknown executable input | Route to direct suites and their consumers. Unclassified release inputs select all suites.                                               |
 | Example application                                                                                                | Web build, selected Bun tests, ready-tier desktop and browser checks, and Pages deployment on main.                                      |
