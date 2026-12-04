@@ -375,6 +375,16 @@ describe('CI execution budgets', () => {
     }
   });
 
+  it('allows a cold dependency install before running native translations', () => {
+    const budget = getStepBudgetSeconds(
+      releaseWorkflow,
+      'native-translation'
+    ).find(
+      (entry) => entry.label === 'Native translation dependency installation'
+    );
+    expect(budget?.seconds).toBeGreaterThan(60);
+  });
+
   it('keeps every declared step budget under the job backstop', () => {
     const jobsWithBudgets = listWorkflowJobs(releaseWorkflow)
       .map((jobName) => ({

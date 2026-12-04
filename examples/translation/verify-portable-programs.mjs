@@ -79,16 +79,12 @@ def main : IO Unit := do
     assert.equal(runTarget(directory, 'Lean', lean), expected);
   }
   for (const [name, translate] of translators) {
-    const translated = translate(
-      [
-        'translate',
-        'auto',
-        'rust',
-        '--fragment',
-        '--mode',
-        'context-dependent',
-      ],
-      sumTo
+    const target = ['rust', '--fragment', '--mode', 'context-dependent'];
+    const translated = translate(['translate', 'lean', ...target], sumTo);
+    assert.equal(
+      translated,
+      translate(['translate', 'auto', ...target], sumTo),
+      `${name} explicit and detected Lean`
     );
     const rust = `${translated}
 fn main() {
