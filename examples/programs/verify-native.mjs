@@ -600,9 +600,8 @@ export const runners = {
       return execute(program, [], execution, { cwd });
     },
   },
-  // No command-line runtime: GameMaker runs GML only inside its IDE and its
-  // game runner, so the translations are checked by reading them back.
-  gml: { unavailable: 'GameMaker runs GML only inside its IDE' },
+  // The repository has no pinned GML engine and project runner installed.
+  gml: { unavailable: 'No configured native runtime for GML' },
   nasm: {
     tool: 'nasm',
     run: (file, _libraries, io) => (

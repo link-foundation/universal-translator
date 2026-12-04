@@ -17,3 +17,17 @@ max 4987
 oom 1
 oom_kill 1
 oom_group_kill 0
+
+Target probes
+100 doors / JavaScript wasm source: Missing wasm source fixtures
+100 doors / JavaScript jvm-class source: Missing jvm-class source fixtures
+Empty program / JavaScript → gml: No configured native runtime for GML
+Verified Empty program for python with JavaScript
+Empty program / JavaScript → sql: No available native runner for sql
+SQL strict emission for File input/output
+sql does not support file-io: The target has no runtime bindings for reading and writing UTF-8 files: "readFile", "writeFile"
+SQL strict emission for FizzBuzz
+sql does not support non-query-program: SQL requires selection queries as top-level statements
+Rust type checking
+    Checking universal-translator v0.1.0
+    Finished `dev` profile [unoptimized] target(s) in 1m 53s

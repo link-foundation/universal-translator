@@ -213,7 +213,13 @@ function rustEngine(path, assertMeaning) {
   };
 }
 
-function verifyContract(test, { title }, engines, report) {
+function verifyContract(
+  test,
+  { title },
+  engines,
+  report,
+  targets = rosettaTargets
+) {
   const check = (label, run) => {
     try {
       run();
@@ -227,7 +233,11 @@ function verifyContract(test, { title }, engines, report) {
   for (const engine of engines) {
     for (const format of binaryFormats) {
       check(`${engine.name} ${format} source`, () => {
-        for (const [index, bytes] of test.binaries[format].entries()) {
+        const samples = test.binaries?.[format];
+        if (!samples?.length) {
+          throw new Error(`Missing ${format} source fixtures`);
+        }
+        for (const [index, bytes] of samples.entries()) {
           const output = engine.binary(Buffer.from(bytes, 'base64'), format);
           engine.assertMeaning(test.source, output);
           assertBehavior(observeProgram, output, 'javascript', [
@@ -236,7 +246,7 @@ function verifyContract(test, { title }, engines, report) {
         }
       });
     }
-    for (const target of rosettaTargets) {
+    for (const target of targets) {
       check(`${engine.name} → ${target}`, () =>
         verifyPair(test, target, engine)
       );
@@ -244,18 +254,57 @@ function verifyContract(test, { title }, engines, report) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [mode, rust, ...extra] = process.argv.slice(2);
-  if (
-    extra.length ||
-    !((mode === 'inventory' && !rust) || (mode === 'verify' && rust))
-  ) {
+function reportFailure(problem) {
+  console.error(problem);
+  process.exitCode = 1;
+}
+
+function probe(tasks, contracts, pageId, target, binary) {
+  const task = tasks.find(({ pageid }) => String(pageid) === pageId);
+  if (!task || !rosettaTargets.includes(target)) {
     throw new Error(
-      'Usage: node scripts/check-rosetta.mjs inventory|verify <Rust translator>'
+      'Provide a pinned Rosetta Code page ID and a supported target'
     );
+  }
+  const test = contracts.get(task.pageid);
+  if (
+    test?.revision !== task.revision ||
+    typeof test.source !== 'string' ||
+    !Array.isArray(test.runs) ||
+    !test.runs.length
+  ) {
+    throw new Error(`Missing reference behavior for ${task.title}`);
+  }
+  const js = javascriptEngine();
+  const engines = binary ? [js, rustEngine(binary, js.assertMeaning)] : [js];
+  verifyContract(test, task, engines, reportFailure, [target]);
+  if (!process.exitCode) {
+    console.log(
+      `Verified ${task.title} for ${target} with ${engines.map(({ name }) => name).join(' and ')}`
+    );
+  }
+}
+
+const usage = `Usage: node scripts/check-rosetta.mjs inventory
+       node scripts/check-rosetta.mjs verify <Rust translator>
+       node scripts/check-rosetta.mjs probe <page ID> <target> [Rust translator]`;
+
+async function main(mode, ...args) {
+  if (
+    !(
+      (mode === 'inventory' && args.length === 0) ||
+      (mode === 'verify' && args.length === 1) ||
+      (mode === 'probe' && [2, 3].includes(args.length))
+    )
+  ) {
+    throw new Error(usage);
   }
   const tasks = await readCatalog();
   const contracts = await loadContracts(tasks);
+  if (mode === 'probe') {
+    probe(tasks, contracts, ...args);
+    return;
+  }
   const gaps = inventoryProblems(tasks, contracts);
   if (gaps.length) {
     const visible =
@@ -263,18 +312,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const { pageid, title, problems } of visible) {
       console.error(`${title} (${pageid}): ${problems.join(', ')}`);
     }
-    console.error(
+    reportFailure(
       `${gaps.length} of ${tasks.length} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`
     );
-    process.exitCode = 1;
   } else if (mode === 'verify') {
     const js = javascriptEngine();
-    const engines = [js, rustEngine(rust, js.assertMeaning)];
+    const engines = [js, rustEngine(args[0], js.assertMeaning)];
     for (const task of tasks) {
-      verifyContract(contracts.get(task.pageid), task, engines, (problem) => {
-        console.error(problem);
-        process.exitCode = 1;
-      });
+      verifyContract(contracts.get(task.pageid), task, engines, reportFailure);
     }
     if (!process.exitCode) {
       console.log(
@@ -286,4 +331,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       `Found current contracts for all ${tasks.length} Rosetta Code tasks`
     );
   }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await main(...process.argv.slice(2));
 }
