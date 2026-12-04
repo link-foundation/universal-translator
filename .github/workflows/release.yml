@@ -9,8 +9,6 @@ on:
       - '!**/.gitkeep'
       - '!.gitkeep'
       - '!LICENSE'
-      - '!deno.json'
-      - '!deno.lock'
       - '!.lycheeignore'
       - '!.gitignore'
       - '!dev/log/**'

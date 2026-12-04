@@ -347,16 +347,18 @@ function suitesFor(file) {
     file.endsWith('.md') ||
     file.endsWith('/.gitkeep') ||
     /^(?:docs|dev\/log|\.changeset)\//.test(file) ||
-    /^(?:\.gitkeep|LICENSE|deno\.(?:json|lock)|\.lycheeignore|\.gitignore)$/.test(
-      file
-    )
+    /^(?:\.gitkeep|LICENSE|\.lycheeignore|\.gitignore)$/.test(file)
   ) {
     return [];
   }
   if (/^(?:rust\/|Cargo\.(?:toml|lock)$)/.test(file)) {
     return ['rust'];
   }
-  if (/^(?:js\/tests\/|examples\/universal-app\/|bunfig\.toml$)/.test(file)) {
+  if (
+    /^(?:js\/tests\/|examples\/universal-app\/|bunfig\.toml$|deno\.(?:json|lock)$)/.test(
+      file
+    )
+  ) {
     return ['bun'];
   }
   if (/^(?:Dockerfile$|\.dockerignore$)/.test(file)) {

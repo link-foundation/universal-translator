@@ -609,6 +609,8 @@ describe('suite selection', () => {
     ['docs/case-studies/issue-59/data/repro.mjs', []],
     ['js/tests/suite.test.js', ['bun']],
     ['js/tests/fixtures/lychee-report.md', ['bun']],
+    ['deno.json', ['bun']],
+    ['deno.lock', ['bun']],
     ['examples/universal-app/src/app.js', ['bun']],
     ['rust/src/lib.rs', ['rust']],
     ['docs/case-studies/issue-8/requirements.lino', ['rust']],
