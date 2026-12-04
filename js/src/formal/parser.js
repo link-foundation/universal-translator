@@ -9,7 +9,12 @@ import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
 import { assignmentSymbols, stepOperators, withLoops } from './loop-parser.js';
 import { withFunctionForms } from './function-forms.js';
-import { arithmeticOperator, binaryLevels } from './numbers.js';
+import {
+  arithmeticOperator,
+  binaryLevels,
+  negateLiteral,
+  numberLiteral,
+} from './numbers.js';
 import { powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
@@ -1147,7 +1152,7 @@ class BaseParser {
     if (this.accept('-')) {
       const operand = this.unary();
       return operand.kind === 'Number'
-        ? { ...operand, value: -operand.value }
+        ? { ...operand, value: negateLiteral(operand.value) }
         : node('Unary', { operator: 'negate', operand });
     }
     if (
@@ -1260,7 +1265,7 @@ class BaseParser {
     const token = this.next();
     switch (token.type) {
       case 'number':
-        return numberLiteral(token.value);
+        return numberLiteral(token.value, this.syntax.id === 'python');
       case 'text':
         return this.textLiteral(token);
       case 'name':
@@ -1462,12 +1467,6 @@ function calleeName(expression) {
     throw new SyntaxError('Only named functions can be called', 0);
   }
   return expression.name;
-}
-
-// A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
-export function numberLiteral(written) {
-  const literal = number(Number(written));
-  return /[.eE]/.test(written) ? { ...literal, type: 'real' } : literal;
 }
 
 // Language dialects inherit the shared statement and expression rules.

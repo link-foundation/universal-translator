@@ -460,8 +460,11 @@ impl<'a> SentenceReader<'a> {
 
     fn atom(&self, token: &Token) -> Option<Node> {
         match token.kind {
-            Kind::Number if token.real => Some(number(token.number).with("type", "real")),
-            Kind::Number => Some(number(token.number)),
+            Kind::Number => Some(match token.number {
+                Some(value) if token.real => number(value).with("type", "real"),
+                Some(value) => number(value),
+                None => Node::new("Number").with("value", token.value.clone()),
+            }),
             Kind::Text => Some(Node::new("Text").with("value", token.value.clone())),
             Kind::Word => {
                 if token.folded == self.language.true_word.to_lowercase() {

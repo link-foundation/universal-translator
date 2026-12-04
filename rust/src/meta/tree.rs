@@ -30,6 +30,7 @@
 //!                  as a block comment
 //!   Blank          { lines }           empty lines between two statements
 //!   Number         { value }            Text { value }    Boolean { value }
+//!                  An integer outside the safe range has a decimal string value.
 //!   Name           { name }             Interpolation { parts }
 //!   Binary         { operator, left, right }
 //!   Unary          { operator, operand }
@@ -280,6 +281,18 @@ pub fn number(value: f64) -> Node {
     Node::new("Number").with("value", value)
 }
 
+/// Keep wide integers as canonical decimal text for JSON and meta-tree rewrites.
+pub(crate) fn decimal_integer_value(written: &str) -> Value {
+    let value = written.parse::<f64>().expect("decimal integer");
+    if value.abs() <= 9_007_199_254_740_991.0 {
+        return Value::Number(value);
+    }
+    let (sign, digits) = written
+        .strip_prefix('-')
+        .map_or(("", written), |digits| ("-", digits));
+    Value::Text(format!("{sign}{}", digits.trim_start_matches('0')))
+}
+
 pub fn text(value: impl Into<String>) -> Node {
     Node::new("Text").with("value", value.into())
 }
@@ -302,8 +315,10 @@ pub fn add(left: Node, right: Node) -> Node {
     } else {
         None
     };
-    if let (true, Some(r)) = (left.is("Number"), right_number) {
-        return number(left.number("value").unwrap_or(0.0) + r);
+    if left.is("Number")
+        && let (Some(l), Some(r)) = (left.number("value"), right_number)
+    {
+        return number(l + r);
     }
     match right_number {
         Some(0.0) => return left,
@@ -325,8 +340,10 @@ pub fn subtract(left: Node, right: Node) -> Node {
     } else {
         None
     };
-    if let (true, Some(r)) = (left.is("Number"), right_number) {
-        return number(left.number("value").unwrap_or(0.0) - r);
+    if left.is("Number")
+        && let (Some(l), Some(r)) = (left.number("value"), right_number)
+    {
+        return number(l - r);
     }
     if let Some(r) = right_number
         && undoes(&left, "add", r)

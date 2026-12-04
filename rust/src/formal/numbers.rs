@@ -320,7 +320,9 @@ impl Emitter {
         if one_number_type(self.syntax.id) && !negative_zero {
             return None;
         }
-        let mut written = real_text(value);
+        let mut written = expression
+            .str("value")
+            .map_or_else(|| real_text(value), |digits| format!("{digits}.0"));
         if self.syntax.id == "rocq" {
             return Some(Ok(match written.strip_prefix('-') {
                 Some(positive) => format!("(PrimFloat.opp ({positive}%float))"),
@@ -341,7 +343,7 @@ impl Emitter {
         {
             written = format!("{digits}.0e{power}");
         }
-        Some(Ok(if (value < 0.0 || negative_zero) && parent > 6.0 {
+        Some(Ok(if written.starts_with('-') && parent > 6.0 {
             format!("({written})")
         } else {
             written

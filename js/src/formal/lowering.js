@@ -330,7 +330,7 @@ class FunctionLowering {
 
   valueAs(node, type) {
     if (type === 'real' && node.kind === 'Number') {
-      this.emit('push-real', node.value);
+      this.emit('push-real', Number(node.value));
       return;
     }
     this.value(node);
@@ -380,7 +380,10 @@ class FunctionLowering {
   value(node) {
     switch (node.kind) {
       case 'Number':
-        this.emit(node.type === 'real' ? 'push-real' : 'push', node.value);
+        this.emit(
+          node.type === 'real' ? 'push-real' : 'push',
+          Number(node.value)
+        );
         return;
       case 'Boolean':
         this.emit('push', node.value ? 1 : 0);

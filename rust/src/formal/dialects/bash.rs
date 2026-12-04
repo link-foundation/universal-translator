@@ -643,7 +643,10 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         }
     };
     Ok(match value.kind.as_str() {
-        "Number" => format_number(value.number("value").unwrap_or(0.0)),
+        "Number" => value.str("value").map_or_else(
+            || format_number(value.number("value").unwrap_or(0.0)),
+            str::to_owned,
+        ),
         "Boolean" => {
             let (yes, no) = e.syntax.words.unwrap_or(("true", "false"));
             if value.flag("value") == Some(true) {

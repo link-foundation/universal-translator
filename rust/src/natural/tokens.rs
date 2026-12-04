@@ -14,7 +14,7 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-use crate::meta::format_number;
+use crate::meta::{Value, decimal_integer_value, format_number};
 
 /// What a token is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,8 +35,8 @@ pub struct Token {
     pub kind: Kind,
     pub value: String,
     pub folded: String,
-    pub number: f64,
-    /// Whether a number token is written with a fraction: 1.5.
+    pub number: Option<f64>,
+    /// Whether a number token is written with a fraction or exponent.
     pub real: bool,
     /// A semantic name or constant, eligible for grammatical agreement.
     pub reference: bool,
@@ -55,7 +55,7 @@ impl Token {
             kind,
             value,
             folded,
-            number: 0.0,
+            number: None,
             real: false,
             reference: false,
             grammatical_case: None,
@@ -71,7 +71,7 @@ impl Token {
             kind: Kind::Number,
             value: format_number(value),
             folded: String::new(),
-            number: value,
+            number: Some(value),
             real: false,
             reference: false,
             grammatical_case: None,
@@ -204,8 +204,18 @@ fn read_number(source: &[char], index: usize) -> (Token, usize) {
         }
     }
     let text: String = source[index..end].iter().collect();
-    let mut token = Token::number(text.parse::<f64>().unwrap_or(0.0));
-    token.real = real || exponent;
+    let token = if real || exponent {
+        Token {
+            real: true,
+            ..Token::number(text.parse::<f64>().expect("real literal"))
+        }
+    } else {
+        match decimal_integer_value(&text) {
+            Value::Number(value) => Token::number(value),
+            Value::Text(digits) => Token::new(Kind::Number, digits),
+            _ => unreachable!("decimal integer value"),
+        }
+    };
     (token, end)
 }
 

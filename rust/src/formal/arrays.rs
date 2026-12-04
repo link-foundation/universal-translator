@@ -19,8 +19,10 @@ pub fn offset(expression: Node, delta: i64) -> Node {
     if delta == 0 {
         return expression;
     }
-    if expression.is("Number") {
-        return number(expression.number("value").unwrap_or(0.0) + delta as f64);
+    if expression.is("Number")
+        && let Some(value) = expression.number("value")
+    {
+        return number(value + delta as f64);
     }
     if expression.is("Binary") {
         let operator = expression.str("operator").unwrap_or_default();

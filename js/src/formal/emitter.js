@@ -448,9 +448,10 @@ class BaseEmitter {
 
   number({ value }, parent) {
     // R needs a suffix to keep integers integral: 1L.
-    const suffix = Number.isInteger(value)
-      ? (this.syntax.numberSuffix ?? '')
-      : '';
+    const suffix =
+      typeof value === 'string' || Number.isInteger(value)
+        ? (this.syntax.numberSuffix ?? '')
+        : '';
     const written = `${value}${suffix}`;
     return value < 0 && parent > 6 ? `(${written})` : written;
   }

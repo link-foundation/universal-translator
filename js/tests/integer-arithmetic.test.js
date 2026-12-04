@@ -25,6 +25,35 @@ const equivalent = (meta, language) => {
   );
 };
 
+it('preserves exact decimal integers from English in Python fragments', () => {
+  for (const [source, expected] of [
+    ['1000111222333444555', '1000111222333444555'],
+    ['-9007199254740993', '-9007199254740993'],
+    ['000123456789012345678901234567890', '123456789012345678901234567890'],
+    ['9007199254740991', '9007199254740991'],
+    ['1.5e2', '150.0'],
+  ]) {
+    const english = `set x to ${source} plus 1`;
+    const result = translator.translatePartial(english, 'english', 'python', {
+      mode: 'context-dependent',
+      fragment: true,
+    });
+    assert.equal(result.complete, true);
+    assert.equal(result.text, `x = ${expected} + 1\n`);
+
+    const meta = translator.toMeta(english, 'english');
+    const python = translator.toMeta(result.text, 'python');
+    assert.equal(
+      meaningDifference(
+        meta.main.statements[0].value,
+        python.main.statements[0].value
+      ),
+      undefined
+    );
+    equivalent(meta, 'english');
+  }
+});
+
 describe('integer arithmetic rounding', () => {
   it('distinguishes source rounding and remainder signs', () => {
     for (const [language, source] of [

@@ -361,8 +361,11 @@ impl Emitter {
                 } else {
                     ""
                 };
-                let shown = format!("{}{suffix}", format_number(value));
-                Ok(if value < 0.0 && parent > 6.0 {
+                let digits = expression
+                    .str("value")
+                    .map_or_else(|| format_number(value), str::to_owned);
+                let shown = format!("{digits}{suffix}");
+                Ok(if digits.starts_with('-') && parent > 6.0 {
                     format!("({shown})")
                 } else {
                     shown
