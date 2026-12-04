@@ -103,12 +103,15 @@ export function decimalIntegerValue(written) {
     : written.replace(/^(-?)0+(?=\d)/u, '$1');
 }
 
-export const negateNumberValue = (value) =>
-  typeof value === 'string'
-    ? value.startsWith('-')
-      ? value.slice(1)
-      : `-${value}`
-    : -value;
+export function negateNumberValue(value) {
+  if (typeof value === 'number') {
+    return -value;
+  }
+  return value.startsWith('-') ? value.slice(1) : `-${value}`;
+}
+
+export const isRealNumber = ({ type, value }) =>
+  type === 'real' || (typeof value === 'number' && !Number.isInteger(value));
 
 export const text = (value) => node('Text', { value });
 

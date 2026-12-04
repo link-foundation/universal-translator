@@ -48,6 +48,17 @@ describe('Russian assignment fragments', () => {
     );
     assert.equal(translate('n равно 1.', 'russian', 'python'), 'n = 1\n');
   });
+
+  it('keeps large integers exact when inferring function types or adjusting array indices', () => {
+    const digits = '1000111222333444555';
+    const source = `def exact():\n    return ${digits}\nprint(exact())\n`;
+    const russian = translate(source, 'python', 'russian');
+    assert.ok(russian.includes(`Вернуть ${digits}.`), russian);
+    assert.equal(
+      translate(`values = [1]\nprint(values[${digits}])\n`, 'python', 'lua'),
+      `local values = {1}\nprint(values[${digits} + 1])\n`
+    );
+  });
 });
 
 describe('declarative controlled grammar', () => {

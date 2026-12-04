@@ -30,6 +30,7 @@
 //!                  as a block comment
 //!   Blank          { lines }           empty lines between two statements
 //!   Number         { value }            Text { value }    Boolean { value }
+//!                  Large integers store their exact decimal digits as text.
 //!   Name           { name }             Interpolation { parts }
 //!   Binary         { operator, left, right }
 //!   Unary          { operator, operand }
@@ -209,6 +210,21 @@ impl Node {
             Some(Value::Number(value)) => Some(*value),
             _ => None,
         }
+    }
+
+    /// Convert a number literal to the machine's floating-point representation.
+    pub(crate) fn approximate_number(&self) -> f64 {
+        self.number("value")
+            .or_else(|| self.str("value")?.parse().ok())
+            .unwrap_or_default()
+    }
+
+    /// Spell a number literal without losing any decimal digits.
+    pub(crate) fn number_text(&self) -> String {
+        self.str("value").map_or_else(
+            || format_number(self.number("value").unwrap_or_default()),
+            str::to_owned,
+        )
     }
 
     pub fn flag(&self, key: &str) -> Option<bool> {

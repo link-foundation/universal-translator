@@ -12,7 +12,7 @@ use super::languages::{
 use super::numbers::{rust_type, symbol, with_real_operands};
 use super::power::write_power;
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, format_number, later_calls, layout, number, text};
+use crate::meta::{Node, add, block, later_calls, layout, number, text};
 
 /// Binding strength of a meta operator; unknown operators have none, which
 /// compares as never tighter or looser (NaN).
@@ -354,15 +354,16 @@ impl Emitter {
         }
         match expression.kind.as_str() {
             "Number" => {
-                let value = expression.number("value").unwrap_or(0.0);
-                let digits = expression.str("value");
                 // R needs a suffix to keep integers integral: 1L.
-                let suffix = if digits.is_some() || value.fract() == 0.0 {
+                let suffix = if expression
+                    .number("value")
+                    .is_none_or(|value| value.fract() == 0.0)
+                {
                     self.syntax.number_suffix.unwrap_or_default()
                 } else {
                     ""
                 };
-                let written = digits.map_or_else(|| format_number(value), str::to_owned);
+                let written = expression.number_text();
                 let shown = format!("{written}{suffix}");
                 Ok(if written.starts_with('-') && parent > 6.0 {
                     format!("({shown})")

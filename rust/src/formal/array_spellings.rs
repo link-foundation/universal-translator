@@ -261,7 +261,7 @@ impl Emitter {
                 "javascript" | "typescript" | "lua" | "matlab" | "gml"
             )
         {
-            return Ok(real_text(value.number("value").unwrap_or_default()));
+            return Ok(real_text(value.approximate_number()));
         }
         let converted = real
             .then(|| real_value(value, "real", &self.syntax))

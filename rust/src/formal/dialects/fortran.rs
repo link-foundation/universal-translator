@@ -9,7 +9,7 @@ use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
-use crate::meta::{GrammarError, Node, add, block, format_number, number, text};
+use crate::meta::{GrammarError, Node, add, block, number, text};
 
 pub(crate) struct Fortran;
 
@@ -769,13 +769,15 @@ impl EmitterDialect for Fortran {
 /// Literal arguments are written with the kind of the integer(8) arguments
 /// they are passed to.
 fn argument(e: &mut Emitter, value: &Node) -> Result<String> {
-    match value.number("value") {
-        Some(number)
-            if value.is("Number") && value.str("type") != Some("real") && number.fract() == 0.0 =>
-        {
-            Ok(format!("{}_8", format_number(number)))
-        }
-        _ => e.expression(value),
+    if value.is("Number")
+        && value.str("type") != Some("real")
+        && value
+            .number("value")
+            .is_none_or(|number| number.fract() == 0.0)
+    {
+        Ok(format!("{}_8", value.number_text()))
+    } else {
+        e.expression(value)
     }
 }
 

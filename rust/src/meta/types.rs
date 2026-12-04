@@ -157,8 +157,7 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 || is_real(&right)
                 || (operator == "power"
                     && expression.node("right").is_some_and(|right| {
-                        !right.is("Number")
-                            || right.number("value").is_some_and(|value| value < 0.0)
+                        !right.is("Number") || right.approximate_number() < 0.0
                     }))
             {
                 Some("real".into())

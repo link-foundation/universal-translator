@@ -11,7 +11,7 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::{Token, TokenType, tokenize};
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, format_number, name, number, text, walk};
+use crate::meta::{Node, add, block, name, number, text, walk};
 
 pub(crate) struct Bash;
 
@@ -643,7 +643,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         }
     };
     Ok(match value.kind.as_str() {
-        "Number" => format_number(value.number("value").unwrap_or(0.0)),
+        "Number" => value.number_text(),
         "Boolean" => {
             let (yes, no) = e.syntax.words.unwrap_or(("true", "false"));
             if value.flag("value") == Some(true) {

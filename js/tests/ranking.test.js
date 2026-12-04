@@ -189,13 +189,19 @@ describe('imprecision', () => {
   });
 
   it('marks numbers an integer type loses', () => {
-    const source = 'x = 12345678901234567890\ny = 1.5\nz = 3\nprint(x)\n';
-    const text = formatMeta(toMeta(source, 'python'));
+    const source =
+      'let x = 12345678901234567890;\nlet y = 1.5;\nlet z = 3;\nconsole.log(x);\n';
+    const text = formatMeta(toMeta(source, 'javascript'));
     expect(text).toContain(
       'number 12345678901234567000 (imprecision rounded) (type integer)'
     );
     expect(text).toContain('number 1.5 (type real)\n');
     expect(text).toContain('number 3 (type integer)\n');
+  });
+
+  it('records an exact Python integer without rounding metadata', () => {
+    const text = formatMeta(toMeta('x = 12345678901234567890\n', 'python'));
+    expect(text).toContain('number 12345678901234567890 (type integer)\n');
   });
 
   it('marks a number with a fraction typed as an integer', () => {

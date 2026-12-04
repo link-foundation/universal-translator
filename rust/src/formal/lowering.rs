@@ -515,7 +515,7 @@ impl<'a> FunctionLowering<'a> {
 
     fn value_as(&mut self, node: &Node, real: bool) -> Result<()> {
         if real && node.is("Number") {
-            self.emit(Instruction::PushReal(node.number("value").unwrap_or(0.0)));
+            self.emit(Instruction::PushReal(node.approximate_number()));
             return Ok(());
         }
         self.value(node)?;
@@ -580,7 +580,7 @@ impl<'a> FunctionLowering<'a> {
     fn value(&mut self, node: &Node) -> Result<()> {
         match node.kind.as_str() {
             "Number" => {
-                let value = node.number("value").unwrap_or(0.0);
+                let value = node.approximate_number();
                 self.emit(if node.str("type") == Some("real") {
                     Instruction::PushReal(value)
                 } else {

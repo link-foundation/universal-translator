@@ -4,6 +4,7 @@
 // true division in the languages below, and in the others integer division
 // of two integers and true division as soon as one operand is real.
 import { floorDivision, floorModulo } from '../meta/integer-arithmetic.js';
+import { isRealNumber } from '../meta/tree.js';
 
 const sharedBinaryLevels = [
   { or: ['||', 'or'] },
@@ -163,6 +164,7 @@ const comparisons = new Set([
 
 // The written form of a real literal: 2 is written 2.0, so it stays real.
 export function realText(value) {
+  value = Number(value);
   if (Object.is(value, -0)) {
     return '-0.0';
   }
@@ -175,9 +177,7 @@ export function realText(value) {
 // Whether a meta expression is a real.
 export const isReal = (expression) =>
   expression?.type === 'real' ||
-  (expression?.kind === 'Number' &&
-    typeof expression.value === 'number' &&
-    !Number.isInteger(expression.value));
+  (expression?.kind === 'Number' && isRealNumber(expression));
 
 // A number the writer adds, such as the 0 of `let t;`, has no type yet.
 const isInteger = (expression) =>

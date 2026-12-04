@@ -1,6 +1,6 @@
 // Callable signatures are structural, so parameters and results can themselves
 // be functions. The semicolon separates the parameter list from the result.
-import { node, rewrite, walk } from './tree.js';
+import { isRealNumber, node, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
 export function functionType(parameters, result) {
@@ -374,11 +374,7 @@ class CallableTypes {
       this.valueOf(child, scope);
     }
     if (expression.kind === 'Number') {
-      return slot(
-        expression.type === 'real' || !Number.isInteger(expression.value)
-          ? 'real'
-          : 'integer'
-      );
+      return slot(isRealNumber(expression) ? 'real' : 'integer');
     }
     if (expression.kind === 'Index') {
       const array = root(this.types.get(expression.array)).shape;

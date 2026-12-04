@@ -254,18 +254,13 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
     }
     match expression.kind.as_str() {
         "Number" => {
-            let value = expression.number("value").unwrap_or_default();
             // A whole real is spelled 9.0, so it reads back as a real.
             Ok(vec![if expression.str("type") == Some("real") {
-                let value = expression
-                    .str("value")
-                    .and_then(|digits| digits.parse().ok())
-                    .unwrap_or(value);
-                Token::real(value)
+                Token::real(expression.approximate_number())
             } else if let Some(digits) = expression.str("value") {
                 Token::new(Kind::Number, digits)
             } else {
-                Token::number(value)
+                Token::number(expression.number("value").unwrap_or_default())
             }])
         }
         "Text" => Ok(vec![Token::new(

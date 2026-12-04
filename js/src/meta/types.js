@@ -9,7 +9,7 @@ import { resolveLibraryExpression } from './library-members.js';
 
 import { functionSignature, inferCallables } from './callables.js';
 import { ioOperations, systemRustTypes } from './io.js';
-import { rewrite, walk } from './tree.js';
+import { isRealNumber, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -67,10 +67,8 @@ function binaryType(expression, scope, signatures) {
     : 'integer';
 }
 
-const numberType = ({ type, value }) =>
-  type === 'real' || (typeof value === 'number' && !Number.isInteger(value))
-    ? 'real'
-    : 'integer';
+const numberType = (expression) =>
+  isRealNumber(expression) ? 'real' : 'integer';
 
 const dependentTypes = {
   ArrayLiteral: (expression, scope, signatures) =>

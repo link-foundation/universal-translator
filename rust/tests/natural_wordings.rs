@@ -43,6 +43,22 @@ fn preserves_large_signed_integers_and_equality_inside_russian_conditions() {
 }
 
 #[test]
+fn keeps_large_integers_exact_in_functions_and_array_indices() {
+    let digits = "1000111222333444555";
+    let source = format!("def exact():\n    return {digits}\nprint(exact())\n");
+    let russian = to(&source, "python", "russian");
+    assert!(russian.contains(&format!("Вернуть {digits}.")), "{russian}");
+    assert_eq!(
+        to(
+            &format!("values = [1]\nprint(values[{digits}])\n"),
+            "python",
+            "lua"
+        ),
+        format!("local values = {{1}}\nprint(values[{digits} + 1])\n")
+    );
+}
+
+#[test]
 fn grammatical_case_preserves_constant_and_variable_identity() {
     for value in ["истина", "истину"] {
         assert_eq!(

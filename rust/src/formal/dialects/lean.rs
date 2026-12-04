@@ -462,7 +462,7 @@ fn applied(written: String, parent: f64) -> String {
 
 /// An array index is a natural number.
 fn natural(e: &mut Emitter, index: &Node, parent: f64) -> Result<String> {
-    if index.is("Number") && index.number("value").is_some_and(|value| value >= 0.0) {
+    if index.is("Number") && index.approximate_number() >= 0.0 {
         return e.expression(index);
     }
     let written = format!("Int.toNat {}", e.expression_in(index, 8.0)?);
