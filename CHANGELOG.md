@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.30.0
+
+### Minor Changes
+
+- Split native verification by compiler cost while preserving every target and common-library check.
+
+  Update the example application's DOMPurify dependency to a patched release, optimize grammar dependencies in Rust development builds, and budget Rust test compilation separately from execution.
+
+  Add a reusable `universal-translator sync` command that reports repository module drift against a hashed parity inventory, and enforce the shared JavaScript/Rust parity contract in CI.
+
+  Declare why the Rust writer rejects exception handling and document the per-file JavaScript-to-Rust self-translation audit. Regenerate the shared introspection aspects from the JavaScript module in CI.
+
 ## 0.29.0
 
 ### Minor Changes
