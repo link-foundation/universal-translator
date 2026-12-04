@@ -105,13 +105,13 @@ describe('native target cost groups', () => {
         ]) {
           writeFileSync(
             join(root, tool),
-            `#!${process.execPath}\nimport { appendFileSync } from 'node:fs';\nappendFileSync(process.env.NATIVE_CALLS, JSON.stringify(process.argv.slice(1)) + '\\n');\nif (process.argv.includes('--version')) console.log('8.0.0');\nelse if (!process.argv[1].endsWith('kotlinc')) process.stdout.write(${JSON.stringify(output)});\nif (process.env.NATIVE_FAIL && process.argv[1].endsWith('kotlinc')) process.exitCode = 1;\n`,
+            `#!/usr/bin/env node\nimport { appendFileSync } from 'node:fs';\nappendFileSync(process.env.NATIVE_CALLS, JSON.stringify(process.argv.slice(1)) + '\\n');\nif (process.argv.includes('--version')) console.log('8.0.0');\nelse if (!process.argv[1].endsWith('kotlinc')) process.stdout.write(${JSON.stringify(output)});\nif (process.env.NATIVE_FAIL && process.argv[1].endsWith('kotlinc')) process.exitCode = 1;\n`,
             { mode: 0o755 }
           );
         }
         const run = (extra, env = {}) =>
           spawnSync(
-            process.execPath,
+            'node',
             [
               resolve('examples/programs/verify-native.mjs'),
               '--jobs=2',
@@ -127,6 +127,8 @@ describe('native target cost groups', () => {
                 ...process.env,
                 PATH: `${root}:${process.env.PATH}`,
                 NATIVE_CALLS: calls,
+                NATIVE_DEBUG: '',
+                NATIVE_FAIL: '',
                 ...env,
               },
             }
