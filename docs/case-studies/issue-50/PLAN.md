@@ -92,9 +92,17 @@ requirement inventoried here, with no deferred issue 50 implementation work.
 - [x] Establish the failure: GitHub could not acquire a hosted macOS ARM runner;
       the Safari job had no runner and no executed steps. A failed-job retry
       also remained queued in that pool.
-- [x] Use the documented macOS 26 Intel runner for the same required Safari
-      scenario; retain the assertions and aggregate failure gate.
+- [x] Try the documented macOS 26 Intel pool, preserve its continued queueing
+      evidence, then select macOS 15 Intel with the same Safari 26.6 version;
+      retain the required scenario, assertions, and aggregate failure gate.
 - [x] Re-run the 45 focused definition, wording, rule, and dependency tests.
-- [ ] Validate the workflow change and verify every current-head CI check.
-- [ ] Update the PR evidence, mark ready, wait for review apps, and finish with
-      a clean working tree.
+- [x] Validate workflow policy and status-gate coverage; all 74 workflow/gate
+      regressions pass. The fresh full runtime/native/Rust workflow at
+      `3835cafa` also passes, including 559 Rust tests and CLI parity.
+- [x] Archive all 44 intervening workflow runs, update the PR evidence, mark
+      ready, and check review sources after the 15-minute source review window.
+
+After the final runner/evidence push, verify every current-head CI check and
+wait for review apps again before finishing with a clean working tree. Record
+those final integration outcomes in the PR verification notes, as above; the
+archival commit cannot contain its own subsequent CI logs.

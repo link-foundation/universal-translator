@@ -322,17 +322,41 @@ The complete original output is retained in
 fails on `safari-gutter`; the gate is preserved. A failed-job retry at 16:29 UTC
 also remains queued in the ARM pool during investigation.
 
-Use the documented `macos-26-intel` pool for this job. The current
+The first change tries the documented `macos-26-intel` pool. The current
 [runner label table](https://github.com/actions/runner-images#available-images)
 maps `macos-26` to ARM64 and `macos-26-intel` to x64; the
 [Intel image](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)
-includes Safari and SafariDriver 26.6. The scenario has no architecture-specific
-inputs: it downloads the existing web artifact and drives Safari with WebDriver.
-Keep its assertions, screenshots, six-minute execution budget, and aggregate
-status dependency. No job is skipped or accepted on failure. The original issue
-regressions also pass again: 45 focused tests, zero failures, in
-`data/local/ci-restart-focused-regressions.log`. Current-head workflow results
-are checked separately after pushing the runner change.
+includes Safari and SafariDriver 26.6. At head `3835cafa`, the job enters the
+queue at 16:35:15 UTC and still has no runner after 20 minutes. Its
+[metadata](data/ci-restart-intel-26-queued-job.json) preserves that state; this
+attempt is cancelled at 16:56 UTC before trying another pool.
+
+Select `macos-15-intel` instead. The documented
+[macOS 15 Intel image](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md)
+also includes Safari and SafariDriver 26.6. The scenario has no OS-version or
+architecture-specific inputs: it downloads the existing web artifact and drives
+Safari with WebDriver. Keep its assertions, screenshots, six-minute execution
+budget, and aggregate status dependency. No job is skipped or accepted on
+failure. The original issue regressions also pass again: 45 focused tests, zero
+failures, in `data/local/ci-restart-focused-regressions.log`. The 74 workflow and
+status-gate regressions pass in `data/local/ci-restart-workflow-tests.log`.
+Current-head workflow results are checked separately after pushing the runner
+change.
+
+At `3835cafa`, [Checks and release](https://github.com/link-foundation/universal-translator/actions/runs/47377268268)
+passes the full JavaScript runtime matrix, 559 Rust tests, CLI parity, both
+native translation groups, Docker, formatting, and release gates.
+[Security](https://github.com/link-foundation/universal-translator/actions/runs/47377268261),
+[Workflows](https://github.com/link-foundation/universal-translator/actions/runs/47377268333),
+and [links](https://github.com/link-foundation/universal-translator/actions/runs/47377268286)
+also pass. The Example app run is cancelled solely to replace the unallocated
+Safari job; its web build, browser tests, desktop packaging, and preview checks
+have passed. This is not recorded as successful Safari acceptance.
+
+The original sanitized execution log linked in the PR conversation is also
+preserved as `data/original-solution-session.log.gz`. Workflow archives and
+`data/ci-workflow-history.json` retain all 44 successful, failed, and
+cancelled runs with their exact source SHAs.
 
 Conversation comments, inline comments, submitted reviews, and review threads
 were rechecked after the source commit's 15-minute review window: no findings
