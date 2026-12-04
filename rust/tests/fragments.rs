@@ -85,6 +85,10 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
+#[allow(
+    clippy::needless_return,
+    reason = "The fixture is the translator's exact Rust output"
+)]
 mod lean_nat_match {
     use super::*;
 
