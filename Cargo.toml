@@ -11,6 +11,7 @@ include = [
     "/rust/tests/**",
     "/examples/translation/**",
     "/examples/programs/**",
+    "/examples/rosetta/564.json",
     "/examples/texts/growing-text.js",
     "/examples/layout/**",
     "/examples/rules/**",

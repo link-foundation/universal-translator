@@ -38,6 +38,28 @@ fn the_loop(meta: &Node) -> Node {
 }
 
 #[test]
+fn reads_nested_unbraced_loops_from_100_doors() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    for language in ["javascript", "typescript"] {
+        let python = translate(task["source"].as_str().unwrap(), language, "python");
+        assert!(python.contains(
+            "for pass_ in range(1, 101):\n    door = pass_ - 1\n    while door < 100:\n        doors[door] = 1 - doors[door]\n        door += pass_\n"
+        ));
+    }
+}
+
+#[test]
+fn reads_exactly_one_for_of_body_despite_its_semicolon() {
+    let python = translate(
+        "const values = [1, 2];\nfor (const value of values) /* keep */ console.log(value);\nconsole.log(3);\n",
+        "javascript",
+        "python",
+    );
+    assert!(python.contains("for value in values: # keep\n    print(value)\nprint(3)\n"));
+}
+
+#[test]
 fn reads_for_of_as_a_for_each_over_the_array() {
     let meta = Translator::new().to_meta(SOURCE, "javascript").unwrap();
     let each = the_loop(&meta);
