@@ -1,0 +1,66 @@
+8592:2026-12-04T15:20:44.6170464Z ##[group]Run bash scripts/run-with-budget-warning.sh 540 "Rust test suite" cargo test --locked
+8593:2026-12-04T15:20:44.6170964Z [36;1mbash scripts/run-with-budget-warning.sh 540 "Rust test suite" cargo test --locked[0m
+8607:2026-12-04T15:20:44.6314154Z Running Rust test suite with a 540s budget (warning at 378s).
+8620:2026-12-04T15:20:45.6507779Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+8625:2026-12-04T15:20:45.6508438Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+8637:2026-12-04T15:20:46.6665844Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+8653:2026-12-04T15:20:46.6672741Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+8669:2026-12-04T15:20:47.6854383Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+8679:2026-12-04T15:20:48.7022153Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+8692:2026-12-04T15:20:49.7209254Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+8704:2026-12-04T15:20:52.7623928Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+8715:2026-12-04T15:20:53.7780511Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+8728:2026-12-04T15:20:53.7784830Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+8740:2026-12-04T15:21:26.1318572Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.79s
+8755:2026-12-04T15:21:29.1811989Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+8764:2026-12-04T15:21:29.1814737Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+8777:2026-12-04T15:21:30.1973051Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+8795:2026-12-04T15:21:31.2138107Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+8812:2026-12-04T15:21:32.2302625Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+8875:2026-12-04T15:21:45.4606002Z test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.15s
+8891:2026-12-04T15:23:46.0913747Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 120.66s
+8899:2026-12-04T15:23:47.1099795Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+8915:2026-12-04T15:23:47.1108004Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+8931:2026-12-04T15:23:48.1282916Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+8944:2026-12-04T15:23:51.1663860Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.90s
+8949:2026-12-04T15:23:51.1666262Z test preserves_empty_custom_template_lists_when_saving_explicit_definitions ... ok
+8958:2026-12-04T15:23:51.1681239Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+8992:2026-12-04T15:23:53.2010669Z test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
+9019:2026-12-04T15:23:58.3045925Z test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.90s
+9042:2026-12-04T15:23:59.3214091Z test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+9057:2026-12-04T15:24:00.3398661Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+9071:2026-12-04T15:24:19.5802719Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.68s
+9093:2026-12-04T15:24:21.6318465Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+9104:2026-12-04T15:24:23.6654078Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+9112:2026-12-04T15:24:24.6809995Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+9129:2026-12-04T15:25:06.1452565Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.49s
+9134:2026-12-04T15:25:07.1863432Z test reads_ontology_defined_operations_and_checks_literal_numbers ... ok
+9135:2026-12-04T15:25:07.1882812Z test rejects_unproductive_and_undefined_rules ... ok
+9136:2026-12-04T15:25:07.1912728Z test reads_mutual_recursion_and_capture_aliases ... ok
+9138:2026-12-04T15:25:07.1944244Z test reads_left_and_right_recursion_with_typed_captures ... ok
+9140:2026-12-04T15:25:07.1950903Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+9160:2026-12-04T15:25:08.2094323Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+9174:2026-12-04T15:25:10.2419111Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+9198:2026-12-04T15:25:12.2682603Z test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+9233:2026-12-04T15:25:23.3955464Z test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.59s
+9245:2026-12-04T15:25:24.4362847Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+9262:2026-12-04T15:25:29.5793838Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.76s
+9278:2026-12-04T15:25:31.6119530Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+9299:2026-12-04T15:25:33.6445640Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+9317:2026-12-04T15:25:34.6728139Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+9335:2026-12-04T15:25:35.6894643Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+9349:2026-12-04T15:25:36.7047254Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+9361:2026-12-04T15:25:37.7194214Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+9374:2026-12-04T15:25:38.7354517Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+9391:2026-12-04T15:25:39.7677189Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+9404:2026-12-04T15:25:40.8112453Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+9416:2026-12-04T15:25:42.8550519Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+9429:2026-12-04T15:25:46.9165697Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.86s
+9448:2026-12-04T15:25:51.0022184Z test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.23s
+9466:2026-12-04T15:25:52.0186018Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+9475:2026-12-04T15:25:52.0188848Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+9484:2026-12-04T15:25:53.0340713Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+9496:2026-12-04T15:25:55.0551491Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s
+9503:2026-12-04T15:25:55.0553005Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+9508:2026-12-04T15:25:55.0553671Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+9512:2026-12-04T15:25:55.0616223Z Rust test suite finished in 311s of its 540s budget (exit 0).

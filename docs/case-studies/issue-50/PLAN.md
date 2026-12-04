@@ -64,7 +64,18 @@ For each CI round:
 5. Finish only after the current commit passes CI, the PR matches the final code,
    current main is merged, all review sources are checked, and the tree is clean.
 
-Final CI results and review acceptance remain pending until verified on the
-final pushed commit. Historical blocked requirements in the repository's older
-case studies are not new sub-issues of issue 50; no issue 50 criterion is marked
-complete merely because an older requirements report calls something blocked.
+Source acceptance is verified at `cb4a2dea`: all five workflows pass, including
+the full Rust suite (559 passing tests), the four new grammar regressions, CLI
+parity, every JavaScript runtime, both native groups, and browser/security checks.
+All 27 workflow runs through that snapshot have complete archived logs with
+head-SHA provenance. The 15-minute review window produced no findings across
+all three comment/review sources or review threads. Main's automatic
+`0.30.0` release commit is merged, and the parity check still passes.
+
+The final evidence/release-merge revision is checked separately through the
+[current PR checks](https://github.com/link-foundation/universal-translator/pull/51/checks)
+and final PR verification notes. It preserves the verified implementation.
+Historical blocked requirements in older case studies are not sub-issues of
+issue 50; no criterion is considered complete merely because an older report
+calls something blocked. The source acceptance evidence above covers every
+requirement inventoried here, with no deferred issue 50 implementation work.
