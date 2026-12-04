@@ -1,5 +1,6 @@
 import { describe, expect } from 'test-anywhere';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -23,7 +24,7 @@ describe('published package artifact', () => {
       });
 
     try {
-      const [artifact] = JSON.parse(
+      const packed = JSON.parse(
         npm(
           [
             'pack',
@@ -35,6 +36,8 @@ describe('published package artifact', () => {
           resolve('.')
         )
       );
+      // npm 12 keys the JSON result by package name; older versions use an array.
+      const [artifact] = Object.values(packed);
       expect(artifact.name).toBe('@link-foundation/universal-translator');
       expect(artifact.filename).toBe(
         `link-foundation-universal-translator-${packageJson.version}.tgz`
@@ -56,6 +59,7 @@ describe('published package artifact', () => {
       );
       expect(paths.some((path) => path.startsWith('js/tests/'))).toBe(false);
       expect(paths.filter((path) => path.startsWith('bin/'))).toEqual([
+        'bin/sync.js',
         'bin/universal-translator.js',
       ]);
 
@@ -92,6 +96,29 @@ describe('published package artifact', () => {
       expect(cli('add', '2', '3').trim()).toBe('5');
       const input = join(workspace, 'source.py');
       writeFileSync(input, 'print("Hello, World!")\n');
+      writeFileSync(
+        join(workspace, 'parity.json'),
+        JSON.stringify({
+          version: 1,
+          engines: ['python'],
+          modules: [
+            {
+              id: 'greeting',
+              files: {
+                python: [
+                  {
+                    path: 'source.py',
+                    sha256: createHash('sha256')
+                      .update(readFileSync(input))
+                      .digest('hex'),
+                  },
+                ],
+              },
+            },
+          ],
+        })
+      );
+      expect(JSON.parse(cli('sync', '--json')).clean).toBe(true);
       expect(cli('translate', 'python', 'javascript', input)).toBe(
         'console.log("Hello, World!");\n'
       );
