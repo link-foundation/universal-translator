@@ -485,6 +485,11 @@ jobs:
         run: |
           node scripts/build-ontology-sources.mjs --check
 
+      - name: Check the parity inventory and module drift
+        run: |
+          node scripts/build-parity-inventory.mjs --check
+          node bin/universal-translator.js sync --json
+
       - name: Regenerate and compare derived Rust modules
         run: node experiments/issue-32/self-translate.mjs --check-derived
 

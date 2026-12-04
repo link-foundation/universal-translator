@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "engines": [
+    "javascript",
+    "rust"
+  ],
+  "trees": [
+    {
+      "path": "js/src",
+      "engine": "javascript",
+      "extensions": [
+        ".js",
+        ".mjs",
+        ".ts"
+      ]
+    },
+    {
+      "path": "bin",
+      "engine": "javascript",
+      "extensions": [
+        ".js"
+      ]
+    },
+    {
+      "path": "rust/src",
+      "engine": "rust",
+      "extensions": [
+        ".rs"
+      ]
+    },
+    {
+      "path": "data/ontology",
+      "extensions": [
+        ".lino"
+      ]
+    },
+    {
+      "path": "data/natural",
+      "extensions": [
+        ".lino"
+      ]
+    },
+    {
+      "path": "data/translation",
+      "extensions": [
+        ".lino"
+      ]
+    },
+    {
+      "path": "examples/rules"
+    },
+    {
+      "path": "examples/programs/translated"
+    },
+    {
+      "path": "examples/programs/natural"
+    },
+    {
+      "path": "examples/programs/fragments/translated"
+    }
+  ],
+  "inventory": [
+    {
+      "path": "data/parity/inventory-1.jsonl",
+      "sha256": "8ab2a6c4254d102f7317c810d290282eb40d6bc33f2194ae6a3ed3f456ebc602"
+    },
+    {
+      "path": "data/parity/inventory-2.jsonl",
+      "sha256": "a946d490a65bae42b43c46e56c64ac5e14f37f5b88aee96025991f63f8922c35"
+    },
+    {
+      "path": "data/parity/inventory-3.jsonl",
+      "sha256": "d6ac9a776c1da220b3f28d4b270ce3ca85a1de1b75827e04e60e5173b75ff225"
+    },
+    {
+      "path": "data/parity/inventory-4.jsonl",
+      "sha256": "070e09dd2b60dd743043fa950d9beef15db0c2d4e7e4b97daa164e533a79c891"
+    },
+    {
+      "path": "data/parity/inventory-5.jsonl",
+      "sha256": "04bd5f36791fd80bf7790c6486afb1020c097a181327298317dd6ea709206e5b"
+    }
+  ]
+}

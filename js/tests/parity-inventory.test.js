@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'test-anywhere';
+import {
+  javascriptSymbols,
+  rustSymbols,
+} from '../../scripts/parity/symbols.mjs';
+import { buildInventory } from '../../scripts/parity/inventory.mjs';
+import { readInventory } from '../../bin/sync.js';
+
+const root = new URL('../../', import.meta.url);
+
+describe('the complete parity inventory', () => {
+  it('lists public declarations, aliases, destructured bindings and rule sets', () => {
+    const source = `
+export function read() {}
+export const write = () => {};
+export const meaningRules = [];
+export const { one, nested: { two } } = values;
+function local() {}
+export { local as aliasName };
+export { external } from './other.js';
+`;
+    const symbols = javascriptSymbols(source, 'module.js');
+    assert.deepEqual(
+      symbols.filter(({ kind }) => kind === 'function').map(({ name }) => name),
+      ['read', 'write', 'local']
+    );
+    assert.equal(
+      symbols.find(({ name }) => name === 'meaningRules').kind,
+      'rule-set'
+    );
+    assert.ok(symbols.some(({ name }) => name === 'two'));
+    assert.ok(
+      symbols.some(
+        ({ name, kind }) => name === 'aliasName' && kind === 'reexport'
+      )
+    );
+  });
+
+  it('retains the declared methods of a public TypeScript interface', () => {
+    const symbols = javascriptSymbols(
+      'export interface Translator { translate(text: string): string; }',
+      'module.d.ts'
+    );
+    assert.ok(symbols.some(({ name }) => name === 'Translator.translate'));
+  });
+
+  it('lists Rust public functions including methods and crate visibility', () => {
+    const source = `
+// pub fn imaginary() {}
+const DOC: &str = "pub fn imaginary() {}";
+pub fn read() {}
+pub(crate) async fn write() {}
+impl Reader { pub fn parse(&self) {} }
+fn internal() {}
+`;
+    assert.deepEqual(
+      rustSymbols(source).map(({ name }) => name),
+      ['read', 'write', 'parse']
+    );
+  });
+
+  it('regenerates every declaration and shared file without stale entries', () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL('parity.json', root), 'utf8')
+    );
+    const recorded = readInventory(fileURLToPath(root), manifest);
+    assert.deepEqual(buildInventory(root), recorded);
+    const declarations = new Set();
+    const owned = new Set();
+    for (const module of recorded) {
+      if (module.kind === 'module') {
+        for (const files of Object.values(module.files)) {
+          for (const { path } of files) {
+            assert.ok(!owned.has(path), `duplicate file ${path}`);
+            owned.add(path);
+          }
+        }
+      }
+      for (const row of module.api ?? []) {
+        for (const [engine, implementations] of Object.entries(
+          row.implementations
+        )) {
+          for (const { path, name, line } of implementations) {
+            const id = `${engine}:${path}:${name}:${line}`;
+            assert.ok(!declarations.has(id), `duplicate declaration ${id}`);
+            declarations.add(id);
+          }
+        }
+      }
+    }
+    assert.ok(declarations.size > 500);
+  });
+});
