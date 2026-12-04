@@ -25,6 +25,7 @@ const leanWithTheorems = readFileSync(
   new URL('portable-emission.lean', import.meta.url),
   'utf8'
 );
+const sumTo = readFileSync(new URL('sum-to.lean', import.meta.url), 'utf8');
 
 function run(program, args, input, cwd) {
   return execFileSync(program, args, {
@@ -67,6 +68,40 @@ function runTarget(directory, language, source) {
   }
 }
 
+function verifySumTo(directory, translators, nativeLogic) {
+  const expected = '0\n1\n21\n55\n';
+  if (nativeLogic) {
+    const lean = `${sumTo}
+def main : IO Unit := do
+  for n in [0, 1, 6, 10] do
+    IO.println (sumTo n)
+`;
+    assert.equal(runTarget(directory, 'Lean', lean), expected);
+  }
+  for (const [name, translate] of translators) {
+    const translated = translate(
+      [
+        'translate',
+        'auto',
+        'rust',
+        '--fragment',
+        '--mode',
+        'context-dependent',
+      ],
+      sumTo
+    );
+    const rust = `${translated}
+fn main() {
+    for n in [0, 1, 6, 10] {
+        println!("{}", sum_to(n));
+    }
+}
+`;
+    assert.equal(runTarget(directory, 'Rust', rust), expected, name);
+    console.log(`PASS ${name} Lean Nat match → Rust (native)`);
+  }
+}
+
 const [rustExecutable, option] = process.argv
   .slice(2)
   .filter((argument) => argument !== '--native-logic');
@@ -83,6 +118,7 @@ const nativeTarget = (language) =>
   nativeLogic || language === 'JavaScript' || language === 'Rust';
 const directory = mkdtempSync(join(tmpdir(), 'portable-translations-'));
 try {
+  verifySumTo(directory, translators, nativeLogic);
   for (const [from, source] of Object.entries(samples)) {
     if (nativeTarget(from)) {
       assert.equal(runTarget(directory, from, source), '42\n', from);

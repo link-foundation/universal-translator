@@ -2,4 +2,4 @@
 '@link-foundation/universal-translator': patch
 ---
 
-Translate Lean functions that match zero and successor on a natural-number parameter, including recursive fragments such as `sumTo`. Rust output uses `u64` for Lean's `Nat` in these functions.
+Auto-detect and translate Lean definitions that match a natural-number parameter on zero and its successor. Preserve the predecessor binding and recursive calls when emitting Rust fragments.

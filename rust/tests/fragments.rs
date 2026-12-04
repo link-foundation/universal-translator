@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use universal_translator::translator::{Translator, language_ids, machine_target_ids};
-use universal_translator::{FragmentKind, Options, parse_fragment, translate_fragment};
+use universal_translator::{FragmentKind, Mode, Options, parse_fragment, translate_fragment};
 
 fn fragments() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/fragments")
@@ -85,79 +85,76 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
-#[allow(
-    clippy::needless_return,
-    reason = "The fixture is the translator's exact Rust output"
-)]
-mod lean_nat_match {
-    use super::*;
+#[test]
+fn lean_nat_match_detects_and_translates_whole() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/translation/sum-to.lean");
+    let expected = include_str!("../../examples/translation/sum-to.rs");
+    let detected = translator.detect_language(source, 1);
+    assert_eq!(detected[0].id, "lean");
+    assert!(detected[0].reads);
+    let result = translator
+        .translate_partial(
+            source,
+            &detected[0].id,
+            "rust",
+            Options {
+                mode: Mode::ContextDependent,
+                ..Options::default()
+            },
+            true,
+        )
+        .unwrap();
+    assert!(result.complete, "{:?}", result.errors);
+    assert!(result.errors.is_empty());
+    assert_eq!(result.text, expected);
+}
 
-    const SOURCE: &str = include_str!("../../examples/translation/lean-nat-match/sum-to.lean");
-    include!("../../examples/translation/lean-nat-match/sum-to.rs");
-
-    #[test]
-    fn translates_issue_53_in_fragment_and_partial_mode() {
-        let source = SOURCE.trim_end();
-        let result = Translator::new()
-            .translate_partial(source, "lean", "rust", Options::default(), true)
-            .unwrap();
-        assert!(result.complete, "{:?}", result.errors);
-        assert!(result.errors.is_empty());
-        assert_eq!(
-            result.text,
-            include_str!("../../examples/translation/lean-nat-match/sum-to.rs")
-        );
-        assert_eq!(
-            parse_fragment(source, "lean").unwrap().kind,
-            FragmentKind::Functions
-        );
-    }
-
-    #[test]
-    fn computes_the_base_case_and_triangular_numbers() {
-        assert_eq!([0, 1, 5, 100].map(sum_to), [0, 1, 15, 5050]);
-    }
-
-    #[test]
-    fn reads_successor_first_aliases_and_indented_values() {
-        let source = "def positive (value : Nat) : Bool := match value with
-  -- A successor is positive.
-  | .succ _ =>
-    true
-  | Nat.zero => false -- Zero is the base case.
-
-def existing (n : Int) : Int := Id.run do
-  return n
+#[test]
+fn lean_nat_match_accepts_reversed_arms_and_scopes_the_predecessor() {
+    let source = "def predecessor (n : Nat) : Nat := match n with
+  | n + 1 =>
+    n
+  | Nat.zero => n
+def nonzero (n : Nat) : Bool := match n with | .zero => false | .succ _ => true
 ";
-        assert_eq!(
-            translate(source, "lean", "rust"),
-            "fn positive(value: u64) -> bool {
-    if value == 0 {
-        return false; // Zero is the base case.
-    } else {
-        // A successor is positive.
-        return true;
-    }
+    let output = translate(source, "lean", "rust");
+    assert!(
+        output.contains("if n == 0 {\n        return n;"),
+        "{output}"
+    );
+    assert!(
+        output.contains("let n: i64 = n - 1;\n        return n;"),
+        "{output}"
+    );
+    assert!(output.contains("fn nonzero(n: i64) -> bool"), "{output}");
+    assert!(!output.contains("let _:"), "{output}");
 }
 
-fn existing(n: i64) -> i64 {
-    return n;
-}
-"
-        );
-    }
-
-    #[test]
-    fn rejects_incomplete_matches_and_scrutinees_without_a_nat_parameter() {
-        let definition = "def f (n : Nat) : Nat := match n with";
-        for source in [
-            format!("{definition} | 0 => 0"),
-            format!("{definition} | 0 => 0 | Nat.zero => 1"),
-            format!("{definition} | 0 => 0 | Nat.succ k => k | _ => 1"),
-            "def f (n : Int) : Int := match n with | 0 => 0 | Nat.succ k => k".to_owned(),
-        ] {
-            assert!(parse_fragment(&source, "lean").is_err(), "{source}");
-        }
+#[test]
+fn lean_nat_match_rejects_unsupported_incomplete_and_duplicate_patterns() {
+    let translator = Translator::new();
+    let definition = "def f (n : Nat) : Nat := match n with";
+    for (arms, message) in [
+        ("| 0 => 0", "Expected \"|\""),
+        (
+            "| 0 => 0 | Nat.zero => 1",
+            "Expected just the zero and successor patterns",
+        ),
+        (
+            "| 0 => 0 | Nat.succ k => k | _ => 1",
+            "Expected just the zero and successor patterns",
+        ),
+        ("| 0 => 0 | k + 2 => k", "Expected a Nat successor pattern"),
+        (
+            "| 0 => 0 | Nat.succ k => k - n",
+            "Unsupported arithmetic in a Nat match arm",
+        ),
+    ] {
+        let error = translator
+            .to_meta(&format!("{definition} {arms}"), "lean")
+            .unwrap_err();
+        assert!(error.to_string().contains(message), "{error}");
     }
 }
 

@@ -305,13 +305,7 @@ export const languages = {
     print: { line: 'println!' },
     entryPoint: 'main-function',
     typed: 'annotation',
-    types: {
-      integer: 'i64',
-      Nat: 'u64',
-      text: '&str',
-      boolean: 'bool',
-      nothing: '()',
-    },
+    types: { integer: 'i64', text: '&str', boolean: 'bool', nothing: '()' },
     returnArrow: '->',
     terms: { call: 'macro call', routine: 'function' },
   },
@@ -837,7 +831,6 @@ export const languages = {
     typed: 'annotation',
     types: {
       integer: 'Int',
-      Nat: 'Nat',
       text: 'String',
       boolean: 'Bool',
       nothing: 'Unit',

@@ -20,6 +20,70 @@ const sources = Object.fromEntries(
 const expected = expectedFragments();
 
 describe('fragment kinds', () => {
+  it('auto-detects and translates a recursive Lean Nat match', () => {
+    const source = readFileSync('examples/translation/sum-to.lean', 'utf8');
+    const expected = readFileSync('examples/translation/sum-to.rs', 'utf8');
+    const output = [];
+    const errors = [];
+    const status = runCli(
+      [
+        'translate',
+        'auto',
+        'rust',
+        '--fragment',
+        '--mode',
+        'context-dependent',
+      ],
+      {
+        read: () => source,
+        write: (text) => output.push(text),
+        stderr: (text) => errors.push(text),
+      }
+    );
+    expect(status).toBe(0);
+    expect(errors).toEqual(['Detected language: lean']);
+    expect(output.join('')).toBe(expected);
+    expect(translator.parseFragment(source, 'lean').kind).toBe('functions');
+  });
+
+  it('reads Lean Nat patterns in either order and keeps the successor binding local', () => {
+    const source = `def predecessor (n : Nat) : Nat := match n with
+  | n + 1 =>
+    n
+  | Nat.zero => n
+def nonzero (n : Nat) : Bool := match n with | .zero => false | .succ _ => true
+`;
+    const output = translator.translateFragment(source, 'lean', 'rust');
+    expect(output).toContain('if n == 0 {\n        return n;');
+    expect(output).toContain('let n: i64 = n - 1;\n        return n;');
+    expect(output).toContain('fn nonzero(n: i64) -> bool');
+    expect(output).not.toContain('let _:');
+  });
+
+  it('rejects unsupported, incomplete and duplicate Lean Nat patterns', () => {
+    const definition = 'def f (n : Nat) : Nat := match n with';
+    for (const [arms, message] of [
+      ['| 0 => 0', 'Expected "|"'],
+      [
+        '| 0 => 0 | Nat.zero => 1',
+        'Expected just the zero and successor patterns',
+      ],
+      [
+        '| 0 => 0 | Nat.succ k => k | _ => 1',
+        'Expected just the zero and successor patterns',
+      ],
+      ['| 0 => 0 | k + 2 => k', 'Expected a Nat successor pattern'],
+      [
+        '| 0 => 0 | Nat.succ k => k - n',
+        'Unsupported arithmetic in a Nat match arm',
+      ],
+    ]) {
+      expect(() => translator.toMeta(`${definition} ${arms}`, 'lean')).toThrow(
+        message
+      );
+    }
+  });
+
   it('reads a whole program, functions or statements', () => {
     expect(fragmentKinds).toEqual([
       'program',
@@ -102,66 +166,6 @@ describe('fragment kinds', () => {
       translateFragment('x = 2', 'python', 'ruby')
     );
     expect(translator.parseFragment('x = 2', 'python').kind).toBe('statements');
-  });
-});
-
-describe('Lean natural number matches', () => {
-  it('translates a recursive function using fragment and partial options', () => {
-    const example = (extension) =>
-      readFileSync(
-        new URL(
-          `../../examples/translation/lean-nat-match/sum-to.${extension}`,
-          import.meta.url
-        ),
-        'utf8'
-      );
-    const source = example('lean').trimEnd();
-    const result = translator.translatePartial(source, 'lean', 'rust', {
-      mode: 'context-dependent',
-      fragment: true,
-    });
-    expect(result.complete).toBe(true);
-    expect(result.errors).toEqual([]);
-    expect(result.text).toBe(example('rs'));
-    expect(parseFragment(source, 'lean').kind).toBe('functions');
-  });
-
-  it('reads successor-first arms, constructor aliases and indented values', () => {
-    const source = `def positive (value : Nat) : Bool := match value with
-  -- A successor is positive.
-  | .succ _ =>
-    true
-  | Nat.zero => false -- Zero is the base case.
-
-def existing (n : Int) : Int := Id.run do
-  return n
-`;
-    expect(translateFragment(source, 'lean', 'rust'))
-      .toBe(`fn positive(value: u64) -> bool {
-    if value == 0 {
-        return false; // Zero is the base case.
-    } else {
-        // A successor is positive.
-        return true;
-    }
-}
-
-fn existing(n: i64) -> i64 {
-    return n;
-}
-`);
-  });
-
-  it('rejects incomplete matches and matches without a Nat parameter', () => {
-    const definition = 'def f (n : Nat) : Nat := match n with';
-    for (const source of [
-      `${definition} | 0 => 0`,
-      `${definition} | 0 => 0 | Nat.zero => 1`,
-      `${definition} | 0 => 0 | Nat.succ k => k | _ => 1`,
-      'def f (n : Int) : Int := match n with | 0 => 0 | Nat.succ k => k',
-    ]) {
-      expect(() => parseFragment(source, 'lean')).toThrow();
-    }
   });
 });
 

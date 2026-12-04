@@ -1,4 +1,4 @@
-//! The Lean 4 writer emits each function as a `partial def` with a do block. A
+//! The Lean 4 writer emits a `partial def` with a do block for each function. A
 //! function that returns a value runs in the identity monad (`Id.run do`),
 //! so it computes without output; a procedure and main run in `IO`, where
 //! prints happen. Variables are `let` (or `let mut` when they change) with
@@ -64,6 +64,7 @@ fn type_until(p: &mut Parser, stop: &str) -> Parsed<String> {
     Ok(meta_type(&words.join(" ")))
 }
 
+/// partial def name (a : Int) (b : Int) : Int := Id.run do <block>
 fn definition(p: &mut Parser) -> Parsed {
     p.accept("partial");
     p.expect("def")?;
@@ -84,9 +85,40 @@ fn definition(p: &mut Parser) -> Parsed {
         }
     }
     p.expect(":")?;
-    let return_type = type_until(p, ":=")?;
+    let io = p.is("IO");
+    let mut return_type = type_until(p, ":=")?;
     p.expect(":=")?;
-    let body = definition_body(p, &parameters)?;
+    let identity = p.accept("Id");
+    if identity {
+        p.expect(".")?;
+        p.expect("run")?;
+    }
+    let body = if identity || io || p.is("do") {
+        p.expect("do")?;
+        let mut statements = indented_block(p)?.node_list("statements");
+        // `return default` fills in a do block that does not return.
+        if statements.last().is_some_and(|last| {
+            last.is("Return")
+                && last
+                    .node("value")
+                    .and_then(|value| value.str("name"))
+                    .is_some_and(|value| value == "default")
+        }) {
+            statements.pop();
+        }
+        block(statements)
+    } else {
+        let body = nat_match(p, &parameters)?;
+        for parameter in &mut parameters {
+            if parameter.str("type") == Some("Nat") {
+                parameter.set("type", "integer");
+            }
+        }
+        if return_type == "Nat" {
+            return_type = "integer".into();
+        }
+        body
+    };
     Ok(Node::new("Function")
         .with("name", function_name)
         .with("parameters", parameters)
@@ -94,163 +126,183 @@ fn definition(p: &mut Parser) -> Parsed {
         .with("body", body))
 }
 
-fn definition_body(p: &mut Parser, parameters: &[Node]) -> Parsed {
-    let indented = open_expression_indent(p);
-    let body = if p.is("match") {
-        block(vec![nat_match(p, parameters)?])
-    } else {
-        do_body(p)?
-    };
-    close_expression_indent(p, indented)?;
-    Ok(body)
-}
-
-fn do_body(p: &mut Parser) -> Parsed {
-    if p.accept("Id") {
-        p.expect(".")?;
-        p.expect("run")?;
-    }
-    p.expect("do")?;
-    let mut statements = indented_block(p)?.node_list("statements");
-    // `return default` only satisfies Lean after a last statement that does
-    // not return.
-    if statements.last().is_some_and(|last| {
-        last.is("Return")
-            && last
-                .node("value")
-                .and_then(|value| value.str("name"))
-                .is_some_and(|value| value == "default")
-    }) {
-        statements.pop();
-    }
-    Ok(block(statements))
-}
-
-fn open_expression_indent(p: &mut Parser) -> bool {
-    p.skip_newlines();
-    if p.kind(0) == TokenType::Indent {
-        p.position += 1;
-        return true;
-    }
-    false
-}
-
-fn close_expression_indent(p: &mut Parser, indented: bool) -> Parsed<()> {
-    if indented && p.next()?.kind != TokenType::Dedent {
-        return Err(GrammarError::syntax(
-            "Expected the end of the expression",
-            p.current().line,
-        ));
-    }
-    Ok(())
-}
-
-struct NatMatchArm {
-    predecessor: Option<String>,
-    statements: Vec<Node>,
-}
-
-/// The two Nat constructors become an exhaustive test and a predecessor
-/// binding scoped to the successor branch.
+/// A definition can return an exhaustive match on a Nat parameter.
 fn nat_match(p: &mut Parser, parameters: &[Node]) -> Parsed {
+    let indented = p.kind(0) == TokenType::Newline;
+    if indented {
+        p.skip_newlines();
+        match_layout(p, TokenType::Indent)?;
+    }
     p.expect("match")?;
     let subject = p.expect_name()?;
-    p.expect("with")?;
-    let line = p.current().line;
     if !parameters.iter().any(|parameter| {
-        parameter.str("name") == Some(subject.as_str()) && parameter.str("type") == Some("Nat")
+        parameter.str("name") == Some(&subject) && parameter.str("type") == Some("Nat")
     }) {
         return Err(GrammarError::syntax(
             "Expected a Nat parameter in match",
+            p.current().line,
+        ));
+    }
+    p.expect("with")?;
+    p.skip_newlines();
+    let indented_arms = p.kind(0) == TokenType::Indent;
+    if indented_arms {
+        p.next()?;
+    }
+    let (first_zero, first, _) = nat_arm(p, &subject)?;
+    let (second_zero, second, line) = nat_arm(p, &subject)?;
+    if first_zero == second_zero || p.is("|") {
+        return Err(GrammarError::syntax(
+            "Expected just the zero and successor patterns",
             line,
         ));
     }
-    let indented = open_expression_indent(p);
-    let first = nat_match_arm(p)?;
-    let second = nat_match_arm(p)?;
-    let (zero, mut successor) = if first.predecessor.is_none() {
+    if indented_arms {
+        match_layout(p, TokenType::Dedent)?;
+    }
+    if indented {
+        match_layout(p, TokenType::Dedent)?;
+    }
+    let (zero, successor) = if first_zero {
         (first, second)
     } else {
         (second, first)
     };
-    let Some(predecessor) = successor
-        .predecessor
-        .filter(|_| zero.predecessor.is_none() && !p.is("|"))
-    else {
-        return Err(GrammarError::syntax(
-            "Expected one zero arm and one successor arm",
-            line,
-        ));
-    };
-    close_expression_indent(p, indented)?;
+    Ok(block(vec![
+        Node::new("If")
+            .with(
+                "condition",
+                Node::new("Binary")
+                    .with("operator", "equal")
+                    .with("left", name(subject))
+                    .with("right", number(0.0)),
+            )
+            .with("then", zero)
+            .with("otherwise", successor),
+    ]))
+}
 
-    if predecessor != "_" {
-        successor.statements.insert(
-            0,
+fn nat_arm(p: &mut Parser, subject: &str) -> Parsed<(bool, Node, usize)> {
+    let mut statements = Vec::new();
+    while p.kind(0) == TokenType::Comment {
+        let token = p.next()?;
+        statements.push(comment_node(p, &token));
+        p.skip_newlines();
+    }
+    let line = p.current().line;
+    p.expect("|")?;
+    let predecessor = nat_pattern(p)?;
+    p.expect("=>")?;
+    let continued = p.kind(0) == TokenType::Newline;
+    if continued {
+        p.skip_newlines();
+        match_layout(p, TokenType::Indent)?;
+    }
+    let value = p.expression()?;
+    check_nat_arm(&value, line)?;
+    let zero = predecessor.is_none();
+    if let Some(predecessor) = predecessor.filter(|name| name != "_") {
+        statements.push(
             Node::new("Declaration")
                 .with("name", predecessor)
-                .with("type", "Nat")
+                .with("type", "integer")
                 .with(
                     "value",
                     Node::new("Binary")
                         .with("operator", "subtract")
-                        .with("left", name(&subject))
+                        .with("left", name(subject))
                         .with("right", number(1.0)),
-                ),
+                )
+                .with("mutable", false),
         );
     }
-    Ok(Node::new("If")
-        .with(
-            "condition",
-            Node::new("Binary")
-                .with("operator", "equal")
-                .with("left", name(subject))
-                .with("right", number(0.0)),
-        )
-        .with("then", block(zero.statements))
-        .with("otherwise", block(successor.statements)))
-}
-
-fn nat_match_arm(p: &mut Parser) -> Parsed<NatMatchArm> {
-    let mut statements = match_comments(p)?;
-    p.expect("|")?;
-    let mut predecessor = None;
-    if p.kind(0) == TokenType::Number && p.value(0) == "0" {
-        p.next()?;
-    } else {
-        p.accept("Nat");
-        p.expect(".")?;
-        if !p.accept("zero") {
-            p.expect("succ")?;
-            predecessor = Some(p.expect_name()?);
-        }
-    }
-    p.expect("=>")?;
-    let indented = open_expression_indent(p);
-    statements.extend(match_comments(p)?);
-    statements.push(Node::new("Return").with("value", p.expression()?));
-    if p.current().trailing.is_some() {
+    statements.push(Node::new("Return").with("value", value));
+    if p.kind(0) == TokenType::Comment && p.current().trailing.is_some() {
         let token = p.next()?;
         statements.push(comment_node(p, &token));
     }
     if !p.is("|") {
         p.end_statement()?;
     }
-    close_expression_indent(p, indented)?;
-    Ok(NatMatchArm {
-        predecessor,
-        statements,
-    })
+    if continued {
+        match_layout(p, TokenType::Dedent)?;
+    }
+    Ok((zero, block(statements), line))
 }
 
-fn match_comments(p: &mut Parser) -> Parsed<Vec<Node>> {
-    let mut statements = Vec::new();
-    while p.kind(0) == TokenType::Comment {
-        let token = p.next()?;
-        statements.push(comment_node(p, &token));
-        p.skip_separators();
+fn nat_pattern(p: &mut Parser) -> Parsed<Option<String>> {
+    if p.kind(0) == TokenType::Number && p.value(0) == "0" {
+        p.next()?;
+        return Ok(None);
     }
-    Ok(statements)
+    let qualified = p.accept("Nat");
+    if qualified {
+        p.expect(".")?;
+    }
+    if qualified || p.accept(".") {
+        if p.accept("zero") {
+            return Ok(None);
+        }
+        p.expect("succ")?;
+        return Ok(Some(p.expect_name()?));
+    }
+    let predecessor = p.expect_name()?;
+    p.expect("+")?;
+    let offset = p.next()?;
+    if offset.kind != TokenType::Number || offset.value != "1" {
+        return Err(GrammarError::syntax(
+            "Expected a Nat successor pattern",
+            offset.line,
+        ));
+    }
+    Ok(Some(predecessor))
+}
+
+fn match_layout(p: &mut Parser, kind: TokenType) -> Parsed<()> {
+    if p.kind(0) != kind {
+        return Err(GrammarError::syntax(
+            format!("Expected {} in a Nat match", kind.word()),
+            p.current().line,
+        ));
+    }
+    p.next()?;
+    Ok(())
+}
+
+/// Nat subtraction and division differ from the shared integer operators.
+fn check_nat_arm(value: &Node, line: usize) -> Parsed<()> {
+    let mut unsupported = false;
+    walk(value, |entry| {
+        unsupported |= match entry.kind.as_str() {
+            "Binary" => !matches!(
+                entry.str("operator"),
+                Some(
+                    "add"
+                        | "multiply"
+                        | "equal"
+                        | "notEqual"
+                        | "less"
+                        | "lessOrEqual"
+                        | "greater"
+                        | "greaterOrEqual"
+                        | "and"
+                        | "or"
+                )
+            ),
+            "Unary" => entry.str("operator") == Some("negate"),
+            "Number" => entry.number("value").is_none_or(|value| {
+                !(0.0..=9_007_199_254_740_991.0).contains(&value) || value.fract() != 0.0
+            }),
+            _ => false,
+        };
+    });
+    if unsupported {
+        return Err(GrammarError::syntax(
+            "Unsupported arithmetic in a Nat match arm",
+            line,
+        ));
+    }
+    Ok(())
 }
 
 /// The statements indented below the line that opens a block.
