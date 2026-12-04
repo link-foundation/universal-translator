@@ -557,6 +557,7 @@ describe('translation checks', () => {
       'node scripts/check-rosetta.mjs inventory',
       'Check both upstream task categories for inventory drift',
       'if: ${{ !cancelled() }}',
+      "ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' }}",
       'node scripts/rosetta-catalog.mjs check',
     ]);
   });

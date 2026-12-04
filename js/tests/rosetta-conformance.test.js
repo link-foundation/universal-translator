@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
 import {
   caseProblems,
@@ -9,6 +10,7 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 import {
   catalogDrift,
+  checkCatalog,
   fetchCatalog,
   parseCatalog,
   taskCategories,
@@ -21,7 +23,7 @@ const page = (pageid, revid) => ({
   revisions: [{ revid }],
 });
 
-describe('Rosetta Code conformance', () => {
+describe('Rosetta Code task catalog', () => {
   it('pins every continued page from both categories by page ID and revision', async () => {
     const tasks = await fetchCatalog(async ({ gcmtitle, gcmcontinue }) => {
       if (gcmtitle.endsWith(taskCategories[1])) {
@@ -55,6 +57,55 @@ describe('Rosetta Code conformance', () => {
     ).toEqual(['changed title or categories: Renamed']);
   });
 
+  it('allows only a confirmed Cloudflare challenge to skip live membership on a pull request', async () => {
+    const challenge = () =>
+      new globalThis.Response('Challenge page', {
+        status: 403,
+        headers: { 'cf-mitigated': 'challenge' },
+      });
+    await rejects(
+      checkCatalog([], { fetchResponse: challenge }),
+      /Ask a Rosetta Code site administrator.*then rerun the Checks and release workflow/
+    );
+    expect(
+      await checkCatalog([], { fetchResponse: challenge, allowChallenge: true })
+    ).toEqual({
+      skipped: true,
+      message:
+        'Skipped live Rosetta Code membership verification. Could not verify Category:Programming_Tasks: Rosetta Code returned HTTP 403 (Cloudflare challenge).',
+    });
+    await rejects(
+      checkCatalog([], {
+        fetchResponse: () =>
+          new globalThis.Response('Forbidden', { status: 403 }),
+        allowChallenge: true,
+      }),
+      /Rosetta Code returned HTTP 403$/
+    );
+  });
+
+  it('still rejects upstream drift when the challenge exception is enabled', async () => {
+    const fetchResponse = (url) => {
+      const title = new URL(url).searchParams.get('cmtitle');
+      const pageid = title === `Category:${taskCategories[0]}` ? 1 : 2;
+      return globalThis.Response.json({
+        query: { categorymembers: [page(pageid, 11)] },
+      });
+    };
+    const pinned = taskCategories.map((category, i) => ({
+      ...page(i + 1, 11),
+      categories: [category],
+    }));
+    const options = { fetchResponse, allowChallenge: true };
+    expect(await checkCatalog(pinned, options)).toEqual({
+      skipped: false,
+      message: 'Verified membership of 2 Rosetta Code tasks',
+    });
+    await rejects(checkCatalog(pinned.slice(0, 1), options), /added: Task 2/);
+  });
+});
+
+describe('Rosetta Code conformance', () => {
   it('requires current textual fixtures and a binary fixture per observation', () => {
     const task = { ...page(1, 11), revision: 11 };
     const test = {

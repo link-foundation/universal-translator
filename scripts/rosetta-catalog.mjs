@@ -10,7 +10,9 @@ const catalogFile = new URL(
 export const taskCategories = ['Programming_Tasks', 'Draft_Programming_Tasks'];
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
-async function request(parameters) {
+class CatalogChallenge extends Error {}
+
+async function request(parameters, fetchResponse = fetch) {
   const query = new URLSearchParams({
     action: 'query',
     format: 'json',
@@ -18,7 +20,7 @@ async function request(parameters) {
     maxlag: '5',
     ...parameters,
   });
-  const response = await fetch(`${api}?${query}`, {
+  const response = await fetchResponse(`${api}?${query}`, {
     headers: {
       'user-agent':
         'universal-translator-rosetta-conformance/1.0 (+https://github.com/link-foundation/universal-translator/issues/57)',
@@ -27,11 +29,14 @@ async function request(parameters) {
   });
   if (!response.ok) {
     const category = parameters.gcmtitle ?? parameters.cmtitle;
-    const mitigated = response.headers.get('cf-mitigated') === 'challenge';
-    const detail = mitigated ? ' (Cloudflare challenge)' : '';
-    throw new Error(
-      `Could not verify ${category}: Rosetta Code returned HTTP ${response.status}${detail}`
-    );
+    const detail = `Could not verify ${category}: Rosetta Code returned HTTP ${response.status}`;
+    if (
+      response.status === 403 &&
+      response.headers.get('cf-mitigated') === 'challenge'
+    ) {
+      throw new CatalogChallenge(`${detail} (Cloudflare challenge)`);
+    }
+    throw new Error(detail);
   }
   const body = await response.json();
   if (body.error) {
@@ -179,6 +184,45 @@ export function catalogDrift(pinned, live) {
   ];
 }
 
+export async function checkCatalog(
+  pinned,
+  { fetchResponse = fetch, allowChallenge = false } = {}
+) {
+  let live;
+  try {
+    live = await fetchCatalog(
+      (parameters) => request(parameters, fetchResponse),
+      {
+        revisions: false,
+      }
+    );
+  } catch (error) {
+    if (!(error instanceof CatalogChallenge)) {
+      throw error;
+    }
+    if (allowChallenge) {
+      return {
+        skipped: true,
+        message: `Skipped live Rosetta Code membership verification. ${error.message}.`,
+      };
+    }
+    throw new Error(
+      `${error.message}. Ask a Rosetta Code site administrator to allow read-only GitHub Actions runner requests to /w/api.php for list=categorymembers in the programming and draft task categories, then rerun the Checks and release workflow.`,
+      { cause: error }
+    );
+  }
+  const changes = catalogDrift(pinned, live);
+  if (changes.length) {
+    throw new Error(
+      `Refresh the Rosetta Code snapshot and review its task contracts:\n${changes.join('\n')}`
+    );
+  }
+  return {
+    skipped: false,
+    message: `Verified membership of ${pinned.length} Rosetta Code tasks`,
+  };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command] = process.argv.slice(2);
   if (command === 'snapshot') {
@@ -193,15 +237,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await rename(temporary, catalogFile);
     console.log(`Pinned ${tasks.length} Rosetta Code tasks`);
   } else if (command === 'check') {
-    const pinned = await readCatalog();
-    const live = await fetchCatalog(undefined, { revisions: false });
-    const changes = catalogDrift(pinned, live);
-    if (changes.length) {
-      throw new Error(
-        `Refresh the Rosetta Code snapshot and review its task contracts:\n${changes.join('\n')}`
-      );
+    const { skipped, message } = await checkCatalog(await readCatalog(), {
+      allowChallenge: process.env.ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE === 'true',
+    });
+    if (skipped) {
+      console.warn(`::warning::${message}`);
+    } else {
+      console.log(message);
     }
-    console.log(`Verified membership of ${pinned.length} Rosetta Code tasks`);
   } else {
     throw new Error('Usage: node scripts/rosetta-catalog.mjs snapshot|check');
   }
