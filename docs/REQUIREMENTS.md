@@ -68,7 +68,7 @@ before it can be checked off. Completed groups are stored in
 - [ ] Update the case study with current investigation evidence, requirement decisions, exact reproductions and final-commit CI.
 - [ ] Verify that the default-branch pipeline exposes required human actions explicitly and that all checks pass at the final issue-branch commit.
 
-## UT-57 Complete Rosetta Code conformance
+## UT-57.1 Complete Rosetta Code conformance
 
 - [ ] Complete reviewed behavioral contracts for every programming and draft task in the pinned catalog and verify live membership.
 - [ ] Verify strict recursive ontology round trips and independent behavior across all supported languages, editions and binary input formats in both implementations.
