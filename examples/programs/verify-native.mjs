@@ -726,6 +726,39 @@ export const runners = {
   },
 };
 
+// Run a reviewed conformance program with the same toolchains as the
+// existing native translation checks. A missing runtime fails the caller.
+export function observeProgram(source, target, fixture) {
+  const runner = runners[target];
+  if (!runner || runner.unavailable || !available(runner.tool)) {
+    throw new Error(
+      runner?.unavailable ?? `No available native runner for ${target}`
+    );
+  }
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
+  try {
+    const file = join(
+      directory,
+      { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
+        `program${extensions[target]}`
+    );
+    writeFileSync(file, source);
+    const hasInput =
+      fixture.input !== undefined ||
+      fixture.args?.length ||
+      Object.keys(fixture.files ?? {}).length ||
+      fixture.written?.length;
+    const stdout = runner.run(
+      file,
+      [],
+      hasInput ? prepareExecution(directory, fixture) : undefined
+    );
+    return { stdout, files: observeFiles(directory, fixture) };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 const languageOf = (file) =>
   Object.keys(extensions).find((id) => extensions[id] === extname(file));
 

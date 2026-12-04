@@ -408,6 +408,24 @@ jobs:
           bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"
 
   # Exercise the shared data with both implementations and an independent oracle.
+  rosetta-inventory:
+    name: Rosetta Code task inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - name: Check both upstream task categories for inventory drift
+        run: node scripts/rosetta-catalog.mjs check
+      - run: npm ci
+      - name: Require a behavioral contract for every Rosetta Code task
+        run: node scripts/check-rosetta.mjs inventory
+
   translation:
     name: Rust and cross-language translation
     runs-on: ubuntu-24.04
@@ -536,6 +554,7 @@ jobs:
           node scripts/update-meta-grammar.mjs --check
           cargo build --locked --bin universal-translator
           node experiments/verify-syntax-exchange.mjs
+          node experiments/issue-57-100-doors.mjs target/debug/universal-translator
           node examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           node examples/translation/verify-exceptions.mjs target/debug/universal-translator
           node examples/translation/verify-records.mjs target/debug/universal-translator
@@ -562,10 +581,11 @@ jobs:
     concurrency:
       group: check-${{ github.workflow }}-${{ github.ref }}-native-translation-${{ matrix.target-group }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    needs: [detect-changes]
+    needs: [detect-changes, rosetta-inventory]
     if: |
       !cancelled() &&
       (
+        needs.rosetta-inventory.result == 'success' ||
         needs.detect-changes.outputs.any-code-changed == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
@@ -718,6 +738,17 @@ jobs:
           bash scripts/run-with-budget-warning.sh 540 "Common library translations" \
             node examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
 
+      - name: Require every Rosetta Code task to translate and run
+        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
+        env:
+          CARGO_BUILD_JOBS: '1'
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          LUA: lua5.4
+        run: |
+          cargo build --locked --bin universal-translator
+          node scripts/check-rosetta.mjs verify target/debug/universal-translator
+
   # === DOCKER IMAGE BUILD CHECK (pull requests) ===
   # Builds the Dockerfile without pushing so a broken image fails the pull
   # request instead of surfacing only after publish (issue #106).
@@ -864,6 +895,7 @@ jobs:
         changeset-check,
         lint,
         test,
+        rosetta-inventory,
         translation,
         native-translation,
         docker-build,
@@ -885,6 +917,7 @@ jobs:
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
+      needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
       needs.native-translation.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -1019,6 +1052,7 @@ jobs:
         changeset-check,
         lint,
         test,
+        rosetta-inventory,
         translation,
         native-translation,
         docker-build,
@@ -1032,6 +1066,7 @@ jobs:
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
+      needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
       needs.native-translation.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -1401,6 +1436,7 @@ jobs:
       - changeset-check
       - lint
       - test
+      - rosetta-inventory
       - translation
       - native-translation
       - docker-build

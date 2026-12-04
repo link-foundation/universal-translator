@@ -1,0 +1,5 @@
+{
+  "revision": 420471,
+  "source": "console.log('Hello world!');\n",
+  "runs": [{ "stdout": "Hello world!\n" }]
+}

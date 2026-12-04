@@ -1,0 +1,19 @@
+Baseline execution
+SyntaxError: Expected "{" but found "for" (line 4)
+Updated native execution
+source printed 1 4 9 16 25 36 49 64 81 100
+JavaScript engine printed 1 4 9 16 25 36 49 64 81 100
+Task catalog
+Pinned 1792 Rosetta Code tasks
+Verified membership of 1792 Rosetta Code tasks
+Inventory (exit 1)
+1791 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
+Rust focused test
+error: could not compile `meta-language` (lib)
+rustc received SIGKILL
+low 0
+high 0
+max 4987
+oom 1
+oom_kill 1
+oom_group_kill 0

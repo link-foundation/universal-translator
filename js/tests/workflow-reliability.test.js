@@ -559,6 +559,7 @@ describe('manual release quality gates', () => {
     testResult = 'success',
     translationResult = 'success',
     nativeTranslationResult = 'success',
+    rosettaInventoryResult = 'success',
     cancelled = false,
   }) {
     const context = createTestJobContext({
@@ -572,6 +573,7 @@ describe('manual release quality gates', () => {
     context.needs.test = { result: testResult };
     context.needs.translation = { result: translationResult };
     context.needs['native-translation'] = { result: nativeTranslationResult };
+    context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
     return context;
   }
 
@@ -644,6 +646,15 @@ describe('manual release quality gates', () => {
         getManualReleaseContext({
           releaseMode: 'instant',
           nativeTranslationResult: 'failure',
+        })
+      )
+    ).toBe(false);
+    expect(
+      evaluateWorkflowIf(
+        condition,
+        getManualReleaseContext({
+          releaseMode: 'instant',
+          rosettaInventoryResult: 'failure',
         })
       )
     ).toBe(false);
