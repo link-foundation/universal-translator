@@ -11,6 +11,8 @@ on:
       - '.husky/**'
       - 'scripts/check-ci-workflows.mjs'
       - 'scripts/check-status-gate-covers-all-jobs.mjs'
+      - 'scripts/detect-code-changes.mjs'
+      - 'scripts/js-paths.mjs'
       - 'scripts/check-pipeline-status.sh'
       - 'scripts/read-job-cancel-in-progress.sh'
       - 'scripts/run-with-budget-warning.sh'
@@ -34,7 +36,37 @@ env:
   GIT_CONFIG_VALUE_0: main
 
 jobs:
+  detect-changes:
+    name: Detect inert PR follow-ups
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      inert-follow-up: ${{ steps.inputs.outputs.inert-pr-follow-up }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the prior revision and merge inputs
+        id: inputs
+        env:
+          GITHUB_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_AFTER_SHA: ${{ github.event.after }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action }}
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/detect-code-changes.mjs
+
   actionlint:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: actionlint
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -64,6 +96,11 @@ jobs:
   # actionlint runs ShellCheck on `run:` blocks only. Scripts and hooks that
   # the workflows call by path need their own pass.
   shellcheck:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: ShellCheck
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -86,6 +123,11 @@ jobs:
   # the gate reports success. This derives the requirement from the
   # workflow itself.
   status-gate-coverage:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: Status Gate Coverage
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -112,6 +154,11 @@ jobs:
           .github/workflows/example-app.yml
 
   zizmor:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: zizmor
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -180,6 +227,7 @@ jobs:
     if: >-
       !cancelled()
     needs:
+      - detect-changes
       - actionlint
       - shellcheck
       - status-gate-coverage

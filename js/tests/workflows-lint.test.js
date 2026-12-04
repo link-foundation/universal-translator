@@ -104,6 +104,7 @@ describe('workflow linting job', () => {
     const timeouts = workflowsWorkflow.match(/^ {4}timeout-minutes: \d+$/gm);
 
     expect(timeouts).toEqual([
+      '    timeout-minutes: 5',
       '    timeout-minutes: 10',
       '    timeout-minutes: 10',
       '    timeout-minutes: 10',

@@ -19,6 +19,8 @@ on:
       - 'scripts/push-main-with-rebase-retry.mjs'
       - 'scripts/run-with-budget-warning.sh'
       - 'scripts/read-job-cancel-in-progress.sh'
+      - 'scripts/detect-code-changes.mjs'
+      - 'scripts/js-paths.mjs'
       - 'scripts/check-pipeline-status.sh'
       - 'scripts/check-desktop-compat.mjs'
       - 'scripts/deploy-pages.mjs'
@@ -41,7 +43,37 @@ env:
   GIT_CONFIG_VALUE_0: main
 
 jobs:
+  detect-changes:
+    name: Detect inert PR follow-ups
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      inert-follow-up: ${{ steps.inputs.outputs.inert-pr-follow-up }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the prior revision and merge inputs
+        id: inputs
+        env:
+          GITHUB_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_AFTER_SHA: ${{ github.event.after }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action }}
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/detect-code-changes.mjs
+
   web-build:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: Build web app
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -548,6 +580,7 @@ jobs:
     if: >-
       !cancelled()
     needs:
+      - detect-changes
       - web-build
       - pages-deploy
       - desktop-package

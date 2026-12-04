@@ -182,10 +182,10 @@ describe('check-status-gate-covers-all-jobs.mjs shipped coverage', () => {
     'confirms every other shipped workflow is fully covered',
     () => {
       const expectedJobs = {
-        'links.yml': 'covers all 1 other job(s).',
+        'links.yml': 'covers all 2 other job(s).',
         'security.yml': 'covers all 5 other job(s).',
-        'workflows.yml': 'covers all 4 other job(s).',
-        'example-app.yml': 'covers all 7 other job(s).',
+        'workflows.yml': 'covers all 5 other job(s).',
+        'example-app.yml': 'covers all 8 other job(s).',
       };
 
       for (const [name, message] of Object.entries(expectedJobs)) {

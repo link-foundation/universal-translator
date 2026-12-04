@@ -63,6 +63,8 @@ jobs:
         id: changes
         env:
           CI_CHANGE_DEBUG: ${{ vars.CI_CHANGE_DEBUG }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action }}
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
           GITHUB_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_AFTER_SHA: ${{ github.event.after }}
           GITHUB_TOKEN: ${{ github.token }}

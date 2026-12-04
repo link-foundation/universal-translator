@@ -859,6 +859,8 @@ Rust-only change selects Rust, and shared translator inputs select both
 implementations and their dependent checks. Plain Markdown, archived case
 study logs, and placeholder files skip automatic workflows. Files that tests
 read as fixtures and release changesets have explicit exceptions.
+For a mixed pull request, a docs-only follow-up skips validation when the
+previous revision passed the same workflow against the same base.
 
 Pushes to pull requests run the fast checks and the selected Bun suite.
 Marking a pull request ready runs that revision's selected Rust, native

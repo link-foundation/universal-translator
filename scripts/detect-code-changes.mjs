@@ -77,6 +77,10 @@ function execGit(args) {
 function diffFiles(base, head) {
   console.log(`Comparing ${base} to ${head}`);
   setOutput('compare-base', execGit(['rev-parse', base]).trim());
+  return pathsBetween(base, head);
+}
+
+function pathsBetween(base, head) {
   return execGit(['diff', '--name-only', '--no-renames', '-z', base, head])
     .split('\0')
     .filter(Boolean);
@@ -118,7 +122,7 @@ function getWorkflowFile() {
   return file || null;
 }
 
-async function successfulPushes() {
+async function successfulRuns(query) {
   const workflow = getWorkflowFile();
   const repository = process.env.GITHUB_REPOSITORY;
   const token = process.env.GITHUB_TOKEN;
@@ -126,16 +130,10 @@ async function successfulPushes() {
     return [];
   }
   const api = process.env.GITHUB_API_URL ?? 'https://api.github.com';
-  const branch = process.env.GITHUB_REF_NAME ?? 'main';
   const url = `${api}/repos/${repository}/actions/workflows/${workflow}/runs`;
-  const query = new URLSearchParams({
-    branch,
-    event: 'push',
-    status: 'success',
-    per_page: '30',
-  });
+  const search = new URLSearchParams(query);
   try {
-    const response = await fetch(`${url}?${query}`, {
+    const response = await fetch(`${url}?${search}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
@@ -143,28 +141,102 @@ async function successfulPushes() {
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) {
-      console.log(`Successful push lookup returned HTTP ${response.status}.`);
+      console.log(`Successful run lookup returned HTTP ${response.status}.`);
       return [];
     }
     const { workflow_runs: runs } = await response.json();
     return runs.filter(
       (run) =>
-        run.head_branch === branch &&
-        run.event === 'push' &&
+        run.event === query.event &&
         run.conclusion === 'success' &&
         /^[a-f0-9]{40}$/.test(run.head_sha)
     );
   } catch (error) {
-    console.log(`Successful push lookup failed: ${error.message}`);
+    console.log(`Successful run lookup failed: ${error.message}`);
     return [];
   }
 }
 
+function inertForEveryWorkflow(file) {
+  if (isDocFixture(file) || file === 'js/tests/fixtures/lychee-report.md') {
+    return false;
+  }
+  if (file.startsWith('.changeset/')) {
+    return file === '.changeset/README.md';
+  }
+  return (
+    file.endsWith('.md') ||
+    /^(?:docs|dev\/log)\//.test(file) ||
+    /(?:^|\/)\.gitkeep$/.test(file) ||
+    file === 'LICENSE'
+  );
+}
+
+async function verifiedInertFollowUp() {
+  const before = process.env.GITHUB_BEFORE_SHA;
+  const after = process.env.GITHUB_AFTER_SHA;
+  const number = process.env.GITHUB_PR_NUMBER;
+  if (
+    process.env.GITHUB_EVENT_ACTION !== 'synchronize' ||
+    !number ||
+    !before ||
+    !after ||
+    resolveCommit('HEAD^2') !== after ||
+    spawnSync('git', ['merge-base', '--is-ancestor', before, after], {
+      stdio: 'ignore',
+    }).status !== 0 ||
+    !pathsBetween(before, after).every(inertForEveryWorkflow)
+  ) {
+    return false;
+  }
+
+  const base = resolveCommit('HEAD^1');
+  const runs = await successfulRuns({
+    head_sha: before,
+    event: 'pull_request',
+    status: 'success',
+    per_page: '30',
+  });
+  const sameBasePassed = runs.some(
+    (run) =>
+      run.head_sha === before &&
+      Array.isArray(run.pull_requests) &&
+      run.pull_requests.some(
+        (pr) =>
+          String(pr.number) === number &&
+          pr.base?.sha === base &&
+          pr.head?.sha === before
+      )
+  );
+  if (!sameBasePassed) {
+    return false;
+  }
+
+  // An upstream rename can map a change to another path in the merge.
+  const previous = spawnSync(
+    'git',
+    ['merge-tree', '--write-tree', base, before],
+    {
+      encoding: 'utf8',
+    }
+  );
+  return (
+    previous.status === 0 &&
+    pathsBetween(previous.stdout.trim(), 'HEAD').every(inertForEveryWorkflow)
+  );
+}
+
 async function getChangedFiles() {
   if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
-    // Compare the actual merge result with its first parent. A previous PR
-    // workflow can be green with its heavy jobs skipped, and it may have run
-    // against a different base. Every revision must cover its own inputs.
+    const inert = await verifiedInertFollowUp();
+    setOutput('inert-pr-follow-up', inert);
+    if (inert) {
+      console.log(
+        'The previous workflow passed on this base and only inert files changed.'
+      );
+      return [];
+    }
+    // Ready events and unverified revisions require the complete merge diff.
     return diffFiles('HEAD^1', 'HEAD');
   }
 
@@ -192,7 +264,16 @@ async function getChangedFiles() {
       .filter(Boolean);
   }
 
-  const green = new Set((await successfulPushes()).map((run) => run.head_sha));
+  const branch = process.env.GITHUB_REF_NAME ?? 'main';
+  const runs = await successfulRuns({
+    branch,
+    event: 'push',
+    status: 'success',
+    per_page: '30',
+  });
+  const green = new Set(
+    runs.filter((run) => run.head_branch === branch).map((run) => run.head_sha)
+  );
   if (green.has(before)) {
     return diffFiles(before, after);
   }

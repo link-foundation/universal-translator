@@ -493,6 +493,61 @@ describe('detect-code-changes push ranges', () => {
   }
 });
 
+describe('inert pull request follow-ups', () => {
+  for (const [label, action, sameBase, conclusion, expectedInert] of [
+    [
+      'trusts a green run on the same base',
+      'synchronize',
+      true,
+      'success',
+      true,
+    ],
+    ['checks after the base changes', 'synchronize', false, 'success', false],
+    ['checks after the prior run fails', 'synchronize', true, 'failure', false],
+    ['checks the ready revision', 'ready_for_review', true, 'success', false],
+  ]) {
+    itUnless(sandboxed)(label, async () => {
+      const { root, baseSha, codeSha, headSha } = createMultiCommitFixture();
+      const { server, port, requests } = await startStubApi((_req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                event: 'pull_request',
+                conclusion,
+                head_sha: codeSha,
+                pull_requests: [
+                  {
+                    number: 42,
+                    head: { sha: codeSha },
+                    base: { sha: sameBase ? baseSha : codeSha },
+                  },
+                ],
+              },
+            ],
+          })
+        );
+      });
+      try {
+        const { status, outputs } = await runDetector(root, {
+          ...pushRangeEnv(codeSha, headSha, port),
+          GITHUB_EVENT_NAME: 'pull_request',
+          GITHUB_EVENT_ACTION: action,
+          GITHUB_PR_NUMBER: '42',
+        });
+        expect(status).toBe(0);
+        expect(outputs).toContain(`inert-pr-follow-up=${expectedInert}\n`);
+        expect(outputs).toContain(`bun-changed=${!expectedInert}\n`);
+        expect(requests.length).toBe(action === 'synchronize' ? 1 : 0);
+      } finally {
+        server.close();
+        rmSync(root, { force: true, recursive: true });
+      }
+    });
+  }
+});
+
 describe('suite selection', () => {
   for (const [file, enabled] of [
     ['LICENSE', []],

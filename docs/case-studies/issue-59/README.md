@@ -58,8 +58,12 @@ SHA. Successful comparison runs show whether an earlier issue persisted.
 
 Server-side filters prevent workflow creation on ordinary docs-only commits.
 GitHub evaluates a pull request against its base, so an inert follow-up in
-a mixed PR can still start a commit-tier run. Heavy PR suites require an
-explicit ready-for-review event on the chosen revision.
+a mixed PR can still create a commit-tier workflow. That workflow checks
+whether the immediately previous head passed the same workflow on the same
+base. It skips validation when both the PR head diff and the resulting merge
+diff contain only inert paths. A failed, canceled, unavailable, or
+different-base result keeps the full PR selection.
+Heavy PR suites require a ready-for-review event on the chosen revision.
 The full Git diff inside a selected workflow handles both sides of renames
 and lets an older failed run's inputs carry forward. PR selection uses the
 first parent of the tested merge commit. On a main push the detector checks

@@ -303,9 +303,11 @@ describe('CI timeout policy', () => {
 
   it('sets timeout-minutes for every link workflow job', () => {
     expect(listWorkflowJobs(linksWorkflow).sort()).toEqual([
+      'detect-changes',
       'link-checker',
       'pipeline-status',
     ]);
+    expect(getTimeoutMinutes(linksWorkflow, 'detect-changes')).toBe(5);
     expect(getTimeoutMinutes(linksWorkflow, 'link-checker')).toBe(10);
     expect(getTimeoutMinutes(linksWorkflow, 'pipeline-status')).toBe(5);
   });
