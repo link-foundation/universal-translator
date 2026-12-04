@@ -13,14 +13,17 @@ on:
       - '**/package.json'
       - '**/package-lock.json'
       - '.github/**'
-      - 'Cargo.*'
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
       - 'deno.lock'
       - 'scripts/run-with-budget-warning.sh'
+      - 'scripts/read-job-cancel-in-progress.sh'
+      - 'scripts/check-pipeline-status.sh'
       - '!**.md'
       - '!docs/**'
       - '!dev/log/**'
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: *security-paths
   schedule:
     - cron: '0 6 * * 1'
@@ -49,6 +52,7 @@ jobs:
     outputs:
       codeql-languages: ${{ steps.changes.outputs.codeql-languages }}
       audit-directories: ${{ steps.changes.outputs.audit-directories }}
+      rust-lock-changed: ${{ steps.changes.outputs.rust-lock-changed }}
       dependency-changed: ${{ steps.changes.outputs.dependency-changed }}
     steps:
       - uses: actions/checkout@v7
@@ -71,6 +75,7 @@ jobs:
     needs: [detect-changes]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (needs.detect-changes.result == 'success' && needs.detect-changes.outputs.codeql-languages != '[]'))
     # Analyze every file, not only the lines a pull request touches, so the
@@ -200,6 +205,31 @@ jobs:
           DEPRECATED_FAIL: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
         run: bash "$GITHUB_WORKSPACE/scripts/run-with-budget-warning.sh" 120 "Live npm deprecation check" node "$GITHUB_WORKSPACE/scripts/check-deprecated-packages.mjs" package-lock.json
 
+  rust-audit:
+    name: Audit Cargo lock
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       needs.detect-changes.outputs.rust-lock-changed == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-rust-audit
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        timeout-minutes: 2
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Audit the committed Cargo lock
+        run: bash scripts/run-with-budget-warning.sh 120 "Rust security audit" cargo audit --file Cargo.lock --deny yanked
+
   # Terminal status gate: runs even when the jobs above fail or are
   # cancelled, and turns a `timeout-minutes` kill (reported as cancelled)
   # into a red run. needs is derived and checked by the status-gate-coverage
@@ -221,6 +251,7 @@ jobs:
       - codeql
       - dependency-review
       - npm-audit
+      - rust-audit
     steps:
       - uses: actions/checkout@v7
         with:
@@ -235,6 +266,8 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ACTION: ${{ github.event.action }}
+          RUN_DRAFT: ${{ github.event.pull_request.draft }}
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           HEAD_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.number) || github.ref }}
         run: bash scripts/check-pipeline-status.sh

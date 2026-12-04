@@ -296,8 +296,7 @@ const checks = {
     const absent = cited.filter((path) => !existsSync(join(root, path)));
     return absent.length ? `cites missing ${absent.join(', ')}` : undefined;
   },
-  // The Node.js test job fails when line, branch or function coverage of the
-  // library and the CLI drops below 90%.
+  // Bun checks line and function coverage in CI. The local Node command also checks branches.
   'test-coverage': () => {
     const { scripts } = JSON.parse(
       readFileSync(join(root, 'package.json'), 'utf8')
@@ -314,9 +313,17 @@ const checks = {
     if (low.length) {
       return `test:coverage needs ${low.join(', ')} thresholds of 90% or more`;
     }
-    return mentionsAll('.github/workflows/release.yml', [
-      'npm run test:coverage',
-    ]);
+    return (
+      mentionsAll('.github/workflows/release.yml', ['scripts/test-bun.sh']) ||
+      mentionsAll('scripts/test-bun.sh', [
+        '--coverage',
+        'scripts/check-bun-coverage.mjs',
+      ]) ||
+      mentionsAll('scripts/check-bun-coverage.mjs', [
+        'lines: 94',
+        'functions: 95',
+      ])
+    );
   },
   'source-layout': () => {
     const layers = ['meta', 'formal', 'natural'];

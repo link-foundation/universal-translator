@@ -92,6 +92,17 @@ describe('security workflow', () => {
     );
   });
 
+  it('audits the Cargo lock after changes and on a schedule', () => {
+    const audit = getJobBlock('rust-audit');
+    expect(audit).toContain(
+      "needs.detect-changes.outputs.rust-lock-changed == 'true'"
+    );
+    expect(audit).toContain("github.event_name == 'schedule'");
+    expect(audit).toContain('cargo-audit@0.23.0');
+    expect(audit).toContain('cargo audit --file Cargo.lock --deny yanked');
+    expect(getJobBlock('pipeline-status')).toContain('      - rust-audit');
+  });
+
   it('fails closed on high-severity advisories in every npm lock', () => {
     const audit = getJobBlock('npm-audit');
     const directories = audit.match(

@@ -124,15 +124,13 @@ describe('standalone shell scripts under shellcheck', () => {
   });
 
   it('runs the workflow when a shell script or hook changes', () => {
-    for (const trigger of ['push:', 'pull_request:']) {
-      const paths = workflowsWorkflow.slice(
-        workflowsWorkflow.indexOf(trigger),
-        workflowsWorkflow.indexOf('workflow_dispatch:')
-      );
-      expect(paths).toContain("      - '**.sh'\n");
-      expect(paths).toContain("      - '**/.shellcheckrc'\n");
-      expect(paths).toContain("      - '.husky/**'\n");
-    }
+    const [, paths] = workflowsWorkflow.match(
+      /paths: &workflows-paths\n((?: {6}- .+\n)+)/
+    );
+    expect(workflowsWorkflow).toContain('paths: *workflows-paths');
+    expect(paths).toContain("      - '**.sh'\n");
+    expect(paths).toContain("      - '**/.shellcheckrc'\n");
+    expect(paths).toContain("      - '.husky/**'\n");
   });
 
   // The workflow's pedantic zizmor pass can hang on the GitHub API; the
@@ -294,10 +292,10 @@ describe('reproducible workflow tooling and runner policy', () => {
       '@secretlint/secretlint-rule-preset-recommend'
     );
   });
-  it('pins every hosted OS image in every workflow', () => {
+  it('uses pinned Ubuntu runner images in every workflow', () => {
     for (const file of activeWorkflows) {
       expect(readWorkflow(file)).not.toMatch(
-        /\b(?:ubuntu|macos|windows)-latest\b/
+        /\b(?:ubuntu-latest|(?:macos|windows)-(?:latest|\d+))\b/
       );
     }
   });

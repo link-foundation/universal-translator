@@ -312,8 +312,9 @@ async function detectChanges() {
     codeqlTooling ||
     packageFiles.some(
       (file) =>
-        /\.(?:[cm]?js|tsx?|jsx)$/.test(file) &&
-        !/^(?:experiments|examples\/programs|docs|dev\/log)\//.test(file)
+        /(?:\.(?:[cm]?js|tsx?|jsx)$|(?:^|\/)package(?:-lock)?\.json$)/.test(
+          file
+        ) && !/^(?:experiments|examples\/programs|docs|dev\/log)\//.test(file)
     )
   ) {
     codeqlLanguages.push('javascript-typescript');
@@ -344,6 +345,10 @@ async function detectChanges() {
     }
   );
   setOutput('audit-directories', JSON.stringify(auditDirectories));
+  setOutput(
+    'rust-lock-changed',
+    securityTooling || packageFiles.includes('Cargo.lock')
+  );
   setOutput(
     'dependency-changed',
     securityTooling ||

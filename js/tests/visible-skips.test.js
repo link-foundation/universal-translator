@@ -137,7 +137,7 @@ describe('test file discovery', () => {
 
 it('uses Bun for the JavaScript CI suite and retains local Deno discovery', () => {
   const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
-  expect(workflow).toContain('bun test --timeout 30000');
+  expect(workflow).toContain('bash scripts/test-bun.sh');
   expect(workflow).not.toContain('deno test');
   expect(workflow).not.toContain('npm run test:coverage');
   expect(readFileSync('deno.json', 'utf8')).toContain('js/tests');

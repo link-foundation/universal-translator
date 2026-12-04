@@ -18,13 +18,15 @@ describe('repository-wide workflow audit coverage', () => {
     const scripts = [
       ...new Set(workflow.match(/scripts\/[\w.-]+\.(?:mjs|sh)/g)),
     ];
-    const filters = [...workflow.matchAll(/^ {4}paths:\n((?: {6}- .+\n)+)/gm)];
-    expect(filters.length).toBe(2);
-    for (const [, filter] of filters) {
-      expect(filter).toContain("'.github/**'");
-      for (const script of scripts) {
-        expect(filter).toContain(`'${script}'`);
-      }
+    const [, filter] = workflow.match(
+      /^ {4}paths: &workflows-paths\n((?: {6}- .+\n)+)/m
+    );
+    expect(workflow).toContain('paths: *workflows-paths');
+    expect(filter).toContain("'.github/**'");
+    for (const script of scripts) {
+      expect(filter).toContain(
+        script.endsWith('.sh') ? "'**.sh'" : `'${script}'`
+      );
     }
   });
 

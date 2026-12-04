@@ -120,7 +120,7 @@ describe('pipeline status gate', () => {
   it('does not cancel superseded jobs on main', () => {
     expect(workflow).not.toContain('      cancel-in-progress: true');
     expect(workflow).toContain(
-      "      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
+      "  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}"
     );
   });
 
@@ -281,6 +281,8 @@ describe('pipeline status supersede detection', () => {
         const context = {
           RUN_SHA: fork,
           HEAD_REF: 'refs/pull/7/head',
+          GITHUB_EVENT_NAME: 'pull_request',
+          RUN_ACTION: 'synchronize',
           BRANCH_NAME: 'main',
           GIT_REMOTE: dir,
           BRANCH_HEAD_SHA: '',
@@ -317,6 +319,8 @@ describe('pipeline status supersede detection', () => {
         {
           RUN_SHA: 'aaa111',
           BRANCH_HEAD_SHA: 'bbb222',
+          GITHUB_EVENT_NAME: 'pull_request',
+          RUN_ACTION: 'synchronize',
           WORKFLOW_FILE: '.github/workflows/links.yml',
         }
       );
@@ -324,9 +328,6 @@ describe('pipeline status supersede detection', () => {
       expect(result.status).toBe(0);
       expect(result.stdout).toContain(
         'Cancelled jobs in a superseded run::link-checker'
-      );
-      expect(result.stdout).toContain(
-        'This run tests aaa111; main is at bbb222.'
       );
     }
   );
@@ -352,16 +353,36 @@ describe('pipeline status supersede detection', () => {
   );
 
   itUnless(sandboxed, noPosixShell)(
-    'fails closed when cancel-in-progress is an expression',
+    'excuses only draft synchronization for the draft-only policy',
     () => {
-      const result = runGate(cancelled, {
+      const context = {
         RUN_SHA: 'aaa111',
         BRANCH_HEAD_SHA: 'bbb222',
+        GITHUB_EVENT_NAME: 'pull_request',
         WORKFLOW_FILE: '.github/workflows/release.yml',
-      });
+      };
 
-      expect(result.status).toBe(1);
-      expect(result.stdout).toContain('expression or otherwise unreadable');
+      expect(
+        runGate(cancelled, {
+          ...context,
+          RUN_ACTION: 'synchronize',
+          RUN_DRAFT: 'true',
+        }).status
+      ).toBe(0);
+      expect(
+        runGate(cancelled, {
+          ...context,
+          RUN_ACTION: 'synchronize',
+          RUN_DRAFT: 'false',
+        }).status
+      ).toBe(1);
+      expect(
+        runGate(cancelled, {
+          ...context,
+          RUN_ACTION: 'opened',
+          RUN_DRAFT: 'true',
+        }).status
+      ).toBe(1);
     }
   );
 

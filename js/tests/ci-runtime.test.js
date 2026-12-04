@@ -1,0 +1,73 @@
+import { describe, expect } from 'test-anywhere';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
+
+describe('Bun coverage verification', () => {
+  itUnless(sandboxed)(
+    'requires both library and CLI coverage at the configured floor',
+    () => {
+      const directory = mkdtempSync(join(tmpdir(), 'bun-coverage-'));
+      const report = join(directory, 'lcov.info');
+      const record = (file, lines) =>
+        `SF:${file}\nLF:100\nLH:${lines}\nFNF:1\nFNH:1\nend_of_record\n`;
+      const run = (contents) => {
+        writeFileSync(report, contents);
+        return spawnSync('node', ['scripts/check-bun-coverage.mjs', report], {
+          encoding: 'utf8',
+        });
+      };
+      try {
+        const library = record('js/src/index.js', 94);
+        expect(run(library + record('bin/ut.mjs', 94)).status).toBe(0);
+        const low = run(library + record('bin/ut.mjs', 93));
+        expect(low.status).toBe(1);
+        expect(low.stderr).toContain('lines must reach 94%');
+        const missing = run(library + record('js/tests/coverage.test.js', 10));
+        expect(missing.status).toBe(1);
+        expect(missing.stderr).toContain('for both js/src and bin');
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
+  );
+});
+
+describe('native dependency setup', () => {
+  itUnless(sandboxed, noPosixShell)(
+    'installs the lockfile without hooks and fetches the grammar once',
+    () => {
+      const run = (verbose) =>
+        spawnSync(
+          'bash',
+          [
+            '-e',
+            '-c',
+            [
+              'npm() { printf "npm %s\\n" "$*"; }',
+              'node() { printf "node %s\\n" "$*"; }',
+              `source "${resolve('scripts/install-native-test-dependencies.sh')}"`,
+            ].join('\n'),
+          ],
+          {
+            encoding: 'utf8',
+            env: { ...process.env, CI_INSTALL_VERBOSE: verbose },
+          }
+        );
+      const standard = run('0');
+      expect(standard.status).toBe(0);
+      expect(standard.stdout.trim().split('\n')).toEqual([
+        'npm ci --omit=dev --ignore-scripts --no-audit --no-fund',
+        'node scripts/update-meta-grammar.mjs',
+      ]);
+      const traced = run('1');
+      expect(traced.status).toBe(0);
+      expect(traced.stdout).toContain('--loglevel=verbose --timing');
+      expect(traced.stdout).toContain(
+        'node scripts/update-meta-grammar.mjs --trace'
+      );
+    }
+  );
+});

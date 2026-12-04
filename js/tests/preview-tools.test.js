@@ -40,10 +40,14 @@ describe('preview container jobs', () => {
     const writer = jobBlock('preview-regen');
     expect(check).not.toBe('');
     expect(containerImage(check)).toBe(containerImage(writer));
-    expect(check).toContain("if: github.event_name == 'pull_request'");
+    expect(check).toContain(
+      "if: github.event_name == 'pull_request' && !github.event.pull_request.draft"
+    );
     expect(check).toContain('contents: read');
     expect(check).not.toContain('contents: write');
-    expect(check).toContain('cancel-in-progress: true');
+    expect(check).toContain(
+      "cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}"
+    );
     expect(check).toContain('run: node scripts/update-preview-images.mjs');
     expect(/git push|push-main|git commit/.test(check)).toBe(false);
     expect(jobBlock('pipeline-status')).toContain('- preview-check');
@@ -139,6 +143,8 @@ describe('preview container jobs', () => {
   });
 
   it('runs pull request and push checks when a preview helper changes', () => {
+    expect(workflow).toContain('paths: &app-paths');
+    expect(workflow).toContain('paths: *app-paths');
     for (const file of [
       'setup-preview-gh.sh',
       'check-preview-tools.sh',
@@ -147,7 +153,7 @@ describe('preview container jobs', () => {
       'update-preview-images.mjs',
     ]) {
       const listed = workflow.split(`- 'scripts/${file}'`).length - 1;
-      expect(`${file} ${listed}`).toBe(`${file} 2`);
+      expect(`${file} ${listed}`).toBe(`${file} 1`);
     }
   });
 });

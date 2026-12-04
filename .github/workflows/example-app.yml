@@ -18,6 +18,8 @@ on:
       - 'scripts/check-preview-tools.sh'
       - 'scripts/push-main-with-rebase-retry.mjs'
       - 'scripts/run-with-budget-warning.sh'
+      - 'scripts/read-job-cancel-in-progress.sh'
+      - 'scripts/check-pipeline-status.sh'
       - 'scripts/check-desktop-compat.mjs'
       - 'scripts/deploy-pages.mjs'
       - 'scripts/github-api.mjs'
@@ -567,6 +569,8 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ACTION: ${{ github.event.action }}
+          RUN_DRAFT: ${{ github.event.pull_request.draft }}
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           HEAD_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.number) || github.ref }}
         run: bash scripts/check-pipeline-status.sh

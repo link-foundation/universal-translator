@@ -854,47 +854,42 @@ Two manual release modes are available via GitHub Actions:
 
 ### CI/CD Pipeline
 
-The GitHub Actions workflow (`.github/workflows/release.yml`) implements a fast-fail pipeline:
+GitHub Actions runs on Ubuntu. A JavaScript-only test change selects Bun, a
+Rust-only change selects Rust, and shared translator inputs select both
+implementations and their dependent checks. Plain Markdown, archived case
+study logs, and placeholder files skip automatic workflows. Files that tests
+read as fixtures and release changesets have explicit exceptions.
 
-**Fast checks** (~7-30s each, run first for fastest feedback):
+Draft pull requests run the fast checks and the selected Bun suite. When a
+pull request is ready for review, the same revision also runs its selected
+Rust, native translation, container, example-app, and CodeQL checks as
+applicable. New commits to a ready pull request are checked at the ready tier.
+Node remains in CI for tools such as npm, publishing, and syntax checking.
+The Node and Deno test commands and the local Safari experiment are still
+available to contributors.
 
-1. **Test compilation**: Syntax-checks all `.mjs` files with `node --check`
-2. **Lint, format & secrets scan**: ESLint, Prettier, jscpd, and [secretlint](https://github.com/secretlint/secretlint) for credential leak detection
-3. **File line limits**: Enforces the 1500-line limit on JavaScript (`.js`, `.mjs`, `.cjs`) and Markdown (`.md`) files plus `release.yml`
-4. **Changeset check**: Validates PR has exactly one changeset (added by that PR)
-5. **Version check**: Blocks manual version changes in `package.json`
-6. **Documentation validation**: Checks required doc files (doc line limits are enforced by the file line limits check)
+Use `gh workflow run release.yml --ref <branch> -f release_mode=checks`
+to run the release quality gates without publishing. For prose changes,
+`-f release_mode=docs` runs documentation validation, and
+`gh workflow run links.yml --ref <branch>` checks links explicitly. The
+example-app, security, and workflow-audit workflows also support manual runs.
+The [issue #59 case study](docs/case-studies/issue-59/README.md) lists the
+inputs for each workflow and explains GitHub's automatic filter limits.
 
-**Slow checks** (only run after all fast checks pass):
-
-7. **Ubuntu tests**: Node.js, Bun, and Deno run in parallel with the Rust suite and cross-language output checks
-8. **Broken link checks**: Validates all links in Markdown/HTML files (separate workflow)
-
-**Release** (on merge to main):
-
-9. **Changeset merge**: Combines multiple pending changesets at release time
-10. **Release**: Automated versioning and npm publishing
-11. **Optional Docker publish**: Publishes Docker Hub `latest` and npm-version tags after the npm package is visible
+On main, the release workflow checks publish credentials before heavy release
+work, versions the tested revision, and lets npm and Docker publishing proceed
+once their prerequisites pass.
 
 #### Reasonable Timeouts
 
-Every CI job declares an explicit `timeout-minutes` so hung steps fail
-in minutes instead of reaching the GitHub Actions default of six hours.
-Fast checks use 5-10 minute caps, release jobs use 50 minutes, and the
-link checker uses 10 minutes for external network variance.
+Fast checks have 5–10 minute job backstops, Bun has 20 minutes, and publishing
+has 65 minutes. Long steps have their own budget, and the pipeline gate reports
+unexplained cancellations as failures. See [CI timeout budgets](docs/CI-TIMEOUT-BUDGETS.md).
 
-That cap is a backstop, never the deadline: GitHub reports a job it
-kills as **cancelled**, not **failed**. Long steps therefore own an
-explicit budget via `scripts/run-with-budget-warning.sh`, which warns at
-70% of the budget and fails the step with exit code 124 when it expires.
-See [CI-TIMEOUT-BUDGETS.md](docs/CI-TIMEOUT-BUDGETS.md).
-
-Individual tests are also capped inside supported runners:
-`npm test` runs `node --test --test-timeout=30000`, and the CI Bun
-runner uses `bun test --timeout 30000`. Both bound a _single test_, not
-the suite, which is why the suite budget above exists. Deno does not
-provide a single global per-test timeout flag, so Deno tests are
-protected by their step budget and the matrix job backstop.
+CI runs Bun with a 30-second per-test cap and keeps the separate suite budget.
+Ready and main runs require at least 94% line coverage and 95% function
+coverage across the JavaScript library and CLI. `npm run test:coverage`
+includes a 91% branch floor for local runs.
 
 See [BEST-PRACTICES.md](docs/BEST-PRACTICES.md) for detailed explanations of each practice.
 

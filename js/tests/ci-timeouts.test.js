@@ -277,8 +277,8 @@ describe('CI timeout policy', () => {
       'version-check': 5,
       'changeset-check': 10,
       lint: 10,
-      test: 15,
-      translation: 30,
+      test: 20,
+      translation: 35,
       'native-translation': 100,
       'validate-docs': 5,
       release: 65,
@@ -330,7 +330,9 @@ describe('CI timeout policy', () => {
     expect(packageJson.scripts.test).toBe(
       'node --test --test-timeout=30000 js/tests/*.test.js'
     );
-    expect(releaseWorkflow).toContain('bun test --timeout 30000');
+    expect(readWorkflow('scripts/test-bun.sh')).toContain(
+      'bun test --timeout 30000'
+    );
   });
 
   it('documents that the Bun flag bounds a test and not the suite', () => {
