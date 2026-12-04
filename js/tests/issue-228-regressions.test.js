@@ -82,7 +82,8 @@ describe('Deno lock and npm install script policies', () => {
 
   const installScripts = (root) =>
     Object.entries(JSON.parse(read(`${root}package-lock.json`)).packages)
-      .filter(([, info]) => info.hasInstallScript)
+      // The empty lockfile key represents the local package's lifecycle hooks.
+      .filter(([entry, info]) => entry !== '' && info.hasInstallScript)
       .map(([entry, info]) => [
         info.name ?? entry.split('node_modules/').at(-1),
         info.version,
@@ -99,7 +100,7 @@ describe('Deno lock and npm install script policies', () => {
       },
     ],
   ]) {
-    it(`requires an explicit decision for every install script in ${root || 'the root'} lock, including optional OS packages`, () => {
+    it(`requires an explicit decision for every dependency install script in ${root || 'the root'} lock, including optional OS packages`, () => {
       const pkg = JSON.parse(read(`${root}package.json`));
       const scripts = installScripts(root);
       expect(scripts.length).toBeGreaterThan(0);
