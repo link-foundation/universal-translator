@@ -1,0 +1,13 @@
+Before: COLLECT_COVERAGE=true bash scripts/test-bun.sh
+(fail) published package artifact > packs and installs the renamed package with a working npx command [30020.17ms]
+  ^ this test timed out after 30000ms.
+
+After: bun test --timeout 30000 js/tests/package-artifact.test.js js/tests/visible-skips.test.js
+(pass) published package artifact > packs the renamed package with its entry points and grammar [3679.14ms]
+(pass) published package artifact > installs the tarball with a working npx command [12310.19ms]
+(pass) published package artifact > checks parity and translates source with the installed command [4732.13ms]
+(pass) published package artifact > translates programs with the installed command [7072.01ms]
+(pass) published package artifact > imports both public entry points from the installed package [448.76ms]
+ 493 pass
+ 0 fail
+Ran 493 tests across 2 files. [28.51s]

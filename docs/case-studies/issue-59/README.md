@@ -42,6 +42,12 @@ SHA. Successful comparison runs show whether an earlier issue persisted.
 | Dec 4 implementation | [Rust audit before](data/rust-audit-before.txt) and [after](data/rust-audit-after.txt)                                                                                                                                                                               | The new committed-lock scan found `pin-project-lite 0.2.18` yanked. Updated only that lock entry to compatible `0.2.19` and configured the audit to fail on future yanked entries. [Crates.io index](https://index.crates.io/pi/n-/pin-project-lite)                                                                                                                                                                                                                                                                                  |
 | Dec 4 implementation | Local Bun coverage run plus `js/tests/natural.test.js`                                                                                                                                                                                                               | Coverage made two large tests exceed 30 seconds. They held an entire corpus sweep in each test. Group by input language and representative translation target with the same fixtures, assertions and one shared cache per target.                                                                                                                                                                                                                                                                                                     |
 
+The local coverage run exposed a second timeout in the published-package smoke test.
+Tarball creation, a fresh install, and CLI and library subprocesses shared a
+30-second limit. Five smaller cases now share the same installed tarball and bound each
+child command. The npm install uses cached dependencies when available and can
+still fetch them on a cold machine. [Before and after logs](data/bun-package-smoke.txt)
+
 ## How routing works
 
 | Input                                                                                                              | Automatically selected work                                                                                                              |
