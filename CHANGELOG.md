@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.31.0
+
+### Minor Changes
+
+- Verify that an explicitly selected Lean source translates recursive `Nat` matches into standalone Rust functions in context-dependent fragment mode.
+
+  Auto-detect and translate Lean definitions that match a natural-number parameter on zero and its successor. Preserve the predecessor binding and recursive calls when emitting Rust fragments.
+
+  Replace shipped sentence macros with ontology-grounded link definitions. Read recursive and mutually recursive phrases, validate production captures, compose shared operation and query syntax from data, and save custom rule wordings as explicit links. Preserve legacy template APIs and add Rust profile compilation.
+
+  Fetch and verify the pinned Meta Language dependency during installation and packaging instead of committing its source copy. Keep compatibility patches and original/patched digests reproducible, and include the prepared runtime in published packages for offline use.
+
 ## 0.30.0
 
 ### Minor Changes
