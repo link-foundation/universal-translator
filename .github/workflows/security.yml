@@ -105,6 +105,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           config-file: ./.github/codeql/codeql-config.yml
+          trap-caching: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.run_attempt == '1') }}
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@v4

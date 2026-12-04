@@ -61,6 +61,9 @@ describe('security workflow', () => {
     expect(codeql).toContain('uses: actions/checkout@v7');
     expect(codeql).toContain('uses: github/codeql-action/init@v4');
     expect(codeql).toContain('languages: ${{ matrix.language }}');
+    expect(codeql).toContain(
+      "trap-caching: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.run_attempt == '1') }}"
+    );
     expect(codeql).toContain('uses: github/codeql-action/autobuild@v4');
     expect(codeql).toContain('uses: github/codeql-action/analyze@v4');
   });
