@@ -105,6 +105,66 @@ describe('fragment kinds', () => {
   });
 });
 
+describe('Lean natural number matches', () => {
+  it('translates a recursive function using fragment and partial options', () => {
+    const example = (extension) =>
+      readFileSync(
+        new URL(
+          `../../examples/translation/lean-nat-match/sum-to.${extension}`,
+          import.meta.url
+        ),
+        'utf8'
+      );
+    const source = example('lean').trimEnd();
+    const result = translator.translatePartial(source, 'lean', 'rust', {
+      mode: 'context-dependent',
+      fragment: true,
+    });
+    expect(result.complete).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.text).toBe(example('rs'));
+    expect(parseFragment(source, 'lean').kind).toBe('functions');
+  });
+
+  it('reads successor-first arms, constructor aliases and indented values', () => {
+    const source = `def positive (value : Nat) : Bool := match value with
+  -- A successor is positive.
+  | .succ _ =>
+    true
+  | Nat.zero => false -- Zero is the base case.
+
+def existing (n : Int) : Int := Id.run do
+  return n
+`;
+    expect(translateFragment(source, 'lean', 'rust'))
+      .toBe(`fn positive(value: u64) -> bool {
+    if value == 0 {
+        return false; // Zero is the base case.
+    } else {
+        // A successor is positive.
+        return true;
+    }
+}
+
+fn existing(n: i64) -> i64 {
+    return n;
+}
+`);
+  });
+
+  it('rejects incomplete matches and matches without a Nat parameter', () => {
+    const definition = 'def f (n : Nat) : Nat := match n with';
+    for (const source of [
+      `${definition} | 0 => 0`,
+      `${definition} | 0 => 0 | Nat.zero => 1`,
+      `${definition} | 0 => 0 | Nat.succ k => k | _ => 1`,
+      'def f (n : Int) : Int := match n with | 0 => 0 | Nat.succ k => k',
+    ]) {
+      expect(() => parseFragment(source, 'lean')).toThrow();
+    }
+  });
+});
+
 describe('fragments in every language', () => {
   it('match the shared goldens under examples/programs/fragments', () => {
     for (const { path, text } of expected) {

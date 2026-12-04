@@ -1,4 +1,4 @@
-// Lean 4: every function is a `partial def` whose body is a do block. A
+// The Lean 4 writer emits each function as a `partial def` with a do block. A
 // function that returns a value runs in the identity monad (`Id.run do`),
 // so it computes without output; a procedure and main run in `IO`, where
 // prints happen. Variables are `let` (or `let mut` when they change) with
@@ -7,7 +7,14 @@
 // Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
 // an array index becomes a natural number with Int.toNat.
 
-import { laterCalls, name, node, walk } from '../../meta/tree.js';
+import {
+  block,
+  laterCalls,
+  name,
+  node,
+  number,
+  walk,
+} from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 import { commentNode, defaultValues } from './shared.js';
 import { realValue } from '../numbers.js';
@@ -293,8 +300,122 @@ const expressionParser = (Base) =>
     }
   };
 
+const matchParser = (Base) =>
+  class LeanMatchParser extends expressionParser(Base) {
+    openExpressionIndent() {
+      while (this.peek().type === 'newline') {
+        this.next();
+      }
+      if (this.peek().type !== 'indent') {
+        return false;
+      }
+      this.next();
+      return true;
+    }
+
+    closeExpressionIndent(indented) {
+      if (indented && this.next().type !== 'dedent') {
+        throw new SyntaxError(
+          'Expected the end of the expression',
+          this.peek().line
+        );
+      }
+    }
+
+    // The two Nat constructors become an exhaustive test and a predecessor
+    // binding scoped to the successor branch.
+    natMatch(parameters) {
+      this.expect('match');
+      const subject = this.expectName();
+      this.expect('with');
+      const line = this.peek().line;
+      if (
+        !parameters.some(({ name, type }) => name === subject && type === 'Nat')
+      ) {
+        throw new SyntaxError('Expected a Nat parameter in match', line);
+      }
+      const indented = this.openExpressionIndent();
+      const first = this.natMatchArm();
+      const second = this.natMatchArm();
+      const [zero, successor] =
+        first.predecessor === undefined ? [first, second] : [second, first];
+      if (
+        zero.predecessor !== undefined ||
+        successor.predecessor === undefined ||
+        this.is('|')
+      ) {
+        throw new SyntaxError(
+          'Expected one zero arm and one successor arm',
+          line
+        );
+      }
+      this.closeExpressionIndent(indented);
+
+      if (successor.predecessor !== '_') {
+        successor.statements.unshift(
+          node('Declaration', {
+            name: successor.predecessor,
+            type: 'Nat',
+            value: node('Binary', {
+              operator: 'subtract',
+              left: name(subject),
+              right: number(1),
+            }),
+          })
+        );
+      }
+      return node('If', {
+        condition: node('Binary', {
+          operator: 'equal',
+          left: name(subject),
+          right: number(0),
+        }),
+        then: block(zero.statements),
+        otherwise: block(successor.statements),
+      });
+    }
+
+    natMatchArm() {
+      const statements = this.matchComments();
+      this.expect('|');
+      let predecessor;
+      const token = this.peek();
+      if (token.type === 'number' && token.value === '0') {
+        this.next();
+      } else {
+        this.accept('Nat');
+        this.expect('.');
+        if (!this.accept('zero')) {
+          this.expect('succ');
+          predecessor = this.expectName();
+        }
+      }
+      this.expect('=>');
+      const indented = this.openExpressionIndent();
+      statements.push(...this.matchComments());
+      statements.push(node('Return', { value: this.expression() }));
+      if (this.peek().trailing) {
+        statements.push(commentNode(this.next()));
+      }
+      if (!this.is('|')) {
+        this.endStatement();
+      }
+      this.closeExpressionIndent(indented);
+      return { predecessor, statements };
+    }
+
+    matchComments() {
+      const statements = [];
+      while (this.peek().type === 'comment') {
+        statements.push(commentNode(this.next()));
+        this.skipSeparators();
+      }
+      return statements;
+    }
+  };
+
 const parser = (Base) =>
-  class LeanParser extends expressionParser(Base) {
+  class LeanParser extends matchParser(Base) {
     item() {
       const token = this.peek();
       if (token.type === 'comment') {
@@ -330,7 +451,6 @@ const parser = (Base) =>
       return metaTypes[spelled] ?? spelled;
     }
 
-    // partial def name (a : Int) (b : Int) : Int := Id.run do <block>
     definition() {
       this.accept('partial');
       this.expect('def');
@@ -353,6 +473,24 @@ const parser = (Base) =>
       const returnType =
         (returns && (metaTypes[returns] ?? returns)) || spelled;
       this.expect(':=');
+      return node('Function', {
+        name: functionName,
+        parameters,
+        returnType,
+        body: this.definitionBody(parameters),
+      });
+    }
+
+    definitionBody(parameters) {
+      const indented = this.openExpressionIndent();
+      const body = this.is('match')
+        ? block([this.natMatch(parameters)])
+        : this.doBody();
+      this.closeExpressionIndent(indented);
+      return body;
+    }
+
+    doBody() {
       if (this.accept('Id')) {
         this.expect('.');
         this.expect('run');
@@ -365,12 +503,7 @@ const parser = (Base) =>
       if (last?.kind === 'Return' && last.value?.name === 'default') {
         body.statements.pop();
       }
-      return node('Function', {
-        name: functionName,
-        parameters,
-        returnType,
-        body,
-      });
+      return body;
     }
 
     // The statements indented below the line that opens a block.

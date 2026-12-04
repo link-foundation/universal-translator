@@ -85,6 +85,78 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
+mod lean_nat_match {
+    use super::*;
+
+    const SOURCE: &str = include_str!("../../examples/translation/lean-nat-match/sum-to.lean");
+    include!("../../examples/translation/lean-nat-match/sum-to.rs");
+
+    #[test]
+    fn translates_issue_53_in_fragment_and_partial_mode() {
+        let source = SOURCE.trim_end();
+        let result = Translator::new()
+            .translate_partial(source, "lean", "rust", Options::default(), true)
+            .unwrap();
+        assert!(result.complete, "{:?}", result.errors);
+        assert!(result.errors.is_empty());
+        assert_eq!(
+            result.text,
+            include_str!("../../examples/translation/lean-nat-match/sum-to.rs")
+        );
+        assert_eq!(
+            parse_fragment(source, "lean").unwrap().kind,
+            FragmentKind::Functions
+        );
+    }
+
+    #[test]
+    fn computes_the_base_case_and_triangular_numbers() {
+        assert_eq!([0, 1, 5, 100].map(sum_to), [0, 1, 15, 5050]);
+    }
+
+    #[test]
+    fn reads_successor_first_aliases_and_indented_values() {
+        let source = "def positive (value : Nat) : Bool := match value with
+  -- A successor is positive.
+  | .succ _ =>
+    true
+  | Nat.zero => false -- Zero is the base case.
+
+def existing (n : Int) : Int := Id.run do
+  return n
+";
+        assert_eq!(
+            translate(source, "lean", "rust"),
+            "fn positive(value: u64) -> bool {
+    if value == 0 {
+        return false; // Zero is the base case.
+    } else {
+        // A successor is positive.
+        return true;
+    }
+}
+
+fn existing(n: i64) -> i64 {
+    return n;
+}
+"
+        );
+    }
+
+    #[test]
+    fn rejects_incomplete_matches_and_scrutinees_without_a_nat_parameter() {
+        let definition = "def f (n : Nat) : Nat := match n with";
+        for source in [
+            format!("{definition} | 0 => 0"),
+            format!("{definition} | 0 => 0 | Nat.zero => 1"),
+            format!("{definition} | 0 => 0 | Nat.succ k => k | _ => 1"),
+            "def f (n : Int) : Int := match n with | 0 => 0 | Nat.succ k => k".to_owned(),
+        ] {
+            assert!(parse_fragment(&source, "lean").is_err(), "{source}");
+        }
+    }
+}
+
 #[test]
 fn reads_back_python_pass_in_an_empty_constructor() {
     let javascript = "class Counter {

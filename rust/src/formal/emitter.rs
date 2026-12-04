@@ -250,6 +250,11 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        match (self.id(), meta) {
+            ("rust", "Nat") => return "u64".into(),
+            ("lean", "Nat") => return "Nat".into(),
+            _ => {}
+        }
         if self.id() == "rust"
             && let Some(written) = crate::meta::io::rust_type(meta)
         {
