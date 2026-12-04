@@ -16,7 +16,8 @@
     "data/",
     "CHANGELOG.md",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "scripts/update-meta-grammar.mjs"
   ],
   "exports": {
     ".": {
@@ -45,11 +46,13 @@
     "example:desktop:package": "npm --prefix examples/universal-app run desktop:package",
     "example:desktop:make": "npm --prefix examples/universal-app run desktop:make",
     "example:mobile:sync": "npm --prefix examples/universal-app run mobile:sync",
-    "prepare": "node scripts/install-git-hooks.mjs",
+    "prepare": "node scripts/update-meta-grammar.mjs && node scripts/install-git-hooks.mjs",
     "changeset": "changeset",
     "changeset:version": "node scripts/changeset-version.mjs",
     "changeset:publish": "changeset publish",
-    "changeset:status": "changeset status --since=origin/main"
+    "changeset:status": "changeset status --since=origin/main",
+    "prepack": "node scripts/update-meta-grammar.mjs",
+    "postinstall": "node scripts/update-meta-grammar.mjs"
   },
   "keywords": [
     "javascript",
