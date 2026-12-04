@@ -91,6 +91,36 @@ impl Parser { fn hidden(&self) {} pub fn visible(&self) {} }
     );
   });
 
+  it('pairs TypeScript declarations with their implementation module and Rust methods', () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL('parity.json', root), 'utf8')
+    );
+    const modules = readInventory(fileURLToPath(root), manifest);
+    const translator = modules.find((module) =>
+      module.files.javascript?.some(
+        ({ path }) => path === 'js/src/translator.js'
+      )
+    );
+    assert.ok(
+      translator.files.javascript.some(
+        ({ path }) => path === 'js/src/translator.d.ts'
+      )
+    );
+    const toMeta = translator.api.find(({ name }) => name === 'tometa');
+    assert.ok(
+      toMeta.implementations.javascript.some(
+        ({ name }) => name === 'GrammarTranslator.toMeta'
+      )
+    );
+    assert.ok(
+      toMeta.implementations.rust.some(({ name }) => name === 'to_meta')
+    );
+    assert.equal(
+      translator.api.filter(({ name }) => name === 'translate').length,
+      1
+    );
+  });
+
   it('regenerates every declaration and shared file without stale entries', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('parity.json', root), 'utf8')

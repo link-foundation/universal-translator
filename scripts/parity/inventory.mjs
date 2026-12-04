@@ -17,15 +17,20 @@ export const trees = [
 ];
 
 // Connected components prevent split/merged ports from being listed twice.
+const implementationPath = (path) => path.replace(/\.d\.ts$/u, '.js');
+
 function moduleGroups(code, rust) {
   const groups = [];
   for (const path of code) {
-    const ports =
-      path.startsWith('js/src/') && !path.endsWith('.ts')
-        ? rustPortPaths(path, rust)
-        : [];
-    const connected = groups.filter((group) =>
-      ports.some((port) => group.rust.has(port))
+    const ports = path.startsWith('js/src/')
+      ? rustPortPaths(implementationPath(path), rust)
+      : [];
+    const connected = groups.filter(
+      (group) =>
+        ports.some((port) => group.rust.has(port)) ||
+        group.javascript.some(
+          (other) => implementationPath(other) === implementationPath(path)
+        )
     );
     const group = { javascript: [path], rust: new Set(ports) };
     for (const prior of connected) {
@@ -54,7 +59,11 @@ function publicApi(files) {
       for (const symbol of entry.public.filter(
         ({ kind }) => kind !== 'reexport'
       )) {
-        const key = symbol.name.replaceAll('_', '').toLowerCase();
+        const key = symbol.name
+          .split('.')
+          .at(-1)
+          .replaceAll('_', '')
+          .toLowerCase();
         if (!api.has(key)) {
           api.set(key, { name: key, implementations: {} });
         }
@@ -79,7 +88,7 @@ function moduleRecord(group, file) {
     rust: ports.map((path) => file(path, 'rust')),
   };
   return {
-    id: `module:${javascript[0] ?? ports[0]}`,
+    id: `module:${javascript.find((path) => !path.endsWith('.d.ts')) ?? javascript[0] ?? ports[0]}`,
     kind: 'module',
     files,
     api: publicApi(files),

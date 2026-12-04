@@ -30,8 +30,10 @@ Split and combined ports use the existing
 each implementation file once. `api` lists exported JavaScript bindings, public
 TypeScript members and Rust public functions (including crate-visible helpers
 and implicit trait methods), with declaration names, files and line numbers. Reexport routes
-are recorded separately from owned declarations. Camel case and snake case names
-are paired mechanically within a mapped module. Multiple overloads retain their
+are recorded separately from owned declarations. TypeScript declaration files
+belong to the same module as their JavaScript implementations. Unqualified camel
+case and snake case names are paired mechanically within a mapped module, while
+the original qualified names remain in each declaration. Multiple overloads retain their
 individual locations. A missing engine entry is an explicit API gap, including
 runtime-specific interfaces. A name match is an inventory pairing, not proof
 that two functions have identical behavior. All exported values are included so
