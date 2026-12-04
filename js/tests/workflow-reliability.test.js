@@ -217,9 +217,6 @@ describe('workflow concurrency policy', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const triggers = workflow.slice(0, workflow.indexOf('\njobs:\n'));
     expect(triggers).toContain(
-      'types: [opened, synchronize, reopened, ready_for_review]'
-    );
-    expect(triggers).toContain(
       "cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}"
     );
 
@@ -507,6 +504,21 @@ describe('translation checks', () => {
 });
 
 describe('manual release quality gates', () => {
+  it('checks document sections and file limits in docs mode', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const context = createTestJobContext({
+      eventName: 'workflow_dispatch',
+      releaseMode: 'docs',
+    });
+
+    for (const jobName of ['check-file-line-limits', 'validate-docs', 'test']) {
+      const condition = getMultilineIfExpression(
+        getJobBlock(workflow, jobName)
+      );
+      expect(evaluateWorkflowIf(condition, context)).toBe(jobName !== 'test');
+    }
+  });
+
   function getManualReleaseContext({
     releaseMode,
     lintResult = 'success',

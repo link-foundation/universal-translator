@@ -147,7 +147,7 @@ jobs:
     if: |
       !cancelled() && (needs.detect-changes.outputs.any-code-changed == 'true' ||
         needs.detect-changes.outputs.release-metadata-changed == 'true' ||
-        (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
+        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'docs')))
     steps:
       - uses: actions/checkout@v7
         with:
