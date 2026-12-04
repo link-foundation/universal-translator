@@ -82,7 +82,8 @@ describe('Deno lock and npm install script policies', () => {
 
   const installScripts = (root) =>
     Object.entries(JSON.parse(read(`${root}package-lock.json`)).packages)
-      .filter(([, info]) => info.hasInstallScript)
+      // The empty key describes the project itself. The policies cover dependencies.
+      .filter(([entry, info]) => entry !== '' && info.hasInstallScript)
       .map(([entry, info]) => [
         info.name ?? entry.split('node_modules/').at(-1),
         info.version,
