@@ -511,6 +511,11 @@ jobs:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --no-deps
 
+      # Cold optimized dependencies took 217s to compile, consuming the test
+      # execution budget. Bound compilation separately so every test can run.
+      - name: Build Rust test executables
+        run: bash scripts/run-with-budget-warning.sh 360 "Rust test compilation" cargo test --locked --no-run
+
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 540 "Rust test suite" cargo test --locked
 
