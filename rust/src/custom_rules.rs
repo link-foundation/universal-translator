@@ -186,7 +186,8 @@ fn read_templates(values: &[Link]) -> Result<Json, String> {
         for key in keys {
             let (Some(name), texts) = (match key {
                 LiNo::Link { id, values } => (id.as_ref(), values.as_slice()),
-                LiNo::Ref(_) => (None, &[][..]),
+                // Empty named links are normalized to references by LiNo.
+                LiNo::Ref(name) => (Some(name), &[][..]),
             }) else {
                 return Err(format!(
                     "Templates of {id} are given once per key: \"print:\""

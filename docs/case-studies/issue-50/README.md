@@ -234,6 +234,16 @@ placeholder syntax inside literal links; the matching regression passes and a
 Rust twin covers the same invalid grammar. Explicit capture links remain the
 only source of captures in the new syntax.
 
+The first executable Rust run then exposes the empty-list reader path:
+`ci-job-145136436670.log:8963–8985` records the failing `issue_12` regression and
+the “given once per key” error. `experiments/issue-50-empty-links.rs` links only
+the small existing Links Notation dependency and demonstrates that both
+`print-line:` and `(print-line:)` normalize to `Ref("print-line")`, rather than
+an empty named `Link`. This is the dependency's normal representation, not an
+upstream parser defect. The Rust custom-rule reader now accepts that empty-key
+representation while still rejecting duplicate keys. The existing reproducing
+round-trip test is retained and extended with direct empty/duplicate inputs.
+
 ## Verification and reproducibility
 
 Focused local checks avoid duplicating the full native build/test suites that

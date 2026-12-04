@@ -69,6 +69,14 @@ fn still_reads_rules_written_as_json() {
 fn preserves_empty_custom_template_lists_when_saving_explicit_definitions() {
     let rules = json!({ "templates": { "english": { "print-line": [] } } });
     assert_eq!(read_rules(&format_rules(&rules)).unwrap(), rules);
+    assert_eq!(
+        read_rules("templates:\n  english:\n    print-line:\n").unwrap(),
+        rules
+    );
+    assert!(
+        read_rules("templates:\n  english:\n    print-line:\n    print-line: 'Tell {value}'\n")
+            .is_err()
+    );
 }
 
 #[test]
