@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { observeProgram } from '../examples/programs/verify-native.mjs';
 import { compareExecution } from '../examples/programs/io-fixtures.mjs';
@@ -184,7 +186,7 @@ function javascriptEngine() {
   };
 }
 
-function rustEngine(path, assertMeaning) {
+function rustEngine(path) {
   const binary = resolve(path);
   const listed = new Set(
     command(binary, ['languages'])
@@ -208,7 +210,32 @@ function rustEngine(path, assertMeaning) {
   return {
     name: 'Rust',
     translate,
-    assertMeaning,
+    assertMeaning(source, translation) {
+      const directory = mkdtempSync(join(tmpdir(), 'rosetta-meaning-'));
+      try {
+        const output = join(directory, 'translation.js');
+        writeFileSync(output, translation);
+        command(
+          binary,
+          [
+            'check-equivalence',
+            'javascript',
+            'javascript',
+            '-',
+            output,
+            '--json',
+          ],
+          source
+        );
+      } catch (error) {
+        const details = [error.stderr?.trim(), error.stdout?.trim()]
+          .filter(Boolean)
+          .join('\n');
+        throw new Error(details || error.message, { cause: error });
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    },
     binary: (source, from) => translate(source, from, 'javascript'),
   };
 }
@@ -275,8 +302,10 @@ function probe(tasks, contracts, pageId, target, binary) {
   ) {
     throw new Error(`Missing reference behavior for ${task.title}`);
   }
-  const js = javascriptEngine();
-  const engines = binary ? [js, rustEngine(binary, js.assertMeaning)] : [js];
+  const engines = [javascriptEngine()];
+  if (binary) {
+    engines.push(rustEngine(binary));
+  }
   verifyContract(test, task, engines, reportFailure, [target]);
   if (!process.exitCode) {
     console.log(
@@ -316,8 +345,7 @@ async function main(mode, ...args) {
       `${gaps.length} of ${tasks.length} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`
     );
   } else if (mode === 'verify') {
-    const js = javascriptEngine();
-    const engines = [js, rustEngine(args[0], js.assertMeaning)];
+    const engines = [javascriptEngine(), rustEngine(args[0])];
     for (const task of tasks) {
       verifyContract(contracts.get(task.pageid), task, engines, reportFailure);
     }

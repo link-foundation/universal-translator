@@ -18,6 +18,8 @@ The conformance inventory has **1,791 incomplete contracts**. The remaining cont
 
 At 18:00 UTC, the first conformance check on `c7f91674` matched all 1,792 upstream tasks, then failed on 1,791 incomplete contracts. [GitHub job](https://github.com/link-foundation/universal-translator/actions/runs/47392794699/job/145250353968) · [Archived job log](data/ci/145250353968.txt.gz)
 
+The next inventory run reported the same gaps. A separate Rust job stopped before rebuilding because the new active requirement ID lacked a dotted suffix. The heading now uses `UT-57.1`, which passes the local validator. [Second inventory log](data/ci/145255391889.txt.gz) · [Requirements error](data/ci/145259310085-requirements.txt.gz)
+
 The [archived data](data) includes the three kinds of PR feedback, issue comments, sub-issues, [CI logs](data/ci), and local diagnostics. The task catalog retains stable links to all specifications through `https://rosettacode.org/wiki/Special:PermanentLink/<revision>`. Rosetta Code presents contributed programs and page text under its copyright policy. The conformance fixtures in this repository implement the task statements independently. [Rosetta Code copyrights](https://rosettacode.org/wiki/Rosetta_Code:Copyrights)
 
 ## Root causes and reproductions
