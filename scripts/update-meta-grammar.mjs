@@ -30,56 +30,93 @@ function safePath(root, path) {
   return destination;
 }
 
-export async function materializeMetaLanguage({
-  root = defaultRoot,
-  check = false,
-  fetchSource = fetch,
-  trace = () => {},
-} = {}) {
-  const manifest = JSON.parse(
-    await readFile(join(root, 'SOURCE.json'), 'utf8')
-  );
-  const { repository, revision, files } = manifest;
+async function replaceFile(destination, bytes) {
+  await mkdir(dirname(destination), { recursive: true });
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, bytes, { flag: 'wx' });
+    await rename(temporary, destination);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+function validatePin(repository, revision, check, updating) {
+  if (check && updating) {
+    throw new Error('Cannot update the dependency pin in check mode');
+  }
   if (
     repository !== 'https://github.com/link-foundation/meta-language' ||
     !/^[a-f0-9]{40}$/u.test(revision)
   ) {
     throw new Error('Review the pinned Meta Language repository and commit');
   }
+}
+
+async function fetchDependency(path, entry, options) {
+  const { repository, revision, fetchSource, updating, trace } = options;
+  const upstream = path === 'LICENSE' ? path : `js/${path}`;
+  trace(`Downloading ${upstream} at ${revision}`);
+  const response = await fetchSource(
+    `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`
+  );
+  if (!response.ok) {
+    throw new Error(`Could not retrieve ${upstream}: HTTP ${response.status}`);
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length > 1024 * 1024) {
+    throw new Error(`Review unexpectedly large upstream source: ${path}`);
+  }
+  if (!updating && digest(bytes) !== entry.upstreamSha256) {
+    throw new Error(`Upstream digest mismatch: ${path}`);
+  }
+  const patched = patchMetaLanguage(path, bytes, revision, repository);
+  if (!updating && digest(patched) !== entry.sha256) {
+    throw new Error(`Patched digest mismatch: ${path}`);
+  }
+  return { bytes, patched };
+}
+
+export async function materializeMetaLanguage({
+  root = defaultRoot,
+  check = false,
+  revision: requestedRevision,
+  fetchSource = fetch,
+  trace = () => {},
+} = {}) {
+  const manifest = JSON.parse(
+    await readFile(join(root, 'SOURCE.json'), 'utf8')
+  );
+  const { repository, files } = manifest;
+  const revision = requestedRevision ?? manifest.revision;
+  const updating = requestedRevision !== undefined;
+  validatePin(repository, revision, check, updating);
   for (const [path, entry] of Object.entries(files)) {
     const destination = safePath(root, path);
-    if (await matches(destination, entry.sha256)) {
+    if (!updating && (await matches(destination, entry.sha256))) {
       continue;
     }
     if (check) {
       throw new Error(`Missing or modified dependency: ${path}`);
     }
-    const upstream = path === 'LICENSE' ? path : `js/${path}`;
-    trace(`Downloading ${upstream} at ${revision}`);
-    const response = await fetchSource(
-      `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`
+    const { bytes, patched } = await fetchDependency(path, entry, {
+      repository,
+      revision,
+      fetchSource,
+      updating,
+      trace,
+    });
+    await replaceFile(destination, patched);
+    if (updating) {
+      files[path] = { upstreamSha256: digest(bytes), sha256: digest(patched) };
+    }
+  }
+  if (updating) {
+    manifest.revision = revision;
+    await replaceFile(
+      join(root, 'SOURCE.json'),
+      `${JSON.stringify(manifest, null, 2)}\n`
     );
-    if (!response.ok) {
-      throw new Error(
-        `Could not retrieve ${upstream}: HTTP ${response.status}`
-      );
-    }
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (digest(bytes) !== entry.upstreamSha256) {
-      throw new Error(`Upstream digest mismatch: ${path}`);
-    }
-    const patched = patchMetaLanguage(path, bytes, revision, repository);
-    if (digest(patched) !== entry.sha256) {
-      throw new Error(`Patched digest mismatch: ${path}`);
-    }
-    await mkdir(dirname(destination), { recursive: true });
-    const temporary = `${destination}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, patched, { flag: 'wx' });
-      await rename(temporary, destination);
-    } finally {
-      await rm(temporary, { force: true });
-    }
   }
   return `Verified ${Object.keys(files).length} pinned grammar files at ${revision}`;
 }
@@ -89,14 +126,19 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const args = process.argv.slice(2);
-  if (args.some((arg) => !['--check', '--trace'].includes(arg))) {
+  const revisions = args.filter((arg) => /^[a-f0-9]{40}$/u.test(arg));
+  if (
+    revisions.length > 1 ||
+    args.some((arg) => !['--check', '--trace', ...revisions].includes(arg))
+  ) {
     throw new Error(
-      'Usage: node scripts/update-meta-grammar.mjs [--check] [--trace]'
+      'Usage: node scripts/update-meta-grammar.mjs [FULL_COMMIT_SHA | --check] [--trace]'
     );
   }
   console.log(
     await materializeMetaLanguage({
       check: args.includes('--check'),
+      revision: revisions[0],
       trace: args.includes('--trace') ? console.error : undefined,
     })
   );

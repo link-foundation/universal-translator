@@ -75,6 +75,52 @@ describe('pinned Meta Language dependency', () => {
     });
   });
 
+  it('preserves explicit revision updates and records the reviewed source digests', async () => {
+    await fixture(async ({ root, bytes, manifest }) => {
+      await mkdir(join(root, 'src'));
+      await writeFile(join(root, 'src/example.js'), bytes);
+      const revision = 'b'.repeat(40);
+      const replacement = Buffer.from('export const answer = 43;\n');
+      await assert.rejects(
+        materializeMetaLanguage({ root, revision, check: true }),
+        /Cannot update/
+      );
+      await assert.rejects(
+        materializeMetaLanguage({
+          root,
+          revision,
+          fetchSource: async () => ({ ok: false, status: 404 }),
+        }),
+        /HTTP 404/
+      );
+      assert.deepEqual(
+        JSON.parse(await readFile(join(root, 'SOURCE.json'), 'utf8')),
+        manifest
+      );
+      await materializeMetaLanguage({
+        root,
+        revision,
+        fetchSource: async (url) => {
+          assert.ok(url.includes(`/${revision}/js/src/example.js`));
+          return { ok: true, arrayBuffer: async () => replacement };
+        },
+      });
+      const updated = JSON.parse(
+        await readFile(join(root, 'SOURCE.json'), 'utf8')
+      );
+      assert.equal(updated.revision, revision);
+      assert.deepEqual(updated.files['src/example.js'], {
+        upstreamSha256: hash(replacement),
+        sha256: hash(replacement),
+      });
+      await materializeMetaLanguage({ root, check: true });
+      assert.deepEqual(
+        await readFile(join(root, 'src/example.js')),
+        replacement
+      );
+    });
+  });
+
   it('rejects a patch digest mismatch and paths outside the dependency', async () => {
     await fixture(async ({ root, bytes, manifest }) => {
       manifest.files['src/example.js'].sha256 = '0'.repeat(64);

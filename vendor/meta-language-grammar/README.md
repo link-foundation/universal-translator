@@ -23,6 +23,9 @@ checks original digests, applies `patches.mjs`, checks patched digests, and writ
 each file atomically. The second verifies without network access. `--trace`
 prints each requested file. Browser builds run after this preparation.
 
-To update the dependency, review a new full upstream commit, update the lock and
-patches together, and run the grammar, concrete syntax, portable program,
-package-artifact and browser checks. The installer cannot silently change pins.
+To update the dependency, run `node scripts/update-meta-grammar.mjs FULL_COMMIT_SHA`
+with a reviewed full upstream commit. This explicit mode downloads the existing
+dependency closure, applies the compatibility patches, and records the new pin
+and both digests. Review the lock and patches together, including any new
+imports, and run the grammar, concrete syntax, portable program,
+package-artifact and browser checks. Normal installation never changes pins.
