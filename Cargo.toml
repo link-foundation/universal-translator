@@ -49,6 +49,15 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 links-notation = { version = "=0.31.8", default-features = false }
 
+# Grammar matching and concept normalization dominate debug test runtime.
+# Optimize those dependencies for both development and the inherited test
+# profile, while keeping the translator itself unoptimized for debugging.
+[profile.dev.package.meta-language]
+opt-level = 1
+
+[profile.dev.package.relative-meta-logic]
+opt-level = 1
+
 [[test]]
 name = "equivalence"
 path = "rust/tests/equivalence.rs"
