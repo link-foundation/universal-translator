@@ -1,9 +1,26 @@
 import { describe, expect } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
+
+describe('cross-language JavaScript runtime', () => {
+  itUnless(sandboxed)('starts its executable parity fixtures with Bun', () => {
+    const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+    for (const script of [
+      'examples/translation/verify-records.mjs',
+      'examples/programs/collections/verify-native.mjs',
+    ]) {
+      expect(workflow).toContain(
+        `bun ${script} target/debug/universal-translator`
+      );
+    }
+    expect(workflow).toContain(
+      'bun examples/programs/collections/verify-native.mjs --extended-arrays'
+    );
+  });
+});
 
 describe('Bun coverage verification', () => {
   itUnless(sandboxed)(
