@@ -47,6 +47,41 @@ describe('pinned Meta Language dependency', () => {
     });
   });
 
+  it('hydrates a cold cache with bounded concurrent downloads', async () => {
+    await fixture(async ({ root, bytes, manifest }) => {
+      const entry = manifest.files['src/example.js'];
+      for (let index = 0; index < 6; index += 1) {
+        manifest.files[`src/example-${index}.js`] = entry;
+      }
+      await writeFile(join(root, 'SOURCE.json'), JSON.stringify(manifest));
+
+      let active = 0;
+      let peak = 0;
+      const firstBatch = Promise.withResolvers();
+      const deadline = setTimeout(firstBatch.resolve, 1000);
+      try {
+        await materializeMetaLanguage({
+          root,
+          fetchSource: async () => {
+            active += 1;
+            peak = Math.max(peak, active);
+            if (active === 4) {
+              firstBatch.resolve();
+            }
+            await firstBatch.promise;
+            active -= 1;
+            return { ok: true, arrayBuffer: async () => bytes };
+          },
+        });
+      } finally {
+        clearTimeout(deadline);
+      }
+
+      assert.equal(peak, 4);
+      await materializeMetaLanguage({ root, check: true });
+    });
+  });
+
   it('rejects tampered bytes and unsuccessful responses without replacing a file', async () => {
     await fixture(async ({ root }) => {
       await mkdir(join(root, 'src'));
