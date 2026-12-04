@@ -25,6 +25,18 @@ function check(snippet) {
 }
 
 describe('Rust warning gates', () => {
+  it('builds test executables before starting the separate execution budget', () => {
+    expect(step('Build Rust test executables')).toContain(
+      'run: bash scripts/run-with-budget-warning.sh 360 "Rust test compilation" cargo test --locked --no-run'
+    );
+    expect(step('Test Rust')).toContain(
+      'run: bash scripts/run-with-budget-warning.sh 540 "Rust test suite" cargo test --locked'
+    );
+    expect(
+      workflow.indexOf('- name: Build Rust test executables')
+    ).toBeLessThan(workflow.indexOf('- name: Test Rust'));
+  });
+
   it('fails Clippy on Cargo warnings as well as on lints', () => {
     expect(step('Lint Rust')).toContain(
       'run: bash scripts/check-cargo-warnings.sh cargo clippy --locked --all-targets -- -D warnings'

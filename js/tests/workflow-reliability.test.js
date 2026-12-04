@@ -259,7 +259,7 @@ describe('workflow concurrency policy', () => {
     expectCancellableCheckConcurrency(
       getJobBlock(releaseWorkflow, 'native-translation'),
       'native-translation',
-      '',
+      '-${{ matrix.target-group }}',
       "${{ github.ref != 'refs/heads/main' }}"
     );
 
