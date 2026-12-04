@@ -20,6 +20,8 @@ At 18:00 UTC, the first conformance check on `c7f91674` matched all 1,792 upstre
 
 The next inventory run reported the same gaps. A separate Rust job stopped before rebuilding because the new active requirement ID lacked a dotted suffix. The heading now uses `UT-57.1`, which passes the local validator. [Second inventory log](data/ci/145255391889.txt.gz) · [Requirements error](data/ci/145259310085-requirements.txt.gz)
 
+Node, Bun and Deno in the same run rejected test expectations for the old workflow job count and timeout list. The tests now account for the five-minute inventory job and require the status gate to cover all 19 other jobs. [Workflow assertion failures](data/ci/47394198620-workflow-assertions.txt.gz)
+
 Native WebAssembly and JVM executions of _100 doors_ print the expected squares. The same bytes fail at WebAssembly section 4 (table) and JVM opcode `0xbc` (`newarray`) in the JavaScript engine. The failure reproduces after supplying real binary inputs, so completing the fixture leaves decoder coverage open. [Sources and build commands](../../../examples/rosetta/README.md#100-doors-binary-fixtures) · [Local observations](data/local-observations.txt)
 
 The [archived data](data) includes the three kinds of PR feedback, issue comments, sub-issues, [CI logs](data/ci), and local diagnostics. The task catalog retains stable links to all specifications through `https://rosettacode.org/wiki/Special:PermanentLink/<revision>`. Rosetta Code presents contributed programs and page text under its copyright policy. The conformance fixtures in this repository implement the task statements independently. [Rosetta Code copyrights](https://rosettacode.org/wiki/Rosetta_Code:Copyrights)
