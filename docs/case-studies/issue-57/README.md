@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,791 incomplete contracts**. The remaining contract, _Empty program_, supplies the data required to enter the test matrix. Full conformance remains open and [PR 58](https://github.com/link-foundation/universal-translator/pull/58) remains a draft.
+The conformance inventory has **1,790 incomplete contracts**. _Empty program_ and _100 doors_ supply the required fixtures. The _100 doors_ binaries produce the expected output in native runtimes and expose missing translator decoder support. Full conformance remains open and [PR 58](https://github.com/link-foundation/universal-translator/pull/58) remains a draft.
 
 ## Timeline and archived evidence
 
@@ -19,6 +19,8 @@ The conformance inventory has **1,791 incomplete contracts**. The remaining cont
 At 18:00 UTC, the first conformance check on `c7f91674` matched all 1,792 upstream tasks, then failed on 1,791 incomplete contracts. [GitHub job](https://github.com/link-foundation/universal-translator/actions/runs/47392794699/job/145250353968) · [Archived job log](data/ci/145250353968.txt.gz)
 
 The next inventory run reported the same gaps. A separate Rust job stopped before rebuilding because the new active requirement ID lacked a dotted suffix. The heading now uses `UT-57.1`, which passes the local validator. [Second inventory log](data/ci/145255391889.txt.gz) · [Requirements error](data/ci/145259310085-requirements.txt.gz)
+
+Native WebAssembly and JVM executions of _100 doors_ print the expected squares. The same bytes fail at WebAssembly section 4 (table) and JVM opcode `0xbc` (`newarray`) in the JavaScript engine. The failure reproduces after supplying real binary inputs, so completing the fixture leaves decoder coverage open. [Sources and build commands](../../../examples/rosetta/README.md#100-doors-binary-fixtures) · [Local observations](data/local-observations.txt)
 
 The [archived data](data) includes the three kinds of PR feedback, issue comments, sub-issues, [CI logs](data/ci), and local diagnostics. The task catalog retains stable links to all specifications through `https://rosettacode.org/wiki/Special:PermanentLink/<revision>`. Rosetta Code presents contributed programs and page text under its copyright policy. The conformance fixtures in this repository implement the task statements independently. [Rosetta Code copyrights](https://rosettacode.org/wiki/Rosetta_Code:Copyrights)
 
@@ -67,7 +69,7 @@ node scripts/rosetta-catalog.mjs check
 ROSETTA_VERBOSE=1 node scripts/check-rosetta.mjs inventory
 node scripts/check-rosetta.mjs probe 96 python
 node --test js/tests/for-each.test.js js/tests/rosetta-conformance.test.js js/tests/workflow-reliability.test.js
-node experiments/issue-57-100-doors.mjs
+node experiments/issue-57-100-doors.mjs --native-binaries
 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -j 1 --test for_each
 ```
 

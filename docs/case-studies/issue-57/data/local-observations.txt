@@ -31,3 +31,10 @@ sql does not support non-query-program: SQL requires selection queries as top-le
 Rust type checking
     Checking universal-translator v0.1.0
     Finished `dev` profile [unoptimized] target(s) in 1m 53s
+
+100 doors binary fixtures
+native WebAssembly printed 1 4 9 16 25 36 49 64 81 100
+native JVM printed 1 4 9 16 25 36 49 64 81 100
+100 doors / JavaScript wasm source: Cannot read WebAssembly at byte 67: unsupported or out-of-order section 4
+100 doors / JavaScript jvm-class source: Cannot read JVM class at byte 337: unsupported opcode 0xbc
+1790 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers.

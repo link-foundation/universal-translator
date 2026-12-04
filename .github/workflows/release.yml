@@ -554,7 +554,7 @@ jobs:
           node scripts/update-meta-grammar.mjs --check
           cargo build --locked --bin universal-translator
           node experiments/verify-syntax-exchange.mjs
-          node experiments/issue-57-100-doors.mjs target/debug/universal-translator
+          node experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
           node scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
           node examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           node examples/translation/verify-exceptions.mjs target/debug/universal-translator

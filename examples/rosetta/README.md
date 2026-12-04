@@ -7,3 +7,18 @@ The file name is the MediaWiki page ID from the [pinned task catalog](../../docs
 Run `node scripts/check-rosetta.mjs inventory` to find incomplete contracts. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Append the path to the Rust CLI to probe both engines. A probe reports missing binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
+
+## 100 doors binary fixtures
+
+Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)
+
+```sh
+mkdir -p .cache/rosetta-100-doors
+clang --target=wasm32 -Os -nostdlib -Wl,--no-entry -Wl,--strip-all \
+  examples/rosetta/100-doors/doors.c -o .cache/rosetta-100-doors/doors.wasm
+javac --release 8 -g:none -d .cache/rosetta-100-doors examples/rosetta/100-doors/Main.java
+node experiments/issue-57-100-doors.mjs --native-binaries
+node scripts/check-rosetta.mjs probe 564 python
+```
+
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those same bytes through the translator's binary readers, which still reject the table section and array allocation used by these programs.
