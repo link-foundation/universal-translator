@@ -52,7 +52,8 @@
     "changeset:publish": "changeset publish",
     "changeset:status": "changeset status --since=origin/main",
     "prepack": "node scripts/update-meta-grammar.mjs",
-    "postinstall": "node scripts/update-meta-grammar.mjs"
+    "postinstall": "node scripts/update-meta-grammar.mjs",
+    "check:parity": "node scripts/build-parity-inventory.mjs --check"
   },
   "keywords": [
     "javascript",

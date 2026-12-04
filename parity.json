@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "engines": ["javascript", "rust"],
+  "trees": [
+    {
+      "path": "js/src",
+      "engine": "javascript",
+      "extensions": [".js", ".mjs", ".ts"]
+    },
+    { "path": "bin", "engine": "javascript", "extensions": [".js"] },
+    { "path": "rust/src", "engine": "rust", "extensions": [".rs"] },
+    { "path": "data", "extensions": [".json", ".lino"] },
+    { "path": "examples/rules" },
+    { "path": "examples/programs/translated" },
+    { "path": "examples/programs/natural" },
+    { "path": "examples/programs/fragments/translated" }
+  ],
+  "inventory": [
+    {
+      "path": "data/parity/inventory-1.jsonl",
+      "sha256": "8ab2a6c4254d102f7317c810d290282eb40d6bc33f2194ae6a3ed3f456ebc602"
+    },
+    {
+      "path": "data/parity/inventory-2.jsonl",
+      "sha256": "a946d490a65bae42b43c46e56c64ac5e14f37f5b88aee96025991f63f8922c35"
+    },
+    {
+      "path": "data/parity/inventory-3.jsonl",
+      "sha256": "d6ac9a776c1da220b3f28d4b270ce3ca85a1de1b75827e04e60e5173b75ff225"
+    },
+    {
+      "path": "data/parity/inventory-4.jsonl",
+      "sha256": "53d529160de634aa2e8b61d74f072b87d684c2e1a646cc8cd4e4c9f4ae4de85e"
+    },
+    {
+      "path": "data/parity/inventory-5.jsonl",
+      "sha256": "bf3c2662d19516c53946159fc52f7f1a106bcc7c22b091fcd9235f958f776e6d"
+    }
+  ]
+}

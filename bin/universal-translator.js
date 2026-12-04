@@ -4,6 +4,7 @@ import { readFileSync, readSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { makeConfig } from 'lino-arguments';
+import { runSync } from './sync.js';
 
 import {
   add,
@@ -44,6 +45,7 @@ const SOURCE_COMMANDS = [
   ...GRAMMAR_COMMANDS,
   ...TRANSLATION_COMMANDS,
   'check-equivalence',
+  'sync',
 ];
 
 function usage() {
@@ -95,6 +97,7 @@ function usage() {
     '  decode-cst [file|-]  Restore source from a Meta Language CST',
     '  languages  List language identifiers (programming, then controlled natural)',
     '  check-words <natural> [file|-]  Check text against the rules of a controlled language',
+    '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
     '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate as JSON',
     '            PORT, HOST or a .lenv file set the defaults (8080, 0.0.0.0)',
     '',
@@ -530,6 +533,9 @@ function runSourceCommand(
   args,
   { read, write, stderr, grammarEngine }
 ) {
+  if (command === 'sync') {
+    return runSync(args, { write, stderr });
+  }
   const [language, file] = args;
   if (command === 'encode-source' && language && args.length <= 2) {
     write(`${writeSourceDocument(language, read(file))}\n`);
@@ -544,6 +550,7 @@ function runSourceCommand(
   } else {
     throw new Error(usage());
   }
+  return 0;
 }
 
 function runArithmetic(command, left, right, { stdout, stderr }) {
@@ -588,13 +595,12 @@ export function runCli(
       return 0;
     }
     if (SOURCE_COMMANDS.includes(command)) {
-      runSourceCommand(command, argv.slice(1), {
+      return runSourceCommand(command, argv.slice(1), {
         read,
         write,
         stderr,
         grammarEngine,
       });
-      return 0;
     }
     return runArithmetic(command, left, right, { stdout, stderr });
   } catch (error) {

@@ -1072,3 +1072,6 @@ This template implements CI/CD best practices for AI-driven development. See [BE
 ## License
 
 [Unlicense](LICENSE) - Public Domain
+
+The [parity contract](docs/parity.md) inventories both engines and their shared tests.
+Use `universal-translator sync --json` to report changed modules, missing files and known engine gaps.
