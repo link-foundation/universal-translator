@@ -1,0 +1,14 @@
+▶ pinned Meta Language dependency
+  ✔ hydrates absent files, then verifies them offline without another download (39.253862ms)
+  ✔ rejects tampered bytes and unsuccessful responses without replacing a file (10.452437ms)
+  ✔ preserves explicit revision updates and records the reviewed source digests (16.032972ms)
+  ✔ rejects a patch digest mismatch and paths outside the dependency (7.614251ms)
+✔ pinned Meta Language dependency (75.890762ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 194.057259

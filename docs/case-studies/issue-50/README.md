@@ -54,6 +54,7 @@ All timestamps are UTC, from archived GitHub records and commit metadata.
 | 2026-12-04 14:18:59          | Commit `9287a9e9` updates the app audit dependency to DOMPurify 3.5.1.                                                                                                                                                                                                                 |
 | 2026-12-04 14:19–14:22       | Ready PR has no new CI because new main-branch merges cause conflicts. Fetch and merge `origin/main`, retaining the new synchronization CLI, native verification changes, dependency hooks, and exact safe override. Refresh the parity contract and consolidate to one new Changeset. |
 | 2026-12-04 14:22:53          | Full workflow set starts for current implementation commit `40660706`. Subsequent CI findings and final verification are recorded below and in `data/`.                                                                                                                                |
+| 2026-12-04 14:34–14:50       | Commit `99862883` passes Node coverage, Bun, both Deno shards, both native translation groups, Docker, security, links, web/desktop builds, browser end-to-end checks, and Safari. Rust Clippy identifies one redundant borrow before executable Rust tests can run.                   |
 
 The main-branch updates already included a compatible DOMPurify fix and native
 Rust compilation budget improvements. The merge preserves those improvements;
@@ -211,21 +212,35 @@ representation instead. A small regression in each engine verifies the round
 trip. The focused integration checks pass 26 tests, including the chunk-cycle,
 requirements, prepare lifecycle, recursive grammar, and rule serialization tests.
 
+The next run reaches Rust Clippy and rejects a redundant reference in
+`natural/schema.rs`: `ci-job-145119387003.log:8493–8504` identifies
+`values_of(&root)` where `root` is already a reference. Passing `root` directly
+fixes the warning. Local Clippy checks for the library and both affected test
+targets pass with `-D warnings`; formatting and regenerated parity checks pass.
+The original complete failed/cancelled workflow logs are preserved as ZIP
+archives when the CLI cannot assemble a cancelled job's combined text log.
+
+Final review also checks developer-tool compatibility: the installer retains
+`update-meta-grammar.mjs FULL_COMMIT_SHA` for an explicitly reviewed dependency
+update. A mocked regression verifies that this mode refreshes cached sources,
+records both digests, supports subsequent offline checking, and preserves the
+pin when download fails. Ordinary installation still verifies the locked pin.
+
 ## Verification and reproducibility
 
 Focused local checks avoid duplicating the full native build/test suites that
 CI already owns. Logs are archived under `data/local/`.
 
-| Check                         | Evidence                                                                                                                                                                                                                                                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Original limitation           | `experiments/issue-50-baseline.mjs`; baseline rejects explicit definitions; `data/regression-before.log`.                                                                                                                                                                                                   |
-| New grammar and compatibility | 40 tests in `natural-definitions.test.js`, `natural-wordings.test.js`, `rules-notation.test.js` pass. Tests cover left/right/mutual recursion, aliases, inheritance/shadowing, canonical output, typed captures, invalid/unproductive rules, size limits, custom rules, and all shipped data.               |
-| Existing semantics            | 161 focused natural/query/question/ontology/collection tests pass. Earlier ontology/query checks and language migration checks are also preserved.                                                                                                                                                          |
-| Dependency installation       | Mocked hydration/cache/offline/tamper/failure/patch-path checks, grammar and metadata checks pass (23 tests); package dry run includes the generated runtime. Existing package artifact/CLI/browser tests run in CI.                                                                                        |
-| Rust                          | `cargo check --locked --lib` and focused `cargo check --locked --test natural_definitions --test issue_12` pass with one build job and debug symbols disabled. New executable tests mirror recursive parsing, canonical writing, aliases, refusal, and numeric literals. Full execution is delegated to CI. |
-| Memory limit                  | A local executable Rust build's upstream code-generation process approached the 2.92 GiB container limit; it was interrupted before exhaustion. Metadata checks subsequently pass. No repeated heavy local build is used as a substitute for CI.                                                            |
-| Merge/parity                  | After merging main, generation/check reports 4,193 entries and 23 explicit engine gaps; 23 synchronization/parity/metadata tests pass.                                                                                                                                                                      |
-| Release/readiness             | One new minor Changeset includes dependency hydration and recursive grammar behavior. PR description includes reproduction, tests, scope, upstream reports, and `Fixes #50`.                                                                                                                                |
+| Check                         | Evidence                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Original limitation           | `experiments/issue-50-baseline.mjs`; baseline rejects explicit definitions; `data/regression-before.log`.                                                                                                                                                                                                                                 |
+| New grammar and compatibility | 41 tests in `natural-definitions.test.js`, `natural-wordings.test.js`, `rules-notation.test.js` pass, including the empty custom-rule regression. Tests cover left/right/mutual recursion, aliases, inheritance/shadowing, canonical output, typed captures, invalid/unproductive rules, size limits, custom rules, and all shipped data. |
+| Existing semantics            | 161 focused natural/query/question/ontology/collection tests pass. Earlier ontology/query checks and language migration checks are also preserved.                                                                                                                                                                                        |
+| Dependency installation       | Mocked hydration/cache/offline/tamper/failure/patch-path checks, grammar and metadata checks pass (23 tests); package dry run includes the generated runtime. Existing package artifact/CLI/browser tests run in CI.                                                                                                                      |
+| Rust                          | Library and focused test-target `cargo check` and `cargo clippy -- -D warnings` pass with one build job and debug symbols disabled. New executable tests mirror recursive parsing, canonical writing, aliases, refusal, and numeric literals. Full execution is delegated to CI.                                                          |
+| Memory limit                  | A local executable Rust build's upstream code-generation process approached the 2.92 GiB container limit; it was interrupted before exhaustion. Metadata checks subsequently pass. No repeated heavy local build is used as a substitute for CI.                                                                                          |
+| Merge/parity                  | After merging main and moving the shared schema to the meta layer, generation/check reports 4,194 entries and 25 explicit inventory gaps. The two additional records reflect different module locations between engines. The final focused definition/wording/rule/synchronization/metadata run passes 57 tests.                          |
+| Release/readiness             | One new minor Changeset includes dependency hydration and recursive grammar behavior. PR description includes reproduction, tests, scope, upstream reports, and `Fixes #50`.                                                                                                                                                              |
 
 Reproduce the focused checks from an installed checkout:
 
@@ -239,6 +254,9 @@ CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 cargo check --locked --test natural
 node scripts/build-parity-inventory.mjs --check
 ```
 
-CI and review outcomes are appended as they become available. Source evidence
-and test results must be assessed separately: a package's advertised version or
-a green metadata-only run is not proof that the grammar acceptance cases ran.
+The [PR checks](https://github.com/link-foundation/universal-translator/pull/51/checks)
+and PR verification notes provide the final pushed commit's outcomes. Archived
+snapshots retain the original failures rather than overwriting them with later
+successes. Source evidence and test results must be assessed separately: a
+package's advertised version or a green metadata-only run is not proof that the
+grammar acceptance cases ran.

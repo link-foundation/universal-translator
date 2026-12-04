@@ -1,23 +1,24 @@
 ▶ executable recursive definitions
-  ✖ reads left and right recursion beyond the canonical finite spelling (376.724015ms)
-  ✖ preserves recursive bindings through inherited and shadowed definitions (1.723558ms)
-  ✖ supports mutual recursion and capture aliases (1.611099ms)
-  ✖ rejects undefined, unproductive, malformed and excessive definitions atomically (1.857499ms)
-✖ executable recursive definitions (384.592921ms)
-✖ keeps every shipped sentence as explicit definitions grounded in the ontology (7.835697ms)
-ℹ tests 5
+  ✖ reads left and right recursion beyond the canonical finite spelling (182.678305ms)
+  ✖ preserves recursive bindings through inherited and shadowed definitions (0.410637ms)
+  ✖ supports mutual recursion and capture aliases (0.34044ms)
+  ✖ accepts ontology-defined technical productions and exact literal values (0.297156ms)
+  ✖ rejects undefined, unproductive, malformed and excessive definitions atomically (1.159453ms)
+✖ executable recursive definitions (186.092387ms)
+✖ keeps every shipped sentence as explicit definitions grounded in the ontology (1.038712ms)
+ℹ tests 6
 ℹ suites 1
 ℹ pass 0
-ℹ fail 5
+ℹ fail 6
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1194.137506
+ℹ duration_ms 628.092865
 
 ✖ failing tests:
 
 test at js/tests/natural-definitions.test.js:27:3
-✖ reads left and right recursion beyond the canonical finite spelling (376.724015ms)
+✖ reads left and right recursion beyond the canonical finite spelling (182.678305ms)
   Error: Unknown natural language field "definitions"
       at readDescription (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:172:13)
       at registerNaturalLanguage (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:329:23)
@@ -31,7 +32,7 @@ test at js/tests/natural-definitions.test.js:27:3
       at new SafePromise (node:internal/per_context/primordials:479:3)
 
 test at js/tests/natural-definitions.test.js:56:3
-✖ preserves recursive bindings through inherited and shadowed definitions (1.723558ms)
+✖ preserves recursive bindings through inherited and shadowed definitions (0.410637ms)
   Error: Unknown natural language field "definitions"
       at readDescription (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:172:13)
       at registerNaturalLanguage (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:329:23)
@@ -45,7 +46,7 @@ test at js/tests/natural-definitions.test.js:56:3
       at async Suite.run (node:internal/test_runner/test:1905:7)
 
 test at js/tests/natural-definitions.test.js:81:3
-✖ supports mutual recursion and capture aliases (1.611099ms)
+✖ supports mutual recursion and capture aliases (0.34044ms)
   Error: Unknown natural language field "definitions"
       at readDescription (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:172:13)
       at registerNaturalLanguage (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:329:23)
@@ -58,12 +59,25 @@ test at js/tests/natural-definitions.test.js:81:3
       at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at js/tests/natural-definitions.test.js:97:3
-✖ rejects undefined, unproductive, malformed and excessive definitions atomically (1.857499ms)
+✖ accepts ontology-defined technical productions and exact literal values (0.297156ms)
+  Error: Unknown natural language field "definitions"
+      at readDescription (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:172:13)
+      at registerNaturalLanguage (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:329:23)
+      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:98:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at js/tests/natural-definitions.test.js:114:3
+✖ rejects undefined, unproductive, malformed and excessive definitions atomically (1.159453ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /undefined reference/u. Input:
   
   'Error: Unknown natural language field "definitions"'
   
-      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:115:14)
+      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:135:14)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -75,10 +89,10 @@ test at js/tests/natural-definitions.test.js:97:3
     actual: Error: Unknown natural language field "definitions"
         at readDescription (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:172:13)
         at registerNaturalLanguage (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:329:23)
-        at file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:117:11
+        at file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:137:11
         at getActual (node:assert:580:5)
         at strict.throws (node:assert:728:24)
-        at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:115:14)
+        at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:135:14)
         at Test.runInAsyncScope (node:async_hooks:226:14)
         at Test.run (node:internal/test_runner/test:1402:25)
         at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
@@ -88,10 +102,10 @@ test at js/tests/natural-definitions.test.js:97:3
     diff: 'simple'
   }
 
-test at js/tests/natural-definitions.test.js:125:1
-✖ keeps every shipped sentence as explicit definitions grounded in the ontology (7.835697ms)
+test at js/tests/natural-definitions.test.js:145:1
+✖ keeps every shipped sentence as explicit definitions grounded in the ontology (1.038712ms)
   AssertionError [ERR_ASSERTION]: arabic.lino
-      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:142:12)
+      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:162:12)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)

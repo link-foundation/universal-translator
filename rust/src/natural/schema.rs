@@ -124,7 +124,7 @@ pub(super) fn technical(quotes: (&str, &str), name: &str, captures: &[&str]) -> 
 static CAPTURES: LazyLock<Result<HashMap<String, HashSet<String>>, String>> = LazyLock::new(|| {
     let root = &*ROOT;
     let mut result = HashMap::new();
-    for section in values_of(&root) {
+    for section in values_of(root) {
         for entry in values_of(section) {
             if label_of(section) == "algebra" {
                 for term in values_of(entry) {
