@@ -68,7 +68,9 @@ function binaryType(expression, scope, signatures) {
 }
 
 const numberType = ({ type, value }) =>
-  type === 'real' || !Number.isInteger(value) ? 'real' : 'integer';
+  type === 'real' || (typeof value === 'number' && !Number.isInteger(value))
+    ? 'real'
+    : 'integer';
 
 const dependentTypes = {
   ArrayLiteral: (expression, scope, signatures) =>

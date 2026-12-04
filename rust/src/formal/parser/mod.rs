@@ -14,7 +14,7 @@ use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes, tokeniz
 use super::numbers::{BINARY_LEVELS, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
-use crate::meta::{Node, binary, block, name, number, text};
+use crate::meta::{Node, binary, block, decimal_integer, name, number, text};
 
 /// The additive level in grammars that use range expressions.
 const ADDITIVE: usize = 4;
@@ -1270,6 +1270,12 @@ impl Parser {
         if self.accept("-") {
             let operand = self.unary()?;
             if operand.is("Number") {
+                if let Some(digits) = operand.str("value") {
+                    let negated = digits
+                        .strip_prefix('-')
+                        .map_or_else(|| format!("-{digits}"), str::to_owned);
+                    return Ok(operand.with("value", negated));
+                }
                 let value = -operand.number("value").unwrap_or(0.0);
                 return Ok(operand.with("value", value));
             }
@@ -1419,7 +1425,17 @@ impl Parser {
     fn plain_primary(&mut self) -> Parsed {
         let token = self.next()?;
         match token.kind {
-            TokenType::Number => return Ok(number_literal(&token.value)),
+            TokenType::Number => {
+                if self.syntax.id == "python"
+                    && token.value.bytes().all(|byte| byte.is_ascii_digit())
+                {
+                    return Ok(decimal_integer(
+                        &token.value,
+                        token.value.parse().unwrap_or(0.0),
+                    ));
+                }
+                return Ok(number_literal(&token.value));
+            }
             TokenType::Text => return self.text_literal(&token),
             TokenType::Name => {
                 return Ok(match token.value.as_str() {

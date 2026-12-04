@@ -14,7 +14,7 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-use crate::meta::format_number;
+use crate::meta::{format_number, integer_digits, is_safe_integer};
 
 /// What a token is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -206,6 +206,9 @@ fn read_number(source: &[char], index: usize) -> (Token, usize) {
     let text: String = source[index..end].iter().collect();
     let mut token = Token::number(text.parse::<f64>().unwrap_or(0.0));
     token.real = real || exponent;
+    if !token.real && !is_safe_integer(token.number) {
+        token.value = integer_digits(&text);
+    }
     (token, end)
 }
 

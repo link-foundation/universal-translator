@@ -175,7 +175,9 @@ export function realText(value) {
 // Whether a meta expression is a real.
 export const isReal = (expression) =>
   expression?.type === 'real' ||
-  (expression?.kind === 'Number' && !Number.isInteger(expression.value));
+  (expression?.kind === 'Number' &&
+    typeof expression.value === 'number' &&
+    !Number.isInteger(expression.value));
 
 // A number the writer adds, such as the 0 of `let t;`, has no type yet.
 const isInteger = (expression) =>
@@ -266,7 +268,7 @@ export const withReals = (Base) =>
     }
 
     number(expression, parent) {
-      const { value } = expression;
+      const value = Number(expression.value);
       const negativeZero = Object.is(value, -0);
       if (
         expression.type !== 'real' ||

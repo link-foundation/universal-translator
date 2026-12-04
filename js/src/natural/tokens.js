@@ -9,6 +9,8 @@
 //   separator  the language's list separator (or an ASCII comma)
 //   slot       "{name}", only inside templates
 
+import { decimalIntegerValue } from '../meta/tree.js';
+
 // Zero-width (non-)joiners belong to words, as in Persian "می\u200cشود".
 const letter = /[\p{L}\p{M}\p{N}\u200c\u200d]/u;
 const digit = /[0-9]/;
@@ -83,12 +85,12 @@ function readNumber(source, index) {
       end += 1;
     }
   }
-  const value = Number(source.slice(index, end));
+  const written = source.slice(index, end);
   return {
     token:
       real || exponent
-        ? { type: 'number', value, real: true }
-        : { type: 'number', value },
+        ? { type: 'number', value: Number(written), real: true }
+        : { type: 'number', value: decimalIntegerValue(written) },
     end,
   };
 }

@@ -197,9 +197,12 @@ function collectionExpression(expression, language) {
 // A whole real is spelled 9.0, so it reads back as a real; a real of 1e21
 // or more is spelled with an exponent already.
 function numberToken({ type, value }) {
-  const real =
-    type === 'real' && Number.isInteger(value) && Math.abs(value) < 1e21;
-  return { type: 'number', value: real ? `${value}.0` : value };
+  if (type !== 'real') {
+    return { type: 'number', value };
+  }
+  const numeric = Number(value);
+  const whole = Number.isInteger(numeric) && Math.abs(numeric) < 1e21;
+  return { type: 'number', value: whole ? `${numeric}.0` : numeric };
 }
 
 const naturalCalls = {

@@ -31,6 +31,7 @@
 //                  as a block comment
 //   Blank          { lines }           empty lines between two statements
 //   Number         { value }            Text { value }    Boolean { value }
+//                  Large integers store their exact decimal digits as text.
 //   Name           { name }             Interpolation { parts }
 //   Binary         { operator, left, right }
 //   CppCharacterConcat { operator: add, left, right }   C++ string and character overload
@@ -95,25 +96,48 @@ export function layout(statements = []) {
 
 export const number = (value) => node('Number', { value });
 
+export function decimalIntegerValue(written) {
+  const value = Number(written);
+  return Number.isSafeInteger(value)
+    ? value
+    : written.replace(/^(-?)0+(?=\d)/u, '$1');
+}
+
+export const negateNumberValue = (value) =>
+  typeof value === 'string'
+    ? value.startsWith('-')
+      ? value.slice(1)
+      : `-${value}`
+    : -value;
+
 export const text = (value) => node('Text', { value });
 
 export const name = (identifier) => node('Name', { name: identifier });
 
+const canFoldNumbers = (left, right) =>
+  left.kind === 'Number' &&
+  right.kind === 'Number' &&
+  typeof left.value === 'number' &&
+  typeof right.value === 'number';
+
 export function add(left, right) {
-  if (left.kind === 'Number' && right.kind === 'Number') {
+  if (canFoldNumbers(left, right)) {
     return number(left.value + right.value);
   }
   if (right.kind === 'Number' && right.value === 0) {
     return left;
   }
-  if (right.kind === 'Number' && right.value < 0) {
+  if (
+    right.kind === 'Number' &&
+    typeof right.value === 'number' &&
+    right.value < 0
+  ) {
     return subtract(left, number(-right.value));
   }
   if (
     left.kind === 'Binary' &&
     left.operator === 'subtract' &&
-    right.kind === 'Number' &&
-    left.right.kind === 'Number' &&
+    canFoldNumbers(left.right, right) &&
     left.right.value === right.value
   ) {
     return left.left;
@@ -122,14 +146,13 @@ export function add(left, right) {
 }
 
 export function subtract(left, right) {
-  if (left.kind === 'Number' && right.kind === 'Number') {
+  if (canFoldNumbers(left, right)) {
     return number(left.value - right.value);
   }
   if (
     left.kind === 'Binary' &&
     left.operator === 'add' &&
-    right.kind === 'Number' &&
-    left.right.kind === 'Number' &&
+    canFoldNumbers(left.right, right) &&
     left.right.value === right.value
   ) {
     return left.left;

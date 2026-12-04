@@ -45,7 +45,7 @@
 {"id":"rule-set:data/natural/polish.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/polish.lino","sha256":"8b5395bbed8d60ea34656c4613f1f00cfb55c986127a9d417fa131d5b3befe0e"}]}}
 {"id":"rule-set:data/natural/portuguese.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/portuguese.lino","sha256":"a7f748fceac22f4446cfa91fe0a4c146ca2f8c3e5378f7edf00d945c9c2b44d0"}]}}
 {"id":"rule-set:data/natural/punjabi.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/punjabi.lino","sha256":"f63ba3db73d5adb330d213be707c1cab2f715ac0258cf94ea2977d3b5616c465"}]}}
-{"id":"rule-set:data/natural/russian.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/russian.lino","sha256":"0b0e3ce5100a4d8c146c331df8a9054c84e57e91c84a6073911846caf115b978"}]}}
+{"id":"rule-set:data/natural/russian.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/russian.lino","sha256":"2835cdcaa5bfb253cb7a8345788ae7b98811244015652c091633b0686506f6aa"}]}}
 {"id":"rule-set:data/natural/semantic-primes.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/semantic-primes.lino","sha256":"64e8fe99e1e47860444c6fe99ccb6f5f658605fc6d0cb2db32afb5c4b654fedf"}]}}
 {"id":"rule-set:data/natural/spanish.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/spanish.lino","sha256":"cebd48a5ff2206a8d7b81fabc17855f92d3710c550d5ba35bb46ffe7745661ba"}]}}
 {"id":"rule-set:data/natural/swahili.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/swahili.lino","sha256":"a680d7be2a0b827c39b59e44c05db1aab8556813aed7442cff624e8703741f1b"}]}}

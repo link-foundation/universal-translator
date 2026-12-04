@@ -3,7 +3,7 @@
 //! English, Russian and every other natural language. The
 //! JavaScript twin is js/tests/natural-wordings.test.js.
 
-use universal_translator::{Mode, translate};
+use universal_translator::{Mode, Options, Translator, translate};
 
 const EVERYDAY: &str =
     "Let n be 0.\nWhile n is less than 3, do this:\n  Set n to n plus 1.\nPrint n.\n";
@@ -12,6 +12,34 @@ const CANONICAL: &str = "Create n with value 0.\nWhile n falls below 3, repeat t
 fn to(source: &str, from: &str, target: &str) -> String {
     translate(source, from, target, Mode::default())
         .unwrap_or_else(|error| panic!("{from} -> {target}: {error}"))
+}
+
+#[test]
+fn detects_and_translates_the_russian_assignment_from_issue_55() {
+    let translator = Translator::new();
+    let source = "Икс равно 1000111222333444555 плюс 1";
+    let detected = translator.detect_language(source, 5);
+    assert_eq!(
+        (detected[0].id.as_str(), detected[0].reads),
+        ("russian", true)
+    );
+
+    let result = translator
+        .translate_partial(source, &detected[0].id, "python", Options::default(), true)
+        .unwrap();
+    assert!(result.complete, "{:?}", result.errors);
+    assert_eq!(result.text, "икс = 1000111222333444555 + 1\n");
+}
+
+#[test]
+fn preserves_large_signed_integers_and_equality_inside_russian_conditions() {
+    let digits = "123456789012345678901234567890";
+    let source = format!("Пусть n равно -{digits}.\nЕсли n равно -{digits}:\n  Вывести 2.5.\n");
+    let python = format!("n = -{digits}\nif n == -{digits}:\n    print(2.5)\n");
+    assert_eq!(to(&source, "russian", "python"), python);
+    let russian = to(&python, "python", "russian");
+    assert_eq!(to(&russian, "russian", "python"), python);
+    assert_eq!(to("n равно 1.", "russian", "python"), "n = 1\n");
 }
 
 #[test]

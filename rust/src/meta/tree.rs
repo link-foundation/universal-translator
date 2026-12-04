@@ -280,6 +280,31 @@ pub fn number(value: f64) -> Node {
     Node::new("Number").with("value", value)
 }
 
+pub(crate) fn is_safe_integer(value: f64) -> bool {
+    value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_991.0
+}
+
+pub(crate) fn integer_digits(written: &str) -> String {
+    let (sign, digits) = written
+        .strip_prefix('-')
+        .map_or(("", written), |digits| ("-", digits));
+    let significant = digits.trim_start_matches('0');
+    if significant.is_empty() {
+        "0".into()
+    } else {
+        format!("{sign}{significant}")
+    }
+}
+
+/// Keep the decimal digits when the shared floating-point value would lose precision.
+pub(crate) fn decimal_integer(written: &str, value: f64) -> Node {
+    if is_safe_integer(value) {
+        number(value)
+    } else {
+        Node::new("Number").with("value", integer_digits(written))
+    }
+}
+
 pub fn text(value: impl Into<String>) -> Node {
     Node::new("Text").with("value", value.into())
 }
@@ -302,8 +327,10 @@ pub fn add(left: Node, right: Node) -> Node {
     } else {
         None
     };
-    if let (true, Some(r)) = (left.is("Number"), right_number) {
-        return number(left.number("value").unwrap_or(0.0) + r);
+    if left.is("Number")
+        && let (Some(l), Some(r)) = (left.number("value"), right_number)
+    {
+        return number(l + r);
     }
     match right_number {
         Some(0.0) => return left,
@@ -325,8 +352,10 @@ pub fn subtract(left: Node, right: Node) -> Node {
     } else {
         None
     };
-    if let (true, Some(r)) = (left.is("Number"), right_number) {
-        return number(left.number("value").unwrap_or(0.0) - r);
+    if left.is("Number")
+        && let (Some(l), Some(r)) = (left.number("value"), right_number)
+    {
+        return number(l - r);
     }
     if let Some(r) = right_number
         && undoes(&left, "add", r)

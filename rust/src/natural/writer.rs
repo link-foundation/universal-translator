@@ -257,7 +257,13 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
             let value = expression.number("value").unwrap_or_default();
             // A whole real is spelled 9.0, so it reads back as a real.
             Ok(vec![if expression.str("type") == Some("real") {
+                let value = expression
+                    .str("value")
+                    .and_then(|digits| digits.parse().ok())
+                    .unwrap_or(value);
                 Token::real(value)
+            } else if let Some(digits) = expression.str("value") {
+                Token::new(Kind::Number, digits)
             } else {
                 Token::number(value)
             }])

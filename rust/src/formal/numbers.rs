@@ -315,7 +315,10 @@ impl Emitter {
         if !expression.is("Number") || expression.str("type") != Some("real") {
             return None;
         }
-        let value = expression.number("value").unwrap_or(0.0);
+        let value = expression
+            .number("value")
+            .or_else(|| expression.str("value")?.parse().ok())
+            .unwrap_or(0.0);
         let negative_zero = value == 0.0 && value.is_sign_negative();
         if one_number_type(self.syntax.id) && !negative_zero {
             return None;

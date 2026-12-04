@@ -355,14 +355,16 @@ impl Emitter {
         match expression.kind.as_str() {
             "Number" => {
                 let value = expression.number("value").unwrap_or(0.0);
+                let digits = expression.str("value");
                 // R needs a suffix to keep integers integral: 1L.
-                let suffix = if value.fract() == 0.0 {
+                let suffix = if digits.is_some() || value.fract() == 0.0 {
                     self.syntax.number_suffix.unwrap_or_default()
                 } else {
                     ""
                 };
-                let shown = format!("{}{suffix}", format_number(value));
-                Ok(if value < 0.0 && parent > 6.0 {
+                let written = digits.map_or_else(|| format_number(value), str::to_owned);
+                let shown = format!("{written}{suffix}");
+                Ok(if written.starts_with('-') && parent > 6.0 {
                     format!("({shown})")
                 } else {
                     shown
