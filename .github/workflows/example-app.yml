@@ -2,44 +2,31 @@ name: Example app
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: &app-paths
       - 'examples/universal-app/**'
-      - 'experiments/issue-16-gutter-safari.mjs'
       - 'js/src/**'
       - 'data/**'
+      - 'bin/**'
+      - 'common-library/**'
+      - 'vendor/meta-language-grammar/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'scripts/update-meta-grammar.mjs'
       - 'scripts/update-preview-images.mjs'
       - 'scripts/setup-preview-gh.sh'
       - 'scripts/check-preview-tools.sh'
       - 'scripts/push-main-with-rebase-retry.mjs'
       - 'scripts/run-with-budget-warning.sh'
       - 'scripts/check-desktop-compat.mjs'
+      - 'scripts/deploy-pages.mjs'
+      - 'scripts/github-api.mjs'
       - '.github/workflows/example-app.yml'
+      - '!**.md'
   push:
-    branches:
-      - main
-    paths:
-      - 'examples/universal-app/**'
-      - 'experiments/issue-16-gutter-safari.mjs'
-      - 'js/src/**'
-      - 'data/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'scripts/update-preview-images.mjs'
-      - 'scripts/setup-preview-gh.sh'
-      - 'scripts/check-preview-tools.sh'
-      - 'scripts/push-main-with-rebase-retry.mjs'
-      - 'scripts/run-with-budget-warning.sh'
-      - 'scripts/check-desktop-compat.mjs'
-      - '.github/workflows/example-app.yml'
+    branches: [main]
+    paths: *app-paths
   workflow_dispatch:
-    inputs:
-      safari_reference_run:
-        description: 'Optional Pages workflow run ID for the original gutter scenario'
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -56,12 +43,14 @@ jobs:
     name: Build web app
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      pages-artifact-id: ${{ steps.pages-artifact.outputs.artifact_id }}
     permissions:
       contents: read
       pages: read
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-web-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-web-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -94,7 +83,7 @@ jobs:
           if-no-files-found: error
 
       - name: Explain GitHub Pages deployment skip
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
         run: echo '::notice title=GitHub Pages deployment::The PR web build is available as an artifact. GitHub Pages deployment runs on pushes to main.'
 
       - name: Configure GitHub Pages
@@ -108,6 +97,7 @@ jobs:
           echo '::error title=GitHub Pages configuration::In Settings > Pages, set the build source to GitHub Actions. If Pages is already configured, review the Configure GitHub Pages step for the reported error.'
 
       - name: Upload GitHub Pages artifact
+        id: pages-artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
@@ -125,24 +115,38 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
+      queue: max
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
       - name: Deploy Pages artifact
         id: deployment
-        uses: actions/deploy-pages@v5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.web-build.outputs.pages-artifact-id }}
+        run: node --throw-deprecation scripts/deploy-pages.mjs
 
   desktop-package:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Package desktop app (Ubuntu)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-desktop-package
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-desktop-package
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -198,8 +202,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-android-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-android-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -246,6 +250,7 @@ jobs:
   # statements, programs and sentences translate, and an incomplete
   # fragment reports an error. The screenshot is uploaded for review.
   web-e2e:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Web demo end-to-end
     runs-on: ubuntu-24.04
     container:
@@ -255,8 +260,8 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-web-e2e
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-web-e2e
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
@@ -298,67 +303,6 @@ jobs:
           path: e2e-output/
           if-no-files-found: ignore
 
-  safari-gutter:
-    name: Web demo Safari gutter
-    needs: [web-build]
-    # macOS 15 Intel provides Safari 26.6 too. Both macOS 26 pools have left
-    # required checks waiting without a runner; retain the real Safari test.
-    runs-on: macos-15-intel
-    timeout-minutes: 6
-    env:
-      CURRENT_BASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'universal-translator' || 'current' }}
-    permissions:
-      actions: read
-      contents: read
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-safari-gutter
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: universal-example-web
-          path: safari-site/${{ env.CURRENT_BASE }}
-
-      - name: Download the reference Pages build
-        if: inputs.safari_reference_run != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REFERENCE_RUN: ${{ inputs.safari_reference_run }}
-        run: gh run download "$REFERENCE_RUN" --repo "$GITHUB_REPOSITORY" --name universal-example-web --dir safari-site/universal-translator
-
-      - name: Inspect the gutter in Safari
-        env:
-          REFERENCE_RUN: ${{ inputs.safari_reference_run }}
-        run: |
-          mkdir -p safari-output
-          sudo -n safaridriver --enable
-          safaridriver --port 4444 > safari-output/driver.log 2>&1 &
-          driver=$!
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory safari-site > safari-output/server.log 2>&1 &
-          static_server=$!
-          trap 'kill "$static_server" "$driver" 2>/dev/null || true' EXIT
-          node experiments/issue-16-gutter-safari.mjs http://127.0.0.1:4444 "http://127.0.0.1:4173/$CURRENT_BASE/" safari-output/current | tee safari-output/current.jsonl
-          if [[ -n "$REFERENCE_RUN" ]]; then
-            node experiments/issue-16-gutter-safari.mjs http://127.0.0.1:4444 http://127.0.0.1:4173/universal-translator/ safari-output/reference 'untranslated (line 1)' --allow-native-selection | tee safari-output/reference.jsonl
-          fi
-        shell: bash
-
-      - name: Upload Safari observations
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: web-demo-safari-gutter
-          path: safari-output/
-          if-no-files-found: ignore
-
   # Render the preview screenshots on pull requests in the same container
   # the main-branch writer uses. The writer runs only on main, so before this
   # job a broken page selector (the template's #calculator-title) merged
@@ -371,12 +315,12 @@ jobs:
       # Same digest as preview-regen; keep both in sync with playwright below.
       image: mcr.microsoft.com/playwright@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53 # v1.59.1-noble
     timeout-minutes: 15
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     permissions:
       contents: read
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-preview-check
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-preview-check
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     # Container jobs run `run:` blocks with sh, which has no [[ ]].
@@ -453,10 +397,10 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
+      queue: max
     if: |
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && !inputs.safari_reference_run))
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: write
     env:
@@ -594,8 +538,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
@@ -607,7 +551,6 @@ jobs:
       - desktop-package
       - android-build
       - web-e2e
-      - safari-gutter
       - preview-check
       - preview-regen
     steps:

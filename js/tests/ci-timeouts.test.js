@@ -385,6 +385,7 @@ describe('CI execution budgets', () => {
       .filter((job) => job.budgets.length > 0);
 
     expect(jobsWithBudgets.map((job) => job.jobName).sort()).toEqual([
+      'detect-changes',
       'docker-build',
       'docker-publish-build',
       'docker-publish-config',

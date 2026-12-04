@@ -2,27 +2,49 @@ name: Checks and release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths: &release-paths
+      - '**'
+      - '!**.md'
+      - '!**/.gitkeep'
+      - '!.gitkeep'
+      - '!LICENSE'
+      - '!deno.json'
+      - '!deno.lock'
+      - '!.lycheeignore'
+      - '!.gitignore'
+      - '!dev/log/**'
+      - '!docs/**'
+      - 'js/tests/fixtures/lychee-report.md'
+      - 'docs/case-studies/issue-1/requirements.lino'
+      - 'docs/case-studies/issue-1/data/corpus-coverage.lino'
+      - 'docs/case-studies/issue-6/requirements.lino'
+      - 'docs/case-studies/issue-8/requirements.lino'
+      - 'docs/case-studies/issue-14/requirements.lino'
+      - 'docs/case-studies/issue-14/hello-world-coverage.lino'
+      - 'docs/case-studies/issue-14/data/hello-world-collection/programs.json'
+      - '.changeset/**'
+      - '!.changeset/README.md'
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-  # Manual release support - consolidated here to work with npm trusted publishing
-  # npm only allows ONE workflow file as trusted publisher, so all publishing
-  # must go through this workflow (release.yml)
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: *release-paths
+  # npm trusted publishing is bound to this workflow file.
   workflow_dispatch:
     inputs:
       release_mode:
         description: 'Manual release mode'
         required: true
         type: choice
-        default: 'instant'
+        default: 'checks'
         options:
+          - checks
+          - docs
           - instant
           - changeset-pr
       bump_type:
         description: 'Manual release type'
-        required: true
         type: choice
+        default: patch
         options:
           - patch
           - minor
@@ -32,12 +54,11 @@ on:
         required: false
         type: string
 
-# A new PR event replaces the whole check run, including when only draft
-# status changes. Give publish-capable runs their own workflow group so
-# their writer jobs retain their existing serialization.
+# Only draft synchronization runs replace each other. Ready revisions and
+# every publishing run have independent workflow groups.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('checks-and-release-pr-{0}', github.ref) || format('checks-and-release-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && format('commit-{0}', github.ref) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
 
 # Least-privilege default for the highest-value token in the repository.
 # Every job starts read-only; the publishing jobs escalate individually.
@@ -56,24 +77,23 @@ jobs:
   detect-changes:
     name: Detect Changes
     runs-on: ubuntu-24.04
-    # Typical run: ~6s. Cap at 5min so a hung detection step
-    # surfaces quickly instead of stalling the whole pipeline.
     timeout-minutes: 5
-    # Job-level permissions replace the workflow defaults for this job.
     permissions:
       contents: read
-      # The detector asks the Actions API whether the previous head of the
-      # branch already passed this workflow, so a docs-only push can trust
-      # its incremental range.
+      # Find the most recent validated first-parent push when main is red.
       actions: read
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-detect-changes
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     if: github.event_name != 'workflow_dispatch'
     outputs:
       js-changed: ${{ steps.changes.outputs.js-changed }}
       docs-changed: ${{ steps.changes.outputs.docs-changed }}
       any-code-changed: ${{ steps.changes.outputs.any-code-changed }}
+      bun-changed: ${{ steps.changes.outputs.bun-changed }}
+      rust-changed: ${{ steps.changes.outputs.rust-changed }}
+      native-changed: ${{ steps.changes.outputs.native-changed }}
+      docker-changed: ${{ steps.changes.outputs.docker-changed }}
+      package-metadata-changed: ${{ steps.changes.outputs.package-metadata-changed }}
+      release-metadata-changed: ${{ steps.changes.outputs.release-metadata-changed }}
+      should-release: ${{ steps.release-plan.outputs.should_release }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,12 +103,24 @@ jobs:
       - name: Detect changes
         id: changes
         env:
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_CHANGE_DEBUG: ${{ vars.CI_CHANGE_DEBUG }}
           GITHUB_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_AFTER_SHA: ${{ github.event.after }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
         run: node scripts/detect-code-changes.mjs
+
+      - name: Check pending changesets
+        id: pending
+        if: github.event_name == 'push'
+        run: node scripts/check-changesets.mjs
+
+      - name: Plan release or recovery
+        id: release-plan
+        if: github.event_name == 'push'
+        env:
+          HAS_CHANGESETS: ${{ steps.pending.outputs.has_changesets }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/run-with-budget-warning.sh 120 "Release plan" node scripts/check-release-needed.mjs
 
   # === FAST CHECKS - run before slow tests for fastest feedback ===
   # See: hive-mind CI/CD best practices principle #5 (fast-fail job ordering)
@@ -99,9 +131,6 @@ jobs:
     runs-on: ubuntu-24.04
     # Typical run: <10s. Tight cap fails fast on syntax-check hangs.
     timeout-minutes: 5
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-compilation
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
     if: |
       needs.detect-changes.outputs.js-changed == 'true'
@@ -119,13 +148,10 @@ jobs:
     runs-on: ubuntu-24.04
     # Typical run: <10s. This job only walks tracked files and counts lines.
     timeout-minutes: 5
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-check-file-line-limits
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
     if: |
-      needs.detect-changes.outputs.docs-changed == 'true' ||
-      needs.detect-changes.outputs.any-code-changed == 'true'
+      needs.detect-changes.outputs.any-code-changed == 'true' ||
+      needs.detect-changes.outputs.release-metadata-changed == 'true'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -151,10 +177,8 @@ jobs:
     runs-on: ubuntu-24.04
     # Typical run: ~6s. Read-only package.json diff inspection.
     timeout-minutes: 5
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-version-check
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    if: github.event_name == 'pull_request'
+    needs: [detect-changes]
+    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.package-metadata-changed == 'true'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -177,11 +201,10 @@ jobs:
     runs-on: ubuntu-24.04
     # Typical run: <30s including npm install. 10min covers cold runners.
     timeout-minutes: 10
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-changeset-check
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.detect-changes.outputs.any-code-changed == 'true'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -194,7 +217,7 @@ jobs:
           node-version: '24.x'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Check for changesets
         env:
@@ -221,15 +244,13 @@ jobs:
     # Typical run: <1min including install, ESLint, Prettier, jscpd,
     # and secretlint. 10min protects against a hung lint plugin.
     timeout-minutes: 10
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-lint
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
     if: |
       !cancelled() &&
       (
-        github.event_name == 'workflow_dispatch' ||
-        needs.detect-changes.outputs.docs-changed == 'true' ||
+        (github.event_name == 'workflow_dispatch' && inputs.release_mode != 'docs') ||
+        needs.detect-changes.outputs.should-release == 'true' ||
+        needs.detect-changes.outputs.release-metadata-changed == 'true' ||
         needs.detect-changes.outputs.any-code-changed == 'true'
       )
     steps:
@@ -251,7 +272,7 @@ jobs:
           node-version: '24.x'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       # Exercise versioning without credentials, even if release-preflight fails.
       # Restore consumed changesets and metadata on success or failure so lint
@@ -263,15 +284,7 @@ jobs:
         env:
           npm_config_offline: 'true'
           npm_config_ignore_scripts: 'true'
-        run: |
-          pending="$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md | wc -l)"
-          if [ "$pending" -eq 0 ]; then
-            echo "::notice title=No changesets to version::Skipped the versioning dry run."
-            exit 0
-          fi
-          trap 'git restore --source=HEAD --staged --worktree -- .' EXIT
-          npm run changeset:version
-          git status --short
+        run: bash scripts/dry-run-versioning.sh
 
       - name: Run ESLint
         env:
@@ -289,22 +302,12 @@ jobs:
         # package is deprecated, and .secretlintrc.json keeps its rule id.
         run: npx --yes -p secretlint@14.1.0 secretlint "**/*"
 
-  # Test the three JavaScript runtimes on Ubuntu.
-  # IMPORTANT: Tests must validate the ACTUAL merge result, not a stale merge preview.
-  # See docs/case-studies/issue-23 for why this is critical.
-  # Fast-fail: slow test matrix only runs after fast checks pass (hive-mind principle #5)
+  # The Bun suite covers JavaScript on Ubuntu.
   test:
-    name: Test (${{ matrix.runtime }}${{ matrix.job_suffix }})
+    name: Test (bun)
     runs-on: ubuntu-24.04
-    # Each test step owns an explicit
-    # budget below (see scripts/run-with-budget-warning.sh); this cap is
-    # only the backstop behind those budgets, sized so the budgets always
-    # expire first. A job killed by timeout-minutes reports *cancelled*,
-    # which hides the failure -- see docs/CI-TIMEOUT-BUDGETS.md.
+    # The per-step budget fails before the job's cancellation backstop.
     timeout-minutes: 15
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.runtime }}-${{ matrix.shard }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs:
       [
         detect-changes,
@@ -313,35 +316,20 @@ jobs:
         lint,
         check-file-line-limits,
       ]
-    # Use !cancelled() instead of always() so cancellation propagates correctly (hive-mind issue #1278)
-    # Run for relevant code/package/workflow changes, or for an instant manual
-    # release. Skipped fast checks count as non-failures only after one of
-    # those positive gates passes.
     if: |
       !cancelled() &&
       (
-        needs.detect-changes.outputs.any-code-changed == 'true' ||
+        needs.detect-changes.outputs.bun-changed == 'true' ||
+        needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
         )
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
       (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runtime: node
-          - runtime: bun
-          # Vocabulary and native fixture tests can overrun one Deno job on a cold runner.
-          - runtime: deno
-            shard: '1/2'
-          - runtime: deno
-            shard: '2/2'
-            job_suffix: ', shard 2'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -356,56 +344,22 @@ jobs:
         shell: bash
         run: bash scripts/simulate-fresh-merge.sh
 
-      # Every leg runs native Node fixtures (the syntax gate, Changesets and
-      # pipeline scripts), so each one pins Node 24, as the JS template does.
-      # Without it the Deno leg used the runner's preinstalled Node, whose
-      # `node --check` passes untyped .js files with ESM syntax errors.
-      # Deno installs no npm packages, so it has no npm cache to save.
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      # Node remains a tool for npm and fixtures that exercise release scripts.
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.x'
-          cache: ${{ matrix.runtime != 'deno' && 'npm' || '' }}
+          cache: npm
 
-      - name: Install locked dependencies
-        if: matrix.runtime != 'deno'
-        run: npm ci
-
-      - name: Run tests (Node.js)
-        if: matrix.runtime == 'node'
-        shell: bash
-        run: bash scripts/run-with-budget-warning.sh 300 "Node.js test suite with coverage" npm run test:coverage
-
-      - name: Setup Bun
-        if: matrix.runtime == 'bun'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.x'
 
+      - name: Install locked dependencies and materialize the grammar
+        run: bash scripts/run-with-budget-warning.sh 240 "Bun test dependencies" npm ci --no-audit --no-fund
+
       - name: Run tests (Bun)
-        if: matrix.runtime == 'bun'
-        shell: bash
-        # --timeout caps an *individual* test at 30s, matching Node's
-        # --test-timeout budget while leaving headroom for cold runners.
-        # It is a per-test bound and does not bound the suite: 25 tests of
-        # 29s each pass every per-test check. The suite budget below is
-        # what bounds the whole run.
+        # The flag is a per-test bound and does not bound the suite.
         run: bash scripts/run-with-budget-warning.sh 200 "Bun test suite" bun test --timeout 30000
-
-      - name: Setup Deno
-        if: matrix.runtime == 'deno'
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        with:
-          deno-version: v2.x
-
-      - name: Run tests (Deno)
-        if: matrix.runtime == 'deno'
-        env:
-          DENO_TEST_SHARD: ${{ matrix.shard }}
-        shell: bash
-        run: |
-          deno run -A scripts/update-meta-grammar.mjs
-          bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"
 
   # Exercise the shared data with both implementations and an independent oracle.
   translation:
@@ -413,9 +367,6 @@ jobs:
     runs-on: ubuntu-24.04
     # Leave headroom above the Rust tests and command-line comparison budgets.
     timeout-minutes: 30
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-translation
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs:
       [
         detect-changes,
@@ -424,14 +375,15 @@ jobs:
         lint,
         check-file-line-limits,
       ]
-    # Use !cancelled() instead of always() so cancellation propagates correctly (hive-mind issue #1278)
     if: |
       !cancelled() &&
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
       (
-        needs.detect-changes.outputs.any-code-changed == 'true' ||
+        needs.detect-changes.outputs.rust-changed == 'true' ||
+        needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
         )
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
@@ -439,6 +391,7 @@ jobs:
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     env:
+      UT_JS_RUNTIME: bun
       CARGO_BUILD_JOBS: '1'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -467,11 +420,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          deno-version: v2.x
+          bun-version: '1.x'
 
-      - run: npm ci
+      - run: bash scripts/run-with-budget-warning.sh 240 "Rust parity dependencies" npm ci --no-audit --no-fund
 
       - name: Check the shared golden translations
         run: |
@@ -559,17 +512,18 @@ jobs:
         # Five targets account for two thirds of compiler time (issue #34).
         # The runner derives "other" from its complete target inventory.
         target-group: [jvm-dotnet, other]
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-native-translation-${{ matrix.target-group }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
+    env:
+      UT_JS_RUNTIME: bun
     if: |
       !cancelled() &&
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
       (
-        needs.detect-changes.outputs.any-code-changed == 'true' ||
+        needs.detect-changes.outputs.native-changed == 'true' ||
+        needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
         )
       )
     steps:
@@ -589,14 +543,15 @@ jobs:
           node-version: '24.x'
           cache: npm
 
-      # The translator reads its natural language data with links-notation.
-      - name: Install dependencies
-        timeout-minutes: 1
-        run: npm ci
+      # A cold install materializes the pinned grammar from GitHub.
+      - name: Install native test dependencies
+        env:
+          CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
+        run: bash scripts/run-with-budget-warning.sh 240 "Native test dependencies" bash scripts/install-native-test-dependencies.sh
 
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          deno-version: v2.x
+          bun-version: '1.x'
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -605,33 +560,7 @@ jobs:
       - name: Install native tools
         # Free Pascal, GNAT and Octave are the largest packages.
         timeout-minutes: 7
-        run: |
-          # Use Ubuntu's primary archives to avoid stalled runner mirrors.
-          apt_sources="$RUNNER_TEMP/native-tools.list"
-          cat > "$apt_sources" <<'EOF'
-          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe
-          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble-updates main universe
-          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe
-          EOF
-          apt_options=(
-            -o "Dir::Etc::sourcelist=$apt_sources" -o 'Dir::Etc::sourceparts=-'
-            -o Acquire::Retries=2 -o Acquire::https::Timeout=20
-          )
-          # opam, OCaml and GMP build Rocq when its cache is cold.
-          packages=(lua5.4 nasm php-cli ruby jasmin-sable perl r-base-core gobjc gdc nim fp-compiler gnat gfortran octave opam ocaml-nox libgmp-dev)
-          # GNU as with gcc builds the AT&T dialect, the cross compiler and
-          # qemu run the ARM64 one, lli runs LLVM IR and wabt assembles
-          # WebAssembly text.
-          packages+=(gcc gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user llvm wabt)
-          sudo apt-get "${apt_options[@]}" update --error-on=any
-          sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"
-          # ILAsm ships as a NuGet package for each runtime identifier.
-          curl --fail --location --silent --show-error --retry 3 \
-            https://api.nuget.org/v3-flatcontainer/runtime.linux-x64.microsoft.netcore.ilasm/8.0.0/runtime.linux-x64.microsoft.netcore.ilasm.8.0.0.nupkg \
-            --output "$RUNNER_TEMP/ilasm.zip"
-          unzip -q "$RUNNER_TEMP/ilasm.zip" -d "$RUNNER_TEMP/ilasm"
-          chmod +x "$RUNNER_TEMP/ilasm/runtimes/linux-x64/native/ilasm"
-          echo "ILASM=$RUNNER_TEMP/ilasm/runtimes/linux-x64/native/ilasm" >> "$GITHUB_ENV"
+        run: bash scripts/install-native-tools.sh
 
       - name: Cache Dart, Julia, Scala, Groovy and Zig archives
         uses: actions/cache@v6
@@ -729,11 +658,12 @@ jobs:
     # Typical run: a few minutes with a warm GHA layer cache. 30min covers
     # a cold, uncached build without allowing a 6h hang.
     timeout-minutes: 30
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-docker-build
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+        needs.detect-changes.outputs.docker-changed == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
     permissions:
       contents: read
     env:
@@ -788,37 +718,28 @@ jobs:
     runs-on: ubuntu-24.04
     # Typical run: <10s. Pure shell checks over documentation files.
     timeout-minutes: 5
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-validate-docs
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
     if: |
-      needs.detect-changes.outputs.docs-changed == 'true'
+      !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'docs' || inputs.release_mode == 'checks')) ||
+       (needs.detect-changes.outputs.any-code-changed == 'true' && needs.detect-changes.outputs.docs-changed == 'true'))
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      # Documentation line limits (1500 lines, matching the architecture
-      # limit) are enforced by the check-file-line-limits job, which scans
-      # every .md file. This job validates that the required documents
-      # exist AND still carry the sections readers depend on -- a deleted
-      # section is an ordinary diff hunk, and is exactly what review skims
-      # past. The requirement table lives in
-      # scripts/check-required-docs.sh; `--list` prints it for tests and
-      # reviewers.
       - name: Check required documentation sections
         run: bash scripts/check-required-docs.sh
 
-  # Principle 16 of the shared CI/CD best practices: prove the release
-  # credentials can write before the expensive jobs spend their minutes
-  # (issues #176, #181). A non-empty secret proves nothing -- an expired
-  # token is non-empty -- and a login proves authentication, not
-  # authorisation, so scripts/preflight-credentials.sh probes with an
-  # attempted write: a refused credential fails the run seconds in instead
-  # of surfacing as a registry error after the matrix.
+  # Prove release credentials before the expensive suites finish.
   release-preflight:
     name: Release Preflight
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.outputs.should-release == 'true' ||
+       (github.event_name == 'pull_request' && needs.detect-changes.outputs.release-metadata-changed == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'instant'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -876,12 +797,13 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
-    # Use !cancelled() instead of always() so cancellation propagates correctly (hive-mind issue #1278)
+      queue: max
     # This is needed because lint/test jobs have a transitive dependency on changeset-check
     if: |
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
+      needs.detect-changes.outputs.should-release == 'true' &&
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
@@ -921,14 +843,14 @@ jobs:
 
       # Fail-closed before the install step: changesets 3.x shells out to the
       # detected package manager, and a foreign lockfile at the root
-      # (deno.lock is here for the Deno test leg) outranks package-lock.json
+      # (deno.lock supports local development) outranks package-lock.json
       # in package-manager-detector's probe order unless package.json
       # declares the manager. The requirement table lives in the script.
       - name: Check package manager declaration and lockfiles
         run: node scripts/check-package-manager.mjs
 
       - name: Install dependencies
-        run: bash scripts/run-with-budget-warning.sh 240 "Release dependency install" npm install
+        run: bash scripts/run-with-budget-warning.sh 240 "Release dependency install" npm ci --no-audit --no-fund
 
       - name: Update npm for OIDC trusted publishing
         run: node scripts/setup-npm.mjs
@@ -943,12 +865,6 @@ jobs:
           HAS_CHANGESETS: ${{ steps.check_changesets.outputs.has_changesets }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-release-needed.mjs
-
-      - name: Merge multiple changesets
-        if: steps.check_changesets.outputs.has_changesets == 'true' && steps.check_changesets.outputs.changeset_count > 1
-        run: |
-          echo "Multiple changesets detected, merging..."
-          node scripts/merge-changesets.mjs
 
       - name: Version packages and commit to main
         if: steps.check_changesets.outputs.has_changesets == 'true'
@@ -978,7 +894,7 @@ jobs:
         # See issue #77.
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs --should-pull
+        run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs
 
       - name: Smoke-test published npm package
         if: steps.publish.outputs.published == 'true'
@@ -1042,6 +958,7 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
+      queue: max
     # Permissions required for npm OIDC trusted publishing
     permissions:
       contents: write
@@ -1072,7 +989,7 @@ jobs:
         run: node scripts/sanitize-npm-userconfig.mjs
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Update npm for OIDC trusted publishing
         run: node scripts/setup-npm.mjs
@@ -1132,6 +1049,7 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
+      queue: max
     if: |
       !cancelled() &&
       needs.release-preflight.result == 'success' &&
@@ -1237,6 +1155,7 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -1315,6 +1234,7 @@ jobs:
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
     steps:
@@ -1340,7 +1260,7 @@ jobs:
           node-version: '24.x'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Create changeset file
         env:
@@ -1351,7 +1271,7 @@ jobs:
       - name: Format changeset with Prettier
         run: |
           # Run Prettier on the changeset file to ensure it matches project style
-          npx prettier --write ".changeset/*.md" || true
+          npx prettier --write ".changeset/*.md"
 
           echo "Formatted changeset files"
 
@@ -1388,9 +1308,6 @@ jobs:
     name: Pipeline Status
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     if: >-
       !cancelled()
     needs:

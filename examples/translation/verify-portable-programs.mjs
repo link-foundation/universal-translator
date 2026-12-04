@@ -39,7 +39,11 @@ function run(program, args, input, cwd) {
 function runTarget(directory, language, source) {
   switch (language) {
     case 'JavaScript':
-      return run('node', ['--input-type=module'], source);
+      return run(
+        process.env.UT_JS_RUNTIME === 'bun' ? 'bun' : 'node',
+        ['--input-type=module'],
+        source
+      );
     case 'Rust':
       run(
         'rustc',

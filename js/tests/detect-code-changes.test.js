@@ -139,23 +139,20 @@ describe('detect-code-changes CLI', () => {
     }
   );
 
-  itUnless(sandboxed)(
-    'keeps pull request merge commits scoped to the PR head commit diff',
-    () => {
-      const root = createMergeCommitFixture();
+  itUnless(sandboxed)('checks all commits in the synthetic PR merge', () => {
+    const root = createMergeCommitFixture();
 
-      try {
-        const { outputs, result } = runDetectCodeChanges(root, 'pull_request');
+    try {
+      const { outputs, result } = runDetectCodeChanges(root, 'pull_request');
 
-        expect(result.status).toBe(0);
-        expect(outputs).toContain('js-changed=false\n');
-        expect(outputs).toContain('docs-changed=true\n');
-        expect(outputs).toContain('any-code-changed=false\n');
-      } finally {
-        rmSync(root, { force: true, recursive: true });
-      }
+      expect(result.status).toBe(0);
+      expect(outputs).toContain('js-changed=true\n');
+      expect(outputs).toContain('docs-changed=true\n');
+      expect(outputs).toContain('any-code-changed=true\n');
+    } finally {
+      rmSync(root, { force: true, recursive: true });
     }
-  );
+  });
 
   for (const eventName of ['pull_request', 'push']) {
     for (const filePath of [
@@ -420,153 +417,125 @@ async function runDetector(root, extraEnv) {
   });
 }
 
-function pushRangeEnv(baseSha, beforeSha, afterSha, port) {
+function pushRangeEnv(beforeSha, afterSha, port) {
   return {
+    GITHUB_EVENT_NAME: 'push',
+    GITHUB_REF_NAME: 'main',
     GITHUB_API_URL: `http://127.0.0.1:${port}`,
     GITHUB_REPOSITORY: 'owner/repo',
     GITHUB_WORKFLOW_REF:
-      'owner/repo/.github/workflows/release.yml@refs/pull/1/merge',
+      'owner/repo/.github/workflows/release.yml@refs/heads/main',
     GITHUB_TOKEN: 'stub-token',
-    GITHUB_BASE_SHA: baseSha,
     GITHUB_BEFORE_SHA: beforeSha,
     GITHUB_AFTER_SHA: afterSha,
   };
 }
 
 describe('detect-code-changes push ranges', () => {
-  itUnless(sandboxed)(
-    'covers the whole push when the previous head passed',
-    async () => {
+  for (const [label, predecessor, statusCode, expectedCode] of [
+    ['uses the entire push from a green predecessor', 'baseSha', 200, true],
+    ['does not retest earlier green changes', 'codeSha', 200, false],
+    [
+      'recovers unvalidated earlier code from the last green ancestor',
+      'baseSha',
+      200,
+      true,
+    ],
+    [
+      'checks the entire tree if green-run lookup is unavailable',
+      'baseSha',
+      403,
+      true,
+    ],
+  ]) {
+    itUnless(sandboxed)(label, async () => {
       const fixture = createMultiCommitFixture();
-      const { server, port, requests } = await startStubApi((req, res) => {
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end('{"total_count": 1}');
+      const lastGreen = fixture[predecessor];
+      const { server, port, requests } = await startStubApi((_req, res) => {
+        res.writeHead(statusCode, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                head_branch: 'main',
+                event: 'pull_request',
+                conclusion: 'success',
+                head_sha: fixture.codeSha,
+              },
+              {
+                head_branch: 'main',
+                event: 'push',
+                conclusion: 'success',
+                head_sha: lastGreen,
+              },
+            ],
+          })
+        );
       });
-
+      const before = label.startsWith('uses the entire')
+        ? fixture.baseSha
+        : fixture.codeSha;
       try {
         const { status, outputs } = await runDetector(
           fixture.root,
-          pushRangeEnv(fixture.baseSha, fixture.baseSha, fixture.headSha, port)
+          pushRangeEnv(before, fixture.headSha, port)
         );
-
         expect(status).toBe(0);
-        expect(outputs).toContain('js-changed=true\n');
+        expect(outputs).toContain(`js-changed=${expectedCode}\n`);
         expect(requests).toEqual([
-          `/repos/owner/repo/actions/workflows/release.yml/runs?head_sha=${fixture.baseSha}&status=success&per_page=1`,
+          '/repos/owner/repo/actions/workflows/release.yml/runs?branch=main&event=push&status=success&per_page=30',
         ]);
       } finally {
         server.close();
         rmSync(fixture.root, { force: true, recursive: true });
       }
-    }
-  );
-
-  itUnless(sandboxed)(
-    'widens to the full PR diff when the previous head never passed',
-    async () => {
-      const fixture = createMultiCommitFixture();
-      const { server, port, requests } = await startStubApi((req, res) => {
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end('{"total_count": 0}');
-      });
-
-      try {
-        const { status, stdout, outputs } = await runDetector(
-          fixture.root,
-          pushRangeEnv(fixture.baseSha, fixture.codeSha, fixture.headSha, port)
-        );
-
-        expect(status).toBe(0);
-        expect(outputs).toContain('js-changed=true\n');
-        expect(stdout).toContain('full PR diff');
-        expect(requests.length).toBe(1);
-      } finally {
-        server.close();
-        rmSync(fixture.root, { force: true, recursive: true });
-      }
-    }
-  );
-
-  itUnless(sandboxed)('widens when the lookup fails', async () => {
-    const fixture = createMultiCommitFixture();
-    const { server, port } = await startStubApi((req, res) => {
-      res.writeHead(403, { 'content-type': 'application/json' });
-      res.end('{"message": "Forbidden"}');
     });
+  }
+});
 
-    try {
-      const { status, outputs } = await runDetector(
-        fixture.root,
-        pushRangeEnv(fixture.baseSha, fixture.codeSha, fixture.headSha, port)
-      );
-
-      expect(status).toBe(0);
-      expect(outputs).toContain('js-changed=true\n');
-    } finally {
-      server.close();
-      rmSync(fixture.root, { force: true, recursive: true });
-    }
-  });
-
-  itUnless(sandboxed)(
-    'keeps the push range when the lookup fails with no base SHA',
-    async () => {
-      const fixture = createMultiCommitFixture();
-      const { server, port } = await startStubApi((req, res) => {
-        res.writeHead(403, { 'content-type': 'application/json' });
-        res.end('{"message": "Forbidden"}');
-      });
-      const env = pushRangeEnv('', fixture.codeSha, fixture.headSha, port);
-      env.GITHUB_BASE_SHA = '';
-
+describe('suite selection', () => {
+  for (const [file, enabled] of [
+    ['LICENSE', []],
+    ['docs/guide.md', []],
+    ['docs/case-studies/issue-59/data/repro.mjs', []],
+    ['js/tests/suite.test.js', ['bun']],
+    ['js/tests/fixtures/lychee-report.md', ['bun']],
+    ['examples/universal-app/src/app.js', ['bun']],
+    ['rust/src/lib.rs', ['rust']],
+    ['docs/case-studies/issue-8/requirements.lino', ['rust']],
+    ['Dockerfile', ['docker']],
+    ['examples/programs/hello.lino', ['bun', 'rust', 'native']],
+    ['data/profiles.lino', ['bun', 'rust', 'native', 'docker']],
+  ]) {
+    itUnless(sandboxed)(`routes ${file} to the suites that read it`, () => {
+      const root = createChangeFixture(file, 'pull_request');
       try {
-        const { status, stdout, outputs } = await runDetector(
-          fixture.root,
-          env
-        );
-
-        expect(status).toBe(0);
-        expect(outputs).toContain('js-changed=false\n');
-        expect(stdout).toContain(
-          `Comparing ${fixture.codeSha} to ${fixture.headSha} (push range)`
-        );
+        const { outputs, result } = runDetectCodeChanges(root, 'pull_request');
+        expect(result.status).toBe(0);
+        for (const suite of ['bun', 'rust', 'native', 'docker']) {
+          expect(outputs).toContain(
+            `${suite}-changed=${enabled.includes(suite)}\n`
+          );
+        }
       } finally {
-        server.close();
-        rmSync(fixture.root, { force: true, recursive: true });
+        rmSync(root, { force: true, recursive: true });
       }
-    }
-  );
+    });
+  }
 
   itUnless(sandboxed)(
-    'skips the lookup entirely without push SHAs',
-    async () => {
-      const fixture = createMultiCommitFixture();
-      const { server, port, requests } = await startStubApi((req, res) => {
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end('{"total_count": 1}');
-      });
-      const env = pushRangeEnv(
-        fixture.baseSha,
-        fixture.baseSha,
-        fixture.headSha,
-        port
-      );
-      env.GITHUB_BEFORE_SHA = '';
-      env.GITHUB_AFTER_SHA = '';
-
+    'counts the removed source when a file moves to Markdown',
+    () => {
+      const root = createChangeFixture('src/demo.js', 'push');
       try {
-        const { status, stdout, outputs } = await runDetector(
-          fixture.root,
-          env
-        );
-
-        expect(status).toBe(0);
-        expect(outputs).toContain('js-changed=true\n');
-        expect(stdout).toContain(`Comparing ${fixture.baseSha} to HEAD^2`);
-        expect(requests).toEqual([]);
+        runGit(root, ['mv', 'src/demo.js', 'demo.md']);
+        commit(root, 'Move source out of source tree');
+        const { outputs, result } = runDetectCodeChanges(root, 'push');
+        expect(result.status).toBe(0);
+        expect(outputs).toContain('bun-changed=true\n');
+        expect(outputs).toContain('docker-changed=true\n');
       } finally {
-        server.close();
-        rmSync(fixture.root, { force: true, recursive: true });
+        rmSync(root, { force: true, recursive: true });
       }
     }
   );
@@ -594,7 +563,7 @@ describe('example and experiment syntax triggers', () => {
               expect(result.status).toBe(0);
               expect(outputs).toContain('js-changed=true\n');
               expect(outputs).toContain('docs-changed=false\n');
-              expect(outputs).toContain('any-code-changed=false\n');
+              expect(outputs).toContain('any-code-changed=true\n');
             } finally {
               rmSync(root, { force: true, recursive: true });
             }

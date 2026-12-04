@@ -54,12 +54,8 @@ describe('security workflow', () => {
     const codeql = getJobBlock('codeql');
 
     expect(codeql).toContain('    timeout-minutes: 30');
-    expect(codeql).toContain(
-      '      group: check-${{ github.workflow }}-${{ github.ref }}-codeql-${{ matrix.language }}\n      cancel-in-progress: true'
-    );
-    expect(codeql).toContain(
-      '        language: [javascript-typescript, actions]'
-    );
+    expect(codeql).toContain('needs.detect-changes.outputs.codeql-languages');
+    expect(codeql).toContain('["javascript-typescript","actions"]');
     expect(codeql).toContain('      actions: read');
     expect(codeql).toContain('      security-events: write');
     expect(codeql).toContain('uses: actions/checkout@v7');
@@ -77,7 +73,7 @@ describe('security workflow', () => {
     );
     expect(dependencyReview).toContain('    timeout-minutes: 10');
     expect(dependencyReview).toContain(
-      '      group: check-${{ github.workflow }}-${{ github.ref }}-dependency-review\n      cancel-in-progress: true'
+      "needs.detect-changes.outputs.dependency-changed == 'true'"
     );
     expect(dependencyReview).toContain('      pull-requests: write');
     expect(dependencyReview).toContain(
@@ -98,11 +94,10 @@ describe('security workflow', () => {
 
   it('fails closed on high-severity advisories in every npm lock', () => {
     const audit = getJobBlock('npm-audit');
-    const directoryList = audit.match(/directory: \[([^\]]+)\]/)?.[1] ?? '';
-    const auditedLocks = directoryList
-      .split(',')
-      .map((directory) => directory.trim().replace(/^['"]|['"]$/g, ''))
-      .filter(Boolean)
+    const directories = audit.match(
+      /fromJSON\(needs.detect-changes.outputs.audit-directories \|\| '([^']+)'\)/
+    )?.[1];
+    const auditedLocks = JSON.parse(directories)
       .map((directory) =>
         directory === '.'
           ? 'package-lock.json'

@@ -275,30 +275,36 @@ function dotnet(file, library) {
   return run('dotnet', ['run', '--project', project]);
 }
 
+const bunRuntime = process.env.UT_JS_RUNTIME === 'bun';
+const javascriptRuntime = bunRuntime ? 'bun' : 'node';
+
 // How to run a single source file in each language.
 export const runners = {
   javascript: {
-    tool: 'node',
-    run: (file, _library, execution) => execute('node', [file], execution),
+    tool: javascriptRuntime,
+    run: (file, _library, execution) =>
+      execute(javascriptRuntime, [file], execution),
   },
   typescript: {
-    tool: 'deno',
+    tool: bunRuntime ? 'bun' : 'deno',
     run: (file, _library, execution) =>
-      execute(
-        'deno',
-        [
-          'run',
-          '--quiet',
-          ...(execution
-            ? [
-                `--allow-read=${execution.cwd}`,
-                `--allow-write=${execution.cwd}`,
-              ]
-            : []),
-          file,
-        ],
-        execution
-      ),
+      bunRuntime
+        ? execute('bun', [file], execution)
+        : execute(
+            'deno',
+            [
+              'run',
+              '--quiet',
+              ...(execution
+                ? [
+                    `--allow-read=${execution.cwd}`,
+                    `--allow-write=${execution.cwd}`,
+                  ]
+                : []),
+              file,
+            ],
+            execution
+          ),
   },
   python: {
     tool: 'python3',
@@ -722,7 +728,7 @@ export const runners = {
   wat: {
     tool: wat2wasm,
     run: (file, _libraries, io) =>
-      execute('node', [join(folder, 'run-wasm.mjs'), file], io),
+      execute(javascriptRuntime, [join(folder, 'run-wasm.mjs'), file], io),
   },
 };
 

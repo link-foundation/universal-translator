@@ -3,8 +3,25 @@ name: Security
 on:
   push:
     branches: [main]
+    paths: &security-paths
+      - '**.js'
+      - '**.mjs'
+      - '**.cjs'
+      - '**.ts'
+      - '**.tsx'
+      - '**.jsx'
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '.github/**'
+      - 'Cargo.*'
+      - 'deno.lock'
+      - 'scripts/run-with-budget-warning.sh'
+      - '!**.md'
+      - '!docs/**'
+      - '!dev/log/**'
   pull_request:
     types: [opened, synchronize, reopened]
+    paths: *security-paths
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -21,17 +38,48 @@ env:
   GIT_CONFIG_VALUE_0: main
 
 jobs:
+  detect-changes:
+    name: Detect security inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    outputs:
+      codeql-languages: ${{ steps.changes.outputs.codeql-languages }}
+      audit-directories: ${{ steps.changes.outputs.audit-directories }}
+      dependency-changed: ${{ steps.changes.outputs.dependency-changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect dependency changes
+        id: changes
+        env:
+          CI_CHANGE_DEBUG: ${{ vars.CI_CHANGE_DEBUG }}
+          GITHUB_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_AFTER_SHA: ${{ github.event.after }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/detect-code-changes.mjs
+
   codeql:
     name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       (needs.detect-changes.result == 'success' && needs.detect-changes.outputs.codeql-languages != '[]'))
     # Analyze every file, not only the lines a pull request touches, so the
     # result gate below sees the same alerts as the Security tab.
     env:
       CODEQL_ACTION_DIFF_INFORMED_QUERIES: 'false'
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-codeql-${{ matrix.language }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-codeql-${{ matrix.language }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     permissions:
       actions: read
       contents: read
@@ -39,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, actions]
+        language: ${{ fromJSON(needs.detect-changes.outputs.codeql-languages || '["javascript-typescript","actions"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,12 +124,13 @@ jobs:
 
   dependency-review:
     name: Dependency Review
-    if: github.event_name == 'pull_request'
+    needs: [detect-changes]
+    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.dependency-changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-dependency-review
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-dependency-review
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     permissions:
       contents: read
       pull-requests: write
@@ -104,15 +153,20 @@ jobs:
 
   npm-audit:
     name: Audit npm lock (${{ matrix.directory }})
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       (needs.detect-changes.result == 'success' && needs.detect-changes.outputs.audit-directories != '[]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-npm-audit-${{ matrix.directory }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-npm-audit-${{ matrix.directory }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     strategy:
       fail-fast: false
       matrix:
-        directory: ['.', examples/universal-app]
+        directory: ${{ fromJSON(needs.detect-changes.outputs.audit-directories || '[".","examples/universal-app"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -155,14 +209,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
     if: >-
       !cancelled()
     needs:
+      - detect-changes
       - codeql
       - dependency-review
       - npm-audit

@@ -147,7 +147,11 @@ console.log(
 function runProgram(language, source) {
   if (language === 'javascript') {
     return success(
-      run(process.execPath, ['--input-type=module'], { input: source })
+      run(
+        process.env.UT_JS_RUNTIME === 'bun' ? 'bun' : process.execPath,
+        ['--input-type=module'],
+        { input: source }
+      )
     );
   }
   const directory = mkdtempSync(join(tmpdir(), 'syntax-exchange-'));

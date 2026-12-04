@@ -75,7 +75,11 @@ try {
     if (example === 'exceptions.cpp') {
       for (const [target, runtime, flag] of [
         ['python', 'python3', '-c'],
-        ['javascript', 'node', '-e'],
+        [
+          'javascript',
+          process.env.UT_JS_RUNTIME === 'bun' ? 'bun' : 'node',
+          '-e',
+        ],
       ]) {
         const code = translator.translate(source, 'cpp', target);
         assert.deepEqual(
