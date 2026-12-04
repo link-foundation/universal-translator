@@ -725,10 +725,39 @@ export const runners = {
   },
 };
 
+const binaryRunners = {
+  wasm: {
+    tool: 'node',
+    file: 'program.wasm',
+    run: (file, _libraries, execution) =>
+      execute('node', [join(folder, 'run-wasm.mjs'), file], execution, {
+        timeout: 30_000,
+      }),
+  },
+  'jvm-class': {
+    tool: 'java',
+    file: 'Main.class',
+    run: (file, _libraries, execution) =>
+      execute('java', ['-cp', dirname(file), 'Main'], execution, {
+        timeout: 30_000,
+      }),
+  },
+};
+
+function hasFixtureIO({ input, args, files, written }) {
+  return (
+    input !== undefined ||
+    args?.length ||
+    Object.keys(files ?? {}).length ||
+    written?.length
+  );
+}
+
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
-  const runner = runners[target];
+  const binary = binaryRunners[target];
+  const runner = binary ?? runners[target];
   if (!runner || runner.unavailable || !available(runner.tool)) {
     throw new Error(
       runner?.unavailable ?? `No available native runner for ${target}`
@@ -736,23 +765,20 @@ export function observeProgram(source, target, fixture) {
   }
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
   try {
+    const workdir = binary ? join(directory, 'files') : directory;
     const file = join(
       directory,
-      { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
+      binary?.file ??
+        { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
         `program${extensions[target]}`
     );
     writeFileSync(file, source);
-    const hasInput =
-      fixture.input !== undefined ||
-      fixture.args?.length ||
-      Object.keys(fixture.files ?? {}).length ||
-      fixture.written?.length;
-    const stdout = runner.run(
-      file,
-      [],
-      hasInput ? prepareExecution(directory, fixture) : undefined
-    );
-    return { stdout, files: observeFiles(directory, fixture) };
+    const execution =
+      binary || hasFixtureIO(fixture)
+        ? prepareExecution(workdir, fixture)
+        : undefined;
+    const stdout = runner.run(file, [], execution);
+    return { stdout, files: observeFiles(workdir, fixture) };
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

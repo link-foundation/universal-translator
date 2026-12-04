@@ -38,6 +38,8 @@ The Safari job at the same head measured an empty marker list at line 300 and fa
 
 Native WebAssembly and JVM executions of _100 doors_ print the expected squares. The same bytes fail at WebAssembly section 4 (table) and JVM opcode `0xbc` (`newarray`) in the JavaScript engine. The failure reproduces after supplying real binary inputs, so completing the fixture leaves decoder coverage open. [Sources and build commands](../../../examples/rosetta/README.md#100-doors-binary-fixtures) · [Local observations](data/local-observations.txt)
 
+The original conformance verifier compared the two engines' decoded output with the expected observations and did not execute the input bytes as part of the task contract. The native WebAssembly host and JVM now execute the same fixture bytes for each observation. The conformance regression checks that a mismatching native result fails even when both decoders yield the expected output. JVM, WebAssembly and decoder failures have distinct labels in the probe. [Native execution](../../../examples/programs/verify-native.mjs) · [Conformance regression](../../../js/tests/rosetta-conformance.test.js)
+
 The [archived data](data) includes the three kinds of PR feedback, issue comments, sub-issues, [CI logs](data/ci), and local diagnostics. The task catalog retains stable links to all specifications through `https://rosettacode.org/wiki/Special:PermanentLink/<revision>`. Rosetta Code presents contributed programs and page text under its copyright policy. The conformance fixtures in this repository implement the task statements independently. [Rosetta Code copyrights](https://rosettacode.org/wiki/Rosetta_Code:Copyrights)
 
 ## Root causes and reproductions

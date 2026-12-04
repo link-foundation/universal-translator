@@ -1,10 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import task from '../examples/rosetta/564.json' with { type: 'json' };
-import { runWasm } from '../examples/programs/run-wasm.mjs';
 import { observeProgram } from '../examples/programs/verify-native.mjs';
 
 const args = process.argv.slice(2);
@@ -57,23 +54,11 @@ for (const [engine, language, program] of programs) {
 }
 
 if (args.includes('--native-binaries')) {
-  const wasm = Buffer.from(task.binaries.wasm[0], 'base64');
-  checkOutput('native WebAssembly', await runWasm(wasm));
-
-  const directory = mkdtempSync(join(tmpdir(), 'rosetta-canonical-jvm-'));
-  try {
-    writeFileSync(
-      join(directory, 'Main.class'),
-      Buffer.from(task.binaries['jvm-class'][0], 'base64')
-    );
-    checkOutput(
-      'native JVM',
-      execFileSync('java', ['-cp', directory, 'Main'], {
-        encoding: 'utf8',
-        timeout: 10_000,
-      })
-    );
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
+  for (const [label, format] of [
+    ['native WebAssembly', 'wasm'],
+    ['native JVM', 'jvm-class'],
+  ]) {
+    const bytes = Buffer.from(task.binaries[format][0], 'base64');
+    checkOutput(label, observeProgram(bytes, format, run).stdout);
   }
 }

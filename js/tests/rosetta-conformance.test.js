@@ -3,6 +3,7 @@ import {
   caseProblems,
   inventoryProblems,
   rosettaTargets,
+  verifyContract,
   verifyPair,
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
@@ -99,6 +100,44 @@ describe('Rosetta Code conformance', () => {
     expect(() => verifyPair(test, 'python', engine, observe)).toThrow(
       'stdout differs'
     );
+  });
+
+  it('checks original binary output independently of agreeing decoders', () => {
+    const task = { title: 'Binary output' };
+    const test = {
+      source: 'source',
+      runs: [{ stdout: 'expected' }],
+      binaries: { wasm: ['AA=='], 'jvm-class': ['AQ=='] },
+    };
+    const engine = {
+      name: 'engine',
+      binary: () => 'source',
+      assertMeaning() {},
+    };
+    const observed = [];
+    const observe = (source, target) => {
+      observed.push([target, typeof source]);
+      return {
+        stdout: target === 'wasm' ? 'wrong' : 'expected',
+        files: [],
+      };
+    };
+    const problems = [];
+    verifyContract(
+      test,
+      task,
+      [engine, engine],
+      (problem) => problems.push(problem),
+      [],
+      observe
+    );
+    expect(observed.filter(([target]) => target !== 'javascript')).toEqual([
+      ['wasm', 'object'],
+      ['jvm-class', 'object'],
+    ]);
+    expect(problems).toEqual([
+      'Binary output / native wasm reference behavior: stdout differs:\nwrong',
+    ]);
   });
 
   it('requires independently written input even when generated Python reads back', () => {

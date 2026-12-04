@@ -253,12 +253,13 @@ function rustEngine(path) {
   };
 }
 
-function verifyContract(
+export function verifyContract(
   test,
   { title },
   engines,
   report,
-  targets = rosettaTargets
+  targets = rosettaTargets,
+  observe = observeProgram
 ) {
   const check = (label, run) => {
     try {
@@ -268,39 +269,46 @@ function verifyContract(
     }
   };
   check('reference behavior', () =>
-    assertBehavior(observeProgram, test.source, 'javascript', test.runs)
+    assertBehavior(observe, test.source, 'javascript', test.runs)
   );
   for (const target of targets) {
     const source = sourceFor(test, target);
     if (target !== 'javascript' && !natural.has(target) && isString(source)) {
       check(`independent ${target} reference behavior`, () =>
-        assertBehavior(observeProgram, source, target, test.runs)
+        assertBehavior(observe, source, target, test.runs)
       );
     }
   }
-  for (const engine of engines) {
-    for (const format of binaryFormats) {
+  for (const format of binaryFormats) {
+    const bytes = test.binaries?.[format];
+    if (!Array.isArray(bytes) || bytes.length !== test.runs.length) {
+      report(`${title} / ${format} source: Missing ${format} source fixtures`);
+      continue;
+    }
+    const samples = bytes.map((sample) => Buffer.from(sample, 'base64'));
+    check(`native ${format} reference behavior`, () => {
+      for (const [index, sample] of samples.entries()) {
+        assertBehavior(observe, sample, format, [test.runs[index]]);
+      }
+    });
+    for (const engine of engines) {
       check(`${engine.name} ${format} source`, () => {
-        const samples = test.binaries?.[format];
-        if (!samples?.length) {
-          throw new Error(`Missing ${format} source fixtures`);
-        }
-        for (const [index, bytes] of samples.entries()) {
-          const output = engine.binary(Buffer.from(bytes, 'base64'), format);
+        for (const [index, sample] of samples.entries()) {
+          const output = engine.binary(sample, format);
           engine.assertMeaning(test.source, output);
-          assertBehavior(observeProgram, output, 'javascript', [
-            test.runs[index],
-          ]);
+          assertBehavior(observe, output, 'javascript', [test.runs[index]]);
         }
       });
     }
+  }
+  for (const engine of engines) {
     for (const target of targets) {
       check(`${engine.name} → ${target}`, () =>
-        verifyPair(test, target, engine)
+        verifyPair(test, target, engine, observe)
       );
       if (target !== 'javascript') {
         check(`${engine.name} ← independent ${target} source`, () =>
-          verifySource(test, target, engine)
+          verifySource(test, target, engine, observe)
         );
       }
     }
