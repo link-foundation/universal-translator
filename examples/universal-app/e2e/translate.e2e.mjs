@@ -137,6 +137,26 @@ async function translatesBetweenVersions() {
   await page.uncheck('#all-or-nothing');
 }
 
+async function translatesLeanFragment() {
+  const lean = readFileSync(
+    new URL('../../translation/sum-to.lean', import.meta.url),
+    'utf8'
+  );
+  const rust = readFileSync(
+    new URL('../../translation/sum-to.rs', import.meta.url),
+    'utf8'
+  );
+  await choose('source', 'lean');
+  await choose('target', 'rust');
+  await page.selectOption('#mode', 'context-dependent');
+  await page.check('#fragment');
+  await page.fill('#source-text', lean);
+  const translated = output().filter({ hasText: 'return sum_to(k) + n;' });
+  await translated.waitFor();
+  assert.equal(await translated.textContent(), rust);
+  assert.equal(await page.locator('#untranslated').count(), 0);
+}
+
 // The source language is detected by default, parts that cannot be
 // translated are listed, and rules from the visual editor apply.
 async function detectsAndTranslatesPartially() {
@@ -946,6 +966,7 @@ try {
     state: 'attached',
   });
   await translatesBetweenVersions();
+  await translatesLeanFragment();
   await detectsAndTranslatesPartially();
   await editsRulesAsLinksNotation();
   await keepsTheLayoutStill();

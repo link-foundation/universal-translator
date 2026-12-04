@@ -82,7 +82,7 @@ def main : IO Unit := do
     const translated = translate(
       [
         'translate',
-        'auto',
+        'lean',
         'rust',
         '--fragment',
         '--mode',

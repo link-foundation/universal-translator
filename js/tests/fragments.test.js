@@ -19,7 +19,19 @@ const sources = Object.fromEntries(
 );
 const expected = expectedFragments();
 
-describe('fragment kinds', () => {
+describe('Lean Nat match fragments', () => {
+  it('translates a recursive Nat match with Lean selected explicitly', () => {
+    const source = readFileSync('examples/translation/sum-to.lean', 'utf8');
+    const expected = readFileSync('examples/translation/sum-to.rs', 'utf8');
+    const result = translator.translatePartial(source, 'lean', 'rust', {
+      fragment: true,
+      mode: 'context-dependent',
+    });
+    expect(result.complete).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.text).toBe(expected);
+  });
+
   it('auto-detects and translates a recursive Lean Nat match', () => {
     const source = readFileSync('examples/translation/sum-to.lean', 'utf8');
     const expected = readFileSync('examples/translation/sum-to.rs', 'utf8');
@@ -83,7 +95,9 @@ def nonzero (n : Nat) : Bool := match n with | .zero => false | .succ _ => true
       );
     }
   });
+});
 
+describe('fragment kinds', () => {
   it('reads a whole program, functions or statements', () => {
     expect(fragmentKinds).toEqual([
       'program',
