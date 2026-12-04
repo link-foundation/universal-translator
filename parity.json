@@ -1,63 +1,21 @@
 {
   "version": 1,
-  "engines": [
-    "javascript",
-    "rust"
-  ],
+  "engines": ["javascript", "rust"],
   "trees": [
     {
       "path": "js/src",
       "engine": "javascript",
-      "extensions": [
-        ".js",
-        ".mjs",
-        ".ts"
-      ]
+      "extensions": [".js", ".mjs", ".ts"]
     },
-    {
-      "path": "bin",
-      "engine": "javascript",
-      "extensions": [
-        ".js"
-      ]
-    },
-    {
-      "path": "rust/src",
-      "engine": "rust",
-      "extensions": [
-        ".rs"
-      ]
-    },
-    {
-      "path": "data/ontology",
-      "extensions": [
-        ".lino"
-      ]
-    },
-    {
-      "path": "data/natural",
-      "extensions": [
-        ".lino"
-      ]
-    },
-    {
-      "path": "data/translation",
-      "extensions": [
-        ".lino"
-      ]
-    },
-    {
-      "path": "examples/rules"
-    },
-    {
-      "path": "examples/programs/translated"
-    },
-    {
-      "path": "examples/programs/natural"
-    },
-    {
-      "path": "examples/programs/fragments/translated"
-    }
+    { "path": "bin", "engine": "javascript", "extensions": [".js"] },
+    { "path": "rust/src", "engine": "rust", "extensions": [".rs"] },
+    { "path": "data/ontology", "extensions": [".lino"] },
+    { "path": "data/natural", "extensions": [".lino"] },
+    { "path": "data/translation", "extensions": [".lino"] },
+    { "path": "examples/rules" },
+    { "path": "examples/programs/translated" },
+    { "path": "examples/programs/natural" },
+    { "path": "examples/programs/fragments/translated" }
   ],
   "inventory": [
     {

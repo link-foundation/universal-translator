@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { format } from 'prettier';
 import { fingerprint, inspectSync } from '../bin/sync.js';
 import { buildInventory, trees } from './parity/inventory.mjs';
 
@@ -29,7 +30,10 @@ const manifest = {
   trees,
   inventory,
 };
-outputs.set('parity.json', `${JSON.stringify(manifest, null, 2)}\n`);
+outputs.set(
+  'parity.json',
+  await format(JSON.stringify(manifest), { parser: 'json' })
+);
 const check = process.argv.includes('--check');
 if (process.argv.slice(2).some((arg) => arg !== '--check')) {
   throw new Error('Usage: node scripts/build-parity-inventory.mjs [--check]');
