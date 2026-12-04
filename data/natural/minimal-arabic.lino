@@ -4,36 +4,37 @@ natural:
   extends: arabic
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'الجزء {index} من {array}'
-      set-element: 'بعد هذا @element[array=name] هو {value}'
-  templates:
-    function: 'هكذا يفعل شخص {name} مع {parameters}'
-    function-without-parameters: 'هكذا يفعل شخص {name}'
-    declare: 'يوجد {name} وهو {value}'
-    assign: 'بعد هذا {name} هو {value}'
-    print-line: 'قل {value} في سطر واحد'
-    print: 'قل {value}'
-    return-value: 'الجواب هو {value}'
-    return: 'توقف هنا'
-    nothing: 'لا تفعل شيئا'
-    evaluate: 'افعل {expression}'
-    if: 'إذا {condition} فافعل هذا'
-    else-if: 'وإلا إذا {condition} فافعل هذا'
-    else: 'وإلا فافعل هذا'
-    while: 'عندما {condition} افعل هذا مرات كثيرة'
-    for: 'لكل {variable} من {start} إلى {last} افعل هذا'
-    join: '{left} ثم {right}'
-    equal: '{left} هو نفس {right}'
-    not-equal: '{left} ليس نفس {right}'
-    less: '{left} أقل من {right}'
-    less-or-equal: '{left} ليس أكثر من {right}'
-    greater: '{left} أكثر من {right}'
-    greater-or-equal: '{left} ليس أقل من {right}'
-    array: 'هذه الأشياء ({elements})'
-    new-array: '{length} أشياء مثل {fill}'
-    length: 'كم جزءا في {array}'
+      element: (sequence: (literal: 'الجزء ') (capture: index) (literal: ' من ') (capture: array))
+      set-element: (sequence: (literal: 'بعد هذا ') (reference: element (array: name)) (literal: ' هو ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'هكذا يفعل شخص ') (capture: name) (literal: ' مع ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'هكذا يفعل شخص ') (capture: name))
+      declare: (sequence: (literal: 'يوجد ') (capture: name) (literal: ' وهو ') (capture: value))
+      assign: (sequence: (literal: 'بعد هذا ') (capture: name) (literal: ' هو ') (capture: value))
+      print-line: (sequence: (literal: 'قل ') (capture: value) (literal: ' في سطر واحد'))
+      print: (sequence: (literal: 'قل ') (capture: value))
+      return-value: (sequence: (literal: 'الجواب هو ') (capture: value))
+      return: (literal: 'توقف هنا')
+      nothing: (literal: 'لا تفعل شيئا')
+      evaluate: (sequence: (literal: 'افعل ') (capture: expression))
+      if: (sequence: (literal: 'إذا ') (capture: condition) (literal: ' فافعل هذا'))
+      else-if: (sequence: (literal: 'وإلا إذا ') (capture: condition) (literal: ' فافعل هذا'))
+      else: (literal: 'وإلا فافعل هذا')
+      while: (sequence: (literal: 'عندما ') (capture: condition) (literal: ' افعل هذا مرات كثيرة'))
+      for: (sequence: (literal: 'لكل ') (capture: variable) (literal: ' من ') (capture: start) (literal: ' إلى ') (capture: last) (literal: ' افعل هذا'))
+      join: (sequence: (capture: left) (literal: ' ثم ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' هو نفس ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' ليس نفس ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' أقل من ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' ليس أكثر من ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' أكثر من ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' ليس أقل من ') (capture: right))
+      array: (sequence: (literal: 'هذه الأشياء (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' أشياء مثل ') (capture: fill))
+      length: (sequence: (literal: 'كم جزءا في ') (capture: array))
   rules:
     primes: arabic
     extra-words: مع وهو في سطر الجواب توقف وإلا مرات لكل إلى ثم كم جزءا أو و زائد ناقص مضروبا مقسوما على بمقياس سالب خطأ

@@ -147,3 +147,6 @@ reports/
 __pycache__/
 ci-logs/
 e2e-output/
+
+# Materialized pinned upstream dependency; only its lock and patches are tracked.
+/vendor/meta-language-grammar/src/

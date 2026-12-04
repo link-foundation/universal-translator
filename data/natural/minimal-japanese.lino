@@ -4,36 +4,37 @@ natural:
   extends: japanese
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: '{array} の 部分 {index}'
-      set-element: 'この 後 @element[array=name] は {value} だ'
-  templates:
-    function: '誰か が {name} を {parameters} で こう する'
-    function-without-parameters: '誰か が {name} を こう する'
-    declare: '{name} が ある 、 それ は {value} だ'
-    assign: 'この 後 {name} は {value} だ'
-    print-line: '{value} を 一つ の 行 に 言う'
-    print: '{value} を 言う'
-    return-value: '答え は {value} だ'
-    return: 'ここ で 止める'
-    nothing: '何も しない'
-    evaluate: '{expression} を する'
-    if: 'もし {condition} なら これ を する'
-    else-if: 'そう で ない なら もし {condition} なら これ を する'
-    else: 'そう で ない なら これ を する'
-    while: '{condition} の 間 これ を 何度 も する'
-    for: '全て の {variable} について {start} から {last} まで これ を する'
-    join: '{left} それから {right}'
-    equal: '{left} が {right} と 同じ'
-    not-equal: '{left} が {right} と 違う'
-    less: '{left} が {right} より 少ない'
-    less-or-equal: '{left} が {right} より 多く ない'
-    greater: '{left} が {right} より 多い'
-    greater-or-equal: '{left} が {right} より 少なく ない'
-    array: 'これら の もの ({elements})'
-    new-array: '{fill} の よう な もの {length} 個'
-    length: '{array} の 部分 の 数'
+      element: (sequence: (capture: array) (literal: ' の 部分 ') (capture: index))
+      set-element: (sequence: (literal: 'この 後 ') (reference: element (array: name)) (literal: ' は ') (capture: value) (literal: ' だ'))
+  definitions:
+    productions:
+      function: (sequence: (literal: '誰か が ') (capture: name) (literal: ' を ') (capture: parameters) (literal: ' で こう する'))
+      function-without-parameters: (sequence: (literal: '誰か が ') (capture: name) (literal: ' を こう する'))
+      declare: (sequence: (capture: name) (literal: ' が ある 、 それ は ') (capture: value) (literal: ' だ'))
+      assign: (sequence: (literal: 'この 後 ') (capture: name) (literal: ' は ') (capture: value) (literal: ' だ'))
+      print-line: (sequence: (capture: value) (literal: ' を 一つ の 行 に 言う'))
+      print: (sequence: (capture: value) (literal: ' を 言う'))
+      return-value: (sequence: (literal: '答え は ') (capture: value) (literal: ' だ'))
+      return: (literal: 'ここ で 止める')
+      nothing: (literal: '何も しない')
+      evaluate: (sequence: (capture: expression) (literal: ' を する'))
+      if: (sequence: (literal: 'もし ') (capture: condition) (literal: ' なら これ を する'))
+      else-if: (sequence: (literal: 'そう で ない なら もし ') (capture: condition) (literal: ' なら これ を する'))
+      else: (literal: 'そう で ない なら これ を する')
+      while: (sequence: (capture: condition) (literal: ' の 間 これ を 何度 も する'))
+      for: (sequence: (literal: '全て の ') (capture: variable) (literal: ' について ') (capture: start) (literal: ' から ') (capture: last) (literal: ' まで これ を する'))
+      join: (sequence: (capture: left) (literal: ' それから ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' と 同じ'))
+      not-equal: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' と 違う'))
+      less: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' より 少ない'))
+      less-or-equal: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' より 多く ない'))
+      greater: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' より 多い'))
+      greater-or-equal: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' より 少なく ない'))
+      array: (sequence: (literal: 'これら の もの (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: fill) (literal: ' の よう な もの ') (capture: length) (literal: ' 個'))
+      length: (sequence: (capture: array) (literal: ' の 部分 の 数'))
   rules:
     primes: japanese
     extra-words: が を で は の 行 に 答え 止める 何度 も について まで それから と より な 個 数 または かつ マイナス 足す 引く 掛ける 割る 剰余 真 偽

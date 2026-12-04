@@ -6,37 +6,38 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   true: правда
   false: неправда
-  grammar:
+  definitions:
     productions:
-      element: 'часть {index} из {array}'
-      set-element: 'После этого @element[array=name] будет {value}'
-  templates:
-    function: 'Вот как делают {name} с {parameters}'
-    function-without-parameters: 'Вот как делают {name}'
-    declare: 'Есть {name}, это {value}'
-    assign: 'После этого {name} будет {value}'
-    print-line: 'Сказать {value} на одной строке'
-    print: 'Сказать {value}'
-    return-value: 'Ответ будет {value}'
-    return: 'Остановиться здесь'
-    nothing: 'Ничего не делать'
-    evaluate: 'Сделать {expression}'
-    if: 'Если {condition}, сделать это'
-    else-if: 'Если нет, если {condition}, сделать это'
-    else: 'Если нет, сделать это'
-    while: 'Когда {condition}, делать это много раз'
-    for: 'Для всех {variable} от {start} до {last} делать это'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} потом {right}'
-    equal: '{left} то же самое что {right}'
-    not-equal: '{left} не то же самое что {right}'
-    less: '{left} меньше {right}'
-    less-or-equal: '{left} не больше {right}'
-    greater: '{left} больше {right}'
-    greater-or-equal: '{left} не меньше {right}'
-    array: 'эти вещи ({elements})'
-    new-array: '{length} вещей как {fill}'
-    length: 'сколько частей в {array}'
+      element: (sequence: (literal: 'часть ') (capture: index) (literal: ' из ') (capture: array))
+      set-element: (sequence: (literal: 'После этого ') (reference: element (array: name)) (literal: ' будет ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Вот как делают ') (capture: name) (literal: ' с ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Вот как делают ') (capture: name))
+      declare: (sequence: (literal: 'Есть ') (capture: name) (literal: ', это ') (capture: value))
+      assign: (sequence: (literal: 'После этого ') (capture: name) (literal: ' будет ') (capture: value))
+      print-line: (sequence: (literal: 'Сказать ') (capture: value) (literal: ' на одной строке'))
+      print: (sequence: (literal: 'Сказать ') (capture: value))
+      return-value: (sequence: (literal: 'Ответ будет ') (capture: value))
+      return: (literal: 'Остановиться здесь')
+      nothing: (literal: 'Ничего не делать')
+      evaluate: (sequence: (literal: 'Сделать ') (capture: expression))
+      if: (sequence: (literal: 'Если ') (capture: condition) (literal: ', сделать это'))
+      else-if: (sequence: (literal: 'Если нет, если ') (capture: condition) (literal: ', сделать это'))
+      else: (literal: 'Если нет, сделать это')
+      while: (sequence: (literal: 'Когда ') (capture: condition) (literal: ', делать это много раз'))
+      for: (sequence: (literal: 'Для всех ') (capture: variable) (literal: ' от ') (capture: start) (literal: ' до ') (capture: last) (literal: ' делать это'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' потом ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' то же самое что ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' не то же самое что ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' меньше ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' не больше ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' больше ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' не меньше ') (capture: right))
+      array: (sequence: (literal: 'эти вещи (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' вещей как ') (capture: fill))
+      length: (sequence: (literal: 'сколько частей в ') (capture: array))
   rules:
     primes: russian
     extra-words: с на строке ответ остановиться ничего раз для от из сколько или и противоположное плюс минус умножить разделить по модулю неправда

@@ -11,67 +11,68 @@ natural:
   list-and: 'و'
   true: 'درست'
   false: 'نادرست'
-  note: 'یادداشت: {text}'
-  grammar:
+  note: (sequence: (literal: 'یادداشت: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'چیست'
-      query-scope: 'برای هر {variable} در {source}'
-      query-deferred: '«تأخیری»'
+      interrogative: (literal: چیست)
+      query-scope: (sequence: (literal: 'برای هر ') (capture: variable) (literal: ' در ') (capture: source))
+      query-deferred: (literal: «تأخیری»)
     productions:
-      answer-type: 'نوع {subject}'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: 'مستندات {subject}'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: 'کد منبع {subject}'
-      question-source: '@answer-source @interrogative'
-      answer-details: 'اطلاعات تفصیلی درباره {subject}'
-      question-details: '@answer-details @interrogative'
-      answer-query: 'مقادیر {projection} @query-scope که {condition}'
-      question-query: '@answer-query چیست'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'عنصر {index} در {array}'
-      set-element: '@element[array=name] را به {value} تغییر بده'
-  templates:
-    documentation: 'مستندات عبارت است از {value}'
-    function: '{name} را با {parameters} تعریف کن'
-    function-without-parameters: '{name} را تعریف کن'
-    declare: '{name} را با مقدار {value} بساز'
-    assign: '{name} را به {value} تغییر بده'
-    increase: '{name} را به اندازه {value} افزایش بده'
-    decrease: '{name} را به اندازه {value} کاهش بده'
-    print-line: '{value} را بنویس و سطر را تمام کن'
-    print: '{value} را بنویس'
-    return-value: '{value} را برگردان'
-    return: 'اینجا بایست'
-    nothing: 'هیچ کاری نکن'
-    evaluate: '{expression} را اجرا کن'
-    if: 'اگر {condition} آنگاه این را انجام بده'
-    else-if: 'وگرنه اگر {condition} آنگاه این را انجام بده'
-    else: 'وگرنه این را انجام بده'
-    while: 'تا وقتی {condition} این را تکرار کن'
-    for: 'برای هر {variable} از {start} تا {last} این را تکرار کن'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} سپس {right}'
-    or: '{left} یا {right}'
-    and: '{left} و {right}'
-    not: 'نه {operand}'
-    negate: 'منفی {operand}'
-    equal: '{left} برابر {right} است' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} برابر {right} نیست' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} کمتر از {right} است' '{left} < {right}'
-    less-or-equal: '{left} بیشتر از {right} نیست' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} بیشتر از {right} است' '{left} > {right}'
-    greater-or-equal: '{left} کمتر از {right} نیست' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} بعلاوه {right}' '{left} + {right}'
-    subtract: '{left} منهای {right}' '{left} - {right}'
-    multiply: '{left} ضربدر {right}' '{left} * {right}'
-    divide: '{left} تقسیم بر {right}' '{left} / {right}'
-    remainder: '{left} به پیمانه {right}' '{left} % {right}'
-    array: 'فهرست ({elements})'
-    new-array: 'فهرستی به طول {length} با مقدار {fill}'
-    length: 'طول {array}'
+      answer-type: (sequence: (literal: 'نوع ') (capture: subject))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (literal: 'مستندات ') (capture: subject))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (literal: 'کد منبع ') (capture: subject))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (literal: 'اطلاعات تفصیلی درباره ') (capture: subject))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (literal: 'مقادیر ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' که ') (capture: condition))
+      question-query: (sequence: (reference: answer-query) (literal: ' چیست'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'عنصر ') (capture: index) (literal: ' در ') (capture: array))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' را به ') (capture: value) (literal: ' تغییر بده'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'مستندات عبارت است از ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' را با ') (capture: parameters) (literal: ' تعریف کن'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' را تعریف کن'))
+      declare: (sequence: (capture: name) (literal: ' را با مقدار ') (capture: value) (literal: ' بساز'))
+      assign: (sequence: (capture: name) (literal: ' را به ') (capture: value) (literal: ' تغییر بده'))
+      increase: (sequence: (capture: name) (literal: ' را به اندازه ') (capture: value) (literal: ' افزایش بده'))
+      decrease: (sequence: (capture: name) (literal: ' را به اندازه ') (capture: value) (literal: ' کاهش بده'))
+      print-line: (sequence: (capture: value) (literal: ' را بنویس و سطر را تمام کن'))
+      print: (sequence: (capture: value) (literal: ' را بنویس'))
+      return-value: (sequence: (capture: value) (literal: ' را برگردان'))
+      return: (literal: 'اینجا بایست')
+      nothing: (literal: 'هیچ کاری نکن')
+      evaluate: (sequence: (capture: expression) (literal: ' را اجرا کن'))
+      if: (sequence: (literal: 'اگر ') (capture: condition) (literal: ' آنگاه این را انجام بده'))
+      else-if: (sequence: (literal: 'وگرنه اگر ') (capture: condition) (literal: ' آنگاه این را انجام بده'))
+      else: (literal: 'وگرنه این را انجام بده')
+      while: (sequence: (literal: 'تا وقتی ') (capture: condition) (literal: ' این را تکرار کن'))
+      for: (sequence: (literal: 'برای هر ') (capture: variable) (literal: ' از ') (capture: start) (literal: ' تا ') (capture: last) (literal: ' این را تکرار کن'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' سپس ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' یا ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' و ') (capture: right))
+      not: (sequence: (literal: 'نه ') (capture: operand))
+      negate: (sequence: (literal: 'منفی ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' برابر ') (capture: right) (literal: ' است')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' برابر ') (capture: right) (literal: ' نیست')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' کمتر از ') (capture: right) (literal: ' است')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' بیشتر از ') (capture: right) (literal: ' نیست')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' بیشتر از ') (capture: right) (literal: ' است')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' کمتر از ') (capture: right) (literal: ' نیست')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' بعلاوه ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' منهای ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' ضربدر ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' تقسیم بر ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' به پیمانه ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'فهرست (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'فهرستی به طول ') (capture: length) (literal: ' با مقدار ') (capture: fill))
+      length: (sequence: (literal: 'طول ') (capture: array))
   words:
     ackermann: 'آکرمن'
     bottles: 'بطری‌ها'

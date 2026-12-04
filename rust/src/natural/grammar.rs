@@ -174,6 +174,10 @@ pub(super) struct Expansion {
 
 pub(super) type Bindings = HashMap<String, Expansion>;
 
+pub(super) fn define(bindings: &mut Bindings, key: &str, variants: Vec<String>) {
+    bindings.insert(key.to_owned(), Expansion { variants, depth: 1 });
+}
+
 fn resolve_rule(
     rules: &HashMap<&str, &[String]>,
     bindings: &mut Bindings,

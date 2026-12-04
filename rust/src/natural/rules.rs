@@ -114,6 +114,13 @@ fn words_of<S: AsRef<str>>(phrases: &[S]) -> Vec<String> {
 
 fn template_words(language: &Language) -> OrderedSet {
     let mut words = OrderedSet::default();
+    for (_, grammar) in &language.recursive_definitions {
+        for token in grammar.literal_tokens() {
+            if token.kind == Kind::Word && token.folded.chars().any(char::is_alphabetic) {
+                words.insert(token.folded);
+            }
+        }
+    }
     for (key, _) in &language.templates.entries {
         for token in language.variants(key).iter().flatten() {
             // Symbols such as "<=" are not words of any vocabulary.

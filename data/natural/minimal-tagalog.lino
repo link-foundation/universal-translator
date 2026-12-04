@@ -4,38 +4,39 @@ natural:
   extends: tagalog
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'bahagi {index} ng {array}'
-      set-element: 'Pagkatapos nito, ang @element[array=name] ay {value}'
-  templates:
-    function: 'Ganito ginagawa ng isang tao ang {name} gamit ang {parameters}'
-    function-without-parameters: 'Ganito ginagawa ng isang tao ang {name}'
-    declare: 'May {name}, ito ay {value}'
-    assign: 'Pagkatapos nito, ang {name} ay {value}'
-    print-line: 'Sabihin ang {value} sa isang linya'
-    print: 'Sabihin ang {value}'
-    return-value: 'Ang sagot ay {value}'
-    return: 'Huminto dito'
-    nothing: 'Walang gawin'
-    evaluate: 'Gawin ang {expression}'
-    if: 'Kung {condition}, gawin ito'
-    else-if: 'Kung hindi, kung {condition}, gawin ito'
-    else: 'Kung hindi, gawin ito'
-    while: 'Kapag {condition}, gawin ito nang maraming beses'
-    for: 'Para sa bawat {variable} mula {start} hanggang {last}, gawin ito'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} saka {right}'
-    negate: 'kabaligtaran ng {operand}'
-    equal: '{left} ay pareho sa {right}'
-    not-equal: '{left} ay hindi pareho sa {right}'
-    less: '{left} ay mas kaunti kaysa {right}'
-    less-or-equal: '{left} ay hindi higit sa {right}'
-    greater: '{left} ay higit sa {right}'
-    greater-or-equal: '{left} ay hindi mas kaunti kaysa {right}'
-    array: 'itong mga bagay ({elements})'
-    new-array: '{length} bagay na tulad ng {fill}'
-    length: 'ang dami ng bahagi ng {array}'
+      element: (sequence: (literal: 'bahagi ') (capture: index) (literal: ' ng ') (capture: array))
+      set-element: (sequence: (literal: 'Pagkatapos nito, ang ') (reference: element (array: name)) (literal: ' ay ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Ganito ginagawa ng isang tao ang ') (capture: name) (literal: ' gamit ang ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Ganito ginagawa ng isang tao ang ') (capture: name))
+      declare: (sequence: (literal: 'May ') (capture: name) (literal: ', ito ay ') (capture: value))
+      assign: (sequence: (literal: 'Pagkatapos nito, ang ') (capture: name) (literal: ' ay ') (capture: value))
+      print-line: (sequence: (literal: 'Sabihin ang ') (capture: value) (literal: ' sa isang linya'))
+      print: (sequence: (literal: 'Sabihin ang ') (capture: value))
+      return-value: (sequence: (literal: 'Ang sagot ay ') (capture: value))
+      return: (literal: 'Huminto dito')
+      nothing: (literal: 'Walang gawin')
+      evaluate: (sequence: (literal: 'Gawin ang ') (capture: expression))
+      if: (sequence: (literal: 'Kung ') (capture: condition) (literal: ', gawin ito'))
+      else-if: (sequence: (literal: 'Kung hindi, kung ') (capture: condition) (literal: ', gawin ito'))
+      else: (literal: 'Kung hindi, gawin ito')
+      while: (sequence: (literal: 'Kapag ') (capture: condition) (literal: ', gawin ito nang maraming beses'))
+      for: (sequence: (literal: 'Para sa bawat ') (capture: variable) (literal: ' mula ') (capture: start) (literal: ' hanggang ') (capture: last) (literal: ', gawin ito'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' saka ') (capture: right))
+      negate: (sequence: (literal: 'kabaligtaran ng ') (capture: operand))
+      equal: (sequence: (capture: left) (literal: ' ay pareho sa ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' ay hindi pareho sa ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' ay mas kaunti kaysa ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' ay hindi higit sa ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' ay higit sa ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' ay hindi mas kaunti kaysa ') (capture: right))
+      array: (sequence: (literal: 'itong mga bagay (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' bagay na tulad ng ') (capture: fill))
+      length: (sequence: (literal: 'ang dami ng bahagi ng ') (capture: array))
   rules:
     primes: tagalog
     extra-words: ang ng sa mga na nang gamit linya sagot huminto walang beses para mula hanggang saka o at kabaligtaran kaysa dagdag bawas hinati modulo mali dami

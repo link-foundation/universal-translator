@@ -1,0 +1,22 @@
+▶ pinned Meta Language dependency
+  ✔ hydrates absent files, then verifies them offline without another download (15.268999ms)
+  ✔ rejects tampered bytes and unsuccessful responses without replacing a file (8.041766ms)
+  ✔ rejects a patch digest mismatch and paths outside the dependency (3.801279ms)
+✔ pinned Meta Language dependency (29.117569ms)
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (369.496289ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (7.252502ms)
+  ✔ supports mutual recursion and capture aliases (5.092498ms)
+  ✔ accepts ontology-defined technical productions and exact literal values (6.207052ms)
+  ✔ rejects undefined, unproductive, malformed and excessive definitions atomically (15.3219ms)
+✔ executable recursive definitions (404.856813ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (233.433233ms)
+✔ keeps translator production chunks free of dependency cycles (24.316077ms)
+ℹ tests 10
+ℹ suites 2
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1021.975536

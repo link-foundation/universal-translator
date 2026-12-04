@@ -1,0 +1,7 @@
+Auto-merging Cargo.toml
+Auto-merging README.md
+Auto-merging examples/universal-app/package.json
+CONFLICT (content): Merge conflict in examples/universal-app/package.json
+Auto-merging package.json
+CONFLICT (content): Merge conflict in package.json
+Automatic merge failed; fix conflicts and then commit the result.

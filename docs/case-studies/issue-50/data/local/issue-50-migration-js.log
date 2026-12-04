@@ -1,0 +1,50 @@
+▶ declarative controlled grammar
+  ✔ allows profile productions to reuse terms and other productions (46.83745ms)
+  ✔ binds nested phrase slots to the containing production roles (33.054931ms)
+  ✔ round-trips array reads and writes through every shipped profile (434.752234ms)
+✔ declarative controlled grammar (516.205218ms)
+▶ profile grammar inheritance
+  ✔ reuses the inherited grammar with local term bindings (6.668554ms)
+  ✔ recompiles descendants before replacing a registered grammar (13.125571ms)
+✔ profile grammar inheritance (20.133796ms)
+▶ controlled grammar bounds
+  ✔ rejects missing terms, cycles, excessive alternatives and unclosed slots (7.793706ms)
+  ✔ applies the grammar depth bound in either declaration order (8.174315ms)
+✔ controlled grammar bounds (16.505248ms)
+▶ grammatical case in controlled algorithms
+  ✔ reads nominative and accusative constants as the same boolean (5.83366ms)
+  ✔ keeps an inflected comparison operand tied to its declaration (5.83308ms)
+  ✔ inflects each slot by the words that govern it (19.217101ms)
+  ✔ keeps the nominative after a word that governs no case (2.784913ms)
+✔ grammatical case in controlled algorithms (34.303417ms)
+▶ everyday English wordings
+  ✔ read like the canonical sentences (2.997162ms)
+  ✔ read each statement (8.458382ms)
+  ✔ are written back in the canonical wording (3.87542ms)
+✔ everyday English wordings (15.639697ms)
+▶ symbols and unmarked headings in English
+  ✔ reads arithmetic written with symbols (6.072409ms)
+  ✔ opens a block after a heading without its colon (5.545428ms)
+  ✔ keeps a sentence without its full stop a statement (1.066592ms)
+✔ symbols and unmarked headings in English (13.009819ms)
+▶ increasing and decreasing a variable
+  ✔ reads English increase, add to, decrease and subtract from (2.4711ms)
+  ✔ is written back as the canonical assignment (0.659641ms)
+✔ increasing and decreasing a variable (3.335028ms)
+▶ everyday Russian wordings
+  ✔ read like the canonical sentences (5.182102ms)
+  ✔ read each statement (2.739955ms)
+  ✔ are detected as Russian that reads (755.820177ms)
+✔ everyday Russian wordings (764.169696ms)
+▶ everyday wordings in every natural language
+  ✔ give every language increase and decrease (0.435425ms)
+  ✔ read every wording of a statement as the statement (190.384776ms)
+✔ everyday wordings in every natural language (191.124548ms)
+ℹ tests 24
+ℹ suites 9
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2588.454854

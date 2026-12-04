@@ -4,31 +4,32 @@ natural:
   extends: english
   profile: sbvr
   source: 'https://www.omg.org/spec/SBVR/'
-  grammar:
+  definitions:
     productions:
-      set-element: 'It is obligatory that @element[array=name] becomes {value}'
-  templates:
-    function: 'Rule {name} with {parameters} is defined as follows'
-    function-without-parameters: 'Rule {name} is defined as follows'
-    declare: 'It is obligatory that {name} is initially {value}'
-    assign: 'It is obligatory that {name} becomes {value}'
-    print-line: 'It is obligatory that the output shows {value} as a line'
-    print: 'It is obligatory that the output shows {value}'
-    return-value: 'It is obligatory that the result is {value}'
-    return: 'It is obligatory that the rule ends'
-    nothing: 'It is permitted that nothing happens'
-    evaluate: 'It is obligatory that {expression} is performed'
-    if: 'If {condition} then the following applies'
-    else-if: 'Otherwise if {condition} then the following applies'
-    else: 'Otherwise the following applies'
-    while: 'As long as {condition} the following applies repeatedly'
-    for: 'For each {variable} from {start} to {last} the following applies'
-    for-each: 'For each {variable} in {array} the following applies'
-    equal: '{left} is equal to {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not equal to {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is less than {right}' '{left} < {right}'
-    less-or-equal: '{left} is at most {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is greater than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is at least {right}' '{left} >= {right}' '{left} ≥ {right}'
+      set-element: (sequence: (literal: 'It is obligatory that ') (reference: element (array: name)) (literal: ' becomes ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Rule ') (capture: name) (literal: ' with ') (capture: parameters) (literal: ' is defined as follows'))
+      function-without-parameters: (sequence: (literal: 'Rule ') (capture: name) (literal: ' is defined as follows'))
+      declare: (sequence: (literal: 'It is obligatory that ') (capture: name) (literal: ' is initially ') (capture: value))
+      assign: (sequence: (literal: 'It is obligatory that ') (capture: name) (literal: ' becomes ') (capture: value))
+      print-line: (sequence: (literal: 'It is obligatory that the output shows ') (capture: value) (literal: ' as a line'))
+      print: (sequence: (literal: 'It is obligatory that the output shows ') (capture: value))
+      return-value: (sequence: (literal: 'It is obligatory that the result is ') (capture: value))
+      return: (literal: 'It is obligatory that the rule ends')
+      nothing: (literal: 'It is permitted that nothing happens')
+      evaluate: (sequence: (literal: 'It is obligatory that ') (capture: expression) (literal: ' is performed'))
+      if: (sequence: (literal: 'If ') (capture: condition) (literal: ' then the following applies'))
+      else-if: (sequence: (literal: 'Otherwise if ') (capture: condition) (literal: ' then the following applies'))
+      else: (literal: 'Otherwise the following applies')
+      while: (sequence: (literal: 'As long as ') (capture: condition) (literal: ' the following applies repeatedly'))
+      for: (sequence: (literal: 'For each ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ' the following applies'))
+      for-each: (sequence: (literal: 'For each ') (capture: variable) (literal: ' in ') (capture: array) (literal: ' the following applies'))
+      equal: (choice: (sequence: (capture: left) (literal: ' is equal to ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not equal to ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is less than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is at most ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is greater than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is at least ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
   rules:
     sentence-starts: rule it if otherwise as for

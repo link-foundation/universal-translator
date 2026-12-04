@@ -1,0 +1,1637 @@
+﻿2026-12-04T14:24:04.9504316Z Current runner version: '2.338.2'
+2026-12-04T14:24:04.9526756Z ##[group]Runner Image Provisioner
+2026-12-04T14:24:04.9527496Z Hosted Compute Agent
+2026-12-04T14:24:04.9528134Z Version: 20261111.635
+2026-12-04T14:24:04.9528679Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T14:24:04.9529313Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T14:24:04.9529958Z Worker ID: {d787c9d8-b0e8-4480-8f19-f4cd1f2f2076}
+2026-12-04T14:24:04.9530528Z Region: eastus2
+2026-12-04T14:24:04.9531078Z Cloud: Azure
+2026-12-04T14:24:04.9531545Z ##[endgroup]
+2026-12-04T14:24:04.9532646Z ##[group]Operating System
+2026-12-04T14:24:04.9533187Z Ubuntu
+2026-12-04T14:24:04.9533666Z 24.04.5
+2026-12-04T14:24:04.9534174Z LTS
+2026-12-04T14:24:04.9534617Z ##[endgroup]
+2026-12-04T14:24:04.9535073Z ##[group]Runner Image
+2026-12-04T14:24:04.9535685Z Image: ubuntu-24.04
+2026-12-04T14:24:04.9536451Z Version: 20261129.29.1
+2026-12-04T14:24:04.9537554Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T14:24:04.9538756Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T14:24:04.9539660Z ##[endgroup]
+2026-12-04T14:24:04.9540566Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T14:24:04.9542192Z Contents: read
+2026-12-04T14:24:04.9542690Z Metadata: read
+2026-12-04T14:24:04.9543232Z ##[endgroup]
+2026-12-04T14:24:04.9545016Z Secret source: Actions
+2026-12-04T14:24:04.9546050Z Cache mode: write
+2026-12-04T14:24:04.9546643Z Prepare workflow directory
+2026-12-04T14:24:05.0097143Z Prepare all required actions
+2026-12-04T14:24:05.0178823Z Getting action download info
+2026-12-04T14:24:05.2487994Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-04T14:24:05.3862916Z Download action repository 'docker/build-push-action@v7' (SHA:c3c9e263c25d99ce0380d002d59b67737d91b0dc)
+2026-12-04T14:24:05.7256888Z Complete job name: Docker Image Build Check
+2026-12-04T14:24:05.7956412Z ##[group]Run actions/checkout@v7
+2026-12-04T14:24:05.7957245Z with:
+2026-12-04T14:24:05.7957638Z   persist-credentials: false
+2026-12-04T14:24:05.7958151Z   repository: link-foundation/universal-translator
+2026-12-04T14:24:05.7961719Z   token: ***
+2026-12-04T14:24:05.7962113Z   ssh-strict: true
+2026-12-04T14:24:05.7962504Z   ssh-user: git
+2026-12-04T14:24:05.7962879Z   clean: true
+2026-12-04T14:24:05.7963275Z   sparse-checkout-cone-mode: true
+2026-12-04T14:24:05.7963729Z   fetch-depth: 1
+2026-12-04T14:24:05.7964306Z   fetch-tags: false
+2026-12-04T14:24:05.7964760Z   show-progress: true
+2026-12-04T14:24:05.7965307Z   lfs: false
+2026-12-04T14:24:05.7965693Z   submodules: false
+2026-12-04T14:24:05.7966327Z   set-safe-directory: true
+2026-12-04T14:24:05.7966766Z   allow-unsafe-pr-checkout: false
+2026-12-04T14:24:05.7967480Z env:
+2026-12-04T14:24:05.7967840Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:05.7968265Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:05.7968804Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:05.7969244Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:05.7969617Z   DOCKERFILE: 
+2026-12-04T14:24:05.7969981Z ##[endgroup]
+2026-12-04T14:24:06.0824790Z Syncing repository: link-foundation/universal-translator
+2026-12-04T14:24:06.0826956Z ##[group]Getting Git version info
+2026-12-04T14:24:06.0827947Z Working directory is '/home/runner/work/universal-translator/universal-translator'
+2026-12-04T14:24:06.0829218Z [command]/usr/bin/git version
+2026-12-04T14:24:06.0892446Z git version 2.56.1
+2026-12-04T14:24:06.0909245Z ##[endgroup]
+2026-12-04T14:24:06.0922752Z Temporarily overriding HOME='/home/runner/work/_temp/bb496892-b6ab-4657-a805-c6edaf8669f9' before making global git config changes
+2026-12-04T14:24:06.0924823Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T14:24:06.0929514Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/universal-translator/universal-translator
+2026-12-04T14:24:06.0981328Z Deleting the contents of '/home/runner/work/universal-translator/universal-translator'
+2026-12-04T14:24:06.0984331Z ##[group]Determining repository object format
+2026-12-04T14:24:06.0985687Z ##[endgroup]
+2026-12-04T14:24:06.0986830Z ##[group]Initializing the repository
+2026-12-04T14:24:06.0989858Z [command]/usr/bin/git init /home/runner/work/universal-translator/universal-translator
+2026-12-04T14:24:06.1383287Z Initialized empty Git repository in /home/runner/work/universal-translator/universal-translator/.git/
+2026-12-04T14:24:06.1394628Z [command]/usr/bin/git remote add origin https://github.com/link-foundation/universal-translator
+2026-12-04T14:24:06.1461643Z ##[endgroup]
+2026-12-04T14:24:06.1462402Z ##[group]Disabling automatic garbage collection
+2026-12-04T14:24:06.1464713Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T14:24:06.1510519Z ##[endgroup]
+2026-12-04T14:24:06.1511224Z ##[group]Setting up auth
+2026-12-04T14:24:06.1511715Z Removing SSH command configuration
+2026-12-04T14:24:06.1515033Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T14:24:06.1567131Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T14:24:06.1924126Z Removing HTTP extra header
+2026-12-04T14:24:06.1930186Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T14:24:06.1972506Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T14:24:06.2179773Z Removing includeIf entries pointing to credentials config files
+2026-12-04T14:24:06.2184504Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T14:24:06.2223864Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T14:24:06.2434435Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T14:24:06.2478961Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path /home/runner/work/_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:06.2517810Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:06.2557224Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:06.2748672Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:06.2787490Z ##[endgroup]
+2026-12-04T14:24:06.2788174Z ##[group]Fetching the repository
+2026-12-04T14:24:06.2793070Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5e566ebeecae21bf2b940e41e658e99c1d017bf8:refs/remotes/pull/51/merge
+2026-12-04T14:24:07.7649833Z From https://github.com/link-foundation/universal-translator
+2026-12-04T14:24:07.7651187Z  * [new ref]         5e566ebeecae21bf2b940e41e658e99c1d017bf8 -> pull/51/merge
+2026-12-04T14:24:07.7652755Z ##[endgroup]
+2026-12-04T14:24:07.7653262Z ##[group]Determining the checkout info
+2026-12-04T14:24:07.7653728Z ##[endgroup]
+2026-12-04T14:24:07.7658735Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T14:24:07.7721782Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T14:24:07.7759393Z ##[group]Checking out the ref
+2026-12-04T14:24:07.7762798Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/51/merge
+2026-12-04T14:24:08.2791207Z Note: switching to 'refs/remotes/pull/51/merge'.
+2026-12-04T14:24:08.2791759Z 
+2026-12-04T14:24:08.2792038Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-04T14:24:08.2792648Z changes and commit them, and you can discard any commits you make in this
+2026-12-04T14:24:08.2793257Z state without impacting any branches by switching back to a branch.
+2026-12-04T14:24:08.2793649Z 
+2026-12-04T14:24:08.2793941Z If you want to create a new branch to retain commits you create, you may
+2026-12-04T14:24:08.2794501Z do so (now or later) by using -c with the switch command. Example:
+2026-12-04T14:24:08.2794836Z 
+2026-12-04T14:24:08.2794992Z   git switch -c <new-branch-name>
+2026-12-04T14:24:08.2795227Z 
+2026-12-04T14:24:08.2795366Z Or undo this operation with:
+2026-12-04T14:24:08.2795586Z 
+2026-12-04T14:24:08.2795701Z   git switch -
+2026-12-04T14:24:08.2796183Z 
+2026-12-04T14:24:08.2796452Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-04T14:24:08.2796890Z 
+2026-12-04T14:24:08.2797332Z HEAD is now at 5e566eb Merge 40660706f1040af0c34591859fe1217483d0a480 into bd515763ab949bdb1f462c2773a5df9e160ff8fb
+2026-12-04T14:24:08.2827303Z ##[endgroup]
+2026-12-04T14:24:08.2879660Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T14:24:08.2912738Z 5e566ebeecae21bf2b940e41e658e99c1d017bf8
+2026-12-04T14:24:08.2921226Z ##[group]Removing auth
+2026-12-04T14:24:08.2921638Z Removing SSH command configuration
+2026-12-04T14:24:08.2924888Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T14:24:08.2962550Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T14:24:08.3176534Z Removing HTTP extra header
+2026-12-04T14:24:08.3180427Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T14:24:08.3218042Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T14:24:08.3432293Z Removing includeIf entries pointing to credentials config files
+2026-12-04T14:24:08.3435976Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T14:24:08.3471573Z includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path
+2026-12-04T14:24:08.3472420Z includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path
+2026-12-04T14:24:08.3472887Z includeif.gitdir:/github/workspace/.git.path
+2026-12-04T14:24:08.3473226Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T14:24:08.3479565Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path
+2026-12-04T14:24:08.3509553Z /home/runner/work/_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:08.3519715Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2a8de9d6\-fc35\-4f33\-ae5d\-2045a3ecd31a\.config
+2026-12-04T14:24:08.3563530Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path
+2026-12-04T14:24:08.3594377Z /home/runner/work/_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:08.3600317Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2a8de9d6\-fc35\-4f33\-ae5d\-2045a3ecd31a\.config
+2026-12-04T14:24:08.3679964Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-04T14:24:08.3681203Z /github/runner_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:08.3682972Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2a8de9d6\-fc35\-4f33\-ae5d\-2045a3ecd31a\.config
+2026-12-04T14:24:08.3726152Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T14:24:08.3757045Z /github/runner_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config
+2026-12-04T14:24:08.3763352Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2a8de9d6\-fc35\-4f33\-ae5d\-2045a3ecd31a\.config
+2026-12-04T14:24:08.3803163Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T14:24:08.4018948Z Removing credentials config '/home/runner/work/_temp/git-credentials-2a8de9d6-fc35-4f33-ae5d-2045a3ecd31a.config'
+2026-12-04T14:24:08.4029921Z ##[endgroup]
+2026-12-04T14:24:08.4226669Z ##[group]Run node scripts/check-docker-build.mjs
+2026-12-04T14:24:08.4227120Z [36;1mnode scripts/check-docker-build.mjs[0m
+2026-12-04T14:24:08.4270436Z shell: /usr/bin/bash -e {0}
+2026-12-04T14:24:08.4270717Z env:
+2026-12-04T14:24:08.4270926Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:08.4271164Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:08.4271454Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:08.4271692Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:08.4271896Z   DOCKERFILE: 
+2026-12-04T14:24:08.4272101Z ##[endgroup]
+2026-12-04T14:24:08.6732233Z Output: enabled=true
+2026-12-04T14:24:08.6732936Z Output: context=.
+2026-12-04T14:24:08.6733476Z Output: dockerfile=./Dockerfile
+2026-12-04T14:24:08.6733815Z Docker build check is enabled for ./Dockerfile
+2026-12-04T14:24:08.6947085Z Prepare all required actions
+2026-12-04T14:24:08.6947688Z Getting action download info
+2026-12-04T14:24:08.7812745Z Download action repository 'docker/setup-buildx-action@v4' (SHA:f87e5991a6d7451dcb8d9637bfbc97413f497069)
+2026-12-04T14:24:08.9758358Z ##[group]Run ./.github/actions/setup-buildx-resilient
+2026-12-04T14:24:08.9758693Z with:
+2026-12-04T14:24:08.9758931Z   buildkit-image: moby/buildkit:buildx-stable-1
+2026-12-04T14:24:08.9759217Z   registry-mirror: mirror.gcr.io
+2026-12-04T14:24:08.9759507Z   verbose: false
+2026-12-04T14:24:08.9759705Z env:
+2026-12-04T14:24:08.9759896Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:08.9760120Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:08.9760374Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:08.9760595Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:08.9760801Z   DOCKERFILE: 
+2026-12-04T14:24:08.9760994Z ##[endgroup]
+2026-12-04T14:24:08.9808634Z ##[start-action display=Pre-pull BuildKit image (retry + registry-mirror fallback);id=__self.__run]
+2026-12-04T14:24:08.9840105Z ##[group]Run set -u
+2026-12-04T14:24:08.9840434Z [36;1mset -u[0m
+2026-12-04T14:24:08.9840783Z [36;1m# Verbose/debug tracing: opt-in via input, or automatic when the run is[0m
+2026-12-04T14:24:08.9841215Z [36;1m# started with "Enable debug logging" (RUNNER_DEBUG=1). Kept off by[0m
+2026-12-04T14:24:08.9841564Z [36;1m# default so normal logs stay readable.[0m
+2026-12-04T14:24:08.9841889Z [36;1mif [ "${VERBOSE}" = "true" ] || [ "${RUNNER_DEBUG:-}" = "1" ]; then[0m
+2026-12-04T14:24:08.9842212Z [36;1m  echo "==> Verbose tracing enabled"[0m
+2026-12-04T14:24:08.9842474Z [36;1m  set -x[0m
+2026-12-04T14:24:08.9842673Z [36;1mfi[0m
+2026-12-04T14:24:08.9842864Z [36;1m[0m
+2026-12-04T14:24:08.9843146Z [36;1m# Pull a reference with bounded retries and exponential backoff.[0m
+2026-12-04T14:24:08.9843570Z [36;1m# Returns 0 on the first successful pull, non-zero if all attempts fail.[0m
+2026-12-04T14:24:08.9843913Z [36;1mpull_with_retries() {[0m
+2026-12-04T14:24:08.9844154Z [36;1m  ref="$1"[0m
+2026-12-04T14:24:08.9844461Z [36;1m  # Attempts/backoff are overridable via env so the unit test can run[0m
+2026-12-04T14:24:08.9845039Z [36;1m  # fast; the CI defaults stay at 5 attempts / 5s exponential backoff.[0m
+2026-12-04T14:24:08.9845394Z [36;1m  attempts="${PREPULL_ATTEMPTS:-5}"[0m
+2026-12-04T14:24:08.9845666Z [36;1m  delay="${PREPULL_DELAY:-5}"[0m
+2026-12-04T14:24:08.9846140Z [36;1m  for attempt in $(seq 1 "$attempts"); do[0m
+2026-12-04T14:24:08.9846469Z [36;1m    echo "==> Pulling ${ref} (attempt ${attempt}/${attempts})..."[0m
+2026-12-04T14:24:08.9846787Z [36;1m    if docker pull "${ref}"; then[0m
+2026-12-04T14:24:08.9847037Z [36;1m      return 0[0m
+2026-12-04T14:24:08.9847249Z [36;1m    fi[0m
+2026-12-04T14:24:08.9847477Z [36;1m    if [ "$attempt" -lt "$attempts" ]; then[0m
+2026-12-04T14:24:08.9847854Z [36;1m      echo "==> Pull failed, waiting ${delay}s before next attempt..."[0m
+2026-12-04T14:24:08.9848183Z [36;1m      sleep "$delay"[0m
+2026-12-04T14:24:08.9848426Z [36;1m      delay=$((delay * 2))[0m
+2026-12-04T14:24:08.9848671Z [36;1m    fi[0m
+2026-12-04T14:24:08.9848863Z [36;1m  done[0m
+2026-12-04T14:24:08.9849055Z [36;1m  return 1[0m
+2026-12-04T14:24:08.9849258Z [36;1m}[0m
+2026-12-04T14:24:08.9849446Z [36;1m[0m
+2026-12-04T14:24:08.9849734Z [36;1m# 1) Canonical Docker Hub. The common transient-blip case recovers here.[0m
+2026-12-04T14:24:08.9850111Z [36;1mif pull_with_retries "${BUILDKIT_IMAGE}"; then[0m
+2026-12-04T14:24:08.9850562Z [36;1m  echo "==> BuildKit image cached locally from canonical registry; boot will not need a registry pull"[0m
+2026-12-04T14:24:08.9850981Z [36;1m  exit 0[0m
+2026-12-04T14:24:08.9851212Z [36;1mfi[0m
+2026-12-04T14:24:08.9851402Z [36;1m[0m
+2026-12-04T14:24:08.9851685Z [36;1m# 2) Registry-mirror fallback. When Docker Hub's registry endpoint is[0m
+2026-12-04T14:24:08.9852108Z [36;1m#    fully unreachable (issue #75 / box #100: registry-1.docker.io timed[0m
+2026-12-04T14:24:08.9852694Z [36;1m#    out for ~2.5 minutes), the canonical pull above cannot recover no[0m
+2026-12-04T14:24:08.9853096Z [36;1m#    matter how many times it retries. mirror.gcr.io is a pull-through[0m
+2026-12-04T14:24:08.9853500Z [36;1m#    cache of Docker Hub on independent infrastructure, so it usually[0m
+2026-12-04T14:24:08.9853882Z [36;1m#    still serves the image. We pull from there and re-tag to the[0m
+2026-12-04T14:24:08.9854274Z [36;1m#    canonical reference so the docker-container driver boot finds it[0m
+2026-12-04T14:24:08.9854641Z [36;1m#    locally and never touches the failing registry.[0m
+2026-12-04T14:24:08.9854949Z [36;1mif [ -n "${REGISTRY_MIRROR}" ]; then[0m
+2026-12-04T14:24:08.9855248Z [36;1m  mirror_ref="${REGISTRY_MIRROR}/${BUILDKIT_IMAGE}"[0m
+2026-12-04T14:24:08.9855616Z [36;1m  echo "==> Canonical pull failed; trying registry mirror ${mirror_ref}"[0m
+2026-12-04T14:24:08.9856074Z [36;1m  if pull_with_retries "${mirror_ref}"; then[0m
+2026-12-04T14:24:08.9856385Z [36;1m    docker tag "${mirror_ref}" "${BUILDKIT_IMAGE}"[0m
+2026-12-04T14:24:08.9856828Z [36;1m    echo "==> BuildKit image cached locally via mirror and tagged as ${BUILDKIT_IMAGE}; boot will reuse it"[0m
+2026-12-04T14:24:08.9857260Z [36;1m    exit 0[0m
+2026-12-04T14:24:08.9857470Z [36;1m  fi[0m
+2026-12-04T14:24:08.9857737Z [36;1m  echo "==> Mirror pull from ${REGISTRY_MIRROR} also failed"[0m
+2026-12-04T14:24:08.9858047Z [36;1mfi[0m
+2026-12-04T14:24:08.9858240Z [36;1m[0m
+2026-12-04T14:24:08.9858531Z [36;1m# Non-fatal: fall through to setup-buildx, which will attempt its own[0m
+2026-12-04T14:24:08.9858954Z [36;1m# pull during boot. This preserves the previous behaviour in the worst[0m
+2026-12-04T14:24:08.9859354Z [36;1m# case while making the common transient-failure case recover.[0m
+2026-12-04T14:24:08.9859909Z [36;1mecho "==> WARNING: could not pre-pull ${BUILDKIT_IMAGE} from canonical registry or mirror; letting setup-buildx try its own boot pull"[0m
+2026-12-04T14:24:08.9902944Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-04T14:24:08.9903263Z env:
+2026-12-04T14:24:08.9903601Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:08.9903833Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:08.9904098Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:08.9904320Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:08.9904516Z   DOCKERFILE: 
+2026-12-04T14:24:08.9904745Z   BUILDKIT_IMAGE: moby/buildkit:buildx-stable-1
+2026-12-04T14:24:08.9905023Z   REGISTRY_MIRROR: mirror.gcr.io
+2026-12-04T14:24:08.9905254Z   VERBOSE: false
+2026-12-04T14:24:08.9905448Z ##[endgroup]
+2026-12-04T14:24:09.0011481Z ==> Pulling moby/buildkit:buildx-stable-1 (attempt 1/5)...
+2026-12-04T14:24:09.4832123Z buildx-stable-1: Pulling from moby/buildkit
+2026-12-04T14:24:09.5727639Z 881fc932939e: Pulling fs layer
+2026-12-04T14:24:09.5728034Z f38beb44996e: Pulling fs layer
+2026-12-04T14:24:09.5728396Z b00df0a8296e: Pulling fs layer
+2026-12-04T14:24:09.5728696Z 861e3ecba141: Pulling fs layer
+2026-12-04T14:24:09.5728982Z 48124e8335c1: Pulling fs layer
+2026-12-04T14:24:09.5729327Z 68eab75b32f8: Pulling fs layer
+2026-12-04T14:24:09.5729633Z 7ecbe013a2a5: Pulling fs layer
+2026-12-04T14:24:09.5729947Z 48124e8335c1: Waiting
+2026-12-04T14:24:09.5730202Z 861e3ecba141: Waiting
+2026-12-04T14:24:09.5730456Z 68eab75b32f8: Waiting
+2026-12-04T14:24:09.5730704Z 7ecbe013a2a5: Waiting
+2026-12-04T14:24:09.6278168Z b00df0a8296e: Download complete
+2026-12-04T14:24:09.6630684Z 881fc932939e: Download complete
+2026-12-04T14:24:09.6905082Z 861e3ecba141: Download complete
+2026-12-04T14:24:09.6936138Z f38beb44996e: Verifying Checksum
+2026-12-04T14:24:09.6945223Z f38beb44996e: Download complete
+2026-12-04T14:24:09.7412061Z 7ecbe013a2a5: Verifying Checksum
+2026-12-04T14:24:09.7413119Z 7ecbe013a2a5: Download complete
+2026-12-04T14:24:09.7413520Z 68eab75b32f8: Verifying Checksum
+2026-12-04T14:24:09.7413830Z 68eab75b32f8: Download complete
+2026-12-04T14:24:09.7902733Z 881fc932939e: Pull complete
+2026-12-04T14:24:10.0243951Z 48124e8335c1: Verifying Checksum
+2026-12-04T14:24:10.0244739Z 48124e8335c1: Download complete
+2026-12-04T14:24:13.0630760Z f38beb44996e: Pull complete
+2026-12-04T14:24:13.1029495Z b00df0a8296e: Pull complete
+2026-12-04T14:24:13.1179412Z 861e3ecba141: Pull complete
+2026-12-04T14:24:14.8440034Z 48124e8335c1: Pull complete
+2026-12-04T14:24:14.8529603Z 68eab75b32f8: Pull complete
+2026-12-04T14:24:14.8611801Z 7ecbe013a2a5: Pull complete
+2026-12-04T14:24:14.8649998Z Digest: sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+2026-12-04T14:24:14.8661155Z Status: Downloaded newer image for moby/buildkit:buildx-stable-1
+2026-12-04T14:24:14.8667396Z docker.io/moby/buildkit:buildx-stable-1
+2026-12-04T14:24:14.8682378Z ==> BuildKit image cached locally from canonical registry; boot will not need a registry pull
+2026-12-04T14:24:14.8696130Z ##[end-action id=__self.__run;outcome=success;conclusion=success;duration_ms=5888]
+2026-12-04T14:24:14.8698708Z ##[start-action display=Set up Docker Buildx;id=__self.__docker_setup-buildx-action]
+2026-12-04T14:24:14.8763439Z ##[group]Run docker/setup-buildx-action@v4
+2026-12-04T14:24:14.8763668Z with:
+2026-12-04T14:24:14.8763874Z   driver-opts: image=moby/buildkit:buildx-stable-1
+2026-12-04T14:24:14.8764132Z   driver: docker-container
+2026-12-04T14:24:14.8764329Z   use: true
+2026-12-04T14:24:14.8764488Z   keep-state: false
+2026-12-04T14:24:14.8764656Z   cache-binary: true
+2026-12-04T14:24:14.8764824Z   cleanup: true
+2026-12-04T14:24:14.8764983Z env:
+2026-12-04T14:24:14.8765136Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:14.8765322Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:14.8765534Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:14.8765877Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:14.8766088Z   DOCKERFILE: 
+2026-12-04T14:24:14.8766249Z ##[endgroup]
+2026-12-04T14:24:15.0346377Z ##[group]Docker info
+2026-12-04T14:24:15.0364659Z [command]/usr/bin/docker version
+2026-12-04T14:24:15.0594436Z Client: Docker Engine - Community
+2026-12-04T14:24:15.0594855Z  Version:           28.0.4
+2026-12-04T14:24:15.0595190Z  API version:       1.48
+2026-12-04T14:24:15.0595499Z  Go version:        go1.23.7
+2026-12-04T14:24:15.0596395Z  Git commit:        b8034c0
+2026-12-04T14:24:15.0596689Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-04T14:24:15.0597041Z  OS/Arch:           linux/amd64
+2026-12-04T14:24:15.0597321Z  Context:           default
+2026-12-04T14:24:15.0597497Z 
+2026-12-04T14:24:15.0597616Z Server: Docker Engine - Community
+2026-12-04T14:24:15.0597909Z  Engine:
+2026-12-04T14:24:15.0598132Z   Version:          28.0.4
+2026-12-04T14:24:15.0598427Z   API version:      1.48 (minimum version 1.24)
+2026-12-04T14:24:15.0598762Z   Go version:       go1.23.7
+2026-12-04T14:24:15.0599036Z   Git commit:       6430e49
+2026-12-04T14:24:15.0599329Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-04T14:24:15.0599653Z   OS/Arch:          linux/amd64
+2026-12-04T14:24:15.0599927Z   Experimental:     false
+2026-12-04T14:24:15.0600188Z  containerd:
+2026-12-04T14:24:15.0600421Z   Version:          v2.4.2
+2026-12-04T14:24:15.0600775Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-04T14:24:15.0601155Z  runc:
+2026-12-04T14:24:15.0601393Z   Version:          1.5.3
+2026-12-04T14:24:15.0601660Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-04T14:24:15.0601964Z  docker-init:
+2026-12-04T14:24:15.0602206Z   Version:          0.19.0
+2026-12-04T14:24:15.0602472Z   GitCommit:        de40ad0
+2026-12-04T14:24:15.0643044Z [command]/usr/bin/docker info
+2026-12-04T14:24:15.2860008Z Client: Docker Engine - Community
+2026-12-04T14:24:15.2860429Z  Version:    28.0.4
+2026-12-04T14:24:15.2860682Z  Context:    default
+2026-12-04T14:24:15.2860926Z  Debug Mode: false
+2026-12-04T14:24:15.2861167Z  Plugins:
+2026-12-04T14:24:15.2861410Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-04T14:24:15.2861749Z     Version:  v0.39.1
+2026-12-04T14:24:15.2862112Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-04T14:24:15.2862523Z   compose: Docker Compose (Docker Inc.)
+2026-12-04T14:24:15.2862738Z     Version:  v2.38.2
+2026-12-04T14:24:15.2869191Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-04T14:24:15.2869551Z 
+2026-12-04T14:24:15.2869669Z Server:
+2026-12-04T14:24:15.2869880Z  Containers: 0
+2026-12-04T14:24:15.2870111Z   Running: 0
+2026-12-04T14:24:15.2870330Z   Paused: 0
+2026-12-04T14:24:15.2870531Z   Stopped: 0
+2026-12-04T14:24:15.2870745Z  Images: 7
+2026-12-04T14:24:15.2870990Z  Server Version: 28.0.4
+2026-12-04T14:24:15.2871253Z  Storage Driver: overlay2
+2026-12-04T14:24:15.2871539Z   Backing Filesystem: extfs
+2026-12-04T14:24:15.2871816Z   Supports d_type: true
+2026-12-04T14:24:15.2872071Z   Using metacopy: false
+2026-12-04T14:24:15.2872330Z   Native Overlay Diff: false
+2026-12-04T14:24:15.2872605Z   userxattr: false
+2026-12-04T14:24:15.2872867Z  Logging Driver: json-file
+2026-12-04T14:24:15.2873139Z  Cgroup Driver: systemd
+2026-12-04T14:24:15.2873374Z  Cgroup Version: 2
+2026-12-04T14:24:15.2873599Z  Plugins:
+2026-12-04T14:24:15.2873862Z   Volume: local
+2026-12-04T14:24:15.2874163Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-04T14:24:15.2874686Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-04T14:24:15.2875155Z  Swarm: inactive
+2026-12-04T14:24:15.2875427Z  Runtimes: runc io.containerd.runc.v2
+2026-12-04T14:24:15.2875883Z  Default Runtime: runc
+2026-12-04T14:24:15.2876159Z  Init Binary: docker-init
+2026-12-04T14:24:15.2876531Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-04T14:24:15.2876952Z  runc version: v1.5.3-0-g46365c62
+2026-12-04T14:24:15.2877262Z  init version: de40ad0
+2026-12-04T14:24:15.2877534Z  Security Options:
+2026-12-04T14:24:15.2877777Z   apparmor
+2026-12-04T14:24:15.2877981Z   seccomp
+2026-12-04T14:24:15.2878181Z    Profile: builtin
+2026-12-04T14:24:15.2878409Z   cgroupns
+2026-12-04T14:24:15.2878630Z  Kernel Version: 7.0.0-1020-azure
+2026-12-04T14:24:15.2878904Z  Operating System: Ubuntu 24.04.5 LTS
+2026-12-04T14:24:15.2879113Z  OSType: linux
+2026-12-04T14:24:15.2879279Z  Architecture: x86_64
+2026-12-04T14:24:15.2879446Z  CPUs: 4
+2026-12-04T14:24:15.2879606Z  Total Memory: 15.61GiB
+2026-12-04T14:24:15.2879783Z  Name: runnervmdxvd2
+2026-12-04T14:24:15.2880137Z  ID: f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520
+2026-12-04T14:24:15.2880364Z  Docker Root Dir: /var/lib/docker
+2026-12-04T14:24:15.2880555Z  Debug Mode: false
+2026-12-04T14:24:15.2880728Z  Username: githubactions
+2026-12-04T14:24:15.2880915Z  Experimental: false
+2026-12-04T14:24:15.2881092Z  Insecure Registries:
+2026-12-04T14:24:15.2885395Z   ::1/128
+2026-12-04T14:24:15.2885578Z   127.0.0.0/8
+2026-12-04T14:24:15.2886049Z  Live Restore Enabled: false
+2026-12-04T14:24:15.2886241Z 
+2026-12-04T14:24:15.2886567Z ##[endgroup]
+2026-12-04T14:24:15.4060007Z ##[group]Buildx version
+2026-12-04T14:24:15.4083863Z [command]/usr/bin/docker buildx version
+2026-12-04T14:24:15.4684166Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-04T14:24:15.4721493Z ##[endgroup]
+2026-12-04T14:24:15.4882236Z ##[group]Inspecting default docker context
+2026-12-04T14:24:15.5033597Z [
+2026-12-04T14:24:15.5033938Z   {
+2026-12-04T14:24:15.5034160Z     "Name": "default",
+2026-12-04T14:24:15.5034583Z     "Metadata": {},
+2026-12-04T14:24:15.5034826Z     "Endpoints": {
+2026-12-04T14:24:15.5035044Z       "docker": {
+2026-12-04T14:24:15.5035298Z         "Host": "unix:///var/run/docker.sock",
+2026-12-04T14:24:15.5035858Z         "SkipTLSVerify": false
+2026-12-04T14:24:15.5036146Z       }
+2026-12-04T14:24:15.5036344Z     },
+2026-12-04T14:24:15.5036557Z     "TLSMaterial": {},
+2026-12-04T14:24:15.5036861Z     "Storage": {
+2026-12-04T14:24:15.5037160Z       "MetadataPath": "<IN MEMORY>",
+2026-12-04T14:24:15.5037508Z       "TLSPath": "<IN MEMORY>"
+2026-12-04T14:24:15.5037779Z     }
+2026-12-04T14:24:15.5038009Z   }
+2026-12-04T14:24:15.5038222Z ]
+2026-12-04T14:24:15.5038807Z ##[endgroup]
+2026-12-04T14:24:15.5636530Z ##[group]Pulling BuildKit image(s)
+2026-12-04T14:24:15.5660224Z [command]/usr/bin/docker pull moby/buildkit:buildx-stable-1
+2026-12-04T14:24:15.7764024Z buildx-stable-1: Pulling from moby/buildkit
+2026-12-04T14:24:15.7808356Z Digest: sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+2026-12-04T14:24:15.7809190Z Status: Image is up to date for moby/buildkit:buildx-stable-1
+2026-12-04T14:24:15.7812407Z docker.io/moby/buildkit:buildx-stable-1
+2026-12-04T14:24:15.7830831Z ##[endgroup]
+2026-12-04T14:24:15.7831172Z ##[group]Creating a new builder instance
+2026-12-04T14:24:15.8434952Z [command]/usr/bin/docker buildx create --name builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd --driver docker-container --driver-opt image=moby/buildkit:buildx-stable-1 --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use
+2026-12-04T14:24:15.9029927Z builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd
+2026-12-04T14:24:15.9068397Z ##[endgroup]
+2026-12-04T14:24:15.9068751Z ##[group]Booting builder
+2026-12-04T14:24:15.9091908Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd
+2026-12-04T14:24:15.9637526Z #1 [internal] booting buildkit
+2026-12-04T14:24:16.1145518Z #1 pulling image moby/buildkit:buildx-stable-1
+2026-12-04T14:24:16.1300171Z #1 pulling image moby/buildkit:buildx-stable-1 0.2s done
+2026-12-04T14:24:16.2816043Z #1 creating container buildx_buildkit_builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0
+2026-12-04T14:24:16.4058644Z #1 creating container buildx_buildkit_builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0 0.3s done
+2026-12-04T14:24:16.4357509Z #1 DONE 0.4s
+2026-12-04T14:24:16.4668423Z Name:          builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd
+2026-12-04T14:24:16.4668814Z Driver:        docker-container
+2026-12-04T14:24:16.4669037Z Last Activity: 2026-12-04 14:24:15 +0000 UTC
+2026-12-04T14:24:16.4669193Z 
+2026-12-04T14:24:16.4669255Z Nodes:
+2026-12-04T14:24:16.4669470Z Name:                  builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0
+2026-12-04T14:24:16.4669768Z Endpoint:              unix:///var/run/docker.sock
+2026-12-04T14:24:16.4670062Z Driver Options:        image="moby/buildkit:buildx-stable-1"
+2026-12-04T14:24:16.4670369Z Status:                running
+2026-12-04T14:24:16.4671246Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+2026-12-04T14:24:16.4671677Z BuildKit version:      v0.35.1
+2026-12-04T14:24:16.4671991Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+2026-12-04T14:24:16.4672298Z Labels:
+2026-12-04T14:24:16.4672503Z  org.mobyproject.buildkit.worker.executor:         oci
+2026-12-04T14:24:16.4672848Z  org.mobyproject.buildkit.worker.hostname:         05f4957b01bc
+2026-12-04T14:24:16.4673178Z  org.mobyproject.buildkit.worker.network:          host
+2026-12-04T14:24:16.4673498Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+2026-12-04T14:24:16.4673829Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+2026-12-04T14:24:16.4674148Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+2026-12-04T14:24:16.4674413Z GC Policy rule#0:
+2026-12-04T14:24:16.4674591Z  All:            false
+2026-12-04T14:24:16.4674859Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+2026-12-04T14:24:16.4675174Z  Keep Duration:  48h0m0s
+2026-12-04T14:24:16.4675359Z  Max Used Space: 488.3MiB
+2026-12-04T14:24:16.4675536Z GC Policy rule#1:
+2026-12-04T14:24:16.4675696Z  All:            false
+2026-12-04T14:24:16.4676134Z  Keep Duration:  1440h0m0s
+2026-12-04T14:24:16.4676389Z  Reserved Space: 9.313GiB
+2026-12-04T14:24:16.4676671Z  Max Used Space: 93.13GiB
+2026-12-04T14:24:16.4676938Z  Min Free Space: 27.01GiB
+2026-12-04T14:24:16.4677199Z GC Policy rule#2:
+2026-12-04T14:24:16.4677426Z  All:            false
+2026-12-04T14:24:16.4677647Z  Reserved Space: 9.313GiB
+2026-12-04T14:24:16.4677820Z  Max Used Space: 93.13GiB
+2026-12-04T14:24:16.4677991Z  Min Free Space: 27.01GiB
+2026-12-04T14:24:16.4678159Z GC Policy rule#3:
+2026-12-04T14:24:16.4678315Z  All:            true
+2026-12-04T14:24:16.4678478Z  Reserved Space: 9.313GiB
+2026-12-04T14:24:16.4678873Z  Max Used Space: 93.13GiB
+2026-12-04T14:24:16.4679050Z  Min Free Space: 27.01GiB
+2026-12-04T14:24:16.4720225Z ##[endgroup]
+2026-12-04T14:24:16.5657101Z ##[group]Inspect builder
+2026-12-04T14:24:16.5700234Z {
+2026-12-04T14:24:16.5700497Z   "nodes": [
+2026-12-04T14:24:16.5700741Z     {
+2026-12-04T14:24:16.5701042Z       "name": "builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0",
+2026-12-04T14:24:16.5701356Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-04T14:24:16.5701597Z       "driver-opts": [
+2026-12-04T14:24:16.5701800Z         "image=moby/buildkit:buildx-stable-1"
+2026-12-04T14:24:16.5702145Z       ],
+2026-12-04T14:24:16.5702368Z       "status": "running",
+2026-12-04T14:24:16.5702995Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-04T14:24:16.5703562Z       "buildkit": "v0.35.1",
+2026-12-04T14:24:16.5704006Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-04T14:24:16.5704507Z       "features": {
+2026-12-04T14:24:16.5704926Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-04T14:24:16.5705273Z         "Cache export": true,
+2026-12-04T14:24:16.5705470Z         "Direct push": true,
+2026-12-04T14:24:16.5705668Z         "Docker exporter": true,
+2026-12-04T14:24:16.5706137Z         "Multi-platform build": true,
+2026-12-04T14:24:16.5706346Z         "OCI exporter": true
+2026-12-04T14:24:16.5706522Z       },
+2026-12-04T14:24:16.5706668Z       "labels": {
+2026-12-04T14:24:16.5706878Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-04T14:24:16.5707190Z         "org.mobyproject.buildkit.worker.hostname": "05f4957b01bc",
+2026-12-04T14:24:16.5707525Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-04T14:24:16.5707843Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-04T14:24:16.5708210Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-04T14:24:16.5708554Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-04T14:24:16.5708813Z       },
+2026-12-04T14:24:16.5709467Z       "gcPolicy": [
+2026-12-04T14:24:16.5709658Z         {
+2026-12-04T14:24:16.5709841Z           "all": false,
+2026-12-04T14:24:16.5710050Z           "filter": [
+2026-12-04T14:24:16.5710411Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-04T14:24:16.5710852Z           ],
+2026-12-04T14:24:16.5711054Z           "keepDuration": "48h0m0s",
+2026-12-04T14:24:16.5711334Z           "maxUsedSpace": "488.3MiB"
+2026-12-04T14:24:16.5711590Z         },
+2026-12-04T14:24:16.5711773Z         {
+2026-12-04T14:24:16.5711955Z           "all": false,
+2026-12-04T14:24:16.5712176Z           "keepDuration": "1440h0m0s",
+2026-12-04T14:24:16.5712482Z           "reservedSpace": "9.313GiB",
+2026-12-04T14:24:16.5712805Z           "maxUsedSpace": "93.13GiB",
+2026-12-04T14:24:16.5713026Z           "minFreeSpace": "27.01GiB"
+2026-12-04T14:24:16.5713230Z         },
+2026-12-04T14:24:16.5713423Z         {
+2026-12-04T14:24:16.5713570Z           "all": false,
+2026-12-04T14:24:16.5713768Z           "reservedSpace": "9.313GiB",
+2026-12-04T14:24:16.5713987Z           "maxUsedSpace": "93.13GiB",
+2026-12-04T14:24:16.5714203Z           "minFreeSpace": "27.01GiB"
+2026-12-04T14:24:16.5714389Z         },
+2026-12-04T14:24:16.5714548Z         {
+2026-12-04T14:24:16.5714696Z           "all": true,
+2026-12-04T14:24:16.5714897Z           "reservedSpace": "9.313GiB",
+2026-12-04T14:24:16.5715103Z           "maxUsedSpace": "93.13GiB",
+2026-12-04T14:24:16.5715345Z           "minFreeSpace": "27.01GiB"
+2026-12-04T14:24:16.5715551Z         }
+2026-12-04T14:24:16.5715704Z       ]
+2026-12-04T14:24:16.5716105Z     }
+2026-12-04T14:24:16.5716277Z   ],
+2026-12-04T14:24:16.5716495Z   "name": "builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd",
+2026-12-04T14:24:16.5716758Z   "driver": "docker-container",
+2026-12-04T14:24:16.5716975Z   "lastActivity": "2026-12-04T14:24:15.000Z"
+2026-12-04T14:24:16.5717182Z }
+2026-12-04T14:24:16.5718005Z ##[endgroup]
+2026-12-04T14:24:16.5718336Z ##[group]BuildKit version
+2026-12-04T14:24:16.5718601Z builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0: v0.35.1
+2026-12-04T14:24:16.5719012Z ##[endgroup]
+2026-12-04T14:24:16.5811166Z ##[end-action id=__self.__docker_setup-buildx-action;outcome=success;conclusion=success;duration_ms=1711]
+2026-12-04T14:24:16.5885429Z ##[group]Run docker/build-push-action@v7
+2026-12-04T14:24:16.5885661Z with:
+2026-12-04T14:24:16.5886419Z   context: .
+2026-12-04T14:24:16.5886579Z   file: ./Dockerfile
+2026-12-04T14:24:16.5886756Z   push: false
+2026-12-04T14:24:16.5886911Z   load: true
+2026-12-04T14:24:16.5887117Z   tags: pr-check:5e566ebeecae21bf2b940e41e658e99c1d017bf8
+2026-12-04T14:24:16.5887388Z   cache-from: type=gha,scope=docker-image
+2026-12-04T14:24:16.5887640Z   cache-to: type=gha,mode=max,scope=docker-image
+2026-12-04T14:24:16.5887873Z   no-cache: false
+2026-12-04T14:24:16.5888036Z   pull: false
+2026-12-04T14:24:16.5890071Z   github-token: ***
+2026-12-04T14:24:16.5890250Z env:
+2026-12-04T14:24:16.5890404Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:16.5890595Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:16.5890829Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:16.5891014Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:16.5891176Z   DOCKERFILE: 
+2026-12-04T14:24:16.5891336Z ##[endgroup]
+2026-12-04T14:24:16.7947278Z ##[group]GitHub Actions runtime token ACs
+2026-12-04T14:24:16.7953889Z refs/pull/51/merge: read/write
+2026-12-04T14:24:16.7954529Z refs/heads/main: read
+2026-12-04T14:24:16.7955066Z ##[endgroup]
+2026-12-04T14:24:16.7955510Z ##[group]Docker info
+2026-12-04T14:24:16.8046821Z [command]/usr/bin/docker version
+2026-12-04T14:24:16.8287107Z Client: Docker Engine - Community
+2026-12-04T14:24:16.8306933Z  Version:           28.0.4
+2026-12-04T14:24:16.8307559Z  API version:       1.48
+2026-12-04T14:24:16.8307890Z  Go version:        go1.23.7
+2026-12-04T14:24:16.8308212Z  Git commit:        b8034c0
+2026-12-04T14:24:16.8308541Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-04T14:24:16.8308907Z  OS/Arch:           linux/amd64
+2026-12-04T14:24:16.8309206Z  Context:           default
+2026-12-04T14:24:16.8309939Z 
+2026-12-04T14:24:16.8310070Z Server: Docker Engine - Community
+2026-12-04T14:24:16.8310403Z  Engine:
+2026-12-04T14:24:16.8310630Z   Version:          28.0.4
+2026-12-04T14:24:16.8310967Z   API version:      1.48 (minimum version 1.24)
+2026-12-04T14:24:16.8311328Z   Go version:       go1.23.7
+2026-12-04T14:24:16.8311600Z   Git commit:       6430e49
+2026-12-04T14:24:16.8311896Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-04T14:24:16.8312239Z   OS/Arch:          linux/amd64
+2026-12-04T14:24:16.8312534Z   Experimental:     false
+2026-12-04T14:24:16.8312795Z  containerd:
+2026-12-04T14:24:16.8313030Z   Version:          v2.4.2
+2026-12-04T14:24:16.8313375Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-04T14:24:16.8313744Z  runc:
+2026-12-04T14:24:16.8313972Z   Version:          1.5.3
+2026-12-04T14:24:16.8314257Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-04T14:24:16.8314585Z  docker-init:
+2026-12-04T14:24:16.8314827Z   Version:          0.19.0
+2026-12-04T14:24:16.8315113Z   GitCommit:        de40ad0
+2026-12-04T14:24:16.8373928Z [command]/usr/bin/docker info
+2026-12-04T14:24:16.8952158Z Client: Docker Engine - Community
+2026-12-04T14:24:16.8955436Z  Version:    28.0.4
+2026-12-04T14:24:16.8956175Z  Context:    default
+2026-12-04T14:24:16.8956429Z  Debug Mode: false
+2026-12-04T14:24:16.8956662Z  Plugins:
+2026-12-04T14:24:16.8956918Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-04T14:24:16.8957285Z     Version:  v0.39.1
+2026-12-04T14:24:16.8957630Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-04T14:24:16.8958044Z   compose: Docker Compose (Docker Inc.)
+2026-12-04T14:24:16.8958376Z     Version:  v2.38.2
+2026-12-04T14:24:16.8958709Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-04T14:24:16.8959000Z 
+2026-12-04T14:24:16.8959099Z Server:
+2026-12-04T14:24:16.8959337Z  Containers: 1
+2026-12-04T14:24:16.8959561Z   Running: 1
+2026-12-04T14:24:16.8959782Z   Paused: 0
+2026-12-04T14:24:16.8960017Z   Stopped: 0
+2026-12-04T14:24:16.8960254Z  Images: 7
+2026-12-04T14:24:16.8960479Z  Server Version: 28.0.4
+2026-12-04T14:24:16.8960784Z  Storage Driver: overlay2
+2026-12-04T14:24:16.8960974Z   Backing Filesystem: extfs
+2026-12-04T14:24:16.8961623Z   Supports d_type: true
+2026-12-04T14:24:16.8961807Z   Using metacopy: false
+2026-12-04T14:24:16.8961984Z   Native Overlay Diff: false
+2026-12-04T14:24:16.8962170Z   userxattr: false
+2026-12-04T14:24:16.8962415Z  Logging Driver: json-file
+2026-12-04T14:24:16.8962602Z  Cgroup Driver: systemd
+2026-12-04T14:24:16.8962777Z  Cgroup Version: 2
+2026-12-04T14:24:16.8962949Z  Plugins:
+2026-12-04T14:24:16.8963177Z   Volume: local
+2026-12-04T14:24:16.8963372Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-04T14:24:16.8963691Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-04T14:24:16.8964062Z  Swarm: inactive
+2026-12-04T14:24:16.8964244Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-04T14:24:16.8964460Z  Default Runtime: runc
+2026-12-04T14:24:16.8964714Z  Init Binary: docker-init
+2026-12-04T14:24:16.8964966Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-04T14:24:16.8965236Z  runc version: v1.5.3-0-g46365c62
+2026-12-04T14:24:16.8965507Z  init version: de40ad0
+2026-12-04T14:24:16.8965932Z  Security Options:
+2026-12-04T14:24:16.8966164Z   apparmor
+2026-12-04T14:24:16.8966375Z   seccomp
+2026-12-04T14:24:16.8966551Z    Profile: builtin
+2026-12-04T14:24:16.8966713Z   cgroupns
+2026-12-04T14:24:16.8966872Z  Kernel Version: 7.0.0-1020-azure
+2026-12-04T14:24:16.8967080Z  Operating System: Ubuntu 24.04.5 LTS
+2026-12-04T14:24:16.8967287Z  OSType: linux
+2026-12-04T14:24:16.8967459Z  Architecture: x86_64
+2026-12-04T14:24:16.8967634Z  CPUs: 4
+2026-12-04T14:24:16.8967791Z  Total Memory: 15.61GiB
+2026-12-04T14:24:16.8967973Z  Name: runnervmdxvd2
+2026-12-04T14:24:16.8968175Z  ID: f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520
+2026-12-04T14:24:16.8968404Z  Docker Root Dir: /var/lib/docker
+2026-12-04T14:24:16.8968598Z  Debug Mode: false
+2026-12-04T14:24:16.8968987Z  Username: githubactions
+2026-12-04T14:24:16.8969175Z  Experimental: false
+2026-12-04T14:24:16.8969348Z  Insecure Registries:
+2026-12-04T14:24:16.8969547Z   ::1/128
+2026-12-04T14:24:16.8969692Z   127.0.0.0/8
+2026-12-04T14:24:16.8969866Z  Live Restore Enabled: false
+2026-12-04T14:24:16.8970003Z 
+2026-12-04T14:24:16.8989288Z ##[endgroup]
+2026-12-04T14:24:16.8989782Z ##[group]Proxy configuration
+2026-12-04T14:24:16.8993280Z No proxy configuration found
+2026-12-04T14:24:16.8994128Z ##[endgroup]
+2026-12-04T14:24:16.9607147Z ##[group]Buildx version
+2026-12-04T14:24:16.9630327Z [command]/usr/bin/docker buildx version
+2026-12-04T14:24:17.0170588Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-04T14:24:17.0211550Z ##[endgroup]
+2026-12-04T14:24:17.0212018Z ##[group]Builder info
+2026-12-04T14:24:17.1180421Z {
+2026-12-04T14:24:17.1180645Z   "nodes": [
+2026-12-04T14:24:17.1180832Z     {
+2026-12-04T14:24:17.1181076Z       "name": "builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0",
+2026-12-04T14:24:17.1181416Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-04T14:24:17.1181648Z       "driver-opts": [
+2026-12-04T14:24:17.1181868Z         "image=moby/buildkit:buildx-stable-1"
+2026-12-04T14:24:17.1182090Z       ],
+2026-12-04T14:24:17.1182264Z       "status": "running",
+2026-12-04T14:24:17.1182664Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-04T14:24:17.1183122Z       "buildkit": "v0.35.1",
+2026-12-04T14:24:17.1183429Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-04T14:24:17.1183843Z       "features": {
+2026-12-04T14:24:17.1184154Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-04T14:24:17.1184468Z         "Cache export": true,
+2026-12-04T14:24:17.1184681Z         "Direct push": true,
+2026-12-04T14:24:17.1184918Z         "Docker exporter": true,
+2026-12-04T14:24:17.1185194Z         "Multi-platform build": true,
+2026-12-04T14:24:17.1185417Z         "OCI exporter": true
+2026-12-04T14:24:17.1185643Z       },
+2026-12-04T14:24:17.1185980Z       "labels": {
+2026-12-04T14:24:17.1186203Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-04T14:24:17.1186921Z         "org.mobyproject.buildkit.worker.hostname": "05f4957b01bc",
+2026-12-04T14:24:17.1187362Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-04T14:24:17.1187716Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-04T14:24:17.1188203Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-04T14:24:17.1188656Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-04T14:24:17.1189004Z       },
+2026-12-04T14:24:17.1189168Z       "gcPolicy": [
+2026-12-04T14:24:17.1189365Z         {
+2026-12-04T14:24:17.1189572Z           "all": false,
+2026-12-04T14:24:17.1189760Z           "filter": [
+2026-12-04T14:24:17.1190109Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-04T14:24:17.1190434Z           ],
+2026-12-04T14:24:17.1190685Z           "keepDuration": "48h0m0s",
+2026-12-04T14:24:17.1190926Z           "maxUsedSpace": "488.3MiB"
+2026-12-04T14:24:17.1191429Z         },
+2026-12-04T14:24:17.1191758Z         {
+2026-12-04T14:24:17.1192319Z           "all": false,
+2026-12-04T14:24:17.1192655Z           "keepDuration": "1440h0m0s",
+2026-12-04T14:24:17.1193044Z           "reservedSpace": "9.313GiB",
+2026-12-04T14:24:17.1193536Z           "maxUsedSpace": "93.13GiB",
+2026-12-04T14:24:17.1193901Z           "minFreeSpace": "27.01GiB"
+2026-12-04T14:24:17.1194359Z         },
+2026-12-04T14:24:17.1194649Z         {
+2026-12-04T14:24:17.1194914Z           "all": false,
+2026-12-04T14:24:17.1195348Z           "reservedSpace": "9.313GiB",
+2026-12-04T14:24:17.1196248Z           "maxUsedSpace": "93.13GiB",
+2026-12-04T14:24:17.1196683Z           "minFreeSpace": "27.01GiB"
+2026-12-04T14:24:17.1197089Z         },
+2026-12-04T14:24:17.1254114Z         {
+2026-12-04T14:24:17.1254962Z           "all": true,
+2026-12-04T14:24:17.1255213Z           "reservedSpace": "9.313GiB",
+2026-12-04T14:24:17.1255500Z           "maxUsedSpace": "93.13GiB",
+2026-12-04T14:24:17.1256003Z           "minFreeSpace": "27.01GiB"
+2026-12-04T14:24:17.1256273Z         }
+2026-12-04T14:24:17.1256420Z       ]
+2026-12-04T14:24:17.1256614Z     }
+2026-12-04T14:24:17.1256791Z   ],
+2026-12-04T14:24:17.1257047Z   "name": "builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd",
+2026-12-04T14:24:17.1257395Z   "driver": "docker-container",
+2026-12-04T14:24:17.1257657Z   "lastActivity": "2026-12-04T14:24:15.000Z"
+2026-12-04T14:24:17.1257912Z }
+2026-12-04T14:24:17.1258349Z ##[endgroup]
+2026-12-04T14:24:17.2736569Z [command]/usr/bin/docker buildx build --cache-from type=gha,scope=docker-image --cache-to type=gha,mode=max,scope=docker-image --file ./Dockerfile --iidfile /home/runner/work/_temp/docker-actions-toolkit-oBeQv0/build-iidfile-c9a4d7736d.txt --tag pr-check:5e566ebeecae21bf2b940e41e658e99c1d017bf8 --load --metadata-file /home/runner/work/_temp/docker-actions-toolkit-oBeQv0/build-metadata-3d2a0c731c.json .
+2026-12-04T14:24:17.5923804Z #0 building with "builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd" instance using docker-container driver
+2026-12-04T14:24:17.5924199Z 
+2026-12-04T14:24:17.5924316Z #1 [internal] load build definition from Dockerfile
+2026-12-04T14:24:17.5924579Z #1 transferring dockerfile: 713B done
+2026-12-04T14:24:17.5924806Z #1 DONE 0.0s
+2026-12-04T14:24:17.5924902Z 
+2026-12-04T14:24:17.5925022Z #2 [auth] library/node:pull token for registry-1.docker.io
+2026-12-04T14:24:17.5925268Z #2 DONE 0.0s
+2026-12-04T14:24:17.5925364Z 
+2026-12-04T14:24:17.5925492Z #3 [internal] load metadata for docker.io/library/node:22-alpine
+2026-12-04T14:24:17.7704011Z #3 DONE 0.4s
+2026-12-04T14:24:17.8709279Z 
+2026-12-04T14:24:17.8710122Z #4 [internal] load .dockerignore
+2026-12-04T14:24:17.8710607Z #4 transferring context: 112B done
+2026-12-04T14:24:17.8710932Z #4 DONE 0.0s
+2026-12-04T14:24:17.8711078Z 
+2026-12-04T14:24:17.8711376Z #5 importing cache manifest from gha:5062633765826762983
+2026-12-04T14:24:17.8711769Z #5 DONE 0.1s
+2026-12-04T14:24:17.8711930Z 
+2026-12-04T14:24:17.8712681Z #6 [1/9] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+2026-12-04T14:24:17.8713677Z #6 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a done
+2026-12-04T14:24:18.0267673Z #6 ...
+2026-12-04T14:24:18.0268365Z 
+2026-12-04T14:24:18.0269353Z #7 [internal] load build context
+2026-12-04T14:24:18.0269954Z #7 transferring context: 5.98MB 0.1s done
+2026-12-04T14:24:18.0270669Z #7 DONE 0.1s
+2026-12-04T14:24:18.0270949Z 
+2026-12-04T14:24:18.0271876Z #6 [1/9] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+2026-12-04T14:24:18.0273058Z #6 sha256:177fffbd7f516ce769745a38154a76ab1cc31d9f87f1c4ea5e448f6548fea4c4 443B / 443B 0.0s done
+2026-12-04T14:24:18.0274252Z #6 sha256:e868d1035e5072f0e369d44b840e8532b9500f7cc74aa8c908ccd2e1b9898eb3 1.26MB / 1.26MB 0.1s done
+2026-12-04T14:24:18.0275463Z #6 sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17 3.85MB / 3.85MB 0.1s done
+2026-12-04T14:24:18.2097953Z #6 extracting sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17 0.1s done
+2026-12-04T14:24:18.2098742Z #6 sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1 56.25MB / 56.25MB 0.3s
+2026-12-04T14:24:18.5618098Z #6 sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1 56.25MB / 56.25MB 0.5s done
+2026-12-04T14:24:18.5618659Z #6 extracting sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1
+2026-12-04T14:24:19.2445188Z #6 extracting sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1 0.8s done
+2026-12-04T14:24:19.2446031Z #6 DONE 1.4s
+2026-12-04T14:24:19.4190195Z 
+2026-12-04T14:24:19.4190956Z #6 [1/9] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+2026-12-04T14:24:19.4191995Z #6 extracting sha256:e868d1035e5072f0e369d44b840e8532b9500f7cc74aa8c908ccd2e1b9898eb3 0.0s done
+2026-12-04T14:24:19.4192493Z #6 extracting sha256:177fffbd7f516ce769745a38154a76ab1cc31d9f87f1c4ea5e448f6548fea4c4 done
+2026-12-04T14:24:19.4192835Z #6 DONE 1.4s
+2026-12-04T14:24:19.4192935Z 
+2026-12-04T14:24:19.4193005Z #8 [2/9] WORKDIR /app
+2026-12-04T14:24:20.3308484Z #8 DONE 1.1s
+2026-12-04T14:24:20.5111676Z 
+2026-12-04T14:24:20.5112326Z #9 [3/9] COPY package.json package-lock.json ./
+2026-12-04T14:24:20.5112819Z #9 DONE 0.0s
+2026-12-04T14:24:20.5112964Z 
+2026-12-04T14:24:20.5113266Z #10 [4/9] RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+2026-12-04T14:24:21.3119550Z #10 0.951 
+2026-12-04T14:24:21.3120664Z #10 0.951 added 22 packages, and audited 23 packages in 827ms
+2026-12-04T14:24:21.3121471Z #10 0.951 
+2026-12-04T14:24:21.3121764Z #10 0.951 8 packages are looking for funding
+2026-12-04T14:24:21.4506325Z #10 0.951   run `npm fund` for details
+2026-12-04T14:24:21.4506921Z #10 0.952 
+2026-12-04T14:24:21.4507999Z #10 0.952 found 0 vulnerabilities
+2026-12-04T14:24:21.4508526Z #10 0.953 npm notice
+2026-12-04T14:24:21.4509513Z #10 0.953 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+2026-12-04T14:24:21.4510502Z #10 0.953 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-04T14:24:21.4510942Z #10 0.953 npm notice To update run: npm install -g npm@12.2.3
+2026-12-04T14:24:21.4511274Z #10 0.953 npm notice
+2026-12-04T14:24:21.4511566Z #10 1.090 npm warn using --force Recommended protections disabled.
+2026-12-04T14:24:21.7038902Z #10 DONE 1.3s
+2026-12-04T14:24:21.8242820Z 
+2026-12-04T14:24:21.8243620Z #11 [5/9] COPY bin ./bin
+2026-12-04T14:24:21.8243967Z #11 DONE 0.0s
+2026-12-04T14:24:21.8244073Z 
+2026-12-04T14:24:21.8244238Z #12 [6/9] COPY common-library ./common-library
+2026-12-04T14:24:21.8244509Z #12 DONE 0.0s
+2026-12-04T14:24:21.8244671Z 
+2026-12-04T14:24:21.8244787Z #13 [7/9] COPY js/src ./js/src
+2026-12-04T14:24:21.8245110Z #13 DONE 0.0s
+2026-12-04T14:24:21.8245254Z 
+2026-12-04T14:24:21.8245636Z #14 [8/9] COPY vendor/meta-language-grammar ./vendor/meta-language-grammar
+2026-12-04T14:24:21.8246202Z #14 DONE 0.0s
+2026-12-04T14:24:21.8246653Z 
+2026-12-04T14:24:21.8246805Z #15 [9/9] COPY data ./data
+2026-12-04T14:24:21.8247021Z #15 DONE 0.1s
+2026-12-04T14:24:21.9759023Z 
+2026-12-04T14:24:21.9759588Z #16 exporting to docker image format
+2026-12-04T14:24:21.9760209Z #16 exporting layers
+2026-12-04T14:24:22.1938132Z #16 exporting layers 0.4s done
+2026-12-04T14:24:22.3500209Z #16 exporting manifest sha256:e6d448ce71c39cde6390e808e670edd64d2ec398319ea4edea6f225182d245c9 done
+2026-12-04T14:24:22.3501685Z #16 exporting config sha256:339c1b241f9a83f42484814d85e9fdd3c7516f227b2f14a11b1b12c31c50b24b done
+2026-12-04T14:24:22.3508156Z #16 sending tarball
+2026-12-04T14:24:25.3988242Z #16 sending tarball 3.2s done
+2026-12-04T14:24:25.3988960Z #16 DONE 3.5s
+2026-12-04T14:24:25.3989312Z 
+2026-12-04T14:24:25.3989810Z #17 importing to docker
+2026-12-04T14:24:25.3990322Z #17 loading layer 313a78c90b21 56.25MB / 56.25MB 2.9s done
+2026-12-04T14:24:25.3990789Z #17 loading layer acb510a1dd0f 1.26MB / 1.26MB 0.6s done
+2026-12-04T14:24:25.3991140Z #17 loading layer f06a70e4735f 443B / 443B 0.5s done
+2026-12-04T14:24:25.3991392Z #17 loading layer 9c9e8a22d6f2 93B / 93B 0.5s done
+2026-12-04T14:24:25.3991749Z #17 loading layer 894c21b33d62 25.78kB / 25.78kB 0.5s done
+2026-12-04T14:24:25.3992016Z #17 loading layer 350daedd55d6 2.28MB / 2.28MB 0.5s done
+2026-12-04T14:24:25.3992321Z #17 loading layer 3166259c3923 9.19kB / 9.19kB 0.2s done
+2026-12-04T14:24:25.3992629Z #17 loading layer 594a75b5ee3e 15.34kB / 15.34kB 0.2s done
+2026-12-04T14:24:25.3992902Z #17 loading layer 9301238403d6 594.96kB / 594.96kB 0.1s done
+2026-12-04T14:24:25.3993260Z #17 loading layer 660205189fdd 13.59kB / 13.59kB 0.1s done
+2026-12-04T14:24:25.3993535Z #17 loading layer 71dbece8a037 524.97kB / 524.97kB 0.1s done
+2026-12-04T14:24:25.3993774Z #17 DONE 2.9s
+2026-12-04T14:24:25.3994308Z 
+2026-12-04T14:24:25.3994391Z #18 exporting to GitHub Actions Cache
+2026-12-04T14:24:25.3994615Z #18 preparing build cache for export done
+2026-12-04T14:24:25.3994929Z #18 sending cache export
+2026-12-04T14:24:25.3995254Z #18 writing layer sha256:03197ba295ade2d3f0fcf1e97b955119c7730f0e5f7abb467f2ec9d761daf341
+2026-12-04T14:24:25.6844735Z #18 writing layer sha256:03197ba295ade2d3f0fcf1e97b955119c7730f0e5f7abb467f2ec9d761daf341 0.3s done
+2026-12-04T14:24:25.8471647Z #18 writing layer sha256:177fffbd7f516ce769745a38154a76ab1cc31d9f87f1c4ea5e448f6548fea4c4 0.1s done
+2026-12-04T14:24:25.9969666Z #18 writing layer sha256:1fe9cfcba1ec0e6d4800ec7b79009b15b59cf17050923897f860a06226ebf149 0.1s done
+2026-12-04T14:24:26.1941102Z #18 writing layer sha256:24866de5815483d1f66798c974a0b8516c03043357547d583247912e2b281e71
+2026-12-04T14:24:26.1944614Z #18 writing layer sha256:24866de5815483d1f66798c974a0b8516c03043357547d583247912e2b281e71 0.2s done
+2026-12-04T14:24:26.3724011Z #18 writing layer sha256:34256582b4f7e8d141168f69ae2f770a3077b95cbbb69dcee70eb71a4a7ee6e5
+2026-12-04T14:24:26.3981369Z #18 writing layer sha256:34256582b4f7e8d141168f69ae2f770a3077b95cbbb69dcee70eb71a4a7ee6e5 0.2s done
+2026-12-04T14:24:26.5887490Z #18 writing layer sha256:40fe12514d850f35bb24835387ec6e4375527613eea7591548d6c01df9e57c7a
+2026-12-04T14:24:26.5974182Z #18 writing layer sha256:40fe12514d850f35bb24835387ec6e4375527613eea7591548d6c01df9e57c7a 0.2s done
+2026-12-04T14:24:26.7906720Z #18 writing layer sha256:5787f6b1759d99642e8a042004c49a18a475c49806b6a7c000e69cce1f0b8b0a
+2026-12-04T14:24:26.8338789Z #18 writing layer sha256:5787f6b1759d99642e8a042004c49a18a475c49806b6a7c000e69cce1f0b8b0a 0.2s done
+2026-12-04T14:24:27.0114944Z #18 writing layer sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1
+2026-12-04T14:24:29.6997431Z #18 writing layer sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1 2.8s done
+2026-12-04T14:24:29.8772607Z #18 writing layer sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17
+2026-12-04T14:24:30.0435660Z #18 writing layer sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17 0.3s done
+2026-12-04T14:24:30.1837748Z #18 writing layer sha256:e2fe30d80e240c4c952e6df40f56e1520006de414d73e682c90a3848b8f78d85 0.1s done
+2026-12-04T14:24:30.3569321Z #18 writing layer sha256:e868d1035e5072f0e369d44b840e8532b9500f7cc74aa8c908ccd2e1b9898eb3
+2026-12-04T14:24:30.3920794Z #18 writing layer sha256:e868d1035e5072f0e369d44b840e8532b9500f7cc74aa8c908ccd2e1b9898eb3 0.2s done
+2026-12-04T14:24:30.5473409Z #18 writing layer sha256:ed35b26517741db06c48d4cb371b26d0bf40de31b1e63704f449f11980fee95b 0.1s done
+2026-12-04T14:24:30.7169314Z #18 sending cache export 5.3s done
+2026-12-04T14:24:30.7169675Z #18 DONE 5.4s
+2026-12-04T14:24:30.7504895Z 
+2026-12-04T14:24:30.7505612Z #19 resolving provenance for metadata file
+2026-12-04T14:24:30.7506092Z #19 DONE 0.0s
+2026-12-04T14:24:30.7594754Z ##[group]ImageID
+2026-12-04T14:24:30.7595644Z sha256:339c1b241f9a83f42484814d85e9fdd3c7516f227b2f14a11b1b12c31c50b24b
+2026-12-04T14:24:30.7597839Z ##[endgroup]
+2026-12-04T14:24:30.7598155Z ##[group]Digest
+2026-12-04T14:24:30.7598434Z sha256:e6d448ce71c39cde6390e808e670edd64d2ec398319ea4edea6f225182d245c9
+2026-12-04T14:24:30.7598874Z ##[endgroup]
+2026-12-04T14:24:30.7599287Z ##[group]Metadata
+2026-12-04T14:24:30.7606228Z ::stop-commands::***
+2026-12-04T14:24:30.7606621Z {
+2026-12-04T14:24:30.7606870Z   "buildx.build.provenance": {
+2026-12-04T14:24:30.7607106Z     "builder": {
+2026-12-04T14:24:30.7607274Z       "id": ""
+2026-12-04T14:24:30.7607435Z     },
+2026-12-04T14:24:30.7607680Z     "buildType": "https://mobyproject.org/buildkit@v1",
+2026-12-04T14:24:30.7607938Z     "materials": [
+2026-12-04T14:24:30.7608100Z       {
+2026-12-04T14:24:30.7608312Z         "uri": "pkg:docker/node@22-alpine?platform=linux%2Famd64",
+2026-12-04T14:24:30.7608581Z         "digest": {
+2026-12-04T14:24:30.7608851Z           "sha256": "1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a"
+2026-12-04T14:24:30.7609509Z         }
+2026-12-04T14:24:30.7609713Z       }
+2026-12-04T14:24:30.7609914Z     ],
+2026-12-04T14:24:30.7610130Z     "invocation": {
+2026-12-04T14:24:30.7610389Z       "configSource": {
+2026-12-04T14:24:30.7610626Z         "entryPoint": "Dockerfile"
+2026-12-04T14:24:30.7610822Z       },
+2026-12-04T14:24:30.7610982Z       "parameters": {
+2026-12-04T14:24:30.7611171Z         "frontend": "dockerfile.v0",
+2026-12-04T14:24:30.7611379Z         "locals": [
+2026-12-04T14:24:30.7611543Z           {
+2026-12-04T14:24:30.7611700Z             "name": "context"
+2026-12-04T14:24:30.7611890Z           },
+2026-12-04T14:24:30.7612039Z           {
+2026-12-04T14:24:30.7612195Z             "name": "dockerfile"
+2026-12-04T14:24:30.7612378Z           }
+2026-12-04T14:24:30.7612526Z         ],
+2026-12-04T14:24:30.7612695Z         "root": {
+2026-12-04T14:24:30.7612868Z           "configSource": {
+2026-12-04T14:24:30.7613060Z             "path": "Dockerfile"
+2026-12-04T14:24:30.7613239Z           },
+2026-12-04T14:24:30.7613425Z           "request": {
+2026-12-04T14:24:30.7613593Z             "args": {
+2026-12-04T14:24:30.7613774Z               "vcs:localdir:context": ".",
+2026-12-04T14:24:30.7614008Z               "vcs:localdir:dockerfile": ".",
+2026-12-04T14:24:30.7614314Z               "vcs:revision": "5e566ebeecae21bf2b940e41e658e99c1d017bf8",
+2026-12-04T14:24:30.7614677Z               "vcs:source": "https://github.com/link-foundation/universal-translator"
+2026-12-04T14:24:30.7614965Z             }
+2026-12-04T14:24:30.7615117Z           }
+2026-12-04T14:24:30.7615264Z         },
+2026-12-04T14:24:30.7615427Z         "compatibilityVersion": 30
+2026-12-04T14:24:30.7615643Z       },
+2026-12-04T14:24:30.7616283Z       "environment": {
+2026-12-04T14:24:30.7616469Z         "dockerfileVersion": "1.29.0",
+2026-12-04T14:24:30.7616765Z         "github_actor": "konard",
+2026-12-04T14:24:30.7617120Z         "github_actor_id": "1431904",
+2026-12-04T14:24:30.7617454Z         "github_event_name": "pull_request",
+2026-12-04T14:24:30.7617765Z         "github_event_payload": {
+2026-12-04T14:24:30.7617975Z           "action": "synchronize",
+2026-12-04T14:24:30.7618209Z           "after": "40660706f1040af0c34591859fe1217483d0a480",
+2026-12-04T14:24:30.7618670Z           "before": "9287a9e9aca1e4f2fff51ab957860a28e49d1e8f",
+2026-12-04T14:24:30.7618936Z           "number": 51,
+2026-12-04T14:24:30.7619139Z           "organization": {
+2026-12-04T14:24:30.7619445Z             "avatar_url": "https://avatars.githubusercontent.com/u/176174013?v=4",
+2026-12-04T14:24:30.7619890Z             "description": "The foundation of foundations. Our mission is linkness.",
+2026-12-04T14:24:30.7620295Z             "events_url": "https://api.github.com/orgs/link-foundation/events",
+2026-12-04T14:24:30.7620699Z             "hooks_url": "https://api.github.com/orgs/link-foundation/hooks",
+2026-12-04T14:24:30.7620978Z             "id": 176174013,
+2026-12-04T14:24:30.7621255Z             "issues_url": "https://api.github.com/orgs/link-foundation/issues",
+2026-12-04T14:24:30.7621574Z             "login": "link-foundation",
+2026-12-04T14:24:30.7621904Z             "members_url": "https://api.github.com/orgs/link-foundation/members{/member}",
+2026-12-04T14:24:30.7622241Z             "node_id": "O_kgDOCoAzvQ",
+2026-12-04T14:24:30.7622626Z             "public_members_url": "https://api.github.com/orgs/link-foundation/public_members{/member}",
+2026-12-04T14:24:30.7623066Z             "repos_url": "https://api.github.com/orgs/link-foundation/repos",
+2026-12-04T14:24:30.7623385Z             "url": "https://api.github.com/orgs/link-foundation"
+2026-12-04T14:24:30.7623640Z           },
+2026-12-04T14:24:30.7623801Z           "pull_request": {
+2026-12-04T14:24:30.7624000Z             "_links": {
+2026-12-04T14:24:30.7624181Z               "comments": {
+2026-12-04T14:24:30.7624508Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/issues/51/comments"
+2026-12-04T14:24:30.7624859Z               },
+2026-12-04T14:24:30.7625046Z               "commits": {
+2026-12-04T14:24:30.7625513Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/pulls/51/commits"
+2026-12-04T14:24:30.7626069Z               },
+2026-12-04T14:24:30.7626269Z               "html": {
+2026-12-04T14:24:30.7626586Z                 "href": "https://github.com/link-foundation/universal-translator/pull/51"
+2026-12-04T14:24:30.7626904Z               },
+2026-12-04T14:24:30.7627087Z               "issue": {
+2026-12-04T14:24:30.7627410Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/issues/51"
+2026-12-04T14:24:30.7627773Z               },
+2026-12-04T14:24:30.7627954Z               "review_comment": {
+2026-12-04T14:24:30.7628352Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/pulls/comments{/number}"
+2026-12-04T14:24:30.7628741Z               },
+2026-12-04T14:24:30.7628941Z               "review_comments": {
+2026-12-04T14:24:30.7629331Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/pulls/51/comments"
+2026-12-04T14:24:30.7629708Z               },
+2026-12-04T14:24:30.7629882Z               "self": {
+2026-12-04T14:24:30.7630192Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/pulls/51"
+2026-12-04T14:24:30.7630535Z               },
+2026-12-04T14:24:30.7630719Z               "statuses": {
+2026-12-04T14:24:30.7631160Z                 "href": "https://api.github.com/repos/link-foundation/universal-translator/statuses/40660706f1040af0c34591859fe1217483d0a480"
+2026-12-04T14:24:30.7631618Z               }
+2026-12-04T14:24:30.7631777Z             },
+2026-12-04T14:24:30.7631960Z             "active_lock_reason": null,
+2026-12-04T14:24:30.7632194Z             "additions": 6294,
+2026-12-04T14:24:30.7632439Z             "assignee": {
+2026-12-04T14:24:30.7632848Z               "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+2026-12-04T14:24:30.7633423Z               "events_url": "https://api.github.com/users/konard/events{/privacy}",
+2026-12-04T14:24:30.7633854Z               "followers_url": "https://api.github.com/users/konard/followers",
+2026-12-04T14:24:30.7634490Z               "following_url": "https://api.github.com/users/konard/following{/other_user}",
+2026-12-04T14:24:30.7634933Z               "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+2026-12-04T14:24:30.7635247Z               "gravatar_id": "",
+2026-12-04T14:24:30.7635490Z               "html_url": "https://github.com/konard",
+2026-12-04T14:24:30.7635886Z               "id": 1431904,
+2026-12-04T14:24:30.7636173Z               "login": "konard",
+2026-12-04T14:24:30.7636501Z               "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+2026-12-04T14:24:30.7636827Z               "organizations_url": "https://api.github.com/users/konard/orgs",
+2026-12-04T14:24:30.7637260Z               "received_events_url": "https://api.github.com/users/konard/received_events",
+2026-12-04T14:24:30.7637674Z               "repos_url": "https://api.github.com/users/konard/repos",
+2026-12-04T14:24:30.7637973Z               "site_admin": false,
+2026-12-04T14:24:30.7638300Z               "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7638723Z               "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+2026-12-04T14:24:30.7639073Z               "type": "User",
+2026-12-04T14:24:30.7639313Z               "url": "https://api.github.com/users/konard",
+2026-12-04T14:24:30.7639581Z               "user_view_type": "public"
+2026-12-04T14:24:30.7639804Z             },
+2026-12-04T14:24:30.7639979Z             "assignees": [
+2026-12-04T14:24:30.7640158Z               {
+2026-12-04T14:24:30.7640539Z                 "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+2026-12-04T14:24:30.7640949Z                 "events_url": "https://api.github.com/users/konard/events{/privacy}",
+2026-12-04T14:24:30.7641329Z                 "followers_url": "https://api.github.com/users/konard/followers",
+2026-12-04T14:24:30.7641919Z                 "following_url": "https://api.github.com/users/konard/following{/other_user}",
+2026-12-04T14:24:30.7642351Z                 "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+2026-12-04T14:24:30.7642662Z                 "gravatar_id": "",
+2026-12-04T14:24:30.7642909Z                 "html_url": "https://github.com/konard",
+2026-12-04T14:24:30.7643161Z                 "id": 1431904,
+2026-12-04T14:24:30.7643373Z                 "login": "konard",
+2026-12-04T14:24:30.7643625Z                 "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+2026-12-04T14:24:30.7643946Z                 "organizations_url": "https://api.github.com/users/konard/orgs",
+2026-12-04T14:24:30.7644366Z                 "received_events_url": "https://api.github.com/users/konard/received_events",
+2026-12-04T14:24:30.7644764Z                 "repos_url": "https://api.github.com/users/konard/repos",
+2026-12-04T14:24:30.7645048Z                 "site_admin": false,
+2026-12-04T14:24:30.7645404Z                 "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7646253Z                 "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+2026-12-04T14:24:30.7646610Z                 "type": "User",
+2026-12-04T14:24:30.7646858Z                 "url": "https://api.github.com/users/konard",
+2026-12-04T14:24:30.7647135Z                 "user_view_type": "public"
+2026-12-04T14:24:30.7647361Z               }
+2026-12-04T14:24:30.7647532Z             ],
+2026-12-04T14:24:30.7647727Z             "author_association": "MEMBER",
+2026-12-04T14:24:30.7647970Z             "auto_merge": null,
+2026-12-04T14:24:30.7648156Z             "base": {
+2026-12-04T14:24:30.7648358Z               "label": "link-foundation:main",
+2026-12-04T14:24:30.7648600Z               "ref": "main",
+2026-12-04T14:24:30.7648799Z               "repo": {
+2026-12-04T14:24:30.7648996Z                 "allow_auto_merge": false,
+2026-12-04T14:24:30.7649232Z                 "allow_forking": true,
+2026-12-04T14:24:30.7649473Z                 "allow_merge_commit": true,
+2026-12-04T14:24:30.7649703Z                 "allow_rebase_merge": true,
+2026-12-04T14:24:30.7650060Z                 "allow_squash_merge": true,
+2026-12-04T14:24:30.7650297Z                 "allow_update_branch": false,
+2026-12-04T14:24:30.7650734Z                 "archive_url": "https://api.github.com/repos/link-foundation/universal-translator/{archive_format}{/ref}",
+2026-12-04T14:24:30.7651170Z                 "archived": false,
+2026-12-04T14:24:30.7651565Z                 "assignees_url": "https://api.github.com/repos/link-foundation/universal-translator/assignees{/user}",
+2026-12-04T14:24:30.7652142Z                 "blobs_url": "https://api.github.com/repos/link-foundation/universal-translator/git/blobs{/sha}",
+2026-12-04T14:24:30.7652751Z                 "branches_url": "https://api.github.com/repos/link-foundation/universal-translator/branches{/branch}",
+2026-12-04T14:24:30.7653230Z                 "clone_url": "https://github.com/link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7653791Z                 "collaborators_url": "https://api.github.com/repos/link-foundation/universal-translator/collaborators{/collaborator}",
+2026-12-04T14:24:30.7654414Z                 "comments_url": "https://api.github.com/repos/link-foundation/universal-translator/comments{/number}",
+2026-12-04T14:24:30.7654934Z                 "commits_url": "https://api.github.com/repos/link-foundation/universal-translator/commits{/sha}",
+2026-12-04T14:24:30.7655490Z                 "compare_url": "https://api.github.com/repos/link-foundation/universal-translator/compare/{base}...{head}",
+2026-12-04T14:24:30.7656441Z                 "contents_url": "https://api.github.com/repos/link-foundation/universal-translator/contents/{+path}",
+2026-12-04T14:24:30.7657299Z                 "contributors_url": "https://api.github.com/repos/link-foundation/universal-translator/contributors",
+2026-12-04T14:24:30.7657724Z                 "created_at": "2026-10-14T18:22:11Z",
+2026-12-04T14:24:30.7658306Z                 "default_branch": "main",
+2026-12-04T14:24:30.7658537Z                 "delete_branch_on_merge": false,
+2026-12-04T14:24:30.7658933Z                 "deployments_url": "https://api.github.com/repos/link-foundation/universal-translator/deployments",
+2026-12-04T14:24:30.7659371Z                 "description": "Just another universal translation ",
+2026-12-04T14:24:30.7659632Z                 "disabled": false,
+2026-12-04T14:24:30.7659982Z                 "downloads_url": "https://api.github.com/repos/link-foundation/universal-translator/downloads",
+2026-12-04T14:24:30.7660470Z                 "events_url": "https://api.github.com/repos/link-foundation/universal-translator/events",
+2026-12-04T14:24:30.7660810Z                 "fork": false,
+2026-12-04T14:24:30.7660999Z                 "forks": 0,
+2026-12-04T14:24:30.7661196Z                 "forks_count": 0,
+2026-12-04T14:24:30.7661512Z                 "forks_url": "https://api.github.com/repos/link-foundation/universal-translator/forks",
+2026-12-04T14:24:30.7661900Z                 "full_name": "link-foundation/universal-translator",
+2026-12-04T14:24:30.7662329Z                 "git_commits_url": "https://api.github.com/repos/link-foundation/universal-translator/git/commits{/sha}",
+2026-12-04T14:24:30.7662857Z                 "git_refs_url": "https://api.github.com/repos/link-foundation/universal-translator/git/refs{/sha}",
+2026-12-04T14:24:30.7663401Z                 "git_tags_url": "https://api.github.com/repos/link-foundation/universal-translator/git/tags{/sha}",
+2026-12-04T14:24:30.7663866Z                 "git_url": "git://github.com/link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7664184Z                 "has_discussions": false,
+2026-12-04T14:24:30.7664407Z                 "has_downloads": false,
+2026-12-04T14:24:30.7664617Z                 "has_issues": true,
+2026-12-04T14:24:30.7664824Z                 "has_pages": true,
+2026-12-04T14:24:30.7665035Z                 "has_projects": true,
+2026-12-04T14:24:30.7665250Z                 "has_pull_requests": true,
+2026-12-04T14:24:30.7665460Z                 "has_wiki": true,
+2026-12-04T14:24:30.7666092Z                 "homepage": "https://link-foundation.github.io/universal-translator/",
+2026-12-04T14:24:30.7666555Z                 "hooks_url": "https://api.github.com/repos/link-foundation/universal-translator/hooks",
+2026-12-04T14:24:30.7666989Z                 "html_url": "https://github.com/link-foundation/universal-translator",
+2026-12-04T14:24:30.7667302Z                 "id": 1419645527,
+2026-12-04T14:24:30.7667504Z                 "is_template": false,
+2026-12-04T14:24:30.7667916Z                 "issue_comment_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments{/number}",
+2026-12-04T14:24:30.7668508Z                 "issue_events_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/events{/number}",
+2026-12-04T14:24:30.7669067Z                 "issues_url": "https://api.github.com/repos/link-foundation/universal-translator/issues{/number}",
+2026-12-04T14:24:30.7669580Z                 "keys_url": "https://api.github.com/repos/link-foundation/universal-translator/keys{/key_id}",
+2026-12-04T14:24:30.7670079Z                 "labels_url": "https://api.github.com/repos/link-foundation/universal-translator/labels{/name}",
+2026-12-04T14:24:30.7670442Z                 "language": "JavaScript",
+2026-12-04T14:24:30.7670798Z                 "languages_url": "https://api.github.com/repos/link-foundation/universal-translator/languages",
+2026-12-04T14:24:30.7671151Z                 "license": {
+2026-12-04T14:24:30.7671353Z                   "key": "unlicense",
+2026-12-04T14:24:30.7671562Z                   "name": "The Unlicense",
+2026-12-04T14:24:30.7671793Z                   "node_id": "MDc6TGljZW5zZTE1",
+2026-12-04T14:24:30.7672019Z                   "spdx_id": "Unlicense",
+2026-12-04T14:24:30.7672265Z                   "url": "https://api.github.com/licenses/unlicense"
+2026-12-04T14:24:30.7672617Z                 },
+2026-12-04T14:24:30.7672812Z                 "merge_commit_message": "PR_TITLE",
+2026-12-04T14:24:30.7673162Z                 "merge_commit_title": "MERGE_MESSAGE",
+2026-12-04T14:24:30.7673674Z                 "merges_url": "https://api.github.com/repos/link-foundation/universal-translator/merges",
+2026-12-04T14:24:30.7674197Z                 "milestones_url": "https://api.github.com/repos/link-foundation/universal-translator/milestones{/number}",
+2026-12-04T14:24:30.7674584Z                 "mirror_url": null,
+2026-12-04T14:24:30.7674810Z                 "name": "universal-translator",
+2026-12-04T14:24:30.7675043Z                 "node_id": "R_kgDOVJ4SVw",
+2026-12-04T14:24:30.7675499Z                 "notifications_url": "https://api.github.com/repos/link-foundation/universal-translator/notifications{?since,all,participating}",
+2026-12-04T14:24:30.7676184Z                 "open_issues": 2,
+2026-12-04T14:24:30.7676499Z                 "open_issues_count": 2,
+2026-12-04T14:24:30.7676854Z                 "owner": {
+2026-12-04T14:24:30.7677291Z                   "avatar_url": "https://avatars.githubusercontent.com/u/176174013?v=4",
+2026-12-04T14:24:30.7677972Z                   "events_url": "https://api.github.com/users/link-foundation/events{/privacy}",
+2026-12-04T14:24:30.7678473Z                   "followers_url": "https://api.github.com/users/link-foundation/followers",
+2026-12-04T14:24:30.7679143Z                   "following_url": "https://api.github.com/users/link-foundation/following{/other_user}",
+2026-12-04T14:24:30.7679827Z                   "gists_url": "https://api.github.com/users/link-foundation/gists{/gist_id}",
+2026-12-04T14:24:30.7680304Z                   "gravatar_id": "",
+2026-12-04T14:24:30.7680654Z                   "html_url": "https://github.com/link-foundation",
+2026-12-04T14:24:30.7681029Z                   "id": 176174013,
+2026-12-04T14:24:30.7681325Z                   "login": "link-foundation",
+2026-12-04T14:24:30.7681655Z                   "node_id": "O_kgDOCoAzvQ",
+2026-12-04T14:24:30.7682126Z                   "organizations_url": "https://api.github.com/users/link-foundation/orgs",
+2026-12-04T14:24:30.7682963Z                   "received_events_url": "https://api.github.com/users/link-foundation/received_events",
+2026-12-04T14:24:30.7683635Z                   "repos_url": "https://api.github.com/users/link-foundation/repos",
+2026-12-04T14:24:30.7684065Z                   "site_admin": false,
+2026-12-04T14:24:30.7684545Z                   "starred_url": "https://api.github.com/users/link-foundation/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7685231Z                   "subscriptions_url": "https://api.github.com/users/link-foundation/subscriptions",
+2026-12-04T14:24:30.7685872Z                   "type": "Organization",
+2026-12-04T14:24:30.7686260Z                   "url": "https://api.github.com/users/link-foundation",
+2026-12-04T14:24:30.7686654Z                   "user_view_type": "public"
+2026-12-04T14:24:30.7686947Z                 },
+2026-12-04T14:24:30.7687181Z                 "private": false,
+2026-12-04T14:24:30.7687478Z                 "pull_request_creation_policy": "all",
+2026-12-04T14:24:30.7688061Z                 "pulls_url": "https://api.github.com/repos/link-foundation/universal-translator/pulls{/number}",
+2026-12-04T14:24:30.7688630Z                 "pushed_at": "2026-12-04T14:22:48Z",
+2026-12-04T14:24:30.7689202Z                 "releases_url": "https://api.github.com/repos/link-foundation/universal-translator/releases{/id}",
+2026-12-04T14:24:30.7689766Z                 "size": 82128,
+2026-12-04T14:24:30.7690091Z                 "squash_merge_commit_message": "COMMIT_MESSAGES",
+2026-12-04T14:24:30.7690516Z                 "squash_merge_commit_title": "COMMIT_OR_PR_TITLE",
+2026-12-04T14:24:30.7691031Z                 "ssh_url": "git@github.com:link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7691477Z                 "stargazers_count": 0,
+2026-12-04T14:24:30.7692013Z                 "stargazers_url": "https://api.github.com/repos/link-foundation/universal-translator/stargazers",
+2026-12-04T14:24:30.7692955Z                 "statuses_url": "https://api.github.com/repos/link-foundation/universal-translator/statuses/{sha}",
+2026-12-04T14:24:30.7693781Z                 "subscribers_url": "https://api.github.com/repos/link-foundation/universal-translator/subscribers",
+2026-12-04T14:24:30.7694639Z                 "subscription_url": "https://api.github.com/repos/link-foundation/universal-translator/subscription",
+2026-12-04T14:24:30.7695336Z                 "svn_url": "https://github.com/link-foundation/universal-translator",
+2026-12-04T14:24:30.7696071Z                 "tags_url": "https://api.github.com/repos/link-foundation/universal-translator/tags",
+2026-12-04T14:24:30.7696791Z                 "teams_url": "https://api.github.com/repos/link-foundation/universal-translator/teams",
+2026-12-04T14:24:30.7697313Z                 "topics": [],
+2026-12-04T14:24:30.7697893Z                 "trees_url": "https://api.github.com/repos/link-foundation/universal-translator/git/trees{/sha}",
+2026-12-04T14:24:30.7698527Z                 "updated_at": "2026-11-25T07:02:45Z",
+2026-12-04T14:24:30.7699056Z                 "url": "https://api.github.com/repos/link-foundation/universal-translator",
+2026-12-04T14:24:30.7699587Z                 "use_squash_pr_title_as_default": false,
+2026-12-04T14:24:30.7699949Z                 "visibility": "public",
+2026-12-04T14:24:30.7700270Z                 "watchers": 0,
+2026-12-04T14:24:30.7700556Z                 "watchers_count": 0,
+2026-12-04T14:24:30.7700893Z                 "web_commit_signoff_required": false
+2026-12-04T14:24:30.7701226Z               },
+2026-12-04T14:24:30.7701519Z               "sha": "bd515763ab949bdb1f462c2773a5df9e160ff8fb",
+2026-12-04T14:24:30.7701885Z               "user": {
+2026-12-04T14:24:30.7702300Z                 "avatar_url": "https://avatars.githubusercontent.com/u/176174013?v=4",
+2026-12-04T14:24:30.7702941Z                 "events_url": "https://api.github.com/users/link-foundation/events{/privacy}",
+2026-12-04T14:24:30.7703696Z                 "followers_url": "https://api.github.com/users/link-foundation/followers",
+2026-12-04T14:24:30.7704528Z                 "following_url": "https://api.github.com/users/link-foundation/following{/other_user}",
+2026-12-04T14:24:30.7705216Z                 "gists_url": "https://api.github.com/users/link-foundation/gists{/gist_id}",
+2026-12-04T14:24:30.7705907Z                 "gravatar_id": "",
+2026-12-04T14:24:30.7706279Z                 "html_url": "https://github.com/link-foundation",
+2026-12-04T14:24:30.7706654Z                 "id": 176174013,
+2026-12-04T14:24:30.7706951Z                 "login": "link-foundation",
+2026-12-04T14:24:30.7707285Z                 "node_id": "O_kgDOCoAzvQ",
+2026-12-04T14:24:30.7707755Z                 "organizations_url": "https://api.github.com/users/link-foundation/orgs",
+2026-12-04T14:24:30.7708465Z                 "received_events_url": "https://api.github.com/users/link-foundation/received_events",
+2026-12-04T14:24:30.7709134Z                 "repos_url": "https://api.github.com/users/link-foundation/repos",
+2026-12-04T14:24:30.7709585Z                 "site_admin": false,
+2026-12-04T14:24:30.7710103Z                 "starred_url": "https://api.github.com/users/link-foundation/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7710793Z                 "subscriptions_url": "https://api.github.com/users/link-foundation/subscriptions",
+2026-12-04T14:24:30.7711371Z                 "type": "Organization",
+2026-12-04T14:24:30.7711786Z                 "url": "https://api.github.com/users/link-foundation",
+2026-12-04T14:24:30.7712208Z                 "user_view_type": "public"
+2026-12-04T14:24:30.7712518Z               }
+2026-12-04T14:24:30.7712749Z             },
+2026-12-04T14:24:30.7727738Z             "body": "Replace shipped sentence templates with executable ontology definitions. Natural profiles now use explicit literals, typed captures, sequences, choices, and recursive references; both engines accept left, right, and mutual recursion while retaining finite canonical output and existing template APIs.\n\n- Define production meanings, capture sorts, and shared operation/query derivations in the ontology. Migrate every shipped profile and note prefix, and serialize custom rule wordings as links. Add a repository regression gate against opaque patterns in shipped data.\n- Materialize the pinned JavaScript Meta Language dependency at installation from verified upstream digests and local patches. Remove the committed source copy; package artifacts still contain the runtime for offline use.\n- Add bounded resolution/parsing, exact numeric literal matching, JavaScript regressions, Rust profile compilation/writing tests, and Changesets. Update the app's DOMPurify override to clear the pre-existing security failure.\n- Record the requirements, root causes, primary-source research, timeline, alternatives, and logs in [the case study](docs/case-studies/issue-50/README.md).\n\nReproduce the original limitation with `node experiments/issue-50-baseline.mjs`: the original catalog rejects `definitions`. The [recursive profile](examples/natural-definitions/recursive-english.lino) now reads `please please Write 1 plus 2 now again again.` as a print of `1 + 2`, without enumerating those sentences.\n\nValidation: 40 focused JavaScript definition/wording/custom-rule tests and 161 natural-language/query/question/ontology checks passed locally, plus dependency/grammar/package metadata checks. Focused Rust targets pass `cargo check`; executable Rust tests and full runtime, package, browser, lint, and security checks run in CI. Native Rust code generation approached the local memory cap, so it was stopped and left to the provisioned CI runner.\n\nScope: “any formal language” is supported through the existing grammar workspace and defined semantic terms; this change adds recursive controlled-language syntax. The issue's possible future support for all Rosetta Code tasks is an aspiration, not a claim that arbitrary programs already have implemented semantics. Existing readers, targets, rule APIs, and lexical spellings are preserved.\n\nUpstream integration evidence and concrete publication workarounds were reported in [Meta Language 230](https://github.com/link-foundation/meta-language/issues/230#issuecomment-7413748328) and [Meta Ontology 25](https://github.com/link-foundation/meta-ontology/issues/25). Neither upstream source tree is copied as an implementation workaround.\n\nFixes #50\n",
+2026-12-04T14:24:30.7736539Z             "changed_files": 314,
+2026-12-04T14:24:30.7736772Z             "closed_at": null,
+2026-12-04T14:24:30.7736969Z             "comments": 0,
+2026-12-04T14:24:30.7737345Z             "comments_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/51/comments",
+2026-12-04T14:24:30.7737724Z             "commits": 6,
+2026-12-04T14:24:30.7738073Z             "commits_url": "https://api.github.com/repos/link-foundation/universal-translator/pulls/51/commits",
+2026-12-04T14:24:30.7738455Z             "created_at": "2026-12-04T13:35:11Z",
+2026-12-04T14:24:30.7738690Z             "deletions": 45137,
+2026-12-04T14:24:30.7739004Z             "diff_url": "https://github.com/link-foundation/universal-translator/pull/51.diff",
+2026-12-04T14:24:30.7739332Z             "draft": false,
+2026-12-04T14:24:30.7739513Z             "head": {
+2026-12-04T14:24:30.7739721Z               "label": "link-foundation:issue-50-85fdb135c441",
+2026-12-04T14:24:30.7739982Z               "ref": "issue-50-85fdb135c441",
+2026-12-04T14:24:30.7740190Z               "repo": {
+2026-12-04T14:24:30.7740378Z                 "allow_auto_merge": false,
+2026-12-04T14:24:30.7740594Z                 "allow_forking": true,
+2026-12-04T14:24:30.7740809Z                 "allow_merge_commit": true,
+2026-12-04T14:24:30.7741021Z                 "allow_rebase_merge": true,
+2026-12-04T14:24:30.7741229Z                 "allow_squash_merge": true,
+2026-12-04T14:24:30.7741446Z                 "allow_update_branch": false,
+2026-12-04T14:24:30.7741988Z                 "archive_url": "https://api.github.com/repos/link-foundation/universal-translator/{archive_format}{/ref}",
+2026-12-04T14:24:30.7742377Z                 "archived": false,
+2026-12-04T14:24:30.7742754Z                 "assignees_url": "https://api.github.com/repos/link-foundation/universal-translator/assignees{/user}",
+2026-12-04T14:24:30.7743271Z                 "blobs_url": "https://api.github.com/repos/link-foundation/universal-translator/git/blobs{/sha}",
+2026-12-04T14:24:30.7743790Z                 "branches_url": "https://api.github.com/repos/link-foundation/universal-translator/branches{/branch}",
+2026-12-04T14:24:30.7744258Z                 "clone_url": "https://github.com/link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7744780Z                 "collaborators_url": "https://api.github.com/repos/link-foundation/universal-translator/collaborators{/collaborator}",
+2026-12-04T14:24:30.7745360Z                 "comments_url": "https://api.github.com/repos/link-foundation/universal-translator/comments{/number}",
+2026-12-04T14:24:30.7746031Z                 "commits_url": "https://api.github.com/repos/link-foundation/universal-translator/commits{/sha}",
+2026-12-04T14:24:30.7746572Z                 "compare_url": "https://api.github.com/repos/link-foundation/universal-translator/compare/{base}...{head}",
+2026-12-04T14:24:30.7747113Z                 "contents_url": "https://api.github.com/repos/link-foundation/universal-translator/contents/{+path}",
+2026-12-04T14:24:30.7747650Z                 "contributors_url": "https://api.github.com/repos/link-foundation/universal-translator/contributors",
+2026-12-04T14:24:30.7748037Z                 "created_at": "2026-10-14T18:22:11Z",
+2026-12-04T14:24:30.7748281Z                 "default_branch": "main",
+2026-12-04T14:24:30.7748510Z                 "delete_branch_on_merge": false,
+2026-12-04T14:24:30.7748892Z                 "deployments_url": "https://api.github.com/repos/link-foundation/universal-translator/deployments",
+2026-12-04T14:24:30.7749314Z                 "description": "Just another universal translation ",
+2026-12-04T14:24:30.7749575Z                 "disabled": false,
+2026-12-04T14:24:30.7750025Z                 "downloads_url": "https://api.github.com/repos/link-foundation/universal-translator/downloads",
+2026-12-04T14:24:30.7750519Z                 "events_url": "https://api.github.com/repos/link-foundation/universal-translator/events",
+2026-12-04T14:24:30.7750854Z                 "fork": false,
+2026-12-04T14:24:30.7751042Z                 "forks": 0,
+2026-12-04T14:24:30.7751226Z                 "forks_count": 0,
+2026-12-04T14:24:30.7751541Z                 "forks_url": "https://api.github.com/repos/link-foundation/universal-translator/forks",
+2026-12-04T14:24:30.7751921Z                 "full_name": "link-foundation/universal-translator",
+2026-12-04T14:24:30.7752349Z                 "git_commits_url": "https://api.github.com/repos/link-foundation/universal-translator/git/commits{/sha}",
+2026-12-04T14:24:30.7752876Z                 "git_refs_url": "https://api.github.com/repos/link-foundation/universal-translator/git/refs{/sha}",
+2026-12-04T14:24:30.7753391Z                 "git_tags_url": "https://api.github.com/repos/link-foundation/universal-translator/git/tags{/sha}",
+2026-12-04T14:24:30.7753864Z                 "git_url": "git://github.com/link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7754177Z                 "has_discussions": false,
+2026-12-04T14:24:30.7754394Z                 "has_downloads": false,
+2026-12-04T14:24:30.7754602Z                 "has_issues": true,
+2026-12-04T14:24:30.7754807Z                 "has_pages": true,
+2026-12-04T14:24:30.7755007Z                 "has_projects": true,
+2026-12-04T14:24:30.7755219Z                 "has_pull_requests": true,
+2026-12-04T14:24:30.7755429Z                 "has_wiki": true,
+2026-12-04T14:24:30.7755851Z                 "homepage": "https://link-foundation.github.io/universal-translator/",
+2026-12-04T14:24:30.7756290Z                 "hooks_url": "https://api.github.com/repos/link-foundation/universal-translator/hooks",
+2026-12-04T14:24:30.7756809Z                 "html_url": "https://github.com/link-foundation/universal-translator",
+2026-12-04T14:24:30.7757100Z                 "id": 1419645527,
+2026-12-04T14:24:30.7757305Z                 "is_template": false,
+2026-12-04T14:24:30.7757713Z                 "issue_comment_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments{/number}",
+2026-12-04T14:24:30.7758297Z                 "issue_events_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/events{/number}",
+2026-12-04T14:24:30.7758838Z                 "issues_url": "https://api.github.com/repos/link-foundation/universal-translator/issues{/number}",
+2026-12-04T14:24:30.7759334Z                 "keys_url": "https://api.github.com/repos/link-foundation/universal-translator/keys{/key_id}",
+2026-12-04T14:24:30.7759823Z                 "labels_url": "https://api.github.com/repos/link-foundation/universal-translator/labels{/name}",
+2026-12-04T14:24:30.7760192Z                 "language": "JavaScript",
+2026-12-04T14:24:30.7760548Z                 "languages_url": "https://api.github.com/repos/link-foundation/universal-translator/languages",
+2026-12-04T14:24:30.7760906Z                 "license": {
+2026-12-04T14:24:30.7761099Z                   "key": "unlicense",
+2026-12-04T14:24:30.7761306Z                   "name": "The Unlicense",
+2026-12-04T14:24:30.7761535Z                   "node_id": "MDc6TGljZW5zZTE1",
+2026-12-04T14:24:30.7761764Z                   "spdx_id": "Unlicense",
+2026-12-04T14:24:30.7762013Z                   "url": "https://api.github.com/licenses/unlicense"
+2026-12-04T14:24:30.7762264Z                 },
+2026-12-04T14:24:30.7762448Z                 "merge_commit_message": "PR_TITLE",
+2026-12-04T14:24:30.7762697Z                 "merge_commit_title": "MERGE_MESSAGE",
+2026-12-04T14:24:30.7763052Z                 "merges_url": "https://api.github.com/repos/link-foundation/universal-translator/merges",
+2026-12-04T14:24:30.7763574Z                 "milestones_url": "https://api.github.com/repos/link-foundation/universal-translator/milestones{/number}",
+2026-12-04T14:24:30.7763961Z                 "mirror_url": null,
+2026-12-04T14:24:30.7764280Z                 "name": "universal-translator",
+2026-12-04T14:24:30.7764517Z                 "node_id": "R_kgDOVJ4SVw",
+2026-12-04T14:24:30.7764968Z                 "notifications_url": "https://api.github.com/repos/link-foundation/universal-translator/notifications{?since,all,participating}",
+2026-12-04T14:24:30.7765435Z                 "open_issues": 2,
+2026-12-04T14:24:30.7765638Z                 "open_issues_count": 2,
+2026-12-04T14:24:30.7766013Z                 "owner": {
+2026-12-04T14:24:30.7766465Z                   "avatar_url": "https://avatars.githubusercontent.com/u/176174013?v=4",
+2026-12-04T14:24:30.7766882Z                   "events_url": "https://api.github.com/users/link-foundation/events{/privacy}",
+2026-12-04T14:24:30.7767299Z                   "followers_url": "https://api.github.com/users/link-foundation/followers",
+2026-12-04T14:24:30.7767738Z                   "following_url": "https://api.github.com/users/link-foundation/following{/other_user}",
+2026-12-04T14:24:30.7768167Z                   "gists_url": "https://api.github.com/users/link-foundation/gists{/gist_id}",
+2026-12-04T14:24:30.7768470Z                   "gravatar_id": "",
+2026-12-04T14:24:30.7768712Z                   "html_url": "https://github.com/link-foundation",
+2026-12-04T14:24:30.7768966Z                   "id": 176174013,
+2026-12-04T14:24:30.7769177Z                   "login": "link-foundation",
+2026-12-04T14:24:30.7769402Z                   "node_id": "O_kgDOCoAzvQ",
+2026-12-04T14:24:30.7769721Z                   "organizations_url": "https://api.github.com/users/link-foundation/orgs",
+2026-12-04T14:24:30.7770145Z                   "received_events_url": "https://api.github.com/users/link-foundation/received_events",
+2026-12-04T14:24:30.7770547Z                   "repos_url": "https://api.github.com/users/link-foundation/repos",
+2026-12-04T14:24:30.7770966Z                   "site_admin": false,
+2026-12-04T14:24:30.7771290Z                   "starred_url": "https://api.github.com/users/link-foundation/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7771732Z                   "subscriptions_url": "https://api.github.com/users/link-foundation/subscriptions",
+2026-12-04T14:24:30.7772065Z                   "type": "Organization",
+2026-12-04T14:24:30.7772321Z                   "url": "https://api.github.com/users/link-foundation",
+2026-12-04T14:24:30.7772585Z                   "user_view_type": "public"
+2026-12-04T14:24:30.7772793Z                 },
+2026-12-04T14:24:30.7772963Z                 "private": false,
+2026-12-04T14:24:30.7773183Z                 "pull_request_creation_policy": "all",
+2026-12-04T14:24:30.7773558Z                 "pulls_url": "https://api.github.com/repos/link-foundation/universal-translator/pulls{/number}",
+2026-12-04T14:24:30.7773933Z                 "pushed_at": "2026-12-04T14:22:48Z",
+2026-12-04T14:24:30.7774309Z                 "releases_url": "https://api.github.com/repos/link-foundation/universal-translator/releases{/id}",
+2026-12-04T14:24:30.7774680Z                 "size": 82128,
+2026-12-04T14:24:30.7774907Z                 "squash_merge_commit_message": "COMMIT_MESSAGES",
+2026-12-04T14:24:30.7775212Z                 "squash_merge_commit_title": "COMMIT_OR_PR_TITLE",
+2026-12-04T14:24:30.7775536Z                 "ssh_url": "git@github.com:link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7776013Z                 "stargazers_count": 0,
+2026-12-04T14:24:30.7776389Z                 "stargazers_url": "https://api.github.com/repos/link-foundation/universal-translator/stargazers",
+2026-12-04T14:24:30.7776896Z                 "statuses_url": "https://api.github.com/repos/link-foundation/universal-translator/statuses/{sha}",
+2026-12-04T14:24:30.7777407Z                 "subscribers_url": "https://api.github.com/repos/link-foundation/universal-translator/subscribers",
+2026-12-04T14:24:30.7777928Z                 "subscription_url": "https://api.github.com/repos/link-foundation/universal-translator/subscription",
+2026-12-04T14:24:30.7778484Z                 "svn_url": "https://github.com/link-foundation/universal-translator",
+2026-12-04T14:24:30.7778899Z                 "tags_url": "https://api.github.com/repos/link-foundation/universal-translator/tags",
+2026-12-04T14:24:30.7779341Z                 "teams_url": "https://api.github.com/repos/link-foundation/universal-translator/teams",
+2026-12-04T14:24:30.7779677Z                 "topics": [],
+2026-12-04T14:24:30.7780007Z                 "trees_url": "https://api.github.com/repos/link-foundation/universal-translator/git/trees{/sha}",
+2026-12-04T14:24:30.7780373Z                 "updated_at": "2026-11-25T07:02:45Z",
+2026-12-04T14:24:30.7780692Z                 "url": "https://api.github.com/repos/link-foundation/universal-translator",
+2026-12-04T14:24:30.7781020Z                 "use_squash_pr_title_as_default": false,
+2026-12-04T14:24:30.7781262Z                 "visibility": "public",
+2026-12-04T14:24:30.7781465Z                 "watchers": 0,
+2026-12-04T14:24:30.7781657Z                 "watchers_count": 0,
+2026-12-04T14:24:30.7781882Z                 "web_commit_signoff_required": false
+2026-12-04T14:24:30.7782108Z               },
+2026-12-04T14:24:30.7782302Z               "sha": "40660706f1040af0c34591859fe1217483d0a480",
+2026-12-04T14:24:30.7782538Z               "user": {
+2026-12-04T14:24:30.7782800Z                 "avatar_url": "https://avatars.githubusercontent.com/u/176174013?v=4",
+2026-12-04T14:24:30.7783190Z                 "events_url": "https://api.github.com/users/link-foundation/events{/privacy}",
+2026-12-04T14:24:30.7783591Z                 "followers_url": "https://api.github.com/users/link-foundation/followers",
+2026-12-04T14:24:30.7784020Z                 "following_url": "https://api.github.com/users/link-foundation/following{/other_user}",
+2026-12-04T14:24:30.7784437Z                 "gists_url": "https://api.github.com/users/link-foundation/gists{/gist_id}",
+2026-12-04T14:24:30.7784857Z                 "gravatar_id": "",
+2026-12-04T14:24:30.7785095Z                 "html_url": "https://github.com/link-foundation",
+2026-12-04T14:24:30.7785345Z                 "id": 176174013,
+2026-12-04T14:24:30.7785552Z                 "login": "link-foundation",
+2026-12-04T14:24:30.7785940Z                 "node_id": "O_kgDOCoAzvQ",
+2026-12-04T14:24:30.7786259Z                 "organizations_url": "https://api.github.com/users/link-foundation/orgs",
+2026-12-04T14:24:30.7786681Z                 "received_events_url": "https://api.github.com/users/link-foundation/received_events",
+2026-12-04T14:24:30.7787082Z                 "repos_url": "https://api.github.com/users/link-foundation/repos",
+2026-12-04T14:24:30.7787367Z                 "site_admin": false,
+2026-12-04T14:24:30.7787686Z                 "starred_url": "https://api.github.com/users/link-foundation/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7788231Z                 "subscriptions_url": "https://api.github.com/users/link-foundation/subscriptions",
+2026-12-04T14:24:30.7788581Z                 "type": "Organization",
+2026-12-04T14:24:30.7789007Z                 "url": "https://api.github.com/users/link-foundation",
+2026-12-04T14:24:30.7789294Z                 "user_view_type": "public"
+2026-12-04T14:24:30.7789499Z               }
+2026-12-04T14:24:30.7789655Z             },
+2026-12-04T14:24:30.7789922Z             "html_url": "https://github.com/link-foundation/universal-translator/pull/51",
+2026-12-04T14:24:30.7790230Z             "id": 5647472293,
+2026-12-04T14:24:30.7790558Z             "issue_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/51",
+2026-12-04T14:24:30.7790901Z             "labels": [],
+2026-12-04T14:24:30.7791091Z             "locked": false,
+2026-12-04T14:24:30.7803122Z             "maintainer_can_modify": false,
+2026-12-04T14:24:30.7803477Z             "merge_commit_sha": null,
+2026-12-04T14:24:30.7803714Z             "mergeable": null,
+2026-12-04T14:24:30.7803922Z             "mergeable_state": "unknown",
+2026-12-04T14:24:30.7804137Z             "merged": false,
+2026-12-04T14:24:30.7804322Z             "merged_at": null,
+2026-12-04T14:24:30.7804671Z             "merged_by": null,
+2026-12-04T14:24:30.7804877Z             "milestone": null,
+2026-12-04T14:24:30.7805092Z             "node_id": "PR_kwDOVJ4SV88AAAABUJ2WpQ",
+2026-12-04T14:24:30.7805329Z             "number": 51,
+2026-12-04T14:24:30.7805652Z             "patch_url": "https://github.com/link-foundation/universal-translator/pull/51.patch",
+2026-12-04T14:24:30.7806156Z             "rebaseable": null,
+2026-12-04T14:24:30.7806369Z             "requested_reviewers": [],
+2026-12-04T14:24:30.7806575Z             "requested_teams": [],
+2026-12-04T14:24:30.7806989Z             "review_comment_url": "https://api.github.com/repos/link-foundation/universal-translator/pulls/comments{/number}",
+2026-12-04T14:24:30.7807406Z             "review_comments": 0,
+2026-12-04T14:24:30.7807786Z             "review_comments_url": "https://api.github.com/repos/link-foundation/universal-translator/pulls/51/comments",
+2026-12-04T14:24:30.7808166Z             "state": "open",
+2026-12-04T14:24:30.7808607Z             "statuses_url": "https://api.github.com/repos/link-foundation/universal-translator/statuses/40660706f1040af0c34591859fe1217483d0a480",
+2026-12-04T14:24:30.7809197Z             "title": "Parse recursive ontology definitions and materialize patched grammar dependencies",
+2026-12-04T14:24:30.7809563Z             "updated_at": "2026-12-04T14:22:49Z",
+2026-12-04T14:24:30.7809899Z             "url": "https://api.github.com/repos/link-foundation/universal-translator/pulls/51",
+2026-12-04T14:24:30.7810221Z             "user": {
+2026-12-04T14:24:30.7810487Z               "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+2026-12-04T14:24:30.7810854Z               "events_url": "https://api.github.com/users/konard/events{/privacy}",
+2026-12-04T14:24:30.7811211Z               "followers_url": "https://api.github.com/users/konard/followers",
+2026-12-04T14:24:30.7811707Z               "following_url": "https://api.github.com/users/konard/following{/other_user}",
+2026-12-04T14:24:30.7812084Z               "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+2026-12-04T14:24:30.7812368Z               "gravatar_id": "",
+2026-12-04T14:24:30.7812597Z               "html_url": "https://github.com/konard",
+2026-12-04T14:24:30.7812821Z               "id": 1431904,
+2026-12-04T14:24:30.7813009Z               "login": "konard",
+2026-12-04T14:24:30.7813215Z               "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+2026-12-04T14:24:30.7813510Z               "organizations_url": "https://api.github.com/users/konard/orgs",
+2026-12-04T14:24:30.7813895Z               "received_events_url": "https://api.github.com/users/konard/received_events",
+2026-12-04T14:24:30.7814267Z               "repos_url": "https://api.github.com/users/konard/repos",
+2026-12-04T14:24:30.7814532Z               "site_admin": false,
+2026-12-04T14:24:30.7814825Z               "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7815215Z               "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+2026-12-04T14:24:30.7815528Z               "type": "User",
+2026-12-04T14:24:30.7815897Z               "url": "https://api.github.com/users/konard",
+2026-12-04T14:24:30.7816182Z               "user_view_type": "public"
+2026-12-04T14:24:30.7816388Z             }
+2026-12-04T14:24:30.7816541Z           },
+2026-12-04T14:24:30.7816699Z           "repository": {
+2026-12-04T14:24:30.7816887Z             "allow_forking": true,
+2026-12-04T14:24:30.7817276Z             "archive_url": "https://api.github.com/repos/link-foundation/universal-translator/{archive_format}{/ref}",
+2026-12-04T14:24:30.7817662Z             "archived": false,
+2026-12-04T14:24:30.7818005Z             "assignees_url": "https://api.github.com/repos/link-foundation/universal-translator/assignees{/user}",
+2026-12-04T14:24:30.7818519Z             "blobs_url": "https://api.github.com/repos/link-foundation/universal-translator/git/blobs{/sha}",
+2026-12-04T14:24:30.7819137Z             "branches_url": "https://api.github.com/repos/link-foundation/universal-translator/branches{/branch}",
+2026-12-04T14:24:30.7819606Z             "clone_url": "https://github.com/link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7820115Z             "collaborators_url": "https://api.github.com/repos/link-foundation/universal-translator/collaborators{/collaborator}",
+2026-12-04T14:24:30.7820673Z             "comments_url": "https://api.github.com/repos/link-foundation/universal-translator/comments{/number}",
+2026-12-04T14:24:30.7821169Z             "commits_url": "https://api.github.com/repos/link-foundation/universal-translator/commits{/sha}",
+2026-12-04T14:24:30.7821677Z             "compare_url": "https://api.github.com/repos/link-foundation/universal-translator/compare/{base}...{head}",
+2026-12-04T14:24:30.7822209Z             "contents_url": "https://api.github.com/repos/link-foundation/universal-translator/contents/{+path}",
+2026-12-04T14:24:30.7822718Z             "contributors_url": "https://api.github.com/repos/link-foundation/universal-translator/contributors",
+2026-12-04T14:24:30.7823091Z             "created_at": "2026-10-14T18:22:11Z",
+2026-12-04T14:24:30.7823319Z             "custom_properties": {},
+2026-12-04T14:24:30.7823535Z             "default_branch": "main",
+2026-12-04T14:24:30.7823899Z             "deployments_url": "https://api.github.com/repos/link-foundation/universal-translator/deployments",
+2026-12-04T14:24:30.7824298Z             "description": "Just another universal translation ",
+2026-12-04T14:24:30.7824555Z             "disabled": false,
+2026-12-04T14:24:30.7824886Z             "downloads_url": "https://api.github.com/repos/link-foundation/universal-translator/downloads",
+2026-12-04T14:24:30.7825354Z             "events_url": "https://api.github.com/repos/link-foundation/universal-translator/events",
+2026-12-04T14:24:30.7826007Z             "fork": false,
+2026-12-04T14:24:30.7826190Z             "forks": 0,
+2026-12-04T14:24:30.7826364Z             "forks_count": 0,
+2026-12-04T14:24:30.7826675Z             "forks_url": "https://api.github.com/repos/link-foundation/universal-translator/forks",
+2026-12-04T14:24:30.7827066Z             "full_name": "link-foundation/universal-translator",
+2026-12-04T14:24:30.7827478Z             "git_commits_url": "https://api.github.com/repos/link-foundation/universal-translator/git/commits{/sha}",
+2026-12-04T14:24:30.7827989Z             "git_refs_url": "https://api.github.com/repos/link-foundation/universal-translator/git/refs{/sha}",
+2026-12-04T14:24:30.7828483Z             "git_tags_url": "https://api.github.com/repos/link-foundation/universal-translator/git/tags{/sha}",
+2026-12-04T14:24:30.7828922Z             "git_url": "git://github.com/link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7829221Z             "has_discussions": false,
+2026-12-04T14:24:30.7829429Z             "has_downloads": false,
+2026-12-04T14:24:30.7829631Z             "has_issues": true,
+2026-12-04T14:24:30.7829829Z             "has_pages": true,
+2026-12-04T14:24:30.7830022Z             "has_projects": true,
+2026-12-04T14:24:30.7830227Z             "has_pull_requests": true,
+2026-12-04T14:24:30.7830434Z             "has_wiki": true,
+2026-12-04T14:24:30.7830711Z             "homepage": "https://link-foundation.github.io/universal-translator/",
+2026-12-04T14:24:30.7831132Z             "hooks_url": "https://api.github.com/repos/link-foundation/universal-translator/hooks",
+2026-12-04T14:24:30.7831543Z             "html_url": "https://github.com/link-foundation/universal-translator",
+2026-12-04T14:24:30.7831819Z             "id": 1419645527,
+2026-12-04T14:24:30.7832000Z             "is_template": false,
+2026-12-04T14:24:30.7832380Z             "issue_comment_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments{/number}",
+2026-12-04T14:24:30.7832964Z             "issue_events_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/events{/number}",
+2026-12-04T14:24:30.7833614Z             "issues_url": "https://api.github.com/repos/link-foundation/universal-translator/issues{/number}",
+2026-12-04T14:24:30.7834105Z             "keys_url": "https://api.github.com/repos/link-foundation/universal-translator/keys{/key_id}",
+2026-12-04T14:24:30.7834587Z             "labels_url": "https://api.github.com/repos/link-foundation/universal-translator/labels{/name}",
+2026-12-04T14:24:30.7834940Z             "language": "JavaScript",
+2026-12-04T14:24:30.7835289Z             "languages_url": "https://api.github.com/repos/link-foundation/universal-translator/languages",
+2026-12-04T14:24:30.7835637Z             "license": {
+2026-12-04T14:24:30.7835998Z               "key": "unlicense",
+2026-12-04T14:24:30.7836199Z               "name": "The Unlicense",
+2026-12-04T14:24:30.7836416Z               "node_id": "MDc6TGljZW5zZTE1",
+2026-12-04T14:24:30.7836638Z               "spdx_id": "Unlicense",
+2026-12-04T14:24:30.7836877Z               "url": "https://api.github.com/licenses/unlicense"
+2026-12-04T14:24:30.7837130Z             },
+2026-12-04T14:24:30.7837419Z             "merges_url": "https://api.github.com/repos/link-foundation/universal-translator/merges",
+2026-12-04T14:24:30.7837925Z             "milestones_url": "https://api.github.com/repos/link-foundation/universal-translator/milestones{/number}",
+2026-12-04T14:24:30.7838303Z             "mirror_url": null,
+2026-12-04T14:24:30.7838507Z             "name": "universal-translator",
+2026-12-04T14:24:30.7838722Z             "node_id": "R_kgDOVJ4SVw",
+2026-12-04T14:24:30.7839172Z             "notifications_url": "https://api.github.com/repos/link-foundation/universal-translator/notifications{?since,all,participating}",
+2026-12-04T14:24:30.7839621Z             "open_issues": 2,
+2026-12-04T14:24:30.7839815Z             "open_issues_count": 2,
+2026-12-04T14:24:30.7840016Z             "owner": {
+2026-12-04T14:24:30.7840412Z               "avatar_url": "https://avatars.githubusercontent.com/u/176174013?v=4",
+2026-12-04T14:24:30.7840807Z               "events_url": "https://api.github.com/users/link-foundation/events{/privacy}",
+2026-12-04T14:24:30.7841215Z               "followers_url": "https://api.github.com/users/link-foundation/followers",
+2026-12-04T14:24:30.7841631Z               "following_url": "https://api.github.com/users/link-foundation/following{/other_user}",
+2026-12-04T14:24:30.7842047Z               "gists_url": "https://api.github.com/users/link-foundation/gists{/gist_id}",
+2026-12-04T14:24:30.7842343Z               "gravatar_id": "",
+2026-12-04T14:24:30.7842581Z               "html_url": "https://github.com/link-foundation",
+2026-12-04T14:24:30.7842833Z               "id": 176174013,
+2026-12-04T14:24:30.7843030Z               "login": "link-foundation",
+2026-12-04T14:24:30.7843245Z               "node_id": "O_kgDOCoAzvQ",
+2026-12-04T14:24:30.7843539Z               "organizations_url": "https://api.github.com/users/link-foundation/orgs",
+2026-12-04T14:24:30.7843958Z               "received_events_url": "https://api.github.com/users/link-foundation/received_events",
+2026-12-04T14:24:30.7844359Z               "repos_url": "https://api.github.com/users/link-foundation/repos",
+2026-12-04T14:24:30.7844650Z               "site_admin": false,
+2026-12-04T14:24:30.7844955Z               "starred_url": "https://api.github.com/users/link-foundation/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7845390Z               "subscriptions_url": "https://api.github.com/users/link-foundation/subscriptions",
+2026-12-04T14:24:30.7845839Z               "type": "Organization",
+2026-12-04T14:24:30.7846104Z               "url": "https://api.github.com/users/link-foundation",
+2026-12-04T14:24:30.7846370Z               "user_view_type": "public"
+2026-12-04T14:24:30.7846565Z             },
+2026-12-04T14:24:30.7846725Z             "private": false,
+2026-12-04T14:24:30.7846932Z             "pull_request_creation_policy": "all",
+2026-12-04T14:24:30.7847308Z             "pulls_url": "https://api.github.com/repos/link-foundation/universal-translator/pulls{/number}",
+2026-12-04T14:24:30.7847668Z             "pushed_at": "2026-12-04T14:22:48Z",
+2026-12-04T14:24:30.7848152Z             "releases_url": "https://api.github.com/repos/link-foundation/universal-translator/releases{/id}",
+2026-12-04T14:24:30.7848526Z             "size": 82128,
+2026-12-04T14:24:30.7848798Z             "ssh_url": "git@github.com:link-foundation/universal-translator.git",
+2026-12-04T14:24:30.7849087Z             "stargazers_count": 0,
+2026-12-04T14:24:30.7849437Z             "stargazers_url": "https://api.github.com/repos/link-foundation/universal-translator/stargazers",
+2026-12-04T14:24:30.7849941Z             "statuses_url": "https://api.github.com/repos/link-foundation/universal-translator/statuses/{sha}",
+2026-12-04T14:24:30.7850450Z             "subscribers_url": "https://api.github.com/repos/link-foundation/universal-translator/subscribers",
+2026-12-04T14:24:30.7850962Z             "subscription_url": "https://api.github.com/repos/link-foundation/universal-translator/subscription",
+2026-12-04T14:24:30.7851401Z             "svn_url": "https://github.com/link-foundation/universal-translator",
+2026-12-04T14:24:30.7851797Z             "tags_url": "https://api.github.com/repos/link-foundation/universal-translator/tags",
+2026-12-04T14:24:30.7852240Z             "teams_url": "https://api.github.com/repos/link-foundation/universal-translator/teams",
+2026-12-04T14:24:30.7852568Z             "topics": [],
+2026-12-04T14:24:30.7852922Z             "trees_url": "https://api.github.com/repos/link-foundation/universal-translator/git/trees{/sha}",
+2026-12-04T14:24:30.7853283Z             "updated_at": "2026-11-25T07:02:45Z",
+2026-12-04T14:24:30.7853588Z             "url": "https://api.github.com/repos/link-foundation/universal-translator",
+2026-12-04T14:24:30.7853893Z             "visibility": "public",
+2026-12-04T14:24:30.7854100Z             "watchers": 0,
+2026-12-04T14:24:30.7854380Z             "watchers_count": 0,
+2026-12-04T14:24:30.7854586Z             "web_commit_signoff_required": false
+2026-12-04T14:24:30.7854797Z           },
+2026-12-04T14:24:30.7854946Z           "sender": {
+2026-12-04T14:24:30.7855201Z             "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+2026-12-04T14:24:30.7855567Z             "events_url": "https://api.github.com/users/konard/events{/privacy}",
+2026-12-04T14:24:30.7856094Z             "followers_url": "https://api.github.com/users/konard/followers",
+2026-12-04T14:24:30.7856471Z             "following_url": "https://api.github.com/users/konard/following{/other_user}",
+2026-12-04T14:24:30.7856835Z             "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+2026-12-04T14:24:30.7857111Z             "gravatar_id": "",
+2026-12-04T14:24:30.7857338Z             "html_url": "https://github.com/konard",
+2026-12-04T14:24:30.7857559Z             "id": 1431904,
+2026-12-04T14:24:30.7857734Z             "login": "konard",
+2026-12-04T14:24:30.7857936Z             "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+2026-12-04T14:24:30.7858222Z             "organizations_url": "https://api.github.com/users/konard/orgs",
+2026-12-04T14:24:30.7858594Z             "received_events_url": "https://api.github.com/users/konard/received_events",
+2026-12-04T14:24:30.7858949Z             "repos_url": "https://api.github.com/users/konard/repos",
+2026-12-04T14:24:30.7859209Z             "site_admin": false,
+2026-12-04T14:24:30.7859488Z             "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+2026-12-04T14:24:30.7859871Z             "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+2026-12-04T14:24:30.7860163Z             "type": "User",
+2026-12-04T14:24:30.7860376Z             "url": "https://api.github.com/users/konard",
+2026-12-04T14:24:30.7860620Z             "user_view_type": "public"
+2026-12-04T14:24:30.7860814Z           }
+2026-12-04T14:24:30.7860958Z         },
+2026-12-04T14:24:30.7861131Z         "github_job": "docker-build",
+2026-12-04T14:24:30.7861349Z         "github_ref": "refs/pull/51/merge",
+2026-12-04T14:24:30.7861570Z         "github_ref_name": "51/merge",
+2026-12-04T14:24:30.7861795Z         "github_ref_protected": "false",
+2026-12-04T14:24:30.7862124Z         "github_ref_type": "branch",
+2026-12-04T14:24:30.7862382Z         "github_repository": "link-foundation/universal-translator",
+2026-12-04T14:24:30.7862659Z         "github_repository_id": "1419645527",
+2026-12-04T14:24:30.7862900Z         "github_repository_owner": "link-foundation",
+2026-12-04T14:24:30.7863147Z         "github_repository_owner_id": "176174013",
+2026-12-04T14:24:30.7863382Z         "github_run_attempt": "1",
+2026-12-04T14:24:30.7863586Z         "github_run_id": "47353318288",
+2026-12-04T14:24:30.7863794Z         "github_run_number": "507",
+2026-12-04T14:24:30.7863995Z         "github_runner_arch": "X64",
+2026-12-04T14:24:30.7864217Z         "github_runner_environment": "github-hosted",
+2026-12-04T14:24:30.7864454Z         "github_runner_image_os": "ubuntu24",
+2026-12-04T14:24:30.7864700Z         "github_runner_image_version": "20261129.29.1",
+2026-12-04T14:24:30.7864959Z         "github_runner_name": "GitHub Actions 1000335637",
+2026-12-04T14:24:30.7865200Z         "github_runner_os": "Linux",
+2026-12-04T14:24:30.7865487Z         "github_runner_tracking_id": "github_d5786a38-9459-46bd-91ae-4ee50e15d434",
+2026-12-04T14:24:30.7865964Z         "github_server_url": "https://github.com",
+2026-12-04T14:24:30.7866198Z         "github_triggering_actor": "konard",
+2026-12-04T14:24:30.7866433Z         "github_workflow": "Checks and release",
+2026-12-04T14:24:30.7866844Z         "github_workflow_ref": "link-foundation/universal-translator/.github/workflows/release.yml@refs/pull/51/merge",
+2026-12-04T14:24:30.7867308Z         "github_workflow_sha": "5e566ebeecae21bf2b940e41e658e99c1d017bf8",
+2026-12-04T14:24:30.7867586Z         "platform": "linux/amd64"
+2026-12-04T14:24:30.7867777Z       }
+2026-12-04T14:24:30.7867921Z     }
+2026-12-04T14:24:30.7868181Z   },
+2026-12-04T14:24:30.7868617Z   "buildx.build.ref": "builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd/builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0/qhn0889kvm9xq43idvwiiox2f",
+2026-12-04T14:24:30.7869268Z   "containerimage.config.digest": "sha256:339c1b241f9a83f42484814d85e9fdd3c7516f227b2f14a11b1b12c31c50b24b",
+2026-12-04T14:24:30.7869730Z   "containerimage.descriptor": {
+2026-12-04T14:24:30.7869997Z     "mediaType": "application/vnd.oci.image.manifest.v1+json",
+2026-12-04T14:24:30.7870375Z     "digest": "sha256:e6d448ce71c39cde6390e808e670edd64d2ec398319ea4edea6f225182d245c9",
+2026-12-04T14:24:30.7870700Z     "size": 2574,
+2026-12-04T14:24:30.7870866Z     "annotations": {
+2026-12-04T14:24:30.7871096Z       "org.opencontainers.image.created": "2026-12-04T14:24:22Z"
+2026-12-04T14:24:30.7871345Z     },
+2026-12-04T14:24:30.7871494Z     "platform": {
+2026-12-04T14:24:30.7871664Z       "architecture": "amd64",
+2026-12-04T14:24:30.7871855Z       "os": "linux"
+2026-12-04T14:24:30.7872006Z     }
+2026-12-04T14:24:30.7872148Z   },
+2026-12-04T14:24:30.7872456Z   "containerimage.digest": "sha256:e6d448ce71c39cde6390e808e670edd64d2ec398319ea4edea6f225182d245c9",
+2026-12-04T14:24:30.7872924Z   "image.name": "docker.io/library/pr-check:5e566ebeecae21bf2b940e41e658e99c1d017bf8"
+2026-12-04T14:24:30.7873231Z }
+2026-12-04T14:24:30.7873810Z ::***::
+2026-12-04T14:24:30.7874126Z ##[endgroup]
+2026-12-04T14:24:30.7874418Z ##[group]Reference
+2026-12-04T14:24:30.7874810Z builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd/builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd0/qhn0889kvm9xq43idvwiiox2f
+2026-12-04T14:24:30.7875324Z ##[endgroup]
+2026-12-04T14:24:30.7875621Z ##[group]Check build summary support
+2026-12-04T14:24:30.7876132Z Build summary supported!
+2026-12-04T14:24:30.7876416Z ##[endgroup]
+2026-12-04T14:24:30.7908208Z ##[group]Run bash scripts/smoke-test-docker-image.sh "$IMAGE"
+2026-12-04T14:24:30.7908569Z [36;1mbash scripts/smoke-test-docker-image.sh "$IMAGE"[0m
+2026-12-04T14:24:30.7945483Z shell: /usr/bin/bash -e {0}
+2026-12-04T14:24:30.7945693Z env:
+2026-12-04T14:24:30.7945946Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:24:30.7946144Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:24:30.7946361Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:24:30.7946550Z   DOCKER_CONTEXT: 
+2026-12-04T14:24:30.7946717Z   DOCKERFILE: 
+2026-12-04T14:24:30.7946937Z   IMAGE: pr-check:5e566ebeecae21bf2b940e41e658e99c1d017bf8
+2026-12-04T14:24:30.7947194Z ##[endgroup]
+2026-12-04T14:24:31.2369569Z node:internal/modules/esm/resolve:275
+2026-12-04T14:24:31.2370037Z     throw new ERR_MODULE_NOT_FOUND(
+2026-12-04T14:24:31.2370275Z           ^
+2026-12-04T14:24:31.2370373Z 
+2026-12-04T14:24:31.2370819Z Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/app/vendor/meta-language-grammar/src/grammar.js' imported from /app/js/src/grammar/engine.js
+2026-12-04T14:24:31.2371416Z     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+2026-12-04T14:24:31.2371765Z     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+2026-12-04T14:24:31.2372129Z     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+2026-12-04T14:24:31.2372485Z     at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+2026-12-04T14:24:31.2372860Z     at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+2026-12-04T14:24:31.2373294Z     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+2026-12-04T14:24:31.2373693Z     at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+2026-12-04T14:24:31.2373976Z   code: 'ERR_MODULE_NOT_FOUND',
+2026-12-04T14:24:31.2374252Z   url: 'file:///app/vendor/meta-language-grammar/src/grammar.js'
+2026-12-04T14:24:31.2374553Z }
+2026-12-04T14:24:31.2374634Z 
+2026-12-04T14:24:31.2374709Z Node.js v22.23.5
+2026-12-04T14:24:31.3507490Z ##[error]Process completed with exit code 1.
+2026-12-04T14:24:31.3604070Z Post job cleanup.
+2026-12-04T14:24:31.5687000Z ##[group]Generating build summary
+2026-12-04T14:24:31.6444027Z exporting build record to /home/runner/work/_temp/docker-actions-toolkit-Mmd0fa/export
+2026-12-04T14:24:31.7563371Z [command]/usr/bin/docker buildx history export --builder builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd --output /home/runner/work/_temp/docker-actions-toolkit-Mmd0fa/export/link-foundation~universal-translator~QHN088.dockerbuild qhn0889kvm9xq43idvwiiox2f --finalize
+2026-12-04T14:24:31.9125895Z Build record written to /home/runner/work/_temp/docker-actions-toolkit-Mmd0fa/export/link-foundation~universal-translator~QHN088.dockerbuild (40.87 KB)
+2026-12-04T14:24:31.9128245Z Uploading link-foundation~universal-translator~QHN088.dockerbuild as an artifact
+2026-12-04T14:24:31.9132278Z Artifact name is valid!
+2026-12-04T14:24:31.9132597Z Root directory input is valid!
+2026-12-04T14:24:32.1197654Z Uploading artifact: link-foundation~universal-translator~QHN088.dockerbuild
+2026-12-04T14:24:32.1225414Z Beginning upload of artifact content to blob storage
+2026-12-04T14:24:32.2335149Z Uploaded bytes 41855
+2026-12-04T14:24:32.2542131Z Finished uploading artifact content to blob storage!
+2026-12-04T14:24:32.2543058Z SHA256 digest of uploaded artifact is 57d3707218ac81c9f8de956b09ac49ea8f20864d883bccd148eeddfdadf7a454
+2026-12-04T14:24:32.2543705Z Finalizing artifact upload
+2026-12-04T14:24:32.6508549Z Artifact link-foundation~universal-translator~QHN088.dockerbuild successfully finalized. Artifact ID 15851425363
+2026-12-04T14:24:32.6509638Z Artifact download URL: https://github.com/link-foundation/universal-translator/actions/runs/47353318288/artifacts/15851425363
+2026-12-04T14:24:32.6536838Z Writing summary
+2026-12-04T14:24:32.6547296Z ##[endgroup]
+2026-12-04T14:24:32.6547924Z ##[group]Removing temp folder /home/runner/work/_temp/docker-actions-toolkit-oBeQv0
+2026-12-04T14:24:32.6552905Z ##[endgroup]
+2026-12-04T14:24:32.6553359Z ##[group]Post cache
+2026-12-04T14:24:32.6553792Z State not set
+2026-12-04T14:24:32.6554209Z ##[endgroup]
+2026-12-04T14:24:32.6756803Z Post job cleanup.
+2026-12-04T14:24:32.6759722Z ##[start-action display=Set up Docker Buildx;id=__f299d09b-b5af-4c3c-b869-6fe1e7693363.__docker_setup-buildx-action]
+2026-12-04T14:24:32.6792271Z Post job cleanup.
+2026-12-04T14:24:32.8380280Z ##[group]Removing builder
+2026-12-04T14:24:32.9499019Z [command]/usr/bin/docker buildx rm builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd
+2026-12-04T14:24:33.7871033Z builder-b5e624e3-d6ae-471c-abb7-ca01e0c37ecd removed
+2026-12-04T14:24:33.7914791Z ##[endgroup]
+2026-12-04T14:24:33.7915284Z ##[group]Cleaning up certificates
+2026-12-04T14:24:33.7917829Z ##[endgroup]
+2026-12-04T14:24:33.7918366Z ##[group]Post cache
+2026-12-04T14:24:33.7919351Z State not set
+2026-12-04T14:24:33.7919796Z ##[endgroup]
+2026-12-04T14:24:33.8036501Z ##[end-action id=__f299d09b-b5af-4c3c-b869-6fe1e7693363.__docker_setup-buildx-action;outcome=success;conclusion=success;duration_ms=1127]
+2026-12-04T14:24:33.8098919Z Post job cleanup.
+2026-12-04T14:24:33.8864027Z [command]/usr/bin/git version
+2026-12-04T14:24:33.8901703Z git version 2.56.1
+2026-12-04T14:24:33.8933217Z Temporarily overriding HOME='/home/runner/work/_temp/ff0a23d5-d772-45a9-878f-7da6ce005a16' before making global git config changes
+2026-12-04T14:24:33.8934278Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T14:24:33.8938337Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/universal-translator/universal-translator
+2026-12-04T14:24:33.8968773Z Removing SSH command configuration
+2026-12-04T14:24:33.8974637Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T14:24:33.9009019Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T14:24:33.9251638Z Removing HTTP extra header
+2026-12-04T14:24:33.9260041Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T14:24:33.9306088Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T14:24:33.9564108Z Removing includeIf entries pointing to credentials config files
+2026-12-04T14:24:33.9571926Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T14:24:33.9613654Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T14:24:34.0572859Z Cleaning up orphan processes

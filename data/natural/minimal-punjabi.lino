@@ -4,30 +4,31 @@ natural:
   extends: punjabi
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: '{array} ਵਿੱਚ ਹਿੱਸਾ {index}'
-      set-element: 'ਇਸ ਤੋਂ ਬਾਅਦ @element[array=name] {value} ਹੈ'
-  templates:
-    function: 'ਕੋਈ {name} ਨੂੰ {parameters} ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ'
-    function-without-parameters: 'ਕੋਈ {name} ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ'
-    declare: '{name} ਹੈ, ਉਹ {value} ਹੈ'
-    assign: 'ਇਸ ਤੋਂ ਬਾਅਦ {name} {value} ਹੈ'
-    print-line: '{value} ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ'
-    print: '{value} ਕਹੋ'
-    return-value: 'ਜਵਾਬ {value} ਹੈ'
-    evaluate: '{expression} ਕਰੋ'
-    while: 'ਜਦੋਂ {condition} ਤਦ ਇਹ ਕਈ ਵਾਰ ਕਰੋ'
-    for: 'ਹਰ {variable} ਲਈ {start} ਤੋਂ {last} ਤੱਕ ਇਹ ਕਰੋ'
-    equal: '{left} {right} ਵਰਗਾ ਹੀ ਹੈ'
-    not-equal: '{left} {right} ਵਰਗਾ ਨਹੀਂ ਹੈ'
-    less: '{left} {right} ਤੋਂ ਘੱਟ ਹੈ'
-    less-or-equal: '{left} {right} ਤੋਂ ਵੱਧ ਨਹੀਂ ਹੈ'
-    greater: '{left} {right} ਤੋਂ ਵੱਧ ਹੈ'
-    greater-or-equal: '{left} {right} ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੈ'
-    array: 'ਇਹ ਚੀਜ਼ਾਂ ({elements})'
-    new-array: '{fill} ਵਰਗੀਆਂ {length} ਚੀਜ਼ਾਂ'
-    length: '{array} ਵਿੱਚ ਕਿੰਨੇ ਹਿੱਸੇ'
+      element: (sequence: (capture: array) (literal: ' ਵਿੱਚ ਹਿੱਸਾ ') (capture: index))
+      set-element: (sequence: (literal: 'ਇਸ ਤੋਂ ਬਾਅਦ ') (reference: element (array: name)) (literal: ' ') (capture: value) (literal: ' ਹੈ'))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'ਕੋਈ ') (capture: name) (literal: ' ਨੂੰ ') (capture: parameters) (literal: ' ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ'))
+      function-without-parameters: (sequence: (literal: 'ਕੋਈ ') (capture: name) (literal: ' ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਕਰਦਾ ਹੈ'))
+      declare: (sequence: (capture: name) (literal: ' ਹੈ, ਉਹ ') (capture: value) (literal: ' ਹੈ'))
+      assign: (sequence: (literal: 'ਇਸ ਤੋਂ ਬਾਅਦ ') (capture: name) (literal: ' ') (capture: value) (literal: ' ਹੈ'))
+      print-line: (sequence: (capture: value) (literal: ' ਇੱਕ ਸਤਰ ਵਿੱਚ ਕਹੋ'))
+      print: (sequence: (capture: value) (literal: ' ਕਹੋ'))
+      return-value: (sequence: (literal: 'ਜਵਾਬ ') (capture: value) (literal: ' ਹੈ'))
+      evaluate: (sequence: (capture: expression) (literal: ' ਕਰੋ'))
+      while: (sequence: (literal: 'ਜਦੋਂ ') (capture: condition) (literal: ' ਤਦ ਇਹ ਕਈ ਵਾਰ ਕਰੋ'))
+      for: (sequence: (literal: 'ਹਰ ') (capture: variable) (literal: ' ਲਈ ') (capture: start) (literal: ' ਤੋਂ ') (capture: last) (literal: ' ਤੱਕ ਇਹ ਕਰੋ'))
+      equal: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' ਵਰਗਾ ਹੀ ਹੈ'))
+      not-equal: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' ਵਰਗਾ ਨਹੀਂ ਹੈ'))
+      less: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' ਤੋਂ ਘੱਟ ਹੈ'))
+      less-or-equal: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' ਤੋਂ ਵੱਧ ਨਹੀਂ ਹੈ'))
+      greater: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' ਤੋਂ ਵੱਧ ਹੈ'))
+      greater-or-equal: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੈ'))
+      array: (sequence: (literal: 'ਇਹ ਚੀਜ਼ਾਂ (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: fill) (literal: ' ਵਰਗੀਆਂ ') (capture: length) (literal: ' ਚੀਜ਼ਾਂ'))
+      length: (sequence: (capture: array) (literal: ' ਵਿੱਚ ਕਿੰਨੇ ਹਿੱਸੇ'))
   rules:
     primes: punjabi
     extra-words: ਨੂੰ ਨਾਲ ਤੋਂ ਤੱਕ ਵਿੱਚ ਲਈ ਸਤਰ ਜਵਾਬ ਰੁਕੋ ਤਾਂ ਵਰਨਾ ਵਾਰ ਕਿੰਨੇ ਜਾਂ ਅਤੇ ਰਿਣ ਜਮ੍ਹਾਂ ਘਟਾਓ ਗੁਣਾ ਭਾਗ ਮੋਡਿਊਲੋ ਝੂਠ

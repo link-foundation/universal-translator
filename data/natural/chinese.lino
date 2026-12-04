@@ -11,67 +11,68 @@ natural:
   list-and: '和'
   true: '真'
   false: '假'
-  note: '注：{text}'
-  grammar:
+  note: (sequence: (literal: 注：) (capture: text))
+  definitions:
     terms:
-      interrogative: '什么是'
-      query-scope: '对于 {source} 中的每个 {variable}'
-      query-deferred: '“延迟”'
+      interrogative: (literal: 什么是)
+      query-scope: (sequence: (literal: '对于 ') (capture: source) (literal: ' 中的每个 ') (capture: variable))
+      query-deferred: (literal: “延迟”)
     productions:
-      answer-type: '{subject} 的类型'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: '{subject} 的文档'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: '{subject} 的源代码'
-      question-source: '@interrogative @answer-source'
-      answer-details: '{subject} 的详细信息'
-      question-details: '@interrogative @answer-details'
-      answer-query: '@query-scope 满足 {condition} 的 {projection} 值'
-      question-query: '@answer-query是什么'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} 第 {index} 项'
-      set-element: '把 @element[array=name] 改 为 {value}'
-  templates:
-    documentation: '文档是 {value}'
-    function: '定义 {name} 使用 {parameters}'
-    function-without-parameters: '定义 {name}'
-    declare: '创建 {name} 值 为 {value}'
-    assign: '把 {name} 改 为 {value}'
-    increase: '把 {name} 增加 {value}' '将 {name} 增加 {value}'
-    decrease: '把 {name} 减少 {value}' '将 {name} 减少 {value}'
-    print-line: '输出 {value} 并 换行'
-    print: '输出 {value}'
-    return-value: '返回 {value}'
-    return: '在 此 停止'
-    nothing: '什么 也 不 做'
-    evaluate: '执行 {expression}'
-    if: '如果 {condition} 就 做 这些'
-    else-if: '否则 如果 {condition} 就 做 这些'
-    else: '否则 做 这些'
-    while: '当 {condition} 时 重复 这些'
-    for: '对 每个 {variable} 从 {start} 到 {last} 重复 这些'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} 接 {right}'
-    or: '{left} 或 {right}'
-    and: '{left} 并且 {right}'
-    not: '非 {operand}'
-    negate: '负 {operand}'
-    equal: '{left} 等于 {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} 不 等于 {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} 小于 {right}' '{left} < {right}'
-    less-or-equal: '{left} 不 大于 {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} 大于 {right}' '{left} > {right}'
-    greater-or-equal: '{left} 不 小于 {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} 加 {right}' '{left} + {right}'
-    subtract: '{left} 减 {right}' '{left} - {right}'
-    multiply: '{left} 乘 {right}' '{left} * {right}'
-    divide: '{left} 除以 {right}' '{left} / {right}'
-    remainder: '{left} 模 {right}' '{left} % {right}'
-    array: '列表 ({elements})'
-    new-array: '列表 含 {length} 个 {fill}'
-    length: '{array} 长度'
+      answer-type: (sequence: (capture: subject) (literal: ' 的类型'))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (capture: subject) (literal: ' 的文档'))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (capture: subject) (literal: ' 的源代码'))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (capture: subject) (literal: ' 的详细信息'))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (reference: query-scope) (literal: ' 满足 ') (capture: condition) (literal: ' 的 ') (capture: projection) (literal: ' 值'))
+      question-query: (sequence: (reference: answer-query) (literal: 是什么))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' 第 ') (capture: index) (literal: ' 项'))
+      set-element: (sequence: (literal: '把 ') (reference: element (array: name)) (literal: ' 改 为 ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: '文档是 ') (capture: value))
+      function: (sequence: (literal: '定义 ') (capture: name) (literal: ' 使用 ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: '定义 ') (capture: name))
+      declare: (sequence: (literal: '创建 ') (capture: name) (literal: ' 值 为 ') (capture: value))
+      assign: (sequence: (literal: '把 ') (capture: name) (literal: ' 改 为 ') (capture: value))
+      increase: (choice: (sequence: (literal: '把 ') (capture: name) (literal: ' 增加 ') (capture: value)) (sequence: (literal: '将 ') (capture: name) (literal: ' 增加 ') (capture: value)))
+      decrease: (choice: (sequence: (literal: '把 ') (capture: name) (literal: ' 减少 ') (capture: value)) (sequence: (literal: '将 ') (capture: name) (literal: ' 减少 ') (capture: value)))
+      print-line: (sequence: (literal: '输出 ') (capture: value) (literal: ' 并 换行'))
+      print: (sequence: (literal: '输出 ') (capture: value))
+      return-value: (sequence: (literal: '返回 ') (capture: value))
+      return: (literal: '在 此 停止')
+      nothing: (literal: '什么 也 不 做')
+      evaluate: (sequence: (literal: '执行 ') (capture: expression))
+      if: (sequence: (literal: '如果 ') (capture: condition) (literal: ' 就 做 这些'))
+      else-if: (sequence: (literal: '否则 如果 ') (capture: condition) (literal: ' 就 做 这些'))
+      else: (literal: '否则 做 这些')
+      while: (sequence: (literal: '当 ') (capture: condition) (literal: ' 时 重复 这些'))
+      for: (sequence: (literal: '对 每个 ') (capture: variable) (literal: ' 从 ') (capture: start) (literal: ' 到 ') (capture: last) (literal: ' 重复 这些'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' 接 ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' 或 ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' 并且 ') (capture: right))
+      not: (sequence: (literal: '非 ') (capture: operand))
+      negate: (sequence: (literal: '负 ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' 等于 ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' 不 等于 ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' 小于 ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' 不 大于 ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' 大于 ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' 不 小于 ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' 加 ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' 减 ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' 乘 ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' 除以 ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' 模 ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: '列表 (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: '列表 含 ') (capture: length) (literal: ' 个 ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' 长度'))
   words:
     ackermann: '阿克曼'
     bottles: '瓶子'

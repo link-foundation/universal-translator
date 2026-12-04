@@ -11,67 +11,68 @@ natural:
   list-and: 'اور'
   true: 'سچ'
   false: 'جھوٹ'
-  note: 'نوٹ: {text}'
-  grammar:
+  note: (sequence: (literal: 'نوٹ: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'کیا ہے'
-      query-scope: '{source} میں ہر {variable} کے لیے'
-      query-deferred: '“ملتوی”'
+      interrogative: (literal: 'کیا ہے')
+      query-scope: (sequence: (capture: source) (literal: ' میں ہر ') (capture: variable) (literal: ' کے لیے'))
+      query-deferred: (literal: “ملتوی”)
     productions:
-      answer-type: '{subject} کی قسم'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} کی دستاویز'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} کا ماخذ کوڈ'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} کی تفصیلی معلومات'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} ہونے پر {projection} کی قدریں'
-      question-query: '@answer-query کیا ہیں'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} میں عنصر {index}'
-      set-element: '@element[array=name] کو {value} میں بدلیں'
-  templates:
-    documentation: 'دستاویز ہے {value}'
-    function: '{name} کو {parameters} سے متعین کریں'
-    function-without-parameters: '{name} کو متعین کریں'
-    declare: '{name} کو قدر {value} کے ساتھ بنائیں'
-    assign: '{name} کو {value} میں بدلیں'
-    increase: '{name} کو {value} سے بڑھائیں'
-    decrease: '{name} کو {value} سے گھٹائیں'
-    print-line: '{value} لکھیں اور سطر ختم کریں'
-    print: '{value} لکھیں'
-    return-value: '{value} واپس کریں'
-    return: 'یہیں رکیں'
-    nothing: 'کچھ نہ کریں'
-    evaluate: '{expression} چلائیں'
-    if: 'اگر {condition} تو یہ کریں'
-    else-if: 'ورنہ اگر {condition} تو یہ کریں'
-    else: 'ورنہ یہ کریں'
-    while: 'جب تک {condition} تب تک یہ دہرائیں'
-    for: 'ہر {variable} کے لیے {start} سے {last} تک یہ دہرائیں'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} کے بعد {right}'
-    or: '{left} یا {right}'
-    and: '{left} اور {right}'
-    not: 'نہیں {operand}'
-    negate: 'منفی {operand}'
-    equal: '{left} کی قدر {right} کے برابر ہے' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} کی قدر {right} کے برابر نہیں ہے' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} کی قدر {right} سے کم ہے' '{left} < {right}'
-    less-or-equal: '{left} کی قدر {right} سے زیادہ نہیں ہے' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} کی قدر {right} سے زیادہ ہے' '{left} > {right}'
-    greater-or-equal: '{left} کی قدر {right} سے کم نہیں ہے' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} جمع {right}' '{left} + {right}'
-    subtract: '{left} تفریق {right}' '{left} - {right}'
-    multiply: '{left} ضرب {right}' '{left} * {right}'
-    divide: '{left} تقسیم {right}' '{left} / {right}'
-    remainder: '{left} ماڈیولو {right}' '{left} % {right}'
-    array: 'فہرست ({elements})'
-    new-array: 'فہرست لمبائی {length} ہر عنصر {fill}'
-    length: '{array} کی لمبائی'
+      answer-type: (sequence: (capture: subject) (literal: ' کی قسم'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' کی دستاویز'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' کا ماخذ کوڈ'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' کی تفصیلی معلومات'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' ہونے پر ') (capture: projection) (literal: ' کی قدریں'))
+      question-query: (sequence: (reference: answer-query) (literal: ' کیا ہیں'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' میں عنصر ') (capture: index))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' کو ') (capture: value) (literal: ' میں بدلیں'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'دستاویز ہے ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' کو ') (capture: parameters) (literal: ' سے متعین کریں'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' کو متعین کریں'))
+      declare: (sequence: (capture: name) (literal: ' کو قدر ') (capture: value) (literal: ' کے ساتھ بنائیں'))
+      assign: (sequence: (capture: name) (literal: ' کو ') (capture: value) (literal: ' میں بدلیں'))
+      increase: (sequence: (capture: name) (literal: ' کو ') (capture: value) (literal: ' سے بڑھائیں'))
+      decrease: (sequence: (capture: name) (literal: ' کو ') (capture: value) (literal: ' سے گھٹائیں'))
+      print-line: (sequence: (capture: value) (literal: ' لکھیں اور سطر ختم کریں'))
+      print: (sequence: (capture: value) (literal: ' لکھیں'))
+      return-value: (sequence: (capture: value) (literal: ' واپس کریں'))
+      return: (literal: 'یہیں رکیں')
+      nothing: (literal: 'کچھ نہ کریں')
+      evaluate: (sequence: (capture: expression) (literal: ' چلائیں'))
+      if: (sequence: (literal: 'اگر ') (capture: condition) (literal: ' تو یہ کریں'))
+      else-if: (sequence: (literal: 'ورنہ اگر ') (capture: condition) (literal: ' تو یہ کریں'))
+      else: (literal: 'ورنہ یہ کریں')
+      while: (sequence: (literal: 'جب تک ') (capture: condition) (literal: ' تب تک یہ دہرائیں'))
+      for: (sequence: (literal: 'ہر ') (capture: variable) (literal: ' کے لیے ') (capture: start) (literal: ' سے ') (capture: last) (literal: ' تک یہ دہرائیں'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' کے بعد ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' یا ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' اور ') (capture: right))
+      not: (sequence: (literal: 'نہیں ') (capture: operand))
+      negate: (sequence: (literal: 'منفی ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' کی قدر ') (capture: right) (literal: ' کے برابر ہے')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' کی قدر ') (capture: right) (literal: ' کے برابر نہیں ہے')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' کی قدر ') (capture: right) (literal: ' سے کم ہے')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' کی قدر ') (capture: right) (literal: ' سے زیادہ نہیں ہے')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' کی قدر ') (capture: right) (literal: ' سے زیادہ ہے')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' کی قدر ') (capture: right) (literal: ' سے کم نہیں ہے')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' جمع ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' تفریق ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' ضرب ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' تقسیم ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' ماڈیولو ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'فہرست (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'فہرست لمبائی ') (capture: length) (literal: ' ہر عنصر ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' کی لمبائی'))
   words:
     ackermann: 'ایکرمین'
     bottles: 'بوتلیں'

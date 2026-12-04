@@ -1,136 +1,65 @@
 #!/usr/bin/env node
-// Reproduce the grammar and Node CLI sources shared with the Rust dependency.
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+// Materialize the pinned dependency; upstream source files are never committed.
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { patchMetaLanguage } from '../vendor/meta-language-grammar/patches.mjs';
 
-const root = fileURLToPath(
+const defaultRoot = fileURLToPath(
   new URL('../vendor/meta-language-grammar/', import.meta.url)
 );
-const manifestPath = join(root, 'SOURCE.json');
-const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-function portableHash(source) {
-  const from = "import { createHash } from 'node:crypto';";
-  const expression =
-    "return createHash('sha256').update(`${lines.join('\\n')}\\n`).digest('hex');";
-  if (!source.includes(from) || !source.includes(expression)) {
-    throw new Error(
-      'The upstream hash implementation changed; review the portable patch'
-    );
-  }
-  return source
-    .replace(
-      from,
-      "import { sha256 } from '@noble/hashes/sha256';\nimport { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';"
-    )
-    .replace(
-      expression,
-      "return bytesToHex(sha256(utf8ToBytes(`${lines.join('\\n')}\\n`)));"
-    );
-}
-
-function grammarNotice(bytes, revision) {
-  return Buffer.from(
-    bytes
-      .toString('utf8')
-      .replaceAll(
-        /\]\(\.\.\/\.\.\/\.\.\/\.\.\/((?:rust|js)\/[^)]+)\)/gu,
-        `](${manifest.repository}/blob/${revision}/$1)`
-      )
-  );
-}
-
-function javascriptEmitter(bytes) {
-  const source = bytes.toString('utf8');
-  const constructor = "'${ctor.name.replace(/'/gu, \"\\\\'\")}'";
-  const clampedCast =
-    "    if (e.flavor === 'clamp') return `((value) => (value < 0n ? 0n : value))(${arg})`;";
-  const helperSlot =
-    '  toNatChecked: `function ml_toNatChecked(value, message) {';
-  const helperOrder = "'toNatChecked', 'abort'";
-  const theoremError = "'theorem ${source} fails on a bounded input'";
-  const theoremSuccess = "'theorem ${source}: holds on the bounded domain'";
-  const domainHelper = `function ml_product(lists) {
-  return lists.reduce((rows, list) => rows.flatMap((row) => list.map((value) => [...row, value])), [[]]);
-}`;
-  const domainConstructor = [
-    '          const object = (args) => this.ctorObject(entry, ctor, args);',
-    '          if (!fields.length) return [`[${object([])}]`];',
-    "          return [`ml_product([${fields.join(', ')}]).map((args) => ${object(ctor.fields.map((_, index) => `args[${index}]`))})`];",
-  ].join('\n');
-  if (
-    source.split(constructor).length !== 3 ||
-    [
-      clampedCast,
-      helperSlot,
-      helperOrder,
-      theoremError,
-      theoremSuccess,
-      domainHelper,
-      domainConstructor,
-    ].some((part) => source.split(part).length !== 2)
-  ) {
-    throw new Error('Review the JavaScript generation patch against upstream');
-  }
-  return Buffer.from(
-    source
-      .replaceAll(constructor, '${JSON.stringify(ctor.name)}')
-      .replace(
-        theoremError,
-        '${JSON.stringify(`theorem ${source} fails on a bounded input`)}'
-      )
-      .replace(
-        theoremSuccess,
-        '${JSON.stringify(`theorem ${source}: holds on the bounded domain`)}'
-      )
-      .replace(
-        helperSlot,
-        `  toNatClamped: \`function ml_toNatClamped(value) {\n  return value < 0n ? 0n : value;\n}\`,\n${helperSlot}`
-      )
-      .replace(helperOrder, "'toNatChecked', 'toNatClamped', 'abort'")
-      .replace(
-        clampedCast,
-        "    if (e.flavor === 'clamp') {\n      this.helpers.add('toNatClamped');\n      return `ml_toNatClamped(${arg})`;\n    }"
-      )
-      .replace(
-        domainHelper,
-        () => `${domainHelper}
-function ml_ctorDomain(tag, fields, domains) {
-  return ml_product(domains).map((args) => Object.freeze(
-    Object.fromEntries([['$', tag], ...fields.map((field, index) => [field, args[index]])]),
-  ));
-}`
-      )
-      .replace(
-        domainConstructor,
-        "          const keys = JSON.stringify(ctor.fields.map((field) => fieldKey(field.name)));\n          return [`ml_ctorDomain(${JSON.stringify(ctor.name)}, ${keys}, [${fields.join(', ')}])`];"
-      )
-  );
-}
-
-const check = process.argv[2] === '--check';
-const revision = check
-  ? manifest.revision
-  : (process.argv[2] ?? manifest.revision);
-if (!/^[a-f0-9]{40}$/u.test(revision)) {
-  throw new Error('Supply a full upstream commit SHA or --check');
-}
-for (const [path, entry] of Object.entries(manifest.files)) {
-  const destination = join(root, path);
-  if (check) {
-    if (digest(await readFile(destination)) !== entry.sha256) {
-      throw new Error(
-        `Vendored source differs from its recorded digest: ${path}`
-      );
+async function matches(path, expected) {
+  try {
+    return digest(await readFile(path)) === expected;
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return false;
     }
-    continue;
+    throw error;
   }
+}
+
+function safePath(root, path) {
+  const destination = resolve(root, path);
+  if (!path || relative(root, destination).startsWith('..')) {
+    throw new Error(`Invalid dependency path: ${path}`);
+  }
+  return destination;
+}
+
+async function replaceFile(destination, bytes) {
+  await mkdir(dirname(destination), { recursive: true });
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, bytes, { flag: 'wx' });
+    await rename(temporary, destination);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+function validatePin(repository, revision, check, updating) {
+  if (check && updating) {
+    throw new Error('Cannot update the dependency pin in check mode');
+  }
+  if (
+    repository !== 'https://github.com/link-foundation/meta-language' ||
+    !/^[a-f0-9]{40}$/u.test(revision)
+  ) {
+    throw new Error('Review the pinned Meta Language repository and commit');
+  }
+}
+
+async function fetchDependency(path, entry, options) {
+  const { repository, revision, fetchSource, updating, trace } = options;
   const upstream = path === 'LICENSE' ? path : `js/${path}`;
-  const url = `${manifest.repository.replace('github.com', 'raw.githubusercontent.com')}/${revision}/${upstream}`;
-  const response = await fetch(url);
+  trace(`Downloading ${upstream} at ${revision}`);
+  const response = await fetchSource(
+    `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`
+  );
   if (!response.ok) {
     throw new Error(`Could not retrieve ${upstream}: HTTP ${response.status}`);
   }
@@ -138,25 +67,79 @@ for (const [path, entry] of Object.entries(manifest.files)) {
   if (bytes.length > 1024 * 1024) {
     throw new Error(`Review unexpectedly large upstream source: ${path}`);
   }
-  let patched = bytes;
-  if (path === 'src/grammar-merge.js') {
-    patched = Buffer.from(portableHash(bytes.toString('utf8')));
-  } else if (path === 'src/vendor/grammars/NOTICE.md') {
-    patched = grammarNotice(bytes, revision);
-  } else if (path === 'src/translation/emit-javascript.js') {
-    patched = javascriptEmitter(bytes);
+  if (!updating && digest(bytes) !== entry.upstreamSha256) {
+    throw new Error(`Upstream digest mismatch: ${path}`);
   }
-  await mkdir(dirname(destination), { recursive: true });
-  await writeFile(destination, patched);
-  manifest.files[path] = {
-    upstreamSha256: digest(bytes),
-    sha256: digest(patched),
-  };
+  const patched = patchMetaLanguage(path, bytes, revision, repository);
+  if (!updating && digest(patched) !== entry.sha256) {
+    throw new Error(`Patched digest mismatch: ${path}`);
+  }
+  return { bytes, patched };
 }
-if (!check) {
-  manifest.revision = revision;
-  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+
+export async function materializeMetaLanguage({
+  root = defaultRoot,
+  check = false,
+  revision: requestedRevision,
+  fetchSource = fetch,
+  trace = () => {},
+} = {}) {
+  const manifest = JSON.parse(
+    await readFile(join(root, 'SOURCE.json'), 'utf8')
+  );
+  const { repository, files } = manifest;
+  const revision = requestedRevision ?? manifest.revision;
+  const updating = requestedRevision !== undefined;
+  validatePin(repository, revision, check, updating);
+  for (const [path, entry] of Object.entries(files)) {
+    const destination = safePath(root, path);
+    if (!updating && (await matches(destination, entry.sha256))) {
+      continue;
+    }
+    if (check) {
+      throw new Error(`Missing or modified dependency: ${path}`);
+    }
+    const { bytes, patched } = await fetchDependency(path, entry, {
+      repository,
+      revision,
+      fetchSource,
+      updating,
+      trace,
+    });
+    await replaceFile(destination, patched);
+    if (updating) {
+      files[path] = { upstreamSha256: digest(bytes), sha256: digest(patched) };
+    }
+  }
+  if (updating) {
+    manifest.revision = revision;
+    await replaceFile(
+      join(root, 'SOURCE.json'),
+      `${JSON.stringify(manifest, null, 2)}\n`
+    );
+  }
+  return `Verified ${Object.keys(files).length} pinned grammar files at ${revision}`;
 }
-console.log(
-  `${check ? 'Verified' : 'Updated'} ${Object.keys(manifest.files).length} pinned grammar files at ${revision}`
-);
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const args = process.argv.slice(2);
+  const revisions = args.filter((arg) => /^[a-f0-9]{40}$/u.test(arg));
+  if (
+    revisions.length > 1 ||
+    args.some((arg) => !['--check', '--trace', ...revisions].includes(arg))
+  ) {
+    throw new Error(
+      'Usage: node scripts/update-meta-grammar.mjs [FULL_COMMIT_SHA | --check] [--trace]'
+    );
+  }
+  console.log(
+    await materializeMetaLanguage({
+      check: args.includes('--check'),
+      revision: revisions[0],
+      trace: args.includes('--trace') ? console.error : undefined,
+    })
+  );
+}

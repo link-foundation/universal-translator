@@ -1,0 +1,4 @@
+"templates:\n  english:\n    print-line: \n": Ok([Link { id: Some("templates"), values: [Link { id: Some("english"), values: [Ref("print-line")] }] }])
+"templates:\n  english:\n    (print-line:)\n": Ok([Link { id: Some("templates"), values: [Link { id: Some("english"), values: [Ref("print-line")] }] }])
+"templates:\n  english:\n    print-line\n": Ok([Link { id: Some("templates"), values: [Link { id: Some("english"), values: [Ref("print-line")] }] }])
+"templates:\n  english:\n    print-line: 'Tell {value}'\n": Ok([Link { id: Some("templates"), values: [Link { id: Some("english"), values: [Link { id: Some("print-line"), values: [Ref("Tell {value}")] }] }] }])

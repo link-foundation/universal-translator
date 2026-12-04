@@ -265,3 +265,7 @@ path = "rust/tests/real_printing.rs"
 [[test]]
 name = "rust_texts"
 path = "rust/tests/rust_texts.rs"
+
+[[test]]
+name = "natural_definitions"
+path = "rust/tests/natural_definitions.rs"

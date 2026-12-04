@@ -1,0 +1,23 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'lint-staged'
+[STARTED] Backing up original state...
+[COMPLETED] Backed up original state in git stash (c30cefe0)
+[STARTED] Running tasks for staged files...
+[STARTED] package.json — 4 files
+[STARTED] *.{js,mjs,cjs} — 0 files
+[STARTED] *.md — 1 file
+[SKIPPED] *.{js,mjs,cjs} — no files
+[STARTED] prettier --write
+[COMPLETED] prettier --write
+[STARTED] prettier --check
+[COMPLETED] prettier --check
+[COMPLETED] *.md — 1 file
+[COMPLETED] package.json — 4 files
+[COMPLETED] Running tasks for staged files...
+[STARTED] Applying modifications from tasks...
+[COMPLETED] Applying modifications from tasks...
+[STARTED] Cleaning up temporary files...
+[COMPLETED] Cleaning up temporary files...
+[issue-50-85fdb135c441 40660706] Refresh the parity contract and consolidate release notes after merging main
+ 5 files changed, 91 insertions(+), 91 deletions(-)
+ delete mode 100644 .changeset/pinned-grammar-dependency.md

@@ -11,67 +11,68 @@ natural:
   list-and: 'na'
   true: 'kweli'
   false: 'uongo'
-  note: 'Kumbuka: {text}'
-  grammar:
+  note: (sequence: (literal: 'Kumbuka: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'ni nini'
-      query-scope: 'kwa kila {variable} katika {source}'
-      query-deferred: '“iliyoahirishwa”'
+      interrogative: (literal: 'ni nini')
+      query-scope: (sequence: (literal: 'kwa kila ') (capture: variable) (literal: ' katika ') (capture: source))
+      query-deferred: (literal: “iliyoahirishwa”)
     productions:
-      answer-type: 'aina ya {subject}'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: 'maelezo ya {subject}'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: 'msimbo chanzo wa {subject}'
-      question-source: '@answer-source @interrogative'
-      answer-details: 'taarifa za kina kuhusu {subject}'
-      question-details: '@answer-details @interrogative'
-      answer-query: 'thamani za {projection} @query-scope ikiwa {condition}'
-      question-query: 'Ni thamani zipi za {projection} @query-scope ikiwa {condition}'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'kipengele {index} cha {array}'
-      set-element: 'Badilisha @element[array=name] kuwa {value}'
-  templates:
-    documentation: 'Maelezo ni {value}'
-    function: 'Fafanua {name} kwa {parameters}'
-    function-without-parameters: 'Fafanua {name}'
-    declare: 'Unda {name} yenye thamani {value}'
-    assign: 'Badilisha {name} kuwa {value}'
-    increase: 'Ongeza {name} kwa {value}'
-    decrease: 'Punguza {name} kwa {value}'
-    print-line: 'Andika {value} na umalize mstari'
-    print: 'Andika {value}'
-    return-value: 'Rudisha {value}'
-    return: 'Simama hapa'
-    nothing: 'Usifanye chochote'
-    evaluate: 'Endesha {expression}'
-    if: 'Ikiwa {condition}, fanya hivi'
-    else-if: 'Vinginevyo, ikiwa {condition}, fanya hivi'
-    else: 'Vinginevyo, fanya hivi'
-    while: 'Wakati {condition}, rudia hivi'
-    for: 'Kwa kila {variable} kutoka {start} hadi {last}, rudia hivi'
-    call: '{callee} ya ({arguments})'
-    call-without-arguments: '{callee} bila hoja'
-    join: '{left} ikifuatiwa na {right}'
-    or: '{left} au {right}'
-    and: '{left} na {right}'
-    not: 'si {operand}'
-    negate: 'hasi ya {operand}'
-    equal: '{left} ni sawa na {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} si sawa na {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} ni chini ya {right}' '{left} < {right}'
-    less-or-equal: '{left} si zaidi ya {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} ni zaidi ya {right}' '{left} > {right}'
-    greater-or-equal: '{left} si chini ya {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} jumlisha {right}' '{left} + {right}'
-    subtract: '{left} toa {right}' '{left} - {right}'
-    multiply: '{left} mara {right}' '{left} * {right}'
-    divide: '{left} gawanya kwa {right}' '{left} / {right}'
-    remainder: '{left} modulo {right}' '{left} % {right}'
-    array: 'orodha ({elements})'
-    new-array: 'orodha ya urefu {length} iliyojaa {fill}'
-    length: 'urefu wa {array}'
+      answer-type: (sequence: (literal: 'aina ya ') (capture: subject))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (literal: 'maelezo ya ') (capture: subject))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (literal: 'msimbo chanzo wa ') (capture: subject))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (literal: 'taarifa za kina kuhusu ') (capture: subject))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (literal: 'thamani za ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' ikiwa ') (capture: condition))
+      question-query: (sequence: (literal: 'Ni thamani zipi za ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' ikiwa ') (capture: condition))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'kipengele ') (capture: index) (literal: ' cha ') (capture: array))
+      set-element: (sequence: (literal: 'Badilisha ') (reference: element (array: name)) (literal: ' kuwa ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Maelezo ni ') (capture: value))
+      function: (sequence: (literal: 'Fafanua ') (capture: name) (literal: ' kwa ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Fafanua ') (capture: name))
+      declare: (sequence: (literal: 'Unda ') (capture: name) (literal: ' yenye thamani ') (capture: value))
+      assign: (sequence: (literal: 'Badilisha ') (capture: name) (literal: ' kuwa ') (capture: value))
+      increase: (sequence: (literal: 'Ongeza ') (capture: name) (literal: ' kwa ') (capture: value))
+      decrease: (sequence: (literal: 'Punguza ') (capture: name) (literal: ' kwa ') (capture: value))
+      print-line: (sequence: (literal: 'Andika ') (capture: value) (literal: ' na umalize mstari'))
+      print: (sequence: (literal: 'Andika ') (capture: value))
+      return-value: (sequence: (literal: 'Rudisha ') (capture: value))
+      return: (literal: 'Simama hapa')
+      nothing: (literal: 'Usifanye chochote')
+      evaluate: (sequence: (literal: 'Endesha ') (capture: expression))
+      if: (sequence: (literal: 'Ikiwa ') (capture: condition) (literal: ', fanya hivi'))
+      else-if: (sequence: (literal: 'Vinginevyo, ikiwa ') (capture: condition) (literal: ', fanya hivi'))
+      else: (literal: 'Vinginevyo, fanya hivi')
+      while: (sequence: (literal: 'Wakati ') (capture: condition) (literal: ', rudia hivi'))
+      for: (sequence: (literal: 'Kwa kila ') (capture: variable) (literal: ' kutoka ') (capture: start) (literal: ' hadi ') (capture: last) (literal: ', rudia hivi'))
+      call: (sequence: (capture: callee) (literal: ' ya (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' bila hoja'))
+      join: (sequence: (capture: left) (literal: ' ikifuatiwa na ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' au ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' na ') (capture: right))
+      not: (sequence: (literal: 'si ') (capture: operand))
+      negate: (sequence: (literal: 'hasi ya ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' ni sawa na ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' si sawa na ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' ni chini ya ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' si zaidi ya ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' ni zaidi ya ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' si chini ya ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' jumlisha ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' toa ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' mara ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' gawanya kwa ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' modulo ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'orodha (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'orodha ya urefu ') (capture: length) (literal: ' iliyojaa ') (capture: fill))
+      length: (sequence: (literal: 'urefu wa ') (capture: array))
   words:
     ackermann: 'ackermann'
     bottles: 'chupa'

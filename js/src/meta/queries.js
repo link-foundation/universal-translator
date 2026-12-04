@@ -1,5 +1,6 @@
 import { node } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
+import { deriveSyntax, technicalSyntax } from './natural-syntax.js';
 
 // Visit references to one free variable without capturing a nested binder.
 // A query's source is evaluated before its own range variable is introduced.
@@ -48,7 +49,11 @@ export function derivedQueryTemplates(description) {
   if (!loop) {
     return Object.fromEntries(
       queryKeys.map((key) => {
-        const phrase = `${open}${key.includes('deferred') ? 'deferred-query' : 'query'}${close} ({source}) ({variable}) ({condition}) ({projection})`;
+        const phrase = technicalSyntax(
+          { quotes: [open, close] },
+          key.includes('deferred') ? 'deferred-query' : 'query',
+          ['source', 'variable', 'condition', 'projection']
+        );
         return [
           key,
           [
@@ -60,16 +65,23 @@ export function derivedQueryTemplates(description) {
       })
     );
   }
-  const phrase = [
-    loop.replace('{array}', '{source}'),
-    templates.if[0],
-    templates['return-value'][0].replace('{value}', '{projection}'),
-  ].join(', ');
+  const phrase = deriveSyntax(
+    'query-loop',
+    Object.fromEntries(
+      Object.entries(templates).map(([key, variants]) => [key, variants[0]])
+    )
+  );
   return Object.fromEntries(
     queryKeys.map((key) => [
       key,
       [
-        `${key.includes('deferred') ? `${open}deferred${close} ` : ''}${phrase}`,
+        key.includes('deferred')
+          ? deriveSyntax('deferred', {
+              'quote-open': open,
+              'quote-close': close,
+              'query-body': phrase,
+            })
+          : phrase,
       ],
     ])
   );

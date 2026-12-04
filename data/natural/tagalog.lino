@@ -11,67 +11,68 @@ natural:
   list-and: 'at'
   true: 'totoo'
   false: 'mali'
-  note: 'Tala: {text}'
-  grammar:
+  note: (sequence: (literal: 'Tala: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'Ano ang'
-      query-scope: 'para sa bawat {variable} sa {source}'
-      query-deferred: '“ipinagpaliban”'
+      interrogative: (literal: 'Ano ang')
+      query-scope: (sequence: (literal: 'para sa bawat ') (capture: variable) (literal: ' sa ') (capture: source))
+      query-deferred: (literal: “ipinagpaliban”)
     productions:
-      answer-type: 'uri ng {subject}'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: 'dokumentasyon ng {subject}'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: 'source code ng {subject}'
-      question-source: '@interrogative @answer-source'
-      answer-details: 'detalyadong impormasyon tungkol sa {subject}'
-      question-details: '@interrogative @answer-details'
-      answer-query: 'mga halaga ng {projection} @query-scope kung {condition}'
-      question-query: 'Anong @answer-query'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'elemento {index} sa {array}'
-      set-element: 'Palitan ang @element[array=name] ng {value}'
-  templates:
-    documentation: 'Ang dokumentasyon ay {value}'
-    function: 'Tukuyin ang {name} gamit ang {parameters}'
-    function-without-parameters: 'Tukuyin ang {name}'
-    declare: 'Lumikha ng {name} na may halagang {value}'
-    assign: 'Palitan ang {name} ng {value}'
-    increase: 'Dagdagan ang {name} ng {value}'
-    decrease: 'Bawasan ang {name} ng {value}'
-    print-line: 'Isulat ang {value} at tapusin ang linya'
-    print: 'Isulat ang {value}'
-    return-value: 'Ibalik ang {value}'
-    return: 'Huminto dito'
-    nothing: 'Walang gawin'
-    evaluate: 'Patakbuhin ang {expression}'
-    if: 'Kung {condition}, gawin ito'
-    else-if: 'Kung hindi, kung {condition}, gawin ito'
-    else: 'Kung hindi, gawin ito'
-    while: 'Habang {condition}, ulitin ito'
-    for: 'Para sa bawat {variable} mula {start} hanggang {last}, ulitin ito'
-    call: '{callee} ng ({arguments})'
-    call-without-arguments: '{callee} na walang argumento'
-    join: '{left} na sinusundan ng {right}'
-    or: '{left} o {right}'
-    and: '{left} at {right}'
-    not: 'hindi {operand}'
-    negate: 'negatibo ng {operand}'
-    equal: '{left} ay katumbas ng {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} ay hindi katumbas ng {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} ay mas mababa sa {right}' '{left} < {right}'
-    less-or-equal: '{left} ay hindi hihigit sa {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} ay mas mataas sa {right}' '{left} > {right}'
-    greater-or-equal: '{left} ay hindi bababa sa {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} dagdag {right}' '{left} + {right}'
-    subtract: '{left} bawas {right}' '{left} - {right}'
-    multiply: '{left} beses {right}' '{left} * {right}'
-    divide: '{left} hinati sa {right}' '{left} / {right}'
-    remainder: '{left} modulo {right}' '{left} % {right}'
-    array: 'listahan ({elements})'
-    new-array: 'listahang may habang {length} na puno ng {fill}'
-    length: 'haba ng {array}'
+      answer-type: (sequence: (literal: 'uri ng ') (capture: subject))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (literal: 'dokumentasyon ng ') (capture: subject))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (literal: 'source code ng ') (capture: subject))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (literal: 'detalyadong impormasyon tungkol sa ') (capture: subject))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'mga halaga ng ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' kung ') (capture: condition))
+      question-query: (sequence: (literal: 'Anong ') (reference: answer-query))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'elemento ') (capture: index) (literal: ' sa ') (capture: array))
+      set-element: (sequence: (literal: 'Palitan ang ') (reference: element (array: name)) (literal: ' ng ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Ang dokumentasyon ay ') (capture: value))
+      function: (sequence: (literal: 'Tukuyin ang ') (capture: name) (literal: ' gamit ang ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Tukuyin ang ') (capture: name))
+      declare: (sequence: (literal: 'Lumikha ng ') (capture: name) (literal: ' na may halagang ') (capture: value))
+      assign: (sequence: (literal: 'Palitan ang ') (capture: name) (literal: ' ng ') (capture: value))
+      increase: (sequence: (literal: 'Dagdagan ang ') (capture: name) (literal: ' ng ') (capture: value))
+      decrease: (sequence: (literal: 'Bawasan ang ') (capture: name) (literal: ' ng ') (capture: value))
+      print-line: (sequence: (literal: 'Isulat ang ') (capture: value) (literal: ' at tapusin ang linya'))
+      print: (sequence: (literal: 'Isulat ang ') (capture: value))
+      return-value: (sequence: (literal: 'Ibalik ang ') (capture: value))
+      return: (literal: 'Huminto dito')
+      nothing: (literal: 'Walang gawin')
+      evaluate: (sequence: (literal: 'Patakbuhin ang ') (capture: expression))
+      if: (sequence: (literal: 'Kung ') (capture: condition) (literal: ', gawin ito'))
+      else-if: (sequence: (literal: 'Kung hindi, kung ') (capture: condition) (literal: ', gawin ito'))
+      else: (literal: 'Kung hindi, gawin ito')
+      while: (sequence: (literal: 'Habang ') (capture: condition) (literal: ', ulitin ito'))
+      for: (sequence: (literal: 'Para sa bawat ') (capture: variable) (literal: ' mula ') (capture: start) (literal: ' hanggang ') (capture: last) (literal: ', ulitin ito'))
+      call: (sequence: (capture: callee) (literal: ' ng (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' na walang argumento'))
+      join: (sequence: (capture: left) (literal: ' na sinusundan ng ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' o ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' at ') (capture: right))
+      not: (sequence: (literal: 'hindi ') (capture: operand))
+      negate: (sequence: (literal: 'negatibo ng ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' ay katumbas ng ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' ay hindi katumbas ng ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' ay mas mababa sa ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' ay hindi hihigit sa ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' ay mas mataas sa ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' ay hindi bababa sa ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' dagdag ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' bawas ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' beses ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' hinati sa ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' modulo ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'listahan (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'listahang may habang ') (capture: length) (literal: ' na puno ng ') (capture: fill))
+      length: (sequence: (literal: 'haba ng ') (capture: array))
   words:
     ackermann: 'ackermann'
     bottles: 'bote'

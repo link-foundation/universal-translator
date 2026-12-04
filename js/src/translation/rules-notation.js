@@ -6,7 +6,7 @@
 //     (find '\bvar\b') (replace let) (regex true)
 //   templates:
 //     english:
-//       print: 'Say {value}.'
+//       print: (sequence: (literal: 'Say ') (capture: value) (literal: '.'))
 //   names:
 //     (find x) (replace count)
 //   output:
@@ -21,6 +21,11 @@
 // older rule files keep working.
 
 import { parseLinks } from '../meta/links.js';
+import {
+  compileDefinitions,
+  formatDefinitions,
+} from '../natural/definitions.js';
+import { productionSchema } from '../meta/natural-syntax.js';
 
 export const ruleStages = ['source', 'templates', 'names', 'output'];
 
@@ -98,7 +103,12 @@ function readTemplates(values) {
           `Templates of ${language} are given once per key: "print:"`
         );
       }
-      templates[language][key] = words(texts);
+      templates[language][key] = texts.some(({ values }) => values.length)
+        ? compileDefinitions(
+            [{ id: 'productions', values: [{ id: key, values: texts }] }],
+            [...productionSchema.keys()]
+          ).projections.get(key)
+        : words(texts);
     }
   }
   return templates;
@@ -158,9 +168,7 @@ export function formatRules(rules = {}) {
         for (const [language, keys] of languages) {
           lines.push(`  ${language}:`);
           for (const [key, texts] of Object.entries(keys)) {
-            lines.push(
-              `    ${key}: ${[texts].flat().map(linoValue).join(' ')}`
-            );
+            lines.push(`    ${key}: ${formatDefinitions(texts, linoValue)}`);
           }
         }
       }

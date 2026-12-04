@@ -1,0 +1,13 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'prettier' --write js/src/meta/natural-syntax.js js/src/natural/catalog.js js/src/natural/definitions.js js/src/natural/reader.js js/src/meta/queries.js js/src/meta/collection-phrases.js js/src/translation/rules-notation.js js/tests/natural-definitions.test.js docs/case-studies/issue-50/README.md docs/case-studies/issue-50/PLAN.md .github/workflows/release.yml
+js/src/meta/natural-syntax.js 75ms (unchanged)
+js/src/natural/catalog.js 51ms (unchanged)
+js/src/natural/definitions.js 68ms
+js/src/natural/reader.js 51ms (unchanged)
+js/src/meta/queries.js 9ms (unchanged)
+js/src/meta/collection-phrases.js 17ms (unchanged)
+js/src/translation/rules-notation.js 16ms (unchanged)
+js/tests/natural-definitions.test.js 16ms (unchanged)
+docs/case-studies/issue-50/README.md 79ms
+docs/case-studies/issue-50/PLAN.md 16ms (unchanged)
+.github/workflows/release.yml 107ms (unchanged)

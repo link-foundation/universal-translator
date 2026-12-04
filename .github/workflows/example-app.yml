@@ -77,6 +77,7 @@ jobs:
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       - name: Build app
@@ -157,6 +158,7 @@ jobs:
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       # The overrides in examples/universal-app/package.json swap in
@@ -222,6 +224,7 @@ jobs:
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       - name: Add Android project
@@ -264,6 +267,7 @@ jobs:
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       # Pinned exactly and only used by this job, like preview-regen.
@@ -297,7 +301,9 @@ jobs:
   safari-gutter:
     name: Web demo Safari gutter
     needs: [web-build]
-    runs-on: macos-26
+    # macOS 15 Intel provides Safari 26.6 too. Both macOS 26 pools have left
+    # required checks waiting without a runner; retain the real Safari test.
+    runs-on: macos-15-intel
     timeout-minutes: 6
     env:
       CURRENT_BASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'universal-translator' || 'current' }}
@@ -398,6 +404,7 @@ jobs:
       - name: Install example app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       # Pinned exactly and only used by the preview jobs.
@@ -485,6 +492,7 @@ jobs:
       - name: Install example app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       # Deliberately installed outside the lockfile: these tools are only used

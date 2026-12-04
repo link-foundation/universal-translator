@@ -1,0 +1,27 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'lint-staged'
+[STARTED] Backing up original state...
+[COMPLETED] Backed up original state in git stash (cc6c2013)
+[STARTED] Running tasks for staged files...
+[STARTED] package.json — 29 files
+[STARTED] *.{js,mjs,cjs} — 14 files
+[STARTED] *.md — 6 files
+[STARTED] eslint --fix --max-warnings 0 --no-warn-ignored
+[STARTED] prettier --write
+[COMPLETED] prettier --write
+[STARTED] prettier --check
+[COMPLETED] prettier --check
+[COMPLETED] *.md — 6 files
+[COMPLETED] eslint --fix --max-warnings 0 --no-warn-ignored
+[STARTED] prettier --write
+[COMPLETED] prettier --write
+[STARTED] prettier --check
+[COMPLETED] prettier --check
+[COMPLETED] *.{js,mjs,cjs} — 14 files
+[COMPLETED] package.json — 29 files
+[COMPLETED] Running tasks for staged files...
+[STARTED] Applying modifications from tasks...
+[COMPLETED] Applying modifications from tasks...
+[STARTED] Cleaning up temporary files...
+[COMPLETED] Cleaning up temporary files...
+[issue-50-85fdb135c441 fc41afea] Merge remote-tracking branch 'origin/main' into issue-50-85fdb135c441

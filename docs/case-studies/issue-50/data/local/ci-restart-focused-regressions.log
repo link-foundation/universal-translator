@@ -1,0 +1,77 @@
+▶ pinned Meta Language dependency
+  ✔ hydrates absent files, then verifies them offline without another download (20.755193ms)
+  ✔ rejects tampered bytes and unsuccessful responses without replacing a file (7.979303ms)
+  ✔ preserves explicit revision updates and records the reviewed source digests (12.74366ms)
+  ✔ rejects a patch digest mismatch and paths outside the dependency (7.454807ms)
+✔ pinned Meta Language dependency (51.403733ms)
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (570.884248ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (26.764076ms)
+  ✔ supports mutual recursion and capture aliases (9.136081ms)
+  ✔ accepts ontology-defined technical productions and exact literal values (17.989438ms)
+  ✔ rejects undefined, unproductive, malformed and excessive definitions atomically (32.241955ms)
+✔ executable recursive definitions (658.805216ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (396.550007ms)
+▶ declarative controlled grammar
+  ✔ allows profile productions to reuse terms and other productions (55.730682ms)
+  ✔ binds nested phrase slots to the containing production roles (53.397628ms)
+  ✔ round-trips array reads and writes through every shipped profile (534.108235ms)
+✔ declarative controlled grammar (645.134234ms)
+▶ profile grammar inheritance
+  ✔ reuses the inherited grammar with local term bindings (7.787606ms)
+  ✔ recompiles descendants before replacing a registered grammar (14.211955ms)
+✔ profile grammar inheritance (22.433904ms)
+▶ controlled grammar bounds
+  ✔ rejects missing terms, cycles, excessive alternatives and unclosed slots (13.062117ms)
+  ✔ applies the grammar depth bound in either declaration order (7.711501ms)
+✔ controlled grammar bounds (21.182133ms)
+▶ grammatical case in controlled algorithms
+  ✔ reads nominative and accusative constants as the same boolean (3.716792ms)
+  ✔ keeps an inflected comparison operand tied to its declaration (5.490267ms)
+  ✔ inflects each slot by the words that govern it (21.369374ms)
+  ✔ keeps the nominative after a word that governs no case (2.289829ms)
+✔ grammatical case in controlled algorithms (33.355357ms)
+▶ everyday English wordings
+  ✔ read like the canonical sentences (3.825676ms)
+  ✔ read each statement (8.564143ms)
+  ✔ are written back in the canonical wording (8.08979ms)
+✔ everyday English wordings (20.839439ms)
+▶ symbols and unmarked headings in English
+  ✔ reads arithmetic written with symbols (5.474493ms)
+  ✔ opens a block after a heading without its colon (1.563858ms)
+  ✔ keeps a sentence without its full stop a statement (0.571818ms)
+✔ symbols and unmarked headings in English (7.899364ms)
+▶ increasing and decreasing a variable
+  ✔ reads English increase, add to, decrease and subtract from (1.807846ms)
+  ✔ is written back as the canonical assignment (0.67259ms)
+✔ increasing and decreasing a variable (2.719043ms)
+▶ everyday Russian wordings
+  ✔ read like the canonical sentences (5.802374ms)
+  ✔ read each statement (2.561857ms)
+  ✔ are detected as Russian that reads (650.71107ms)
+✔ everyday Russian wordings (659.484788ms)
+▶ everyday wordings in every natural language
+  ✔ give every language increase and decrease (0.486572ms)
+  ✔ read every wording of a statement as the statement (196.236416ms)
+✔ everyday wordings in every natural language (197.034826ms)
+▶ rules as Links Notation
+  ✔ reads the example rule file (5.209174ms)
+  ✔ writes the same text back (3.278743ms)
+  ✔ uses "name:" only for stages, languages and template keys (0.580392ms)
+  ✔ quotes texts with spaces, brackets and quotes (1.210408ms)
+  ✔ reads a rule without "replace" and writes nothing for no rules (0.372339ms)
+  ✔ still reads rules written as JSON (0.347913ms)
+  ✔ preserves empty custom template lists when saving explicit definitions (0.229075ms)
+  ✔ says what is wrong (0.975124ms)
+  ✔ translates with the rules given as text (591.920372ms)
+  ✔ reads a .lino rule file on the command line (50.670071ms)
+  ✔ is accepted by the server as text (162.116121ms)
+✔ rules as Links Notation (819.573363ms)
+ℹ tests 45
+ℹ suites 12
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2738.077816

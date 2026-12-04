@@ -4,37 +4,38 @@ natural:
   extends: dutch
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'deel {index} van {array}'
-      set-element: 'Hierna is @element[array=name] {value}'
-  templates:
-    function: 'Zo doet iemand {name} met {parameters}'
-    function-without-parameters: 'Zo doet iemand {name}'
-    declare: 'Er is {name}, het is {value}'
-    assign: 'Hierna is {name} {value}'
-    print-line: 'Zeg {value} op één regel'
-    print: 'Zeg {value}'
-    return-value: 'Het antwoord is {value}'
-    return: 'Stop hier'
-    nothing: 'Doe niets'
-    evaluate: 'Doe {expression}'
-    if: 'Als {condition}, doe dit'
-    else-if: 'Zo niet, als {condition}, doe dit'
-    else: 'Zo niet, doe dit'
-    while: 'Wanneer {condition}, doe dit veel keren'
-    for: 'Voor alle {variable} van {start} tot en met {last}, doe dit'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} daarna {right}'
-    equal: '{left} is hetzelfde als {right}'
-    not-equal: '{left} is niet hetzelfde als {right}'
-    less: '{left} is minder dan {right}'
-    less-or-equal: '{left} is niet meer dan {right}'
-    greater: '{left} is meer dan {right}'
-    greater-or-equal: '{left} is niet minder dan {right}'
-    array: 'deze dingen ({elements})'
-    new-array: '{length} dingen zoals {fill}'
-    length: 'hoeveel delen {array} heeft'
+      element: (sequence: (literal: 'deel ') (capture: index) (literal: ' van ') (capture: array))
+      set-element: (sequence: (literal: 'Hierna is ') (reference: element (array: name)) (literal: ' ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Zo doet iemand ') (capture: name) (literal: ' met ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Zo doet iemand ') (capture: name))
+      declare: (sequence: (literal: 'Er is ') (capture: name) (literal: ', het is ') (capture: value))
+      assign: (sequence: (literal: 'Hierna is ') (capture: name) (literal: ' ') (capture: value))
+      print-line: (sequence: (literal: 'Zeg ') (capture: value) (literal: ' op één regel'))
+      print: (sequence: (literal: 'Zeg ') (capture: value))
+      return-value: (sequence: (literal: 'Het antwoord is ') (capture: value))
+      return: (literal: 'Stop hier')
+      nothing: (literal: 'Doe niets')
+      evaluate: (sequence: (literal: 'Doe ') (capture: expression))
+      if: (sequence: (literal: 'Als ') (capture: condition) (literal: ', doe dit'))
+      else-if: (sequence: (literal: 'Zo niet, als ') (capture: condition) (literal: ', doe dit'))
+      else: (literal: 'Zo niet, doe dit')
+      while: (sequence: (literal: 'Wanneer ') (capture: condition) (literal: ', doe dit veel keren'))
+      for: (sequence: (literal: 'Voor alle ') (capture: variable) (literal: ' van ') (capture: start) (literal: ' tot en met ') (capture: last) (literal: ', doe dit'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' daarna ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' is hetzelfde als ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' is niet hetzelfde als ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' is minder dan ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' is niet meer dan ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' is meer dan ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' is niet minder dan ') (capture: right))
+      array: (sequence: (literal: 'deze dingen (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' dingen zoals ') (capture: fill))
+      length: (sequence: (literal: 'hoeveel delen ') (capture: array) (literal: ' heeft'))
   rules:
     primes: dutch
     extra-words: het met op regel antwoord stop niets keren van tot en daarna of plus min maal gedeeld door modulo tegengestelde onwaar minder dan hoeveel heeft hierna

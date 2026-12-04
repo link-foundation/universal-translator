@@ -11,67 +11,68 @@ natural:
   list-and: 'మరియు'
   true: 'నిజం'
   false: 'అబద్ధం'
-  note: 'గమనిక: {text}'
-  grammar:
+  note: (sequence: (literal: 'గమనిక: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'ఏమిటి'
-      query-scope: '{source} లో ప్రతి {variable} కోసం'
-      query-deferred: '“వాయిదా”'
+      interrogative: (literal: ఏమిటి)
+      query-scope: (sequence: (capture: source) (literal: ' లో ప్రతి ') (capture: variable) (literal: ' కోసం'))
+      query-deferred: (literal: “వాయిదా”)
     productions:
-      answer-type: '{subject} యొక్క రకం'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} యొక్క వివరణ'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} యొక్క మూల కోడ్'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} యొక్క వివరణాత్మక సమాచారం'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} అయితే {projection} యొక్క విలువలు'
-      question-query: '@answer-query ఏమిటి'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} లో అంశం {index}'
-      set-element: '@element[array=name] ను {value} గా మార్చు'
-  templates:
-    documentation: 'వివరణ {value}'
-    function: '{name} ను {parameters} తో నిర్వచించు'
-    function-without-parameters: '{name} ను నిర్వచించు'
-    declare: '{name} ను విలువ {value} తో సృష్టించు'
-    assign: '{name} ను {value} గా మార్చు'
-    increase: '{name} ను {value} పెంచు'
-    decrease: '{name} ను {value} తగ్గించు'
-    print-line: '{value} రాసి పంక్తి ముగించు'
-    print: '{value} రాయి'
-    return-value: '{value} తిరిగి ఇవ్వు'
-    return: 'ఇక్కడ ఆగు'
-    nothing: 'ఏమీ చేయవద్దు'
-    evaluate: '{expression} అమలు చేయి'
-    if: 'ఒకవేళ {condition} అయితే ఇది చేయి'
-    else-if: 'లేకపోతే ఒకవేళ {condition} అయితే ఇది చేయి'
-    else: 'లేకపోతే ఇది చేయి'
-    while: '{condition} ఉన్నంత వరకు ఇది పునరావృతం చేయి'
-    for: 'ప్రతి {variable} కి {start} నుండి {last} వరకు ఇది పునరావృతం చేయి'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} తర్వాత {right}'
-    or: '{left} లేదా {right}'
-    and: '{left} మరియు {right}'
-    not: 'కాదు {operand}'
-    negate: 'రుణ {operand}'
-    equal: '{left} విలువ {right} కి సమానం' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} విలువ {right} కి సమానం కాదు' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} విలువ {right} కంటే తక్కువ' '{left} < {right}'
-    less-or-equal: '{left} విలువ {right} కంటే ఎక్కువ కాదు' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} విలువ {right} కంటే ఎక్కువ' '{left} > {right}'
-    greater-or-equal: '{left} విలువ {right} కంటే తక్కువ కాదు' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} కూడిక {right}' '{left} + {right}'
-    subtract: '{left} తీసివేత {right}' '{left} - {right}'
-    multiply: '{left} గుణకారం {right}' '{left} * {right}'
-    divide: '{left} భాగహారం {right}' '{left} / {right}'
-    remainder: '{left} మాడ్యులో {right}' '{left} % {right}'
-    array: 'జాబితా ({elements})'
-    new-array: 'జాబితా పొడవు {length} ప్రతి అంశం {fill}'
-    length: '{array} పొడవు'
+      answer-type: (sequence: (capture: subject) (literal: ' యొక్క రకం'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' యొక్క వివరణ'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' యొక్క మూల కోడ్'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' యొక్క వివరణాత్మక సమాచారం'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' అయితే ') (capture: projection) (literal: ' యొక్క విలువలు'))
+      question-query: (sequence: (reference: answer-query) (literal: ' ఏమిటి'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' లో అంశం ') (capture: index))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' ను ') (capture: value) (literal: ' గా మార్చు'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'వివరణ ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' ను ') (capture: parameters) (literal: ' తో నిర్వచించు'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' ను నిర్వచించు'))
+      declare: (sequence: (capture: name) (literal: ' ను విలువ ') (capture: value) (literal: ' తో సృష్టించు'))
+      assign: (sequence: (capture: name) (literal: ' ను ') (capture: value) (literal: ' గా మార్చు'))
+      increase: (sequence: (capture: name) (literal: ' ను ') (capture: value) (literal: ' పెంచు'))
+      decrease: (sequence: (capture: name) (literal: ' ను ') (capture: value) (literal: ' తగ్గించు'))
+      print-line: (sequence: (capture: value) (literal: ' రాసి పంక్తి ముగించు'))
+      print: (sequence: (capture: value) (literal: ' రాయి'))
+      return-value: (sequence: (capture: value) (literal: ' తిరిగి ఇవ్వు'))
+      return: (literal: 'ఇక్కడ ఆగు')
+      nothing: (literal: 'ఏమీ చేయవద్దు')
+      evaluate: (sequence: (capture: expression) (literal: ' అమలు చేయి'))
+      if: (sequence: (literal: 'ఒకవేళ ') (capture: condition) (literal: ' అయితే ఇది చేయి'))
+      else-if: (sequence: (literal: 'లేకపోతే ఒకవేళ ') (capture: condition) (literal: ' అయితే ఇది చేయి'))
+      else: (literal: 'లేకపోతే ఇది చేయి')
+      while: (sequence: (capture: condition) (literal: ' ఉన్నంత వరకు ఇది పునరావృతం చేయి'))
+      for: (sequence: (literal: 'ప్రతి ') (capture: variable) (literal: ' కి ') (capture: start) (literal: ' నుండి ') (capture: last) (literal: ' వరకు ఇది పునరావృతం చేయి'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' తర్వాత ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' లేదా ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' మరియు ') (capture: right))
+      not: (sequence: (literal: 'కాదు ') (capture: operand))
+      negate: (sequence: (literal: 'రుణ ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' విలువ ') (capture: right) (literal: ' కి సమానం')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' విలువ ') (capture: right) (literal: ' కి సమానం కాదు')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' విలువ ') (capture: right) (literal: ' కంటే తక్కువ')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' విలువ ') (capture: right) (literal: ' కంటే ఎక్కువ కాదు')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' విలువ ') (capture: right) (literal: ' కంటే ఎక్కువ')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' విలువ ') (capture: right) (literal: ' కంటే తక్కువ కాదు')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' కూడిక ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' తీసివేత ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' గుణకారం ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' భాగహారం ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' మాడ్యులో ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'జాబితా (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'జాబితా పొడవు ') (capture: length) (literal: ' ప్రతి అంశం ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' పొడవు'))
   words:
     ackermann: 'అకెర్మాన్'
     bottles: 'సీసాలు'

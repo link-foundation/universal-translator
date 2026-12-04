@@ -5,38 +5,39 @@ natural:
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   false: unwahr
-  grammar:
+  definitions:
     productions:
-      element: 'Teil {index} von {array}'
-      set-element: 'Danach ist @element[array=name] jetzt {value}'
-  templates:
-    function: 'So tut jemand {name} mit {parameters}'
-    function-without-parameters: 'So tut jemand {name}'
-    declare: 'Es gibt {name}, es ist {value}'
-    assign: 'Danach ist {name} jetzt {value}'
-    print-line: 'Sage {value} auf einer Zeile'
-    print: 'Sage {value}'
-    return-value: 'Die Antwort ist {value}'
-    return: 'Höre hier auf'
-    nothing: 'Tue nichts'
-    evaluate: 'Tue {expression}'
-    if: 'Wenn {condition}, tue dies'
-    else-if: 'Wenn nicht, wenn {condition}, tue dies'
-    else: 'Wenn nicht, tue dies'
-    while: 'Solange {condition}, tue dies viele Male'
-    for: 'Für alle {variable} von {start} bis {last}, tue dies'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} dann {right}'
-    negate: 'das Gegenteil von {operand}'
-    equal: '{left} ist dasselbe wie {right}'
-    not-equal: '{left} ist nicht dasselbe wie {right}'
-    less: '{left} ist weniger als {right}'
-    less-or-equal: '{left} ist nicht mehr als {right}'
-    greater: '{left} ist mehr als {right}'
-    greater-or-equal: '{left} ist nicht weniger als {right}'
-    array: 'diese Dinge ({elements})'
-    new-array: '{length} Dinge wie {fill}'
-    length: 'wie viele Teile {array} hat'
+      element: (sequence: (literal: 'Teil ') (capture: index) (literal: ' von ') (capture: array))
+      set-element: (sequence: (literal: 'Danach ist ') (reference: element (array: name)) (literal: ' jetzt ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'So tut jemand ') (capture: name) (literal: ' mit ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'So tut jemand ') (capture: name))
+      declare: (sequence: (literal: 'Es gibt ') (capture: name) (literal: ', es ist ') (capture: value))
+      assign: (sequence: (literal: 'Danach ist ') (capture: name) (literal: ' jetzt ') (capture: value))
+      print-line: (sequence: (literal: 'Sage ') (capture: value) (literal: ' auf einer Zeile'))
+      print: (sequence: (literal: 'Sage ') (capture: value))
+      return-value: (sequence: (literal: 'Die Antwort ist ') (capture: value))
+      return: (literal: 'Höre hier auf')
+      nothing: (literal: 'Tue nichts')
+      evaluate: (sequence: (literal: 'Tue ') (capture: expression))
+      if: (sequence: (literal: 'Wenn ') (capture: condition) (literal: ', tue dies'))
+      else-if: (sequence: (literal: 'Wenn nicht, wenn ') (capture: condition) (literal: ', tue dies'))
+      else: (literal: 'Wenn nicht, tue dies')
+      while: (sequence: (literal: 'Solange ') (capture: condition) (literal: ', tue dies viele Male'))
+      for: (sequence: (literal: 'Für alle ') (capture: variable) (literal: ' von ') (capture: start) (literal: ' bis ') (capture: last) (literal: ', tue dies'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' dann ') (capture: right))
+      negate: (sequence: (literal: 'das Gegenteil von ') (capture: operand))
+      equal: (sequence: (capture: left) (literal: ' ist dasselbe wie ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' ist nicht dasselbe wie ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' ist weniger als ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' ist nicht mehr als ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' ist mehr als ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' ist nicht weniger als ') (capture: right))
+      array: (sequence: (literal: 'diese Dinge (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' Dinge wie ') (capture: fill))
+      length: (sequence: (literal: 'wie viele Teile ') (capture: array) (literal: ' hat'))
   rules:
     primes: german
     extra-words: mit auf Zeile die Antwort höre nichts solange Male für von bis dann Gegenteil als oder und plus minus mal geteilt durch modulo unwahr hat

@@ -363,7 +363,8 @@ pub const TEMPLATE_KEYS: [&str; 38] = [
 /// as the counting loop it lowers to, and increase and decrease (everyday
 /// wordings of an assignment that adds to or subtracts from the variable)
 /// are written as the assignment.
-pub const OPTIONAL_TEMPLATE_KEYS: [&str; 16] = [
+pub const OPTIONAL_TEMPLATE_KEYS: [&str; 17] = [
+    "note",
     "answer-query",
     "question-query",
     "answer-deferred-query",
@@ -444,6 +445,8 @@ struct Description {
     template_fields: Vec<Link>,
     templates: Ordered<Vec<String>>,
     grammar_bindings: super::grammar::Bindings,
+    definition_bindings: super::definitions::Bindings,
+    definition_roots: HashMap<String, String>,
     words: Ordered<String>,
     rules: Ordered<Vec<String>>,
     base: Option<String>,
@@ -468,6 +471,7 @@ pub struct Language {
     pub quotes: (String, String),
     pub templates: Ordered<Vec<String>>,
     pub compiled: HashMap<String, Vec<Vec<Token>>>,
+    pub(crate) recursive_definitions: Vec<(String, super::definitions::Grammar)>,
     pub rules: Ordered<Vec<String>>,
     /// Neutral word -> the language's word, in listing order.
     pub lexicon: Ordered<String>,
@@ -520,13 +524,27 @@ fn read_description(source: &str) -> Result<Description, String> {
     for field in values_of(&root) {
         let id = label_of(field);
         let values = values_of(field);
-        if SCALAR_FIELDS.contains(&id) {
+        if id == "note"
+            && values
+                .first()
+                .is_some_and(|value| !values_of(value).is_empty())
+        {
+            let production = Link::Link {
+                id: Some("productions".into()),
+                values: vec![field.clone()],
+            };
+            let compiled = super::definitions::compile(&[production], &Default::default())?;
+            description.scalars.insert(
+                "note".into(),
+                compiled.projections.get("note").expect("note projection")[0].clone(),
+            );
+        } else if SCALAR_FIELDS.contains(&id) {
             description
                 .scalars
                 .insert(id.to_owned(), plain(values).join(" "));
         } else if id == "quotes" {
             description.quotes = Some(plain(values));
-        } else if matches!(id, "templates" | "grammar") {
+        } else if matches!(id, "templates" | "grammar" | "definitions") {
             description.template_fields.push(field.clone());
         } else if id == "words" {
             for entry in values {
@@ -550,6 +568,8 @@ fn read_description(source: &str) -> Result<Description, String> {
 fn resolve_template_fields(
     fields: &[Link],
     bindings: &mut super::grammar::Bindings,
+    definition_bindings: &mut super::definitions::Bindings,
+    definition_roots: &mut HashMap<String, String>,
 ) -> Result<Ordered<Vec<String>>, String> {
     let mut templates = Ordered::default();
     for field in fields {
@@ -557,10 +577,29 @@ fn resolve_template_fields(
         if label_of(field) == "templates" {
             for entry in values {
                 templates.insert(label_of(entry), plain(values_of(entry)));
+                definition_roots.remove(label_of(entry));
             }
+        } else if label_of(field) == "definitions" {
+            let definitions = super::definitions::compile(values, definition_bindings)?;
+            for (key, variants) in &definitions.projections.entries {
+                super::grammar::define(bindings, key, variants.clone());
+            }
+            for (key, root) in definitions.roots {
+                templates.insert(
+                    &key,
+                    definitions
+                        .projections
+                        .get(&key)
+                        .cloned()
+                        .unwrap_or_default(),
+                );
+                definition_roots.insert(key, root);
+            }
+            *definition_bindings = definitions.bindings;
         } else {
             for (key, variants) in super::grammar::productions(values, bindings)?.entries {
                 templates.insert(&key, variants);
+                definition_roots.remove(&key);
             }
         }
     }
@@ -588,12 +627,27 @@ fn resolve(
     let mut grammar_bindings = base.as_mut().map_or_else(Default::default, |base| {
         std::mem::take(&mut base.grammar_bindings)
     });
-    let templates = resolve_template_fields(&description.template_fields, &mut grammar_bindings)?;
+    let mut definition_bindings = base
+        .as_ref()
+        .map(|base| base.definition_bindings.clone())
+        .unwrap_or_default();
+    let mut definition_roots = base
+        .as_ref()
+        .map(|base| base.definition_roots.clone())
+        .unwrap_or_default();
+    let templates = resolve_template_fields(
+        &description.template_fields,
+        &mut grammar_bindings,
+        &mut definition_bindings,
+        &mut definition_roots,
+    )?;
     let mut resolved = Description {
         scalars: description.scalars.clone(),
         quotes: description.quotes.clone(),
         templates,
         grammar_bindings,
+        definition_bindings,
+        definition_roots,
         words: description.words.clone(),
         rules: description.rules.clone(),
         ..Default::default()
@@ -656,7 +710,7 @@ fn reflection_templates(
         .and_then(|variants| variants.first())
         .cloned()
         .unwrap_or_default();
-    let operation = |name: &str, slot: &str| format!("{open}{name}{close} ({{{slot}}})");
+    let operation = |name: &str, slot: &str| super::schema::technical((open, close), name, &[slot]);
     for aspect in ["type", "documentation", "source", "details"] {
         let answer = operation(aspect, "subject");
         templates.insert(&format!("answer-{aspect}"), vec![answer.clone()]);
@@ -709,6 +763,7 @@ fn compile(description: Description) -> Result<Language, String> {
         ),
         templates: description.templates.clone(),
         compiled: HashMap::new(),
+        recursive_definitions: Vec::new(),
         rules: description.rules.clone(),
         lexicon: description.words.clone(),
         reverse_lexicon: HashMap::new(),
@@ -724,6 +779,11 @@ fn compile(description: Description) -> Result<Language, String> {
             .collect::<Result<Vec<_>, _>>()?;
         language.compiled.insert(key.clone(), variants);
     }
+    language.recursive_definitions = super::definitions::recursive_grammars(
+        &description.definition_bindings,
+        &description.definition_roots,
+        &language,
+    )?;
     // Reflection phrases use contextual words so existing names stay stable.
     let mut reserved: HashSet<String> = language
         .compiled
@@ -734,6 +794,17 @@ fn compile(description: Description) -> Result<Language, String> {
         .filter(|token| token.kind == super::tokens::Kind::Word)
         .map(|token| fold(&token.folded))
         .collect();
+    for (key, grammar) in &language.recursive_definitions {
+        if !contextual_template(key) {
+            reserved.extend(
+                grammar
+                    .literal_tokens()
+                    .iter()
+                    .filter(|token| token.kind == super::tokens::Kind::Word)
+                    .map(|token| fold(&token.folded)),
+            );
+        }
+    }
     for word in [
         Some(&language.true_word),
         Some(&language.false_word),
@@ -811,13 +882,32 @@ pub fn natural_language_ids() -> Vec<&'static str> {
         .unwrap_or_default()
 }
 
+/// Compile a link-defined profile against the shipped language catalog.
+/// The returned language is independent; no global registration is needed.
+pub fn compile_natural_language(source: &str) -> Result<Language, String> {
+    let mut descriptions = BTreeMap::new();
+    for (_, text) in SOURCES {
+        if !text.trim_start().starts_with("natural:") {
+            continue;
+        }
+        let description = read_description(text)?;
+        descriptions.insert(description.scalars["id"].clone(), description);
+    }
+    let description = read_description(source)?;
+    let id = description.scalars.get("id").cloned().unwrap_or_default();
+    if descriptions.contains_key(&id) {
+        return Err(format!("{id} is a built-in natural language"));
+    }
+    descriptions.insert(id.clone(), description);
+    compile(resolve(&descriptions, &id, &mut HashSet::new())?)
+}
+
 /// A language that also reads the given template variants (key -> list of
 /// templates). The written form of every key stays the language's own.
 pub fn with_templates(id: &str, templates: &[(String, Vec<String>)]) -> Result<Language, String> {
     let mut language = natural_language(id)?.clone();
     for (key, variants) in templates {
-        if !TEMPLATE_KEYS.contains(&key.as_str()) && !OPTIONAL_TEMPLATE_KEYS.contains(&key.as_str())
-        {
+        if !super::schema::has_production(key) {
             return Err(format!("No template \"{key}\" in natural languages"));
         }
         let mut merged = language.templates.get(key).cloned().unwrap_or_default();

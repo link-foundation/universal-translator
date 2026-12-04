@@ -4,37 +4,38 @@ natural:
   extends: vietnamese
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'phần {index} của {array}'
-      set-element: 'Sau đó, @element[array=name] là {value}'
-  templates:
-    function: 'Đây là cách ai đó làm {name} với {parameters}'
-    function-without-parameters: 'Đây là cách ai đó làm {name}'
-    declare: 'Có {name}, nó là {value}'
-    assign: 'Sau đó, {name} là {value}'
-    print-line: 'Nói {value} trên một dòng'
-    print: 'Nói {value}'
-    return-value: 'Câu trả lời là {value}'
-    return: 'Dừng ở đây'
-    nothing: 'Không làm gì'
-    evaluate: 'Làm {expression}'
-    if: 'Nếu {condition}, làm điều này'
-    else-if: 'Nếu không, nếu {condition}, làm điều này'
-    else: 'Nếu không, làm điều này'
-    while: 'Khi {condition}, làm điều này nhiều lần'
-    for: 'Với mọi {variable} từ {start} đến {last}, làm điều này'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} rồi {right}'
-    equal: '{left} giống {right}'
-    not-equal: '{left} khác {right}'
-    less: '{left} ít hơn {right}'
-    less-or-equal: '{left} không nhiều hơn {right}'
-    greater: '{left} nhiều hơn {right}'
-    greater-or-equal: '{left} không ít hơn {right}'
-    array: 'những thứ này ({elements})'
-    new-array: '{length} thứ như {fill}'
-    length: '{array} có bao nhiêu phần'
+      element: (sequence: (literal: 'phần ') (capture: index) (literal: ' của ') (capture: array))
+      set-element: (sequence: (literal: 'Sau đó, ') (reference: element (array: name)) (literal: ' là ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Đây là cách ai đó làm ') (capture: name) (literal: ' với ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Đây là cách ai đó làm ') (capture: name))
+      declare: (sequence: (literal: 'Có ') (capture: name) (literal: ', nó là ') (capture: value))
+      assign: (sequence: (literal: 'Sau đó, ') (capture: name) (literal: ' là ') (capture: value))
+      print-line: (sequence: (literal: 'Nói ') (capture: value) (literal: ' trên một dòng'))
+      print: (sequence: (literal: 'Nói ') (capture: value))
+      return-value: (sequence: (literal: 'Câu trả lời là ') (capture: value))
+      return: (literal: 'Dừng ở đây')
+      nothing: (literal: 'Không làm gì')
+      evaluate: (sequence: (literal: 'Làm ') (capture: expression))
+      if: (sequence: (literal: 'Nếu ') (capture: condition) (literal: ', làm điều này'))
+      else-if: (sequence: (literal: 'Nếu không, nếu ') (capture: condition) (literal: ', làm điều này'))
+      else: (literal: 'Nếu không, làm điều này')
+      while: (sequence: (literal: 'Khi ') (capture: condition) (literal: ', làm điều này nhiều lần'))
+      for: (sequence: (literal: 'Với mọi ') (capture: variable) (literal: ' từ ') (capture: start) (literal: ' đến ') (capture: last) (literal: ', làm điều này'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' rồi ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' giống ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' khác ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' ít hơn ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' không nhiều hơn ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' nhiều hơn ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' không ít hơn ') (capture: right))
+      array: (sequence: (literal: 'những thứ này (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' thứ như ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' có bao nhiêu phần'))
   rules:
     primes: vietnamese
     extra-words: với nó trên dòng câu trả dừng lần từ đến rồi của hoặc và âm cộng trừ nhân chia lấy dư sai những bao nhiêu

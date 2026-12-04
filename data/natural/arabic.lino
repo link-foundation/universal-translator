@@ -11,67 +11,68 @@ natural:
   list-and: 'و'
   true: 'صحيح'
   false: 'خطأ'
-  note: 'ملاحظة: {text}'
-  grammar:
+  note: (sequence: (literal: 'ملاحظة: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'ما هو'
-      query-scope: 'لكل {variable} في {source}'
-      query-deferred: '«المؤجلة»'
+      interrogative: (literal: 'ما هو')
+      query-scope: (sequence: (literal: 'لكل ') (capture: variable) (literal: ' في ') (capture: source))
+      query-deferred: (literal: «المؤجلة»)
     productions:
-      answer-type: 'نوع {subject}'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: 'توثيق {subject}'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: 'المصدر البرمجي لـ {subject}'
-      question-source: '@interrogative @answer-source'
-      answer-details: 'المعلومات المفصلة عن {subject}'
-      question-details: '@interrogative @answer-details'
-      answer-query: 'قيم {projection} @query-scope حيث {condition}'
-      question-query: 'ما @answer-query'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'العنصر {index} في {array}'
-      set-element: 'غيّر @element[array=name] إلى {value}'
-  templates:
-    documentation: 'التوثيق هو {value}'
-    function: 'عرّف {name} باستخدام {parameters}'
-    function-without-parameters: 'عرّف {name}'
-    declare: 'أنشئ {name} بالقيمة {value}'
-    assign: 'غيّر {name} إلى {value}'
-    increase: 'زد {name} بمقدار {value}'
-    decrease: 'أنقص {name} بمقدار {value}'
-    print-line: 'اكتب {value} ثم أنه السطر'
-    print: 'اكتب {value}'
-    return-value: 'أعد {value}'
-    return: 'توقف هنا'
-    nothing: 'لا تفعل شيئا'
-    evaluate: 'نفّذ {expression}'
-    if: 'إذا {condition} فافعل هذا'
-    else-if: 'وإلا إذا {condition} فافعل هذا'
-    else: 'وإلا فافعل هذا'
-    while: 'طالما {condition} فكرر هذا'
-    for: 'لكل {variable} من {start} إلى {last} كرر هذا'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} يليه {right}'
-    or: '{left} أو {right}'
-    and: '{left} و {right}'
-    not: 'ليس {operand}'
-    negate: 'سالب {operand}'
-    equal: '{left} يساوي {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} لا يساوي {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} أصغر من {right}' '{left} < {right}'
-    less-or-equal: '{left} لا يتجاوز {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} أكبر من {right}' '{left} > {right}'
-    greater-or-equal: '{left} لا يقل عن {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} زائد {right}' '{left} + {right}'
-    subtract: '{left} ناقص {right}' '{left} - {right}'
-    multiply: '{left} مضروبا في {right}' '{left} * {right}'
-    divide: '{left} مقسوما على {right}' '{left} / {right}'
-    remainder: '{left} بمقياس {right}' '{left} % {right}'
-    array: 'القائمة ({elements})'
-    new-array: 'قائمة طولها {length} وكل عناصرها {fill}'
-    length: 'طول {array}'
+      answer-type: (sequence: (literal: 'نوع ') (capture: subject))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (literal: 'توثيق ') (capture: subject))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (literal: 'المصدر البرمجي لـ ') (capture: subject))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (literal: 'المعلومات المفصلة عن ') (capture: subject))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'قيم ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' حيث ') (capture: condition))
+      question-query: (sequence: (literal: 'ما ') (reference: answer-query))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'العنصر ') (capture: index) (literal: ' في ') (capture: array))
+      set-element: (sequence: (literal: 'غيّر ') (reference: element (array: name)) (literal: ' إلى ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'التوثيق هو ') (capture: value))
+      function: (sequence: (literal: 'عرّف ') (capture: name) (literal: ' باستخدام ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'عرّف ') (capture: name))
+      declare: (sequence: (literal: 'أنشئ ') (capture: name) (literal: ' بالقيمة ') (capture: value))
+      assign: (sequence: (literal: 'غيّر ') (capture: name) (literal: ' إلى ') (capture: value))
+      increase: (sequence: (literal: 'زد ') (capture: name) (literal: ' بمقدار ') (capture: value))
+      decrease: (sequence: (literal: 'أنقص ') (capture: name) (literal: ' بمقدار ') (capture: value))
+      print-line: (sequence: (literal: 'اكتب ') (capture: value) (literal: ' ثم أنه السطر'))
+      print: (sequence: (literal: 'اكتب ') (capture: value))
+      return-value: (sequence: (literal: 'أعد ') (capture: value))
+      return: (literal: 'توقف هنا')
+      nothing: (literal: 'لا تفعل شيئا')
+      evaluate: (sequence: (literal: 'نفّذ ') (capture: expression))
+      if: (sequence: (literal: 'إذا ') (capture: condition) (literal: ' فافعل هذا'))
+      else-if: (sequence: (literal: 'وإلا إذا ') (capture: condition) (literal: ' فافعل هذا'))
+      else: (literal: 'وإلا فافعل هذا')
+      while: (sequence: (literal: 'طالما ') (capture: condition) (literal: ' فكرر هذا'))
+      for: (sequence: (literal: 'لكل ') (capture: variable) (literal: ' من ') (capture: start) (literal: ' إلى ') (capture: last) (literal: ' كرر هذا'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' يليه ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' أو ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' و ') (capture: right))
+      not: (sequence: (literal: 'ليس ') (capture: operand))
+      negate: (sequence: (literal: 'سالب ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' يساوي ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' لا يساوي ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' أصغر من ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' لا يتجاوز ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' أكبر من ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' لا يقل عن ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' زائد ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' ناقص ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' مضروبا في ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' مقسوما على ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' بمقياس ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'القائمة (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'قائمة طولها ') (capture: length) (literal: ' وكل عناصرها ') (capture: fill))
+      length: (sequence: (literal: 'طول ') (capture: array))
   words:
     ackermann: 'أكرمان'
     bottles: 'زجاجات'

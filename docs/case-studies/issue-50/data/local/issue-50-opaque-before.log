@@ -1,0 +1,36 @@
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (511.262061ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (24.883847ms)
+  ✔ supports mutual recursion and capture aliases (5.460824ms)
+  ✔ accepts ontology-defined technical productions and exact literal values (8.387091ms)
+  ✖ rejects undefined, unproductive, malformed and excessive definitions atomically (11.386699ms)
+✖ executable recursive definitions (563.191614ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (293.049586ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1342.553135
+
+✖ failing tests:
+
+test at js/tests/natural-definitions.test.js:114:3
+✖ rejects undefined, unproductive, malformed and excessive definitions atomically (11.386699ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:139:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /opaque capture syntax/u,
+    operator: 'throws',
+    diff: 'simple'
+  }

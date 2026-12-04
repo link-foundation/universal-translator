@@ -6,36 +6,37 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   true: सच
   false: झूठ
-  grammar:
+  definitions:
     productions:
-      element: '{array} का हिस्सा {index}'
-      set-element: 'इसके बाद @element[array=name] अब {value} है'
-  templates:
-    function: 'कोई {parameters} के साथ {name} ऐसे करता है'
-    function-without-parameters: 'कोई {name} ऐसे करता है'
-    declare: 'एक {name} है, यह है {value}'
-    assign: 'इसके बाद {name} अब {value} है'
-    print-line: '{value} एक पंक्ति में कहें'
-    print: '{value} कहें'
-    return-value: 'जवाब है {value}'
-    return: 'यहाँ रुकें'
-    nothing: 'कुछ न करें'
-    evaluate: '{expression} करें'
-    if: 'अगर {condition} तो यह करें'
-    else-if: 'अगर ऐसा नहीं है तो अगर {condition} तो यह करें'
-    else: 'अगर ऐसा नहीं है तो यह करें'
-    while: 'जब {condition} तब यह बहुत बार करें'
-    for: 'हर {variable} के लिए {start} से {last} तक यह करें'
-    join: '{left} फिर {right}'
-    equal: '{left} वही है जो {right} है'
-    not-equal: '{left} वही नहीं है जो {right} है'
-    less: '{left} {right} से कम है'
-    less-or-equal: '{left} {right} से ज़्यादा नहीं है'
-    greater: '{left} {right} से ज़्यादा है'
-    greater-or-equal: '{left} {right} से कम नहीं है'
-    array: 'ये चीज़ें ({elements})'
-    new-array: '{length} चीज़ें {fill} जैसी'
-    length: '{array} में कितने हिस्से हैं'
+      element: (sequence: (capture: array) (literal: ' का हिस्सा ') (capture: index))
+      set-element: (sequence: (literal: 'इसके बाद ') (reference: element (array: name)) (literal: ' अब ') (capture: value) (literal: ' है'))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'कोई ') (capture: parameters) (literal: ' के साथ ') (capture: name) (literal: ' ऐसे करता है'))
+      function-without-parameters: (sequence: (literal: 'कोई ') (capture: name) (literal: ' ऐसे करता है'))
+      declare: (sequence: (literal: 'एक ') (capture: name) (literal: ' है, यह है ') (capture: value))
+      assign: (sequence: (literal: 'इसके बाद ') (capture: name) (literal: ' अब ') (capture: value) (literal: ' है'))
+      print-line: (sequence: (capture: value) (literal: ' एक पंक्ति में कहें'))
+      print: (sequence: (capture: value) (literal: ' कहें'))
+      return-value: (sequence: (literal: 'जवाब है ') (capture: value))
+      return: (literal: 'यहाँ रुकें')
+      nothing: (literal: 'कुछ न करें')
+      evaluate: (sequence: (capture: expression) (literal: ' करें'))
+      if: (sequence: (literal: 'अगर ') (capture: condition) (literal: ' तो यह करें'))
+      else-if: (sequence: (literal: 'अगर ऐसा नहीं है तो अगर ') (capture: condition) (literal: ' तो यह करें'))
+      else: (literal: 'अगर ऐसा नहीं है तो यह करें')
+      while: (sequence: (literal: 'जब ') (capture: condition) (literal: ' तब यह बहुत बार करें'))
+      for: (sequence: (literal: 'हर ') (capture: variable) (literal: ' के लिए ') (capture: start) (literal: ' से ') (capture: last) (literal: ' तक यह करें'))
+      join: (sequence: (capture: left) (literal: ' फिर ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' वही है जो ') (capture: right) (literal: ' है'))
+      not-equal: (sequence: (capture: left) (literal: ' वही नहीं है जो ') (capture: right) (literal: ' है'))
+      less: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' से कम है'))
+      less-or-equal: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' से ज़्यादा नहीं है'))
+      greater: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' से ज़्यादा है'))
+      greater-or-equal: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' से कम नहीं है'))
+      array: (sequence: (literal: 'ये चीज़ें (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' चीज़ें ') (capture: fill) (literal: ' जैसी'))
+      length: (sequence: (capture: array) (literal: ' में कितने हिस्से हैं'))
   rules:
     primes: hindi
     extra-words: के साथ जो में पंक्ति जवाब रुकें तो बार तब लिए से तक फिर का कितने या और जमा घटा गुणा भाग मॉड्यूलो ऋण झूठ

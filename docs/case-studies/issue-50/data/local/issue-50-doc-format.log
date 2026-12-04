@@ -1,0 +1,5 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'prettier' --write README.md docs/natural-definitions.md .changeset/recursive-natural-definitions.md
+README.md 265ms (unchanged)
+docs/natural-definitions.md 14ms (unchanged)
+.changeset/recursive-natural-definitions.md 9ms (unchanged)

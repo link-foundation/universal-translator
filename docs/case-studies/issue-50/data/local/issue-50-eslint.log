@@ -1,0 +1,52 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'eslint' js/src/natural/definitions.js js/src/natural/schema.js js/src/natural/catalog.js js/src/natural/reader.js js/src/meta/queries.js js/src/meta/collection-phrases.js js/src/translation/rules-notation.js js/tests/natural-definitions.test.js experiments/issue-50-convert-definitions.mjs experiments/issue-50-syntax-schema.mjs
+
+/tmp/gh-issue-solver-1796391292015/experiments/issue-50-convert-definitions.mjs
+  61:9   error  Spaces are hard to count. Use {2}  no-regex-spaces
+  73:49  error  Spaces are hard to count. Use {2}  no-regex-spaces
+  84:7   error  Unexpected string concatenation    prefer-template
+
+/tmp/gh-issue-solver-1796391292015/experiments/issue-50-syntax-schema.mjs
+   61:46  error  Expected { after 'for-of'        curly
+   97:41  error  Unexpected string concatenation  prefer-template
+  102:3   error  Unexpected string concatenation  prefer-template
+
+/tmp/gh-issue-solver-1796391292015/js/src/natural/definitions.js
+   21:7   error    Expected { after 'if' condition                                              curly
+   26:5   error    Expected { after 'if' condition                                              curly
+   41:1   warning  Function 'expression' has a complexity of 30. Maximum allowed is 15          complexity
+   49:37  error    Expected { after 'if' condition                                              curly
+  161:26  error    Expected { after 'if' condition                                              curly
+  172:25  error    Expected { after 'if' condition                                              curly
+  175:7   error    Expected { after 'for-of'                                                    curly
+  177:43  error    Expected { after 'if' condition                                              curly
+  185:7   error    Expected { after 'if' condition                                              curly
+  187:11  error    Expected { after 'if' condition                                              curly
+  189:46  error    Expected { after 'for-of'                                                    curly
+  191:38  error    Expected { after 'for-of'                                                    curly
+  206:8   warning  Function 'compileDefinitions' has a complexity of 18. Maximum allowed is 15  complexity
+  304:7   error    The value assigned to 'changed' is not used in subsequent statements         no-useless-assignment
+
+/tmp/gh-issue-solver-1796391292015/js/src/natural/schema.js
+  16:7   error  Expected { after 'if' condition  curly
+  18:27  error  Expected { after 'if' condition  curly
+  19:27  error  Expected { after 'if' condition  curly
+  21:7   error  Expected { after 'if' condition  curly
+  22:29  error  Expected { after 'if' condition  curly
+  25:7   error  Expected { after 'if' condition  curly
+  31:7   error  Expected { after 'if' condition  curly
+  33:7   error  Expected { after 'for-of'        curly
+  37:20  error  Expected { after 'if' condition  curly
+  81:5   error  Expected { after 'if' condition  curly
+  89:5   error  Expected { after 'if' condition  curly
+
+/tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js
+  128:7   error  Expected { after 'if' condition  curly
+  132:38  error  Expected { after 'for-of'        curly
+  136:32  error  Expected { after 'if' condition  curly
+  143:7   error  Expected { after 'if' condition  curly
+  152:7   error  Expected { after 'for-of'        curly
+
+✖ 36 problems (34 errors, 2 warnings)
+  33 errors and 0 warnings potentially fixable with the `--fix` option.
+

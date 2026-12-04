@@ -1,0 +1,7 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'prettier' --write js/src/natural/definitions.js js/tests/install-git-hooks.test.js js/tests/rules-notation.test.js docs/case-studies/issue-50/README.md docs/case-studies/issue-50/PLAN.md
+js/src/natural/definitions.js 114ms (unchanged)
+js/tests/install-git-hooks.test.js 29ms (unchanged)
+js/tests/rules-notation.test.js 45ms (unchanged)
+docs/case-studies/issue-50/README.md 85ms
+docs/case-studies/issue-50/PLAN.md 19ms (unchanged)

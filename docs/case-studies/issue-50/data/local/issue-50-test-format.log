@@ -1,0 +1,3 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'prettier' --write js/tests/natural-definitions.test.js
+js/tests/natural-definitions.test.js 82ms (unchanged)

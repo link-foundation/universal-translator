@@ -1,0 +1,71 @@
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (641.690548ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (14.41007ms)
+  ✔ supports mutual recursion and capture aliases (8.90543ms)
+  ✔ accepts ontology-defined technical productions and exact literal values (8.177496ms)
+  ✔ rejects undefined, unproductive, malformed and excessive definitions atomically (30.107856ms)
+✔ executable recursive definitions (705.172427ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (299.406773ms)
+▶ declarative controlled grammar
+  ✔ allows profile productions to reuse terms and other productions (47.762972ms)
+  ✔ binds nested phrase slots to the containing production roles (33.569697ms)
+  ✔ round-trips array reads and writes through every shipped profile (511.595907ms)
+✔ declarative controlled grammar (596.289805ms)
+▶ profile grammar inheritance
+  ✔ reuses the inherited grammar with local term bindings (9.274785ms)
+  ✔ recompiles descendants before replacing a registered grammar (20.498979ms)
+✔ profile grammar inheritance (30.125422ms)
+▶ controlled grammar bounds
+  ✔ rejects missing terms, cycles, excessive alternatives and unclosed slots (12.603596ms)
+  ✔ applies the grammar depth bound in either declaration order (7.892848ms)
+✔ controlled grammar bounds (20.924288ms)
+▶ grammatical case in controlled algorithms
+  ✔ reads nominative and accusative constants as the same boolean (5.235706ms)
+  ✔ keeps an inflected comparison operand tied to its declaration (7.338775ms)
+  ✔ inflects each slot by the words that govern it (22.226775ms)
+  ✔ keeps the nominative after a word that governs no case (2.265724ms)
+✔ grammatical case in controlled algorithms (38.774407ms)
+▶ everyday English wordings
+  ✔ read like the canonical sentences (3.345317ms)
+  ✔ read each statement (7.037783ms)
+  ✔ are written back in the canonical wording (19.291285ms)
+✔ everyday English wordings (30.349269ms)
+▶ symbols and unmarked headings in English
+  ✔ reads arithmetic written with symbols (8.744117ms)
+  ✔ opens a block after a heading without its colon (2.856061ms)
+  ✔ keeps a sentence without its full stop a statement (0.969667ms)
+✔ symbols and unmarked headings in English (12.863898ms)
+▶ increasing and decreasing a variable
+  ✔ reads English increase, add to, decrease and subtract from (3.130102ms)
+  ✔ is written back as the canonical assignment (0.822405ms)
+✔ increasing and decreasing a variable (4.119369ms)
+▶ everyday Russian wordings
+  ✔ read like the canonical sentences (11.84019ms)
+  ✔ read each statement (8.322704ms)
+  ✔ are detected as Russian that reads (871.482198ms)
+✔ everyday Russian wordings (891.951222ms)
+▶ everyday wordings in every natural language
+  ✔ give every language increase and decrease (0.519891ms)
+  ✔ read every wording of a statement as the statement (219.264033ms)
+✔ everyday wordings in every natural language (220.014731ms)
+▶ rules as Links Notation
+  ✔ reads the example rule file (16.238577ms)
+  ✔ writes the same text back (3.571106ms)
+  ✔ uses "name:" only for stages, languages and template keys (0.596566ms)
+  ✔ quotes texts with spaces, brackets and quotes (0.77919ms)
+  ✔ reads a rule without "replace" and writes nothing for no rules (0.41997ms)
+  ✔ still reads rules written as JSON (0.909687ms)
+  ✔ preserves empty custom template lists when saving explicit definitions (0.382825ms)
+  ✔ says what is wrong (2.277972ms)
+  ✔ translates with the rules given as text (593.557501ms)
+  ✔ reads a .lino rule file on the command line (32.092838ms)
+  ✔ is accepted by the server as text (85.162403ms)
+✔ rules as Links Notation (739.137126ms)
+ℹ tests 41
+ℹ suites 11
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2970.482611

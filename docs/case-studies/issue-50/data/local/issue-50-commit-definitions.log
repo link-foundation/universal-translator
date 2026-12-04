@@ -1,0 +1,41 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'lint-staged'
+[STARTED] Backing up original state...
+[COMPLETED] Backed up original state in git stash (5ae0aad9)
+[STARTED] Running tasks for staged files...
+[STARTED] package.json — 104 files
+[STARTED] *.{js,mjs,cjs} — 14 files
+[STARTED] *.md — 3 files
+[STARTED] eslint --fix --max-warnings 0 --no-warn-ignored
+[STARTED] prettier --write
+[COMPLETED] prettier --write
+[STARTED] prettier --check
+[COMPLETED] prettier --check
+[COMPLETED] *.md — 3 files
+[COMPLETED] eslint --fix --max-warnings 0 --no-warn-ignored
+[STARTED] prettier --write
+[COMPLETED] prettier --write
+[STARTED] prettier --check
+[COMPLETED] prettier --check
+[COMPLETED] *.{js,mjs,cjs} — 14 files
+[COMPLETED] package.json — 104 files
+[COMPLETED] Running tasks for staged files...
+[STARTED] Applying modifications from tasks...
+[COMPLETED] Applying modifications from tasks...
+[STARTED] Cleaning up temporary files...
+[COMPLETED] Cleaning up temporary files...
+[issue-50-85fdb135c441 7ed0a656] Execute recursive natural syntax defined by ontology links
+ 104 files changed, 5869 insertions(+), 3149 deletions(-)
+ create mode 100644 .changeset/recursive-natural-definitions.md
+ create mode 100644 data/ontology/natural-syntax.lino
+ create mode 100644 docs/natural-definitions.md
+ create mode 100644 examples/natural-definitions/recursive-english.lino
+ create mode 100644 experiments/issue-50-baseline.mjs
+ create mode 100644 experiments/issue-50-convert-definitions.mjs
+ create mode 100644 experiments/issue-50-syntax-schema.mjs
+ create mode 100644 js/src/natural/definitions.js
+ create mode 100644 js/src/natural/schema.js
+ create mode 100644 js/tests/natural-definitions.test.js
+ create mode 100644 rust/src/natural/definitions.rs
+ create mode 100644 rust/src/natural/schema.rs
+ create mode 100644 rust/tests/natural_definitions.rs

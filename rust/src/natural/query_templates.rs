@@ -14,7 +14,7 @@ pub(super) fn derive(language: &mut Language) {
     let loop_phrase = first("for-each");
     let instruction = first("evaluate");
     let condition = first("if");
-    let result = first("return-value").replace("{value}", "{projection}");
+    let result = first("return-value");
     for key in KEYS {
         if language.templates.get(key).is_some() {
             continue;
@@ -25,9 +25,10 @@ pub(super) fn derive(language: &mut Language) {
             } else {
                 "query"
             };
-            let expression = format!(
-                "{}{operation}{} ({{source}}) ({{variable}}) ({{condition}}) ({{projection}})",
-                language.quotes.0, language.quotes.1
+            let expression = super::schema::technical(
+                (&language.quotes.0, &language.quotes.1),
+                operation,
+                &["source", "variable", "condition", "projection"],
             );
             if key.starts_with("question-") {
                 instruction.replace("{expression}", &expression)
@@ -35,15 +36,26 @@ pub(super) fn derive(language: &mut Language) {
                 expression
             }
         } else {
-            let prefix = if key.contains("deferred") {
-                format!("{}deferred{} ", language.quotes.0, language.quotes.1)
+            let phrase = super::schema::derive(
+                "query-loop",
+                &[
+                    ("for-each", loop_phrase.clone()),
+                    ("if", condition.clone()),
+                    ("return-value", result.clone()),
+                ],
+            );
+            if key.contains("deferred") {
+                super::schema::derive(
+                    "deferred",
+                    &[
+                        ("quote-open", language.quotes.0.clone()),
+                        ("quote-close", language.quotes.1.clone()),
+                        ("query-body", phrase),
+                    ],
+                )
             } else {
-                String::new()
-            };
-            format!(
-                "{prefix}{}, {condition}, {result}",
-                loop_phrase.replace("{array}", "{source}")
-            )
+                phrase
+            }
         };
         language.templates.insert(key, vec![phrase]);
     }

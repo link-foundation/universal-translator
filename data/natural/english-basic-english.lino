@@ -4,36 +4,37 @@ natural:
   extends: english
   profile: basic-english
   source: 'https://en.wikipedia.org/wiki/Basic_English'
-  grammar:
+  definitions:
     productions:
-      element: 'part {index} of {array}'
-      set-element: 'Let @element[array=name] now be {value}'
-  templates:
-    function: 'Make {name} from {parameters} by these steps'
-    function-without-parameters: 'Make {name} by these steps'
-    declare: 'Let {name} be {value}'
-    assign: 'Let {name} now be {value}'
-    print-line: 'Say {value} and end the line'
-    print: 'Say {value}'
-    return-value: 'Give back {value}'
-    nothing: 'Do no work'
-    evaluate: 'Do {expression}'
-    if: 'If {condition}, do this'
-    else-if: 'If not, but {condition}, do this'
-    else: 'If not, do this'
-    while: 'While {condition}, do this again and again'
-    for: 'For every {variable} from {start} till {last}, do this'
-    for-each: 'For every {variable} in {array}, do this'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} then {right}'
-    negate: 'the opposite of {operand}'
-    equal: '{left} is {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is under {right}' '{left} < {right}'
-    less-or-equal: '{left} is not over {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is over {right}' '{left} > {right}'
-    greater-or-equal: '{left} is not under {right}' '{left} >= {right}' '{left} ≥ {right}'
-    length: 'the size of {array}'
+      element: (sequence: (literal: 'part ') (capture: index) (literal: ' of ') (capture: array))
+      set-element: (sequence: (literal: 'Let ') (reference: element (array: name)) (literal: ' now be ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Make ') (capture: name) (literal: ' from ') (capture: parameters) (literal: ' by these steps'))
+      function-without-parameters: (sequence: (literal: 'Make ') (capture: name) (literal: ' by these steps'))
+      declare: (sequence: (literal: 'Let ') (capture: name) (literal: ' be ') (capture: value))
+      assign: (sequence: (literal: 'Let ') (capture: name) (literal: ' now be ') (capture: value))
+      print-line: (sequence: (literal: 'Say ') (capture: value) (literal: ' and end the line'))
+      print: (sequence: (literal: 'Say ') (capture: value))
+      return-value: (sequence: (literal: 'Give back ') (capture: value))
+      nothing: (literal: 'Do no work')
+      evaluate: (sequence: (literal: 'Do ') (capture: expression))
+      if: (sequence: (literal: 'If ') (capture: condition) (literal: ', do this'))
+      else-if: (sequence: (literal: 'If not, but ') (capture: condition) (literal: ', do this'))
+      else: (literal: 'If not, do this')
+      while: (sequence: (literal: 'While ') (capture: condition) (literal: ', do this again and again'))
+      for: (sequence: (literal: 'For every ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' till ') (capture: last) (literal: ', do this'))
+      for-each: (sequence: (literal: 'For every ') (capture: variable) (literal: ' in ') (capture: array) (literal: ', do this'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' then ') (capture: right))
+      negate: (sequence: (literal: 'the opposite of ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' is ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is under ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is not over ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is over ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is not under ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      length: (sequence: (literal: 'the size of ') (capture: array))
   rules:
     max-sentence-words: 25
     vocabulary: make from by these steps let be now say and end the line give back stop here do no work if not but this while again for every till of in then or opposite is under over true false list a copies part size

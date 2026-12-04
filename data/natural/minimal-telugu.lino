@@ -4,36 +4,37 @@ natural:
   extends: telugu
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: '{array} లో భాగం {index}'
-      set-element: 'దీని తర్వాత @element[array=name] ఇప్పుడు {value}'
-  templates:
-    function: 'ఎవరో {name} ను {parameters} తో ఇలా చేస్తారు'
-    function-without-parameters: 'ఎవరో {name} ను ఇలా చేస్తారు'
-    declare: '{name} ఉంది, అది {value}'
-    assign: 'దీని తర్వాత {name} ఇప్పుడు {value}'
-    print-line: '{value} ను ఒక పంక్తిలో చెప్పు'
-    print: '{value} ను చెప్పు'
-    return-value: 'జవాబు {value}'
-    return: 'ఇక్కడ ఆగు'
-    nothing: 'ఏమీ చేయవద్దు'
-    evaluate: '{expression} చేయి'
-    if: 'ఒకవేళ {condition} అయితే ఇది చేయి'
-    else-if: 'లేకపోతే ఒకవేళ {condition} అయితే ఇది చేయి'
-    else: 'లేకపోతే ఇది చేయి'
-    while: '{condition} అయినప్పుడు ఇది చాలా సార్లు చేయి'
-    for: 'అన్ని {variable} కి {start} నుండి {last} వరకు ఇది చేయి'
-    join: '{left} తర్వాత {right}'
-    equal: '{left} అనేది {right} తో అదే'
-    not-equal: '{left} అనేది {right} తో అదే కాదు'
-    less: '{left} అనేది {right} కంటే తక్కువ'
-    less-or-equal: '{left} అనేది {right} కంటే ఎక్కువ కాదు'
-    greater: '{left} అనేది {right} కంటే ఎక్కువ'
-    greater-or-equal: '{left} అనేది {right} కంటే తక్కువ కాదు'
-    array: 'ఈ వస్తువులు ({elements})'
-    new-array: '{fill} లాంటి {length} వస్తువులు'
-    length: '{array} లో ఎన్ని భాగాలు'
+      element: (sequence: (capture: array) (literal: ' లో భాగం ') (capture: index))
+      set-element: (sequence: (literal: 'దీని తర్వాత ') (reference: element (array: name)) (literal: ' ఇప్పుడు ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'ఎవరో ') (capture: name) (literal: ' ను ') (capture: parameters) (literal: ' తో ఇలా చేస్తారు'))
+      function-without-parameters: (sequence: (literal: 'ఎవరో ') (capture: name) (literal: ' ను ఇలా చేస్తారు'))
+      declare: (sequence: (capture: name) (literal: ' ఉంది, అది ') (capture: value))
+      assign: (sequence: (literal: 'దీని తర్వాత ') (capture: name) (literal: ' ఇప్పుడు ') (capture: value))
+      print-line: (sequence: (capture: value) (literal: ' ను ఒక పంక్తిలో చెప్పు'))
+      print: (sequence: (capture: value) (literal: ' ను చెప్పు'))
+      return-value: (sequence: (literal: 'జవాబు ') (capture: value))
+      return: (literal: 'ఇక్కడ ఆగు')
+      nothing: (literal: 'ఏమీ చేయవద్దు')
+      evaluate: (sequence: (capture: expression) (literal: ' చేయి'))
+      if: (sequence: (literal: 'ఒకవేళ ') (capture: condition) (literal: ' అయితే ఇది చేయి'))
+      else-if: (sequence: (literal: 'లేకపోతే ఒకవేళ ') (capture: condition) (literal: ' అయితే ఇది చేయి'))
+      else: (literal: 'లేకపోతే ఇది చేయి')
+      while: (sequence: (capture: condition) (literal: ' అయినప్పుడు ఇది చాలా సార్లు చేయి'))
+      for: (sequence: (literal: 'అన్ని ') (capture: variable) (literal: ' కి ') (capture: start) (literal: ' నుండి ') (capture: last) (literal: ' వరకు ఇది చేయి'))
+      join: (sequence: (capture: left) (literal: ' తర్వాత ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' అనేది ') (capture: right) (literal: ' తో అదే'))
+      not-equal: (sequence: (capture: left) (literal: ' అనేది ') (capture: right) (literal: ' తో అదే కాదు'))
+      less: (sequence: (capture: left) (literal: ' అనేది ') (capture: right) (literal: ' కంటే తక్కువ'))
+      less-or-equal: (sequence: (capture: left) (literal: ' అనేది ') (capture: right) (literal: ' కంటే ఎక్కువ కాదు'))
+      greater: (sequence: (capture: left) (literal: ' అనేది ') (capture: right) (literal: ' కంటే ఎక్కువ'))
+      greater-or-equal: (sequence: (capture: left) (literal: ' అనేది ') (capture: right) (literal: ' కంటే తక్కువ కాదు'))
+      array: (sequence: (literal: 'ఈ వస్తువులు (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: fill) (literal: ' లాంటి ') (capture: length) (literal: ' వస్తువులు'))
+      length: (sequence: (capture: array) (literal: ' లో ఎన్ని భాగాలు'))
   rules:
     primes: telugu
     extra-words: ను తో పంక్తిలో జవాబు ఆగు చేయవద్దు సార్లు కి నుండి వరకు అనేది కంటే లో ఎన్ని లేదా మరియు రుణ కూడిక తీసివేత గుణకారం భాగహారం మాడ్యులో అబద్ధం

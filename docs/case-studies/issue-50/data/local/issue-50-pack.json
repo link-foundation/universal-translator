@@ -1,0 +1,2728 @@
+Verified 198 pinned grammar files at a79782093cae3b33606483ac9f3e1d05faf36de0
+Verified 198 pinned grammar files at a79782093cae3b33606483ac9f3e1d05faf36de0
+{
+  "@link-foundation/universal-translator": {
+    "id": "@link-foundation/universal-translator@0.29.0",
+    "name": "@link-foundation/universal-translator",
+    "version": "0.29.0",
+    "size": 8013233,
+    "unpackedSize": 14638304,
+    "shasum": "e667a3e76c1af2b3ed5bae3246a6742013584bad",
+    "integrity": "sha512-1EnBeqqwhRJDrFuRlIJa3VhlorIimLZypzndfbvmTkgdBS+YW08y5x9XBT4wRBpIHhDFpazSwYnv+CWwdbfcUA==",
+    "filename": "link-foundation-universal-translator-0.29.0.tgz",
+    "files": [
+      {
+        "path": "CHANGELOG.md",
+        "size": 62510,
+        "mode": 420
+      },
+      {
+        "path": "LICENSE",
+        "size": 1211,
+        "mode": 420
+      },
+      {
+        "path": "README.md",
+        "size": 51315,
+        "mode": 420
+      },
+      {
+        "path": "bin/universal-translator.js",
+        "size": 22014,
+        "mode": 493
+      },
+      {
+        "path": "common-library/common_library_io.v",
+        "size": 3211,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.adb",
+        "size": 603,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.ads",
+        "size": 274,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.d",
+        "size": 279,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.dart",
+        "size": 286,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.f90",
+        "size": 665,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.gml",
+        "size": 591,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.go",
+        "size": 286,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.h",
+        "size": 423,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.hpp",
+        "size": 384,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.jl",
+        "size": 199,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.lua",
+        "size": 392,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.m",
+        "size": 357,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.nim",
+        "size": 240,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.php",
+        "size": 263,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.pl",
+        "size": 284,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.py",
+        "size": 3410,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.R",
+        "size": 285,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.rb",
+        "size": 1487,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.rs",
+        "size": 5029,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.sh",
+        "size": 282,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.v",
+        "size": 581,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common_library.zig",
+        "size": 729,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common-library.d.mts",
+        "size": 1329,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common-library.mjs",
+        "size": 3412,
+        "mode": 420
+      },
+      {
+        "path": "common-library/common-library.ts",
+        "size": 757,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.cs",
+        "size": 403,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.groovy",
+        "size": 318,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.h",
+        "size": 369,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.java",
+        "size": 444,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.kt",
+        "size": 259,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.lean",
+        "size": 1243,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.pas",
+        "size": 510,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.scala",
+        "size": 299,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.swift",
+        "size": 291,
+        "mode": 420
+      },
+      {
+        "path": "common-library/CommonLibrary.vb",
+        "size": 401,
+        "mode": 420
+      },
+      {
+        "path": "common-library/machine_host_io.c",
+        "size": 6256,
+        "mode": 420
+      },
+      {
+        "path": "common-library/MachineHostIO.cs",
+        "size": 3055,
+        "mode": 420
+      },
+      {
+        "path": "common-library/MachineHostIO.java",
+        "size": 3486,
+        "mode": 420
+      },
+      {
+        "path": "common-library/README.md",
+        "size": 6059,
+        "mode": 420
+      },
+      {
+        "path": "common-library/rocq_host_io.ml",
+        "size": 1234,
+        "mode": 420
+      },
+      {
+        "path": "data/collection-operations.json",
+        "size": 1218,
+        "mode": 420
+      },
+      {
+        "path": "data/definitions/wikidata-english.lino",
+        "size": 7564,
+        "mode": 420
+      },
+      {
+        "path": "data/grammar-interchange.json",
+        "size": 986,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/javascript/coverage.lino",
+        "size": 5787,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/javascript/grammar.lino",
+        "size": 111226,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/javascript/LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/javascript/mapping.lino",
+        "size": 6234,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/javascript/node-types.lino",
+        "size": 58224,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/javascript/scanner.c",
+        "size": 10576,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/python/coverage.lino",
+        "size": 5938,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/python/grammar.lino",
+        "size": 95631,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/python/LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/python/mapping.lino",
+        "size": 5842,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/python/node-types.lino",
+        "size": 59535,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/python/scanner.c",
+        "size": 15470,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/README.md",
+        "size": 4808,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/rust/coverage.lino",
+        "size": 7445,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/rust/grammar.lino",
+        "size": 143628,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/rust/LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/rust/mapping.lino",
+        "size": 7316,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/rust/node-types.lino",
+        "size": 89537,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/rust/scanner.c",
+        "size": 12588,
+        "mode": 420
+      },
+      {
+        "path": "data/grammars/sources.json",
+        "size": 1669,
+        "mode": 420
+      },
+      {
+        "path": "data/integer-arithmetic.json",
+        "size": 12737,
+        "mode": 420
+      },
+      {
+        "path": "data/io-operations.json",
+        "size": 1713,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/arabic.lino",
+        "size": 7671,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/bengali.lino",
+        "size": 8958,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/chinese.lino",
+        "size": 7454,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/dutch-gellish.lino",
+        "size": 2422,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/dutch.lino",
+        "size": 8254,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-ace.lino",
+        "size": 3457,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-asd-ste100.lino",
+        "size": 3598,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-basic-english.lino",
+        "size": 3721,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-british.lino",
+        "size": 1989,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-e-prime.lino",
+        "size": 1735,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-gellish.lino",
+        "size": 3727,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-globish.lino",
+        "size": 3601,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-plain-language.lino",
+        "size": 3217,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-sbvr.lino",
+        "size": 3477,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english-special-english.lino",
+        "size": 3630,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/english.lino",
+        "size": 10802,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/french.lino",
+        "size": 8305,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/german.lino",
+        "size": 8569,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/grammar.lino",
+        "size": 4182,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/gujarati.lino",
+        "size": 8872,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/hausa.lino",
+        "size": 7336,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/hindi.lino",
+        "size": 8754,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/indonesian.lino",
+        "size": 7842,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/italian.lino",
+        "size": 8261,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/japanese.lino",
+        "size": 7568,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/korean.lino",
+        "size": 7597,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/marathi.lino",
+        "size": 8950,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-arabic.lino",
+        "size": 3022,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-bengali.lino",
+        "size": 3737,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-chinese.lino",
+        "size": 3055,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-dutch.lino",
+        "size": 2938,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-english.lino",
+        "size": 3936,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-french.lino",
+        "size": 3959,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-german.lino",
+        "size": 3057,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-gujarati.lino",
+        "size": 3647,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-hausa.lino",
+        "size": 2882,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-hindi.lino",
+        "size": 3727,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-indonesian.lino",
+        "size": 2892,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-italian.lino",
+        "size": 2991,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-japanese.lino",
+        "size": 3286,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-korean.lino",
+        "size": 3212,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-marathi.lino",
+        "size": 3821,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-persian.lino",
+        "size": 3315,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-polish.lino",
+        "size": 3920,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-portuguese.lino",
+        "size": 2954,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-punjabi.lino",
+        "size": 3157,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-russian.lino",
+        "size": 3395,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-spanish.lino",
+        "size": 2975,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-swahili.lino",
+        "size": 2408,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-tagalog.lino",
+        "size": 3140,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-tamil.lino",
+        "size": 4151,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-telugu.lino",
+        "size": 3939,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-thai.lino",
+        "size": 3790,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-turkish.lino",
+        "size": 3053,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-ukrainian.lino",
+        "size": 3344,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-urdu.lino",
+        "size": 3296,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/minimal-vietnamese.lino",
+        "size": 3039,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/persian.lino",
+        "size": 8070,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/polish.lino",
+        "size": 8541,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/portuguese.lino",
+        "size": 8312,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/punjabi.lino",
+        "size": 8667,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/russian.lino",
+        "size": 11450,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/semantic-primes.lino",
+        "size": 60678,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/spanish.lino",
+        "size": 8422,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/swahili.lino",
+        "size": 7445,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/tagalog.lino",
+        "size": 7532,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/tamil.lino",
+        "size": 9411,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/telugu.lino",
+        "size": 9094,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/thai.lino",
+        "size": 8751,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/turkish.lino",
+        "size": 7449,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/ukrainian.lino",
+        "size": 10068,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/urdu.lino",
+        "size": 7995,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/vietnamese.lino",
+        "size": 7731,
+        "mode": 420
+      },
+      {
+        "path": "data/natural/vocabulary.lino",
+        "size": 418054,
+        "mode": 420
+      },
+      {
+        "path": "data/ontology/concepts.lino",
+        "size": 46943,
+        "mode": 420
+      },
+      {
+        "path": "data/ontology/natural-syntax.lino",
+        "size": 8382,
+        "mode": 420
+      },
+      {
+        "path": "data/ontology/support.lino",
+        "size": 11783,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/managed-real-printing.json",
+        "size": 6301,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/native-real-printing.json",
+        "size": 37321,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/real-printing.json",
+        "size": 13230,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/rocq-reals.json",
+        "size": 5990,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/sql-between.json",
+        "size": 833,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/sql-in.json",
+        "size": 1661,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/sql-values.json",
+        "size": 12284,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/text-building.json",
+        "size": 1932,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/text-operations.json",
+        "size": 21263,
+        "mode": 420
+      },
+      {
+        "path": "data/runtime/wasm-remainder.json",
+        "size": 1307,
+        "mode": 420
+      },
+      {
+        "path": "data/translation/comment-glossary.lino",
+        "size": 318,
+        "mode": 420
+      },
+      {
+        "path": "data/translation/corpus-frequencies.json",
+        "size": 1469,
+        "mode": 420
+      },
+      {
+        "path": "data/translation/ranked-grammar-programs.lino",
+        "size": 1037,
+        "mode": 420
+      },
+      {
+        "path": "data/translation/referent-input.lino",
+        "size": 918,
+        "mode": 420
+      },
+      {
+        "path": "data/translation/referents.lino",
+        "size": 418,
+        "mode": 420
+      },
+      {
+        "path": "js/src/common-library.d.mts",
+        "size": 57,
+        "mode": 420
+      },
+      {
+        "path": "js/src/common-library.mjs",
+        "size": 134,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/annotations.js",
+        "size": 5905,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/array-growth.js",
+        "size": 3432,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/array-parser.js",
+        "size": 14575,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/array-spellings.js",
+        "size": 15372,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/arrays.js",
+        "size": 20255,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/c-exceptions.js",
+        "size": 3579,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/callable-writer.js",
+        "size": 11766,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/collection-writer.js",
+        "size": 1816,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/common-library.js",
+        "size": 11115,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/cpp-library.js",
+        "size": 13331,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/ada.js",
+        "size": 23180,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/bash.js",
+        "size": 24267,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/fortran.js",
+        "size": 21856,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/gml.js",
+        "size": 1062,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/index.js",
+        "size": 947,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/lean.js",
+        "size": 21761,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/matlab.js",
+        "size": 12021,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/objc.js",
+        "size": 2646,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/pascal.js",
+        "size": 11544,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/rocq.js",
+        "size": 40708,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/shared.js",
+        "size": 4508,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/sql.js",
+        "size": 11623,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/vb.js",
+        "size": 12231,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/dialects/zig.js",
+        "size": 19411,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/documentation.js",
+        "size": 3692,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/emitter.js",
+        "size": 50022,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/evaluation-parser.js",
+        "size": 947,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/exception-handlers.js",
+        "size": 3224,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/exception-parser.js",
+        "size": 3862,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/exceptions.js",
+        "size": 4635,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/for-each.js",
+        "size": 844,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/function-forms.js",
+        "size": 5342,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/io.js",
+        "size": 6665,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/languages.d.ts",
+        "size": 173,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/languages.js",
+        "size": 27004,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/lexer.js",
+        "size": 19585,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/library-members.js",
+        "size": 606,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/lifting.js",
+        "size": 27937,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/loop-parser.js",
+        "size": 10575,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/lowering.js",
+        "size": 17207,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-assembly.js",
+        "size": 15707,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-io.js",
+        "size": 1399,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-llvm.js",
+        "size": 14663,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-managed-io.js",
+        "size": 1755,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-native-io.js",
+        "size": 4477,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader-assembly.js",
+        "size": 17164,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader-jvm-class.js",
+        "size": 15673,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader-llvm.js",
+        "size": 19017,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader-shared.js",
+        "size": 3654,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader-wasm-binary.js",
+        "size": 9463,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader-wasm.js",
+        "size": 12089,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reader.js",
+        "size": 21218,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-reals.js",
+        "size": 3608,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-shared.js",
+        "size": 2388,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-source.js",
+        "size": 2300,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-targets.js",
+        "size": 1574,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine-wasm.js",
+        "size": 15205,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/machine.js",
+        "size": 25583,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/names.js",
+        "size": 21501,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/numbers.js",
+        "size": 8691,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/objects.js",
+        "size": 10174,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/objpak-expressions.js",
+        "size": 4456,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/objpak-reader.js",
+        "size": 8985,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/objpak-runtime.js",
+        "size": 4818,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/objpak-writer.js",
+        "size": 3706,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/objpak.js",
+        "size": 11625,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/parser.js",
+        "size": 43003,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/power.js",
+        "size": 1263,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/query-parser.js",
+        "size": 6202,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/query-writer.js",
+        "size": 6066,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/question-parser.js",
+        "size": 1484,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/questions.js",
+        "size": 7110,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/real-printing.js",
+        "size": 6894,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/record-instances.js",
+        "size": 9800,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/record-model.js",
+        "size": 1833,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/record-parser.js",
+        "size": 8049,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/record-writer.js",
+        "size": 3157,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/rocq-runtime.js",
+        "size": 5186,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/rules.js",
+        "size": 38482,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/rust-print.js",
+        "size": 2996,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/rust-texts.js",
+        "size": 10632,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/source-parser.js",
+        "size": 2697,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/sql-values.js",
+        "size": 9704,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/text-building.js",
+        "size": 9853,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/text-operations.js",
+        "size": 8019,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/type-metadata.js",
+        "size": 5055,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/versions.js",
+        "size": 7393,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/vocabulary.js",
+        "size": 5485,
+        "mode": 420
+      },
+      {
+        "path": "js/src/formal/writer-support.js",
+        "size": 2397,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/concrete.js",
+        "size": 3829,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/engine.d.ts",
+        "size": 4264,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/engine.js",
+        "size": 802,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/index.d.ts",
+        "size": 521,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/index.js",
+        "size": 520,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/tree-sitter-coverage.d.ts",
+        "size": 713,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/tree-sitter-coverage.js",
+        "size": 3107,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/tree-sitter-data.d.ts",
+        "size": 605,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/tree-sitter-data.js",
+        "size": 3976,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/tree-sitter-syntax.d.ts",
+        "size": 615,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/tree-sitter-syntax.js",
+        "size": 2204,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/workspace.d.ts",
+        "size": 3634,
+        "mode": 420
+      },
+      {
+        "path": "js/src/grammar/workspace.js",
+        "size": 6660,
+        "mode": 420
+      },
+      {
+        "path": "js/src/index.d.ts",
+        "size": 17683,
+        "mode": 420
+      },
+      {
+        "path": "js/src/index.js",
+        "size": 4669,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/callables.js",
+        "size": 19553,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/collection-phrases.js",
+        "size": 5286,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/collections.js",
+        "size": 1327,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/evaluation-order.js",
+        "size": 5982,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/for-each.js",
+        "size": 5643,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/imprecision.js",
+        "size": 1670,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/integer-arithmetic.js",
+        "size": 6168,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/io.js",
+        "size": 429,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/library-members.js",
+        "size": 4951,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/library.js",
+        "size": 3948,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/links.js",
+        "size": 1239,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/notation.js",
+        "size": 5448,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/ontology-sources.js",
+        "size": 69667,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/ontology.js",
+        "size": 26098,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/queries.js",
+        "size": 2425,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/question-aspects.js",
+        "size": 172,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/questions.js",
+        "size": 265,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/sql-values.js",
+        "size": 442,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/text-operations.js",
+        "size": 1545,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/tree.js",
+        "size": 9323,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/truth.js",
+        "size": 4988,
+        "mode": 420
+      },
+      {
+        "path": "js/src/meta/types.js",
+        "size": 21261,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/agreement.js",
+        "size": 2738,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/catalog.js",
+        "size": 14113,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/comments.js",
+        "size": 25917,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/definitions.js",
+        "size": 9949,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/grammar.js",
+        "size": 6079,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/levels.js",
+        "size": 2130,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/lines.js",
+        "size": 2308,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/probability.js",
+        "size": 2638,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/prose-reading.js",
+        "size": 7134,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/reader.js",
+        "size": 23728,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/rules.js",
+        "size": 6851,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/schema.js",
+        "size": 1636,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/sources-vocabulary.js",
+        "size": 425452,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/sources.js",
+        "size": 463220,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/standards.js",
+        "size": 18098,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/tokens.js",
+        "size": 5215,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/variants.js",
+        "size": 4117,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/vocabulary.js",
+        "size": 5783,
+        "mode": 420
+      },
+      {
+        "path": "js/src/natural/writer.js",
+        "size": 17606,
+        "mode": 420
+      },
+      {
+        "path": "js/src/server.js",
+        "size": 7109,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/candidates.js",
+        "size": 3320,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/comment-language.js",
+        "size": 3008,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/comment-syntax.js",
+        "size": 1031,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/concrete-syntax.d.ts",
+        "size": 614,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/concrete-syntax.js",
+        "size": 3534,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/corpus-frequencies.js",
+        "size": 516,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/custom-rules.js",
+        "size": 4915,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/decorators.js",
+        "size": 2180,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/detect.js",
+        "size": 9983,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/emission-map.js",
+        "size": 4778,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/equivalence.js",
+        "size": 3047,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/fragments.js",
+        "size": 18480,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/identifier-language.js",
+        "size": 4633,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/layout.js",
+        "size": 22959,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/nesting.js",
+        "size": 6630,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/partial.js",
+        "size": 11354,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/program.d.ts",
+        "size": 456,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/program.js",
+        "size": 1881,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/referents.js",
+        "size": 2271,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/region-map.js",
+        "size": 7270,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/rules-notation.js",
+        "size": 5375,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/source-document.d.ts",
+        "size": 976,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/source-document.js",
+        "size": 4086,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/source-origins.js",
+        "size": 7472,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/source-spans.js",
+        "size": 2516,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/source-syntax.js",
+        "size": 2725,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translation/style.js",
+        "size": 4289,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translator.d.ts",
+        "size": 10615,
+        "mode": 420
+      },
+      {
+        "path": "js/src/translator.js",
+        "size": 27910,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 3768,
+        "mode": 420
+      },
+      {
+        "path": "scripts/update-meta-grammar.mjs",
+        "size": 3389,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/LICENSE",
+        "size": 1211,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/patches.mjs",
+        "size": 4054,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/README.md",
+        "size": 1440,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/SOURCE.json",
+        "size": 44453,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/builtin-grammar.js",
+        "size": 2555,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/concept-ontology.js",
+        "size": 1794,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/concept-records.js",
+        "size": 3919,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/concept-records.json",
+        "size": 744405,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/language-catalog.json",
+        "size": 47606,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/c.lino",
+        "size": 73752,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/csv.lino",
+        "size": 2110,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/diff.lino",
+        "size": 8310,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/go.lino",
+        "size": 37662,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/graphql.lino",
+        "size": 13917,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/ini.lino",
+        "size": 2171,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/java.lino",
+        "size": 48921,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/javascript.lino",
+        "size": 60619,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/json.lino",
+        "size": 2047,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/json5.lino",
+        "size": 4220,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/lean.lino",
+        "size": 49100,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/make.lino",
+        "size": 31058,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/proto.lino",
+        "size": 13294,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/racket.lino",
+        "size": 41459,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/regex.lino",
+        "size": 7782,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/rocq.lino",
+        "size": 84606,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/rust.lino",
+        "size": 68746,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/scheme.lino",
+        "size": 50606,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/solidity.lino",
+        "size": 57764,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/tsx.lino",
+        "size": 96582,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/data/native-grammars/typescript.lino",
+        "size": 96528,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/decorators.js",
+        "size": 9307,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-decorators.js",
+        "size": 4735,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters.js",
+        "size": 698,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/abnf.js",
+        "size": 4349,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/antlr.js",
+        "size": 18277,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/bnf-ebnf.js",
+        "size": 10802,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/common.js",
+        "size": 7238,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/gbnf.js",
+        "size": 12263,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/lark.js",
+        "size": 18115,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/pest.js",
+        "size": 5465,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/structural.js",
+        "size": 12808,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-emitters/tree-sitter-json.js",
+        "size": 7986,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-feature-forms.js",
+        "size": 18505,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers.js",
+        "size": 756,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/abnf.js",
+        "size": 8103,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/antlr-lexer.js",
+        "size": 10667,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/antlr.js",
+        "size": 26866,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/bnf-ebnf.js",
+        "size": 6721,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/common.js",
+        "size": 4332,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/gbnf.js",
+        "size": 16262,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/lark-lexer.js",
+        "size": 8155,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/lark.js",
+        "size": 11662,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/pest.js",
+        "size": 4879,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-importers/tree-sitter-json.js",
+        "size": 6251,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-interchange.js",
+        "size": 31565,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-links.js",
+        "size": 22857,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-merge-normalize.js",
+        "size": 8709,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-merge.js",
+        "size": 25041,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-reconcile.js",
+        "size": 24260,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-rename.js",
+        "size": 6449,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-round-trip.js",
+        "size": 7282,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-runtime.js",
+        "size": 8806,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-runtime/executor.js",
+        "size": 212779,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-runtime/load.js",
+        "size": 30213,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-runtime/operations.js",
+        "size": 9266,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-runtime/syntax-tree.js",
+        "size": 5206,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-runtime/text.js",
+        "size": 5919,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-tiering.js",
+        "size": 1594,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar-validate.js",
+        "size": 15723,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/grammar.js",
+        "size": 14731,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/language-catalog.js",
+        "size": 2281,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/language-identification.js",
+        "size": 4082,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/language-support.js",
+        "size": 4202,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/language-trigrams.js",
+        "size": 18262,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/lino-grammar.js",
+        "size": 21523,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/lino-semantics.js",
+        "size": 11314,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/lino-serialization.js",
+        "size": 9853,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/native-grammar-parser.js",
+        "size": 7387,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/natural-language.js",
+        "size": 15906,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/network.js",
+        "size": 37976,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/pdf-grammar.js",
+        "size": 24218,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/primitives.js",
+        "size": 6421,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/program-translation.js",
+        "size": 13539,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/programming-language-parser.js",
+        "size": 21008,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/query.js",
+        "size": 21118,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/regions.js",
+        "size": 10300,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/source-boundaries.js",
+        "size": 4000,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/substitution.js",
+        "size": 4710,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/text-grammar.js",
+        "size": 3663,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/transform.js",
+        "size": 851,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/aborts.js",
+        "size": 1856,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/check.js",
+        "size": 73211,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/diagnostics.js",
+        "size": 907,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/emit-common.js",
+        "size": 15631,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/emit-javascript.js",
+        "size": 24433,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/emit-lean.js",
+        "size": 33407,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/emit-rocq.js",
+        "size": 49902,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/emit-rust.js",
+        "size": 48656,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/frontend-rules.js",
+        "size": 3662,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/ir.js",
+        "size": 8054,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/javascript-infer.js",
+        "size": 17785,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/javascript-lower.js",
+        "size": 25236,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/javascript.js",
+        "size": 87687,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/lean-root-names.js",
+        "size": 35646,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/lean.js",
+        "size": 31315,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/lexer.js",
+        "size": 13059,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/output.js",
+        "size": 21336,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/proof.js",
+        "size": 7861,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/rocq.js",
+        "size": 46244,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/rust.js",
+        "size": 37070,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/translation/types.js",
+        "size": 2341,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/tree-sitter-node-kind.js",
+        "size": 1046,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/unicode-bidi-classes.js",
+        "size": 5285,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/agda.LICENSE",
+        "size": 1272,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/agda.wasm.gz",
+        "size": 252358,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/bash.LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/bash.wasm.gz",
+        "size": 184962,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/cmake.LICENSE",
+        "size": 1073,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/cmake.wasm.gz",
+        "size": 16456,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/cpp.LICENSE",
+        "size": 1331,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/cpp.wasm.gz",
+        "size": 283842,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/csharp.LICENSE",
+        "size": 1133,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/csharp.wasm.gz",
+        "size": 319749,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/css.LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/css.wasm.gz",
+        "size": 21778,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/dart.LICENSE",
+        "size": 1103,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/dart.wasm.gz",
+        "size": 120783,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/dtd.LICENSE",
+        "size": 1344,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/dtd.wasm.gz",
+        "size": 11466,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/elixir.LICENSE",
+        "size": 10173,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/elixir.wasm.gz",
+        "size": 154294,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/elm.LICENSE",
+        "size": 1078,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/elm.wasm.gz",
+        "size": 40319,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/erlang.LICENSE",
+        "size": 11357,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/erlang.wasm.gz",
+        "size": 49514,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/grammar-lock.json",
+        "size": 21852,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/groovy.LICENSE",
+        "size": 1292,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/groovy.wasm.gz",
+        "size": 98519,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/haskell.LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/haskell.wasm.gz",
+        "size": 302893,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/hcl.LICENSE",
+        "size": 11357,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/hcl.wasm.gz",
+        "size": 21902,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/html.LICENSE",
+        "size": 1333,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/html.wasm.gz",
+        "size": 7136,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/kotlin.LICENSE",
+        "size": 1309,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/kotlin.wasm.gz",
+        "size": 304350,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/lean.LICENSE",
+        "size": 1303,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/lean.wasm.gz",
+        "size": 506312,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/lua.LICENSE",
+        "size": 1302,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/lua.wasm.gz",
+        "size": 13352,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/markdown_inline.LICENSE",
+        "size": 1269,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/markdown_inline.wasm.gz",
+        "size": 63218,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/markdown.LICENSE",
+        "size": 1269,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/markdown.wasm.gz",
+        "size": 60782,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/matlab.LICENSE",
+        "size": 1061,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/matlab.wasm.gz",
+        "size": 62877,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/nix.LICENSE",
+        "size": 1072,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/nix.wasm.gz",
+        "size": 16443,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/NOTICE.md",
+        "size": 11081,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/ocaml_interface.LICENSE",
+        "size": 1094,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/ocaml_interface.wasm.gz",
+        "size": 351464,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/ocaml.LICENSE",
+        "size": 1094,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/ocaml.wasm.gz",
+        "size": 403641,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/odin.LICENSE",
+        "size": 1302,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/odin.wasm.gz",
+        "size": 196511,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/pascal.LICENSE",
+        "size": 1070,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/pascal.wasm.gz",
+        "size": 85078,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/perl.LICENSE",
+        "size": 1071,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/perl.wasm.gz",
+        "size": 292256,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/php.LICENSE",
+        "size": 1166,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/php.wasm.gz",
+        "size": 108905,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/powershell.LICENSE",
+        "size": 1068,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/powershell.wasm.gz",
+        "size": 95716,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/python.LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/python.wasm.gz",
+        "size": 68352,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/r.LICENSE",
+        "size": 1078,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/r.wasm.gz",
+        "size": 51738,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/rocq.LICENSE",
+        "size": 1285,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/rocq.wasm.gz",
+        "size": 769373,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/ruby.LICENSE",
+        "size": 1333,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/ruby.wasm.gz",
+        "size": 166519,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/scala.LICENSE",
+        "size": 1091,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/scala.wasm.gz",
+        "size": 451237,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/sql.LICENSE",
+        "size": 1276,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/sql.wasm.gz",
+        "size": 326736,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/swift.LICENSE",
+        "size": 1068,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/swift.wasm.gz",
+        "size": 367809,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/toml.LICENSE",
+        "size": 1331,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/toml.wasm.gz",
+        "size": 7781,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/vb.LICENSE",
+        "size": 1088,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/vb.wasm.gz",
+        "size": 130591,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/xml.LICENSE",
+        "size": 1344,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/xml.wasm.gz",
+        "size": 16408,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/yaml.LICENSE",
+        "size": 1105,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/yaml.wasm.gz",
+        "size": 35903,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/zig.LICENSE",
+        "size": 1300,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/grammars/zig.wasm.gz",
+        "size": 53337,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/web-tree-sitter/LICENSE",
+        "size": 1080,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/web-tree-sitter/runtime-lock.json",
+        "size": 599,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/web-tree-sitter/utf8-input.patch",
+        "size": 1563,
+        "mode": 420
+      },
+      {
+        "path": "vendor/meta-language-grammar/src/vendor/web-tree-sitter/web-tree-sitter.wasm.gz",
+        "size": 82834,
+        "mode": 420
+      }
+    ],
+    "entryCount": 542,
+    "bundled": []
+  }
+}

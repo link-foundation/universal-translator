@@ -150,8 +150,8 @@ Limits:
   such a variable is printed with `{any}`.
 - In Python, Ruby and other languages without declarations, `x = 5` is read
   as a declaration.
-- In a natural language, a fragment is one or more sentences that match a
-  template of the language.
+- In a natural language, a fragment is one or more sentences derived by the
+  language's link definitions.
 - Machine targets (NASM, GNU as, ARM64, CIL, JVM, LLVM IR, WebAssembly text) hold whole programs only. A statement or
   function on its own is rejected.
 - Perl and Bash have no booleans, so `true` and `false` come back as 1 and 0.
@@ -164,10 +164,13 @@ They are English, Chinese, Hindi, Spanish, French, Arabic, Bengali,
 Portuguese, Russian, Urdu, Indonesian, German, Japanese, Marathi, Telugu,
 Turkish, Tamil, Vietnamese, Korean, Italian, Persian, Swahili, Tagalog,
 Thai, Polish, Ukrainian, Hausa, Gujarati, Punjabi and Dutch. Each one is
-described as data in `data/natural/<id>.lino`: one sentence template for
-every meta statement, one phrase for every operator, and a small lexicon
-for program names. The writer and the reader use the same tables, so every
-sentence the writer produces is one the reader accepts.
+described as data in `data/natural/<id>.lino`: explicit literals, typed
+captures, sequences, choices, and references for statements and operators,
+and a small lexicon for program names. References can be recursive; the
+writer uses a finite canonical derivation that the reader also accepts.
+Production meanings and capture sorts are defined by the shared ontology.
+See [defining a natural language](docs/natural-definitions.md) for the format,
+a recursive example, and compatibility with existing rule APIs.
 
 ```sh
 node bin/universal-translator.js translate javascript russian examples/programs/fizz-buzz.js
@@ -596,6 +599,12 @@ stages. The browser-safe JavaScript entry is
 Both CLIs use Meta Language for grammar-backed CSTs and checked program
 translation between JavaScript, Rust, Lean and Rocq. The npm artifact includes
 the pinned JavaScript engine and its grammars.
+
+A source checkout downloads the pinned JavaScript dependency during `npm ci`.
+Only its lock and compatibility patches are tracked. If install scripts are
+disabled, run `node scripts/update-meta-grammar.mjs` before using grammar APIs.
+The [dependency instructions](vendor/meta-language-grammar/README.md) describe
+digest verification, offline package use, and updating the pin.
 
 ```bash
 universal-translator encode-cst JavaScript examples/programs/hello-world.js > hello.lino

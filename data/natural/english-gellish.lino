@@ -4,34 +4,35 @@ natural:
   extends: english
   profile: gellish
   source: 'https://en.wikipedia.org/wiki/Gellish'
-  grammar:
+  definitions:
     productions:
-      set-element: '@element[array=name] has as new value {value}'
-  templates:
-    function: '{name} is defined as a procedure with input {parameters}'
-    function-without-parameters: '{name} is defined as a procedure without input'
-    declare: '{name} is classified as a variable with initial value {value}'
-    assign: '{name} has as new value {value}'
-    print-line: 'the output has as next line {value}'
-    print: 'the output has as next part {value}'
-    return-value: 'the procedure has as result {value}'
-    return: 'the procedure is ended'
-    nothing: 'no action is performed'
-    evaluate: 'the action {expression} is performed'
-    if: 'if {condition} then the following is performed'
-    else-if: 'else if {condition} then the following is performed'
-    else: 'else the following is performed'
-    while: 'while {condition} the following is repeated'
-    for: 'for each {variable} from {start} to {last} the following is repeated'
-    for-each: 'for each {variable} in {array} the following is repeated'
-    call: '{callee} applied to ({arguments})'
-    call-without-arguments: '{callee} applied to nothing'
-    join: '{left} concatenated with {right}'
-    equal: '{left} is equal to {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not equal to {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is less than {right}' '{left} < {right}'
-    less-or-equal: '{left} is at most {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is greater than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is at least {right}' '{left} >= {right}' '{left} ≥ {right}'
+      set-element: (sequence: (reference: element (array: name)) (literal: ' has as new value ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (capture: name) (literal: ' is defined as a procedure with input ') (capture: parameters))
+      function-without-parameters: (sequence: (capture: name) (literal: ' is defined as a procedure without input'))
+      declare: (sequence: (capture: name) (literal: ' is classified as a variable with initial value ') (capture: value))
+      assign: (sequence: (capture: name) (literal: ' has as new value ') (capture: value))
+      print-line: (sequence: (literal: 'the output has as next line ') (capture: value))
+      print: (sequence: (literal: 'the output has as next part ') (capture: value))
+      return-value: (sequence: (literal: 'the procedure has as result ') (capture: value))
+      return: (literal: 'the procedure is ended')
+      nothing: (literal: 'no action is performed')
+      evaluate: (sequence: (literal: 'the action ') (capture: expression) (literal: ' is performed'))
+      if: (sequence: (literal: 'if ') (capture: condition) (literal: ' then the following is performed'))
+      else-if: (sequence: (literal: 'else if ') (capture: condition) (literal: ' then the following is performed'))
+      else: (literal: 'else the following is performed')
+      while: (sequence: (literal: 'while ') (capture: condition) (literal: ' the following is repeated'))
+      for: (sequence: (literal: 'for each ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ' the following is repeated'))
+      for-each: (sequence: (literal: 'for each ') (capture: variable) (literal: ' in ') (capture: array) (literal: ' the following is repeated'))
+      call: (sequence: (capture: callee) (literal: ' applied to (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' applied to nothing'))
+      join: (sequence: (capture: left) (literal: ' concatenated with ') (capture: right))
+      equal: (choice: (sequence: (capture: left) (literal: ' is equal to ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not equal to ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is less than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is at most ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is greater than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is at least ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
   rules:
     relations: 'is defined as' 'is classified as' 'has as new value' 'has as next line' 'has as next part' 'has as result' 'applied to' 'concatenated with' 'is equal to'

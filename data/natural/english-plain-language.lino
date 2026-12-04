@@ -4,34 +4,35 @@ natural:
   extends: english
   profile: plain-language
   source: 'https://www.iso.org/standard/78907.html'
-  grammar:
+  definitions:
     terms:
-      explain-calculation: 'Here is how to work out {name}'
-      show-value: 'Show {value}'
-      if-not: 'If not'
+      explain-calculation: (sequence: (literal: 'Here is how to work out ') (capture: name))
+      show-value: (sequence: (literal: 'Show ') (capture: value))
+      if-not: (literal: 'If not')
     productions:
-      function: '@explain-calculation from {parameters}'
-      function-without-parameters: '@explain-calculation'
-      print-line: '@show-value on its own line'
-      print: '@show-value'
-      if: '@conditional, @do-this'
-      else-if: '@if-not, but {condition}, @do-this'
-      else: '@if-not, @do-this'
-      for: '@range-loop, @do-this'
-      for-each: '@in-loop, @do-this'
-      less: '{left} is @less-than {right}' '{left} < {right}'
-      set-element: 'Set @element[array=name] to {value}'
-  templates:
-    declare: 'Let {name} start as {value}'
-    assign: 'Set {name} to {value}'
-    return-value: 'The answer is {value}'
-    while: 'As long as {condition}, keep doing this'
-    join: '{left} then {right}'
-    equal: '{left} is {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less-or-equal: '{left} is at most {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is more than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is at least {right}' '{left} >= {right}' '{left} ≥ {right}'
+      function: (sequence: (reference: explain-calculation) (literal: ' from ') (capture: parameters))
+      function-without-parameters: (reference: explain-calculation)
+      print-line: (sequence: (reference: show-value) (literal: ' on its own line'))
+      print: (reference: show-value)
+      if: (sequence: (reference: conditional) (literal: ', ') (reference: do-this))
+      else-if: (sequence: (reference: if-not) (literal: ', but ') (capture: condition) (literal: ', ') (reference: do-this))
+      else: (sequence: (reference: if-not) (literal: ', ') (reference: do-this))
+      for: (sequence: (reference: range-loop) (literal: ', ') (reference: do-this))
+      for-each: (sequence: (reference: in-loop) (literal: ', ') (reference: do-this))
+      less: (choice: (sequence: (capture: left) (literal: ' is ') (reference: less-than) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      set-element: (sequence: (literal: 'Set ') (reference: element (array: name)) (literal: ' to ') (capture: value))
+  definitions:
+    productions:
+      declare: (sequence: (literal: 'Let ') (capture: name) (literal: ' start as ') (capture: value))
+      assign: (sequence: (literal: 'Set ') (capture: name) (literal: ' to ') (capture: value))
+      return-value: (sequence: (literal: 'The answer is ') (capture: value))
+      while: (sequence: (literal: 'As long as ') (capture: condition) (literal: ', keep doing this'))
+      join: (sequence: (capture: left) (literal: ' then ') (capture: right))
+      equal: (choice: (sequence: (capture: left) (literal: ' is ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is at most ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is more than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is at least ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
   rules:
     max-sentence-words: 25
     average-sentence-words: 20

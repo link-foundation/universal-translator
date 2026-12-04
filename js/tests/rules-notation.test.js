@@ -90,6 +90,11 @@ describe('rules as Links Notation', () => {
     expect(readRules(JSON.stringify(exampleRules))).toEqual(exampleRules);
   });
 
+  it('preserves empty custom template lists when saving explicit definitions', () => {
+    const rules = { templates: { english: { 'print-line': [] } } };
+    expect(readRules(formatRules(rules))).toEqual(rules);
+  });
+
   it('says what is wrong', () => {
     expect(() => readRules('parse:\n  (find x)\n')).toThrow(
       'Unknown rule stage "parse"'

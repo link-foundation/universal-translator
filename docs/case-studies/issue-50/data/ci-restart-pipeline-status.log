@@ -1,0 +1,242 @@
+﻿2026-12-04T16:24:55.5298065Z Current runner version: '2.338.2'
+2026-12-04T16:24:55.5324471Z ##[group]Runner Image Provisioner
+2026-12-04T16:24:55.5325363Z Hosted Compute Agent
+2026-12-04T16:24:55.5325953Z Version: 20261111.635
+2026-12-04T16:24:55.5326817Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T16:24:55.5327568Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T16:24:55.5328251Z Worker ID: {21fbbf3e-2295-465c-8f0e-8d72f21b6f3b}
+2026-12-04T16:24:55.5328949Z Region: us-east-1
+2026-12-04T16:24:55.5329474Z Cloud: AWS
+2026-12-04T16:24:55.5329998Z ##[endgroup]
+2026-12-04T16:24:55.5331554Z ##[group]Operating System
+2026-12-04T16:24:55.5332162Z Ubuntu
+2026-12-04T16:24:55.5332704Z 24.04.5
+2026-12-04T16:24:55.5333178Z LTS
+2026-12-04T16:24:55.5333663Z ##[endgroup]
+2026-12-04T16:24:55.5334221Z ##[group]Runner Image
+2026-12-04T16:24:55.5334798Z Image: ubuntu-24.04
+2026-12-04T16:24:55.5335350Z Version: 20261129.29.1
+2026-12-04T16:24:55.5336820Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T16:24:55.5338417Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T16:24:55.5339329Z ##[endgroup]
+2026-12-04T16:24:55.5340454Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T16:24:55.5342887Z Contents: read
+2026-12-04T16:24:55.5343463Z Metadata: read
+2026-12-04T16:24:55.5343985Z ##[endgroup]
+2026-12-04T16:24:55.5346219Z Secret source: Actions
+2026-12-04T16:24:55.5347350Z Cache mode: write
+2026-12-04T16:24:55.5348325Z Prepare workflow directory
+2026-12-04T16:24:55.5731978Z Prepare all required actions
+2026-12-04T16:24:55.5808436Z Getting action download info
+2026-12-04T16:24:55.7384842Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-04T16:24:57.6072005Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-04T16:24:57.8649137Z Complete job name: Pipeline Status
+2026-12-04T16:24:57.9390263Z ##[group]Run actions/checkout@v7
+2026-12-04T16:24:57.9391426Z with:
+2026-12-04T16:24:57.9392511Z   persist-credentials: false
+2026-12-04T16:24:57.9393548Z   repository: link-foundation/universal-translator
+2026-12-04T16:24:57.9400140Z   token: ***
+2026-12-04T16:24:57.9400945Z   ssh-strict: true
+2026-12-04T16:24:57.9401704Z   ssh-user: git
+2026-12-04T16:24:57.9402441Z   clean: true
+2026-12-04T16:24:57.9403243Z   sparse-checkout-cone-mode: true
+2026-12-04T16:24:57.9404145Z   fetch-depth: 1
+2026-12-04T16:24:57.9404923Z   fetch-tags: false
+2026-12-04T16:24:57.9405692Z   show-progress: true
+2026-12-04T16:24:57.9406639Z   lfs: false
+2026-12-04T16:24:57.9407439Z   submodules: false
+2026-12-04T16:24:57.9408243Z   set-safe-directory: true
+2026-12-04T16:24:57.9409131Z   allow-unsafe-pr-checkout: false
+2026-12-04T16:24:57.9410219Z env:
+2026-12-04T16:24:57.9410906Z   GIT_CONFIG_COUNT: 1
+2026-12-04T16:24:57.9411783Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T16:24:57.9412816Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T16:24:57.9413684Z ##[endgroup]
+2026-12-04T16:25:01.2282989Z Syncing repository: link-foundation/universal-translator
+2026-12-04T16:25:01.2284235Z ##[group]Getting Git version info
+2026-12-04T16:25:01.2284621Z Working directory is '/home/runner/work/universal-translator/universal-translator'
+2026-12-04T16:25:01.2285181Z [command]/usr/bin/git version
+2026-12-04T16:25:01.5349502Z git version 2.56.1
+2026-12-04T16:25:01.5367244Z ##[endgroup]
+2026-12-04T16:25:01.5375998Z Temporarily overriding HOME='/home/runner/work/_temp/2a534522-7bfb-4802-9766-b3496ea7f734' before making global git config changes
+2026-12-04T16:25:01.5377109Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T16:25:01.5381145Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/universal-translator/universal-translator
+2026-12-04T16:25:01.5745922Z Deleting the contents of '/home/runner/work/universal-translator/universal-translator'
+2026-12-04T16:25:01.5749124Z ##[group]Determining repository object format
+2026-12-04T16:25:01.5750317Z ##[endgroup]
+2026-12-04T16:25:01.5750749Z ##[group]Initializing the repository
+2026-12-04T16:25:01.5754964Z [command]/usr/bin/git init /home/runner/work/universal-translator/universal-translator
+2026-12-04T16:25:01.6907089Z Initialized empty Git repository in /home/runner/work/universal-translator/universal-translator/.git/
+2026-12-04T16:25:01.6916759Z [command]/usr/bin/git remote add origin https://github.com/link-foundation/universal-translator
+2026-12-04T16:25:01.6961877Z ##[endgroup]
+2026-12-04T16:25:01.6962433Z ##[group]Disabling automatic garbage collection
+2026-12-04T16:25:01.6965150Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T16:25:01.6988911Z ##[endgroup]
+2026-12-04T16:25:01.6989275Z ##[group]Setting up auth
+2026-12-04T16:25:01.6989641Z Removing SSH command configuration
+2026-12-04T16:25:01.6994629Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T16:25:01.7021153Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T16:25:02.1500703Z Removing HTTP extra header
+2026-12-04T16:25:02.1506316Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T16:25:02.1540060Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T16:25:02.1691858Z Removing includeIf entries pointing to credentials config files
+2026-12-04T16:25:02.1697524Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T16:25:02.1724621Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T16:25:02.1882471Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T16:25:02.1912971Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path /home/runner/work/_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:02.1935708Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:02.1959009Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:02.1982985Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:02.2003030Z ##[endgroup]
+2026-12-04T16:25:02.2003426Z ##[group]Fetching the repository
+2026-12-04T16:25:02.2008870Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +702110f57e3399d982d361afa0f45ef4de3c8e83:refs/remotes/pull/51/merge
+2026-12-04T16:25:04.7174009Z From https://github.com/link-foundation/universal-translator
+2026-12-04T16:25:04.7174609Z  * [new ref]         702110f57e3399d982d361afa0f45ef4de3c8e83 -> pull/51/merge
+2026-12-04T16:25:04.7178267Z ##[endgroup]
+2026-12-04T16:25:04.7180650Z ##[group]Determining the checkout info
+2026-12-04T16:25:04.7181031Z ##[endgroup]
+2026-12-04T16:25:04.7183088Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T16:25:04.7247342Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T16:25:04.7273930Z ##[group]Checking out the ref
+2026-12-04T16:25:04.7278519Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/51/merge
+2026-12-04T16:25:05.2400164Z Note: switching to 'refs/remotes/pull/51/merge'.
+2026-12-04T16:25:05.2400812Z 
+2026-12-04T16:25:05.2400973Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-04T16:25:05.2401311Z changes and commit them, and you can discard any commits you make in this
+2026-12-04T16:25:05.2401637Z state without impacting any branches by switching back to a branch.
+2026-12-04T16:25:05.2401825Z 
+2026-12-04T16:25:05.2401970Z If you want to create a new branch to retain commits you create, you may
+2026-12-04T16:25:05.2402300Z do so (now or later) by using -c with the switch command. Example:
+2026-12-04T16:25:05.2402472Z 
+2026-12-04T16:25:05.2402580Z   git switch -c <new-branch-name>
+2026-12-04T16:25:05.2402739Z 
+2026-12-04T16:25:05.2402823Z Or undo this operation with:
+2026-12-04T16:25:05.2402937Z 
+2026-12-04T16:25:05.2403011Z   git switch -
+2026-12-04T16:25:05.2403108Z 
+2026-12-04T16:25:05.2403265Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-04T16:25:05.2403520Z 
+2026-12-04T16:25:05.2403743Z HEAD is now at 702110f Merge 40371666813187f59ad3a15a5c975f26e75948f1 into 8b7494103e204c65de71891f0404b21a80d07581
+2026-12-04T16:25:05.2437240Z ##[endgroup]
+2026-12-04T16:25:05.2481267Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T16:25:05.2502817Z 702110f57e3399d982d361afa0f45ef4de3c8e83
+2026-12-04T16:25:05.2509593Z ##[group]Removing auth
+2026-12-04T16:25:05.2509982Z Removing SSH command configuration
+2026-12-04T16:25:05.2512410Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T16:25:05.2536163Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T16:25:05.2700759Z Removing HTTP extra header
+2026-12-04T16:25:05.2704511Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T16:25:05.2729668Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T16:25:05.2892286Z Removing includeIf entries pointing to credentials config files
+2026-12-04T16:25:05.2894439Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T16:25:05.2918416Z includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path
+2026-12-04T16:25:05.2919050Z includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path
+2026-12-04T16:25:05.2919458Z includeif.gitdir:/github/workspace/.git.path
+2026-12-04T16:25:05.2919808Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T16:25:05.2925181Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path
+2026-12-04T16:25:05.2942949Z /home/runner/work/_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:05.2951820Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-7c227042\-018f\-4ed9\-8d82\-a3dc87e39666\.config
+2026-12-04T16:25:05.2979952Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path
+2026-12-04T16:25:05.3002680Z /home/runner/work/_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:05.3009490Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-7c227042\-018f\-4ed9\-8d82\-a3dc87e39666\.config
+2026-12-04T16:25:05.3032991Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-04T16:25:05.3054445Z /github/runner_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:05.3056374Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-7c227042\-018f\-4ed9\-8d82\-a3dc87e39666\.config
+2026-12-04T16:25:05.3080261Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T16:25:05.3098731Z /github/runner_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config
+2026-12-04T16:25:05.3103792Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-7c227042\-018f\-4ed9\-8d82\-a3dc87e39666\.config
+2026-12-04T16:25:05.3127745Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T16:25:05.3280769Z Removing credentials config '/home/runner/work/_temp/git-credentials-7c227042-018f-4ed9-8d82-a3dc87e39666.config'
+2026-12-04T16:25:05.3287235Z ##[endgroup]
+2026-12-04T16:25:05.3473343Z ##[group]Run actions/setup-node@v7
+2026-12-04T16:25:05.3473544Z with:
+2026-12-04T16:25:05.3473695Z   node-version: 24.x
+2026-12-04T16:25:05.3473859Z   check-latest: false
+2026-12-04T16:25:05.3474022Z   allow-alpha: false
+2026-12-04T16:25:05.3475684Z   token: ***
+2026-12-04T16:25:05.3475994Z   package-manager-cache: true
+2026-12-04T16:25:05.3476209Z env:
+2026-12-04T16:25:05.3476360Z   GIT_CONFIG_COUNT: 1
+2026-12-04T16:25:05.3476757Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T16:25:05.3476962Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T16:25:05.3477224Z ##[endgroup]
+2026-12-04T16:25:05.5781021Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+2026-12-04T16:25:07.1430576Z ##[group]Environment details
+2026-12-04T16:25:10.5152060Z node: v24.22.3
+2026-12-04T16:25:10.5152301Z npm: 11.19.1
+2026-12-04T16:25:10.5152455Z yarn: 1.22.22
+2026-12-04T16:25:10.5152891Z ##[endgroup]
+2026-12-04T16:25:10.5155985Z Detected npm as the package manager from package.json's packageManager field. Auto caching has been enabled for npm. If you want to disable it, set package-manager-cache input to false
+2026-12-04T16:25:10.5169162Z [command]/opt/hostedtoolcache/node/24.22.3/x64/bin/npm config get cache
+2026-12-04T16:25:10.8757870Z /home/runner/.npm
+2026-12-04T16:25:11.0207360Z Cache hit for: node-cache-Linux-x64-npm-b2bca39b451a6d207cbdb24e02fc55c4ad9cf223e15a8639221017450b236adb
+2026-12-04T16:25:11.6094009Z Received 44439319 of 44439319 (100.0%), 85.6 MBs/sec
+2026-12-04T16:25:11.6094352Z Cache Size: ~42 MB (44439319 B)
+2026-12-04T16:25:11.6317636Z [command]/usr/bin/tar -xf /home/runner/work/_temp/2cfd5901-e626-4639-92d7-d82c7fd2cd74/cache.tzst -P -C /home/runner/work/universal-translator/universal-translator --use-compress-program unzstd
+2026-12-04T16:25:11.7083775Z Cache restored successfully
+2026-12-04T16:25:11.7105840Z Cache restored from key: node-cache-Linux-x64-npm-b2bca39b451a6d207cbdb24e02fc55c4ad9cf223e15a8639221017450b236adb
+2026-12-04T16:25:11.7544160Z ##[group]Run bash scripts/check-pipeline-status.sh
+2026-12-04T16:25:11.7544506Z [36;1mbash scripts/check-pipeline-status.sh[0m
+2026-12-04T16:25:12.6308630Z shell: /usr/bin/bash -e {0}
+2026-12-04T16:25:12.6308898Z env:
+2026-12-04T16:25:12.6309071Z   GIT_CONFIG_COUNT: 1
+2026-12-04T16:25:12.6309259Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T16:25:12.6309470Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T16:25:12.6310573Z   NEEDS_JSON: {
+  "web-build": {
+    "result": "success",
+    "outputs": {}
+  },
+  "pages-deploy": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "desktop-package": {
+    "result": "success",
+    "outputs": {}
+  },
+  "android-build": {
+    "result": "skipped",
+    "outputs": {}
+  },
+  "web-e2e": {
+    "result": "success",
+    "outputs": {}
+  },
+  "safari-gutter": {
+    "result": "abandoned",
+    "outputs": {}
+  },
+  "preview-check": {
+    "result": "success",
+    "outputs": {}
+  },
+  "preview-regen": {
+    "result": "skipped",
+    "outputs": {}
+  }
+}
+2026-12-04T16:25:12.6311927Z   RUN_SHA: 40371666813187f59ad3a15a5c975f26e75948f1
+2026-12-04T16:25:12.6312161Z   BRANCH_NAME: issue-50-85fdb135c441
+2026-12-04T16:25:12.6312370Z   HEAD_REF: refs/pull/51/head
+2026-12-04T16:25:12.6312553Z ##[endgroup]
+2026-12-04T16:25:12.6863768Z Failed jobs:    safari-gutter
+2026-12-04T16:25:12.6864132Z Cancelled jobs: <none>
+2026-12-04T16:25:12.6877297Z ##[error]Failing jobs: safari-gutter
+2026-12-04T16:25:12.6886310Z ##[error]Process completed with exit code 1.
+2026-12-04T16:25:12.6983161Z Post job cleanup.
+2026-12-04T16:25:12.7660181Z [command]/usr/bin/git version
+2026-12-04T16:25:12.7692010Z git version 2.56.1
+2026-12-04T16:25:12.7720583Z Temporarily overriding HOME='/home/runner/work/_temp/9b80d8c4-194a-49d3-8367-91e8b25d1ad8' before making global git config changes
+2026-12-04T16:25:12.7721426Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T16:25:12.7725182Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/universal-translator/universal-translator
+2026-12-04T16:25:12.7751363Z Removing SSH command configuration
+2026-12-04T16:25:12.7756973Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T16:25:12.7783741Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T16:25:12.7962858Z Removing HTTP extra header
+2026-12-04T16:25:12.7967236Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T16:25:12.7999658Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T16:25:12.8170110Z Removing includeIf entries pointing to credentials config files
+2026-12-04T16:25:12.8183979Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T16:25:12.8202604Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T16:25:12.8502407Z Cleaning up orphan processes

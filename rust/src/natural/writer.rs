@@ -710,7 +710,11 @@ impl Writer<'_> {
 
 /// A meta program written in a controlled natural language.
 pub fn write_natural(program: &Node, id: &str) -> Result<String, String> {
-    let language = natural_language(id)?;
+    write_natural_with(program, natural_language(id)?)
+}
+
+/// Write with a compiled profile, including an independently defined one.
+pub fn write_natural_with(program: &Node, language: &Language) -> Result<String, String> {
     let sentence = !language.variants("for-each").is_empty();
     Writer {
         language,

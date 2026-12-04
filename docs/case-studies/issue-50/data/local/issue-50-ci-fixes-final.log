@@ -1,0 +1,44 @@
+▶ install-git-hooks.mjs
+  ✔ replaces the unconditionally-masked prepare script (1.387935ms)
+✔ install-git-hooks.mjs (2.921598ms)
+▶ install-git-hooks.mjs verification
+  ✔ runs husky and passes when core.hooksPath is set (75.924791ms)
+  ✔ fails when husky leaves core.hooksPath unset (92.428128ms)
+  ✔ reports it when husky says nothing (110.831413ms)
+  ✔ skips on CI (69.37826ms)
+  ✔ skips with HUSKY=0 (72.966329ms)
+  ✔ skips outside a git repository (71.126436ms)
+✔ install-git-hooks.mjs verification (493.666206ms)
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (737.92063ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (22.608722ms)
+  ✔ supports mutual recursion and capture aliases (4.311123ms)
+  ✔ accepts ontology-defined technical productions and exact literal values (15.158775ms)
+  ✔ rejects undefined, unproductive, malformed and excessive definitions atomically (21.813019ms)
+✔ executable recursive definitions (803.462611ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (328.15191ms)
+▶ requirements gate
+  ✔ reports every requirement as done or blocked with a reason (2397.180435ms)
+✔ requirements gate (2398.378224ms)
+▶ rules as Links Notation
+  ✔ reads the example rule file (8.833946ms)
+  ✔ writes the same text back (3.434167ms)
+  ✔ uses "name:" only for stages, languages and template keys (0.625359ms)
+  ✔ quotes texts with spaces, brackets and quotes (2.25046ms)
+  ✔ reads a rule without "replace" and writes nothing for no rules (0.625699ms)
+  ✔ still reads rules written as JSON (0.348805ms)
+  ✔ preserves empty custom template lists when saving explicit definitions (0.508503ms)
+  ✔ says what is wrong (2.385764ms)
+  ✔ translates with the rules given as text (702.301648ms)
+  ✔ reads a .lino rule file on the command line (41.74447ms)
+  ✔ is accepted by the server as text (124.540893ms)
+✔ rules as Links Notation (890.376996ms)
+✔ keeps translator production chunks free of dependency cycles (46.589247ms)
+ℹ tests 26
+ℹ suites 5
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2842.508407

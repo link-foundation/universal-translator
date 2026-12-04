@@ -4,34 +4,35 @@ natural:
   extends: english
   profile: asd-ste100
   source: 'https://www.asd-ste100.org/'
-  grammar:
+  definitions:
     productions:
-      set-element: 'Set @element[array=name] to {value}'
-  templates:
-    function: 'Procedure {name} with {parameters}'
-    function-without-parameters: 'Procedure {name}'
-    declare: 'Set {name} to {value}'
-    assign: 'Change {name} to {value}'
-    print-line: 'Write line {value}'
-    print: 'Write {value}'
-    return-value: 'Return {value}'
-    return: 'Stop'
-    nothing: 'Do nothing'
-    evaluate: 'Do {expression}'
-    if: 'If {condition}, do these steps'
-    else-if: 'If not, and if {condition}, do these steps'
-    else: 'If not, do these steps'
-    while: 'While {condition}, do these steps again'
-    for: 'For each {variable} from {start} to {last}, do these steps'
-    for-each: 'For each {variable} in {array}, do these steps'
-    join: '{left} then {right}'
-    equal: '{left} equals {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is less than {right}' '{left} < {right}'
-    less-or-equal: '{left} is not more than {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is more than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is not less than {right}' '{left} >= {right}' '{left} ≥ {right}'
-    new-array: 'a list of {length} items with the value {fill}'
+      set-element: (sequence: (literal: 'Set ') (reference: element (array: name)) (literal: ' to ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Procedure ') (capture: name) (literal: ' with ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Procedure ') (capture: name))
+      declare: (sequence: (literal: 'Set ') (capture: name) (literal: ' to ') (capture: value))
+      assign: (sequence: (literal: 'Change ') (capture: name) (literal: ' to ') (capture: value))
+      print-line: (sequence: (literal: 'Write line ') (capture: value))
+      print: (sequence: (literal: 'Write ') (capture: value))
+      return-value: (sequence: (literal: 'Return ') (capture: value))
+      return: (literal: Stop)
+      nothing: (literal: 'Do nothing')
+      evaluate: (sequence: (literal: 'Do ') (capture: expression))
+      if: (sequence: (literal: 'If ') (capture: condition) (literal: ', do these steps'))
+      else-if: (sequence: (literal: 'If not, and if ') (capture: condition) (literal: ', do these steps'))
+      else: (literal: 'If not, do these steps')
+      while: (sequence: (literal: 'While ') (capture: condition) (literal: ', do these steps again'))
+      for: (sequence: (literal: 'For each ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ', do these steps'))
+      for-each: (sequence: (literal: 'For each ') (capture: variable) (literal: ' in ') (capture: array) (literal: ', do these steps'))
+      join: (sequence: (capture: left) (literal: ' then ') (capture: right))
+      equal: (choice: (sequence: (capture: left) (literal: ' equals ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is less than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is not more than ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is more than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is not less than ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      new-array: (sequence: (literal: 'a list of ') (capture: length) (literal: ' items with the value ') (capture: fill))
   rules:
     max-sentence-words: 20
     sentence-starts: procedure set change write return stop do if while for

@@ -1,0 +1,20 @@
+▶ rules as Links Notation
+  ✔ reads the example rule file (6.391868ms)
+  ✔ writes the same text back (3.771243ms)
+  ✔ uses "name:" only for stages, languages and template keys (0.566832ms)
+  ✔ quotes texts with spaces, brackets and quotes (0.830056ms)
+  ✔ reads a rule without "replace" and writes nothing for no rules (0.37981ms)
+  ✔ still reads rules written as JSON (0.364367ms)
+  ✔ says what is wrong (0.930417ms)
+  ✔ translates with the rules given as text (543.693151ms)
+  ✔ reads a .lino rule file on the command line (35.991597ms)
+  ✔ is accepted by the server as text (100.805235ms)
+✔ rules as Links Notation (696.403741ms)
+ℹ tests 10
+ℹ suites 1
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1376.941777

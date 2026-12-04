@@ -11,67 +11,68 @@ natural:
   list-and: 'і'
   true: 'істина'
   false: 'хиба'
-  note: 'Примітка: {text}'
-  grammar:
+  note: (sequence: (literal: 'Примітка: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'Що таке'
-      query-scope: 'для кожного {variable} у {source}'
-      query-deferred: '«відкладено»'
+      interrogative: (literal: 'Що таке')
+      query-scope: (sequence: (literal: 'для кожного ') (capture: variable) (literal: ' у ') (capture: source))
+      query-deferred: (literal: «відкладено»)
     productions:
-      answer-type: 'тип сутності {subject}'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: 'документація сутності {subject}'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: 'вихідний код сутності {subject}'
-      question-source: '@interrogative @answer-source'
-      answer-details: 'докладна інформація про сутність {subject}'
-      question-details: '@interrogative @answer-details'
-      answer-query: 'значення {projection} @query-scope за умови {condition}'
-      question-query: 'Які значення {projection} @query-scope задовольняють {condition}'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'елемент {index} списку {array}'
-      set-element: 'Змінити @element[array=name] на {value}'
-  templates:
-    documentation: 'Документація є {value}'
-    function: 'Визначити {name} через {parameters}'
-    function-without-parameters: 'Визначити {name}'
-    declare: 'Створити {name} зі значенням {value}' 'Нехай {name} дорівнює {value}' 'Нехай {name} буде {value}'
-    assign: 'Змінити {name} на {value}' 'Встановити {name} в {value}' 'Присвоїти {name} значення {value}'
-    increase: 'Збільшити {name} на {value}' 'Додати {value} до {name}'
-    decrease: 'Зменшити {name} на {value}' 'Відняти {value} від {name}'
-    print-line: 'Написати {value} і завершити рядок' 'Надрукувати {value}' 'Вивести {value}' 'Показати {value}'
-    print: 'Написати {value}'
-    return-value: 'Повернути {value}'
-    return: 'Зупинитися тут'
-    nothing: 'Нічого не робити'
-    evaluate: 'Виконати {expression}'
-    if: 'Якщо {condition}, зробити це' 'Якщо {condition}, то' 'Якщо {condition}'
-    else-if: 'Інакше, якщо {condition}, зробити це'
-    else: 'Інакше зробити це'
-    while: 'Поки {condition}, повторювати це'
-    for: 'Для кожного {variable} від {start} до {last} повторювати це'
-    call: '{callee} від ({arguments})'
-    call-without-arguments: '{callee} без аргументів'
-    join: '{left} потім {right}'
-    or: '{left} або {right}'
-    and: '{left} і {right}'
-    not: 'не {operand}'
-    negate: 'протилежне {operand}'
-    equal: '{left} дорівнює {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} не дорівнює {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} менше за {right}' '{left} менше {right}' '{left} менше ніж {right}' '{left} < {right}'
-    less-or-equal: '{left} не більше за {right}' '{left} менше або дорівнює {right}' '{left} менше чи дорівнює {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} більше за {right}' '{left} більше {right}' '{left} більше ніж {right}' '{left} > {right}'
-    greater-or-equal: '{left} не менше за {right}' '{left} більше або дорівнює {right}' '{left} більше чи дорівнює {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} плюс {right}' '{left} + {right}'
-    subtract: '{left} мінус {right}' '{left} - {right}'
-    multiply: '{left} помножити на {right}' '{left} * {right}'
-    divide: '{left} поділити на {right}' '{left} / {right}'
-    remainder: '{left} за модулем {right}' '{left} % {right}'
-    array: 'список ({elements})'
-    new-array: 'список довжини {length} зі значеннями {fill}'
-    length: 'довжина {array}'
+      answer-type: (sequence: (literal: 'тип сутності ') (capture: subject))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (literal: 'документація сутності ') (capture: subject))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (literal: 'вихідний код сутності ') (capture: subject))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (literal: 'докладна інформація про сутність ') (capture: subject))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'значення ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' за умови ') (capture: condition))
+      question-query: (sequence: (literal: 'Які значення ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' задовольняють ') (capture: condition))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'елемент ') (capture: index) (literal: ' списку ') (capture: array))
+      set-element: (sequence: (literal: 'Змінити ') (reference: element (array: name)) (literal: ' на ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Документація є ') (capture: value))
+      function: (sequence: (literal: 'Визначити ') (capture: name) (literal: ' через ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Визначити ') (capture: name))
+      declare: (choice: (sequence: (literal: 'Створити ') (capture: name) (literal: ' зі значенням ') (capture: value)) (sequence: (literal: 'Нехай ') (capture: name) (literal: ' дорівнює ') (capture: value)) (sequence: (literal: 'Нехай ') (capture: name) (literal: ' буде ') (capture: value)))
+      assign: (choice: (sequence: (literal: 'Змінити ') (capture: name) (literal: ' на ') (capture: value)) (sequence: (literal: 'Встановити ') (capture: name) (literal: ' в ') (capture: value)) (sequence: (literal: 'Присвоїти ') (capture: name) (literal: ' значення ') (capture: value)))
+      increase: (choice: (sequence: (literal: 'Збільшити ') (capture: name) (literal: ' на ') (capture: value)) (sequence: (literal: 'Додати ') (capture: value) (literal: ' до ') (capture: name)))
+      decrease: (choice: (sequence: (literal: 'Зменшити ') (capture: name) (literal: ' на ') (capture: value)) (sequence: (literal: 'Відняти ') (capture: value) (literal: ' від ') (capture: name)))
+      print-line: (choice: (sequence: (literal: 'Написати ') (capture: value) (literal: ' і завершити рядок')) (sequence: (literal: 'Надрукувати ') (capture: value)) (sequence: (literal: 'Вивести ') (capture: value)) (sequence: (literal: 'Показати ') (capture: value)))
+      print: (sequence: (literal: 'Написати ') (capture: value))
+      return-value: (sequence: (literal: 'Повернути ') (capture: value))
+      return: (literal: 'Зупинитися тут')
+      nothing: (literal: 'Нічого не робити')
+      evaluate: (sequence: (literal: 'Виконати ') (capture: expression))
+      if: (choice: (sequence: (literal: 'Якщо ') (capture: condition) (literal: ', зробити це')) (sequence: (literal: 'Якщо ') (capture: condition) (literal: ', то')) (sequence: (literal: 'Якщо ') (capture: condition)))
+      else-if: (sequence: (literal: 'Інакше, якщо ') (capture: condition) (literal: ', зробити це'))
+      else: (literal: 'Інакше зробити це')
+      while: (sequence: (literal: 'Поки ') (capture: condition) (literal: ', повторювати це'))
+      for: (sequence: (literal: 'Для кожного ') (capture: variable) (literal: ' від ') (capture: start) (literal: ' до ') (capture: last) (literal: ' повторювати це'))
+      call: (sequence: (capture: callee) (literal: ' від (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' без аргументів'))
+      join: (sequence: (capture: left) (literal: ' потім ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' або ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' і ') (capture: right))
+      not: (sequence: (literal: 'не ') (capture: operand))
+      negate: (sequence: (literal: 'протилежне ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' дорівнює ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' не дорівнює ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' менше за ') (capture: right)) (sequence: (capture: left) (literal: ' менше ') (capture: right)) (sequence: (capture: left) (literal: ' менше ніж ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' не більше за ') (capture: right)) (sequence: (capture: left) (literal: ' менше або дорівнює ') (capture: right)) (sequence: (capture: left) (literal: ' менше чи дорівнює ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' більше за ') (capture: right)) (sequence: (capture: left) (literal: ' більше ') (capture: right)) (sequence: (capture: left) (literal: ' більше ніж ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' не менше за ') (capture: right)) (sequence: (capture: left) (literal: ' більше або дорівнює ') (capture: right)) (sequence: (capture: left) (literal: ' більше чи дорівнює ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' плюс ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' мінус ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' помножити на ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' поділити на ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' за модулем ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'список (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'список довжини ') (capture: length) (literal: ' зі значеннями ') (capture: fill))
+      length: (sequence: (literal: 'довжина ') (capture: array))
   words:
     ackermann: 'аккерман'
     bottles: 'пляшки'

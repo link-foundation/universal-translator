@@ -11,67 +11,68 @@ natural:
   list-and: 'dan'
   true: 'benar'
   false: 'salah'
-  note: 'Catatan: {text}'
-  grammar:
+  note: (sequence: (literal: 'Catatan: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'Apa'
-      query-scope: 'untuk setiap {variable} dalam {source}'
-      query-deferred: '“tertunda”'
+      interrogative: (literal: Apa)
+      query-scope: (sequence: (literal: 'untuk setiap ') (capture: variable) (literal: ' dalam ') (capture: source))
+      query-deferred: (literal: “tertunda”)
     productions:
-      answer-type: 'tipe dari {subject}'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: 'dokumentasi dari {subject}'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: 'kode sumber dari {subject}'
-      question-source: '@interrogative @answer-source'
-      answer-details: 'informasi terperinci tentang {subject}'
-      question-details: '@interrogative @answer-details'
-      answer-query: 'nilai {projection} @query-scope dengan {condition}'
-      question-query: 'Apa @answer-query'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'elemen {index} pada {array}'
-      set-element: 'Ubah @element[array=name] menjadi {value}'
-  templates:
-    documentation: 'Dokumentasinya adalah {value}'
-    function: 'Definisikan {name} dengan {parameters}'
-    function-without-parameters: 'Definisikan {name}'
-    declare: 'Buat {name} dengan nilai {value}'
-    assign: 'Ubah {name} menjadi {value}'
-    increase: 'Naikkan {name} sebesar {value}' 'Tambahkan {value} ke {name}'
-    decrease: 'Turunkan {name} sebesar {value}' 'Kurangkan {value} dari {name}'
-    print-line: 'Tulis {value} dan akhiri baris'
-    print: 'Tulis {value}'
-    return-value: 'Kembalikan {value}'
-    return: 'Berhenti di sini'
-    nothing: 'Tidak melakukan apa pun'
-    evaluate: 'Jalankan {expression}'
-    if: 'Jika {condition}, lakukan ini'
-    else-if: 'Selain itu, jika {condition}, lakukan ini'
-    else: 'Selain itu, lakukan ini'
-    while: 'Selama {condition}, ulangi ini'
-    for: 'Untuk setiap {variable} dari {start} sampai {last}, ulangi ini'
-    call: '{callee} dari ({arguments})'
-    call-without-arguments: '{callee} tanpa argumen'
-    join: '{left} diikuti {right}'
-    or: '{left} atau {right}'
-    and: '{left} dan {right}'
-    not: 'tidak {operand}'
-    negate: 'negatif {operand}'
-    equal: '{left} sama dengan {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} tidak sama dengan {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} kurang dari {right}' '{left} < {right}'
-    less-or-equal: '{left} paling banyak {right}' '{left} kurang dari atau sama dengan {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} lebih dari {right}' '{left} > {right}'
-    greater-or-equal: '{left} paling sedikit {right}' '{left} lebih dari atau sama dengan {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} ditambah {right}' '{left} + {right}'
-    subtract: '{left} dikurangi {right}' '{left} - {right}'
-    multiply: '{left} dikali {right}' '{left} * {right}'
-    divide: '{left} dibagi {right}' '{left} / {right}'
-    remainder: '{left} modulo {right}' '{left} % {right}'
-    array: 'daftar ({elements})'
-    new-array: 'daftar sepanjang {length} berisi {fill}'
-    length: 'panjang {array}'
+      answer-type: (sequence: (literal: 'tipe dari ') (capture: subject))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (literal: 'dokumentasi dari ') (capture: subject))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (literal: 'kode sumber dari ') (capture: subject))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (literal: 'informasi terperinci tentang ') (capture: subject))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'nilai ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' dengan ') (capture: condition))
+      question-query: (sequence: (literal: 'Apa ') (reference: answer-query))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'elemen ') (capture: index) (literal: ' pada ') (capture: array))
+      set-element: (sequence: (literal: 'Ubah ') (reference: element (array: name)) (literal: ' menjadi ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Dokumentasinya adalah ') (capture: value))
+      function: (sequence: (literal: 'Definisikan ') (capture: name) (literal: ' dengan ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Definisikan ') (capture: name))
+      declare: (sequence: (literal: 'Buat ') (capture: name) (literal: ' dengan nilai ') (capture: value))
+      assign: (sequence: (literal: 'Ubah ') (capture: name) (literal: ' menjadi ') (capture: value))
+      increase: (choice: (sequence: (literal: 'Naikkan ') (capture: name) (literal: ' sebesar ') (capture: value)) (sequence: (literal: 'Tambahkan ') (capture: value) (literal: ' ke ') (capture: name)))
+      decrease: (choice: (sequence: (literal: 'Turunkan ') (capture: name) (literal: ' sebesar ') (capture: value)) (sequence: (literal: 'Kurangkan ') (capture: value) (literal: ' dari ') (capture: name)))
+      print-line: (sequence: (literal: 'Tulis ') (capture: value) (literal: ' dan akhiri baris'))
+      print: (sequence: (literal: 'Tulis ') (capture: value))
+      return-value: (sequence: (literal: 'Kembalikan ') (capture: value))
+      return: (literal: 'Berhenti di sini')
+      nothing: (literal: 'Tidak melakukan apa pun')
+      evaluate: (sequence: (literal: 'Jalankan ') (capture: expression))
+      if: (sequence: (literal: 'Jika ') (capture: condition) (literal: ', lakukan ini'))
+      else-if: (sequence: (literal: 'Selain itu, jika ') (capture: condition) (literal: ', lakukan ini'))
+      else: (literal: 'Selain itu, lakukan ini')
+      while: (sequence: (literal: 'Selama ') (capture: condition) (literal: ', ulangi ini'))
+      for: (sequence: (literal: 'Untuk setiap ') (capture: variable) (literal: ' dari ') (capture: start) (literal: ' sampai ') (capture: last) (literal: ', ulangi ini'))
+      call: (sequence: (capture: callee) (literal: ' dari (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' tanpa argumen'))
+      join: (sequence: (capture: left) (literal: ' diikuti ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' atau ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' dan ') (capture: right))
+      not: (sequence: (literal: 'tidak ') (capture: operand))
+      negate: (sequence: (literal: 'negatif ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' sama dengan ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' tidak sama dengan ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' kurang dari ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' paling banyak ') (capture: right)) (sequence: (capture: left) (literal: ' kurang dari atau sama dengan ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' lebih dari ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' paling sedikit ') (capture: right)) (sequence: (capture: left) (literal: ' lebih dari atau sama dengan ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' ditambah ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' dikurangi ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' dikali ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' dibagi ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' modulo ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'daftar (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'daftar sepanjang ') (capture: length) (literal: ' berisi ') (capture: fill))
+      length: (sequence: (literal: 'panjang ') (capture: array))
   words:
     ackermann: 'ackermann'
     bottles: 'botol'

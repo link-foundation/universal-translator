@@ -1,0 +1,330 @@
+natural-syntax:
+  algebra:
+    literal: syntax-literal
+    capture: syntax-capture
+    reference: syntax-reference
+    sequence: syntax-sequence
+    choice: syntax-choice
+  derivations:
+    operation: (sequence: (reference: quote-open) (reference: operation-name) (reference: quote-close) (reference: operation-arguments))
+    argument: (sequence: (literal: ' (') (reference: argument-value) (literal: ')'))
+    no-arguments: (literal: ' ()')
+    query-loop: (sequence: (reference: for-each (array: source)) (literal: ', ') (reference: if) (literal: ', ') (reference: return-value (value: projection)))
+    deferred: (sequence: (reference: quote-open) (literal: deferred) (reference: quote-close) (literal: ' ') (reference: query-body))
+  productions:
+    note:
+      means: Documentation
+      required: no
+      captures: (text: word)
+    read-line:
+      means: ReadLine
+      required: no
+      captures:
+    read-file:
+      means: ReadFile
+      required: no
+      captures: (path: expression)
+    read-file-lines:
+      means: ReadFileLines
+      required: no
+      captures: (path: expression)
+    write-file:
+      means: WriteFile
+      required: no
+      captures: (path: expression) (contents: expression)
+    thread-start:
+      means: ThreadStart
+      required: no
+      captures: (worker: expression)
+    thread-join:
+      means: ThreadJoin
+      required: no
+      captures: (thread: expression)
+    tcp-listen:
+      means: TcpListen
+      required: no
+      captures: (host: expression) (port: expression)
+    tcp-local-port:
+      means: TcpLocalPort
+      required: no
+      captures: (listener: expression)
+    tcp-connect:
+      means: TcpConnect
+      required: no
+      captures: (host: expression) (port: expression)
+    tcp-accept:
+      means: TcpAccept
+      required: no
+      captures: (listener: expression)
+    tcp-send:
+      means: TcpSend
+      required: no
+      captures: (stream: expression) (text: expression)
+    tcp-receive:
+      means: TcpReceive
+      required: no
+      captures: (stream: expression) (byte-count: expression)
+    tcp-close:
+      means: TcpClose
+      required: no
+      captures: (socket: expression)
+    process-arguments:
+      means: ProcessArguments
+      required: no
+      captures: (includeProgram: expression)
+    objpak-string-set:
+      means: SetLiteral
+      required: no
+      captures:
+    set-insert:
+      means: SetInsert
+      required: no
+      captures: (collection: expression) (value: expression)
+    prefix-update:
+      means: Update
+      required: no
+      captures: (operand: expression) (delta: expression)
+    postfix-update:
+      means: Update
+      required: no
+      captures: (operand: expression) (delta: expression)
+    sql-null:
+      means: Null
+      required: no
+      captures:
+    sql-binary:
+      means: SqlBinary
+      required: no
+      captures: (operator: expression) (left: expression) (right: expression)
+    sql-between:
+      means: SqlBetween
+      required: no
+      captures: (value: expression) (lower: expression) (upper: expression)
+    sql-in:
+      means: SqlIn
+      required: no
+      captures: (value: expression) (choices: expression)
+    sql-unary:
+      means: SqlUnary
+      required: no
+      captures: (operator: expression) (operand: expression)
+    sql-truth:
+      means: SqlTruth
+      required: no
+      captures: (operand: expression)
+    answer-query:
+      means: Query
+      required: no
+      captures: (projection: expression) (variable: word) (source: expression) (condition: expression)
+    question-query:
+      means: Query
+      required: no
+      captures: (projection: expression) (variable: word) (source: expression) (condition: expression)
+    answer-deferred-query:
+      means: Query
+      required: no
+      captures: (projection: expression) (variable: word) (source: expression) (condition: expression)
+    question-deferred-query:
+      means: Query
+      required: no
+      captures: (projection: expression) (variable: word) (source: expression) (condition: expression)
+    answer-type:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    question-type:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    answer-documentation:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    question-documentation:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    answer-source:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    question-source:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    answer-details:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    question-details:
+      means: Question
+      required: no
+      captures: (subject: expression)
+    documentation:
+      means: Documentation
+      required: no
+      captures: (value: expression)
+    function:
+      means: Function
+      required: yes
+      captures: (name: word) (parameters: parameters)
+    function-without-parameters:
+      means: Function
+      required: yes
+      captures: (name: word)
+    declare:
+      means: Declaration
+      required: yes
+      captures: (name: word) (value: expression)
+    assign:
+      means: Assignment
+      required: yes
+      captures: (name: word) (value: expression)
+    increase:
+      means: Assignment
+      required: no
+      captures: (name: word) (value: expression)
+    decrease:
+      means: Assignment
+      required: no
+      captures: (name: word) (value: expression)
+    print-line:
+      means: Print
+      required: yes
+      captures: (value: expression)
+    print:
+      means: Print
+      required: yes
+      captures: (value: expression)
+    return-value:
+      means: Return
+      required: yes
+      captures: (value: expression)
+    return:
+      means: Return
+      required: yes
+      captures:
+    nothing:
+      means: Block
+      required: yes
+      captures:
+    evaluate:
+      means: Evaluate
+      required: yes
+      captures: (expression: expression)
+    if:
+      means: If
+      required: yes
+      captures: (condition: expression)
+    else-if:
+      means: If
+      required: yes
+      captures: (condition: expression)
+    else:
+      means: If
+      required: yes
+      captures:
+    while:
+      means: While
+      required: yes
+      captures: (condition: expression)
+    for:
+      means: CountingLoop
+      required: yes
+      captures: (variable: word) (start: expression) (last: expression)
+    for-each:
+      means: ForEach
+      required: no
+      captures: (variable: word) (array: primary-expression)
+    call:
+      means: Call
+      required: yes
+      captures: (callee: word) (arguments: expressions)
+    call-without-arguments:
+      means: Call
+      required: yes
+      captures: (callee: word)
+    join:
+      means: concatenate
+      required: yes
+      captures: (left: expression) (right: expression)
+    or:
+      means: or
+      required: yes
+      captures: (left: expression) (right: expression)
+    and:
+      means: and
+      required: yes
+      captures: (left: expression) (right: expression)
+    not:
+      means: not
+      required: yes
+      captures: (operand: expression)
+    negate:
+      means: negate
+      required: yes
+      captures: (operand: expression)
+    equal:
+      means: equal
+      required: yes
+      captures: (left: expression) (right: expression)
+    not-equal:
+      means: notEqual
+      required: yes
+      captures: (left: expression) (right: expression)
+    less:
+      means: less
+      required: yes
+      captures: (left: expression) (right: expression)
+    less-or-equal:
+      means: lessOrEqual
+      required: yes
+      captures: (left: expression) (right: expression)
+    greater:
+      means: greater
+      required: yes
+      captures: (left: expression) (right: expression)
+    greater-or-equal:
+      means: greaterOrEqual
+      required: yes
+      captures: (left: expression) (right: expression)
+    add:
+      means: add
+      required: yes
+      captures: (left: expression) (right: expression)
+    subtract:
+      means: subtract
+      required: yes
+      captures: (left: expression) (right: expression)
+    multiply:
+      means: multiply
+      required: yes
+      captures: (left: expression) (right: expression)
+    divide:
+      means: divide
+      required: yes
+      captures: (left: expression) (right: expression)
+    remainder:
+      means: remainder
+      required: yes
+      captures: (left: expression) (right: expression)
+    array:
+      means: ArrayLiteral
+      required: yes
+      captures: (elements: expressions)
+    new-array:
+      means: NewArray
+      required: yes
+      captures: (length: primary-expression) (fill: primary-expression)
+    element:
+      means: Index
+      required: yes
+      captures: (index: primary-expression) (array: primary-expression)
+    length:
+      means: Length
+      required: yes
+      captures: (array: primary-expression)
+    set-element:
+      means: IndexAssignment
+      required: yes
+      captures: (index: primary-expression) (name: word) (value: expression)

@@ -4,14 +4,15 @@ natural:
   extends: english
   profile: e-prime
   source: 'https://en.wikipedia.org/wiki/E-Prime'
-  templates:
-    declare: 'Create {name} with value {value}'
-    equal: '{left} equals {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} does not equal {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} falls below {right}' '{left} < {right}'
-    less-or-equal: '{left} does not exceed {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} exceeds {right}' '{left} > {right}'
-    greater-or-equal: '{left} does not fall below {right}' '{left} >= {right}' '{left} ≥ {right}'
+  definitions:
+    productions:
+      declare: (sequence: (literal: 'Create ') (capture: name) (literal: ' with value ') (capture: value))
+      equal: (choice: (sequence: (capture: left) (literal: ' equals ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' does not equal ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' falls below ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' does not exceed ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' exceeds ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' does not fall below ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
   words:
     is: check
   rules:

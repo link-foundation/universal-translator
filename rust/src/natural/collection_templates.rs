@@ -46,19 +46,12 @@ pub(super) fn derive(language: &mut Language) {
         if language.templates.get(key).is_some() {
             continue;
         }
-        let arguments = if slots.is_empty() {
-            " ()".into()
-        } else {
-            slots
-                .iter()
-                .map(|slot| format!(" ({{{slot}}})"))
-                .collect::<String>()
-        };
         language.templates.insert(
             key,
-            vec![format!(
-                "{}{key}{}{arguments}",
-                language.quotes.0, language.quotes.1
+            vec![super::schema::technical(
+                (&language.quotes.0, &language.quotes.1),
+                key,
+                &slots,
             )],
         );
     }
