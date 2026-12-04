@@ -403,7 +403,9 @@ jobs:
         env:
           DENO_TEST_SHARD: ${{ matrix.shard }}
         shell: bash
-        run: bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"
+        run: |
+          deno run -A scripts/update-meta-grammar.mjs
+          bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"
 
   # Exercise the shared data with both implementations and an independent oracle.
   translation:

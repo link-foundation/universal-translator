@@ -315,7 +315,9 @@ pub fn format_rules(rules: &Json) -> String {
                             .collect(),
                         other => vec![format_definition(&spelled(other))],
                     };
-                    let expression = if texts.len() == 1 {
+                    let expression = if texts.is_empty() {
+                        String::new()
+                    } else if texts.len() == 1 {
                         texts[0].clone()
                     } else {
                         format!("(choice: {})", texts.join(" "))

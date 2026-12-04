@@ -1,0 +1,2 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'eslint' js/src/meta/natural-syntax.js js/src/meta/queries.js js/src/meta/collection-phrases.js js/src/natural/definitions.js js/src/natural/catalog.js js/src/natural/reader.js js/src/translation/rules-notation.js js/tests/install-git-hooks.test.js js/tests/natural-definitions.test.js js/tests/rules-notation.test.js

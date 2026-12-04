@@ -3,7 +3,10 @@
 // This follows meta-ontology's grammar categories/expands links. Strings are
 // compatibility projections for existing profile and vocabulary APIs only.
 import { tokenize } from './tokens.js';
-import { definitionAlgebra, validateProduction } from './schema.js';
+import {
+  definitionAlgebra,
+  validateProduction,
+} from '../meta/natural-syntax.js';
 
 const namePattern = /^[a-z][a-zA-Z0-9-]*$/u;
 const limit = 256;
@@ -35,6 +38,9 @@ export function formatDefinition(text, quote) {
 
 export function formatDefinitions(texts, quote) {
   const variants = [texts].flat().map((text) => formatDefinition(text, quote));
+  if (!variants.length) {
+    return '';
+  }
   return variants.length === 1
     ? variants[0]
     : `(choice: ${variants.join(' ')})`;

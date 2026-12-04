@@ -1,0 +1,41 @@
+▶ executable grammar interchange
+  ✔ exposes the same grammar APIs from the browser-safe package entry (1.408085ms)
+  ✔ verifies the pinned external runtime and its recorded patches (183.510021ms)
+  ✔ writes JavaScript for escaped names, literal text and clamped casts (316.924579ms)
+  ✔ imports all nine formats into executable, byte-preserving CSTs (125.295145ms)
+  ✔ preserves nesting, trivia, CRLF and error records (3.956222ms)
+  ✔ retains explicit missing and error leaves during bounded recovery (1.97124ms)
+✔ executable grammar interchange (635.591295ms)
+▶ grammar updates and transforms
+  ✔ keeps unchanged merge identities while updating only changed grammars (2.731482ms)
+  ✔ keeps language editions and independent source grammars separate (2.203989ms)
+  ✔ resolves imported dependencies again after an upstream update (1.546393ms)
+  ✔ bounds actual parsing work and retains the rejected input (0.936426ms)
+  ✔ reapplies transformations to updates and exposes opt-in stage traces (2.619484ms)
+✔ grammar updates and transforms (11.522544ms)
+▶ grammar translator integration
+  ✔ uses an imported grammar in the ordinary translator and preserves its source record (269.859849ms)
+  ✔ rejects invalid imports atomically and reports bad configuration (1.685592ms)
+  ✔ rejects transforms that manufacture invalid concrete source ranges (1.357187ms)
+✔ grammar translator integration (273.188268ms)
+▶ pinned Meta Language dependency
+  ✔ hydrates absent files, then verifies them offline without another download (22.024115ms)
+  ✔ rejects tampered bytes and unsuccessful responses without replacing a file (20.99499ms)
+  ✔ rejects a patch digest mismatch and paths outside the dependency (10.663154ms)
+✔ pinned Meta Language dependency (58.82966ms)
+▶ publishable package metadata
+  ✔ uses the scoped universal-translator package identity (1.736648ms)
+  ✔ points provenance at the publishing repository and keeps versions aligned (0.40572ms)
+  ✔ defines a globally installable CLI command (0.353441ms)
+  ✔ runs package functions through the CLI command (0.405709ms)
+  ✔ runs when invoked through an npm-style bin symlink (572.074478ms)
+  ✔ publishes only the package runtime surface (0.501974ms)
+✔ publishable package metadata (577.391383ms)
+ℹ tests 23
+ℹ suites 5
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1732.103129

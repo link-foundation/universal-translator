@@ -1,0 +1,6 @@
+npm notice run @link-foundation/universal-translator@0.29.0 prepack
+npm notice run node scripts/update-meta-grammar.mjs
+npm notice run @link-foundation/universal-translator@0.29.0 prepare
+npm notice run node scripts/update-meta-grammar.mjs && node scripts/install-git-hooks.mjs
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'husky'

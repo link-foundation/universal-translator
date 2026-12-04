@@ -1,0 +1,91 @@
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (712.247393ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (37.924584ms)
+  ✔ supports mutual recursion and capture aliases (12.911611ms)
+  ✔ accepts ontology-defined technical productions and exact literal values (22.382857ms)
+  ✔ rejects undefined, unproductive, malformed and excessive definitions atomically (25.478724ms)
+✔ executable recursive definitions (812.774864ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (314.04355ms)
+▶ declarative controlled grammar
+  ✔ allows profile productions to reuse terms and other productions (106.809227ms)
+  ✔ binds nested phrase slots to the containing production roles (50.661464ms)
+  ✔ round-trips array reads and writes through every shipped profile (501.017328ms)
+✔ declarative controlled grammar (660.100195ms)
+▶ profile grammar inheritance
+  ✔ reuses the inherited grammar with local term bindings (7.896158ms)
+  ✔ recompiles descendants before replacing a registered grammar (17.236546ms)
+✔ profile grammar inheritance (25.472194ms)
+▶ controlled grammar bounds
+  ✔ rejects missing terms, cycles, excessive alternatives and unclosed slots (14.507512ms)
+  ✔ applies the grammar depth bound in either declaration order (7.040029ms)
+✔ controlled grammar bounds (21.829236ms)
+▶ grammatical case in controlled algorithms
+  ✔ reads nominative and accusative constants as the same boolean (2.498649ms)
+  ✔ keeps an inflected comparison operand tied to its declaration (4.801192ms)
+  ✔ inflects each slot by the words that govern it (15.186012ms)
+  ✔ keeps the nominative after a word that governs no case (2.920423ms)
+✔ grammatical case in controlled algorithms (25.886337ms)
+▶ everyday English wordings
+  ✔ read like the canonical sentences (2.722345ms)
+  ✔ read each statement (12.665481ms)
+  ✔ are written back in the canonical wording (5.393593ms)
+✔ everyday English wordings (21.065786ms)
+▶ symbols and unmarked headings in English
+  ✔ reads arithmetic written with symbols (4.65398ms)
+  ✔ opens a block after a heading without its colon (1.362529ms)
+  ✔ keeps a sentence without its full stop a statement (0.448275ms)
+✔ symbols and unmarked headings in English (6.95417ms)
+▶ increasing and decreasing a variable
+  ✔ reads English increase, add to, decrease and subtract from (1.635089ms)
+  ✔ is written back as the canonical assignment (0.716927ms)
+✔ increasing and decreasing a variable (2.530295ms)
+▶ everyday Russian wordings
+  ✔ read like the canonical sentences (5.981798ms)
+  ✔ read each statement (2.823257ms)
+  ✔ are detected as Russian that reads (582.307911ms)
+✔ everyday Russian wordings (591.436021ms)
+▶ everyday wordings in every natural language
+  ✔ give every language increase and decrease (0.381123ms)
+  ✔ read every wording of a statement as the statement (161.438068ms)
+✔ everyday wordings in every natural language (162.045823ms)
+▶ publishable package metadata
+  ✔ uses the scoped universal-translator package identity (1.641159ms)
+  ✔ points provenance at the publishing repository and keeps versions aligned (0.697138ms)
+  ✔ defines a globally installable CLI command (0.257287ms)
+  ✔ runs package functions through the CLI command (0.364057ms)
+  ✔ runs when invoked through an npm-style bin symlink (479.686615ms)
+  ✔ publishes only the package runtime surface (0.404379ms)
+✔ publishable package metadata (485.288681ms)
+▶ rules as Links Notation
+  ✔ reads the example rule file (5.018328ms)
+  ✔ writes the same text back (3.353595ms)
+  ✔ uses "name:" only for stages, languages and template keys (0.420813ms)
+  ✔ quotes texts with spaces, brackets and quotes (1.265413ms)
+  ✔ reads a rule without "replace" and writes nothing for no rules (0.287692ms)
+  ✔ still reads rules written as JSON (0.268032ms)
+  ✔ preserves empty custom template lists when saving explicit definitions (0.310156ms)
+  ✔ says what is wrong (4.369442ms)
+  ✔ translates with the rules given as text (633.135096ms)
+  ✔ reads a .lino rule file on the command line (36.37857ms)
+  ✔ is accepted by the server as text (73.490701ms)
+✔ rules as Links Notation (760.382236ms)
+▶ repository synchronization
+  ✔ reports the changed engine, module and file without rewriting anything (12.702998ms)
+  ✔ detects removals and new files independently (3.624683ms)
+  ✔ reports files in a removed implementation directory as missing (1.775421ms)
+  ✔ keeps declared gaps visible without claiming an implementation (1.461177ms)
+  ✔ fails on duplicate module ids, unknown engines and malformed hashes (1.8884ms)
+  ✔ verifies inventory hashes before trusting records (2.808375ms)
+  ✔ rejects traversal, absolute paths and escaping symlinks (1.748611ms)
+  ✔ supports arbitrary engine names, shared data and tree extensions (2.116213ms)
+  ✔ integrates JSON, human output and exit codes into the installed CLI (5.044768ms)
+  ✔ checks this repository against the committed inventory (457.806213ms)
+✔ repository synchronization (493.852854ms)
+ℹ tests 57
+ℹ suites 13
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2643.513009

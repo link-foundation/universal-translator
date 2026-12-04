@@ -25,7 +25,7 @@ import {
   compileDefinitions,
   formatDefinitions,
 } from '../natural/definitions.js';
-import { productionSchema } from '../natural/schema.js';
+import { productionSchema } from '../meta/natural-syntax.js';
 
 export const ruleStages = ['source', 'templates', 'names', 'output'];
 

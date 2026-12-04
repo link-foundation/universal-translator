@@ -1,0 +1,53 @@
+▶ pinned Meta Language dependency
+  ✔ hydrates absent files, then verifies them offline without another download (31.050438ms)
+  ✔ rejects tampered bytes and unsuccessful responses without replacing a file (20.631031ms)
+  ✔ rejects a patch digest mismatch and paths outside the dependency (14.419513ms)
+✔ pinned Meta Language dependency (69.546987ms)
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (936.588987ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (71.444948ms)
+  ✔ supports mutual recursion and capture aliases (8.452433ms)
+  ✖ rejects undefined, unproductive, malformed and excessive definitions atomically (13.619213ms)
+✖ executable recursive definitions (1031.912555ms)
+✔ keeps every shipped sentence as explicit definitions grounded in the ontology (354.802414ms)
+ℹ tests 8
+ℹ suites 2
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1830.504613
+
+✖ failing tests:
+
+test at js/tests/natural-definitions.test.js:51:3
+✖ rejects undefined, unproductive, malformed and excessive definitions atomically (13.619213ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /undefined reference/u. Input:
+  
+  'Error: Natural definition: undefined capture binding missing'
+  
+      at TestContext.<anonymous> (file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:59:17)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Natural definition: undefined capture binding missing
+        at fail (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/definitions.js:11:9)
+        at validate (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/definitions.js:172:45)
+        at captureRoles (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/definitions.js:176:38)
+        at compileDefinitions (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/definitions.js:225:17)
+        at resolveTemplateFields (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:195:28)
+        at resolve (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:266:17)
+        at file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:391:13
+        at Array.map (<anonymous>)
+        at registerNaturalLanguage (file:///tmp/gh-issue-solver-1796391292015/js/src/natural/catalog.js:389:34)
+        at file:///tmp/gh-issue-solver-1796391292015/js/tests/natural-definitions.test.js:59:30,
+    expected: /undefined reference/u,
+    operator: 'throws',
+    diff: 'simple'
+  }

@@ -1,0 +1,37 @@
+▶ publishable package metadata
+  ✔ uses the scoped universal-translator package identity (1.28484ms)
+  ✔ points provenance at the publishing repository and keeps versions aligned (1.117668ms)
+  ✔ defines a globally installable CLI command (0.366541ms)
+  ✔ runs package functions through the CLI command (0.339901ms)
+  ✔ runs when invoked through an npm-style bin symlink (398.983281ms)
+  ✔ publishes only the package runtime surface (0.338127ms)
+✔ publishable package metadata (405.34881ms)
+▶ the complete parity inventory
+  ✔ lists public declarations, aliases, destructured bindings and rule sets (13.931061ms)
+  ✔ retains the declared methods of a public TypeScript interface (7.202897ms)
+  ✔ lists Rust public functions including methods and crate visibility (2.657852ms)
+  ✔ keeps Rust declarations after character literals, raw strings and nested comments (0.833742ms)
+  ✔ includes implicit public trait methods and implementations without nested private functions (0.80564ms)
+  ✔ pairs TypeScript declarations with their implementation module and Rust methods (37.191062ms)
+  ✔ regenerates every declaration and shared file without stale entries (653.496441ms)
+✔ the complete parity inventory (718.608916ms)
+▶ repository synchronization
+  ✔ reports the changed engine, module and file without rewriting anything (5.219469ms)
+  ✔ detects removals and new files independently (2.965173ms)
+  ✔ reports files in a removed implementation directory as missing (1.3786ms)
+  ✔ keeps declared gaps visible without claiming an implementation (1.288705ms)
+  ✔ fails on duplicate module ids, unknown engines and malformed hashes (1.201754ms)
+  ✔ verifies inventory hashes before trusting records (2.711361ms)
+  ✔ rejects traversal, absolute paths and escaping symlinks (1.917731ms)
+  ✔ supports arbitrary engine names, shared data and tree extensions (1.91142ms)
+  ✔ integrates JSON, human output and exit codes into the installed CLI (4.363083ms)
+  ✔ checks this repository against the committed inventory (392.058471ms)
+✔ repository synchronization (417.163844ms)
+ℹ tests 23
+ℹ suites 3
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 915.596586

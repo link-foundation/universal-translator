@@ -1,0 +1,11 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'prettier' --write scripts/update-meta-grammar.mjs js/tests/meta-dependency.test.js js/src/natural/definitions.js js/src/natural/catalog.js js/src/natural/reader.js experiments/issue-50-convert-definitions.mjs js/tests/package-metadata.test.js package.json vendor/meta-language-grammar/README.md docs/case-studies/issue-50/PLAN.md
+scripts/update-meta-grammar.mjs 80ms
+js/tests/meta-dependency.test.js 33ms
+js/src/natural/definitions.js 65ms
+js/src/natural/catalog.js 49ms
+js/src/natural/reader.js 83ms (unchanged)
+experiments/issue-50-convert-definitions.mjs 14ms
+js/tests/package-metadata.test.js 8ms (unchanged)
+package.json 6ms (unchanged)
+docs/case-studies/issue-50/PLAN.md 51ms

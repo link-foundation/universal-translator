@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { naturalSources } from '../src/natural/sources.js';
 import { parseLinks } from '../src/meta/links.js';
-import { productionSchema } from '../src/natural/schema.js';
+import { productionSchema } from '../src/meta/natural-syntax.js';
 import { translate } from '../src/index.js';
 import {
   naturalLanguage,

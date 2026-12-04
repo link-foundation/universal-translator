@@ -1,6 +1,6 @@
 import { node } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
-import { deriveSyntax, technicalSyntax } from '../natural/schema.js';
+import { deriveSyntax, technicalSyntax } from './natural-syntax.js';
 
 // Visit references to one free variable without capturing a nested binder.
 // A query's source is evaluated before its own range variable is introduced.

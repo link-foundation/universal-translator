@@ -3,7 +3,7 @@
 import { node, number } from './tree.js';
 import { ioOperations } from './io.js';
 import { sqlBinaryOperators, sqlUnaryOperators } from './sql-values.js';
-import { technicalSyntax } from '../natural/schema.js';
+import { technicalSyntax } from './natural-syntax.js';
 const ioByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );

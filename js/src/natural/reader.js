@@ -20,7 +20,7 @@ import { collectionKeys, collectionNode } from '../meta/collection-phrases.js';
 import { normalize, slotCase } from './agreement.js';
 import { attachComments, withOrigin } from '../translation/source-origins.js';
 import { matchDefinition } from './definitions.js';
-import { captureSort } from './schema.js';
+import { captureSort } from '../meta/natural-syntax.js';
 
 const readCall = (callee, args = []) =>
   naturalTextOperation(callee, args) ??

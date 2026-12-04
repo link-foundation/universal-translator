@@ -10,6 +10,8 @@ COPY bin ./bin
 COPY common-library ./common-library
 COPY js/src ./js/src
 COPY vendor/meta-language-grammar ./vendor/meta-language-grammar
+COPY scripts/update-meta-grammar.mjs ./scripts/update-meta-grammar.mjs
+RUN node scripts/update-meta-grammar.mjs
 COPY data ./data
 USER node
 EXPOSE 8080

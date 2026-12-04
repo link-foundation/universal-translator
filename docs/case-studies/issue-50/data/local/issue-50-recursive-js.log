@@ -1,0 +1,14 @@
+▶ executable recursive definitions
+  ✔ reads left and right recursion beyond the canonical finite spelling (744.705729ms)
+  ✔ preserves recursive bindings through inherited and shadowed definitions (49.618181ms)
+  ✔ supports mutual recursion and capture aliases (6.854152ms)
+  ✔ rejects undefined, unproductive, malformed and excessive definitions atomically (16.09566ms)
+✔ executable recursive definitions (819.294428ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1368.686078

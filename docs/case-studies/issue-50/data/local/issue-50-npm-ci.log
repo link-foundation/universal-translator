@@ -1,0 +1,6 @@
+npm notice run @link-foundation/universal-translator@0.29.0 prepare
+npm notice run node scripts/install-git-hooks.mjs
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'husky'
+
+added 204 packages in 12s

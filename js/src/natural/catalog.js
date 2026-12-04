@@ -18,7 +18,7 @@ import {
   recursiveDefinitions,
   definitionTokens,
 } from './definitions.js';
-import { technicalSyntax, productionSchema } from './schema.js';
+import { technicalSyntax, productionSchema } from '../meta/natural-syntax.js';
 
 // Every statement and expression form a language must describe.
 export const templateKeys = [...productionSchema]

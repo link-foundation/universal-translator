@@ -1,0 +1,5 @@
+npm notice run @link-foundation/universal-translator@0.29.0 npx
+npm notice run 'lint-staged'
+→ lint-staged could not find any staged files matching configured tasks.
+[issue-50-85fdb135c441 9287a9e9] Update the app DOMPurify override to clear dependency audits
+ 2 files changed, 5 insertions(+), 4 deletions(-)

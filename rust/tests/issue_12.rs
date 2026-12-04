@@ -66,6 +66,12 @@ fn still_reads_rules_written_as_json() {
 }
 
 #[test]
+fn preserves_empty_custom_template_lists_when_saving_explicit_definitions() {
+    let rules = json!({ "templates": { "english": { "print-line": [] } } });
+    assert_eq!(read_rules(&format_rules(&rules)).unwrap(), rules);
+}
+
+#[test]
 fn says_what_is_wrong() {
     let error = |text: &str| read_rules(text).err().unwrap_or_default();
     assert!(error("parse:\n  (find x)\n").contains("Unknown rule stage \"parse\""));

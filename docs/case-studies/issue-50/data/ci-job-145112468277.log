@@ -1,0 +1,893 @@
+﻿2026-12-04T14:25:03.1842484Z Current runner version: '2.338.2'
+2026-12-04T14:25:03.1863036Z ##[group]Runner Image Provisioner
+2026-12-04T14:25:03.1863929Z Hosted Compute Agent
+2026-12-04T14:25:03.1864426Z Version: 20261111.635
+2026-12-04T14:25:03.1864898Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T14:25:03.1865434Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T14:25:03.1865918Z Worker ID: {de9b5c3e-3022-4a12-9703-3442098f9f19}
+2026-12-04T14:25:03.1866421Z Region: us-west-2
+2026-12-04T14:25:03.1866820Z Cloud: AWS
+2026-12-04T14:25:03.1867184Z ##[endgroup]
+2026-12-04T14:25:03.1868171Z ##[group]Operating System
+2026-12-04T14:25:03.1868629Z Ubuntu
+2026-12-04T14:25:03.1869014Z 24.04.5
+2026-12-04T14:25:03.1869388Z LTS
+2026-12-04T14:25:03.1869729Z ##[endgroup]
+2026-12-04T14:25:03.1870136Z ##[group]Runner Image
+2026-12-04T14:25:03.1870570Z Image: ubuntu-24.04
+2026-12-04T14:25:03.1870966Z Version: 20261129.29.1
+2026-12-04T14:25:03.1872116Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T14:25:03.1873220Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T14:25:03.1873888Z ##[endgroup]
+2026-12-04T14:25:03.1874756Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T14:25:03.1876597Z Contents: read
+2026-12-04T14:25:03.1877008Z Metadata: read
+2026-12-04T14:25:03.1877442Z ##[endgroup]
+2026-12-04T14:25:03.1879010Z Secret source: Actions
+2026-12-04T14:25:03.1879704Z Cache mode: write
+2026-12-04T14:25:03.1880322Z Prepare workflow directory
+2026-12-04T14:25:03.2199570Z Prepare all required actions
+2026-12-04T14:25:03.2253976Z Getting action download info
+2026-12-04T14:25:03.6455144Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-04T14:25:05.1209086Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-04T14:25:05.5974491Z Download action repository 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6' (SHA:0c5077e51419868618aeaa5fe8019c62421857d6)
+2026-12-04T14:25:05.9010208Z Download action repository 'denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed' (SHA:22d081ff2d3a40755e97629de92e3bcbfa7cf2ed)
+2026-12-04T14:25:06.3122783Z Complete job name: Test (deno, shard 2)
+2026-12-04T14:25:06.3696694Z ##[group]Run actions/checkout@v7
+2026-12-04T14:25:06.3697105Z with:
+2026-12-04T14:25:06.3697308Z   fetch-depth: 0
+2026-12-04T14:25:06.3697524Z   persist-credentials: false
+2026-12-04T14:25:06.3697790Z   repository: link-foundation/universal-translator
+2026-12-04T14:25:06.3699800Z   token: ***
+2026-12-04T14:25:06.3699999Z   ssh-strict: true
+2026-12-04T14:25:06.3700199Z   ssh-user: git
+2026-12-04T14:25:06.3700398Z   clean: true
+2026-12-04T14:25:06.3700613Z   sparse-checkout-cone-mode: true
+2026-12-04T14:25:06.3700859Z   fetch-tags: false
+2026-12-04T14:25:06.3701074Z   show-progress: true
+2026-12-04T14:25:06.3701499Z   lfs: false
+2026-12-04T14:25:06.3701692Z   submodules: false
+2026-12-04T14:25:06.3701893Z   set-safe-directory: true
+2026-12-04T14:25:06.3702144Z   allow-unsafe-pr-checkout: false
+2026-12-04T14:25:06.3702496Z env:
+2026-12-04T14:25:06.3702688Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:25:06.3702903Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:25:06.3703199Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:25:06.3703407Z ##[endgroup]
+2026-12-04T14:25:08.9012560Z Syncing repository: link-foundation/universal-translator
+2026-12-04T14:25:08.9013888Z ##[group]Getting Git version info
+2026-12-04T14:25:08.9014304Z Working directory is '/home/runner/work/universal-translator/universal-translator'
+2026-12-04T14:25:08.9014957Z [command]/usr/bin/git version
+2026-12-04T14:25:09.3413629Z git version 2.56.1
+2026-12-04T14:25:09.3431615Z ##[endgroup]
+2026-12-04T14:25:09.3441010Z Temporarily overriding HOME='/home/runner/work/_temp/1eee2110-b410-4f8f-a480-f4a1c8ef3ac1' before making global git config changes
+2026-12-04T14:25:09.3442157Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T14:25:09.3446005Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/universal-translator/universal-translator
+2026-12-04T14:25:09.3948077Z Deleting the contents of '/home/runner/work/universal-translator/universal-translator'
+2026-12-04T14:25:09.3950793Z ##[group]Determining repository object format
+2026-12-04T14:25:09.3952252Z ##[endgroup]
+2026-12-04T14:25:09.3952720Z ##[group]Initializing the repository
+2026-12-04T14:25:09.3956056Z [command]/usr/bin/git init /home/runner/work/universal-translator/universal-translator
+2026-12-04T14:25:09.5394436Z Initialized empty Git repository in /home/runner/work/universal-translator/universal-translator/.git/
+2026-12-04T14:25:09.5402863Z [command]/usr/bin/git remote add origin https://github.com/link-foundation/universal-translator
+2026-12-04T14:25:09.5460045Z ##[endgroup]
+2026-12-04T14:25:09.5460554Z ##[group]Disabling automatic garbage collection
+2026-12-04T14:25:09.5464600Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T14:25:09.5500376Z ##[endgroup]
+2026-12-04T14:25:09.5500962Z ##[group]Setting up auth
+2026-12-04T14:25:09.5501734Z Removing SSH command configuration
+2026-12-04T14:25:09.5506575Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T14:25:09.5540616Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T14:25:10.0920912Z Removing HTTP extra header
+2026-12-04T14:25:10.0929620Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T14:25:10.0954385Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T14:25:10.1112411Z Removing includeIf entries pointing to credentials config files
+2026-12-04T14:25:10.1116846Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T14:25:10.1144011Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T14:25:10.1307741Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T14:25:10.1339015Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path /home/runner/work/_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:10.1362725Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:10.1386849Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:10.1412142Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:10.1433286Z ##[endgroup]
+2026-12-04T14:25:10.1433662Z ##[group]Fetching the repository
+2026-12-04T14:25:10.1438695Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +5e566ebeecae21bf2b940e41e658e99c1d017bf8:refs/remotes/pull/51/merge
+2026-12-04T14:25:13.7340269Z From https://github.com/link-foundation/universal-translator
+2026-12-04T14:25:13.7340836Z  * [new branch]        issue-1-35d65b774bf6                     -> origin/issue-1-35d65b774bf6
+2026-12-04T14:25:13.7341723Z  * [new branch]        issue-10-ac0b270fdd45                    -> origin/issue-10-ac0b270fdd45
+2026-12-04T14:25:13.7342566Z  * [new branch]        issue-12-6c3cea9725cc                    -> origin/issue-12-6c3cea9725cc
+2026-12-04T14:25:13.7343078Z  * [new branch]        issue-14-213b02ae6953                    -> origin/issue-14-213b02ae6953
+2026-12-04T14:25:13.7343695Z  * [new branch]        issue-16-fb080613587e                    -> origin/issue-16-fb080613587e
+2026-12-04T14:25:13.7344192Z  * [new branch]        issue-18-a952ed5599a6                    -> origin/issue-18-a952ed5599a6
+2026-12-04T14:25:13.7344715Z  * [new branch]        issue-2-15825f954cd5                     -> origin/issue-2-15825f954cd5
+2026-12-04T14:25:13.7345175Z  * [new branch]        issue-20-e16f12c775a5                    -> origin/issue-20-e16f12c775a5
+2026-12-04T14:25:13.7345649Z  * [new branch]        issue-21-ff097f10d4c3                    -> origin/issue-21-ff097f10d4c3
+2026-12-04T14:25:13.7346140Z  * [new branch]        issue-22-28d39d5f977a                    -> origin/issue-22-28d39d5f977a
+2026-12-04T14:25:13.7346595Z  * [new branch]        issue-23-cdf5d637c41c                    -> origin/issue-23-cdf5d637c41c
+2026-12-04T14:25:13.7347118Z  * [new branch]        issue-24-ed821704a5db                    -> origin/issue-24-ed821704a5db
+2026-12-04T14:25:13.7347607Z  * [new branch]        issue-25-3c736bfd2516                    -> origin/issue-25-3c736bfd2516
+2026-12-04T14:25:13.7348139Z  * [new branch]        issue-26-17cae3852de0                    -> origin/issue-26-17cae3852de0
+2026-12-04T14:25:13.7348636Z  * [new branch]        issue-27-bc85bcd97633                    -> origin/issue-27-bc85bcd97633
+2026-12-04T14:25:13.7349134Z  * [new branch]        issue-28-3664d42a2d89                    -> origin/issue-28-3664d42a2d89
+2026-12-04T14:25:13.7349588Z  * [new branch]        issue-29-c4a53ed071b4                    -> origin/issue-29-c4a53ed071b4
+2026-12-04T14:25:13.7350067Z  * [new branch]        issue-30-9f1eda5007a8                    -> origin/issue-30-9f1eda5007a8
+2026-12-04T14:25:13.7350522Z  * [new branch]        issue-31-c6f52bfbd6d5                    -> origin/issue-31-c6f52bfbd6d5
+2026-12-04T14:25:13.7351023Z  * [new branch]        issue-32-50158fa47659                    -> origin/issue-32-50158fa47659
+2026-12-04T14:25:13.7351804Z  * [new branch]        issue-33-d7a2e12f6c66                    -> origin/issue-33-d7a2e12f6c66
+2026-12-04T14:25:13.7352345Z  * [new branch]        issue-34-6f33f1d5ba18                    -> origin/issue-34-6f33f1d5ba18
+2026-12-04T14:25:13.7352794Z  * [new branch]        issue-50-85fdb135c441                    -> origin/issue-50-85fdb135c441
+2026-12-04T14:25:13.7353247Z  * [new branch]        issue-6-c597ff1041d9                     -> origin/issue-6-c597ff1041d9
+2026-12-04T14:25:13.7353753Z  * [new branch]        issue-8-a666e1cbe6e5                     -> origin/issue-8-a666e1cbe6e5
+2026-12-04T14:25:13.7354178Z  * [new branch]        main                                     -> origin/main
+2026-12-04T14:25:13.7354702Z  * [new branch]        recovery/issue-14-213b02ae6953           -> origin/recovery/issue-14-213b02ae6953
+2026-12-04T14:25:13.7355238Z  * [new branch]        recovery/issue-16-fb080613587e           -> origin/recovery/issue-16-fb080613587e
+2026-12-04T14:25:13.7355656Z  * [new tag]           v0.11.32                                 -> v0.11.32
+2026-12-04T14:25:13.7356077Z  * [new tag]           v0.12.0                                  -> v0.12.0
+2026-12-04T14:25:13.7356415Z  * [new tag]           v0.13.0                                  -> v0.13.0
+2026-12-04T14:25:13.7356801Z  * [new tag]           v0.14.0                                  -> v0.14.0
+2026-12-04T14:25:13.7357184Z  * [new tag]           v0.14.1                                  -> v0.14.1
+2026-12-04T14:25:13.7357633Z  * [new tag]           v0.15.0                                  -> v0.15.0
+2026-12-04T14:25:13.7358013Z  * [new tag]           v0.16.0                                  -> v0.16.0
+2026-12-04T14:25:13.7358364Z  * [new tag]           v0.17.0                                  -> v0.17.0
+2026-12-04T14:25:13.7358754Z  * [new tag]           v0.18.0                                  -> v0.18.0
+2026-12-04T14:25:13.7359088Z  * [new tag]           v0.19.0                                  -> v0.19.0
+2026-12-04T14:25:13.7359423Z  * [new tag]           v0.20.0                                  -> v0.20.0
+2026-12-04T14:25:13.7359785Z  * [new tag]           v0.21.0                                  -> v0.21.0
+2026-12-04T14:25:13.7360168Z  * [new tag]           v0.22.0                                  -> v0.22.0
+2026-12-04T14:25:13.7360498Z  * [new tag]           v0.23.0                                  -> v0.23.0
+2026-12-04T14:25:13.7360832Z  * [new tag]           v0.24.0                                  -> v0.24.0
+2026-12-04T14:25:13.7361156Z  * [new tag]           v0.25.0                                  -> v0.25.0
+2026-12-04T14:25:13.7362038Z  * [new tag]           v0.26.0                                  -> v0.26.0
+2026-12-04T14:25:13.7362431Z  * [new tag]           v0.27.0                                  -> v0.27.0
+2026-12-04T14:25:13.7362763Z  * [new tag]           v0.28.0                                  -> v0.28.0
+2026-12-04T14:25:13.7363115Z  * [new tag]           v0.28.1                                  -> v0.28.1
+2026-12-04T14:25:13.7363446Z  * [new tag]           v0.29.0                                  -> v0.29.0
+2026-12-04T14:25:13.7363859Z  * [new ref]           5e566ebeecae21bf2b940e41e658e99c1d017bf8 -> pull/51/merge
+2026-12-04T14:25:13.7364958Z ##[endgroup]
+2026-12-04T14:25:13.7365351Z ##[group]Determining the checkout info
+2026-12-04T14:25:13.7365765Z ##[endgroup]
+2026-12-04T14:25:13.7366006Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T14:25:13.7427221Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T14:25:13.7456446Z ##[group]Checking out the ref
+2026-12-04T14:25:13.7456928Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/51/merge
+2026-12-04T14:25:14.2302842Z Note: switching to 'refs/remotes/pull/51/merge'.
+2026-12-04T14:25:14.2303090Z 
+2026-12-04T14:25:14.2303366Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-04T14:25:14.2304036Z changes and commit them, and you can discard any commits you make in this
+2026-12-04T14:25:14.2304660Z state without impacting any branches by switching back to a branch.
+2026-12-04T14:25:14.2304905Z 
+2026-12-04T14:25:14.2305061Z If you want to create a new branch to retain commits you create, you may
+2026-12-04T14:25:14.2305479Z do so (now or later) by using -c with the switch command. Example:
+2026-12-04T14:25:14.2305709Z 
+2026-12-04T14:25:14.2305867Z   git switch -c <new-branch-name>
+2026-12-04T14:25:14.2306015Z 
+2026-12-04T14:25:14.2306143Z Or undo this operation with:
+2026-12-04T14:25:14.2306293Z 
+2026-12-04T14:25:14.2306428Z   git switch -
+2026-12-04T14:25:14.2306540Z 
+2026-12-04T14:25:14.2306742Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-04T14:25:14.2307003Z 
+2026-12-04T14:25:14.2307276Z HEAD is now at 5e566ebe Merge 40660706f1040af0c34591859fe1217483d0a480 into bd515763ab949bdb1f462c2773a5df9e160ff8fb
+2026-12-04T14:25:14.2337573Z ##[endgroup]
+2026-12-04T14:25:14.2382686Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T14:25:14.2404017Z 5e566ebeecae21bf2b940e41e658e99c1d017bf8
+2026-12-04T14:25:14.2410229Z ##[group]Removing auth
+2026-12-04T14:25:14.2410629Z Removing SSH command configuration
+2026-12-04T14:25:14.2413309Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T14:25:14.2438421Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T14:25:14.2603401Z Removing HTTP extra header
+2026-12-04T14:25:14.2606547Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T14:25:14.2632235Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T14:25:14.2792679Z Removing includeIf entries pointing to credentials config files
+2026-12-04T14:25:14.2795779Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T14:25:14.2822758Z includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path
+2026-12-04T14:25:14.2823867Z includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path
+2026-12-04T14:25:14.2824391Z includeif.gitdir:/github/workspace/.git.path
+2026-12-04T14:25:14.2824818Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T14:25:14.2829610Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path
+2026-12-04T14:25:14.2847476Z /home/runner/work/_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:14.2855288Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-6ad3b55a\-02de\-40aa\-8cba\-57c6c743e25d\.config
+2026-12-04T14:25:14.2884661Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path
+2026-12-04T14:25:14.2902925Z /home/runner/work/_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:14.2910342Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/universal-translator/universal-translator/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-6ad3b55a\-02de\-40aa\-8cba\-57c6c743e25d\.config
+2026-12-04T14:25:14.2937461Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-04T14:25:14.2959413Z /github/runner_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:14.2965769Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-6ad3b55a\-02de\-40aa\-8cba\-57c6c743e25d\.config
+2026-12-04T14:25:14.2993237Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T14:25:14.3010611Z /github/runner_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config
+2026-12-04T14:25:14.3016549Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-6ad3b55a\-02de\-40aa\-8cba\-57c6c743e25d\.config
+2026-12-04T14:25:14.3040537Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T14:25:14.3205053Z Removing credentials config '/home/runner/work/_temp/git-credentials-6ad3b55a-02de-40aa-8cba-57c6c743e25d.config'
+2026-12-04T14:25:14.3212144Z ##[endgroup]
+2026-12-04T14:25:14.3386202Z ##[group]Run bash scripts/simulate-fresh-merge.sh
+2026-12-04T14:25:14.3386609Z [36;1mbash scripts/simulate-fresh-merge.sh[0m
+2026-12-04T14:25:14.9044694Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-04T14:25:14.9045089Z env:
+2026-12-04T14:25:14.9045615Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:25:14.9045868Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:25:14.9046174Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:25:14.9046447Z   BASE_REF: main
+2026-12-04T14:25:14.9046701Z ##[endgroup]
+2026-12-04T14:25:14.9134083Z === Synchronizing PR with latest main ===
+2026-12-04T14:25:14.9134672Z This prevents stale merge preview issues (see docs/case-studies/issue-23)
+2026-12-04T14:25:14.9134970Z 
+2026-12-04T14:25:14.9158274Z Fetching latest main...
+2026-12-04T14:25:15.1897553Z From https://github.com/link-foundation/universal-translator
+2026-12-04T14:25:15.1898194Z  * branch              main       -> FETCH_HEAD
+2026-12-04T14:25:15.1948832Z Current checkout (merge preview): 5e566ebeecae21bf2b940e41e658e99c1d017bf8
+2026-12-04T14:25:15.1949682Z Latest base branch (main): bd515763ab949bdb1f462c2773a5df9e160ff8fb
+2026-12-04T14:25:15.1949939Z 
+2026-12-04T14:25:15.1962448Z Merge preview is up-to-date with main. No simulation needed.
+2026-12-04T14:25:15.1962652Z 
+2026-12-04T14:25:15.2050763Z ##[group]Run actions/setup-node@v7
+2026-12-04T14:25:15.2051026Z with:
+2026-12-04T14:25:15.2051489Z   node-version: 24.x
+2026-12-04T14:25:15.2051735Z   check-latest: false
+2026-12-04T14:25:15.2051974Z   allow-alpha: false
+2026-12-04T14:25:15.2053878Z   token: ***
+2026-12-04T14:25:15.2054104Z   package-manager-cache: true
+2026-12-04T14:25:15.2054377Z env:
+2026-12-04T14:25:15.2054599Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:25:15.2054836Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:25:15.2055112Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:25:15.2055367Z ##[endgroup]
+2026-12-04T14:25:15.4186698Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+2026-12-04T14:25:16.8835490Z ##[group]Environment details
+2026-12-04T14:25:19.9737410Z node: v24.22.3
+2026-12-04T14:25:19.9737853Z npm: 11.19.1
+2026-12-04T14:25:19.9738261Z yarn: 1.22.22
+2026-12-04T14:25:19.9738798Z ##[endgroup]
+2026-12-04T14:25:19.9741390Z Detected npm as the package manager from package.json's packageManager field. Auto caching has been enabled for npm. If you want to disable it, set package-manager-cache input to false
+2026-12-04T14:25:19.9753846Z [command]/opt/hostedtoolcache/node/24.22.3/x64/bin/npm config get cache
+2026-12-04T14:25:20.2525110Z /home/runner/.npm
+2026-12-04T14:25:20.6195038Z Cache hit for: node-cache-Linux-x64-npm-e28a0ae0a6e898b58a54a00c3d64585534c2c39ba3807d6975f73e5a58663b75
+2026-12-04T14:25:21.3009401Z Received 3242 of 3242 (100.0%), 0.0 MBs/sec
+2026-12-04T14:25:21.3010236Z Cache Size: ~0 MB (3242 B)
+2026-12-04T14:25:21.3029409Z [command]/usr/bin/tar -xf /home/runner/work/_temp/5d61e3bb-4034-4f62-bc72-5d9dfa09ea47/cache.tzst -P -C /home/runner/work/universal-translator/universal-translator --use-compress-program unzstd
+2026-12-04T14:25:21.3069808Z Cache restored successfully
+2026-12-04T14:25:21.3073518Z Cache restored from key: node-cache-Linux-x64-npm-e28a0ae0a6e898b58a54a00c3d64585534c2c39ba3807d6975f73e5a58663b75
+2026-12-04T14:25:21.3204190Z ##[group]Run denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+2026-12-04T14:25:21.3204573Z with:
+2026-12-04T14:25:21.3204797Z   deno-version: v2.x
+2026-12-04T14:25:21.3205081Z   deno-binary-name: deno
+2026-12-04T14:25:21.3205322Z   cache: false
+2026-12-04T14:25:21.3205563Z env:
+2026-12-04T14:25:21.3205784Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:25:21.3206032Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:25:21.3206348Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:25:21.3206596Z ##[endgroup]
+2026-12-04T14:25:21.4969369Z Going to install stable version 2.9.8.
+2026-12-04T14:25:21.5012853Z Downloading Deno from https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip.
+2026-12-04T14:25:21.9235026Z [command]/usr/bin/unzip -o -q /home/runner/work/_temp/5fdda9de-67a6-4d5c-a1a1-5f129789da93
+2026-12-04T14:25:22.6531660Z Cached Deno to /opt/hostedtoolcache/deno/2.9.8/x64.
+2026-12-04T14:25:22.6543020Z Installation complete.
+2026-12-04T14:25:22.6658433Z ##[group]Run bash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"
+2026-12-04T14:25:22.6659202Z [36;1mbash scripts/run-with-budget-warning.sh 100 "Deno test suite" deno test -A --parallel --shard "$DENO_TEST_SHARD"[0m
+2026-12-04T14:25:22.7240437Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-04T14:25:22.7241039Z env:
+2026-12-04T14:25:22.7241488Z   GIT_CONFIG_COUNT: 1
+2026-12-04T14:25:22.7241737Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2026-12-04T14:25:22.7242054Z   GIT_CONFIG_VALUE_0: main
+2026-12-04T14:25:22.7242299Z   DENO_TEST_SHARD: 2/2
+2026-12-04T14:25:22.7242595Z ##[endgroup]
+2026-12-04T14:25:22.7429547Z Running Deno test suite with a 100s budget (warning at 70s).
+2026-12-04T14:25:23.7873908Z [0m[32mDownload[0m https://registry.npmjs.org/test-anywhere
+2026-12-04T14:25:23.7875541Z [0m[32mDownload[0m https://registry.npmjs.org/web-tree-sitter
+2026-12-04T14:25:23.7887600Z [0m[32mDownload[0m https://registry.npmjs.org/lino-arguments
+2026-12-04T14:25:23.7888357Z [0m[32mDownload[0m https://registry.npmjs.org/links-notation
+2026-12-04T14:25:23.7889114Z [0m[32mDownload[0m https://registry.npmjs.org/@babel%2fparser
+2026-12-04T14:25:23.7889678Z [0m[32mDownload[0m https://registry.npmjs.org/eslint
+2026-12-04T14:25:23.7890495Z [0m[32mDownload[0m https://registry.npmjs.org/command-stream
+2026-12-04T14:25:23.7891509Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/cli/-/cli-3.0.3.tgz
+2026-12-04T14:25:23.7892373Z [0m[32mDownload[0m https://registry.npmjs.org/prettier/-/prettier-3.8.4.tgz
+2026-12-04T14:25:23.7893541Z [0m[32mDownload[0m https://registry.npmjs.org/test-anywhere/-/test-anywhere-0.8.50.tgz
+2026-12-04T14:25:23.7894404Z [0m[32mDownload[0m https://registry.npmjs.org/playwright-core/-/playwright-core-1.59.1.tgz
+2026-12-04T14:25:23.7895250Z [0m[32mDownload[0m https://registry.npmjs.org/husky/-/husky-9.1.7.tgz
+2026-12-04T14:25:23.7896099Z [0m[32mDownload[0m https://registry.npmjs.org/links-notation/-/links-notation-0.31.8.tgz
+2026-12-04T14:25:23.7897033Z [0m[32mDownload[0m https://registry.npmjs.org/web-tree-sitter/-/web-tree-sitter-0.27.0.tgz
+2026-12-04T14:25:23.7897940Z [0m[32mDownload[0m https://registry.npmjs.org/lino-arguments/-/lino-arguments-0.4.1.tgz
+2026-12-04T14:25:23.7898753Z [0m[32mDownload[0m https://registry.npmjs.org/eslint/-/eslint-10.15.0.tgz
+2026-12-04T14:25:23.7899435Z [0m[32mDownload[0m https://registry.npmjs.org/@babel/parser/-/parser-7.29.2.tgz
+2026-12-04T14:25:23.7900107Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint/js/-/js-10.0.1.tgz
+2026-12-04T14:25:23.7900969Z [0m[32mDownload[0m https://registry.npmjs.org/eslint-config-prettier/-/eslint-config-prettier-10.1.8.tgz
+2026-12-04T14:25:23.7901937Z [0m[32mDownload[0m https://registry.npmjs.org/lint-staged/-/lint-staged-16.4.0.tgz
+2026-12-04T14:25:23.7902627Z [0m[32mDownload[0m https://registry.npmjs.org/jscpd/-/jscpd-5.4.0.tgz
+2026-12-04T14:25:23.7903167Z [0m[32mDownload[0m https://registry.npmjs.org/@noble/hashes/-/hashes-1.8.0.tgz
+2026-12-04T14:25:23.7904150Z [0m[32mDownload[0m https://registry.npmjs.org/eslint-plugin-prettier/-/eslint-plugin-prettier-5.5.6.tgz
+2026-12-04T14:25:23.7905124Z [0m[32mDownload[0m https://registry.npmjs.org/command-stream/-/command-stream-3.0.0.tgz
+2026-12-04T14:25:23.7906013Z [0m[32mDownload[0m https://registry.npmjs.org/relative-meta-logic/-/relative-meta-logic-0.21.0.tgz
+2026-12-04T14:25:23.7906986Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/errors/-/errors-1.0.0.tgz
+2026-12-04T14:25:23.7907731Z [0m[32mDownload[0m https://registry.npmjs.org/cac/-/cac-7.0.0.tgz
+2026-12-04T14:25:23.7908655Z [0m[32mDownload[0m https://registry.npmjs.org/package-manager-detector/-/package-manager-detector-1.8.0.tgz
+2026-12-04T14:25:23.7909688Z [0m[32mDownload[0m https://registry.npmjs.org/@manypkg/get-packages/-/get-packages-3.1.0.tgz
+2026-12-04T14:25:23.7910773Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/assemble-release-plan/-/assemble-release-plan-7.0.0.tgz
+2026-12-04T14:25:23.7922005Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/write/-/write-1.0.1.tgz
+2026-12-04T14:25:23.7922678Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/git/-/git-4.0.1.tgz
+2026-12-04T14:25:23.7923323Z [0m[32mDownload[0m https://registry.npmjs.org/semver/-/semver-7.8.5.tgz
+2026-12-04T14:25:23.7923883Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/config/-/config-4.0.1.tgz
+2026-12-04T14:25:23.7924563Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/changelog-git/-/changelog-git-1.0.0.tgz
+2026-12-04T14:25:23.7925390Z [0m[32mDownload[0m https://registry.npmjs.org/tinyexec/-/tinyexec-1.3.1.tgz
+2026-12-04T14:25:23.7926213Z [0m[32mDownload[0m https://registry.npmjs.org/@clack/prompts/-/prompts-1.8.1.tgz
+2026-12-04T14:25:23.7927483Z [0m[32mDownload[0m https://registry.npmjs.org/@pnpm/deps.graph-sequencer/-/deps.graph-sequencer-1100.0.1.tgz
+2026-12-04T14:25:23.7928594Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/get-dependents-graph/-/get-dependents-graph-3.0.0.tgz
+2026-12-04T14:25:23.7942280Z [0m[32mDownload[0m https://registry.npmjs.org/launch-editor/-/launch-editor-2.14.2.tgz
+2026-12-04T14:25:23.7943618Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/should-skip-package/-/should-skip-package-1.0.0.tgz
+2026-12-04T14:25:23.7944740Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/read/-/read-1.0.1.tgz
+2026-12-04T14:25:23.7945650Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/pre/-/pre-3.0.0.tgz
+2026-12-04T14:25:23.7946697Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/apply-release-plan/-/apply-release-plan-8.1.1.tgz
+2026-12-04T14:25:23.7947828Z [0m[32mDownload[0m https://registry.npmjs.org/import-meta-resolve/-/import-meta-resolve-4.2.0.tgz
+2026-12-04T14:25:23.7948849Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/types/-/types-7.0.0.tgz
+2026-12-04T14:25:23.7949727Z [0m[32mDownload[0m https://registry.npmjs.org/getenv/-/getenv-2.0.0.tgz
+2026-12-04T14:25:23.7950500Z [0m[32mDownload[0m https://registry.npmjs.org/yargs/-/yargs-18.2.0.tgz
+2026-12-04T14:25:23.7951499Z [0m[32mDownload[0m https://registry.npmjs.org/lino-env/-/lino-env-0.2.8.tgz
+2026-12-04T14:25:23.7952377Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint/core/-/core-1.2.1.tgz
+2026-12-04T14:25:23.7953267Z [0m[32mDownload[0m https://registry.npmjs.org/eslint-scope/-/eslint-scope-9.1.2.tgz
+2026-12-04T14:25:23.7954244Z [0m[32mDownload[0m https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz
+2026-12-04T14:25:23.7955098Z [0m[32mDownload[0m https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz
+2026-12-04T14:25:23.7955945Z [0m[32mDownload[0m https://registry.npmjs.org/@humanfs/node/-/node-0.16.8.tgz
+2026-12-04T14:25:23.7956843Z [0m[32mDownload[0m https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.4.3.tgz
+2026-12-04T14:25:23.7958033Z [0m[32mDownload[0m https://registry.npmjs.org/json-stable-stringify-without-jsonify/-/json-stable-stringify-without-jsonify-1.0.1.tgz
+2026-12-04T14:25:23.7959168Z [0m[32mDownload[0m https://registry.npmjs.org/ignore/-/ignore-5.3.2.tgz
+2026-12-04T14:25:23.7960065Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.6.tgz
+2026-12-04T14:25:23.7961019Z [0m[32mDownload[0m https://registry.npmjs.org/glob-parent/-/glob-parent-6.0.2.tgz
+2026-12-04T14:25:23.7964792Z [0m[32mDownload[0m https://registry.npmjs.org/esquery/-/esquery-1.7.0.tgz
+2026-12-04T14:25:23.7965637Z [0m[32mDownload[0m https://registry.npmjs.org/ajv/-/ajv-6.15.0.tgz
+2026-12-04T14:25:23.7966580Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.9.1.tgz
+2026-12-04T14:25:23.7967564Z [0m[32mDownload[0m https://registry.npmjs.org/espree/-/espree-11.2.0.tgz
+2026-12-04T14:25:23.7968542Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint/plugin-kit/-/plugin-kit-0.7.3.tgz
+2026-12-04T14:25:23.7969713Z [0m[32mDownload[0m https://registry.npmjs.org/natural-compare/-/natural-compare-1.4.0.tgz
+2026-12-04T14:25:23.7970824Z [0m[32mDownload[0m https://registry.npmjs.org/@types/estree/-/estree-1.0.9.tgz
+2026-12-04T14:25:23.7972049Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint/config-helpers/-/config-helpers-0.7.0.tgz
+2026-12-04T14:25:23.7973175Z [0m[32mDownload[0m https://registry.npmjs.org/@humanwhocodes/module-importer/-/module-importer-1.0.1.tgz
+2026-12-04T14:25:23.7974172Z [0m[32mDownload[0m https://registry.npmjs.org/find-up/-/find-up-5.0.0.tgz
+2026-12-04T14:25:23.7975093Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint-community/regexpp/-/regexpp-4.12.2.tgz
+2026-12-04T14:25:23.7975997Z [0m[32mDownload[0m https://registry.npmjs.org/esutils/-/esutils-2.0.3.tgz
+2026-12-04T14:25:23.7976771Z [0m[32mDownload[0m https://registry.npmjs.org/debug/-/debug-4.4.3.tgz
+2026-12-04T14:25:23.7977957Z [0m[32mDownload[0m https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz
+2026-12-04T14:25:23.7978862Z [0m[32mDownload[0m https://registry.npmjs.org/optionator/-/optionator-0.9.4.tgz
+2026-12-04T14:25:23.7979794Z [0m[32mDownload[0m https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz
+2026-12-04T14:25:23.7980722Z [0m[32mDownload[0m https://registry.npmjs.org/minimatch/-/minimatch-11.0.9.tgz
+2026-12-04T14:25:23.7992226Z [0m[32mDownload[0m https://registry.npmjs.org/imurmurhash/-/imurmurhash-0.1.4.tgz
+2026-12-04T14:25:23.7993245Z [0m[32mDownload[0m https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz
+2026-12-04T14:25:23.7994196Z [0m[32mDownload[0m https://registry.npmjs.org/file-entry-cache/-/file-entry-cache-11.1.5.tgz
+2026-12-04T14:25:23.7995110Z [0m[32mDownload[0m https://registry.npmjs.org/@babel/types/-/types-7.29.17.tgz
+2026-12-04T14:25:23.7996042Z [0m[32mDownload[0m https://registry.npmjs.org/string-argv/-/string-argv-0.3.2.tgz
+2026-12-04T14:25:23.7996845Z [0m[32mDownload[0m https://registry.npmjs.org/commander/-/commander-14.0.3.tgz
+2026-12-04T14:25:23.7997696Z [0m[32mDownload[0m https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz
+2026-12-04T14:25:23.7998494Z [0m[32mDownload[0m https://registry.npmjs.org/listr2/-/listr2-9.0.5.tgz
+2026-12-04T14:25:23.7999274Z [0m[32mDownload[0m https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz
+2026-12-04T14:25:23.8000190Z [0m[32mDownload[0m https://registry.npmjs.org/jscpd-linux-x64-gnu/-/jscpd-linux-x64-gnu-5.4.0.tgz
+2026-12-04T14:25:23.8001545Z [0m[32mDownload[0m https://registry.npmjs.org/jscpd-linux-x64-musl/-/jscpd-linux-x64-musl-5.4.0.tgz
+2026-12-04T14:25:23.8002485Z [0m[32mDownload[0m https://registry.npmjs.org/synckit/-/synckit-0.11.13.tgz
+2026-12-04T14:25:23.8003472Z [0m[32mDownload[0m https://registry.npmjs.org/prettier-linter-helpers/-/prettier-linter-helpers-1.0.1.tgz
+2026-12-04T14:25:23.8004501Z [0m[32mDownload[0m https://registry.npmjs.org/execa/-/execa-10.2.1.tgz
+2026-12-04T14:25:23.8005354Z [0m[32mDownload[0m https://registry.npmjs.org/meta-language/-/meta-language-0.46.0.tgz
+2026-12-04T14:25:23.8006208Z [0m[32mDownload[0m https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz
+2026-12-04T14:25:23.8007001Z [0m[32mDownload[0m https://registry.npmjs.org/node-pty/-/node-pty-1.1.0.tgz
+2026-12-04T14:25:23.8007720Z [0m[32mDownload[0m https://registry.npmjs.org/@manypkg/tools/-/tools-2.1.2.tgz
+2026-12-04T14:25:23.8008375Z [0m[32mDownload[0m https://registry.npmjs.org/@manypkg/find-root/-/find-root-3.1.0.tgz
+2026-12-04T14:25:23.8008969Z [0m[32mDownload[0m https://registry.npmjs.org/human-id/-/human-id-4.2.1.tgz
+2026-12-04T14:25:23.8009543Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/format/-/format-0.1.2.tgz
+2026-12-04T14:25:23.8010186Z [0m[32mDownload[0m https://registry.npmjs.org/fast-string-width/-/fast-string-width-3.0.2.tgz
+2026-12-04T14:25:23.8010819Z [0m[32mDownload[0m https://registry.npmjs.org/fast-wrap-ansi/-/fast-wrap-ansi-0.2.2.tgz
+2026-12-04T14:25:23.8012003Z [0m[32mDownload[0m https://registry.npmjs.org/@clack/core/-/core-1.5.1.tgz
+2026-12-04T14:25:23.8012750Z [0m[32mDownload[0m https://registry.npmjs.org/sisteransi/-/sisteransi-1.0.5.tgz
+2026-12-04T14:25:23.8013546Z [0m[32mDownload[0m https://registry.npmjs.org/shell-quote/-/shell-quote-1.12.0.tgz
+2026-12-04T14:25:23.8014128Z [0m[32mDownload[0m https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz
+2026-12-04T14:25:23.8014774Z [0m[32mDownload[0m https://registry.npmjs.org/@changesets/parse/-/parse-1.0.0.tgz
+2026-12-04T14:25:23.8015347Z [0m[32mDownload[0m https://registry.npmjs.org/jsonc-parser/-/jsonc-parser-3.3.1.tgz
+2026-12-04T14:25:23.8016009Z [0m[32mDownload[0m https://registry.npmjs.org/string-width/-/string-width-8.3.0.tgz
+2026-12-04T14:25:23.8016865Z [0m[32mDownload[0m https://registry.npmjs.org/yargs-parser/-/yargs-parser-22.0.0.tgz
+2026-12-04T14:25:23.8017996Z [0m[32mDownload[0m https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz
+2026-12-04T14:25:23.8018880Z [0m[32mDownload[0m https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz
+2026-12-04T14:25:23.8019507Z [0m[32mDownload[0m https://registry.npmjs.org/cliui/-/cliui-9.0.1.tgz
+2026-12-04T14:25:23.8020016Z [0m[32mDownload[0m https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz
+2026-12-04T14:25:23.8020612Z [0m[32mDownload[0m https://registry.npmjs.org/links-notation/-/links-notation-0.11.2.tgz
+2026-12-04T14:25:23.8021433Z [0m[32mDownload[0m https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz
+2026-12-04T14:25:23.8022257Z [0m[32mDownload[0m https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz
+2026-12-04T14:25:23.8023095Z [0m[32mDownload[0m https://registry.npmjs.org/@types/esrecurse/-/esrecurse-4.3.1.tgz
+2026-12-04T14:25:23.8023987Z [0m[32mDownload[0m https://registry.npmjs.org/estraverse/-/estraverse-5.3.0.tgz
+2026-12-04T14:25:23.8024576Z [0m[32mDownload[0m https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz
+2026-12-04T14:25:23.8025235Z [0m[32mDownload[0m https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz
+2026-12-04T14:25:23.8025840Z [0m[32mDownload[0m https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz
+2026-12-04T14:25:23.8026451Z [0m[32mDownload[0m https://registry.npmjs.org/@eslint/object-schema/-/object-schema-3.0.5.tgz
+2026-12-04T14:25:23.8027062Z [0m[32mDownload[0m https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz
+2026-12-04T14:25:23.8027677Z [0m[32mDownload[0m https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-0.4.1.tgz
+2026-12-04T14:25:23.8028409Z [0m[32mDownload[0m https://registry.npmjs.org/fast-json-stable-stringify/-/fast-json-stable-stringify-2.1.0.tgz
+2026-12-04T14:25:23.8029155Z [0m[32mDownload[0m https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz
+2026-12-04T14:25:23.8029736Z [0m[32mDownload[0m https://registry.npmjs.org/acorn-jsx/-/acorn-jsx-5.3.2.tgz
+2026-12-04T14:25:23.8030287Z [0m[32mDownload[0m https://registry.npmjs.org/levn/-/levn-0.4.1.tgz
+2026-12-04T14:25:23.8030835Z [0m[32mDownload[0m https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz
+2026-12-04T14:25:23.8031644Z [0m[32mDownload[0m https://registry.npmjs.org/locate-path/-/locate-path-6.0.0.tgz
+2026-12-04T14:25:23.8032190Z [0m[32mDownload[0m https://registry.npmjs.org/ms/-/ms-2.1.3.tgz
+2026-12-04T14:25:23.8032757Z [0m[32mDownload[0m https://registry.npmjs.org/fast-levenshtein/-/fast-levenshtein-2.0.6.tgz
+2026-12-04T14:25:23.8033346Z [0m[32mDownload[0m https://registry.npmjs.org/deep-is/-/deep-is-0.1.4.tgz
+2026-12-04T14:25:23.8033896Z [0m[32mDownload[0m https://registry.npmjs.org/word-wrap/-/word-wrap-1.2.5.tgz
+2026-12-04T14:25:23.8034465Z [0m[32mDownload[0m https://registry.npmjs.org/type-check/-/type-check-0.4.0.tgz
+2026-12-04T14:25:23.8035008Z [0m[32mDownload[0m https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz
+2026-12-04T14:25:23.8035728Z [0m[32mDownload[0m https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz
+2026-12-04T14:25:23.8036638Z [0m[32mDownload[0m https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.0.tgz
+2026-12-04T14:25:23.8037171Z [0m[32mDownload[0m https://registry.npmjs.org/which/-/which-2.0.2.tgz
+2026-12-04T14:25:23.8037734Z [0m[32mDownload[0m https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz
+2026-12-04T14:25:23.8038303Z [0m[32mDownload[0m https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz
+2026-12-04T14:25:23.8038937Z [0m[32mDownload[0m https://registry.npmjs.org/flat-cache/-/flat-cache-6.1.23.tgz
+2026-12-04T14:25:23.8039593Z [0m[32mDownload[0m https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz
+2026-12-04T14:25:23.8040419Z [0m[32mDownload[0m https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz
+2026-12-04T14:25:23.8041587Z [0m[32mDownload[0m https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-9.0.2.tgz
+2026-12-04T14:25:23.8042289Z [0m[32mDownload[0m https://registry.npmjs.org/colorette/-/colorette-2.0.20.tgz
+2026-12-04T14:25:23.8043072Z [0m[32mDownload[0m https://registry.npmjs.org/cli-truncate/-/cli-truncate-5.2.0.tgz
+2026-12-04T14:25:23.8043770Z [0m[32mDownload[0m https://registry.npmjs.org/rfdc/-/rfdc-1.4.1.tgz
+2026-12-04T14:25:23.8044444Z [0m[32mDownload[0m https://registry.npmjs.org/log-update/-/log-update-6.1.0.tgz
+2026-12-04T14:25:23.8045166Z [0m[32mDownload[0m https://registry.npmjs.org/eventemitter3/-/eventemitter3-5.0.4.tgz
+2026-12-04T14:25:23.8045886Z [0m[32mDownload[0m https://registry.npmjs.org/@pkgr/core/-/core-0.3.6.tgz
+2026-12-04T14:25:23.8046571Z [0m[32mDownload[0m https://registry.npmjs.org/fast-diff/-/fast-diff-1.3.0.tgz
+2026-12-04T14:25:23.8047251Z [0m[32mDownload[0m https://registry.npmjs.org/get-stream/-/get-stream-9.0.1.tgz
+2026-12-04T14:25:23.8048013Z [0m[32mDownload[0m https://registry.npmjs.org/is-stream/-/is-stream-4.0.1.tgz
+2026-12-04T14:25:23.8048711Z [0m[32mDownload[0m https://registry.npmjs.org/pretty-ms/-/pretty-ms-9.3.1.tgz
+2026-12-04T14:25:23.8049474Z [0m[32mDownload[0m https://registry.npmjs.org/signal-exit/-/signal-exit-4.1.0.tgz
+2026-12-04T14:25:23.8050236Z [0m[32mDownload[0m https://registry.npmjs.org/human-signals/-/human-signals-8.0.1.tgz
+2026-12-04T14:25:23.8051331Z [0m[32mDownload[0m https://registry.npmjs.org/yoctocolors/-/yoctocolors-2.2.0.tgz
+2026-12-04T14:25:23.8052147Z [0m[32mDownload[0m https://registry.npmjs.org/npm-run-path/-/npm-run-path-6.0.0.tgz
+2026-12-04T14:25:23.8052976Z [0m[32mDownload[0m https://registry.npmjs.org/strip-final-newline/-/strip-final-newline-4.0.0.tgz
+2026-12-04T14:25:23.8053763Z [0m[32mDownload[0m https://registry.npmjs.org/is-plain-obj/-/is-plain-obj-4.1.0.tgz
+2026-12-04T14:25:23.8054536Z [0m[32mDownload[0m https://registry.npmjs.org/which-command/-/which-command-0.1.0.tgz
+2026-12-04T14:25:23.8055230Z [0m[32mDownload[0m https://registry.npmjs.org/figures/-/figures-6.1.0.tgz
+2026-12-04T14:25:23.8056007Z [0m[32mDownload[0m https://registry.npmjs.org/@sindresorhus/merge-streams/-/merge-streams-4.0.0.tgz
+2026-12-04T14:25:23.8056837Z [0m[32mDownload[0m https://registry.npmjs.org/links-notation/-/links-notation-0.13.0.tgz
+2026-12-04T14:25:23.8057540Z [0m[32mDownload[0m https://registry.npmjs.org/peggy/-/peggy-5.1.0.tgz
+2026-12-04T14:25:23.8058235Z [0m[32mDownload[0m https://registry.npmjs.org/node-addon-api/-/node-addon-api-7.1.1.tgz
+2026-12-04T14:25:23.8059020Z [0m[32mDownload[0m https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz
+2026-12-04T14:25:23.8059670Z [0m[32mDownload[0m https://registry.npmjs.org/jju/-/jju-1.4.0.tgz
+2026-12-04T14:25:23.8060558Z [0m[32mDownload[0m https://registry.npmjs.org/fast-string-truncated-width/-/fast-string-truncated-width-3.0.3.tgz
+2026-12-04T14:25:23.8061745Z [0m[32mDownload[0m https://registry.npmjs.org/get-east-asian-width/-/get-east-asian-width-1.7.0.tgz
+2026-12-04T14:25:23.8062567Z [0m[32mDownload[0m https://registry.npmjs.org/strip-ansi/-/strip-ansi-7.2.0.tgz
+2026-12-04T14:25:23.8063482Z [0m[32mDownload[0m https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz
+2026-12-04T14:25:23.8064369Z [0m[32mDownload[0m https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz
+2026-12-04T14:25:23.8065075Z [0m[32mDownload[0m https://registry.npmjs.org/p-locate/-/p-locate-5.0.0.tgz
+2026-12-04T14:25:23.8065855Z [0m[32mDownload[0m https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz
+2026-12-04T14:25:23.8066538Z [0m[32mDownload[0m https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz
+2026-12-04T14:25:23.8067288Z [0m[32mDownload[0m https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz
+2026-12-04T14:25:23.8068117Z [0m[32mDownload[0m https://registry.npmjs.org/cacheable/-/cacheable-2.5.0.tgz
+2026-12-04T14:25:23.8068841Z [0m[32mDownload[0m https://registry.npmjs.org/flatted/-/flatted-3.4.2.tgz
+2026-12-04T14:25:23.8069649Z [0m[32mDownload[0m https://registry.npmjs.org/hookified/-/hookified-1.15.1.tgz
+2026-12-04T14:25:23.8070439Z [0m[32mDownload[0m https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz
+2026-12-04T14:25:23.8071413Z [0m[32mDownload[0m https://registry.npmjs.org/slice-ansi/-/slice-ansi-8.0.0.tgz
+2026-12-04T14:25:23.8072159Z [0m[32mDownload[0m https://registry.npmjs.org/slice-ansi/-/slice-ansi-7.1.2.tgz
+2026-12-04T14:25:23.8072926Z [0m[32mDownload[0m https://registry.npmjs.org/ansi-escapes/-/ansi-escapes-7.3.0.tgz
+2026-12-04T14:25:23.8073641Z [0m[32mDownload[0m https://registry.npmjs.org/cli-cursor/-/cli-cursor-5.0.0.tgz
+2026-12-04T14:25:23.8074508Z [0m[32mDownload[0m https://registry.npmjs.org/@sec-ant/readable-stream/-/readable-stream-0.4.1.tgz
+2026-12-04T14:25:23.8075269Z [0m[32mDownload[0m https://registry.npmjs.org/parse-ms/-/parse-ms-4.0.0.tgz
+2026-12-04T14:25:23.8075974Z [0m[32mDownload[0m https://registry.npmjs.org/unicorn-magic/-/unicorn-magic-0.3.0.tgz
+2026-12-04T14:25:23.8076762Z [0m[32mDownload[0m https://registry.npmjs.org/path-key/-/path-key-4.0.0.tgz
+2026-12-04T14:25:23.8077570Z [0m[32mDownload[0m https://registry.npmjs.org/is-unicode-supported/-/is-unicode-supported-2.1.0.tgz
+2026-12-04T14:25:23.8078409Z [0m[32mDownload[0m https://registry.npmjs.org/@peggyjs/from-mem/-/from-mem-3.1.3.tgz
+2026-12-04T14:25:23.8079266Z [0m[32mDownload[0m https://registry.npmjs.org/source-map-generator/-/source-map-generator-2.0.6.tgz
+2026-12-04T14:25:23.8079986Z [0m[32mDownload[0m https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz
+2026-12-04T14:25:23.8080671Z [0m[32mDownload[0m https://registry.npmjs.org/ansi-regex/-/ansi-regex-6.4.0.tgz
+2026-12-04T14:25:23.8081706Z [0m[32mDownload[0m https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz
+2026-12-04T14:25:23.8082510Z [0m[32mDownload[0m https://registry.npmjs.org/p-limit/-/p-limit-3.1.0.tgz
+2026-12-04T14:25:23.8083157Z [0m[32mDownload[0m https://registry.npmjs.org/keyv/-/keyv-5.6.0.tgz
+2026-12-04T14:25:23.8083878Z [0m[32mDownload[0m https://registry.npmjs.org/@cacheable/utils/-/utils-2.5.0.tgz
+2026-12-04T14:25:23.8084588Z [0m[32mDownload[0m https://registry.npmjs.org/qified/-/qified-0.10.1.tgz
+2026-12-04T14:25:23.8085322Z [0m[32mDownload[0m https://registry.npmjs.org/@cacheable/memory/-/memory-2.2.0.tgz
+2026-12-04T14:25:23.8086192Z [0m[32mDownload[0m https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-5.1.0.tgz
+2026-12-04T14:25:23.8087046Z [0m[32mDownload[0m https://registry.npmjs.org/environment/-/environment-1.1.0.tgz
+2026-12-04T14:25:23.8087852Z [0m[32mDownload[0m https://registry.npmjs.org/restore-cursor/-/restore-cursor-5.1.0.tgz
+2026-12-04T14:25:23.8088618Z [0m[32mDownload[0m https://registry.npmjs.org/semver/-/semver-7.7.4.tgz
+2026-12-04T14:25:23.8089338Z [0m[32mDownload[0m https://registry.npmjs.org/yocto-queue/-/yocto-queue-0.1.0.tgz
+2026-12-04T14:25:23.8090093Z [0m[32mDownload[0m https://registry.npmjs.org/@keyv/serialize/-/serialize-1.1.1.tgz
+2026-12-04T14:25:23.8090849Z [0m[32mDownload[0m https://registry.npmjs.org/hashery/-/hashery-1.5.1.tgz
+2026-12-04T14:25:23.8091913Z [0m[32mDownload[0m https://registry.npmjs.org/hookified/-/hookified-2.2.0.tgz
+2026-12-04T14:25:23.8092668Z [0m[32mDownload[0m https://registry.npmjs.org/@keyv/bigmap/-/bigmap-1.3.1.tgz
+2026-12-04T14:25:23.8093322Z [0m[32mDownload[0m https://registry.npmjs.org/onetime/-/onetime-7.0.0.tgz
+2026-12-04T14:25:23.8093896Z [0m[32mDownload[0m https://registry.npmjs.org/mimic-function/-/mimic-function-5.0.1.tgz
+2026-12-04T14:25:23.8094384Z [0m[32mInitialize[0m @changesets/cli@3.0.3
+2026-12-04T14:25:23.8094772Z [0m[32mInitialize[0m cliui@9.0.1
+2026-12-04T14:25:23.8095109Z [0m[32mInitialize[0m figures@6.1.0
+2026-12-04T14:25:23.8095457Z [0m[32mInitialize[0m husky@9.1.7
+2026-12-04T14:25:23.8095855Z [0m[32mInitialize[0m eslint-config-prettier@10.1.8
+2026-12-04T14:25:23.8096230Z [0m[32mInitialize[0m lint-staged@16.4.0
+2026-12-04T14:25:23.8096668Z [0m[32mInitialize[0m lino-arguments@0.4.1
+2026-12-04T14:25:23.8097071Z [0m[32mInitialize[0m source-map-generator@2.0.6
+2026-12-04T14:25:23.8097435Z [0m[32mInitialize[0m jscpd@5.4.0
+2026-12-04T14:25:23.8097801Z [0m[32mInitialize[0m eslint-plugin-prettier@5.5.6
+2026-12-04T14:25:23.8098194Z [0m[32mInitialize[0m cac@7.0.0
+2026-12-04T14:25:23.8098609Z [0m[32mInitialize[0m @changesets/assemble-release-plan@7.0.0
+2026-12-04T14:25:23.8099006Z [0m[32mInitialize[0m emoji-regex@10.6.0
+2026-12-04T14:25:23.8099377Z [0m[32mInitialize[0m p-limit@3.1.0
+2026-12-04T14:25:23.8099719Z [0m[32mInitialize[0m @manypkg/find-root@3.1.0
+2026-12-04T14:25:23.8100146Z [0m[32mInitialize[0m @changesets/changelog-git@1.0.0
+2026-12-04T14:25:23.8100551Z [0m[32mInitialize[0m @changesets/config@4.0.1
+2026-12-04T14:25:23.8100906Z [0m[32mInitialize[0m tinyexec@1.3.1
+2026-12-04T14:25:23.8101409Z [0m[32mInitialize[0m ignore@5.3.2
+2026-12-04T14:25:23.8101976Z [0m[32mInitialize[0m ms@2.1.3
+2026-12-04T14:25:23.8102384Z [0m[32mInitialize[0m launch-editor@2.14.2
+2026-12-04T14:25:23.8102728Z [0m[32mInitialize[0m espree@11.2.0
+2026-12-04T14:25:23.8103070Z [0m[32mInitialize[0m is-glob@4.0.3
+2026-12-04T14:25:23.8103589Z [0m[32mInitialize[0m json-stable-stringify-without-jsonify@1.0.1
+2026-12-04T14:25:23.8104042Z [0m[32mInitialize[0m @changesets/pre@3.0.0
+2026-12-04T14:25:23.8104484Z [0m[32mInitialize[0m @changesets/should-skip-package@1.0.0
+2026-12-04T14:25:23.8104920Z [0m[32mInitialize[0m prettier-linter-helpers@1.0.1
+2026-12-04T14:25:23.8105332Z [0m[32mInitialize[0m @changesets/write@1.0.1
+2026-12-04T14:25:23.8105685Z [0m[32mInitialize[0m path-exists@4.0.0
+2026-12-04T14:25:23.8106103Z [0m[32mInitialize[0m file-entry-cache@11.1.5
+2026-12-04T14:25:23.8106465Z [0m[32mInitialize[0m @changesets/types@7.0.0
+2026-12-04T14:25:23.8106829Z [0m[32mInitialize[0m @eslint/config-array@0.23.6
+2026-12-04T14:25:23.8107228Z [0m[32mInitialize[0m semver@7.8.5
+2026-12-04T14:25:23.8107560Z [0m[32mInitialize[0m y18n@5.0.8
+2026-12-04T14:25:23.8107927Z [0m[32mInitialize[0m get-caller-file@2.0.5
+2026-12-04T14:25:23.8108304Z [0m[32mInitialize[0m imurmurhash@0.1.4
+2026-12-04T14:25:23.8108646Z [0m[32mInitialize[0m picomatch@4.0.7
+2026-12-04T14:25:23.8109003Z [0m[32mInitialize[0m fast-deep-equal@3.1.3
+2026-12-04T14:25:23.8109364Z [0m[32mInitialize[0m optionator@0.9.4
+2026-12-04T14:25:23.8109737Z [0m[32mInitialize[0m getenv@2.0.0
+2026-12-04T14:25:23.8110064Z [0m[32mInitialize[0m @eslint/js@10.0.1
+2026-12-04T14:25:23.8110449Z [0m[32mInitialize[0m @eslint/core@1.2.1
+2026-12-04T14:25:23.8110826Z [0m[32mInitialize[0m package-manager-detector@1.8.0
+2026-12-04T14:25:23.8111331Z [0m[32mInitialize[0m shell-quote@1.12.0
+2026-12-04T14:25:23.8111775Z [0m[32mInitialize[0m @types/estree@1.0.9
+2026-12-04T14:25:23.8112136Z [0m[32mInitialize[0m @changesets/read@1.0.1
+2026-12-04T14:25:23.8112495Z [0m[32mInitialize[0m lino-env@0.2.8
+2026-12-04T14:25:23.8112897Z [0m[32mInitialize[0m estraverse@5.3.0
+2026-12-04T14:25:23.8113253Z [0m[32mInitialize[0m yargs@18.2.0
+2026-12-04T14:25:23.8113687Z [0m[32mInitialize[0m fast-levenshtein@2.0.6
+2026-12-04T14:25:23.8114080Z [0m[32mInitialize[0m escape-string-regexp@4.0.0
+2026-12-04T14:25:23.8114458Z [0m[32mInitialize[0m is-extglob@2.1.1
+2026-12-04T14:25:23.8114819Z [0m[32mInitialize[0m yargs-parser@22.0.0
+2026-12-04T14:25:23.8115199Z [0m[32mInitialize[0m deep-is@0.1.4
+2026-12-04T14:25:23.8115554Z [0m[32mInitialize[0m import-meta-resolve@4.2.0
+2026-12-04T14:25:23.8115888Z [0m[32mInitialize[0m debug@4.4.3
+2026-12-04T14:25:23.8116271Z [0m[32mInitialize[0m links-notation@0.31.8
+2026-12-04T14:25:23.8116658Z [0m[32mInitialize[0m relative-meta-logic@0.21.0
+2026-12-04T14:25:23.8117026Z [0m[32mInitialize[0m string-argv@0.3.2
+2026-12-04T14:25:23.8117383Z [0m[32mInitialize[0m glob-parent@6.0.2
+2026-12-04T14:25:23.8117734Z [0m[32mInitialize[0m natural-compare@1.4.0
+2026-12-04T14:25:23.8118112Z [0m[32mInitialize[0m @manypkg/get-packages@3.1.0
+2026-12-04T14:25:23.8118549Z [0m[32mInitialize[0m cross-spawn@7.0.6
+2026-12-04T14:25:23.8118914Z [0m[32mInitialize[0m eslint-scope@9.1.2
+2026-12-04T14:25:23.8119251Z [0m[32mInitialize[0m yocto-queue@0.1.0
+2026-12-04T14:25:23.8119617Z [0m[32mInitialize[0m find-up@5.0.0
+2026-12-04T14:25:23.8119951Z [0m[32mInitialize[0m semver@7.7.4
+2026-12-04T14:25:23.8120260Z [0m[32mInitialize[0m esutils@2.0.3
+2026-12-04T14:25:23.8120603Z [0m[32mInitialize[0m environment@1.1.0
+2026-12-04T14:25:23.8120987Z [0m[32mInitialize[0m eslint-visitor-keys@5.0.1
+2026-12-04T14:25:23.8121532Z [0m[32mInitialize[0m fast-wrap-ansi@0.2.2
+2026-12-04T14:25:23.8122003Z [0m[32mInitialize[0m @eslint/plugin-kit@0.7.3
+2026-12-04T14:25:23.8122522Z [0m[32mInitialize[0m esrecurse@4.3.0
+2026-12-04T14:25:23.8122965Z [0m[32mInitialize[0m @clack/prompts@1.8.1
+2026-12-04T14:25:23.8123489Z [0m[32mInitialize[0m @pnpm/deps.graph-sequencer@1100.0.1
+2026-12-04T14:25:23.8124075Z [0m[32mInitialize[0m @changesets/apply-release-plan@8.1.1
+2026-12-04T14:25:23.8124543Z [0m[32mInitialize[0m levn@0.4.1
+2026-12-04T14:25:23.8124988Z [0m[32mInitialize[0m @cacheable/utils@2.5.0
+2026-12-04T14:25:23.8125467Z [0m[32mInitialize[0m path-key@3.1.1
+2026-12-04T14:25:23.8125855Z [0m[32mInitialize[0m listr2@9.0.5
+2026-12-04T14:25:23.8126386Z [0m[32mInitialize[0m @babel/helper-string-parser@7.29.17
+2026-12-04T14:25:23.8126892Z [0m[32mInitialize[0m prelude-ls@1.2.1
+2026-12-04T14:25:23.8127256Z [0m[32mInitialize[0m locate-path@6.0.0
+2026-12-04T14:25:23.8127677Z [0m[32mInitialize[0m @babel/helper-validator-identifier@7.29.17
+2026-12-04T14:25:23.8128113Z [0m[32mInitialize[0m @types/esrecurse@4.3.1
+2026-12-04T14:25:23.8128488Z [0m[32mInitialize[0m jsonc-parser@3.3.1
+2026-12-04T14:25:23.8128825Z [0m[32mInitialize[0m wrap-ansi@9.0.2
+2026-12-04T14:25:23.8129200Z [0m[32mInitialize[0m colorette@2.0.20
+2026-12-04T14:25:23.8129598Z [0m[32mInitialize[0m @changesets/get-dependents-graph@3.0.0
+2026-12-04T14:25:23.8130005Z [0m[32mInitialize[0m fast-string-width@3.0.2
+2026-12-04T14:25:23.8130418Z [0m[32mInitialize[0m @changesets/git@4.0.1
+2026-12-04T14:25:23.8130778Z [0m[32mInitialize[0m @humanwhocodes/retry@0.4.3
+2026-12-04T14:25:23.8131341Z [0m[32mInitialize[0m @changesets/format@0.1.2
+2026-12-04T14:25:23.8131757Z [0m[32mInitialize[0m meta-language@0.46.0
+2026-12-04T14:25:23.8132145Z [0m[32mInitialize[0m brace-expansion@5.1.0
+2026-12-04T14:25:23.8132489Z [0m[32mInitialize[0m human-id@4.2.1
+2026-12-04T14:25:23.8132916Z [0m[32mInitialize[0m @eslint-community/eslint-utils@4.9.1
+2026-12-04T14:25:23.8133299Z [0m[32mInitialize[0m pretty-ms@9.3.1
+2026-12-04T14:25:23.8133628Z [0m[32mInitialize[0m yoctocolors@2.2.0
+2026-12-04T14:25:23.8134078Z [0m[32mInitialize[0m synckit@0.11.13
+2026-12-04T14:25:23.8134426Z [0m[32mInitialize[0m @cacheable/memory@2.2.0
+2026-12-04T14:25:23.8134773Z [0m[32mInitialize[0m commander@14.0.3
+2026-12-04T14:25:23.8135137Z [0m[32mInitialize[0m escalade@3.2.0
+2026-12-04T14:25:23.8135484Z [0m[32mInitialize[0m mimic-function@5.0.1
+2026-12-04T14:25:23.8135974Z [0m[32mInitialize[0m links-notation@0.11.2
+2026-12-04T14:25:23.8136355Z [0m[32mInitialize[0m restore-cursor@5.1.0
+2026-12-04T14:25:23.8136719Z [0m[32mInitialize[0m human-signals@8.0.1
+2026-12-04T14:25:23.8137068Z [0m[32mInitialize[0m @keyv/bigmap@1.3.1
+2026-12-04T14:25:23.8137470Z [0m[32mInitialize[0m @manypkg/tools@2.1.2
+2026-12-04T14:25:23.8137822Z [0m[32mInitialize[0m minimatch@11.0.9
+2026-12-04T14:25:23.8138177Z [0m[32mInitialize[0m eslint-visitor-keys@3.4.3
+2026-12-04T14:25:23.8138573Z [0m[32mInitialize[0m @keyv/serialize@1.1.1
+2026-12-04T14:25:23.8138959Z [0m[32mInitialize[0m @eslint/object-schema@3.0.5
+2026-12-04T14:25:23.8139333Z [0m[32mInitialize[0m @changesets/parse@1.0.0
+2026-12-04T14:25:23.8139719Z [0m[32mInitialize[0m eventemitter3@5.0.4
+2026-12-04T14:25:23.8140048Z [0m[32mInitialize[0m is-stream@4.0.1
+2026-12-04T14:25:23.8140398Z [0m[32mInitialize[0m onetime@7.0.0
+2026-12-04T14:25:23.8140797Z [0m[32mInitialize[0m get-stream@9.0.1
+2026-12-04T14:25:23.8141344Z [0m[32mInitialize[0m json-schema-traverse@0.4.1
+2026-12-04T14:25:23.8141768Z [0m[32mInitialize[0m @sec-ant/readable-stream@0.4.1
+2026-12-04T14:25:23.8142114Z [0m[32mInitialize[0m fast-diff@1.3.0
+2026-12-04T14:25:23.8142516Z [0m[32mInitialize[0m signal-exit@4.1.0
+2026-12-04T14:25:23.8142923Z [0m[32mInitialize[0m @eslint-community/regexpp@4.12.2
+2026-12-04T14:25:23.8143453Z [0m[32mInitialize[0m fast-json-stable-stringify@2.1.0
+2026-12-04T14:25:23.8144107Z [0m[32mInitialize[0m @humanwhocodes/module-importer@1.0.1
+2026-12-04T14:25:23.8144589Z [0m[32mInitialize[0m qified@0.10.1
+2026-12-04T14:25:23.8144954Z [0m[32mInitialize[0m npm-run-path@6.0.0
+2026-12-04T14:25:23.8145315Z [0m[32mInitialize[0m @clack/core@1.5.1
+2026-12-04T14:25:23.8145678Z [0m[32mInitialize[0m is-plain-obj@4.1.0
+2026-12-04T14:25:23.8146016Z [0m[32mInitialize[0m sisteransi@1.0.5
+2026-12-04T14:25:23.8146411Z [0m[32mInitialize[0m @peggyjs/from-mem@3.1.3
+2026-12-04T14:25:23.8146790Z [0m[32mInitialize[0m shebang-command@2.0.0
+2026-12-04T14:25:23.8147125Z [0m[32mInitialize[0m picocolors@1.1.1
+2026-12-04T14:25:23.8147519Z [0m[32mInitialize[0m @humanfs/types@0.15.0
+2026-12-04T14:25:23.8147854Z [0m[32mInitialize[0m yaml@2.9.1
+2026-12-04T14:25:23.8148205Z [0m[32mInitialize[0m strip-ansi@7.2.0
+2026-12-04T14:25:23.8148575Z [0m[32mInitialize[0m balanced-match@4.0.4
+2026-12-04T14:25:23.8148932Z [0m[32mInitialize[0m which-command@0.1.0
+2026-12-04T14:25:23.8149276Z [0m[32mInitialize[0m acorn@8.19.0
+2026-12-04T14:25:23.8149624Z [0m[32mInitialize[0m @humanfs/core@0.19.2
+2026-12-04T14:25:23.8150004Z [0m[32mInitialize[0m tinyglobby@0.2.17
+2026-12-04T14:25:23.8150335Z [0m[32mInitialize[0m type-check@0.4.0
+2026-12-04T14:25:23.8150703Z [0m[32mInitialize[0m flat-cache@6.1.23
+2026-12-04T14:25:23.8151024Z [0m[32mInitialize[0m rfdc@1.4.1
+2026-12-04T14:25:23.8151516Z [0m[32mInitialize[0m cli-cursor@5.0.0
+2026-12-04T14:25:23.8151941Z [0m[32mInitialize[0m ansi-styles@6.2.3
+2026-12-04T14:25:23.8152283Z [0m[32mInitialize[0m ansi-escapes@7.3.0
+2026-12-04T14:25:23.8152630Z [0m[32mInitialize[0m p-locate@5.0.0
+2026-12-04T14:25:23.8153004Z [0m[32mInitialize[0m @changesets/errors@1.0.0
+2026-12-04T14:25:23.8153398Z [0m[32mInitialize[0m @types/json-schema@7.0.15
+2026-12-04T14:25:23.8153760Z [0m[32mInitialize[0m @pkgr/core@0.3.6
+2026-12-04T14:25:23.8154110Z [0m[32mInitialize[0m parse-ms@4.0.0
+2026-12-04T14:25:23.8154464Z [0m[32mInitialize[0m ansi-regex@6.4.0
+2026-12-04T14:25:23.8154793Z [0m[32mInitialize[0m hookified@1.15.1
+2026-12-04T14:25:23.8155179Z [0m[32mInitialize[0m path-key@4.0.0
+2026-12-04T14:25:23.8155513Z [0m[32mInitialize[0m shebang-regex@3.0.0
+2026-12-04T14:25:23.8155839Z [0m[32mInitialize[0m hashery@1.5.1
+2026-12-04T14:25:23.8156191Z [0m[32mInitialize[0m string-width@7.2.0
+2026-12-04T14:25:23.8156547Z [0m[32mInitialize[0m slice-ansi@8.0.0
+2026-12-04T14:25:23.8156945Z [0m[32mInitialize[0m is-unicode-supported@2.1.0
+2026-12-04T14:25:23.8157435Z [0m[32mInitialize[0m is-fullwidth-code-point@5.1.0
+2026-12-04T14:25:23.8157833Z [0m[32mInitialize[0m slice-ansi@7.1.2
+2026-12-04T14:25:23.8158163Z [0m[32mInitialize[0m jju@1.4.0
+2026-12-04T14:25:23.8158520Z [0m[32mInitialize[0m unicorn-magic@0.3.0
+2026-12-04T14:25:23.8158895Z [0m[32mInitialize[0m word-wrap@1.2.5
+2026-12-04T14:25:23.8159243Z [0m[32mInitialize[0m links-notation@0.13.0
+2026-12-04T14:25:23.8159591Z [0m[32mInitialize[0m cli-truncate@5.2.0
+2026-12-04T14:25:23.8160000Z [0m[32mInitialize[0m @eslint/config-helpers@0.7.0
+2026-12-04T14:25:23.8160362Z [0m[32mInitialize[0m execa@10.2.1
+2026-12-04T14:25:23.8161113Z [0m[32mInitialize[0m string-width@8.3.0
+2026-12-04T14:25:23.8161666Z [0m[32mInitialize[0m hookified@2.2.0
+2026-12-04T14:25:23.8162015Z [0m[32mInitialize[0m esquery@1.7.0
+2026-12-04T14:25:23.8162375Z [0m[32mInitialize[0m @babel/parser@7.29.2
+2026-12-04T14:25:23.8162847Z [0m[32mInitialize[0m strip-final-newline@4.0.0
+2026-12-04T14:25:23.8163207Z [0m[32mInitialize[0m which@2.0.2
+2026-12-04T14:25:23.8163600Z [0m[32mInitialize[0m @isaacs/nonrecursive-glob-match@1.1.0
+2026-12-04T14:25:23.8164036Z [0m[32mInitialize[0m @humanfs/node@0.16.8
+2026-12-04T14:25:23.8164450Z [0m[32mInitialize[0m fast-string-truncated-width@3.0.3
+2026-12-04T14:25:23.8164819Z [0m[32mInitialize[0m flatted@3.4.2
+2026-12-04T14:25:23.8165181Z [0m[32mInitialize[0m log-update@6.1.0
+2026-12-04T14:25:23.8165526Z [0m[32mInitialize[0m get-east-asian-width@1.7.0
+2026-12-04T14:25:23.8165912Z [0m[32mInitialize[0m isexe@2.0.0
+2026-12-04T14:25:23.8166261Z [0m[32mInitialize[0m punycode@2.3.1
+2026-12-04T14:25:23.8166600Z [0m[32mInitialize[0m acorn-jsx@5.3.2
+2026-12-04T14:25:23.8166973Z [0m[32mInitialize[0m @sindresorhus/merge-streams@4.0.0
+2026-12-04T14:25:23.8167361Z [0m[32mInitialize[0m cacheable@2.5.0
+2026-12-04T14:25:23.8167705Z [0m[32mInitialize[0m fdir@6.5.0
+2026-12-04T14:25:23.8168024Z [0m[32mInitialize[0m peggy@5.1.0
+2026-12-04T14:25:23.8168379Z [0m[32mInitialize[0m ajv@6.15.0
+2026-12-04T14:25:23.8168711Z [0m[32mInitialize[0m node-addon-api@7.1.1
+2026-12-04T14:25:23.8169047Z [0m[32mInitialize[0m uri-js@4.4.1
+2026-12-04T14:25:23.8169434Z [0m[32mInitialize[0m @babel/types@7.29.17
+2026-12-04T14:25:23.8169749Z [0m[32mInitialize[0m keyv@5.6.0
+2026-12-04T14:25:23.8170101Z [0m[32mInitialize[0m @noble/hashes@1.8.0
+2026-12-04T14:25:23.8170457Z [0m[32mInitialize[0m web-tree-sitter@0.27.0
+2026-12-04T14:25:23.8170858Z [0m[32mInitialize[0m prettier@3.8.4
+2026-12-04T14:25:23.8171319Z [0m[32mInitialize[0m eslint@10.15.0
+2026-12-04T14:25:23.8171751Z [0m[32mInitialize[0m command-stream@3.0.0
+2026-12-04T14:25:23.8172246Z [0m[32mInitialize[0m test-anywhere@0.8.50
+2026-12-04T14:25:23.8172692Z [0m[32mInitialize[0m playwright-core@1.59.1
+2026-12-04T14:25:23.8173201Z [0m[32mInitialize[0m jscpd-linux-x64-gnu@5.4.0
+2026-12-04T14:25:23.8173712Z [0m[32mInitialize[0m jscpd-linux-x64-musl@5.4.0
+2026-12-04T14:25:23.8174148Z [0m[32mInitialize[0m node-pty@1.1.0
+2026-12-04T14:25:23.8174657Z [0m[33m╭[0m [0m[1m[33mWarning[0m
+2026-12-04T14:25:23.8175028Z [0m[33m│[0m
+2026-12-04T14:25:23.8175466Z [0m[33m│[0m  Ignored build scripts for packages:
+2026-12-04T14:25:23.8176023Z [0m[33m│[0m  [0m[3mnpm:@link-foundation/universal-translator@0.29.0[0m
+2026-12-04T14:25:23.8176524Z [0m[33m│[0m
+2026-12-04T14:25:23.8177015Z [0m[33m│[0m  Run "[0m[1mdeno approve-scripts[0m" to run build scripts.
+2026-12-04T14:25:23.8177457Z [0m[33m╰─[0m
+2026-12-04T14:25:23.8177948Z [0m[32mCheck[0m js/tests/annotations.test.js
+2026-12-04T14:25:23.8178439Z [0m[32mCheck[0m js/tests/arrow-and-hints.test.js
+2026-12-04T14:25:23.8178872Z [0m[32mCheck[0m js/tests/arrow-functions.test.js
+2026-12-04T14:25:23.8179311Z [0m[32mCheck[0m js/tests/bootstrap-dependencies.test.js
+2026-12-04T14:25:23.8179760Z [0m[32mCheck[0m js/tests/bot-commit-attribution.test.js
+2026-12-04T14:25:23.8180183Z [0m[32mCheck[0m js/tests/changeset-config.test.js
+2026-12-04T14:25:23.8180691Z [0m[32mCheck[0m js/tests/check-changesets.test.js
+2026-12-04T14:25:23.8181129Z [0m[32mCheck[0m js/tests/check-file-line-limits.test.js
+2026-12-04T14:25:23.8181777Z [0m[32mCheck[0m js/tests/check-release-needed.test.js
+2026-12-04T14:25:23.8182248Z [0m[32mCheck[0m js/tests/check-staged-formatting.test.js
+2026-12-04T14:25:23.8182728Z [0m[32mCheck[0m js/tests/check-web-archive.test.js
+2026-12-04T14:25:23.8183223Z [0m[32mCheck[0m js/tests/checkout-credentials.test.js
+2026-12-04T14:25:23.8183847Z [0m[32mCheck[0m js/tests/ci-timeouts.test.js
+2026-12-04T14:25:23.8184364Z [0m[32mCheck[0m js/tests/ci-workflow-policy.test.js
+2026-12-04T14:25:23.8184772Z [0m[32mCheck[0m js/tests/cli-pipes.test.js
+2026-12-04T14:25:23.8185168Z [0m[32mCheck[0m js/tests/codeql-results.test.js
+2026-12-04T14:25:23.8185558Z [0m[32mCheck[0m js/tests/comment-mapping.test.js
+2026-12-04T14:25:23.8186123Z [0m[32mCheck[0m js/tests/comment-whitespace.test.js
+2026-12-04T14:25:23.8186519Z [0m[32mCheck[0m js/tests/comments.test.js
+2026-12-04T14:25:23.8186921Z [0m[32mCheck[0m js/tests/commit-message.test.js
+2026-12-04T14:25:23.8187298Z [0m[32mCheck[0m js/tests/common-library.test.js
+2026-12-04T14:25:23.8187708Z [0m[32mCheck[0m js/tests/concrete-syntax.test.js
+2026-12-04T14:25:23.8188122Z [0m[32mCheck[0m js/tests/create-github-release.test.js
+2026-12-04T14:25:23.8188593Z [0m[32mCheck[0m js/tests/debug-print.test.js
+2026-12-04T14:25:23.8189140Z [0m[32mCheck[0m js/tests/decorators.test.js
+2026-12-04T14:25:23.8189666Z [0m[32mCheck[0m js/tests/deprecated-packages.test.js
+2026-12-04T14:25:23.8190146Z [0m[32mCheck[0m js/tests/detect-code-changes.test.js
+2026-12-04T14:25:23.8190573Z [0m[32mCheck[0m js/tests/detect-goldens.test.js
+2026-12-04T14:25:23.8190946Z [0m[32mCheck[0m js/tests/docker-build.test.js
+2026-12-04T14:25:23.8191640Z [0m[32mCheck[0m js/tests/docker-publish.test.js
+2026-12-04T14:25:23.8192061Z [0m[32mCheck[0m js/tests/equivalence.test.js
+2026-12-04T14:25:23.8192469Z [0m[32mCheck[0m js/tests/evaluation-order.test.js
+2026-12-04T14:25:23.8192837Z [0m[32mCheck[0m js/tests/exceptions.test.js
+2026-12-04T14:25:23.8193231Z [0m[32mCheck[0m js/tests/for-each.test.js
+2026-12-04T14:25:23.8193622Z [0m[32mCheck[0m js/tests/fragments.test.js
+2026-12-04T14:25:23.8194119Z [0m[32mCheck[0m js/tests/github-actions-log.test.js
+2026-12-04T14:25:23.8194708Z [0m[32mCheck[0m js/tests/grammar-workspace.test.js
+2026-12-04T14:25:23.8195232Z [0m[32mCheck[0m js/tests/grammar.test.js
+2026-12-04T14:25:23.8195828Z [0m[32mCheck[0m js/tests/hello-world-collection.test.js
+2026-12-04T14:25:23.8196476Z [0m[32mCheck[0m js/tests/hello-world-dialects.test.js
+2026-12-04T14:25:23.8197059Z [0m[32mCheck[0m js/tests/identifiers.test.js
+2026-12-04T14:25:23.8197555Z [0m[32mCheck[0m js/tests/index.test.js
+2026-12-04T14:25:23.8198180Z [0m[32mCheck[0m js/tests/install-git-hooks.test.js
+2026-12-04T14:25:23.8198772Z [0m[32mCheck[0m js/tests/integer-arithmetic.test.js
+2026-12-04T14:25:23.8199279Z [0m[32mCheck[0m js/tests/io.test.js
+2026-12-04T14:25:23.8199844Z [0m[32mCheck[0m js/tests/issue-16.test.js
+2026-12-04T14:25:23.8200410Z [0m[32mCheck[0m js/tests/issue-228-regressions.test.js
+2026-12-04T14:25:23.8200967Z [0m[32mCheck[0m js/tests/issue-6-with-8.test.js
+2026-12-04T14:25:23.8201698Z [0m[32mCheck[0m js/tests/issue-8.test.js
+2026-12-04T14:25:23.8202191Z [0m[32mCheck[0m js/tests/issue-report.test.js
+2026-12-04T14:25:23.8202801Z [0m[32mCheck[0m js/tests/javascript-syntax.test.js
+2026-12-04T14:25:23.8203377Z [0m[32mCheck[0m js/tests/jvm-class.test.js
+2026-12-04T14:25:23.8203919Z [0m[32mCheck[0m js/tests/land-via-pull-request.test.js
+2026-12-04T14:25:23.8205031Z [0m[32mCheck[0m js/tests/language-versions.test.js
+2026-12-04T14:25:23.8205635Z [0m[32mCheck[0m js/tests/layout.test.js
+2026-12-04T14:25:23.8206115Z [0m[32mCheck[0m js/tests/lifting.test.js
+2026-12-04T14:25:23.8206688Z [0m[32mCheck[0m js/tests/links-workflow.test.js
+2026-12-04T14:25:23.8207478Z [0m[32mCheck[0m js/tests/lint-changed-files.test.js
+2026-12-04T14:25:23.8208058Z [0m[32mCheck[0m js/tests/machine-dialects.test.js
+2026-12-04T14:25:23.8208592Z [0m[32mCheck[0m js/tests/member-calls.test.js
+2026-12-04T14:25:23.8209169Z [0m[32mCheck[0m js/tests/merge-changesets.test.js
+2026-12-04T14:25:23.8209711Z [0m[32mCheck[0m js/tests/meta-dependency.test.js
+2026-12-04T14:25:23.8210273Z [0m[32mCheck[0m js/tests/meta-notation.test.js
+2026-12-04T14:25:23.8210862Z [0m[32mCheck[0m js/tests/meta-roles.test.js
+2026-12-04T14:25:23.8211641Z [0m[32mCheck[0m js/tests/native-setup-scripts.test.js
+2026-12-04T14:25:23.8212234Z [0m[32mCheck[0m js/tests/native-shards.test.js
+2026-12-04T14:25:23.8212868Z [0m[32mCheck[0m js/tests/native-target-groups.test.js
+2026-12-04T14:25:23.8213470Z [0m[32mCheck[0m js/tests/natural-definitions.test.js
+2026-12-04T14:25:23.8214046Z [0m[32mCheck[0m js/tests/natural-wordings.test.js
+2026-12-04T14:25:23.8214685Z [0m[32mCheck[0m js/tests/natural.test.js
+2026-12-04T14:25:23.8215053Z [0m[32mCheck[0m js/tests/nesting.test.js
+2026-12-04T14:25:23.8215438Z [0m[32mCheck[0m js/tests/network-skip-reason.test.js
+2026-12-04T14:25:23.8215897Z [0m[32mCheck[0m js/tests/no-changelog-comments.test.js
+2026-12-04T14:25:23.8216286Z [0m[32mCheck[0m js/tests/npm-audit-report.test.js
+2026-12-04T14:25:23.8216689Z [0m[32mCheck[0m js/tests/npm-registry.test.js
+2026-12-04T14:25:23.8217141Z [0m[32mCheck[0m js/tests/objc-conditions.test.js
+2026-12-04T14:25:23.8217508Z [0m[32mCheck[0m js/tests/objpak.test.js
+2026-12-04T14:25:23.8217864Z [0m[32mCheck[0m js/tests/ontology.test.js
+2026-12-04T14:25:23.8218259Z [0m[32mCheck[0m js/tests/package-artifact.test.js
+2026-12-04T14:25:23.8218640Z [0m[32mCheck[0m js/tests/package-info.test.js
+2026-12-04T14:25:23.8219015Z [0m[32mCheck[0m js/tests/package-manager.test.js
+2026-12-04T14:25:23.8219456Z [0m[32mCheck[0m js/tests/package-metadata.test.js
+2026-12-04T14:25:23.8219844Z [0m[32mCheck[0m js/tests/parity-inventory.test.js
+2026-12-04T14:25:23.8220218Z [0m[32mCheck[0m js/tests/php-output.test.js
+2026-12-04T14:25:23.8220634Z [0m[32mCheck[0m js/tests/pipeline-status.test.js
+2026-12-04T14:25:23.8220990Z [0m[32mCheck[0m js/tests/pr-guards.test.js
+2026-12-04T14:25:23.8221637Z [0m[32mCheck[0m js/tests/preview-tools.test.js
+2026-12-04T14:25:23.8222285Z [0m[32mCheck[0m js/tests/print-expressions.test.js
+2026-12-04T14:25:23.8222749Z [0m[32mCheck[0m js/tests/prose.test.js
+2026-12-04T14:25:23.8223284Z [0m[32mCheck[0m js/tests/publish-failure-classifier.test.js
+2026-12-04T14:25:23.8223983Z [0m[32mCheck[0m js/tests/publish-retry.test.js
+2026-12-04T14:25:23.8224507Z [0m[32mCheck[0m js/tests/push-failure-classifier.test.js
+2026-12-04T14:25:23.8225044Z [0m[32mCheck[0m js/tests/push-main-with-rebase-retry.test.js
+2026-12-04T14:25:23.8225551Z [0m[32mCheck[0m js/tests/queries.test.js
+2026-12-04T14:25:23.8225952Z [0m[32mCheck[0m js/tests/questions.test.js
+2026-12-04T14:25:23.8226417Z [0m[32mCheck[0m js/tests/ranking.test.js
+2026-12-04T14:25:23.8226893Z [0m[32mCheck[0m js/tests/real-numbers.test.js
+2026-12-04T14:25:23.8227449Z [0m[32mCheck[0m js/tests/real-printing.test.js
+2026-12-04T14:25:23.8228049Z [0m[32mCheck[0m js/tests/recheck-broken-links.test.js
+2026-12-04T14:25:23.8228573Z [0m[32mCheck[0m js/tests/records.test.js
+2026-12-04T14:25:23.8229150Z [0m[32mCheck[0m js/tests/region-mapping.test.js
+2026-12-04T14:25:23.8229679Z [0m[32mCheck[0m js/tests/release-badge.test.js
+2026-12-04T14:25:23.8230233Z [0m[32mCheck[0m js/tests/release-metadata.test.js
+2026-12-04T14:25:23.8230781Z [0m[32mCheck[0m js/tests/release-naming.test.js
+2026-12-04T14:25:23.8231506Z [0m[32mCheck[0m js/tests/release-preflight.test.js
+2026-12-04T14:25:23.8232144Z [0m[32mCheck[0m js/tests/required-docs.test.js
+2026-12-04T14:25:23.8232716Z [0m[32mCheck[0m js/tests/requirements.test.js
+2026-12-04T14:25:23.8233314Z [0m[32mCheck[0m js/tests/rosetta-code.test.js
+2026-12-04T14:25:23.8233816Z [0m[32mCheck[0m js/tests/rosetta-rules.test.js
+2026-12-04T14:25:23.8234574Z [0m[32mCheck[0m js/tests/rules-notation.test.js
+2026-12-04T14:25:23.8234997Z [0m[32mCheck[0m js/tests/run-with-budget-warning.test.js
+2026-12-04T14:25:23.8235446Z [0m[32mCheck[0m js/tests/runtime-headers.test.js
+2026-12-04T14:25:23.8235818Z [0m[32mCheck[0m js/tests/rust-gates.test.js
+2026-12-04T14:25:23.8236164Z [0m[32mCheck[0m js/tests/rust-print.test.js
+2026-12-04T14:25:23.8236585Z [0m[32mCheck[0m js/tests/rust-texts.test.js
+2026-12-04T14:25:23.8236985Z [0m[32mCheck[0m js/tests/sanitize-npm-userconfig.test.js
+2026-12-04T14:25:23.8237439Z [0m[32mCheck[0m js/tests/scripts-use-module-adoption.test.js
+2026-12-04T14:25:23.8237935Z [0m[32mCheck[0m js/tests/security-workflow.test.js
+2026-12-04T14:25:23.8238375Z [0m[32mCheck[0m js/tests/self-translation.test.js
+2026-12-04T14:25:23.8238928Z [0m[32mCheck[0m js/tests/semantic-mapping.test.js
+2026-12-04T14:25:23.8239581Z [0m[32mCheck[0m js/tests/server.test.js
+2026-12-04T14:25:23.8240171Z [0m[32mCheck[0m js/tests/setup-buildx-resilient.test.js
+2026-12-04T14:25:23.8240645Z [0m[32mCheck[0m js/tests/setup-npm.test.js
+2026-12-04T14:25:23.8241106Z [0m[32mCheck[0m js/tests/simulate-fresh-merge.test.js
+2026-12-04T14:25:23.8241741Z [0m[32mCheck[0m js/tests/smoke-test-package.test.js
+2026-12-04T14:25:23.8242116Z [0m[32mCheck[0m js/tests/source-document.test.js
+2026-12-04T14:25:23.8242539Z [0m[32mCheck[0m js/tests/sql-values.test.js
+2026-12-04T14:25:23.8242921Z [0m[32mCheck[0m js/tests/standards.test.js
+2026-12-04T14:25:23.8243325Z [0m[32mCheck[0m js/tests/status-gate-coverage.test.js
+2026-12-04T14:25:23.8243714Z [0m[32mCheck[0m js/tests/style.test.js
+2026-12-04T14:25:23.8244048Z [0m[32mCheck[0m js/tests/sync.test.js
+2026-12-04T14:25:23.8244402Z [0m[32mCheck[0m js/tests/tag-prefix.test.js
+2026-12-04T14:25:23.8244798Z [0m[32mCheck[0m js/tests/temp-cleanup.test.js
+2026-12-04T14:25:23.8245215Z [0m[32mCheck[0m js/tests/text-operations.test.js
+2026-12-04T14:25:23.8245596Z [0m[32mCheck[0m js/tests/transient-links.test.js
+2026-12-04T14:25:23.8246003Z [0m[32mCheck[0m js/tests/translation.test.js
+2026-12-04T14:25:23.8246379Z [0m[32mCheck[0m js/tests/tree-sitter-data.test.js
+2026-12-04T14:25:23.8246781Z [0m[32mCheck[0m js/tests/universal-app-chunks.test.js
+2026-12-04T14:25:23.8247241Z [0m[32mCheck[0m js/tests/universal-app-editors.test.js
+2026-12-04T14:25:23.8247657Z [0m[32mCheck[0m js/tests/universal-app-issue-12.test.js
+2026-12-04T14:25:23.8248101Z [0m[32mCheck[0m js/tests/universal-app-languages.test.js
+2026-12-04T14:25:23.8248741Z [0m[32mCheck[0m js/tests/universal-app-regions.test.js
+2026-12-04T14:25:23.8249289Z [0m[32mCheck[0m js/tests/universal-app.test.js
+2026-12-04T14:25:23.8249815Z [0m[32mCheck[0m js/tests/use-module-integration.test.js
+2026-12-04T14:25:23.8250220Z [0m[32mCheck[0m js/tests/use-module.test.js
+2026-12-04T14:25:23.8250636Z [0m[32mCheck[0m js/tests/version-and-commit.test.js
+2026-12-04T14:25:23.8251067Z [0m[32mCheck[0m js/tests/version-lock-integrity.test.js
+2026-12-04T14:25:23.8251711Z [0m[32mCheck[0m js/tests/version-lock-validation.test.js
+2026-12-04T14:25:23.8252093Z [0m[32mCheck[0m js/tests/versions.test.js
+2026-12-04T14:25:23.8252448Z [0m[32mCheck[0m js/tests/visible-skips.test.js
+2026-12-04T14:25:23.8252892Z [0m[32mCheck[0m js/tests/vocabulary-effect.test.js
+2026-12-04T14:25:23.8253326Z [0m[32mCheck[0m js/tests/wait-for-npm.test.js
+2026-12-04T14:25:23.8253845Z [0m[32mCheck[0m js/tests/wasm-binary.test.js
+2026-12-04T14:25:23.8254421Z [0m[32mCheck[0m js/tests/workflow-permissions.test.js
+2026-12-04T14:25:23.8254989Z [0m[32mCheck[0m js/tests/workflow-reliability.test.js
+2026-12-04T14:25:23.8255592Z [0m[32mCheck[0m js/tests/workflows-lint.test.js
+2026-12-04T14:25:24.7970263Z [0m[1mTS2307 [0m[ERROR]: Cannot find module 'file:///home/runner/work/universal-translator/universal-translator/vendor/meta-language-grammar/src/grammar.js'.
+2026-12-04T14:25:24.7971922Z     at [0m[36mfile:///home/runner/work/universal-translator/universal-translator/js/src/grammar/engine.js[0m:[0m[33m2[0m:[0m[33m25[0m
+2026-12-04T14:25:24.7972368Z 
+2026-12-04T14:25:24.7973150Z [0m[1mTS2307 [0m[ERROR]: Cannot find module 'file:///home/runner/work/universal-translator/universal-translator/vendor/meta-language-grammar/src/grammar-interchange.js'.
+2026-12-04T14:25:24.7974441Z     at [0m[36mfile:///home/runner/work/universal-translator/universal-translator/js/src/grammar/engine.js[0m:[0m[33m10[0m:[0m[33m8[0m
+2026-12-04T14:25:24.7974972Z 
+2026-12-04T14:25:24.7975741Z [0m[1mTS2307 [0m[ERROR]: Cannot find module 'file:///home/runner/work/universal-translator/universal-translator/vendor/meta-language-grammar/src/grammar-runtime.js'.
+2026-12-04T14:25:24.7977025Z     at [0m[36mfile:///home/runner/work/universal-translator/universal-translator/js/src/grammar/engine.js[0m:[0m[33m16[0m:[0m[33m8[0m
+2026-12-04T14:25:24.7977706Z 
+2026-12-04T14:25:24.7978576Z [0m[1mTS2307 [0m[ERROR]: Cannot find module 'file:///home/runner/work/universal-translator/universal-translator/vendor/meta-language-grammar/src/grammar-merge.js'.
+2026-12-04T14:25:24.7979838Z     at [0m[36mfile:///home/runner/work/universal-translator/universal-translator/js/src/grammar/engine.js[0m:[0m[33m20[0m:[0m[33m8[0m
+2026-12-04T14:25:24.7980418Z 
+2026-12-04T14:25:24.7981412Z [0m[1mTS2307 [0m[ERROR]: Cannot find module 'file:///home/runner/work/universal-translator/universal-translator/vendor/meta-language-grammar/src/grammar-validate.js'.
+2026-12-04T14:25:24.7982511Z     at [0m[36mfile:///home/runner/work/universal-translator/universal-translator/js/src/grammar/engine.js[0m:[0m[33m21[0m:[0m[33m33[0m
+2026-12-04T14:25:24.7982913Z 
+2026-12-04T14:25:24.7983642Z [0m[1mTS2307 [0m[ERROR]: Cannot find module 'file:///home/runner/work/universal-translator/universal-translator/vendor/meta-language-grammar/src/primitives.js'.
+2026-12-04T14:25:24.7984644Z     at [0m[36mfile:///home/runner/work/universal-translator/universal-translator/js/src/translation/source-document.js[0m:[0m[33m1[0m:[0m[33m26[0m
+2026-12-04T14:25:24.7985102Z 
+2026-12-04T14:25:24.7985240Z Found 6 errors.
+2026-12-04T14:25:24.7985405Z 
+2026-12-04T14:25:24.7985639Z [0m[1m[31merror[0m: Type checking failed.
+2026-12-04T14:25:24.7985867Z 
+2026-12-04T14:25:24.7986156Z   [33minfo:[39m The program failed type-checking, but it still might work correctly.
+2026-12-04T14:25:24.7986700Z   [36mhint:[39m Re-run with [4m--no-check[24m to skip type-checking.
+2026-12-04T14:25:24.7995519Z Deno test suite finished in 2s of its 100s budget (exit 1).
+2026-12-04T14:25:24.8017584Z ##[error]Process completed with exit code 1.
+2026-12-04T14:25:24.8089586Z Post job cleanup.
+2026-12-04T14:25:24.9012460Z Caching is not enabled. Caching is skipped.
+2026-12-04T14:25:24.9160011Z Post job cleanup.
+2026-12-04T14:25:24.9891676Z [command]/usr/bin/git version
+2026-12-04T14:25:24.9921469Z git version 2.56.1
+2026-12-04T14:25:24.9945148Z Temporarily overriding HOME='/home/runner/work/_temp/e182521b-cde8-429a-9018-84dc8772da5e' before making global git config changes
+2026-12-04T14:25:24.9946297Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T14:25:24.9957152Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/universal-translator/universal-translator
+2026-12-04T14:25:24.9980872Z Removing SSH command configuration
+2026-12-04T14:25:24.9985779Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T14:25:25.0011588Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T14:25:25.0246798Z Removing HTTP extra header
+2026-12-04T14:25:25.0255395Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T14:25:25.0288934Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T14:25:25.0494097Z Removing includeIf entries pointing to credentials config files
+2026-12-04T14:25:25.0501870Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T14:25:25.0533500Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T14:25:25.0860243Z Cleaning up orphan processes

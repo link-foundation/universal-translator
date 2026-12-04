@@ -1,3 +1,4 @@
+{"id":"rule-set:data/natural/english-special-english.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-special-english.lino","sha256":"26b0971258050635d6664a433e4e7ce996d6fbfc7201c925af50234f5cca58e3"}]}}
 {"id":"rule-set:data/natural/english.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english.lino","sha256":"0f432b7acf1cc05eb9bda6a40f038dc389c66f935111a46e720ddc45eb2d88ef"}]}}
 {"id":"rule-set:data/natural/french.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/french.lino","sha256":"a6a6975896821eba82a23b200665d8f1a3ef87e11d2afa9ee280f8eaa5785ba2"}]}}
 {"id":"rule-set:data/natural/german.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/german.lino","sha256":"2e306323280b02ea663be87cbe6754b3abb840088926d683655ef8e7bcb83abf"}]}}

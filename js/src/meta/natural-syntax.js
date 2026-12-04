@@ -1,6 +1,6 @@
-import { parseLinks } from '../meta/links.js';
-import { ontologySources } from '../meta/ontology-sources.js';
-import { reaches } from '../meta/ontology.js';
+import { parseLinks } from './links.js';
+import { ontologySources } from './ontology-sources.js';
+import { reaches } from './ontology.js';
 
 const [document] = parseLinks(ontologySources['natural-syntax.lino']);
 const sections = new Map(document.values.map(({ id, values }) => [id, values]));

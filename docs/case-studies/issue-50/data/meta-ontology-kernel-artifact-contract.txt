@@ -1,0 +1,7 @@
+Research snapshot: 2026-12-04
+Source: https://github.com/link-foundation/meta-ontology/blob/43b5a374520c5df9876f1c25a8cf614cad7669a9/js/kernel.mjs
+The loader uses the generated Rust wasm32 output or the bundled kernel.wasm.
+The nested npm package exports kernel.mjs, networks.mjs, and kernel.wasm.
+Fetching the JavaScript loader alone cannot materialize the required binary.
+See meta-ontology-package.json, meta-ontology-npm.json, and issue 25.
+The source was inspected for this analysis; no runtime imports it here.
