@@ -6,6 +6,7 @@ on:
     paths:
       - 'examples/universal-app/**'
       - 'experiments/issue-16-gutter-safari.mjs'
+      - 'experiments/issue-57-safari-gutter.test.mjs'
       - 'js/src/**'
       - 'data/**'
       - 'package.json'
@@ -23,6 +24,7 @@ on:
     paths:
       - 'examples/universal-app/**'
       - 'experiments/issue-16-gutter-safari.mjs'
+      - 'experiments/issue-57-safari-gutter.test.mjs'
       - 'js/src/**'
       - 'data/**'
       - 'package.json'
@@ -333,6 +335,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REFERENCE_RUN: ${{ inputs.safari_reference_run }}
         run: gh run download "$REFERENCE_RUN" --repo "$GITHUB_REPOSITORY" --name universal-example-web --dir safari-site/universal-translator
+
+      - name: Test delayed gutter rendering
+        run: node --test experiments/issue-57-safari-gutter.test.mjs
 
       - name: Inspect the gutter in Safari
         env:
