@@ -260,15 +260,29 @@ fn marks_the_ambiguous_and_the_untranslated_words_of_prose() {
 }
 
 #[test]
-fn marks_numbers_an_integer_type_loses() {
-    let source = "x = 12345678901234567890\ny = 1.5\nz = 3\nprint(x)\n";
-    let text = format_meta(&Translator::new().to_meta(source, "python").expect("meta"));
+fn marks_wide_integers_read_as_floating_point_numbers() {
+    let source = "const x = 12345678901234567890;\nconst y = 1.5;\nconst z = 3;\n";
+    let text = format_meta(
+        &Translator::new()
+            .to_meta(source, "javascript")
+            .expect("meta"),
+    );
     assert!(
         text.contains("number 12345678901234567000 (imprecision rounded) (type integer)"),
         "{text}"
     );
     assert!(text.contains("number 1.5 (type real)\n"), "{text}");
     assert!(text.contains("number 3 (type integer)\n"));
+}
+
+#[test]
+fn keeps_exact_python_integers_in_the_meta_program() {
+    let text = format_meta(
+        &Translator::new()
+            .to_meta("x = 12345678901234567890\n", "python")
+            .expect("meta"),
+    );
+    assert!(text.contains("number 12345678901234567890 (type integer)\n"));
 }
 
 #[test]
