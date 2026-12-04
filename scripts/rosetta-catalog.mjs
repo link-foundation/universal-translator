@@ -19,11 +19,19 @@ async function request(parameters) {
     ...parameters,
   });
   const response = await fetch(`${api}?${query}`, {
-    headers: { 'user-agent': 'universal-translator-rosetta-conformance/1.0' },
+    headers: {
+      'user-agent':
+        'universal-translator-rosetta-conformance/1.0 (+https://github.com/link-foundation/universal-translator/issues/57)',
+    },
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
-    throw new Error(`Rosetta Code returned HTTP ${response.status}`);
+    const category = parameters.gcmtitle ?? parameters.cmtitle;
+    const mitigated = response.headers.get('cf-mitigated') === 'challenge';
+    const detail = mitigated ? ' (Cloudflare challenge)' : '';
+    throw new Error(
+      `Could not verify ${category}: Rosetta Code returned HTTP ${response.status}${detail}`
+    );
   }
   const body = await response.json();
   if (body.error) {

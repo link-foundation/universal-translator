@@ -550,6 +550,16 @@ describe('translation checks', () => {
       'node experiments/verify-syntax-exchange.mjs',
     ]);
   });
+
+  it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
+      'node scripts/check-rosetta.mjs inventory',
+      'Check both upstream task categories for inventory drift',
+      'if: ${{ !cancelled() }}',
+      'node scripts/rosetta-catalog.mjs check',
+    ]);
+  });
 });
 
 describe('manual release quality gates', () => {

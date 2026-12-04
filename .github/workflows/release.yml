@@ -420,11 +420,12 @@ jobs:
         with:
           node-version: '24.x'
           cache: npm
-      - name: Check both upstream task categories for inventory drift
-        run: node scripts/rosetta-catalog.mjs check
       - run: npm ci
       - name: Require a behavioral contract for every Rosetta Code task
         run: node scripts/check-rosetta.mjs inventory
+      - name: Check both upstream task categories for inventory drift
+        if: ${{ !cancelled() }}
+        run: node scripts/rosetta-catalog.mjs check
 
   translation:
     name: Rust and cross-language translation
