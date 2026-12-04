@@ -1,4 +1,4 @@
-// Lean 4: every function is a `partial def` whose body is a do block. A
+// The Lean 4 writer emits a `partial def` with a do block for each function. A
 // function that returns a value runs in the identity monad (`Id.run do`),
 // so it computes without output; a procedure and main run in `IO`, where
 // prints happen. Variables are `let` (or `let mut` when they change) with
@@ -7,7 +7,14 @@
 // Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
 // an array index becomes a natural number with Int.toNat.
 
-import { laterCalls, name, node, walk } from '../../meta/tree.js';
+import {
+  block,
+  laterCalls,
+  name,
+  node,
+  number,
+  walk,
+} from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 import { commentNode, defaultValues } from './shared.js';
 import { realValue } from '../numbers.js';
@@ -47,6 +54,34 @@ const metaTypes = {
 
 // Marks `()`, the argument of a function without parameters.
 const unitArgument = { kind: 'Unit' };
+
+// Nat subtraction and division have different semantics from the shared
+// integer operators. The Nat match reader accepts the portable subset.
+const natOperators = new Set([
+  'add',
+  'multiply',
+  'equal',
+  'notEqual',
+  'less',
+  'lessOrEqual',
+  'greater',
+  'greaterOrEqual',
+  'and',
+  'or',
+]);
+
+function checkNatArm(value, line) {
+  walk(value, (entry) => {
+    if (
+      (entry.kind === 'Binary' && !natOperators.has(entry.operator)) ||
+      (entry.kind === 'Unary' && entry.operator === 'negate') ||
+      (entry.kind === 'Number' &&
+        (!Number.isSafeInteger(entry.value) || entry.value < 0))
+    ) {
+      throw new SyntaxError('Unsupported arithmetic in a Nat match arm', line);
+    }
+  });
+}
 
 // Statements of a do block.
 const statementParser = (Base) =>
@@ -293,8 +328,143 @@ const expressionParser = (Base) =>
     }
   };
 
+const matchParser = (Base) =>
+  class LeanMatchParser extends Base {
+    // A definition can return an exhaustive match on a Nat parameter.
+    natMatch(parameters) {
+      const indented = this.matchNewlines();
+      if (indented) {
+        this.matchLayout('indent');
+      }
+      this.expect('match');
+      const subject = this.expectName();
+      if (
+        !parameters.some(({ name, type }) => name === subject && type === 'Nat')
+      ) {
+        throw new SyntaxError(
+          'Expected a Nat parameter in match',
+          this.peek().line
+        );
+      }
+      this.expect('with');
+      this.matchNewlines();
+      const indentedArms = this.peek().type === 'indent';
+      if (indentedArms) {
+        this.next();
+      }
+
+      const first = this.natArm(subject);
+      const second = this.natArm(subject);
+      if (first.zero === second.zero || this.is('|')) {
+        throw new SyntaxError(
+          'Expected just the zero and successor patterns',
+          second.line
+        );
+      }
+      if (indentedArms) {
+        this.matchLayout('dedent');
+      }
+      if (indented) {
+        this.matchLayout('dedent');
+      }
+      return block([
+        node('If', {
+          condition: node('Binary', {
+            operator: 'equal',
+            left: name(subject),
+            right: number(0),
+          }),
+          then: first.zero ? first.body : second.body,
+          otherwise: first.zero ? second.body : first.body,
+        }),
+      ]);
+    }
+
+    natArm(subject) {
+      const statements = [];
+      while (this.peek().type === 'comment') {
+        statements.push(commentNode(this.next()));
+        this.matchNewlines();
+      }
+      const line = this.expect('|').line;
+      const predecessor = this.natPattern();
+      this.expect('=>');
+      const continued = this.matchNewlines();
+      if (continued) {
+        this.matchLayout('indent');
+      }
+      const value = this.expression();
+      checkNatArm(value, line);
+      if (predecessor !== undefined && predecessor !== '_') {
+        statements.push(
+          node('Declaration', {
+            name: predecessor,
+            type: 'integer',
+            value: node('Binary', {
+              operator: 'subtract',
+              left: name(subject),
+              right: number(1),
+            }),
+            mutable: false,
+          })
+        );
+      }
+      statements.push(node('Return', { value }));
+      if (this.peek().type === 'comment' && this.peek().trailing) {
+        statements.push(commentNode(this.next()));
+      }
+      if (!this.is('|')) {
+        this.endStatement();
+      }
+      if (continued) {
+        this.matchLayout('dedent');
+      }
+      return { zero: predecessor === undefined, body: block(statements), line };
+    }
+
+    natPattern() {
+      if (this.peek().type === 'number' && this.peek().value === '0') {
+        this.next();
+        return undefined;
+      }
+      const qualified = this.accept('Nat');
+      if (qualified ? this.expect('.') : this.accept('.')) {
+        if (this.accept('zero')) {
+          return undefined;
+        }
+        this.expect('succ');
+        return this.expectName();
+      }
+      const predecessor = this.expectName();
+      this.expect('+');
+      const offset = this.next();
+      if (offset.type !== 'number' || offset.value !== '1') {
+        throw new SyntaxError('Expected a Nat successor pattern', offset.line);
+      }
+      return predecessor;
+    }
+
+    matchNewlines() {
+      const present = this.peek().type === 'newline';
+      while (this.peek().type === 'newline') {
+        this.next();
+      }
+      return present;
+    }
+
+    matchLayout(type) {
+      if (this.peek().type !== type) {
+        throw new SyntaxError(
+          `Expected ${type} in a Nat match`,
+          this.peek().line
+        );
+      }
+      this.next();
+    }
+  };
+
 const parser = (Base) =>
-  class LeanParser extends expressionParser(Base) {
+  class LeanParser extends matchParser(expressionParser(Base)) {
     item() {
       const token = this.peek();
       if (token.type === 'comment') {
@@ -347,23 +517,23 @@ const parser = (Base) =>
         }
       }
       this.expect(':');
+      const io = this.is('IO');
       const spelled = this.typeUntil(':=');
       const inner = /^IO (?:\( (.*) \)|(.*))$/u.exec(spelled);
       const returns = inner && (inner[1] ?? inner[2]);
-      const returnType =
-        (returns && (metaTypes[returns] ?? returns)) || spelled;
+      let returnType = (returns && (metaTypes[returns] ?? returns)) || spelled;
       this.expect(':=');
-      if (this.accept('Id')) {
+      const identity = this.accept('Id');
+      if (identity) {
         this.expect('.');
         this.expect('run');
       }
-      this.expect('do');
-      const body = this.indentedBlock();
-      // `return default` only satisfies Lean after a last statement that
-      // does not return.
-      const last = body.statements.at(-1);
-      if (last?.kind === 'Return' && last.value?.name === 'default') {
-        body.statements.pop();
+      const isDoBlock = identity || io || this.is('do');
+      const body = isDoBlock
+        ? this.doDefinition()
+        : this.natDefinition(parameters);
+      if (!isDoBlock && returnType === 'Nat') {
+        returnType = 'integer';
       }
       return node('Function', {
         name: functionName,
@@ -371,6 +541,27 @@ const parser = (Base) =>
         returnType,
         body,
       });
+    }
+
+    doDefinition() {
+      this.expect('do');
+      const body = this.indentedBlock();
+      // `return default` fills in a do block that does not return.
+      const last = body.statements.at(-1);
+      if (last?.kind === 'Return' && last.value?.name === 'default') {
+        body.statements.pop();
+      }
+      return body;
+    }
+
+    natDefinition(parameters) {
+      const body = this.natMatch(parameters);
+      for (const parameter of parameters) {
+        if (parameter.type === 'Nat') {
+          parameter.type = 'integer';
+        }
+      }
+      return body;
     }
 
     // The statements indented below the line that opens a block.
