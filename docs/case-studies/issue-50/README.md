@@ -226,6 +226,14 @@ update. A mocked regression verifies that this mode refreshes cached sources,
 records both digests, supports subsequent offline checking, and preserves the
 pin when download fails. Ordinary installation still verifies the locked pin.
 
+A final negative test found an opaque-placeholder escape through `choice`: a
+literal containing `{value}` could borrow the capture schema from a different
+alternative and then be treated as an old template. The failing regression is
+archived in `data/local/issue-50-opaque-before.log`. Both compilers now reject
+placeholder syntax inside literal links; the matching regression passes and a
+Rust twin covers the same invalid grammar. Explicit capture links remain the
+only source of captures in the new syntax.
+
 ## Verification and reproducibility
 
 Focused local checks avoid duplicating the full native build/test suites that

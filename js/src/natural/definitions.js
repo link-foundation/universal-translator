@@ -57,6 +57,9 @@ function leafValue(kind, values) {
   ) {
     fail(`invalid ${kind} link`);
   }
+  if (kind === 'literal' && /\{[a-z][a-zA-Z0-9-]*\}/u.test(value)) {
+    fail('opaque capture syntax in literal; use a capture link');
+  }
   return value;
 }
 

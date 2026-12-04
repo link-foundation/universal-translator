@@ -117,6 +117,10 @@ describe('executable recursive definitions', () => {
       ['print-line: (reference: print-line)', /unproductive/u],
       ['print-line: (unknown: value)', /invalid unknown/u],
       ['print-line: (choice:)', /needs 1/u],
+      [
+        "print-line: (choice: (literal: 'Tell {value}') (sequence: (literal: 'Write ') (capture: value)))",
+        /opaque capture syntax/u,
+      ],
       [`print-line: (literal: '${'x'.repeat(4097)}')`, /too long/u],
       [
         'print-line: (sequence: (literal: Tell) (capture: typo))',

@@ -77,7 +77,19 @@ fn expression(
         return Err(failure(format!("invalid {kind} name {value}")));
     }
     match kind {
-        "literal" => Ok(Expression::Literal(value.into())),
+        "literal" => {
+            if value
+                .split('{')
+                .skip(1)
+                .filter_map(|tail| tail.split_once('}'))
+                .any(|(name, _)| valid_name(name))
+            {
+                return Err(failure(
+                    "opaque capture syntax in literal; use a capture link",
+                ));
+            }
+            Ok(Expression::Literal(value.into()))
+        }
         "capture" => Ok(Expression::Capture(value.into())),
         _ => {
             let target = names

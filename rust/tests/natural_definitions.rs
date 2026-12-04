@@ -29,7 +29,11 @@ fn reads_mutual_recursion_and_capture_aliases() {
 
 #[test]
 fn rejects_unproductive_and_undefined_rules() {
-    for rule in ["(reference: print-line)", "(reference: missing)"] {
+    for rule in [
+        "(reference: print-line)",
+        "(reference: missing)",
+        "(choice: (literal: 'Tell {value}') (sequence: (literal: 'Write ') (capture: value)))",
+    ] {
         let source = format!(
             "natural:\n  id: recursive-english\n  extends: english\n  definitions:\n    productions:\n      print-line: {rule}\n"
         );
