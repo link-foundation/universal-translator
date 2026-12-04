@@ -112,6 +112,7 @@ describe('whole-program writer refusals', () => {
         'non-query-program',
       ],
       ['function f() { return 1; }', 'javascript', 'sql', 'non-query-program'],
+      ['throw new Error("failed");', 'javascript', 'rust', 'exception'],
       ['[row for row in rows]\nprint(7)', 'python', 'sql', 'non-query-program'],
       ['(row for row in rows)', 'python', 'sql', 'deferred-query'],
       ['[row for row in rows]', 'python', 'javascript@es5', 'query'],
@@ -155,7 +156,7 @@ describe('whole-program writer refusals', () => {
     for (const [source, from, to, concept] of cases) {
       const meta = translator.toMeta(source, from);
       assert.ok(termsOf(meta).has(concept), concept);
-      const reason = unsupportedReason(concept, to, { readBack: true });
+      const reason = unsupportedReason(concept, to, { readBack: from === to });
       assert.ok(reason, concept);
       assert.deepEqual(translator.unsupportedConcepts(source, from, to), [
         { concept, reason },

@@ -1,4 +1,4 @@
 // An introspection question has an aspect and an ordinary subject expression.
-export const questionAspects = ['type', 'documentation', 'source', 'details'];
+export { ASPECTS as questionAspects } from './question-aspects.js';
 export const questionKey = (aspect) => `question-${aspect}`;
 export const answerKey = (aspect) => `answer-${aspect}`;

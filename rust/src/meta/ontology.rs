@@ -723,6 +723,7 @@ static CAPABILITY_RULES: LazyLock<Vec<CapabilityRule>> = LazyLock::new(|| {
     ontology
         .terms_under("capability")
         .into_iter()
+        .filter(|term| !ontology.reaches(term, "source-capability"))
         .map(|term| {
             let entry = &ontology.entries[term];
             let means = entry.first("means");

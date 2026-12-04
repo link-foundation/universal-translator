@@ -1,4 +1,80 @@
 support:
+  exception:
+    rust: 'The Rust writer has no lowering for thrown values, handlers or cleanup across calls'
+  module-import:
+    rust: 'The Rust writer has no ES module resolver or import binding map'
+  module-export:
+    rust: 'The Rust program writer drops export visibility and has no live-binding model'
+  module-reexport:
+    rust: 'The Rust writer has no mapping for exports forwarded through another module'
+  module-state:
+    rust: 'The Rust program writer puts top-level statements in main and does not preserve module storage and initialization'
+  module-asset-import:
+    rust: 'The Rust writer has no compile-time data embedding or asset binding policy'
+  module-host-import:
+    rust: 'The Rust writer has no resolved dependency and API mapping for this package or host module'
+  module-meta:
+    rust: 'The Rust writer has no mapping for module URL or host module metadata'
+  binding-pattern:
+    rust: 'The Rust writer lacks a general lowering for destructuring, missing members and rest bindings'
+  parameter-initializer:
+    rust: 'The Rust writer has no general default binding or argument evaluation lowering'
+  variadic-arguments:
+    rust: 'The Rust writer needs fixed arity or explicit sequence passing and iteration'
+  spread:
+    rust: 'The Rust writer has no general iterable or object spread lowering'
+  dynamic-object:
+    rust: 'The Rust writer needs a known record or collection type and has no general JavaScript object value'
+  dynamic-property:
+    rust: 'Rust field, collection and method access require a resolved receiver and a key or member mapping'
+  prototype-object:
+    rust: 'The Rust writer supports a constrained class and record model and needs resolved class and receiver semantics'
+  conditional-value:
+    rust: 'The Rust writer has no general JavaScript conditional expression and truthiness lowering'
+  sequence-value:
+    rust: 'The Rust writer needs ordered evaluation that preserves side effects and yields the final operand'
+  nullish-value:
+    rust: 'The Rust writer has no general JS null and undefined value model or nullish fallback lowering'
+  optional-chain:
+    rust: 'The Rust writer has no optional-chain lowering that preserves nullish tests and evaluation order'
+  async-function:
+    rust: 'The Rust writer has no promise, event-loop or async error lowering'
+  generator-function:
+    rust: 'The Rust writer has no generator state-machine lowering'
+  regular-expression:
+    rust: 'The Rust writer has no JavaScript-compatible regular expression mapping'
+  arbitrary-integer:
+    rust: 'The Rust writer has no arbitrary-precision integer runtime mapping'
+  javascript-coercion:
+    rust: 'The Rust writer requires known input types and does not implement ECMAScript coercion and runtime type tests'
+  javascript-strict-equality:
+    rust: 'The Rust writer needs known operand types or an equality operation with JavaScript type and identity rules'
+  bitwise-number:
+    rust: 'The Rust writer has no general JavaScript signed or unsigned 32-bit coercion and shift lowering'
+  switch-fallthrough:
+    rust: 'The Rust writer has no general switch fallthrough lowering'
+  do-while:
+    rust: 'The Rust writer has no general lowering for JavaScript post-test loops'
+  standard-runtime-binding:
+    rust: 'The Rust writer needs a resolved API binding and a target implementation for this JavaScript member'
+  keyed-collection:
+    rust: 'A Rust collection mapping needs key types, JavaScript equality and stable iteration order'
+  weak-collection:
+    rust: 'The Rust writer has no weak-key identity and lifetime mapping'
+  json-codec:
+    rust: 'The Rust writer needs a JSON value representation and a codec with matching conversions and error behavior'
+  byte-buffer:
+    rust: 'The Rust writer needs an ownership model for byte storage, views and encoding operations'
+  typescript-declaration:
+    rust: 'A TypeScript declaration needs a Rust API contract mapping rather than executable Rust output'
+  typescript-generic:
+    rust: 'The Rust writer has no general mapping for TypeScript type parameters and constraints'
+  typescript-structural-type:
+    rust: 'The Rust writer needs a declared nominal type, trait or callable contract'
+  typescript-composed-type:
+    rust: 'The Rust writer has no general choice of Rust representation for TypeScript unions and intersections'
+  typescript-type-projection:
+    rust: 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-query-program:
     writer-sql: 'SQL requires selection queries as top-level statements'
   query:
