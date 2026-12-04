@@ -301,7 +301,9 @@ jobs:
   safari-gutter:
     name: Web demo Safari gutter
     needs: [web-build]
-    runs-on: macos-26
+    # Keep Safari on macOS 26, using the Intel pool: ARM capacity shortages
+    # have cancelled required runs before a runner could execute any steps.
+    runs-on: macos-26-intel
     timeout-minutes: 6
     env:
       CURRENT_BASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'universal-translator' || 'current' }}

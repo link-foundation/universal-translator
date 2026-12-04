@@ -304,6 +304,36 @@ capability refusals; this PR does not claim unsupported backends gained new
 object/thread/socket semantics. The full log ZIPs preserve the remaining
 workflow output. No issue 50 regression is ignored.
 
+### CI restart: hosted Safari runner capacity
+
+The later [Example app run 47372067132](https://github.com/link-foundation/universal-translator/actions/runs/47372067132)
+targets head `40371666813187f59ad3a15a5c975f26e75948f1`, committed at
+2026-12-04 16:05:27 UTC. Its first attempt starts at 16:05:36 UTC; the required
+Safari job is cancelled at 16:24:20 UTC without receiving a runner or executing
+any steps. Its [job metadata](data/ci-restart-safari-job.json) records runner ID
+zero and an empty step list. The [check annotations](data/ci-restart-safari-annotations.json)
+report “The job was not acquired by Runner of type hosted even after multiple
+attempts” and a macOS ARM capacity constraint. This is a runner allocation
+failure, with no Safari test failure or missing repository credential.
+
+The complete original output is retained in
+`data/ci-app-47372067132-attempt-1.zip`. The extracted
+[aggregate log](data/ci-restart-pipeline-status.log), lines 223–226, correctly
+fails on `safari-gutter`; the gate is preserved. A failed-job retry at 16:29 UTC
+also remains queued in the ARM pool during investigation.
+
+Use the documented `macos-26-intel` pool for this job. The current
+[runner label table](https://github.com/actions/runner-images#available-images)
+maps `macos-26` to ARM64 and `macos-26-intel` to x64; the
+[Intel image](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)
+includes Safari and SafariDriver 26.6. The scenario has no architecture-specific
+inputs: it downloads the existing web artifact and drives Safari with WebDriver.
+Keep its assertions, screenshots, six-minute execution budget, and aggregate
+status dependency. No job is skipped or accepted on failure. The original issue
+regressions also pass again: 45 focused tests, zero failures, in
+`data/local/ci-restart-focused-regressions.log`. Current-head workflow results
+are checked separately after pushing the runner change.
+
 Conversation comments, inline comments, submitted reviews, and review threads
 were rechecked after the source commit's 15-minute review window: no findings
 were submitted. The Cursor app had a queued suite with zero check runs and no

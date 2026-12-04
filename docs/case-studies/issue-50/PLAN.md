@@ -79,3 +79,22 @@ Historical blocked requirements in older case studies are not sub-issues of
 issue 50; no criterion is considered complete merely because an older report
 calls something blocked. The source acceptance evidence above covers every
 requirement inventoried here, with no deferred issue 50 implementation work.
+
+## CI restart investigation
+
+- [x] Re-read issue 50, its comments and sub-issue inventory, and all three PR
+      comment/review sources plus review threads; no implementation feedback
+      or required sub-issues were added.
+- [x] Fetch the default branch and verify `origin/main` is already an ancestor
+      of the prepared branch.
+- [x] Compare current-SHA runs and preserve the failed Example app attempt's
+      complete logs, job metadata, and check annotations.
+- [x] Establish the failure: GitHub could not acquire a hosted macOS ARM runner;
+      the Safari job had no runner and no executed steps. A failed-job retry
+      also remained queued in that pool.
+- [x] Use the documented macOS 26 Intel runner for the same required Safari
+      scenario; retain the assertions and aggregate failure gate.
+- [x] Re-run the 45 focused definition, wording, rule, and dependency tests.
+- [ ] Validate the workflow change and verify every current-head CI check.
+- [ ] Update the PR evidence, mark ready, wait for review apps, and finish with
+      a clean working tree.

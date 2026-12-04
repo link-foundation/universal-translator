@@ -1,0 +1,120 @@
+▶ workflow policy regression protection
+  ✔ rejects unpinned package -p secretlint (2.14168ms)
+  ✔ rejects unpinned package --package=secretlint (0.294152ms)
+  ✔ rejects unpinned package -p @secretlint/preset (0.136545ms)
+  ✔ rejects unpinned package --package=@secretlint/preset (0.081883ms)
+  ✔ rejects unpinned package -p secretlint@latest (0.233942ms)
+  ✔ rejects unpinned package --package=secretlint@latest (0.10723ms)
+  ✔ rejects unpinned package -p secretlint@^13.0.7 (0.457518ms)
+  ✔ rejects unpinned package --package=secretlint@^13.0.7 (0.28622ms)
+  ✔ checks every package option and a continued shell command (0.632622ms)
+  ✔ rejects floating matrix and direct runner labels but ignores comments (0.564538ms)
+  ✔ rejects zizmor version drift and versions unsupported by the pinned action (0.655877ms)
+  ✔ rejects action majors that still run on Node.js 20 (2.173948ms)
+✔ workflow policy regression protection (10.194966ms)
+▶ pipeline status gate
+  ✔ stays compatible with the Bash 3.2 shipped by macOS runners (4.399033ms)
+  ✔ observes every other release workflow job (1.974279ms)
+  ✔ does not cancel superseded jobs on main (0.390668ms)
+  ✔ passes when jobs succeeded or were skipped (89.217203ms)
+  ✔ fails for a failed job on every ref (108.039377ms)
+  ✔ fails for a cancelled job on main (101.891226ms)
+  ✔ fails closed for a cancellation without branch and workflow context (117.68032ms)
+✔ pipeline status gate (426.009316ms)
+▶ pipeline status gate in every workflow
+  ✔ gates every workflow and observes every other job (2.097864ms)
+  ✔ uses a status function, so the gate runs when its needs fail (0.841115ms)
+  ✔ bounds the new gate jobs at 5 minutes (0.787334ms)
+✔ pipeline status gate in every workflow (4.367745ms)
+▶ pipeline status supersede detection
+  ✔ compares fork PR cancellations with the base repository pull head ref (624.347332ms)
+  ✔ errors when main is at the run commit (a genuine overrun) (103.552151ms)
+  ✔ warns only when a moved branch could cancel that exact job (256.193936ms)
+  ✔ does not excuse a non-cancellable job after the branch moves (315.854568ms)
+  ✔ fails closed when cancel-in-progress is an expression (305.357809ms)
+  ✔ errors when the branch head cannot be resolved (113.789651ms)
+  ✔ errors without a network call when RUN_SHA is missing (111.715473ms)
+✔ pipeline status supersede detection (1832.383848ms)
+▶ effective job cancellation policy reader
+  ✔ distinguishes literal, inherited, absent, missing, and expression values (145.899209ms)
+  ✔ reports none when neither job nor workflow declares concurrency (143.308815ms)
+✔ effective job cancellation policy reader (289.571208ms)
+▶ check-status-gate-covers-all-jobs.mjs
+  ✔ confirms the shipped release workflow is fully covered (49.700572ms)
+  ✔ names the uncovered job when a job is dropped from needs (39.713788ms)
+  ✔ exits 2 when the workflow has no terminal status gate at all (43.593602ms)
+  ✔ accepts a differently named gate via --gate (51.383762ms)
+  ✔ parses the flow form of needs (46.788554ms)
+  ✔ wires the checker into the workflows meta-workflow for every workflow (0.501554ms)
+✔ check-status-gate-covers-all-jobs.mjs (233.956569ms)
+▶ check-status-gate-covers-all-jobs.mjs shipped coverage
+  ✔ confirms every other shipped workflow is fully covered (207.998719ms)
+✔ check-status-gate-covers-all-jobs.mjs shipped coverage (208.402426ms)
+▶ workflow token permissions
+  ✔ declares a top-level permissions block in every workflow (2.773188ms)
+  ✔ defaults every workflow to read-only repository contents (2.396613ms)
+  ✔ keeps built-in-token write escalation on the publishing jobs only (0.530127ms)
+✔ workflow token permissions (8.058192ms)
+▶ workflow command injection policy
+  ✔ never interpolates contributor-controlled inputs directly into run scripts (5.460317ms)
+✔ workflow command injection policy (5.638826ms)
+▶ workflow concurrency policy
+  ✔ detects unsupported keys in a concurrency block (1.651103ms)
+  ✔ uses only keys supported by GitHub Actions (4.679645ms)
+  ✔ uses job-level concurrency so stale checks cannot cancel active writers (3.338959ms)
+  ✔ supersedes whole release check runs across draft and ready events (0.28617ms)
+✔ workflow concurrency policy (11.624043ms)
+▶ workflow reliability policy
+  ✔ sets Git default branch config before checkout initializes repositories (1.918564ms)
+  ✔ excludes Vite source HTML from raw lychee file scans (0.22627ms)
+  ✔ uploads preview regeneration artifacts when screenshot rendering fails (0.31971ms)
+  ✔ uses the official Playwright image for preview regeneration with browser downloads disabled (0.47924ms)
+✔ workflow reliability policy (3.34657ms)
+▶ workflow artifact and writer reliability
+  ✔ checks the web build on pull requests and explains Pages configuration failures on main (0.476857ms)
+  ✔ serializes main writers and retries generated pushes after rebasing (3.546902ms)
+  ✔ verifies desktop package output before uploading artifacts (0.397828ms)
+✔ workflow artifact and writer reliability (4.663391ms)
+▶ release workflow change gates
+  ✔ skips the slow test matrix for pull requests with no code changes (0.897109ms)
+  ✔ runs the slow test matrix for workflow changes after fast checks pass (0.43925ms)
+  ✔ skips test-compilation for excluded-only pushes (0.65224ms)
+  ✔ skips check-file-line-limits for excluded-only pushes (0.432089ms)
+  ✔ skips lint for excluded-only pushes (0.694164ms)
+  ✔ skips test for excluded-only pushes (0.190957ms)
+  ✔ skips validate-docs for excluded-only pushes (0.2458ms)
+✔ release workflow change gates (3.888716ms)
+▶ translation checks
+  ✔ checks the golden files and both command lines (0.255424ms)
+✔ translation checks (0.343327ms)
+▶ manual release quality gates
+  ✔ runs lint and tests before an instant manual release (2.672578ms)
+  ✔ blocks an instant manual release after a quality gate fails (0.344577ms)
+  ✔ waits for successful lint before creating a manual changeset PR (0.315645ms)
+  ✔ does not run instant-release after cancellation (0.293862ms)
+  ✔ does not run changeset-pr after cancellation (0.233891ms)
+✔ manual release quality gates (4.083968ms)
+▶ native translation tool setup
+  ✔ updates signed Ubuntu package indexes before installing native tools (1.045251ms)
+  ✔ gives the native program matrices and focused checks separate steps (0.231297ms)
+✔ native translation tool setup (1.417832ms)
+▶ npm publish token bootstrap
+  ✔ passes secrets.NPM_TOKEN as NODE_AUTH_TOKEN on the release publish step (0.271147ms)
+  ✔ passes secrets.NPM_TOKEN as NODE_AUTH_TOKEN on the instant-release publish step (0.148113ms)
+✔ npm publish token bootstrap (0.775005ms)
+▶ npm user config cleanup
+  ✔ removes deprecated always-auth before npm commands in the release job (0.396436ms)
+  ✔ removes deprecated always-auth before npm commands in the instant-release job (0.18602ms)
+✔ npm user config cleanup (0.785902ms)
+▶ install-from-package smoke test
+  ✔ smoke-tests the published npm package in the release job (0.276917ms)
+  ✔ smoke-tests the published npm package in the instant-release job (0.214352ms)
+✔ install-from-package smoke test (0.673513ms)
+ℹ tests 74
+ℹ suites 19
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2671.288947
