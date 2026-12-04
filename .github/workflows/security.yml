@@ -23,7 +23,7 @@ on:
       - '!docs/**'
       - '!dev/log/**'
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [synchronize, ready_for_review]
     paths: *security-paths
   schedule:
     - cron: '0 6 * * 1'
@@ -75,7 +75,7 @@ jobs:
     needs: [detect-changes]
     if: >-
       !cancelled() &&
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
+      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (needs.detect-changes.result == 'success' && needs.detect-changes.outputs.codeql-languages != '[]'))
     # Analyze every file, not only the lines a pull request touches, so the

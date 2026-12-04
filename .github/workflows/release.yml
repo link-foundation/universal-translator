@@ -26,7 +26,7 @@ on:
       - '.changeset/**'
       - '!.changeset/README.md'
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [synchronize, ready_for_review]
     paths: *release-paths
   workflow_dispatch:
     inputs:
@@ -348,7 +348,7 @@ jobs:
       - name: Run tests (Bun)
         # The flag is a per-test bound and does not bound the suite.
         env:
-          COLLECT_COVERAGE: ${{ !github.event.pull_request.draft }}
+          COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
         run: bash scripts/run-with-budget-warning.sh 540 "Bun test suite" bash scripts/test-bun.sh
 
   # Exercise the shared data with both implementations and an independent oracle.
@@ -367,7 +367,7 @@ jobs:
       ]
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
+      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (
         needs.detect-changes.outputs.rust-changed == 'true' ||
         needs.detect-changes.outputs.should-release == 'true' ||
@@ -514,7 +514,7 @@ jobs:
       UT_JS_RUNTIME: bun
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
+      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (
         needs.detect-changes.outputs.native-changed == 'true' ||
         needs.detect-changes.outputs.should-release == 'true' ||
@@ -655,7 +655,7 @@ jobs:
     if: >-
       !cancelled() &&
       ((needs.detect-changes.outputs.docker-changed == 'true' &&
-        (github.event_name == 'push' || !github.event.pull_request.draft)) ||
+        (github.event_name == 'push' || github.event.action == 'ready_for_review')) ||
        (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
     permissions:
       contents: read

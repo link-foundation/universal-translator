@@ -31,7 +31,7 @@ describe('pull-request Docker build check', () => {
       "needs.detect-changes.outputs.docker-changed == 'true'"
     );
     expect(dockerBuildJob).toContain(
-      "github.event_name == 'push' || !github.event.pull_request.draft"
+      "github.event_name == 'push' || github.event.action == 'ready_for_review'"
     );
     expect(dockerBuildJob).toContain('timeout-minutes:');
   });

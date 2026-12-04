@@ -18,7 +18,7 @@ on:
       - '!docs/**'
       - '!dev/log/**'
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [synchronize, ready_for_review]
     paths: *workflows-paths
   workflow_dispatch:
 

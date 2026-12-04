@@ -41,7 +41,7 @@ describe('preview container jobs', () => {
     expect(check).not.toBe('');
     expect(containerImage(check)).toBe(containerImage(writer));
     expect(check).toContain(
-      "if: github.event_name == 'pull_request' && !github.event.pull_request.draft"
+      "if: github.event_name == 'pull_request' && github.event.action == 'ready_for_review'"
     );
     expect(check).toContain('contents: read');
     expect(check).not.toContain('contents: write');

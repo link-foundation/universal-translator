@@ -860,10 +860,11 @@ implementations and their dependent checks. Plain Markdown, archived case
 study logs, and placeholder files skip automatic workflows. Files that tests
 read as fixtures and release changesets have explicit exceptions.
 
-Draft pull requests run the fast checks and the selected Bun suite. When a
-pull request is ready for review, the same revision also runs its selected
-Rust, native translation, container, example-app, and CodeQL checks as
-applicable. New commits to a ready pull request are checked at the ready tier.
+Pushes to pull requests run the fast checks and the selected Bun suite.
+Marking a pull request ready runs that revision's selected Rust, native
+translation, container, example-app, and CodeQL checks and Bun coverage.
+To repeat the full tier after a new commit, convert the pull request to a
+draft and mark it ready again.
 Node remains in CI for tools such as npm, publishing, and syntax checking.
 The Node and Deno test commands and the local Safari experiment are still
 available to contributors.
