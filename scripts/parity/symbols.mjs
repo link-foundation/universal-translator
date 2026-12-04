@@ -1,4 +1,6 @@
 import { parse } from '@babel/parser';
+import { maskRust } from './rust-tokens.mjs';
+import { traitMethods } from './rust-public.mjs';
 
 function bindingNames(node) {
   if (!node) {
@@ -94,18 +96,17 @@ export function javascriptSymbols(source, path) {
 }
 
 export function rustSymbols(source) {
-  // Ignore examples in comments and strings. Preserve newlines for locations.
-  const cleaned = source.replace(
-    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|r(#+)?"[\s\S]*?"\1|"(?:\\.|[^"\\])*"/gu,
-    (text) => text.replace(/[^\n]/gu, ' ')
-  );
-  return [
+  const cleaned = maskRust(source);
+  const functions = [
     ...cleaned.matchAll(
-      /\bpub(?:\([^)]*\))?\s+(?:(?:async|const|unsafe|extern\s*)\s+)*fn\s+(\w+)/gu
+      /\bpub(?:\([^)]*\))?\s+(?:(?:async|const|unsafe|extern)\s+)*fn\s+(\w+)/gu
     ),
   ].map((match) => ({
     name: match[1],
     kind: 'function',
     line: cleaned.slice(0, match.index).split('\n').length,
   }));
+  return [...functions, ...traitMethods(cleaned)].sort(
+    (a, b) => a.line - b.line
+  );
 }

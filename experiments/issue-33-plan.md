@@ -10,8 +10,8 @@ Objective: complete every requirement in PR 48 on issue-33-d7a2e12f6c66.
 - [x] Ship reusable `universal-translator sync` for arbitrary multi-language repositories, with drift reports and regression tests.
 - [x] Investigate latest CI failures from saved logs and repair root causes.
 - [x] Add release changeset and usage/schema documentation; run focused validation.
-- [ ] Merge latest main, review complete PR diff, commit and push atomic changes.
-- [ ] Update PR title/body with reproduction, tests, requirement evidence and Fixes #33; mark ready.
+- [x] Merge latest main, review complete PR diff, commit and push atomic changes.
+- [x] Update PR title/body with reproduction, tests, requirement evidence and Fixes #33; mark ready.
 - [ ] Wait for current-head CI and review apps; address all findings; confirm clean worktree.
 
 Initial CI: current commit 674c125656b7240b1b5a99b52ccb05fccc432658, runs created 2026-12-04T11:47:30Z. Security run 47328356585 fails Audit npm lock (examples/universal-app) and dependent Pipeline Status. Release run 47328356587 passed with implementation checks skipped because initial commit contains no implementation changes. Logs: ci-logs/security-47328356585.log.
@@ -27,3 +27,6 @@ Implementation evidence:
 - `js/tests/sync.test.js`, `js/tests/parity-inventory.test.js`: manifest integrity, drift cases, symbol extraction and complete inventory regeneration without duplicate file ownership or declarations.
 - Security failure root cause: `ci-logs/security-47328356585.log` lines 375–388, DOMPurify GHSA-hrxw-jjj6-2g2j below 3.5.0. Override locks 3.5.1; the same npm audit reporter now reports no advisories. Commit ab16dcd5.
 - Focused validation: CLI/inventory, self-translation, lock policy and dependency regression tests pass. No local Rust build; existing CI runs both complete engines on an adequately provisioned runner.
+- Self-review expanded shared contracts to all JSON/Links Notation data files and added Rust literal/comment masking plus implicit trait methods. The character/raw-string regression failed before the extractor fix and passes afterward (`ci-logs/rust-inventory-before.log`).
+- Current-head CI investigation: Node, Bun and Deno artifact tests rejected the newly shipped `bin/sync.js`; the exact artifact list and installed-command regression now include it. Deno log `ci-logs/deno-145056390575.log` lines 2100–2111 and Node log `ci-logs/node-145056390481.log` line 3673 identify the failure. Local artifact test now passes, including npm 12's keyed JSON format.
+- Security run 47337173767 found exponential regex backtracking in symbol extraction (`ci-logs/security-47337173767.log` lines 5877–5879). Removing the overlapping nested whitespace repetition fixes the cause; the ABI declaration regression still passes. Awaiting current-head CodeQL confirmation.

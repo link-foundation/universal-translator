@@ -9,9 +9,7 @@
     },
     { "path": "bin", "engine": "javascript", "extensions": [".js"] },
     { "path": "rust/src", "engine": "rust", "extensions": [".rs"] },
-    { "path": "data/ontology", "extensions": [".lino"] },
-    { "path": "data/natural", "extensions": [".lino"] },
-    { "path": "data/translation", "extensions": [".lino"] },
+    { "path": "data", "extensions": [".json", ".lino"] },
     { "path": "examples/rules" },
     { "path": "examples/programs/translated" },
     { "path": "examples/programs/natural" },
@@ -32,11 +30,11 @@
     },
     {
       "path": "data/parity/inventory-4.jsonl",
-      "sha256": "070e09dd2b60dd743043fa950d9beef15db0c2d4e7e4b97daa164e533a79c891"
+      "sha256": "ffb223086828f95a4fbef0e020935528520f09df8133090269693875663cfa46"
     },
     {
       "path": "data/parity/inventory-5.jsonl",
-      "sha256": "04bd5f36791fd80bf7790c6486afb1020c097a181327298317dd6ea709206e5b"
+      "sha256": "0f347a676d9e99cbbac400fba3bae236544b2d09a59c33d054214632e14d85c6"
     }
   ]
 }

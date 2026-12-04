@@ -62,6 +62,35 @@ fn internal() {}
     );
   });
 
+  it('keeps Rust declarations after character literals, raw strings and nested comments', () => {
+    const source = String.raw`
+fn quote() { let ch = '\"'; }
+pub fn after_char() {}
+/* outer /* nested */ pub fn commented_out() {} */
+const DOC: &str = r###"pub fn raw_example() {} " text"###;
+pub fn after_raw() {}
+pub extern "C" fn foreign() {}
+pub fn lifetime<'a>(value: &'a str) -> &'a str { value }
+`;
+    assert.deepEqual(
+      rustSymbols(source).map(({ name }) => name),
+      ['after_char', 'after_raw', 'foreign', 'lifetime']
+    );
+  });
+
+  it('includes implicit public trait methods and implementations without nested private functions', () => {
+    const source = `
+pub trait Reader { fn read(&self); fn defaulted(&self) { fn inner() {} } }
+impl Reader for Parser { fn read(&self) {} }
+trait Private { fn internal(&self); }
+impl Parser { fn hidden(&self) {} pub fn visible(&self) {} }
+`;
+    assert.deepEqual(
+      rustSymbols(source).map(({ name }) => name),
+      ['read', 'defaulted', 'read', 'visible']
+    );
+  });
+
   it('regenerates every declaration and shared file without stale entries', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('parity.json', root), 'utf8')

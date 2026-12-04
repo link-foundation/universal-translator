@@ -29,7 +29,7 @@ Split and combined ports use the existing
 [module map](../experiments/issue-32/module-paths.mjs); connected components own
 each implementation file once. `api` lists exported JavaScript bindings, public
 TypeScript members and Rust public functions (including crate-visible helpers
-and methods), with declaration names, files and line numbers. Reexport routes
+and implicit trait methods), with declaration names, files and line numbers. Reexport routes
 are recorded separately from owned declarations. Camel case and snake case names
 are paired mechanically within a mapped module. Multiple overloads retain their
 individual locations. A missing engine entry is an explicit API gap, including
@@ -37,9 +37,11 @@ runtime-specific interfaces. A name match is an inventory pairing, not proof
 that two functions have identical behavior. All exported values are included so
 exported rule arrays and callable values remain visible.
 
-Every file under `data/ontology/*.lino`, `data/natural/*.lino`,
-`data/translation/*.lino`, `examples/rules/`, `examples/programs/translated/`,
-`examples/programs/natural/`, and fragment goldens is tracked. Every support
+Every JSON and Links Notation file under `data/` (including ontology, natural,
+translation, grammar, definition and runtime contracts), and every file under
+`examples/rules/`, `examples/programs/translated/`, `examples/programs/natural/`,
+and fragment goldens is tracked. Generated JSON Lines inventory shards are
+excluded from that tree to avoid self-reference. Every support
 capability/target pair is a separate record with its reason and source file.
 New declarations and files are found by regeneration, so updating a hash alone
 cannot hide an omitted public function.
