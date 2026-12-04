@@ -153,6 +153,12 @@ describe('Deno CI leg', () => {
     expect(shards).toEqual(['1/5', '2/5', '3/5', '4/5', '5/5']);
     expect(workflow).toContain('DENO_TEST_SHARD: ${{ matrix.shard }}');
   });
+
+  it('gives only the controlled-language shard more than 100 seconds', () => {
+    expect(workflow).toMatch(
+      /if \[\[ "\$DENO_TEST_SHARD" == '3\/5' \]\]; then\s+(?:#[^\n]*\n\s*)?bash scripts\/run-with-budget-warning\.sh 140 "Deno test suite"[^\n]*\s+else\s+bash scripts\/run-with-budget-warning\.sh 100 "Deno test suite"/
+    );
+  });
 });
 
 describe('skip helpers', () => {

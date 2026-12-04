@@ -118,12 +118,15 @@ neither of which was involved in the original failure.
 
 | Job                     | Backstop | Step budgets                                     |
 | ----------------------- | -------- | ------------------------------------------------ |
-| `test`                  | 15 min   | Node.js 300s, Bun 200s, Deno 100s                |
+| `test`                  | 15 min   | Node.js 300s, Bun 200s, Deno 100–140s            |
 | `docker-build`          | 30 min   | image build 20 min                               |
 | `docker-publish-config` | 45 min   | npm availability wait 1800s                      |
 | `docker-publish-build`  | 30 min   | image build and push 20 min                      |
 | `release`               | 65 min   | install 240s, npm publish 1800s, smoke test 600s |
 | `instant-release`       | 65 min   | npm publish 1800s, smoke test 600s               |
+
+Deno shard 3 has 140 seconds for the controlled-language translation matrix
+and the ontology tests. Each other Deno shard has 100 seconds.
 
 ## Reference
 

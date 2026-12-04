@@ -175,6 +175,27 @@ describe('every task in every natural language', () => {
   });
 
   it('translates every text to every programming language', () => {
+    // The target loop passes the same source through the translator each
+    // time. Reuse its parsed sentences and give each inference pass its own
+    // tree. The round-trip test above reads every source with the stock reader.
+    let cached;
+    const matrixTranslator = translator.decorate(
+      'readNatural',
+      (read) => (source, language, definitions) => {
+        if (
+          !cached ||
+          cached.source !== source ||
+          cached.language !== language
+        ) {
+          cached = {
+            source,
+            language,
+            tree: read(source, language, definitions),
+          };
+        }
+        return globalThis.structuredClone(cached.tree);
+      }
+    );
     const references = new Map();
     // What a target declines depends on the task, not on the words it is
     // read from, so the declarations are consulted once per task and target.
@@ -194,9 +215,9 @@ describe('every task in every natural language', () => {
         }
         // A pair the support declarations decline is refused, not written.
         if (declined.get(key)) {
-          expect(() => translator.translate(text, language, target)).toThrow(
-            `${target} does not support`
-          );
+          expect(() =>
+            matrixTranslator.translate(text, language, target)
+          ).toThrow(`${target} does not support`);
           continue;
         }
         // Every natural version of a task shares its reference program.
@@ -208,7 +229,7 @@ describe('every task in every natural language', () => {
           });
         }
         const reference = references.get(key);
-        const code = translator.translate(text, language, target);
+        const code = matrixTranslator.translate(text, language, target);
         expect([
           task,
           target,
