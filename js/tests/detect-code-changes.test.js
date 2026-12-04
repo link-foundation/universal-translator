@@ -494,34 +494,84 @@ describe('detect-code-changes push ranges', () => {
 });
 
 describe('inert pull request follow-ups', () => {
-  for (const [label, action, sameBase, conclusion, expectedInert] of [
+  for (const [label, action, proof, conclusion, expectedInert] of [
     [
       'trusts a green run on the same base',
       'synchronize',
-      true,
+      'same base',
       'success',
       true,
     ],
-    ['checks after the base changes', 'synchronize', false, 'success', false],
-    ['checks after the prior run fails', 'synchronize', true, 'failure', false],
-    ['checks the ready revision', 'ready_for_review', true, 'success', false],
+    [
+      'checks after the base changes',
+      'synchronize',
+      'old base',
+      'success',
+      false,
+    ],
+    [
+      'checks without a recorded base',
+      'synchronize',
+      'missing',
+      'success',
+      false,
+    ],
+    [
+      'checks after the prior run fails',
+      'synchronize',
+      'same base',
+      'failure',
+      false,
+    ],
+    [
+      'checks the ready revision',
+      'ready_for_review',
+      'same base',
+      'success',
+      false,
+    ],
   ]) {
     itUnless(sandboxed)(label, async () => {
       const { root, baseSha, codeSha, headSha } = createMultiCommitFixture();
-      const { server, port, requests } = await startStubApi((_req, res) => {
+      runGit(root, ['update-ref', 'refs/heads/base', baseSha]);
+      runGit(root, ['remote', 'add', 'origin', '.']);
+      const { server, port, requests } = await startStubApi((req, res) => {
         res.writeHead(200, { 'content-type': 'application/json' });
+        if (req.url.includes('/runs/123/jobs')) {
+          const recordedBase = proof === 'same base' ? baseSha : codeSha;
+          res.end(
+            JSON.stringify({
+              jobs: [
+                {
+                  name: 'Pipeline Status',
+                  conclusion: 'success',
+                  head_sha: codeSha,
+                  steps: [
+                    {
+                      name: `Verified PR 42 base ${recordedBase}`,
+                      conclusion: proof === 'missing' ? 'skipped' : 'success',
+                    },
+                  ],
+                },
+              ],
+            })
+          );
+          return;
+        }
         res.end(
           JSON.stringify({
             workflow_runs: [
               {
+                id: 123,
                 event: 'pull_request',
                 conclusion,
                 head_sha: codeSha,
                 pull_requests: [
                   {
                     number: 42,
-                    head: { sha: codeSha },
-                    base: { sha: sameBase ? baseSha : codeSha },
+                    // This association is refreshed after the original run.
+                    head: { sha: headSha },
+                    base: { sha: baseSha },
                   },
                 ],
               },
@@ -534,12 +584,16 @@ describe('inert pull request follow-ups', () => {
           ...pushRangeEnv(codeSha, headSha, port),
           GITHUB_EVENT_NAME: 'pull_request',
           GITHUB_EVENT_ACTION: action,
+          GITHUB_BASE_REF: 'base',
           GITHUB_PR_NUMBER: '42',
         });
         expect(status).toBe(0);
         expect(outputs).toContain(`inert-pr-follow-up=${expectedInert}\n`);
         expect(outputs).toContain(`bun-changed=${!expectedInert}\n`);
-        expect(requests.length).toBe(action === 'synchronize' ? 1 : 0);
+        const expectedRequests = conclusion === 'success' ? 2 : 1;
+        expect(requests.length).toBe(
+          action === 'synchronize' ? expectedRequests : 0
+        );
       } finally {
         server.close();
         rmSync(root, { force: true, recursive: true });

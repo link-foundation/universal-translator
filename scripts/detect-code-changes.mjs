@@ -122,18 +122,15 @@ function getWorkflowFile() {
   return file || null;
 }
 
-async function successfulRuns(query) {
-  const workflow = getWorkflowFile();
+async function getActionsData(path) {
   const repository = process.env.GITHUB_REPOSITORY;
   const token = process.env.GITHUB_TOKEN;
-  if (!workflow || !repository || !token) {
-    return [];
+  if (!repository || !token) {
+    return null;
   }
   const api = process.env.GITHUB_API_URL ?? 'https://api.github.com';
-  const url = `${api}/repos/${repository}/actions/workflows/${workflow}/runs`;
-  const search = new URLSearchParams(query);
   try {
-    const response = await fetch(`${url}?${search}`, {
+    const response = await fetch(`${api}/repos/${repository}/actions/${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
@@ -141,20 +138,32 @@ async function successfulRuns(query) {
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) {
-      console.log(`Successful run lookup returned HTTP ${response.status}.`);
-      return [];
+      console.log(`Actions lookup returned HTTP ${response.status}.`);
+      return null;
     }
-    const { workflow_runs: runs } = await response.json();
-    return runs.filter(
-      (run) =>
-        run.event === query.event &&
-        run.conclusion === 'success' &&
-        /^[a-f0-9]{40}$/.test(run.head_sha)
-    );
+    return await response.json();
   } catch (error) {
-    console.log(`Successful run lookup failed: ${error.message}`);
+    console.log(`Actions lookup failed: ${error.message}`);
+    return null;
+  }
+}
+
+async function successfulRuns(query) {
+  const workflow = getWorkflowFile();
+  if (!workflow) {
     return [];
   }
+  const search = new URLSearchParams(query);
+  const data = await getActionsData(`workflows/${workflow}/runs?${search}`);
+  const runs = data?.workflow_runs;
+  return Array.isArray(runs)
+    ? runs.filter(
+        (run) =>
+          run.event === query.event &&
+          run.conclusion === 'success' &&
+          /^[a-f0-9]{40}$/.test(run.head_sha)
+      )
+    : [];
 }
 
 function inertForEveryWorkflow(file) {
@@ -172,13 +181,49 @@ function inertForEveryWorkflow(file) {
   );
 }
 
+async function previousPipelineVerified(before, base, number) {
+  const runs = await successfulRuns({
+    head_sha: before,
+    event: 'pull_request',
+    status: 'success',
+    per_page: '30',
+  });
+  // The PR links on historical Actions runs can report the current head and
+  // base. The terminal job records the base that its own checkout verified.
+  const previousRun = runs.find(
+    (run) => run.head_sha === before && Number.isSafeInteger(run.id)
+  );
+  if (!previousRun) {
+    return false;
+  }
+  const data = await getActionsData(`runs/${previousRun.id}/jobs?per_page=100`);
+  const jobs = data?.jobs;
+  if (!Array.isArray(jobs)) {
+    return false;
+  }
+  return jobs.some(
+    (job) =>
+      job.name === 'Pipeline Status' &&
+      job.head_sha === before &&
+      job.conclusion === 'success' &&
+      Array.isArray(job.steps) &&
+      job.steps.some(
+        (step) =>
+          step.name === `Verified PR ${number} base ${base}` &&
+          step.conclusion === 'success'
+      )
+  );
+}
+
 async function verifiedInertFollowUp() {
   const before = process.env.GITHUB_BEFORE_SHA;
   const after = process.env.GITHUB_AFTER_SHA;
   const number = process.env.GITHUB_PR_NUMBER;
+  const baseRef = process.env.GITHUB_BASE_REF;
   if (
     process.env.GITHUB_EVENT_ACTION !== 'synchronize' ||
     !number ||
+    !baseRef ||
     !before ||
     !after ||
     resolveCommit('HEAD^2') !== after ||
@@ -191,24 +236,19 @@ async function verifiedInertFollowUp() {
   }
 
   const base = resolveCommit('HEAD^1');
-  const runs = await successfulRuns({
-    head_sha: before,
-    event: 'pull_request',
-    status: 'success',
-    per_page: '30',
-  });
-  const sameBasePassed = runs.some(
-    (run) =>
-      run.head_sha === before &&
-      Array.isArray(run.pull_requests) &&
-      run.pull_requests.some(
-        (pr) =>
-          String(pr.number) === number &&
-          pr.base?.sha === base &&
-          pr.head?.sha === before
-      )
+  const liveBase = spawnSync(
+    'git',
+    ['ls-remote', 'origin', `refs/heads/${baseRef}`],
+    {
+      encoding: 'utf8',
+      timeout: 10000,
+    }
   );
-  if (!sameBasePassed) {
+  if (liveBase.status !== 0 || !liveBase.stdout.startsWith(`${base}\t`)) {
+    return false;
+  }
+
+  if (!(await previousPipelineVerified(before, base, number))) {
     return false;
   }
 

@@ -78,8 +78,9 @@ function listNeededJobs(jobBlock) {
   return neededJobs;
 }
 
-function runGate(needs, extraEnv = {}) {
+function runGate(needs, extraEnv = {}, cwd) {
   return spawnSync('bash', [scriptPath], {
+    cwd,
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -88,6 +89,56 @@ function runGate(needs, extraEnv = {}) {
     },
   });
 }
+
+describe('recorded PR validation base', () => {
+  for (const [label, jobResult, movedBase, expected] of [
+    ['completed checks on the live base', 'success', false, true],
+    ['checks after the live base moved', 'success', true, false],
+    ['failed checks', 'failure', false, false],
+  ]) {
+    itUnless(sandboxed, noPosixShell)(label, () => {
+      const cwd = mkdtempSync(path.join(tmpdir(), 'pipeline-base-'));
+      const git = (...args) => {
+        const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+        expect(result.status).toBe(0);
+        return result.stdout.trim();
+      };
+      try {
+        git('init', '-b', 'main');
+        git('config', 'user.email', 'pipeline@example.test');
+        git('config', 'user.name', 'Pipeline fixture');
+        git('commit', '--allow-empty', '-m', 'Base');
+        const base = git('rev-parse', 'HEAD');
+        git('checkout', '-b', 'topic');
+        git('commit', '--allow-empty', '-m', 'PR head');
+        const head = git('rev-parse', 'HEAD');
+        git('update-ref', 'refs/heads/base', movedBase ? head : base);
+        git('checkout', 'main');
+        git('merge', '--no-ff', 'topic', '-m', 'PR preview');
+        const outputFile = path.join(cwd, 'outputs');
+        writeFileSync(outputFile, '');
+
+        const result = runGate(
+          { lint: { result: jobResult } },
+          {
+            GITHUB_EVENT_NAME: 'pull_request',
+            GITHUB_BASE_REF: 'base',
+            GITHUB_OUTPUT: outputFile,
+            GIT_REMOTE: '.',
+            RUN_SHA: head,
+          },
+          cwd
+        );
+        expect(result.status).toBe(jobResult === 'failure' ? 1 : 0);
+        expect(readFileSync(outputFile, 'utf8')).toBe(
+          expected ? `reusable-base=${base}\n` : ''
+        );
+      } finally {
+        rmSync(cwd, { force: true, recursive: true });
+      }
+    });
+  }
+});
 
 describe('pipeline status gate', () => {
   it('stays compatible with the Bash 3.2 shipped by macOS runners', () => {

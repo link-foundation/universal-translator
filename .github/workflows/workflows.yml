@@ -243,6 +243,7 @@ jobs:
           node-version: '24.x'
 
       - name: Fail the run when a required job was cancelled or failed
+        id: gate
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -251,3 +252,7 @@ jobs:
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           HEAD_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.number) || github.ref }}
         run: bash scripts/check-pipeline-status.sh
+
+      - name: Verified PR ${{ github.event.number }} base ${{ steps.gate.outputs.reusable-base }}
+        if: steps.gate.outputs.reusable-base != ''
+        run: echo 'The pipeline validated the recorded PR merge inputs.'
