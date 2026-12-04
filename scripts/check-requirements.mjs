@@ -372,7 +372,7 @@ const checks = {
   },
   'requirements-gate': () =>
     readFileSync(join(root, '.github/workflows/release.yml'), 'utf8').includes(
-      'node scripts/check-requirements.mjs'
+      'bun scripts/check-requirements.mjs'
     )
       ? undefined
       : 'CI does not run this gate',

@@ -3,6 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
+import {
+  javascriptRuntime,
+  javascriptStdinArgs,
+} from '../../examples/programs/javascript-runtime.mjs';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 describe('cross-language JavaScript runtime', () => {
@@ -19,7 +23,29 @@ describe('cross-language JavaScript runtime', () => {
     expect(workflow).toContain(
       'bun examples/programs/collections/verify-native.mjs --extended-arrays'
     );
+    expect(workflow).not.toMatch(
+      /^\s+(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
+    );
   });
+
+  itUnless(sandboxed, !process.versions.bun)(
+    'executes piped modules with Bun and forwards program flags',
+    () => {
+      const source = [
+        'import { basename } from "node:path";',
+        'const answer: number = 6 * 7;',
+        'console.log(answer, basename(process.argv[2]));',
+      ].join('\n');
+      const { error, status, stdout, stderr } = spawnSync(
+        javascriptRuntime,
+        javascriptStdinArgs('--ml-check-theorems'),
+        { input: source, encoding: 'utf8' }
+      );
+      expect(error).toBe(undefined);
+      expect(status).toBe(0, stderr);
+      expect(stdout).toBe('42 --ml-check-theorems\n');
+    }
+  );
 });
 
 describe('Bun coverage verification', () => {

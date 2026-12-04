@@ -5,6 +5,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  javascriptRuntime,
+  javascriptStdinArgs,
+} from '../programs/javascript-runtime.mjs';
 
 const cli = fileURLToPath(
   new URL('../../bin/universal-translator.js', import.meta.url)
@@ -39,11 +43,7 @@ function run(program, args, input, cwd) {
 function runTarget(directory, language, source) {
   switch (language) {
     case 'JavaScript':
-      return run(
-        process.env.UT_JS_RUNTIME === 'bun' ? 'bun' : 'node',
-        ['--input-type=module'],
-        source
-      );
+      return run(javascriptRuntime, javascriptStdinArgs(), source);
     case 'Rust':
       run(
         'rustc',
@@ -107,7 +107,7 @@ const [rustExecutable, option] = process.argv
   .filter((argument) => argument !== '--native-logic');
 assert.equal(option, undefined, 'Expected at most a Rust translator path');
 const nativeLogic = process.argv.includes('--native-logic');
-const js = (args, input) => run('node', [cli, ...args], input);
+const js = (args, input) => run(javascriptRuntime, [cli, ...args], input);
 const translators = [['JavaScript', js]];
 if (rustExecutable) {
   const binary = resolve(rustExecutable);
@@ -174,8 +174,8 @@ try {
     );
     assert.equal(
       run(
-        'node',
-        ['--input-type=module', '-', '--ml-check-theorems'],
+        javascriptRuntime,
+        javascriptStdinArgs('--ml-check-theorems'),
         translated
       ),
       "theorem answer': holds on the bounded domain\ntheorem allPackets: holds on the bounded domain\n",

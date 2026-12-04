@@ -492,13 +492,13 @@ describe('translation checks', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'translation'), [
-      'node examples/programs/write-translations.mjs --check',
-      'node scripts/build-natural-sources.mjs --check',
-      'node examples/programs/write-natural.mjs --check',
-      'node scripts/check-requirements.mjs',
+      'bun examples/programs/write-translations.mjs --check',
+      'bun scripts/build-natural-sources.mjs --check',
+      'bun examples/programs/write-natural.mjs --check',
+      'bun scripts/check-requirements.mjs',
       'cargo test --locked',
-      'node scripts/update-meta-grammar.mjs --check',
-      'node experiments/verify-syntax-exchange.mjs',
+      'bun scripts/update-meta-grammar.mjs --check',
+      'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });
 });
@@ -674,7 +674,7 @@ describe('native translation tool setup', () => {
       'name: Install native tools',
       'bash scripts/install-native-tools.sh',
       'name: Run every translation with its native toolchain',
-      'node examples/programs/verify-native.mjs --require-all',
+      'bun examples/programs/verify-native.mjs --require-all',
     ]);
   });
 
@@ -684,11 +684,11 @@ describe('native translation tool setup', () => {
 
     expectOrdered(job, [
       'name: Run every translation with its native toolchain',
-      'node examples/programs/verify-native.mjs --require-all',
+      'bun examples/programs/verify-native.mjs --require-all',
       'name: Run native verification for focused examples and experiments',
-      'node examples/translation/verify-portable-programs.mjs --native-logic',
+      'bun examples/translation/verify-portable-programs.mjs --native-logic',
       'name: Run every common library translation with its native toolchain',
-      'node examples/programs/verify-native.mjs --require-all --common-library',
+      'bun examples/programs/verify-native.mjs --require-all --common-library',
     ]);
   });
 });

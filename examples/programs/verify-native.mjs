@@ -34,6 +34,7 @@ import {
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
   compareExecution,
@@ -275,9 +276,6 @@ function dotnet(file, library) {
   return run('dotnet', ['run', '--project', project]);
 }
 
-const bunRuntime = process.env.UT_JS_RUNTIME === 'bun';
-const javascriptRuntime = bunRuntime ? 'bun' : 'node';
-
 // How to run a single source file in each language.
 export const runners = {
   javascript: {
@@ -289,7 +287,7 @@ export const runners = {
     tool: bunRuntime ? 'bun' : 'deno',
     run: (file, _library, execution) =>
       bunRuntime
-        ? execute('bun', [file], execution)
+        ? execute(javascriptRuntime, [file], execution)
         : execute(
             'deno',
             [

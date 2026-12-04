@@ -6,6 +6,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createTranslator } from '../../js/src/index.js';
+import {
+  bunRuntime,
+  javascriptRuntime,
+} from '../programs/javascript-runtime.mjs';
 const source = readFileSync(new URL('./division.c', import.meta.url), 'utf8');
 const expected = readFileSync(
   new URL('./division.txt', import.meta.url),
@@ -25,9 +29,13 @@ try {
   assert.equal(execFileSync(binary, [], options), expected);
   const translator = createTranslator();
   for (const [language, command, args] of [
-    ['javascript', 'node', ['-e']],
-    ['javascript@es5', 'node', ['-e']],
-    ['typescript', 'node', ['--input-type=module', '-e']],
+    ['javascript', javascriptRuntime, ['-e']],
+    ['javascript@es5', javascriptRuntime, ['-e']],
+    [
+      'typescript',
+      javascriptRuntime,
+      bunRuntime ? ['-e'] : ['--input-type=module', '-e'],
+    ],
     ['perl', 'perl', ['-we']],
     ['php@5', 'php', []],
   ]) {
@@ -43,7 +51,7 @@ try {
     );
   }
   console.log(
-    'PASS 10 C integer quotients agree with Node/ES5/TypeScript, Perl and PHP integer wrappers'
+    'PASS 10 C integer quotients agree with JavaScript/ES5/TypeScript, Perl and PHP integer wrappers'
   );
 } finally {
   rmSync(folder, { recursive: true, force: true });
