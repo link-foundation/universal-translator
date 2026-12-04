@@ -4,32 +4,33 @@ natural:
   extends: english
   profile: ace
   source: 'http://attempto.ifi.uzh.ch/site/'
-  grammar:
+  definitions:
     productions:
-      set-element: 'The value of @element[array=name] becomes {value}'
-  templates:
-    function: 'The procedure {name} takes {parameters}'
-    function-without-parameters: 'The procedure {name} takes nothing'
-    declare: 'There is a variable {name} whose value is {value}'
-    assign: 'The value of {name} becomes {value}'
-    print-line: 'The program writes a line that contains {value}'
-    print: 'The program writes {value}'
-    return-value: 'The procedure returns {value}'
-    return: 'The procedure stops'
-    nothing: 'The program does nothing'
-    evaluate: 'The program runs {expression}'
-    if: 'If {condition} then the program does the following'
-    else-if: 'Else if {condition} then the program does the following'
-    else: 'Else the program does the following'
-    while: 'While {condition} the program repeats the following'
-    for: 'For every {variable} from {start} to {last} the program does the following'
-    for-each: 'For every {variable} in {array} the program does the following'
-    not: 'it is false that {operand}'
-    equal: '{left} is equal to {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not equal to {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is less than {right}' '{left} < {right}'
-    less-or-equal: '{left} is less than or equal to {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is greater than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is greater than or equal to {right}' '{left} >= {right}' '{left} ≥ {right}'
+      set-element: (sequence: (literal: 'The value of ') (reference: element (array: name)) (literal: ' becomes ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'The procedure ') (capture: name) (literal: ' takes ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'The procedure ') (capture: name) (literal: ' takes nothing'))
+      declare: (sequence: (literal: 'There is a variable ') (capture: name) (literal: ' whose value is ') (capture: value))
+      assign: (sequence: (literal: 'The value of ') (capture: name) (literal: ' becomes ') (capture: value))
+      print-line: (sequence: (literal: 'The program writes a line that contains ') (capture: value))
+      print: (sequence: (literal: 'The program writes ') (capture: value))
+      return-value: (sequence: (literal: 'The procedure returns ') (capture: value))
+      return: (literal: 'The procedure stops')
+      nothing: (literal: 'The program does nothing')
+      evaluate: (sequence: (literal: 'The program runs ') (capture: expression))
+      if: (sequence: (literal: 'If ') (capture: condition) (literal: ' then the program does the following'))
+      else-if: (sequence: (literal: 'Else if ') (capture: condition) (literal: ' then the program does the following'))
+      else: (literal: 'Else the program does the following')
+      while: (sequence: (literal: 'While ') (capture: condition) (literal: ' the program repeats the following'))
+      for: (sequence: (literal: 'For every ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ' the program does the following'))
+      for-each: (sequence: (literal: 'For every ') (capture: variable) (literal: ' in ') (capture: array) (literal: ' the program does the following'))
+      not: (sequence: (literal: 'it is false that ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' is equal to ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not equal to ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is less than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is less than or equal to ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is greater than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is greater than or equal to ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
   rules:
     sentence-starts: the there if else while for

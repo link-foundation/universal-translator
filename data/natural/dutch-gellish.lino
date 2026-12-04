@@ -4,27 +4,28 @@ natural:
   extends: dutch
   profile: gellish
   source: 'https://en.wikipedia.org/wiki/Gellish'
-  grammar:
+  definitions:
     productions:
-      set-element: '@element[array=name] heeft als nieuwe waarde {value}'
-  templates:
-    function: '{name} is gedefinieerd als een procedure met invoer {parameters}'
-    function-without-parameters: '{name} is gedefinieerd als een procedure zonder invoer'
-    declare: '{name} is geclassificeerd als een variabele met beginwaarde {value}'
-    assign: '{name} heeft als nieuwe waarde {value}'
-    print-line: 'de uitvoer heeft als volgende regel {value}'
-    print: 'de uitvoer heeft als volgend deel {value}'
-    return-value: 'de procedure heeft als resultaat {value}'
-    return: 'de procedure is beëindigd'
-    nothing: 'er wordt geen actie uitgevoerd'
-    evaluate: 'de actie {expression} wordt uitgevoerd'
-    if: 'als {condition} dan wordt het volgende uitgevoerd'
-    else-if: 'anders als {condition} dan wordt het volgende uitgevoerd'
-    else: 'anders wordt het volgende uitgevoerd'
-    while: 'zolang {condition} wordt het volgende herhaald'
-    for: 'voor elke {variable} van {start} tot en met {last} wordt het volgende herhaald'
-    call: '{callee} toegepast op ({arguments})'
-    call-without-arguments: '{callee} toegepast op niets'
-    join: '{left} samengevoegd met {right}'
+      set-element: (sequence: (reference: element (array: name)) (literal: ' heeft als nieuwe waarde ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (capture: name) (literal: ' is gedefinieerd als een procedure met invoer ') (capture: parameters))
+      function-without-parameters: (sequence: (capture: name) (literal: ' is gedefinieerd als een procedure zonder invoer'))
+      declare: (sequence: (capture: name) (literal: ' is geclassificeerd als een variabele met beginwaarde ') (capture: value))
+      assign: (sequence: (capture: name) (literal: ' heeft als nieuwe waarde ') (capture: value))
+      print-line: (sequence: (literal: 'de uitvoer heeft als volgende regel ') (capture: value))
+      print: (sequence: (literal: 'de uitvoer heeft als volgend deel ') (capture: value))
+      return-value: (sequence: (literal: 'de procedure heeft als resultaat ') (capture: value))
+      return: (literal: 'de procedure is beëindigd')
+      nothing: (literal: 'er wordt geen actie uitgevoerd')
+      evaluate: (sequence: (literal: 'de actie ') (capture: expression) (literal: ' wordt uitgevoerd'))
+      if: (sequence: (literal: 'als ') (capture: condition) (literal: ' dan wordt het volgende uitgevoerd'))
+      else-if: (sequence: (literal: 'anders als ') (capture: condition) (literal: ' dan wordt het volgende uitgevoerd'))
+      else: (literal: 'anders wordt het volgende uitgevoerd')
+      while: (sequence: (literal: 'zolang ') (capture: condition) (literal: ' wordt het volgende herhaald'))
+      for: (sequence: (literal: 'voor elke ') (capture: variable) (literal: ' van ') (capture: start) (literal: ' tot en met ') (capture: last) (literal: ' wordt het volgende herhaald'))
+      call: (sequence: (capture: callee) (literal: ' toegepast op (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' toegepast op niets'))
+      join: (sequence: (capture: left) (literal: ' samengevoegd met ') (capture: right))
   rules:
     relations: 'is gedefinieerd als' 'is geclassificeerd als' 'heeft als nieuwe waarde' 'heeft als volgende regel' 'heeft als volgend deel' 'heeft als resultaat' 'toegepast op' 'samengevoegd met' 'is gelijk aan'

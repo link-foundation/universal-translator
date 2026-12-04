@@ -6,6 +6,7 @@ mod agreement;
 pub mod catalog;
 mod collection_templates;
 pub mod comments;
+pub(crate) mod definitions;
 mod grammar;
 pub mod levels;
 mod lines;
@@ -15,6 +16,7 @@ pub mod prose_reading;
 mod query_templates;
 pub mod reader;
 pub mod rules;
+mod schema;
 pub mod standards;
 pub mod tokens;
 pub mod variants;
@@ -22,7 +24,8 @@ pub mod vocabulary;
 pub mod writer;
 
 pub use catalog::{
-    Language, is_natural_language, natural_language, natural_language_ids, with_templates,
+    Language, compile_natural_language, is_natural_language, natural_language,
+    natural_language_ids, with_templates,
 };
 pub use comments::{
     RankedProse, comment_dictionary, detect_comment_language, is_known_word, rank_prose,
@@ -35,4 +38,4 @@ pub use variants::{
     NaturalVersion, VersionKind, base_natural_language_ids, natural_language_versions,
     preferred_natural_version, primes_version,
 };
-pub use writer::write_natural;
+pub use writer::{write_natural, write_natural_with};

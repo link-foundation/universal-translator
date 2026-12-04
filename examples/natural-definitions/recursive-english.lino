@@ -1,0 +1,8 @@
+natural:
+  id: recursive-english
+  extends: english
+  definitions:
+    terms:
+      request: (choice: (sequence: (literal: 'Write ') (capture: value) (literal: ' now')) (sequence: (literal: 'please ') (reference: request)) (sequence: (reference: request) (literal: ' again')))
+    productions:
+      print-line: (reference: request)

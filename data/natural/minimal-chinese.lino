@@ -4,37 +4,38 @@ natural:
   extends: chinese
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: '{array} 的 第 {index} 部分'
-      set-element: '这 以后 @element[array=name] 是 {value}'
-  templates:
-    function: '某人 这样 用 {parameters} 做 {name}'
-    function-without-parameters: '某人 这样 做 {name}'
-    declare: '有 {name} 它 是 {value}'
-    assign: '这 以后 {name} 是 {value}'
-    print-line: '说 {value} 在 一 行 上'
-    print: '说 {value}'
-    return-value: '答案 是 {value}'
-    return: '在 这里 停'
-    nothing: '什么 也 不 做'
-    evaluate: '做 {expression}'
-    if: '如果 {condition} 就 做 这个'
-    else-if: '如果 不 是 这样 那么 如果 {condition} 就 做 这个'
-    else: '如果 不 是 这样 就 做 这个'
-    while: '当 {condition} 时 做 这个 很多 次'
-    for: '对 所有 {variable} 从 {start} 到 {last} 做 这个'
-    join: '{left} 然后 {right}'
-    not: '不 {operand}'
-    equal: '{left} 跟 {right} 一样'
-    not-equal: '{left} 跟 {right} 不 一样'
-    less: '{left} 比 {right} 少'
-    less-or-equal: '{left} 不 比 {right} 多'
-    greater: '{left} 比 {right} 多'
-    greater-or-equal: '{left} 不 比 {right} 少'
-    array: '这些 东西 ({elements})'
-    new-array: '{length} 个 像 {fill} 的 东西'
-    length: '{array} 有 多少 部分'
+      element: (sequence: (capture: array) (literal: ' 的 第 ') (capture: index) (literal: ' 部分'))
+      set-element: (sequence: (literal: '这 以后 ') (reference: element (array: name)) (literal: ' 是 ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: '某人 这样 用 ') (capture: parameters) (literal: ' 做 ') (capture: name))
+      function-without-parameters: (sequence: (literal: '某人 这样 做 ') (capture: name))
+      declare: (sequence: (literal: '有 ') (capture: name) (literal: ' 它 是 ') (capture: value))
+      assign: (sequence: (literal: '这 以后 ') (capture: name) (literal: ' 是 ') (capture: value))
+      print-line: (sequence: (literal: '说 ') (capture: value) (literal: ' 在 一 行 上'))
+      print: (sequence: (literal: '说 ') (capture: value))
+      return-value: (sequence: (literal: '答案 是 ') (capture: value))
+      return: (literal: '在 这里 停')
+      nothing: (literal: '什么 也 不 做')
+      evaluate: (sequence: (literal: '做 ') (capture: expression))
+      if: (sequence: (literal: '如果 ') (capture: condition) (literal: ' 就 做 这个'))
+      else-if: (sequence: (literal: '如果 不 是 这样 那么 如果 ') (capture: condition) (literal: ' 就 做 这个'))
+      else: (literal: '如果 不 是 这样 就 做 这个')
+      while: (sequence: (literal: '当 ') (capture: condition) (literal: ' 时 做 这个 很多 次'))
+      for: (sequence: (literal: '对 所有 ') (capture: variable) (literal: ' 从 ') (capture: start) (literal: ' 到 ') (capture: last) (literal: ' 做 这个'))
+      join: (sequence: (capture: left) (literal: ' 然后 ') (capture: right))
+      not: (sequence: (literal: '不 ') (capture: operand))
+      equal: (sequence: (capture: left) (literal: ' 跟 ') (capture: right) (literal: ' 一样'))
+      not-equal: (sequence: (capture: left) (literal: ' 跟 ') (capture: right) (literal: ' 不 一样'))
+      less: (sequence: (capture: left) (literal: ' 比 ') (capture: right) (literal: ' 少'))
+      less-or-equal: (sequence: (capture: left) (literal: ' 不 比 ') (capture: right) (literal: ' 多'))
+      greater: (sequence: (capture: left) (literal: ' 比 ') (capture: right) (literal: ' 多'))
+      greater-or-equal: (sequence: (capture: left) (literal: ' 不 比 ') (capture: right) (literal: ' 少'))
+      array: (sequence: (literal: '这些 东西 (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' 个 像 ') (capture: fill) (literal: ' 的 东西'))
+      length: (sequence: (capture: array) (literal: ' 有 多少 部分'))
   rules:
     primes: chinese
     extra-words: 用 它 行 答案 停 也 就 那么 当 次 对 从 到 然后 跟 比 个 的 第 多少 或 并且 加 减 乘 除以 模 负 假 和

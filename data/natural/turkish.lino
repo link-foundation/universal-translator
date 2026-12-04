@@ -11,67 +11,68 @@ natural:
   list-and: 've'
   true: 'doğru'
   false: 'yanlış'
-  note: 'Not: {text}'
-  grammar:
+  note: (sequence: (literal: 'Not: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'nedir'
-      query-scope: '{source} içindeki her {variable} için'
-      query-deferred: '“ertelenmiş”'
+      interrogative: (literal: nedir)
+      query-scope: (sequence: (capture: source) (literal: ' içindeki her ') (capture: variable) (literal: ' için'))
+      query-deferred: (literal: “ertelenmiş”)
     productions:
-      answer-type: '{subject} türü'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} belgesi'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} kaynak kodu'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} hakkında ayrıntılı bilgi'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} olduğunda {projection} değerleri'
-      question-query: '@answer-query nelerdir'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} listesinin {index} öğesi'
-      set-element: '@element[array=name]ni {value} yap'
-  templates:
-    documentation: 'Belge şudur {value}'
-    function: '{name} işlevini {parameters} ile tanımla'
-    function-without-parameters: '{name} işlevini tanımla'
-    declare: '{name} değişkenini {value} değeriyle oluştur'
-    assign: '{name} değerini {value} yap'
-    increase: '{name} değerini {value} artır'
-    decrease: '{name} değerini {value} azalt'
-    print-line: '{value} yaz ve satırı bitir'
-    print: '{value} yaz'
-    return-value: '{value} döndür'
-    return: 'Burada dur'
-    nothing: 'Hiçbir şey yapma'
-    evaluate: '{expression} çalıştır'
-    if: 'Eğer {condition} ise şunu yap'
-    else-if: 'Değilse eğer {condition} ise şunu yap'
-    else: 'Değilse şunu yap'
-    while: '{condition} olduğu sürece şunu tekrarla'
-    for: 'Her {variable} için {start} ile {last} arasında şunu tekrarla'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} ardından {right}'
-    or: '{left} veya {right}'
-    and: '{left} ve {right}'
-    not: '{operand} değil'
-    negate: 'negatif {operand}'
-    equal: '{left} ile {right} eşit' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} ile {right} farklı' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} {right} değerinden küçük' '{left} < {right}'
-    less-or-equal: '{left} en fazla {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} {right} değerinden büyük' '{left} > {right}'
-    greater-or-equal: '{left} en az {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} artı {right}' '{left} + {right}'
-    subtract: '{left} eksi {right}' '{left} - {right}'
-    multiply: '{left} çarpı {right}' '{left} * {right}'
-    divide: '{left} bölü {right}' '{left} / {right}'
-    remainder: '{left} mod {right}' '{left} % {right}'
-    array: 'liste ({elements})'
-    new-array: 'uzunluğu {length} olan {fill} listesi'
-    length: '{array} uzunluğu'
+      answer-type: (sequence: (capture: subject) (literal: ' türü'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' belgesi'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' kaynak kodu'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' hakkında ayrıntılı bilgi'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' olduğunda ') (capture: projection) (literal: ' değerleri'))
+      question-query: (sequence: (reference: answer-query) (literal: ' nelerdir'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' listesinin ') (capture: index) (literal: ' öğesi'))
+      set-element: (sequence: (reference: element (array: name)) (literal: 'ni ') (capture: value) (literal: ' yap'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Belge şudur ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' işlevini ') (capture: parameters) (literal: ' ile tanımla'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' işlevini tanımla'))
+      declare: (sequence: (capture: name) (literal: ' değişkenini ') (capture: value) (literal: ' değeriyle oluştur'))
+      assign: (sequence: (capture: name) (literal: ' değerini ') (capture: value) (literal: ' yap'))
+      increase: (sequence: (capture: name) (literal: ' değerini ') (capture: value) (literal: ' artır'))
+      decrease: (sequence: (capture: name) (literal: ' değerini ') (capture: value) (literal: ' azalt'))
+      print-line: (sequence: (capture: value) (literal: ' yaz ve satırı bitir'))
+      print: (sequence: (capture: value) (literal: ' yaz'))
+      return-value: (sequence: (capture: value) (literal: ' döndür'))
+      return: (literal: 'Burada dur')
+      nothing: (literal: 'Hiçbir şey yapma')
+      evaluate: (sequence: (capture: expression) (literal: ' çalıştır'))
+      if: (sequence: (literal: 'Eğer ') (capture: condition) (literal: ' ise şunu yap'))
+      else-if: (sequence: (literal: 'Değilse eğer ') (capture: condition) (literal: ' ise şunu yap'))
+      else: (literal: 'Değilse şunu yap')
+      while: (sequence: (capture: condition) (literal: ' olduğu sürece şunu tekrarla'))
+      for: (sequence: (literal: 'Her ') (capture: variable) (literal: ' için ') (capture: start) (literal: ' ile ') (capture: last) (literal: ' arasında şunu tekrarla'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' ardından ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' veya ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' ve ') (capture: right))
+      not: (sequence: (capture: operand) (literal: ' değil'))
+      negate: (sequence: (literal: 'negatif ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' ile ') (capture: right) (literal: ' eşit')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' ile ') (capture: right) (literal: ' farklı')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' değerinden küçük')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' en fazla ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' ') (capture: right) (literal: ' değerinden büyük')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' en az ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' artı ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' eksi ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' çarpı ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' bölü ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' mod ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'liste (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'uzunluğu ') (capture: length) (literal: ' olan ') (capture: fill) (literal: ' listesi'))
+      length: (sequence: (capture: array) (literal: ' uzunluğu'))
   words:
     ackermann: 'ackermann'
     bottles: 'şişeler'

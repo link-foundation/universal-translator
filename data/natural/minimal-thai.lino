@@ -4,37 +4,38 @@ natural:
   extends: thai
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'ส่วน {index} ของ {array}'
-      set-element: 'หลัง จาก นี้ @element[array=name] เป็น {value}'
-  templates:
-    function: 'นี่ คือ วิธี ที่ คน ทำ {name} ด้วย {parameters}'
-    function-without-parameters: 'นี่ คือ วิธี ที่ คน ทำ {name}'
-    declare: 'มี {name} ซึ่ง เป็น {value}'
-    assign: 'หลัง จาก นี้ {name} เป็น {value}'
-    print-line: 'พูด {value} ใน บรรทัด เดียว'
-    print: 'พูด {value}'
-    return-value: 'คำตอบ คือ {value}'
-    return: 'หยุด ที่นี่'
-    nothing: 'ไม่ ทำ อะไร'
-    evaluate: 'ทำ {expression}'
-    if: 'ถ้า {condition} ทำ อย่าง นี้'
-    else-if: 'ไม่ อย่าง นั้น ถ้า {condition} ทำ อย่าง นี้'
-    else: 'ไม่ อย่าง นั้น ทำ อย่าง นี้'
-    while: 'เมื่อ {condition} ทำ อย่าง นี้ หลาย ครั้ง'
-    for: 'สำหรับ ทุก {variable} จาก {start} ถึง {last} ทำ อย่าง นี้'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} แล้ว {right}'
-    equal: '{left} เหมือน กับ {right}'
-    not-equal: '{left} ไม่ เหมือน กับ {right}'
-    less: '{left} น้อย กว่า {right}'
-    less-or-equal: '{left} ไม่ มาก กว่า {right}'
-    greater: '{left} มาก กว่า {right}'
-    greater-or-equal: '{left} ไม่ น้อย กว่า {right}'
-    array: 'สิ่ง เหล่า นี้ ({elements})'
-    new-array: 'สิ่ง {length} อย่าง เหมือน {fill}'
-    length: 'กี่ ส่วน ใน {array}'
+      element: (sequence: (literal: 'ส่วน ') (capture: index) (literal: ' ของ ') (capture: array))
+      set-element: (sequence: (literal: 'หลัง จาก นี้ ') (reference: element (array: name)) (literal: ' เป็น ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'นี่ คือ วิธี ที่ คน ทำ ') (capture: name) (literal: ' ด้วย ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'นี่ คือ วิธี ที่ คน ทำ ') (capture: name))
+      declare: (sequence: (literal: 'มี ') (capture: name) (literal: ' ซึ่ง เป็น ') (capture: value))
+      assign: (sequence: (literal: 'หลัง จาก นี้ ') (capture: name) (literal: ' เป็น ') (capture: value))
+      print-line: (sequence: (literal: 'พูด ') (capture: value) (literal: ' ใน บรรทัด เดียว'))
+      print: (sequence: (literal: 'พูด ') (capture: value))
+      return-value: (sequence: (literal: 'คำตอบ คือ ') (capture: value))
+      return: (literal: 'หยุด ที่นี่')
+      nothing: (literal: 'ไม่ ทำ อะไร')
+      evaluate: (sequence: (literal: 'ทำ ') (capture: expression))
+      if: (sequence: (literal: 'ถ้า ') (capture: condition) (literal: ' ทำ อย่าง นี้'))
+      else-if: (sequence: (literal: 'ไม่ อย่าง นั้น ถ้า ') (capture: condition) (literal: ' ทำ อย่าง นี้'))
+      else: (literal: 'ไม่ อย่าง นั้น ทำ อย่าง นี้')
+      while: (sequence: (literal: 'เมื่อ ') (capture: condition) (literal: ' ทำ อย่าง นี้ หลาย ครั้ง'))
+      for: (sequence: (literal: 'สำหรับ ทุก ') (capture: variable) (literal: ' จาก ') (capture: start) (literal: ' ถึง ') (capture: last) (literal: ' ทำ อย่าง นี้'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' แล้ว ') (capture: right))
+      equal: (sequence: (capture: left) (literal: ' เหมือน กับ ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' ไม่ เหมือน กับ ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' น้อย กว่า ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' ไม่ มาก กว่า ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' มาก กว่า ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' ไม่ น้อย กว่า ') (capture: right))
+      array: (sequence: (literal: 'สิ่ง เหล่า นี้ (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'สิ่ง ') (capture: length) (literal: ' อย่าง เหมือน ') (capture: fill))
+      length: (sequence: (literal: 'กี่ ส่วน ใน ') (capture: array))
   rules:
     primes: thai
     extra-words: วิธี ด้วย ซึ่ง จาก บรรทัด คำตอบ หยุด ครั้ง สำหรับ ถึง แล้ว หรือ และ ค่าลบ ของ กับ บวก ลบ คูณ หาร มอดุโล เท็จ เหล่า กี่

@@ -11,67 +11,68 @@ natural:
   list-and: 'và'
   true: 'đúng'
   false: 'sai'
-  note: 'Ghi chú: {text}'
-  grammar:
+  note: (sequence: (literal: 'Ghi chú: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'là gì'
-      query-scope: 'cho mỗi {variable} trong {source}'
-      query-deferred: '“trì hoãn”'
+      interrogative: (literal: 'là gì')
+      query-scope: (sequence: (literal: 'cho mỗi ') (capture: variable) (literal: ' trong ') (capture: source))
+      query-deferred: (literal: '“trì hoãn”')
     productions:
-      answer-type: 'kiểu của {subject}'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: 'tài liệu của {subject}'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: 'mã nguồn của {subject}'
-      question-source: '@answer-source @interrogative'
-      answer-details: 'thông tin chi tiết về {subject}'
-      question-details: '@answer-details @interrogative'
-      answer-query: 'các giá trị của {projection} @query-scope khi {condition}'
-      question-query: 'Các giá trị nào của {projection} @query-scope thỏa mãn {condition}'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'phần tử {index} trong {array}'
-      set-element: 'Đổi @element[array=name] thành {value}'
-  templates:
-    documentation: 'Tài liệu là {value}'
-    function: 'Định nghĩa {name} với {parameters}'
-    function-without-parameters: 'Định nghĩa {name}'
-    declare: 'Tạo {name} với giá trị {value}'
-    assign: 'Đổi {name} thành {value}'
-    increase: 'Tăng {name} thêm {value}'
-    decrease: 'Giảm {name} đi {value}'
-    print-line: 'Viết {value} và xuống dòng'
-    print: 'Viết {value}'
-    return-value: 'Trả về {value}'
-    return: 'Dừng ở đây'
-    nothing: 'Không làm gì'
-    evaluate: 'Thực hiện {expression}'
-    if: 'Nếu {condition}, làm điều này'
-    else-if: 'Ngược lại, nếu {condition}, làm điều này'
-    else: 'Ngược lại, làm điều này'
-    while: 'Trong khi {condition}, lặp lại điều này'
-    for: 'Với mỗi {variable} từ {start} đến {last}, lặp lại điều này'
-    call: '{callee} của ({arguments})'
-    call-without-arguments: '{callee} không đối số'
-    join: '{left} nối với {right}'
-    or: '{left} hoặc {right}'
-    and: '{left} và {right}'
-    not: 'không {operand}'
-    negate: 'âm {operand}'
-    equal: '{left} bằng {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} khác {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} nhỏ hơn {right}' '{left} < {right}'
-    less-or-equal: '{left} không lớn hơn {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} lớn hơn {right}' '{left} > {right}'
-    greater-or-equal: '{left} không nhỏ hơn {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} cộng {right}' '{left} + {right}'
-    subtract: '{left} trừ {right}' '{left} - {right}'
-    multiply: '{left} nhân {right}' '{left} * {right}'
-    divide: '{left} chia {right}' '{left} / {right}'
-    remainder: '{left} chia lấy dư {right}' '{left} % {right}'
-    array: 'danh sách ({elements})'
-    new-array: 'danh sách dài {length} toàn {fill}'
-    length: 'độ dài {array}'
+      answer-type: (sequence: (literal: 'kiểu của ') (capture: subject))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (literal: 'tài liệu của ') (capture: subject))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (literal: 'mã nguồn của ') (capture: subject))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (literal: 'thông tin chi tiết về ') (capture: subject))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (literal: 'các giá trị của ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' khi ') (capture: condition))
+      question-query: (sequence: (literal: 'Các giá trị nào của ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' thỏa mãn ') (capture: condition))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'phần tử ') (capture: index) (literal: ' trong ') (capture: array))
+      set-element: (sequence: (literal: 'Đổi ') (reference: element (array: name)) (literal: ' thành ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Tài liệu là ') (capture: value))
+      function: (sequence: (literal: 'Định nghĩa ') (capture: name) (literal: ' với ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Định nghĩa ') (capture: name))
+      declare: (sequence: (literal: 'Tạo ') (capture: name) (literal: ' với giá trị ') (capture: value))
+      assign: (sequence: (literal: 'Đổi ') (capture: name) (literal: ' thành ') (capture: value))
+      increase: (sequence: (literal: 'Tăng ') (capture: name) (literal: ' thêm ') (capture: value))
+      decrease: (sequence: (literal: 'Giảm ') (capture: name) (literal: ' đi ') (capture: value))
+      print-line: (sequence: (literal: 'Viết ') (capture: value) (literal: ' và xuống dòng'))
+      print: (sequence: (literal: 'Viết ') (capture: value))
+      return-value: (sequence: (literal: 'Trả về ') (capture: value))
+      return: (literal: 'Dừng ở đây')
+      nothing: (literal: 'Không làm gì')
+      evaluate: (sequence: (literal: 'Thực hiện ') (capture: expression))
+      if: (sequence: (literal: 'Nếu ') (capture: condition) (literal: ', làm điều này'))
+      else-if: (sequence: (literal: 'Ngược lại, nếu ') (capture: condition) (literal: ', làm điều này'))
+      else: (literal: 'Ngược lại, làm điều này')
+      while: (sequence: (literal: 'Trong khi ') (capture: condition) (literal: ', lặp lại điều này'))
+      for: (sequence: (literal: 'Với mỗi ') (capture: variable) (literal: ' từ ') (capture: start) (literal: ' đến ') (capture: last) (literal: ', lặp lại điều này'))
+      call: (sequence: (capture: callee) (literal: ' của (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' không đối số'))
+      join: (sequence: (capture: left) (literal: ' nối với ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' hoặc ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' và ') (capture: right))
+      not: (sequence: (literal: 'không ') (capture: operand))
+      negate: (sequence: (literal: 'âm ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' bằng ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' khác ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' nhỏ hơn ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' không lớn hơn ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' lớn hơn ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' không nhỏ hơn ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' cộng ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' trừ ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' nhân ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' chia ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' chia lấy dư ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'danh sách (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'danh sách dài ') (capture: length) (literal: ' toàn ') (capture: fill))
+      length: (sequence: (literal: 'độ dài ') (capture: array))
   words:
     ackermann: 'ackermann'
     bottles: 'chai'

@@ -10,86 +10,86 @@ natural:
   list-and: and
   true: true
   false: false
-  note: 'Note: {text}'
-  grammar:
+  note: (sequence: (literal: 'Note: ') (capture: text))
+  definitions:
     terms:
-      type-name: 'type' 'kind'
-      type-of: 'the @type-name of'
-      documentation-of: 'the documentation of'
-      source-of: 'the source of'
-      details-of: 'the detailed information about'
-      question-open: 'What is' 'Tell me'
-      each: 'each {variable}'
-      in-source: '@each in {source}'
-      query-scope: 'for @in-source'
-      values: 'values of {projection}'
-      deferred-values: 'deferred @values'
-      conditional: 'If {condition}'
-      otherwise: 'Otherwise'
-      do-this: 'do this'
-      repeat-this: 'repeat this'
-      collection-loop: 'For @each'
-      range-loop: '@collection-loop from {start} to {last}'
-      in-loop: '@collection-loop in {array}'
-      write-value: 'Write {value}'
-      equal-to: 'equal to'
-      less-than: 'less than'
-      greater-than: 'greater than'
-      at-most: '@less-than or @equal-to'
-      at-least: '@greater-than or @equal-to'
-      array-element: 'item {index} of'
+      type-name: (choice: (literal: type) (literal: kind))
+      type-of: (sequence: (literal: 'the ') (reference: type-name) (literal: ' of'))
+      documentation-of: (literal: 'the documentation of')
+      source-of: (literal: 'the source of')
+      details-of: (literal: 'the detailed information about')
+      question-open: (choice: (literal: 'What is') (literal: 'Tell me'))
+      each: (sequence: (literal: 'each ') (capture: variable))
+      in-source: (sequence: (reference: each) (literal: ' in ') (capture: source))
+      query-scope: (sequence: (literal: 'for ') (reference: in-source))
+      values: (sequence: (literal: 'values of ') (capture: projection))
+      deferred-values: (sequence: (literal: 'deferred ') (reference: values))
+      conditional: (sequence: (literal: 'If ') (capture: condition))
+      otherwise: (literal: Otherwise)
+      do-this: (literal: 'do this')
+      repeat-this: (literal: 'repeat this')
+      collection-loop: (sequence: (literal: 'For ') (reference: each))
+      range-loop: (sequence: (reference: collection-loop) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last))
+      in-loop: (sequence: (reference: collection-loop) (literal: ' in ') (capture: array))
+      write-value: (sequence: (literal: 'Write ') (capture: value))
+      equal-to: (literal: 'equal to')
+      less-than: (literal: 'less than')
+      greater-than: (literal: 'greater than')
+      at-most: (sequence: (reference: less-than) (literal: ' or ') (reference: equal-to))
+      at-least: (sequence: (reference: greater-than) (literal: ' or ') (reference: equal-to))
+      array-element: (sequence: (literal: 'item ') (capture: index) (literal: ' of'))
     productions:
-      answer-query: 'the @values @query-scope where {condition}'
-      question-query: 'Which @values @query-scope satisfy {condition}'
-      answer-deferred-query: 'the @deferred-values @query-scope where {condition}'
-      question-deferred-query: 'Which @deferred-values @query-scope satisfy {condition}'
-      answer-type: '@type-of {subject}'
-      question-type: '@question-open @answer-type' 'What type is {subject}'
-      answer-documentation: '@documentation-of {subject}'
-      question-documentation: '@question-open @answer-documentation'
-      answer-source: '@source-of {subject}'
-      question-source: '@question-open @answer-source'
-      answer-details: '@details-of {subject}'
-      question-details: '@question-open @answer-details'
-      documentation: 'Documentation is {value}'
-      function: 'Define {name} using {parameters}'
-      function-without-parameters: 'Define {name}'
-      declare: 'Create {name} with value {value}' 'Let {name} be {value}'
-      assign: 'Change {name} to {value}' 'Set {name} to {value}'
-      increase: 'Increase {name} by {value}' 'Add {value} to {name}'
-      decrease: 'Decrease {name} by {value}' 'Subtract {value} from {name}'
-      print-line: '@write-value and end the line' 'Print {value}' 'Display {value}' 'Show {value}'
-      print: '@write-value'
-      return-value: 'Give back {value}' 'Return {value}'
-      return: 'Stop here'
-      nothing: 'Do nothing'
-      evaluate: 'Run {expression}'
-      if: '@conditional, @do-this' '@conditional, then' '@conditional then' '@conditional'
-      else-if: '@otherwise, if {condition}, @do-this' 'Else if {condition}' '@otherwise, if {condition}'
-      else: '@otherwise, @do-this' 'Else' '@otherwise'
-      while: 'While {condition}, @repeat-this' 'While {condition}, @do-this' 'While {condition}'
-      for: '@range-loop, @repeat-this' '@range-loop, @do-this' '@range-loop'
-      for-each: '@in-loop, @repeat-this' '@in-loop, @do-this' '@in-loop'
-      call: '{callee} of ({arguments})'
-      call-without-arguments: '{callee} of nothing'
-      join: '{left} followed by {right}'
-      or: '{left} or {right}'
-      and: '{left} and {right}'
-      not: 'not {operand}'
-      negate: 'the negative of {operand}'
-      equal: '{left} equals {right}' '{left} is @equal-to {right}' '{left} is equal {right}' '{left} = {right}' '{left} == {right}'
-      not-equal: '{left} does not equal {right}' '{left} is not @equal-to {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-      less: '{left} falls below {right}' '{left} is @less-than {right}' '{left} is smaller than {right}' '{left} < {right}'
-      less-or-equal: '{left} does not exceed {right}' '{left} is @at-most {right}' '{left} is at most {right}' '{left} is not more than {right}' '{left} is not @greater-than {right}' '{left} <= {right}' '{left} ≤ {right}'
-      greater: '{left} exceeds {right}' '{left} is @greater-than {right}' '{left} is more than {right}' '{left} is larger than {right}' '{left} > {right}'
-      greater-or-equal: '{left} does not fall below {right}' '{left} is @at-least {right}' '{left} is at least {right}' '{left} is not @less-than {right}' '{left} >= {right}' '{left} ≥ {right}'
-      add: '{left} plus {right}' '{left} + {right}'
-      subtract: '{left} minus {right}' '{left} - {right}'
-      multiply: '{left} times {right}' '{left} * {right}'
-      divide: '{left} divided by {right}' '{left} / {right}'
-      remainder: '{left} modulo {right}' '{left} % {right}'
-      array: 'the list ({elements})'
-      new-array: 'a list of {length} copies of {fill}'
-      element: '@array-element {array}'
-      length: 'the length of {array}'
-      set-element: 'Change @element[array=name] to {value}'
+      answer-query: (sequence: (literal: 'the ') (reference: values) (literal: ' ') (reference: query-scope) (literal: ' where ') (capture: condition))
+      question-query: (sequence: (literal: 'Which ') (reference: values) (literal: ' ') (reference: query-scope) (literal: ' satisfy ') (capture: condition))
+      answer-deferred-query: (sequence: (literal: 'the ') (reference: deferred-values) (literal: ' ') (reference: query-scope) (literal: ' where ') (capture: condition))
+      question-deferred-query: (sequence: (literal: 'Which ') (reference: deferred-values) (literal: ' ') (reference: query-scope) (literal: ' satisfy ') (capture: condition))
+      answer-type: (sequence: (reference: type-of) (literal: ' ') (capture: subject))
+      question-type: (choice: (sequence: (reference: question-open) (literal: ' ') (reference: answer-type)) (sequence: (literal: 'What type is ') (capture: subject)))
+      answer-documentation: (sequence: (reference: documentation-of) (literal: ' ') (capture: subject))
+      question-documentation: (sequence: (reference: question-open) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (reference: source-of) (literal: ' ') (capture: subject))
+      question-source: (sequence: (reference: question-open) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (reference: details-of) (literal: ' ') (capture: subject))
+      question-details: (sequence: (reference: question-open) (literal: ' ') (reference: answer-details))
+      documentation: (sequence: (literal: 'Documentation is ') (capture: value))
+      function: (sequence: (literal: 'Define ') (capture: name) (literal: ' using ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Define ') (capture: name))
+      declare: (choice: (sequence: (literal: 'Create ') (capture: name) (literal: ' with value ') (capture: value)) (sequence: (literal: 'Let ') (capture: name) (literal: ' be ') (capture: value)))
+      assign: (choice: (sequence: (literal: 'Change ') (capture: name) (literal: ' to ') (capture: value)) (sequence: (literal: 'Set ') (capture: name) (literal: ' to ') (capture: value)))
+      increase: (choice: (sequence: (literal: 'Increase ') (capture: name) (literal: ' by ') (capture: value)) (sequence: (literal: 'Add ') (capture: value) (literal: ' to ') (capture: name)))
+      decrease: (choice: (sequence: (literal: 'Decrease ') (capture: name) (literal: ' by ') (capture: value)) (sequence: (literal: 'Subtract ') (capture: value) (literal: ' from ') (capture: name)))
+      print-line: (choice: (sequence: (reference: write-value) (literal: ' and end the line')) (sequence: (literal: 'Print ') (capture: value)) (sequence: (literal: 'Display ') (capture: value)) (sequence: (literal: 'Show ') (capture: value)))
+      print: (reference: write-value)
+      return-value: (choice: (sequence: (literal: 'Give back ') (capture: value)) (sequence: (literal: 'Return ') (capture: value)))
+      return: (literal: 'Stop here')
+      nothing: (literal: 'Do nothing')
+      evaluate: (sequence: (literal: 'Run ') (capture: expression))
+      if: (choice: (sequence: (reference: conditional) (literal: ', ') (reference: do-this)) (sequence: (reference: conditional) (literal: ', then')) (sequence: (reference: conditional) (literal: ' then')) (reference: conditional))
+      else-if: (choice: (sequence: (reference: otherwise) (literal: ', if ') (capture: condition) (literal: ', ') (reference: do-this)) (sequence: (literal: 'Else if ') (capture: condition)) (sequence: (reference: otherwise) (literal: ', if ') (capture: condition)))
+      else: (choice: (sequence: (reference: otherwise) (literal: ', ') (reference: do-this)) (literal: Else) (reference: otherwise))
+      while: (choice: (sequence: (literal: 'While ') (capture: condition) (literal: ', ') (reference: repeat-this)) (sequence: (literal: 'While ') (capture: condition) (literal: ', ') (reference: do-this)) (sequence: (literal: 'While ') (capture: condition)))
+      for: (choice: (sequence: (reference: range-loop) (literal: ', ') (reference: repeat-this)) (sequence: (reference: range-loop) (literal: ', ') (reference: do-this)) (reference: range-loop))
+      for-each: (choice: (sequence: (reference: in-loop) (literal: ', ') (reference: repeat-this)) (sequence: (reference: in-loop) (literal: ', ') (reference: do-this)) (reference: in-loop))
+      call: (sequence: (capture: callee) (literal: ' of (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' of nothing'))
+      join: (sequence: (capture: left) (literal: ' followed by ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' or ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' and ') (capture: right))
+      not: (sequence: (literal: 'not ') (capture: operand))
+      negate: (sequence: (literal: 'the negative of ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' equals ') (capture: right)) (sequence: (capture: left) (literal: ' is ') (reference: equal-to) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' is equal ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' does not equal ') (capture: right)) (sequence: (capture: left) (literal: ' is not ') (reference: equal-to) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' falls below ') (capture: right)) (sequence: (capture: left) (literal: ' is ') (reference: less-than) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' is smaller than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' does not exceed ') (capture: right)) (sequence: (capture: left) (literal: ' is ') (reference: at-most) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' is at most ') (capture: right)) (sequence: (capture: left) (literal: ' is not more than ') (capture: right)) (sequence: (capture: left) (literal: ' is not ') (reference: greater-than) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' exceeds ') (capture: right)) (sequence: (capture: left) (literal: ' is ') (reference: greater-than) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' is more than ') (capture: right)) (sequence: (capture: left) (literal: ' is larger than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' does not fall below ') (capture: right)) (sequence: (capture: left) (literal: ' is ') (reference: at-least) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' is at least ') (capture: right)) (sequence: (capture: left) (literal: ' is not ') (reference: less-than) (literal: ' ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' plus ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' minus ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' times ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' divided by ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' modulo ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'the list (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'a list of ') (capture: length) (literal: ' copies of ') (capture: fill))
+      element: (sequence: (reference: array-element) (literal: ' ') (capture: array))
+      length: (sequence: (literal: 'the length of ') (capture: array))
+      set-element: (sequence: (literal: 'Change ') (reference: element (array: name)) (literal: ' to ') (capture: value))

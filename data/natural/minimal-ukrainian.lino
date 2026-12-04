@@ -6,36 +6,37 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   true: правда
   false: неправда
-  grammar:
+  definitions:
     productions:
-      element: 'частина {index} з {array}'
-      set-element: 'Після цього @element[array=name] є {value}'
-  templates:
-    function: 'Так хтось робить {name} з {parameters}'
-    function-without-parameters: 'Так хтось робить {name}'
-    declare: 'Є {name}, це {value}'
-    assign: 'Після цього {name} є {value}'
-    print-line: 'Сказати {value} в одному рядку'
-    print: 'Сказати {value}'
-    return-value: 'Відповіддю є {value}'
-    return: 'Зупинитися тут'
-    nothing: 'Нічого не робити'
-    evaluate: 'Зробити {expression}'
-    if: 'Якщо {condition}, зробити це'
-    else-if: 'Якщо ні, якщо {condition}, зробити це'
-    else: 'Якщо ні, зробити це'
-    while: 'Коли {condition}, робити це багато разів'
-    for: 'Для всіх {variable} від {start} до {last}, зробити це'
-    call-without-arguments: '{callee} ( )'
-    equal: '{left} є тим самим що {right}'
-    not-equal: '{left} не є тим самим що {right}'
-    less: '{left} менше ніж {right}'
-    less-or-equal: '{left} не більше ніж {right}'
-    greater: '{left} більше ніж {right}'
-    greater-or-equal: '{left} не менше ніж {right}'
-    array: 'ці речі ({elements})'
-    new-array: '{length} речей як {fill}'
-    length: 'скільки частин має {array}'
+      element: (sequence: (literal: 'частина ') (capture: index) (literal: ' з ') (capture: array))
+      set-element: (sequence: (literal: 'Після цього ') (reference: element (array: name)) (literal: ' є ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Так хтось робить ') (capture: name) (literal: ' з ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Так хтось робить ') (capture: name))
+      declare: (sequence: (literal: 'Є ') (capture: name) (literal: ', це ') (capture: value))
+      assign: (sequence: (literal: 'Після цього ') (capture: name) (literal: ' є ') (capture: value))
+      print-line: (sequence: (literal: 'Сказати ') (capture: value) (literal: ' в одному рядку'))
+      print: (sequence: (literal: 'Сказати ') (capture: value))
+      return-value: (sequence: (literal: 'Відповіддю є ') (capture: value))
+      return: (literal: 'Зупинитися тут')
+      nothing: (literal: 'Нічого не робити')
+      evaluate: (sequence: (literal: 'Зробити ') (capture: expression))
+      if: (sequence: (literal: 'Якщо ') (capture: condition) (literal: ', зробити це'))
+      else-if: (sequence: (literal: 'Якщо ні, якщо ') (capture: condition) (literal: ', зробити це'))
+      else: (literal: 'Якщо ні, зробити це')
+      while: (sequence: (literal: 'Коли ') (capture: condition) (literal: ', робити це багато разів'))
+      for: (sequence: (literal: 'Для всіх ') (capture: variable) (literal: ' від ') (capture: start) (literal: ' до ') (capture: last) (literal: ', зробити це'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      equal: (sequence: (capture: left) (literal: ' є тим самим що ') (capture: right))
+      not-equal: (sequence: (capture: left) (literal: ' не є тим самим що ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' менше ніж ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' не більше ніж ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' більше ніж ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' не менше ніж ') (capture: right))
+      array: (sequence: (literal: 'ці речі (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' речей як ') (capture: fill))
+      length: (sequence: (literal: 'скільки частин має ') (capture: array))
   rules:
     primes: ukrainian
     extra-words: з в рядку відповіддю зупинитися нічого ні разів для від і або протилежне ніж менше плюс мінус помножити поділити на за модулем неправда скільки має

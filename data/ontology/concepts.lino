@@ -2,6 +2,28 @@ ontology:
   concept:
     is: concept
     gloss: 'the root term: everything the meta language names reaches concept by following is'
+  syntax-expression:
+    is: concept
+    gloss: 'an executable grammar definition, with an explicit finite canonical derivation for writing'
+  primary-expression:
+    is: sort
+    element: expression
+    gloss: 'an expression delimited as a primary phrase, with parentheses when composed with a looser operator'
+  syntax-literal:
+    is: syntax-expression
+    gloss: 'a lexical terminal: consume the tokens of the referenced text'
+  syntax-capture:
+    is: syntax-expression
+    gloss: 'a named span interpreted according to its production role and ontology sort'
+  syntax-reference:
+    is: syntax-expression
+    gloss: 'invoke a definition in its lexical scope, including recursive definitions, optionally renaming captures'
+  syntax-sequence:
+    is: syntax-expression
+    gloss: 'consume consecutive spans using each child definition in order'
+  syntax-choice:
+    is: syntax-expression
+    gloss: 'accept any child definition, preserving order for canonical writing'
   relation:
     is: concept
     gloss: 'a key an entry of this file may carry; its values are terms of this file, except the prose of gloss'

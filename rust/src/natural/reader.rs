@@ -22,10 +22,6 @@ use crate::meta::for_each::raise_for_each;
 use crate::meta::questions::ASPECTS;
 use crate::meta::{Node, Value, add, binary, block, name, number};
 
-const NAME_SLOTS: [&str; 3] = ["name", "variable", "callee"];
-/// Slots the writer fills with a primary expression (parenthesized unless it
-/// is one already).
-const PRIMARY_SLOTS: [&str; 4] = ["index", "array", "length", "fill"];
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
 const STATEMENT_KEYS: [&str; 18] = [
@@ -103,7 +99,7 @@ fn same_literal(template: &Token, token: &Token) -> bool {
     template.kind == token.kind
         && match template.kind {
             Kind::Word => template.folded == token.folded,
-            Kind::Text => template.value == token.value,
+            Kind::Text | Kind::Number => template.value == token.value,
             _ => true,
         }
 }
@@ -112,15 +108,17 @@ fn same_literal(template: &Token, token: &Token) -> bool {
 pub struct SentenceReader<'a> {
     language: &'a Language,
     memo: RefCell<HashMap<(usize, usize, usize), Option<Node>>>,
+    definition_error: RefCell<Option<String>>,
 }
 
-type SlotReader<'s> = dyn FnMut(&str, usize, usize) -> Option<Slot> + 's;
+type SlotReader<'s> = dyn FnMut(&[Token], &str, usize, usize) -> Option<Slot> + 's;
 
 impl<'a> SentenceReader<'a> {
     pub fn new(language: &'a Language) -> Self {
         SentenceReader {
             language,
             memo: RefCell::new(HashMap::new()),
+            definition_error: RefCell::new(None),
         }
     }
 
@@ -150,6 +148,35 @@ impl<'a> SentenceReader<'a> {
     /// Match `template` against tokens[start, end). Returns the slot values.
     /// `slot(name_of_slot, from, to)` parses a slot span.
     fn match_template(
+        &self,
+        template: &[Token],
+        tokens: &[Token],
+        start: usize,
+        end: usize,
+        slot: &mut SlotReader,
+    ) -> Option<Captured> {
+        if let Some((_, grammar)) = self.language.recursive_definitions.iter().find(|(key, _)| {
+            self.language
+                .variants(key)
+                .first()
+                .is_some_and(|canonical| std::ptr::eq(canonical.as_slice(), template))
+        }) {
+            match grammar.candidates(tokens, start, end) {
+                Ok(candidates) => {
+                    return candidates
+                        .iter()
+                        .find_map(|flat| Self::match_flat(flat, tokens, start, end, slot));
+                }
+                Err(error) => {
+                    *self.definition_error.borrow_mut() = Some(error);
+                    return None;
+                }
+            }
+        }
+        Self::match_flat(template, tokens, start, end, slot)
+    }
+
+    fn match_flat(
         template: &[Token],
         tokens: &[Token],
         start: usize,
@@ -213,7 +240,7 @@ impl<'a> SentenceReader<'a> {
         let mut stop = if last { end } else { end.saturating_sub(1) };
         while stop > position {
             if (stop == end || levels[stop] == levels[start])
-                && let Some(value) = slot(&current.value, position, stop)
+                && let Some(value) = slot(template, &current.value, position, stop)
             {
                 captured.insert(current.value.clone(), value);
                 if next(captured, slot, stop) {
@@ -277,12 +304,12 @@ impl<'a> SentenceReader<'a> {
             Associativity::Left if slot == "left" => level,
             _ => level + 1,
         };
-        let mut reader = |slot: &str, from: usize, to: usize| {
+        let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
             let case = slot_case(self.language, template, slot);
             self.slot_expression(tokens, from, to, slot_level(slot), case.as_deref())
                 .map(Slot::Expression)
         };
-        let mut slots = Self::match_template(template, tokens, start, end, &mut reader)?;
+        let mut slots = self.match_template(template, tokens, start, end, &mut reader)?;
         let mut take = |name: &str| slots.remove(name).and_then(Slot::expression);
         if key == "join" {
             let left = take("left")?;
@@ -341,11 +368,11 @@ impl<'a> SentenceReader<'a> {
         // A contextual reflection phrase takes priority over a bare callee spelling.
         for aspect in ASPECTS {
             for template in self.language.variants(&format!("answer-{aspect}")) {
-                let mut reader = |_slot: &str, from: usize, to: usize| {
+                let mut reader = |_template: &[Token], _slot: &str, from: usize, to: usize| {
                     self.expression(tokens, from, to, 0).map(Slot::Expression)
                 };
                 if let Some(mut slots) =
-                    Self::match_template(template, tokens, start, end, &mut reader)
+                    self.match_template(template, tokens, start, end, &mut reader)
                 {
                     return Some(
                         Node::new("Question")
@@ -357,7 +384,7 @@ impl<'a> SentenceReader<'a> {
         }
         for key in ["call", "call-without-arguments"] {
             for template in self.language.variants(key) {
-                let mut reader = |slot: &str, from: usize, to: usize| {
+                let mut reader = |_template: &[Token], slot: &str, from: usize, to: usize| {
                     if slot == "callee" {
                         return if to - from == 1 {
                             self.read_name(tokens.get(from)).map(Slot::Name)
@@ -368,7 +395,7 @@ impl<'a> SentenceReader<'a> {
                     self.arguments(tokens, from, to).map(Slot::Arguments)
                 };
                 if let Some(mut slots) =
-                    Self::match_template(template, tokens, start, end, &mut reader)
+                    self.match_template(template, tokens, start, end, &mut reader)
                 {
                     let callee = slots.remove("callee").and_then(Slot::name)?;
                     let arguments = match slots.remove("arguments") {
@@ -397,10 +424,10 @@ impl<'a> SentenceReader<'a> {
         }
         for key in super::collection_templates::keys() {
             for template in self.language.variants(key) {
-                let mut reader = |slot: &str, from: usize, to: usize| {
+                let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
                     self.slot(tokens, slot, from, to, template)
                 };
-                if let Some(slots) = Self::match_template(template, tokens, start, end, &mut reader)
+                if let Some(slots) = self.match_template(template, tokens, start, end, &mut reader)
                 {
                     return collection_node(key, slots);
                 }
@@ -408,10 +435,10 @@ impl<'a> SentenceReader<'a> {
         }
         for key in ARRAY_KEYS {
             for template in self.language.variants(key) {
-                let mut reader = |slot: &str, from: usize, to: usize| {
+                let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
                     self.slot(tokens, slot, from, to, template)
                 };
-                if let Some(slots) = Self::match_template(template, tokens, start, end, &mut reader)
+                if let Some(slots) = self.match_template(template, tokens, start, end, &mut reader)
                 {
                     return array_node(key, slots);
                 }
@@ -419,10 +446,10 @@ impl<'a> SentenceReader<'a> {
         }
         for key in ["answer-query", "answer-deferred-query"] {
             for template in self.language.variants(key) {
-                let mut reader = |slot: &str, from: usize, to: usize| {
+                let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
                     self.slot(tokens, slot, from, to, template)
                 };
-                if let Some(slots) = Self::match_template(template, tokens, start, end, &mut reader)
+                if let Some(slots) = self.match_template(template, tokens, start, end, &mut reader)
                 {
                     return query_node(key, slots);
                 }
@@ -519,7 +546,8 @@ impl<'a> SentenceReader<'a> {
         template: &[Token],
     ) -> Option<Slot> {
         let case = slot_case(self.language, template, slot);
-        if NAME_SLOTS.contains(&slot) {
+        let sort = super::schema::capture_sort(slot);
+        if sort == Some("word") {
             if to - from != 1 {
                 return None;
             }
@@ -529,13 +557,13 @@ impl<'a> SentenceReader<'a> {
             };
             return self.read_name(Some(&token)).map(Slot::Name);
         }
-        if slot == "parameters" {
+        if sort == Some("parameters") {
             return self.names(tokens, from, to).map(Slot::Names);
         }
-        if slot == "elements" {
+        if sort == Some("expressions") {
             return self.arguments(tokens, from, to).map(Slot::Arguments);
         }
-        let level = if PRIMARY_SLOTS.contains(&slot) {
+        let level = if sort == Some("primary-expression") {
             level_index("primary")
         } else {
             0
@@ -552,17 +580,21 @@ impl<'a> SentenceReader<'a> {
     ) -> Result<Option<(&'static str, Captured)>, String> {
         let tokens = self.language.tokenize(text)?;
         self.memo.borrow_mut().clear();
+        *self.definition_error.borrow_mut() = None;
         for key in keys {
             for template in self.language.variants(key) {
-                let mut reader = |slot: &str, from: usize, to: usize| {
+                let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
                     self.slot(&tokens, slot, from, to, template)
                 };
                 if let Some(slots) =
-                    Self::match_template(template, &tokens, 0, tokens.len(), &mut reader)
+                    self.match_template(template, &tokens, 0, tokens.len(), &mut reader)
                 {
                     return Ok(Some((key, slots)));
                 }
             }
+        }
+        if let Some(error) = self.definition_error.borrow_mut().take() {
+            return Err(error);
         }
         Ok(None)
     }

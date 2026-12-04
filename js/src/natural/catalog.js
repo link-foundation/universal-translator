@@ -13,64 +13,25 @@ import { naturalSources } from './sources.js';
 import { derivedQueryTemplates, queryKeys } from '../meta/queries.js';
 import { collectionTemplates } from '../meta/collection-phrases.js';
 import { grammarProductions } from './grammar.js';
+import {
+  compileDefinitions,
+  recursiveDefinitions,
+  definitionTokens,
+} from './definitions.js';
+import { technicalSyntax, productionSchema } from './schema.js';
 
 // Every statement and expression form a language must describe.
-export const templateKeys = [
-  'function',
-  'function-without-parameters',
-  'declare',
-  'assign',
-  'print-line',
-  'print',
-  'return-value',
-  'return',
-  'evaluate',
-  'nothing',
-  'if',
-  'else-if',
-  'else',
-  'while',
-  'for',
-  'call',
-  'call-without-arguments',
-  'array',
-  'new-array',
-  'element',
-  'length',
-  'set-element',
-  'join',
-  'or',
-  'and',
-  'not',
-  'negate',
-  'equal',
-  'not-equal',
-  'less',
-  'less-or-equal',
-  'greater',
-  'greater-or-equal',
-  'add',
-  'subtract',
-  'multiply',
-  'divide',
-  'remainder',
-];
+export const templateKeys = [...productionSchema]
+  .filter(([, spec]) => spec.required)
+  .map(([key]) => key);
 
 // Templates a language may leave out: a loop over an array is then written
 // as the counting loop it lowers to, and increase and decrease (everyday
 // wordings of an assignment that adds to or subtracts from the variable) are
 // written as the assignment.
-export const optionalTemplateKeys = [
-  ...queryKeys,
-  'for-each',
-  'increase',
-  'decrease',
-  'documentation',
-  ...['type', 'documentation', 'source', 'details'].flatMap((aspect) => [
-    `question-${aspect}`,
-    `answer-${aspect}`,
-  ]),
-];
+export const optionalTemplateKeys = [...productionSchema]
+  .filter(([, spec]) => !spec.required)
+  .map(([key]) => key);
 
 // Everyday wordings a profile with its own rules does not inherit: a
 // controlled standard keeps to its vocabulary, and the assignment still says
@@ -101,7 +62,8 @@ function reflectionTemplates(base, description, templates) {
   const [open, close] = description.quotes ?? base.quotes ?? ['"', '"'];
   const instruction =
     description.templates.evaluate?.[0] ?? templates.evaluate[0];
-  const operation = (name, slot) => `${open}${name}${close} ({${slot}})`;
+  const operation = (name, slot) =>
+    technicalSyntax({ quotes: [open, close] }, name, [slot]);
   for (const aspect of ['type', 'documentation', 'source', 'details']) {
     const answer = operation(aspect, 'subject');
     templates[`answer-${aspect}`] = [answer];
@@ -154,11 +116,16 @@ function readDescription(source) {
   }
   const description = { templateFields: [], words: {}, rules: {} };
   for (const { id, values } of root.values) {
-    if (scalarFields.includes(id)) {
+    if (id === 'note' && values[0]?.values.length) {
+      description.note = compileDefinitions(
+        [{ id: 'productions', values: [{ id: 'note', values }] }],
+        ['note']
+      ).projections.get('note')[0];
+    } else if (scalarFields.includes(id)) {
       description[id] = plain(values).join(' ');
     } else if (id === 'quotes') {
       description.quotes = plain(values);
-    } else if (id === 'templates' || id === 'grammar') {
+    } else if (['templates', 'grammar', 'definitions'].includes(id)) {
       description.templateFields.push({ id, values });
     } else if (id === 'words') {
       for (const entry of values) {
@@ -177,24 +144,47 @@ function readDescription(source) {
 
 function resolveTemplateFields({ templateFields, ...description }, base) {
   const grammarBindings = new Map(base?.grammarBindings);
+  let definitionBindings = base?.definitionBindings;
+  const definitionRoots = new Map(base?.definitionRoots);
   const templates = {};
   for (const { id, values } of templateFields) {
     if (id === 'templates') {
       for (const entry of values) {
         templates[entry.id] = plain(entry.values);
+        definitionRoots.delete(entry.id);
+      }
+    } else if (id === 'definitions') {
+      definitionBindings = compileDefinitions(
+        values,
+        [...templateKeys, ...optionalTemplateKeys],
+        definitionBindings
+      );
+      for (const [key, variants] of definitionBindings.projections) {
+        grammarBindings.set(key, { variants, depth: 1 });
+      }
+      for (const [key, root] of definitionBindings.roots) {
+        templates[key] = definitionBindings.projections.get(key);
+        definitionRoots.set(key, root);
       }
     } else {
-      Object.assign(
-        templates,
-        grammarProductions(
-          values,
-          [...templateKeys, ...optionalTemplateKeys],
-          grammarBindings
-        )
+      const productions = grammarProductions(
+        values,
+        [...templateKeys, ...optionalTemplateKeys],
+        grammarBindings
       );
+      Object.assign(templates, productions);
+      for (const key of Object.keys(productions)) {
+        definitionRoots.delete(key);
+      }
     }
   }
-  return { ...description, grammarBindings, templates };
+  return {
+    ...description,
+    grammarBindings,
+    definitionBindings,
+    definitionRoots,
+    templates,
+  };
 }
 
 // The files of data/natural that describe no language: the semantic primes,
@@ -276,6 +266,24 @@ function compile(description) {
   for (const key of optionalTemplateKeys) {
     language.compiled[key] ??= [];
   }
+  language.recursiveDefinitions = new WeakMap();
+  language.definitionTokens = [];
+  const recursiveReserved = [];
+  for (const [key, definition] of recursiveDefinitions(
+    description.definitionBindings,
+    description.definitionRoots,
+    language
+  )) {
+    // A profile may replace an inherited definition through the legacy API.
+    if (definition.canonical === language.templates[key]?.[0]) {
+      language.recursiveDefinitions.set(language.compiled[key][0], definition);
+      const tokens = definitionTokens(definition);
+      language.definitionTokens.push(...tokens);
+      if (!contextualTemplate(key)) {
+        recursiveReserved.push(...tokens);
+      }
+    }
+  }
   // Core syntax words are reserved. Reflection phrases use contextual words
   // so adding a question does not change the spelling of existing names.
   language.reserved = new Set(
@@ -284,6 +292,9 @@ function compile(description) {
         .filter(([key]) => !contextualTemplate(key))
         .map(([, variants]) => variants)
         .flat(2)
+        .filter((token) => token.type === 'word')
+        .map((token) => token.folded),
+      ...recursiveReserved
         .filter((token) => token.type === 'word')
         .map((token) => token.folded),
       language.true,

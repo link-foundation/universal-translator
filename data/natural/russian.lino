@@ -11,71 +11,72 @@ natural:
   list-and: 'и'
   true: 'истина'
   false: 'ложь'
-  note: 'Примечание: {text}'
-  grammar:
+  note: (sequence: (literal: 'Примечание: ') (capture: text))
+  definitions:
     terms:
-      entity: 'сущности {subject}'
-      entity-type: 'тип'
-      source-code: 'исходный код'
-      which-owned: 'Какой'
-      what-property: 'Какова'
-      query-scope: 'для каждого {variable} в {source}'
-      query-deferred: '«отложенно»'
+      entity: (sequence: (literal: 'сущности ') (capture: subject))
+      entity-type: (literal: тип)
+      source-code: (literal: 'исходный код')
+      which-owned: (literal: Какой)
+      what-property: (literal: Какова)
+      query-scope: (sequence: (literal: 'для каждого ') (capture: variable) (literal: ' в ') (capture: source))
+      query-deferred: (literal: «отложенно»)
     productions:
-      answer-type: '@entity-type @entity'
-      question-type: '@which-owned @entity-type у @entity'
-      answer-documentation: 'документация @entity'
-      question-documentation: '@what-property @answer-documentation'
-      answer-source: '@source-code @entity'
-      question-source: '@which-owned @source-code у @entity'
-      answer-details: 'подробная информация о @entity'
-      question-details: '@what-property @answer-details'
-      answer-query: 'значения {projection} @query-scope при {condition}'
-      question-query: 'Какие значения {projection} @query-scope удовлетворяют {condition}'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'элемент {index} списка {array}'
-      set-element: 'Изменить @element[array=name] на {value}'
-  templates:
-    documentation: 'Документация есть {value}'
-    function: 'Определить {name} через {parameters}'
-    function-without-parameters: 'Определить {name}'
-    declare: 'Создать {name} со значением {value}' 'Пусть {name} равно {value}' 'Пусть {name} будет {value}'
-    assign: 'Изменить {name} на {value}' 'Установить {name} в {value}' 'Присвоить {name} значение {value}'
-    increase: 'Увеличить {name} на {value}'
-    decrease: 'Уменьшить {name} на {value}'
-    print-line: 'Написать {value} и закончить строку' 'Напечатать {value}' 'Вывести {value}' 'Показать {value}'
-    print: 'Написать {value}'
-    return-value: 'Вернуть {value}'
-    return: 'Остановиться здесь'
-    nothing: 'Ничего не делать'
-    evaluate: 'Выполнить {expression}'
-    if: 'Если {condition}, сделать это' 'Если {condition}, то сделать это' 'Если {condition}, то' 'Если {condition}'
-    else-if: 'Иначе, если {condition}, сделать это' 'Иначе, если {condition}' 'Иначе если {condition}'
-    else: 'Иначе сделать это' 'Иначе'
-    while: 'Пока {condition}, повторять это' 'Пока {condition}, сделать это' 'Пока {condition}, делать это' 'Пока {condition}'
-    for: 'Для каждого {variable} от {start} до {last} повторять это' 'Для каждого {variable} от {start} до {last}, сделать это' 'Для каждого {variable} от {start} до {last}'
-    call: '{callee} от ({arguments})'
-    call-without-arguments: '{callee} без аргументов'
-    join: '{left} затем {right}'
-    or: '{left} или {right}'
-    and: '{left} и {right}'
-    not: 'не {operand}'
-    negate: 'противоположное {operand}'
-    equal: '{left} равно {right}' '{left} равен {right}' '{left} равна {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} не равно {right}' '{left} не равен {right}' '{left} не равна {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} меньше {right}' '{left} меньше чем {right}' '{left} < {right}'
-    less-or-equal: '{left} не больше {right}' '{left} меньше или равно {right}' '{left} меньше либо равно {right}' '{left} меньше или равен {right}' '{left} меньше или равна {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} больше {right}' '{left} больше чем {right}' '{left} > {right}'
-    greater-or-equal: '{left} не меньше {right}' '{left} больше или равно {right}' '{left} больше либо равно {right}' '{left} больше или равен {right}' '{left} больше или равна {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} плюс {right}' '{left} + {right}'
-    subtract: '{left} минус {right}' '{left} - {right}'
-    multiply: '{left} умножить на {right}' '{left} * {right}'
-    divide: '{left} разделить на {right}' '{left} / {right}'
-    remainder: '{left} по модулю {right}' '{left} % {right}'
-    array: 'список ({elements})'
-    new-array: 'список длины {length} со значениями {fill}'
-    length: 'длина {array}'
+      answer-type: (sequence: (reference: entity-type) (literal: ' ') (reference: entity))
+      question-type: (sequence: (reference: which-owned) (literal: ' ') (reference: entity-type) (literal: ' у ') (reference: entity))
+      answer-documentation: (sequence: (literal: 'документация ') (reference: entity))
+      question-documentation: (sequence: (reference: what-property) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (reference: source-code) (literal: ' ') (reference: entity))
+      question-source: (sequence: (reference: which-owned) (literal: ' ') (reference: source-code) (literal: ' у ') (reference: entity))
+      answer-details: (sequence: (literal: 'подробная информация о ') (reference: entity))
+      question-details: (sequence: (reference: what-property) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'значения ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' при ') (capture: condition))
+      question-query: (sequence: (literal: 'Какие значения ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' удовлетворяют ') (capture: condition))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'элемент ') (capture: index) (literal: ' списка ') (capture: array))
+      set-element: (sequence: (literal: 'Изменить ') (reference: element (array: name)) (literal: ' на ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Документация есть ') (capture: value))
+      function: (sequence: (literal: 'Определить ') (capture: name) (literal: ' через ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Определить ') (capture: name))
+      declare: (choice: (sequence: (literal: 'Создать ') (capture: name) (literal: ' со значением ') (capture: value)) (sequence: (literal: 'Пусть ') (capture: name) (literal: ' равно ') (capture: value)) (sequence: (literal: 'Пусть ') (capture: name) (literal: ' будет ') (capture: value)))
+      assign: (choice: (sequence: (literal: 'Изменить ') (capture: name) (literal: ' на ') (capture: value)) (sequence: (literal: 'Установить ') (capture: name) (literal: ' в ') (capture: value)) (sequence: (literal: 'Присвоить ') (capture: name) (literal: ' значение ') (capture: value)))
+      increase: (sequence: (literal: 'Увеличить ') (capture: name) (literal: ' на ') (capture: value))
+      decrease: (sequence: (literal: 'Уменьшить ') (capture: name) (literal: ' на ') (capture: value))
+      print-line: (choice: (sequence: (literal: 'Написать ') (capture: value) (literal: ' и закончить строку')) (sequence: (literal: 'Напечатать ') (capture: value)) (sequence: (literal: 'Вывести ') (capture: value)) (sequence: (literal: 'Показать ') (capture: value)))
+      print: (sequence: (literal: 'Написать ') (capture: value))
+      return-value: (sequence: (literal: 'Вернуть ') (capture: value))
+      return: (literal: 'Остановиться здесь')
+      nothing: (literal: 'Ничего не делать')
+      evaluate: (sequence: (literal: 'Выполнить ') (capture: expression))
+      if: (choice: (sequence: (literal: 'Если ') (capture: condition) (literal: ', сделать это')) (sequence: (literal: 'Если ') (capture: condition) (literal: ', то сделать это')) (sequence: (literal: 'Если ') (capture: condition) (literal: ', то')) (sequence: (literal: 'Если ') (capture: condition)))
+      else-if: (choice: (sequence: (literal: 'Иначе, если ') (capture: condition) (literal: ', сделать это')) (sequence: (literal: 'Иначе, если ') (capture: condition)) (sequence: (literal: 'Иначе если ') (capture: condition)))
+      else: (choice: (literal: 'Иначе сделать это') (literal: Иначе))
+      while: (choice: (sequence: (literal: 'Пока ') (capture: condition) (literal: ', повторять это')) (sequence: (literal: 'Пока ') (capture: condition) (literal: ', сделать это')) (sequence: (literal: 'Пока ') (capture: condition) (literal: ', делать это')) (sequence: (literal: 'Пока ') (capture: condition)))
+      for: (choice: (sequence: (literal: 'Для каждого ') (capture: variable) (literal: ' от ') (capture: start) (literal: ' до ') (capture: last) (literal: ' повторять это')) (sequence: (literal: 'Для каждого ') (capture: variable) (literal: ' от ') (capture: start) (literal: ' до ') (capture: last) (literal: ', сделать это')) (sequence: (literal: 'Для каждого ') (capture: variable) (literal: ' от ') (capture: start) (literal: ' до ') (capture: last)))
+      call: (sequence: (capture: callee) (literal: ' от (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' без аргументов'))
+      join: (sequence: (capture: left) (literal: ' затем ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' или ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' и ') (capture: right))
+      not: (sequence: (literal: 'не ') (capture: operand))
+      negate: (sequence: (literal: 'противоположное ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' равно ') (capture: right)) (sequence: (capture: left) (literal: ' равен ') (capture: right)) (sequence: (capture: left) (literal: ' равна ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' не равно ') (capture: right)) (sequence: (capture: left) (literal: ' не равен ') (capture: right)) (sequence: (capture: left) (literal: ' не равна ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' меньше ') (capture: right)) (sequence: (capture: left) (literal: ' меньше чем ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' не больше ') (capture: right)) (sequence: (capture: left) (literal: ' меньше или равно ') (capture: right)) (sequence: (capture: left) (literal: ' меньше либо равно ') (capture: right)) (sequence: (capture: left) (literal: ' меньше или равен ') (capture: right)) (sequence: (capture: left) (literal: ' меньше или равна ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' больше ') (capture: right)) (sequence: (capture: left) (literal: ' больше чем ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' не меньше ') (capture: right)) (sequence: (capture: left) (literal: ' больше или равно ') (capture: right)) (sequence: (capture: left) (literal: ' больше либо равно ') (capture: right)) (sequence: (capture: left) (literal: ' больше или равен ') (capture: right)) (sequence: (capture: left) (literal: ' больше или равна ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' плюс ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' минус ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' умножить на ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' разделить на ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' по модулю ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'список (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'список длины ') (capture: length) (literal: ' со значениями ') (capture: fill))
+      length: (sequence: (literal: 'длина ') (capture: array))
   words:
     ackermann: 'аккерман'
     bottles: 'бутылки'

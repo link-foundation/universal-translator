@@ -59,6 +59,37 @@ static PLAIN_WORD: LazyLock<Regex> =
 
 /// A value as Links Notation: plain words stay plain, anything else is
 /// quoted with ' (a ' inside is doubled).
+fn format_definition(text: &str) -> String {
+    let mut pieces = Vec::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        let Some(close) = rest[open + 1..].find('}').map(|index| open + 1 + index) else {
+            break;
+        };
+        let name = &rest[open + 1..close];
+        if name.is_empty()
+            || !name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        {
+            break;
+        }
+        if open > 0 {
+            pieces.push(format!("(literal: {})", lino_value(&rest[..open])));
+        }
+        pieces.push(format!("(capture: {name})"));
+        rest = &rest[close + 1..];
+    }
+    if !rest.is_empty() || pieces.is_empty() {
+        pieces.push(format!("(literal: {})", lino_value(rest)));
+    }
+    if pieces.len() == 1 {
+        pieces.remove(0)
+    } else {
+        format!("(sequence: {})", pieces.join(" "))
+    }
+}
+
 pub fn lino_value(text: &str) -> String {
     if PLAIN_WORD.is_match(text) {
         text.to_owned()
@@ -166,7 +197,25 @@ fn read_templates(values: &[Link]) -> Result<Json, String> {
                     "Templates of {id} are given once per key: \"print:\""
                 ));
             }
-            let texts = words(texts)?.into_iter().map(Json::String).collect();
+            let texts = if texts
+                .iter()
+                .any(|text| !crate::meta::links::values_of(text).is_empty())
+            {
+                let field = LiNo::Link {
+                    id: Some("productions".into()),
+                    values: vec![key.clone()],
+                };
+                crate::natural::definitions::compile(&[field], &Default::default())?
+                    .projections
+                    .get(name)
+                    .cloned()
+                    .unwrap_or_default()
+            } else {
+                words(texts)?
+            }
+            .into_iter()
+            .map(Json::String)
+            .collect();
             variants.insert(name.clone(), Json::Array(texts));
         }
         templates.insert(id.clone(), Json::Object(variants));
@@ -262,11 +311,16 @@ pub fn format_rules(rules: &Json) -> String {
                     let texts: Vec<String> = match texts {
                         Json::Array(items) => items
                             .iter()
-                            .map(|item| lino_value(&spelled(item)))
+                            .map(|item| format_definition(&spelled(item)))
                             .collect(),
-                        other => vec![lino_value(&spelled(other))],
+                        other => vec![format_definition(&spelled(other))],
                     };
-                    lines.push(format!("    {key}: {}", texts.join(" ")));
+                    let expression = if texts.len() == 1 {
+                        texts[0].clone()
+                    } else {
+                        format!("(choice: {})", texts.join(" "))
+                    };
+                    lines.push(format!("    {key}: {expression}"));
                 }
             }
         } else if let Some(list) = rules

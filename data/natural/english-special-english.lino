@@ -4,35 +4,36 @@ natural:
   extends: english
   profile: special-english
   source: 'https://learningenglish.voanews.com/'
-  grammar:
+  definitions:
     productions:
-      element: 'part {index} of {array}'
-      set-element: 'Change @element[array=name] to {value}'
-  templates:
-    equal: '{left} equals {right}' '{left} = {right}' '{left} == {right}'
-    function: 'Here is how to find {name} from {parameters}'
-    function-without-parameters: 'Here is how to find {name}'
-    declare: 'Start {name} at {value}'
-    assign: 'Change {name} to {value}'
-    print-line: 'Show {value} on a line'
-    print: 'Show {value}'
-    return-value: 'Return {value}'
-    return: 'Stop'
-    evaluate: 'Do {expression}'
-    if: 'If {condition}, do this'
-    else-if: 'If not, but {condition}, do this'
-    else: 'If not, do this'
-    while: 'While {condition}, do this again'
-    for: 'For each {variable} from {start} to {last}, do this'
-    for-each: 'For each {variable} in {array}, do this'
-    join: '{left} then {right}'
-    negate: 'the opposite of {operand}'
-    not-equal: '{left} is not {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is less than {right}' '{left} < {right}'
-    less-or-equal: '{left} is not more than {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is more than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is not less than {right}' '{left} >= {right}' '{left} ≥ {right}'
-    length: 'the size of {array}'
+      element: (sequence: (literal: 'part ') (capture: index) (literal: ' of ') (capture: array))
+      set-element: (sequence: (literal: 'Change ') (reference: element (array: name)) (literal: ' to ') (capture: value))
+  definitions:
+    productions:
+      equal: (choice: (sequence: (capture: left) (literal: ' equals ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      function: (sequence: (literal: 'Here is how to find ') (capture: name) (literal: ' from ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Here is how to find ') (capture: name))
+      declare: (sequence: (literal: 'Start ') (capture: name) (literal: ' at ') (capture: value))
+      assign: (sequence: (literal: 'Change ') (capture: name) (literal: ' to ') (capture: value))
+      print-line: (sequence: (literal: 'Show ') (capture: value) (literal: ' on a line'))
+      print: (sequence: (literal: 'Show ') (capture: value))
+      return-value: (sequence: (literal: 'Return ') (capture: value))
+      return: (literal: Stop)
+      evaluate: (sequence: (literal: 'Do ') (capture: expression))
+      if: (sequence: (literal: 'If ') (capture: condition) (literal: ', do this'))
+      else-if: (sequence: (literal: 'If not, but ') (capture: condition) (literal: ', do this'))
+      else: (literal: 'If not, do this')
+      while: (sequence: (literal: 'While ') (capture: condition) (literal: ', do this again'))
+      for: (sequence: (literal: 'For each ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ', do this'))
+      for-each: (sequence: (literal: 'For each ') (capture: variable) (literal: ' in ') (capture: array) (literal: ', do this'))
+      join: (sequence: (capture: left) (literal: ' then ') (capture: right))
+      negate: (sequence: (literal: 'the opposite of ') (capture: operand))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is less than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is not more than ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is more than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is not less than ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      length: (sequence: (literal: 'the size of ') (capture: array))
   rules:
     max-sentence-words: 20
     vocabulary: here is how to find from start at change show on a line return stop do nothing if not but this while again for each then of in or and the opposite equals less than more true false list copies part size

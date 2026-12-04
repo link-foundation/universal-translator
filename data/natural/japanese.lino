@@ -11,67 +11,68 @@ natural:
   list-and: 'と'
   true: '真'
   false: '偽'
-  note: '注：{text}'
-  grammar:
+  note: (sequence: (literal: 注：) (capture: text))
+  definitions:
     terms:
-      interrogative: 'は何ですか'
-      query-scope: '{source} 内の各 {variable} について'
-      query-deferred: '「遅延」'
+      interrogative: (literal: は何ですか)
+      query-scope: (sequence: (capture: source) (literal: ' 内の各 ') (capture: variable) (literal: ' について'))
+      query-deferred: (literal: 「遅延」)
     productions:
-      answer-type: '{subject} の型'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} の文書'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} のソースコード'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} の詳細情報'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} を満たす {projection} の値'
-      question-query: '@answer-queryは何か'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} の 要素 {index}'
-      set-element: '@element[array=name] を {value} に 変える'
-  templates:
-    documentation: '文書は {value}'
-    function: '{name} を {parameters} で 定義 する'
-    function-without-parameters: '{name} を 定義 する'
-    declare: '{name} を 値 {value} で 作る'
-    assign: '{name} を {value} に 変える'
-    increase: '{name} を {value} 増やす'
-    decrease: '{name} を {value} 減らす'
-    print-line: '{value} を 書いて 改行 する'
-    print: '{value} を 書く'
-    return-value: '{value} を 返す'
-    return: 'ここで 止める'
-    nothing: '何も しない'
-    evaluate: '{expression} を 実行 する'
-    if: 'もし {condition} なら 次 を する'
-    else-if: 'そうでなく もし {condition} なら 次 を する'
-    else: 'そうでなければ 次 を する'
-    while: '{condition} の 間 次 を 繰り返す'
-    for: '{variable} を {start} から {last} まで 数えて 次 を 繰り返す'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} に 続けて {right}'
-    or: '{left} または {right}'
-    and: '{left} かつ {right}'
-    not: '{operand} で ない'
-    negate: 'マイナス {operand}'
-    equal: '{left} が {right} に 等しい' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} が {right} に 等しく ない' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} が {right} より 小さい' '{left} < {right}'
-    less-or-equal: '{left} が {right} 以下' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} が {right} より 大きい' '{left} > {right}'
-    greater-or-equal: '{left} が {right} 以上' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} 足す {right}' '{left} + {right}'
-    subtract: '{left} 引く {right}' '{left} - {right}'
-    multiply: '{left} 掛ける {right}' '{left} * {right}'
-    divide: '{left} 割る {right}' '{left} / {right}'
-    remainder: '{left} 剰余 {right}' '{left} % {right}'
-    array: 'リスト ({elements})'
-    new-array: '長さ {length} で 全て {fill} の リスト'
-    length: '{array} の 長さ'
+      answer-type: (sequence: (capture: subject) (literal: ' の型'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' の文書'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' のソースコード'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' の詳細情報'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' を満たす ') (capture: projection) (literal: ' の値'))
+      question-query: (sequence: (reference: answer-query) (literal: は何か))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' の 要素 ') (capture: index))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' を ') (capture: value) (literal: ' に 変える'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: '文書は ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' を ') (capture: parameters) (literal: ' で 定義 する'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' を 定義 する'))
+      declare: (sequence: (capture: name) (literal: ' を 値 ') (capture: value) (literal: ' で 作る'))
+      assign: (sequence: (capture: name) (literal: ' を ') (capture: value) (literal: ' に 変える'))
+      increase: (sequence: (capture: name) (literal: ' を ') (capture: value) (literal: ' 増やす'))
+      decrease: (sequence: (capture: name) (literal: ' を ') (capture: value) (literal: ' 減らす'))
+      print-line: (sequence: (capture: value) (literal: ' を 書いて 改行 する'))
+      print: (sequence: (capture: value) (literal: ' を 書く'))
+      return-value: (sequence: (capture: value) (literal: ' を 返す'))
+      return: (literal: 'ここで 止める')
+      nothing: (literal: '何も しない')
+      evaluate: (sequence: (capture: expression) (literal: ' を 実行 する'))
+      if: (sequence: (literal: 'もし ') (capture: condition) (literal: ' なら 次 を する'))
+      else-if: (sequence: (literal: 'そうでなく もし ') (capture: condition) (literal: ' なら 次 を する'))
+      else: (literal: 'そうでなければ 次 を する')
+      while: (sequence: (capture: condition) (literal: ' の 間 次 を 繰り返す'))
+      for: (sequence: (capture: variable) (literal: ' を ') (capture: start) (literal: ' から ') (capture: last) (literal: ' まで 数えて 次 を 繰り返す'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' に 続けて ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' または ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' かつ ') (capture: right))
+      not: (sequence: (capture: operand) (literal: ' で ない'))
+      negate: (sequence: (literal: 'マイナス ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' に 等しい')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' に 等しく ない')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' より 小さい')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' 以下')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' より 大きい')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' が ') (capture: right) (literal: ' 以上')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' 足す ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' 引く ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' 掛ける ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' 割る ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' 剰余 ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'リスト (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: '長さ ') (capture: length) (literal: ' で 全て ') (capture: fill) (literal: ' の リスト'))
+      length: (sequence: (capture: array) (literal: ' の 長さ'))
   words:
     ackermann: 'アッカーマン'
     bottles: '瓶'

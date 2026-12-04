@@ -11,67 +11,68 @@ natural:
   list-and: 'ও'
   true: 'সত্য'
   false: 'মিথ্যা'
-  note: 'টীকা: {text}'
-  grammar:
+  note: (sequence: (literal: 'টীকা: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'কী'
-      query-scope: '{source} এর প্রতিটি {variable} এর জন্য'
-      query-deferred: '“বিলম্বিত”'
+      interrogative: (literal: কী)
+      query-scope: (sequence: (capture: source) (literal: ' এর প্রতিটি ') (capture: variable) (literal: ' এর জন্য'))
+      query-deferred: (literal: “বিলম্বিত”)
     productions:
-      answer-type: '{subject} এর ধরন'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} এর বিবরণ'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} এর উৎস কোড'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} এর বিস্তারিত তথ্য'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} হলে {projection} এর মান'
-      question-query: '@answer-query কী'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} মধ্যে উপাদান {index}'
-      set-element: '@element[array=name] কে {value} তে বদলাও'
-  templates:
-    documentation: 'বিবরণ হলো {value}'
-    function: '{name} কে {parameters} দিয়ে সংজ্ঞায়িত করো'
-    function-without-parameters: '{name} কে সংজ্ঞায়িত করো'
-    declare: '{name} তৈরি করো মান {value} দিয়ে'
-    assign: '{name} কে {value} তে বদলাও'
-    increase: '{name} কে {value} বাড়াও'
-    decrease: '{name} কে {value} কমাও'
-    print-line: '{value} লেখো এবং লাইন শেষ করো'
-    print: '{value} লেখো'
-    return-value: '{value} ফেরত দাও'
-    return: 'এখানে থামো'
-    nothing: 'কিছুই কোরো না'
-    evaluate: '{expression} চালাও'
-    if: 'যদি {condition} হয় তবে এটি করো'
-    else-if: 'নইলে যদি {condition} হয় তবে এটি করো'
-    else: 'নইলে এটি করো'
-    while: 'যতক্ষণ {condition} ততক্ষণ এটি পুনরাবৃত্তি করো'
-    for: 'প্রতিটি {variable} এর জন্য {start} থেকে {last} পর্যন্ত এটি পুনরাবৃত্তি করো'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} এর পরে {right}'
-    or: '{left} অথবা {right}'
-    and: '{left} এবং {right}'
-    not: 'না {operand}'
-    negate: 'ঋণাত্মক {operand}'
-    equal: '{left} এর মান {right} এর সমান' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} এর মান {right} এর সমান নয়' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} এর মান {right} এর চেয়ে কম' '{left} < {right}'
-    less-or-equal: '{left} এর মান {right} এর চেয়ে বেশি নয়' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} এর মান {right} এর চেয়ে বেশি' '{left} > {right}'
-    greater-or-equal: '{left} এর মান {right} এর চেয়ে কম নয়' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} যোগ {right}' '{left} + {right}'
-    subtract: '{left} বিয়োগ {right}' '{left} - {right}'
-    multiply: '{left} গুণ {right}' '{left} * {right}'
-    divide: '{left} ভাগ {right}' '{left} / {right}'
-    remainder: '{left} মডুলো {right}' '{left} % {right}'
-    array: 'তালিকা ({elements})'
-    new-array: 'তালিকা দৈর্ঘ্য {length} প্রতিটি উপাদান {fill}'
-    length: '{array} তালিকার দৈর্ঘ্য'
+      answer-type: (sequence: (capture: subject) (literal: ' এর ধরন'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' এর বিবরণ'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' এর উৎস কোড'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' এর বিস্তারিত তথ্য'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' হলে ') (capture: projection) (literal: ' এর মান'))
+      question-query: (sequence: (reference: answer-query) (literal: ' কী'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' মধ্যে উপাদান ') (capture: index))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' কে ') (capture: value) (literal: ' তে বদলাও'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'বিবরণ হলো ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' কে ') (capture: parameters) (literal: ' দিয়ে সংজ্ঞায়িত করো'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' কে সংজ্ঞায়িত করো'))
+      declare: (sequence: (capture: name) (literal: ' তৈরি করো মান ') (capture: value) (literal: ' দিয়ে'))
+      assign: (sequence: (capture: name) (literal: ' কে ') (capture: value) (literal: ' তে বদলাও'))
+      increase: (sequence: (capture: name) (literal: ' কে ') (capture: value) (literal: ' বাড়াও'))
+      decrease: (sequence: (capture: name) (literal: ' কে ') (capture: value) (literal: ' কমাও'))
+      print-line: (sequence: (capture: value) (literal: ' লেখো এবং লাইন শেষ করো'))
+      print: (sequence: (capture: value) (literal: ' লেখো'))
+      return-value: (sequence: (capture: value) (literal: ' ফেরত দাও'))
+      return: (literal: 'এখানে থামো')
+      nothing: (literal: 'কিছুই কোরো না')
+      evaluate: (sequence: (capture: expression) (literal: ' চালাও'))
+      if: (sequence: (literal: 'যদি ') (capture: condition) (literal: ' হয় তবে এটি করো'))
+      else-if: (sequence: (literal: 'নইলে যদি ') (capture: condition) (literal: ' হয় তবে এটি করো'))
+      else: (literal: 'নইলে এটি করো')
+      while: (sequence: (literal: 'যতক্ষণ ') (capture: condition) (literal: ' ততক্ষণ এটি পুনরাবৃত্তি করো'))
+      for: (sequence: (literal: 'প্রতিটি ') (capture: variable) (literal: ' এর জন্য ') (capture: start) (literal: ' থেকে ') (capture: last) (literal: ' পর্যন্ত এটি পুনরাবৃত্তি করো'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' এর পরে ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' অথবা ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' এবং ') (capture: right))
+      not: (sequence: (literal: 'না ') (capture: operand))
+      negate: (sequence: (literal: 'ঋণাত্মক ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' এর মান ') (capture: right) (literal: ' এর সমান')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' এর মান ') (capture: right) (literal: ' এর সমান নয়')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' এর মান ') (capture: right) (literal: ' এর চেয়ে কম')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' এর মান ') (capture: right) (literal: ' এর চেয়ে বেশি নয়')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' এর মান ') (capture: right) (literal: ' এর চেয়ে বেশি')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' এর মান ') (capture: right) (literal: ' এর চেয়ে কম নয়')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' যোগ ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' বিয়োগ ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' গুণ ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' ভাগ ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' মডুলো ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'তালিকা (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'তালিকা দৈর্ঘ্য ') (capture: length) (literal: ' প্রতিটি উপাদান ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' তালিকার দৈর্ঘ্য'))
   words:
     ackermann: 'আকারম্যান'
     bottles: 'বোতল'

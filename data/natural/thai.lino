@@ -11,67 +11,68 @@ natural:
   list-and: 'และ'
   true: 'จริง'
   false: 'เท็จ'
-  note: 'หมายเหตุ: {text}'
-  grammar:
+  note: (sequence: (literal: 'หมายเหตุ: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'คืออะไร'
-      query-scope: 'สำหรับแต่ละ {variable} ใน {source}'
-      query-deferred: '“เลื่อนออกไป”'
+      interrogative: (literal: คืออะไร)
+      query-scope: (sequence: (literal: 'สำหรับแต่ละ ') (capture: variable) (literal: ' ใน ') (capture: source))
+      query-deferred: (literal: “เลื่อนออกไป”)
     productions:
-      answer-type: 'ชนิดของ {subject}'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: 'เอกสารของ {subject}'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: 'รหัสต้นฉบับของ {subject}'
-      question-source: '@answer-source @interrogative'
-      answer-details: 'ข้อมูลโดยละเอียดเกี่ยวกับ {subject}'
-      question-details: '@answer-details @interrogative'
-      answer-query: 'ค่าของ {projection} @query-scope เมื่อ {condition}'
-      question-query: '@answer-query คืออะไร'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'ช่อง {index} ของ {array}'
-      set-element: 'เปลี่ยน @element[array=name] เป็น {value}'
-  templates:
-    documentation: 'เอกสารคือ {value}'
-    function: 'นิยาม {name} ด้วย {parameters}'
-    function-without-parameters: 'นิยาม {name}'
-    declare: 'สร้าง {name} ด้วย ค่า {value}'
-    assign: 'เปลี่ยน {name} เป็น {value}'
-    increase: 'เพิ่ม {name} อีก {value}'
-    decrease: 'ลด {name} ลง {value}'
-    print-line: 'เขียน {value} แล้ว ขึ้น บรรทัด ใหม่'
-    print: 'เขียน {value}'
-    return-value: 'คืน ค่า {value}'
-    return: 'หยุด ที่นี่'
-    nothing: 'ไม่ ทำ อะไร'
-    evaluate: 'ทำงาน {expression}'
-    if: 'ถ้า {condition} ให้ ทำ สิ่งนี้'
-    else-if: 'มิฉะนั้น ถ้า {condition} ให้ ทำ สิ่งนี้'
-    else: 'มิฉะนั้น ให้ ทำ สิ่งนี้'
-    while: 'ขณะที่ {condition} ให้ ทำ ซ้ำ สิ่งนี้'
-    for: 'สำหรับ แต่ละ {variable} จาก {start} ถึง {last} ให้ ทำ ซ้ำ สิ่งนี้'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} ต่อ ด้วย {right}'
-    or: '{left} หรือ {right}'
-    and: '{left} และ {right}'
-    not: 'ไม่ {operand}'
-    negate: 'ค่าลบ ของ {operand}'
-    equal: '{left} เท่ากับ {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} ไม่ เท่ากับ {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} น้อยกว่า {right}' '{left} < {right}'
-    less-or-equal: '{left} ไม่ มากกว่า {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} มากกว่า {right}' '{left} > {right}'
-    greater-or-equal: '{left} ไม่ น้อยกว่า {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} บวก {right}' '{left} + {right}'
-    subtract: '{left} ลบ {right}' '{left} - {right}'
-    multiply: '{left} คูณ {right}' '{left} * {right}'
-    divide: '{left} หาร {right}' '{left} / {right}'
-    remainder: '{left} มอดุโล {right}' '{left} % {right}'
-    array: 'รายการ ({elements})'
-    new-array: 'รายการ ยาว {length} ที่ ทุก ช่อง เป็น {fill}'
-    length: 'ความยาว ของ {array}'
+      answer-type: (sequence: (literal: 'ชนิดของ ') (capture: subject))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (literal: 'เอกสารของ ') (capture: subject))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (literal: 'รหัสต้นฉบับของ ') (capture: subject))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (literal: 'ข้อมูลโดยละเอียดเกี่ยวกับ ') (capture: subject))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (literal: 'ค่าของ ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' เมื่อ ') (capture: condition))
+      question-query: (sequence: (reference: answer-query) (literal: ' คืออะไร'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'ช่อง ') (capture: index) (literal: ' ของ ') (capture: array))
+      set-element: (sequence: (literal: 'เปลี่ยน ') (reference: element (array: name)) (literal: ' เป็น ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'เอกสารคือ ') (capture: value))
+      function: (sequence: (literal: 'นิยาม ') (capture: name) (literal: ' ด้วย ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'นิยาม ') (capture: name))
+      declare: (sequence: (literal: 'สร้าง ') (capture: name) (literal: ' ด้วย ค่า ') (capture: value))
+      assign: (sequence: (literal: 'เปลี่ยน ') (capture: name) (literal: ' เป็น ') (capture: value))
+      increase: (sequence: (literal: 'เพิ่ม ') (capture: name) (literal: ' อีก ') (capture: value))
+      decrease: (sequence: (literal: 'ลด ') (capture: name) (literal: ' ลง ') (capture: value))
+      print-line: (sequence: (literal: 'เขียน ') (capture: value) (literal: ' แล้ว ขึ้น บรรทัด ใหม่'))
+      print: (sequence: (literal: 'เขียน ') (capture: value))
+      return-value: (sequence: (literal: 'คืน ค่า ') (capture: value))
+      return: (literal: 'หยุด ที่นี่')
+      nothing: (literal: 'ไม่ ทำ อะไร')
+      evaluate: (sequence: (literal: 'ทำงาน ') (capture: expression))
+      if: (sequence: (literal: 'ถ้า ') (capture: condition) (literal: ' ให้ ทำ สิ่งนี้'))
+      else-if: (sequence: (literal: 'มิฉะนั้น ถ้า ') (capture: condition) (literal: ' ให้ ทำ สิ่งนี้'))
+      else: (literal: 'มิฉะนั้น ให้ ทำ สิ่งนี้')
+      while: (sequence: (literal: 'ขณะที่ ') (capture: condition) (literal: ' ให้ ทำ ซ้ำ สิ่งนี้'))
+      for: (sequence: (literal: 'สำหรับ แต่ละ ') (capture: variable) (literal: ' จาก ') (capture: start) (literal: ' ถึง ') (capture: last) (literal: ' ให้ ทำ ซ้ำ สิ่งนี้'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' ต่อ ด้วย ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' หรือ ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' และ ') (capture: right))
+      not: (sequence: (literal: 'ไม่ ') (capture: operand))
+      negate: (sequence: (literal: 'ค่าลบ ของ ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' เท่ากับ ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' ไม่ เท่ากับ ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' น้อยกว่า ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' ไม่ มากกว่า ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' มากกว่า ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' ไม่ น้อยกว่า ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' บวก ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' ลบ ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' คูณ ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' หาร ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' มอดุโล ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'รายการ (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'รายการ ยาว ') (capture: length) (literal: ' ที่ ทุก ช่อง เป็น ') (capture: fill))
+      length: (sequence: (literal: 'ความยาว ของ ') (capture: array))
   words:
     ackermann: 'อัคเคอร์มันน์'
     bottles: 'ขวด'

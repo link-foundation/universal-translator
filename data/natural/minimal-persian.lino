@@ -4,36 +4,37 @@ natural:
   extends: persian
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'بخش {index} از {array}'
-      set-element: 'بعد از این، @element[array=name] {value} است'
-  templates:
-    function: 'کسی {name} را با {parameters} این‌طور می‌کند'
-    function-without-parameters: 'کسی {name} را این‌طور می‌کند'
-    declare: '{name} هست، آن {value} است'
-    assign: 'بعد از این، {name} {value} است'
-    print-line: '{value} را در یک سطر بگو'
-    print: '{value} را بگو'
-    return-value: 'جواب {value} است'
-    return: 'اینجا بایست'
-    nothing: 'هیچ کاری نکن'
-    evaluate: '{expression} را بکن'
-    if: 'اگر {condition}، این را بکن'
-    else-if: 'اگر نه، اگر {condition}، این را بکن'
-    else: 'اگر نه، این را بکن'
-    while: 'وقتی {condition}، این را بارها بکن'
-    for: 'برای همه {variable} از {start} تا {last}، این را بکن'
-    call-without-arguments: '{callee} ( )'
-    equal: '{left} همان {right} است'
-    not-equal: '{left} همان {right} نیست'
-    less: '{left} کمتر از {right} است'
-    less-or-equal: '{left} بیشتر از {right} نیست'
-    greater: '{left} بیشتر از {right} است'
-    greater-or-equal: '{left} کمتر از {right} نیست'
-    array: 'این چیزها ({elements})'
-    new-array: '{length} چیز مثل {fill}'
-    length: 'تعداد بخش‌های {array}'
+      element: (sequence: (literal: 'بخش ') (capture: index) (literal: ' از ') (capture: array))
+      set-element: (sequence: (literal: 'بعد از این، ') (reference: element (array: name)) (literal: ' ') (capture: value) (literal: ' است'))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'کسی ') (capture: name) (literal: ' را با ') (capture: parameters) (literal: ' این‌طور می‌کند'))
+      function-without-parameters: (sequence: (literal: 'کسی ') (capture: name) (literal: ' را این‌طور می‌کند'))
+      declare: (sequence: (capture: name) (literal: ' هست، آن ') (capture: value) (literal: ' است'))
+      assign: (sequence: (literal: 'بعد از این، ') (capture: name) (literal: ' ') (capture: value) (literal: ' است'))
+      print-line: (sequence: (capture: value) (literal: ' را در یک سطر بگو'))
+      print: (sequence: (capture: value) (literal: ' را بگو'))
+      return-value: (sequence: (literal: 'جواب ') (capture: value) (literal: ' است'))
+      return: (literal: 'اینجا بایست')
+      nothing: (literal: 'هیچ کاری نکن')
+      evaluate: (sequence: (capture: expression) (literal: ' را بکن'))
+      if: (sequence: (literal: 'اگر ') (capture: condition) (literal: '، این را بکن'))
+      else-if: (sequence: (literal: 'اگر نه، اگر ') (capture: condition) (literal: '، این را بکن'))
+      else: (literal: 'اگر نه، این را بکن')
+      while: (sequence: (literal: 'وقتی ') (capture: condition) (literal: '، این را بارها بکن'))
+      for: (sequence: (literal: 'برای همه ') (capture: variable) (literal: ' از ') (capture: start) (literal: ' تا ') (capture: last) (literal: '، این را بکن'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      equal: (sequence: (capture: left) (literal: ' همان ') (capture: right) (literal: ' است'))
+      not-equal: (sequence: (capture: left) (literal: ' همان ') (capture: right) (literal: ' نیست'))
+      less: (sequence: (capture: left) (literal: ' کمتر از ') (capture: right) (literal: ' است'))
+      less-or-equal: (sequence: (capture: left) (literal: ' بیشتر از ') (capture: right) (literal: ' نیست'))
+      greater: (sequence: (capture: left) (literal: ' بیشتر از ') (capture: right) (literal: ' است'))
+      greater-or-equal: (sequence: (capture: left) (literal: ' کمتر از ') (capture: right) (literal: ' نیست'))
+      array: (sequence: (literal: 'این چیزها (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' چیز مثل ') (capture: fill))
+      length: (sequence: (literal: 'تعداد بخش‌های ') (capture: array))
   rules:
     primes: persian
     extra-words: را با از در سطر جواب بایست هیچ کاری بارها برای تا سپس یا و منفی بعلاوه منهای ضربدر تقسیم بر به پیمانه نادرست تعداد

@@ -6,38 +6,39 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   true: prawda
   false: nieprawda
-  grammar:
+  definitions:
     productions:
-      element: 'część {index} z {array}'
-      set-element: 'Po tym @element[array=name] jest {value}'
-  templates:
-    function: 'Tak ktoś robi {name} z {parameters}'
-    function-without-parameters: 'Tak ktoś robi {name}'
-    declare: 'Jest {name}, to jest {value}'
-    assign: 'Po tym {name} jest {value}'
-    print-line: 'Powiedzieć {value} w jednej linii'
-    print: 'Powiedzieć {value}'
-    return-value: 'Odpowiedzią jest {value}'
-    return: 'Przestać tutaj'
-    nothing: 'Nic nie robić'
-    evaluate: 'Zrobić {expression}'
-    if: 'Jeżeli {condition}, zrobić to'
-    else-if: 'Jeżeli nie, jeżeli {condition}, zrobić to'
-    else: 'Jeżeli nie, zrobić to'
-    while: 'Kiedy {condition}, robić to wiele razy'
-    for: 'Dla wszystkich {variable} od {start} do {last}, zrobić to'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} potem {right}'
-    negate: 'przeciwieństwo {operand}'
-    equal: '{left} jest tym samym co {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} nie jest tym samym co {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} jest mniej niż {right}' '{left} < {right}'
-    less-or-equal: '{left} nie jest więcej niż {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} jest więcej niż {right}' '{left} > {right}'
-    greater-or-equal: '{left} nie jest mniej niż {right}' '{left} >= {right}' '{left} ≥ {right}'
-    array: 'te rzeczy ({elements})'
-    new-array: '{length} rzeczy jak {fill}'
-    length: 'ile części ma {array}'
+      element: (sequence: (literal: 'część ') (capture: index) (literal: ' z ') (capture: array))
+      set-element: (sequence: (literal: 'Po tym ') (reference: element (array: name)) (literal: ' jest ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Tak ktoś robi ') (capture: name) (literal: ' z ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Tak ktoś robi ') (capture: name))
+      declare: (sequence: (literal: 'Jest ') (capture: name) (literal: ', to jest ') (capture: value))
+      assign: (sequence: (literal: 'Po tym ') (capture: name) (literal: ' jest ') (capture: value))
+      print-line: (sequence: (literal: 'Powiedzieć ') (capture: value) (literal: ' w jednej linii'))
+      print: (sequence: (literal: 'Powiedzieć ') (capture: value))
+      return-value: (sequence: (literal: 'Odpowiedzią jest ') (capture: value))
+      return: (literal: 'Przestać tutaj')
+      nothing: (literal: 'Nic nie robić')
+      evaluate: (sequence: (literal: 'Zrobić ') (capture: expression))
+      if: (sequence: (literal: 'Jeżeli ') (capture: condition) (literal: ', zrobić to'))
+      else-if: (sequence: (literal: 'Jeżeli nie, jeżeli ') (capture: condition) (literal: ', zrobić to'))
+      else: (literal: 'Jeżeli nie, zrobić to')
+      while: (sequence: (literal: 'Kiedy ') (capture: condition) (literal: ', robić to wiele razy'))
+      for: (sequence: (literal: 'Dla wszystkich ') (capture: variable) (literal: ' od ') (capture: start) (literal: ' do ') (capture: last) (literal: ', zrobić to'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' potem ') (capture: right))
+      negate: (sequence: (literal: 'przeciwieństwo ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' jest tym samym co ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' nie jest tym samym co ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' jest mniej niż ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' nie jest więcej niż ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' jest więcej niż ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' nie jest mniej niż ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      array: (sequence: (literal: 'te rzeczy (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' rzeczy jak ') (capture: fill))
+      length: (sequence: (literal: 'ile części ma ') (capture: array))
   rules:
     primes: polish
     extra-words: tak z w jednej linii odpowiedzią przestać nic zrobić robić wiele razy dla od do potem lub i przeciwieństwo tym samym co niż mniej plus minus podzielone przez modulo prawda nieprawda te rzeczy ile części ma

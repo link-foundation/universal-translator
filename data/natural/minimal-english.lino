@@ -6,39 +6,40 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   true: true
   false: untrue
-  grammar:
+  definitions:
     productions:
-      element: 'part {index} of {array}'
-      set-element: 'After this, @element[array=name] is {value}'
-  templates:
-    function: 'This is how someone does {name} with {parameters}'
-    function-without-parameters: 'This is how someone does {name}'
-    declare: 'There is {name}, it is {value}'
-    assign: 'After this, {name} is {value}'
-    print-line: 'Say {value} on one line'
-    print: 'Say {value}'
-    return-value: 'The answer is {value}'
-    return: 'Stop here'
-    nothing: 'Do not do anything'
-    evaluate: 'Do {expression}'
-    if: 'If {condition}, do this'
-    else-if: 'If not, if {condition}, do this'
-    else: 'If not, do this'
-    while: 'When {condition}, do this many times'
-    for: 'For all {variable} from {start} to {last}, do this'
-    for-each: 'For all {variable} inside {array}, do this'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} then {right}'
-    negate: 'the opposite of {operand}'
-    equal: '{left} is the same as {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is not the same as {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is less than {right}' '{left} < {right}'
-    less-or-equal: '{left} is not more than {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is more than {right}' '{left} > {right}'
-    greater-or-equal: '{left} is not less than {right}' '{left} >= {right}' '{left} ≥ {right}'
-    array: 'these things ({elements})'
-    new-array: '{length} things like {fill}'
-    length: 'how many parts {array} has'
+      element: (sequence: (literal: 'part ') (capture: index) (literal: ' of ') (capture: array))
+      set-element: (sequence: (literal: 'After this, ') (reference: element (array: name)) (literal: ' is ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'This is how someone does ') (capture: name) (literal: ' with ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'This is how someone does ') (capture: name))
+      declare: (sequence: (literal: 'There is ') (capture: name) (literal: ', it is ') (capture: value))
+      assign: (sequence: (literal: 'After this, ') (capture: name) (literal: ' is ') (capture: value))
+      print-line: (sequence: (literal: 'Say ') (capture: value) (literal: ' on one line'))
+      print: (sequence: (literal: 'Say ') (capture: value))
+      return-value: (sequence: (literal: 'The answer is ') (capture: value))
+      return: (literal: 'Stop here')
+      nothing: (literal: 'Do not do anything')
+      evaluate: (sequence: (literal: 'Do ') (capture: expression))
+      if: (sequence: (literal: 'If ') (capture: condition) (literal: ', do this'))
+      else-if: (sequence: (literal: 'If not, if ') (capture: condition) (literal: ', do this'))
+      else: (literal: 'If not, do this')
+      while: (sequence: (literal: 'When ') (capture: condition) (literal: ', do this many times'))
+      for: (sequence: (literal: 'For all ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ', do this'))
+      for-each: (sequence: (literal: 'For all ') (capture: variable) (literal: ' inside ') (capture: array) (literal: ', do this'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' then ') (capture: right))
+      negate: (sequence: (literal: 'the opposite of ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' is the same as ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is not the same as ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is less than ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is not more than ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is more than ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is not less than ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      array: (sequence: (literal: 'these things (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' things like ') (capture: fill))
+      length: (sequence: (literal: 'how many parts ') (capture: array) (literal: ' has'))
   rules:
     primes: english
     extra-words: it the on line answer stop with of from to then for or and plus minus times divided by modulo opposite untrue less than as anything things has

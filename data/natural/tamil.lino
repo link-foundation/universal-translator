@@ -11,67 +11,68 @@ natural:
   list-and: 'மற்றும்'
   true: 'உண்மை'
   false: 'பொய்'
-  note: 'குறிப்பு: {text}'
-  grammar:
+  note: (sequence: (literal: 'குறிப்பு: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'என்ன'
-      query-scope: '{source} இல் ஒவ்வொரு {variable} க்கும்'
-      query-deferred: '“ஒத்திவைக்கப்பட்ட”'
+      interrogative: (literal: என்ன)
+      query-scope: (sequence: (capture: source) (literal: ' இல் ஒவ்வொரு ') (capture: variable) (literal: ' க்கும்'))
+      query-deferred: (literal: “ஒத்திவைக்கப்பட்ட”)
     productions:
-      answer-type: '{subject} இன் வகை'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} இன் ஆவணம்'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} இன் மூல நிரல்'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} இன் விரிவான தகவல்'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} எனில் {projection} இன் மதிப்புகள்'
-      question-query: '@answer-query என்ன'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} இல் உறுப்பு {index}'
-      set-element: '@element[array=name] ஐ {value} ஆக மாற்று'
-  templates:
-    documentation: 'ஆவணம் என்பது {value}'
-    function: '{name} ஐ {parameters} கொண்டு வரையறு'
-    function-without-parameters: '{name} ஐ வரையறு'
-    declare: '{name} ஐ மதிப்பு {value} உடன் உருவாக்கு'
-    assign: '{name} ஐ {value} ஆக மாற்று'
-    increase: '{name} ஐ {value} ஆல் அதிகரி'
-    decrease: '{name} ஐ {value} ஆல் குறை'
-    print-line: '{value} எழுதி வரியை முடி'
-    print: '{value} எழுது'
-    return-value: '{value} திருப்பி அனுப்பு'
-    return: 'இங்கே நிறுத்து'
-    nothing: 'எதுவும் செய்யாதே'
-    evaluate: '{expression} இயக்கு'
-    if: 'ஒருவேளை {condition} என்றால் இதைச் செய்'
-    else-if: 'இல்லையெனில் ஒருவேளை {condition} என்றால் இதைச் செய்'
-    else: 'இல்லையெனில் இதைச் செய்'
-    while: '{condition} இருக்கும் வரை இதை மீண்டும் செய்'
-    for: 'ஒவ்வொரு {variable} க்கும் {start} முதல் {last} வரை இதை மீண்டும் செய்'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} அதன் பின் {right}'
-    or: '{left} அல்லது {right}'
-    and: '{left} மற்றும் {right}'
-    not: 'அல்ல {operand}'
-    negate: 'எதிர்மறை {operand}'
-    equal: '{left} மதிப்பு {right} க்கு சமம்' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} மதிப்பு {right} க்கு சமம் அல்ல' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} மதிப்பு {right} ஐ விட குறைவு' '{left} < {right}'
-    less-or-equal: '{left} மதிப்பு {right} ஐ விட அதிகம் அல்ல' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} மதிப்பு {right} ஐ விட அதிகம்' '{left} > {right}'
-    greater-or-equal: '{left} மதிப்பு {right} ஐ விட குறைவு அல்ல' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} கூட்டல் {right}' '{left} + {right}'
-    subtract: '{left} கழித்தல் {right}' '{left} - {right}'
-    multiply: '{left} பெருக்கல் {right}' '{left} * {right}'
-    divide: '{left} வகுத்தல் {right}' '{left} / {right}'
-    remainder: '{left} மாடுலோ {right}' '{left} % {right}'
-    array: 'பட்டியல் ({elements})'
-    new-array: 'பட்டியல் நீளம் {length} ஒவ்வொரு உறுப்பும் {fill}'
-    length: '{array} நீளம்'
+      answer-type: (sequence: (capture: subject) (literal: ' இன் வகை'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' இன் ஆவணம்'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' இன் மூல நிரல்'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' இன் விரிவான தகவல்'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' எனில் ') (capture: projection) (literal: ' இன் மதிப்புகள்'))
+      question-query: (sequence: (reference: answer-query) (literal: ' என்ன'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' இல் உறுப்பு ') (capture: index))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' ஐ ') (capture: value) (literal: ' ஆக மாற்று'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'ஆவணம் என்பது ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' ஐ ') (capture: parameters) (literal: ' கொண்டு வரையறு'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' ஐ வரையறு'))
+      declare: (sequence: (capture: name) (literal: ' ஐ மதிப்பு ') (capture: value) (literal: ' உடன் உருவாக்கு'))
+      assign: (sequence: (capture: name) (literal: ' ஐ ') (capture: value) (literal: ' ஆக மாற்று'))
+      increase: (sequence: (capture: name) (literal: ' ஐ ') (capture: value) (literal: ' ஆல் அதிகரி'))
+      decrease: (sequence: (capture: name) (literal: ' ஐ ') (capture: value) (literal: ' ஆல் குறை'))
+      print-line: (sequence: (capture: value) (literal: ' எழுதி வரியை முடி'))
+      print: (sequence: (capture: value) (literal: ' எழுது'))
+      return-value: (sequence: (capture: value) (literal: ' திருப்பி அனுப்பு'))
+      return: (literal: 'இங்கே நிறுத்து')
+      nothing: (literal: 'எதுவும் செய்யாதே')
+      evaluate: (sequence: (capture: expression) (literal: ' இயக்கு'))
+      if: (sequence: (literal: 'ஒருவேளை ') (capture: condition) (literal: ' என்றால் இதைச் செய்'))
+      else-if: (sequence: (literal: 'இல்லையெனில் ஒருவேளை ') (capture: condition) (literal: ' என்றால் இதைச் செய்'))
+      else: (literal: 'இல்லையெனில் இதைச் செய்')
+      while: (sequence: (capture: condition) (literal: ' இருக்கும் வரை இதை மீண்டும் செய்'))
+      for: (sequence: (literal: 'ஒவ்வொரு ') (capture: variable) (literal: ' க்கும் ') (capture: start) (literal: ' முதல் ') (capture: last) (literal: ' வரை இதை மீண்டும் செய்'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' அதன் பின் ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' அல்லது ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' மற்றும் ') (capture: right))
+      not: (sequence: (literal: 'அல்ல ') (capture: operand))
+      negate: (sequence: (literal: 'எதிர்மறை ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' மதிப்பு ') (capture: right) (literal: ' க்கு சமம்')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' மதிப்பு ') (capture: right) (literal: ' க்கு சமம் அல்ல')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' மதிப்பு ') (capture: right) (literal: ' ஐ விட குறைவு')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' மதிப்பு ') (capture: right) (literal: ' ஐ விட அதிகம் அல்ல')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' மதிப்பு ') (capture: right) (literal: ' ஐ விட அதிகம்')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' மதிப்பு ') (capture: right) (literal: ' ஐ விட குறைவு அல்ல')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' கூட்டல் ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' கழித்தல் ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' பெருக்கல் ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' வகுத்தல் ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' மாடுலோ ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'பட்டியல் (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'பட்டியல் நீளம் ') (capture: length) (literal: ' ஒவ்வொரு உறுப்பும் ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' நீளம்'))
   words:
     ackermann: 'அக்கர்மன்'
     bottles: 'புட்டிகள்'

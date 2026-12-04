@@ -11,67 +11,68 @@ natural:
   list-and: 'en'
   true: 'waar'
   false: 'onwaar'
-  note: 'Opmerking: {text}'
-  grammar:
+  note: (sequence: (literal: 'Opmerking: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'Wat is'
-      query-scope: 'voor elke {variable} in {source}'
-      query-deferred: '“uitgesteld”'
+      interrogative: (literal: 'Wat is')
+      query-scope: (sequence: (literal: 'voor elke ') (capture: variable) (literal: ' in ') (capture: source))
+      query-deferred: (literal: “uitgesteld”)
     productions:
-      answer-type: 'het type van {subject}'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: 'de documentatie van {subject}'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: 'de broncode van {subject}'
-      question-source: '@interrogative @answer-source'
-      answer-details: 'de gedetailleerde informatie over {subject}'
-      question-details: '@interrogative @answer-details'
-      answer-query: 'de waarden van {projection} @query-scope waarvoor {condition}'
-      question-query: 'Welke waarden van {projection} @query-scope voldoen aan {condition}'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'element {index} van {array}'
-      set-element: 'Verander @element[array=name] in {value}'
-  templates:
-    documentation: 'Documentatie is {value}'
-    function: 'Definieer {name} met {parameters}'
-    function-without-parameters: 'Definieer {name}'
-    declare: 'Maak {name} met waarde {value}' 'Laat {name} gelijk zijn aan {value}'
-    assign: 'Verander {name} in {value}' 'Zet {name} op {value}'
-    increase: 'Verhoog {name} met {value}' 'Tel {value} op bij {name}'
-    decrease: 'Verlaag {name} met {value}' 'Trek {value} af van {name}'
-    print-line: 'Schrijf {value} en beëindig de regel' 'Druk {value} af' 'Toon {value}'
-    print: 'Schrijf {value}'
-    return-value: 'Geef {value} terug'
-    return: 'Stop hier'
-    nothing: 'Doe niets'
-    evaluate: 'Voer {expression} uit'
-    if: 'Als {condition}, doe dit'
-    else-if: 'Anders, als {condition}, doe dit'
-    else: 'Anders, doe dit'
-    while: 'Zolang {condition}, herhaal dit'
-    for: 'Voor elke {variable} van {start} tot en met {last}, herhaal dit'
-    call: '{callee} van ({arguments})'
-    call-without-arguments: '{callee} zonder argumenten'
-    join: '{left} gevolgd door {right}'
-    or: '{left} of {right}'
-    and: '{left} en {right}'
-    not: 'niet {operand}'
-    negate: 'het tegengestelde van {operand}'
-    equal: '{left} is gelijk aan {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} is ongelijk aan {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} is kleiner dan {right}' '{left} < {right}'
-    less-or-equal: '{left} is hoogstens {right}' '{left} is kleiner dan of gelijk aan {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} is groter dan {right}' '{left} > {right}'
-    greater-or-equal: '{left} is minstens {right}' '{left} is groter dan of gelijk aan {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} plus {right}' '{left} + {right}'
-    subtract: '{left} min {right}' '{left} - {right}'
-    multiply: '{left} maal {right}' '{left} * {right}'
-    divide: '{left} gedeeld door {right}' '{left} / {right}'
-    remainder: '{left} modulo {right}' '{left} % {right}'
-    array: 'de lijst ({elements})'
-    new-array: 'een lijst van {length} kopieën van {fill}'
-    length: 'de lengte van {array}'
+      answer-type: (sequence: (literal: 'het type van ') (capture: subject))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (literal: 'de documentatie van ') (capture: subject))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (literal: 'de broncode van ') (capture: subject))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (literal: 'de gedetailleerde informatie over ') (capture: subject))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'de waarden van ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' waarvoor ') (capture: condition))
+      question-query: (sequence: (literal: 'Welke waarden van ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' voldoen aan ') (capture: condition))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'element ') (capture: index) (literal: ' van ') (capture: array))
+      set-element: (sequence: (literal: 'Verander ') (reference: element (array: name)) (literal: ' in ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Documentatie is ') (capture: value))
+      function: (sequence: (literal: 'Definieer ') (capture: name) (literal: ' met ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Definieer ') (capture: name))
+      declare: (choice: (sequence: (literal: 'Maak ') (capture: name) (literal: ' met waarde ') (capture: value)) (sequence: (literal: 'Laat ') (capture: name) (literal: ' gelijk zijn aan ') (capture: value)))
+      assign: (choice: (sequence: (literal: 'Verander ') (capture: name) (literal: ' in ') (capture: value)) (sequence: (literal: 'Zet ') (capture: name) (literal: ' op ') (capture: value)))
+      increase: (choice: (sequence: (literal: 'Verhoog ') (capture: name) (literal: ' met ') (capture: value)) (sequence: (literal: 'Tel ') (capture: value) (literal: ' op bij ') (capture: name)))
+      decrease: (choice: (sequence: (literal: 'Verlaag ') (capture: name) (literal: ' met ') (capture: value)) (sequence: (literal: 'Trek ') (capture: value) (literal: ' af van ') (capture: name)))
+      print-line: (choice: (sequence: (literal: 'Schrijf ') (capture: value) (literal: ' en beëindig de regel')) (sequence: (literal: 'Druk ') (capture: value) (literal: ' af')) (sequence: (literal: 'Toon ') (capture: value)))
+      print: (sequence: (literal: 'Schrijf ') (capture: value))
+      return-value: (sequence: (literal: 'Geef ') (capture: value) (literal: ' terug'))
+      return: (literal: 'Stop hier')
+      nothing: (literal: 'Doe niets')
+      evaluate: (sequence: (literal: 'Voer ') (capture: expression) (literal: ' uit'))
+      if: (sequence: (literal: 'Als ') (capture: condition) (literal: ', doe dit'))
+      else-if: (sequence: (literal: 'Anders, als ') (capture: condition) (literal: ', doe dit'))
+      else: (literal: 'Anders, doe dit')
+      while: (sequence: (literal: 'Zolang ') (capture: condition) (literal: ', herhaal dit'))
+      for: (sequence: (literal: 'Voor elke ') (capture: variable) (literal: ' van ') (capture: start) (literal: ' tot en met ') (capture: last) (literal: ', herhaal dit'))
+      call: (sequence: (capture: callee) (literal: ' van (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' zonder argumenten'))
+      join: (sequence: (capture: left) (literal: ' gevolgd door ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' of ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' en ') (capture: right))
+      not: (sequence: (literal: 'niet ') (capture: operand))
+      negate: (sequence: (literal: 'het tegengestelde van ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' is gelijk aan ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' is ongelijk aan ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' is kleiner dan ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' is hoogstens ') (capture: right)) (sequence: (capture: left) (literal: ' is kleiner dan of gelijk aan ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' is groter dan ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' is minstens ') (capture: right)) (sequence: (capture: left) (literal: ' is groter dan of gelijk aan ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' plus ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' min ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' maal ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' gedeeld door ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' modulo ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'de lijst (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'een lijst van ') (capture: length) (literal: ' kopieën van ') (capture: fill))
+      length: (sequence: (literal: 'de lengte van ') (capture: array))
   words:
     ackermann: 'ackermann'
     bottles: 'flessen'

@@ -3,6 +3,7 @@
 import { node, number } from './tree.js';
 import { ioOperations } from './io.js';
 import { sqlBinaryOperators, sqlUnaryOperators } from './sql-values.js';
+import { technicalSyntax } from '../natural/schema.js';
 const ioByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
@@ -37,13 +38,10 @@ const slots = {
   'sql-truth': ['operand'],
 };
 export function collectionTemplates(language) {
-  const [open, close] = language.quotes;
   return Object.fromEntries(
     collectionKeys.map((key) => [
       key,
-      [
-        `${open}${key}${close}${slots[key].map((slot) => ` ({${slot}})`).join('')}${slots[key].length ? '' : ' ()'}`,
-      ],
+      [technicalSyntax(language, key, slots[key])],
     ])
   );
 }

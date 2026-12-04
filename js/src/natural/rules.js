@@ -62,6 +62,11 @@ function templateWords(language) {
       }
     }
   }
+  for (const token of language.definitionTokens ?? []) {
+    if (token.type === 'word' && /\p{L}/u.test(token.folded)) {
+      words.add(token.folded);
+    }
+  }
   for (const word of [language.true, language.false, language.listAnd]) {
     wordsOf([word]).forEach((part) => words.add(part));
   }

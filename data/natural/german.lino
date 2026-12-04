@@ -11,67 +11,68 @@ natural:
   list-and: 'und'
   true: 'wahr'
   false: 'falsch'
-  note: 'Hinweis: {text}'
-  grammar:
+  note: (sequence: (literal: 'Hinweis: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'Was ist'
-      query-scope: 'für jedes {variable} in {source}'
-      query-deferred: '„verzögert“'
+      interrogative: (literal: 'Was ist')
+      query-scope: (sequence: (literal: 'für jedes ') (capture: variable) (literal: ' in ') (capture: source))
+      query-deferred: (literal: „verzögert“)
     productions:
-      answer-type: 'der Typ von {subject}'
-      question-type: '@interrogative @answer-type'
-      answer-documentation: 'die Dokumentation von {subject}'
-      question-documentation: '@interrogative @answer-documentation'
-      answer-source: 'der Quellcode von {subject}'
-      question-source: '@interrogative @answer-source'
-      answer-details: 'die ausführliche Information über {subject}'
-      question-details: '@interrogative @answer-details'
-      answer-query: 'die Werte von {projection} @query-scope mit {condition}'
-      question-query: 'Welche Werte von {projection} @query-scope erfüllen {condition}'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: 'das Element {index} von {array}'
-      set-element: 'Ändere @element[array=name] auf {value}'
-  templates:
-    documentation: 'Die Dokumentation ist {value}'
-    function: 'Definiere {name} mit {parameters}'
-    function-without-parameters: 'Definiere {name}'
-    declare: 'Erzeuge {name} mit dem Wert {value}' 'Sei {name} gleich {value}'
-    assign: 'Ändere {name} auf {value}' 'Setze {name} auf {value}'
-    increase: 'Erhöhe {name} um {value}' 'Addiere {value} zu {name}'
-    decrease: 'Verringere {name} um {value}' 'Subtrahiere {value} von {name}'
-    print-line: 'Schreibe {value} und beende die Zeile' 'Gib {value} aus' 'Zeige {value}'
-    print: 'Schreibe {value}'
-    return-value: 'Gib {value} zurück'
-    return: 'Höre hier auf'
-    nothing: 'Tue nichts'
-    evaluate: 'Führe {expression} aus'
-    if: 'Wenn {condition}, tue dies' 'Wenn {condition}, dann' 'Falls {condition}'
-    else-if: 'Sonst, wenn {condition}, tue dies'
-    else: 'Sonst tue dies'
-    while: 'Solange {condition}, wiederhole dies'
-    for: 'Für jedes {variable} von {start} bis {last} wiederhole dies'
-    call: '{callee} von ({arguments})'
-    call-without-arguments: '{callee} ohne Argumente'
-    join: '{left} gefolgt von {right}'
-    or: '{left} oder {right}'
-    and: '{left} und {right}'
-    not: 'nicht {operand}'
-    negate: 'das Negative von {operand}'
-    equal: '{left} ist gleich {right}' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} ist ungleich {right}' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} ist kleiner als {right}' '{left} < {right}'
-    less-or-equal: '{left} ist höchstens {right}' '{left} ist kleiner oder gleich {right}' '{left} ist kleiner gleich {right}' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} ist größer als {right}' '{left} > {right}'
-    greater-or-equal: '{left} ist mindestens {right}' '{left} ist größer oder gleich {right}' '{left} ist größer gleich {right}' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} plus {right}' '{left} + {right}'
-    subtract: '{left} minus {right}' '{left} - {right}'
-    multiply: '{left} mal {right}' '{left} * {right}'
-    divide: '{left} geteilt durch {right}' '{left} / {right}'
-    remainder: '{left} modulo {right}' '{left} % {right}'
-    array: 'die Liste ({elements})'
-    new-array: 'eine Liste aus {length} Kopien von {fill}'
-    length: 'die Länge von {array}'
+      answer-type: (sequence: (literal: 'der Typ von ') (capture: subject))
+      question-type: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-type))
+      answer-documentation: (sequence: (literal: 'die Dokumentation von ') (capture: subject))
+      question-documentation: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-documentation))
+      answer-source: (sequence: (literal: 'der Quellcode von ') (capture: subject))
+      question-source: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-source))
+      answer-details: (sequence: (literal: 'die ausführliche Information über ') (capture: subject))
+      question-details: (sequence: (reference: interrogative) (literal: ' ') (reference: answer-details))
+      answer-query: (sequence: (literal: 'die Werte von ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' mit ') (capture: condition))
+      question-query: (sequence: (literal: 'Welche Werte von ') (capture: projection) (literal: ' ') (reference: query-scope) (literal: ' erfüllen ') (capture: condition))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (literal: 'das Element ') (capture: index) (literal: ' von ') (capture: array))
+      set-element: (sequence: (literal: 'Ändere ') (reference: element (array: name)) (literal: ' auf ') (capture: value))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'Die Dokumentation ist ') (capture: value))
+      function: (sequence: (literal: 'Definiere ') (capture: name) (literal: ' mit ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Definiere ') (capture: name))
+      declare: (choice: (sequence: (literal: 'Erzeuge ') (capture: name) (literal: ' mit dem Wert ') (capture: value)) (sequence: (literal: 'Sei ') (capture: name) (literal: ' gleich ') (capture: value)))
+      assign: (choice: (sequence: (literal: 'Ändere ') (capture: name) (literal: ' auf ') (capture: value)) (sequence: (literal: 'Setze ') (capture: name) (literal: ' auf ') (capture: value)))
+      increase: (choice: (sequence: (literal: 'Erhöhe ') (capture: name) (literal: ' um ') (capture: value)) (sequence: (literal: 'Addiere ') (capture: value) (literal: ' zu ') (capture: name)))
+      decrease: (choice: (sequence: (literal: 'Verringere ') (capture: name) (literal: ' um ') (capture: value)) (sequence: (literal: 'Subtrahiere ') (capture: value) (literal: ' von ') (capture: name)))
+      print-line: (choice: (sequence: (literal: 'Schreibe ') (capture: value) (literal: ' und beende die Zeile')) (sequence: (literal: 'Gib ') (capture: value) (literal: ' aus')) (sequence: (literal: 'Zeige ') (capture: value)))
+      print: (sequence: (literal: 'Schreibe ') (capture: value))
+      return-value: (sequence: (literal: 'Gib ') (capture: value) (literal: ' zurück'))
+      return: (literal: 'Höre hier auf')
+      nothing: (literal: 'Tue nichts')
+      evaluate: (sequence: (literal: 'Führe ') (capture: expression) (literal: ' aus'))
+      if: (choice: (sequence: (literal: 'Wenn ') (capture: condition) (literal: ', tue dies')) (sequence: (literal: 'Wenn ') (capture: condition) (literal: ', dann')) (sequence: (literal: 'Falls ') (capture: condition)))
+      else-if: (sequence: (literal: 'Sonst, wenn ') (capture: condition) (literal: ', tue dies'))
+      else: (literal: 'Sonst tue dies')
+      while: (sequence: (literal: 'Solange ') (capture: condition) (literal: ', wiederhole dies'))
+      for: (sequence: (literal: 'Für jedes ') (capture: variable) (literal: ' von ') (capture: start) (literal: ' bis ') (capture: last) (literal: ' wiederhole dies'))
+      call: (sequence: (capture: callee) (literal: ' von (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ohne Argumente'))
+      join: (sequence: (capture: left) (literal: ' gefolgt von ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' oder ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' und ') (capture: right))
+      not: (sequence: (literal: 'nicht ') (capture: operand))
+      negate: (sequence: (literal: 'das Negative von ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' ist gleich ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' ist ungleich ') (capture: right)) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' ist kleiner als ') (capture: right)) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' ist höchstens ') (capture: right)) (sequence: (capture: left) (literal: ' ist kleiner oder gleich ') (capture: right)) (sequence: (capture: left) (literal: ' ist kleiner gleich ') (capture: right)) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' ist größer als ') (capture: right)) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' ist mindestens ') (capture: right)) (sequence: (capture: left) (literal: ' ist größer oder gleich ') (capture: right)) (sequence: (capture: left) (literal: ' ist größer gleich ') (capture: right)) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' plus ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' minus ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' mal ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' geteilt durch ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' modulo ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'die Liste (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'eine Liste aus ') (capture: length) (literal: ' Kopien von ') (capture: fill))
+      length: (sequence: (literal: 'die Länge von ') (capture: array))
   words:
     ackermann: 'Ackermann'
     bottles: 'Flaschen'

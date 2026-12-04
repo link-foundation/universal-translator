@@ -4,35 +4,36 @@ natural:
   extends: indonesian
   profile: minimal-english
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  grammar:
+  definitions:
     productions:
-      element: 'bagian {index} dari {array}'
-      set-element: 'Setelah ini, @element[array=name] adalah {value}'
-  templates:
-    function: 'Begini seseorang melakukan {name} dengan {parameters}'
-    function-without-parameters: 'Begini seseorang melakukan {name}'
-    declare: 'Ada {name}, yaitu {value}'
-    assign: 'Setelah ini, {name} adalah {value}'
-    print-line: 'Katakan {value} pada satu baris'
-    print: 'Katakan {value}'
-    return-value: 'Jawabannya adalah {value}'
-    return: 'Berhenti di sini'
-    nothing: 'Tidak melakukan apa pun'
-    evaluate: 'Lakukan {expression}'
-    if: 'Jika {condition}, lakukan ini'
-    else-if: 'Jika tidak, jika {condition}, lakukan ini'
-    else: 'Jika tidak, lakukan ini'
-    while: 'Ketika {condition}, lakukan ini banyak kali'
-    for: 'Untuk semua {variable} dari {start} sampai {last}, lakukan ini'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} lalu {right}'
-    less: '{left} lebih sedikit dari {right}'
-    less-or-equal: '{left} tidak lebih banyak dari {right}'
-    greater: '{left} lebih banyak dari {right}'
-    greater-or-equal: '{left} tidak lebih sedikit dari {right}'
-    array: 'semua hal ini ({elements})'
-    new-array: '{length} hal seperti {fill}'
-    length: 'berapa banyak bagian di dalam {array}'
+      element: (sequence: (literal: 'bagian ') (capture: index) (literal: ' dari ') (capture: array))
+      set-element: (sequence: (literal: 'Setelah ini, ') (reference: element (array: name)) (literal: ' adalah ') (capture: value))
+  definitions:
+    productions:
+      function: (sequence: (literal: 'Begini seseorang melakukan ') (capture: name) (literal: ' dengan ') (capture: parameters))
+      function-without-parameters: (sequence: (literal: 'Begini seseorang melakukan ') (capture: name))
+      declare: (sequence: (literal: 'Ada ') (capture: name) (literal: ', yaitu ') (capture: value))
+      assign: (sequence: (literal: 'Setelah ini, ') (capture: name) (literal: ' adalah ') (capture: value))
+      print-line: (sequence: (literal: 'Katakan ') (capture: value) (literal: ' pada satu baris'))
+      print: (sequence: (literal: 'Katakan ') (capture: value))
+      return-value: (sequence: (literal: 'Jawabannya adalah ') (capture: value))
+      return: (literal: 'Berhenti di sini')
+      nothing: (literal: 'Tidak melakukan apa pun')
+      evaluate: (sequence: (literal: 'Lakukan ') (capture: expression))
+      if: (sequence: (literal: 'Jika ') (capture: condition) (literal: ', lakukan ini'))
+      else-if: (sequence: (literal: 'Jika tidak, jika ') (capture: condition) (literal: ', lakukan ini'))
+      else: (literal: 'Jika tidak, lakukan ini')
+      while: (sequence: (literal: 'Ketika ') (capture: condition) (literal: ', lakukan ini banyak kali'))
+      for: (sequence: (literal: 'Untuk semua ') (capture: variable) (literal: ' dari ') (capture: start) (literal: ' sampai ') (capture: last) (literal: ', lakukan ini'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' lalu ') (capture: right))
+      less: (sequence: (capture: left) (literal: ' lebih sedikit dari ') (capture: right))
+      less-or-equal: (sequence: (capture: left) (literal: ' tidak lebih banyak dari ') (capture: right))
+      greater: (sequence: (capture: left) (literal: ' lebih banyak dari ') (capture: right))
+      greater-or-equal: (sequence: (capture: left) (literal: ' tidak lebih sedikit dari ') (capture: right))
+      array: (sequence: (literal: 'semua hal ini (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (capture: length) (literal: ' hal seperti ') (capture: fill))
+      length: (sequence: (literal: 'berapa banyak bagian di dalam ') (capture: array))
   rules:
     primes: indonesian
     extra-words: dengan yaitu pada baris jawabannya berhenti pun kali untuk dari sampai lalu berapa atau dan negatif ditambah dikurangi dikali dibagi modulo salah

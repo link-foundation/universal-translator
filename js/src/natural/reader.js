@@ -19,16 +19,14 @@ import { queryKeys, queryNode } from '../meta/queries.js';
 import { collectionKeys, collectionNode } from '../meta/collection-phrases.js';
 import { normalize, slotCase } from './agreement.js';
 import { attachComments, withOrigin } from '../translation/source-origins.js';
+import { matchDefinition } from './definitions.js';
+import { captureSort } from './schema.js';
 
 const readCall = (callee, args = []) =>
   naturalTextOperation(callee, args) ??
   absoluteValue(callee, args) ??
   node('Call', { callee, arguments: args });
 
-const nameSlots = new Set(['name', 'variable', 'callee']);
-// Slots the writer fills with a primary expression (parenthesized unless
-// it is one already).
-const primarySlots = new Set(['index', 'array', 'length', 'fill']);
 const arrayKeys = ['array', 'new-array', 'element', 'length'];
 
 // Depth of parentheses before each token, so literals only match at depth 0.
@@ -50,7 +48,8 @@ const sameLiteral = (template, token) =>
   template.type === token.type &&
   (template.type === 'word'
     ? template.folded === token.folded
-    : template.type !== 'text' || template.value === token.value);
+    : !['text', 'number'].includes(template.type) ||
+      template.value === token.value);
 
 export class SentenceReader {
   constructor(language) {
@@ -80,6 +79,12 @@ export class SentenceReader {
   // Match `template` against tokens[start, end). Returns the slot values or
   // undefined. `slot(nameOfSlot, from, to)` parses a slot span.
   match(template, tokens, start, end, slot, levels0 = depths(tokens)) {
+    const definition = this.language.recursiveDefinitions?.get(template);
+    if (definition) {
+      return matchDefinition(definition, tokens, start, end, (flat) =>
+        this.match(flat, tokens, start, end, slot, levels0)
+      );
+    }
     const captured = {};
     const step = (templateIndex, position) => {
       if (templateIndex === template.length) {
@@ -367,7 +372,8 @@ export class SentenceReader {
   }
 
   slot(tokens, slot, from, to, grammaticalCase) {
-    if (nameSlots.has(slot)) {
+    const sort = captureSort(slot);
+    if (sort === 'word') {
       if (to - from !== 1) {
         return undefined;
       }
@@ -376,13 +382,13 @@ export class SentenceReader {
         : [tokens[from]];
       return this.readName(token);
     }
-    if (slot === 'parameters') {
+    if (sort === 'parameters') {
       return this.names(tokens, from, to);
     }
-    if (slot === 'elements') {
+    if (sort === 'expressions') {
       return this.arguments(tokens, from, to);
     }
-    const level = primarySlots.has(slot) ? levelIndex.primary : 0;
+    const level = sort === 'primary-expression' ? levelIndex.primary : 0;
     return this.slotExpression(tokens, from, to, level, grammaticalCase);
   }
 

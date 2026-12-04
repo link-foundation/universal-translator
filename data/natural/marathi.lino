@@ -11,67 +11,68 @@ natural:
   list-and: 'आणि'
   true: 'सत्य'
   false: 'असत्य'
-  note: 'टीप: {text}'
-  grammar:
+  note: (sequence: (literal: 'टीप: ') (capture: text))
+  definitions:
     terms:
-      interrogative: 'काय आहे'
-      query-scope: '{source} मधील प्रत्येक {variable} साठी'
-      query-deferred: '“विलंबित”'
+      interrogative: (literal: 'काय आहे')
+      query-scope: (sequence: (capture: source) (literal: ' मधील प्रत्येक ') (capture: variable) (literal: ' साठी'))
+      query-deferred: (literal: “विलंबित”)
     productions:
-      answer-type: '{subject} चा प्रकार'
-      question-type: '@answer-type @interrogative'
-      answer-documentation: '{subject} चे वर्णन'
-      question-documentation: '@answer-documentation @interrogative'
-      answer-source: '{subject} चा स्रोत कोड'
-      question-source: '@answer-source @interrogative'
-      answer-details: '{subject} ची तपशीलवार माहिती'
-      question-details: '@answer-details @interrogative'
-      answer-query: '@query-scope {condition} असल्यास {projection} ची मूल्ये'
-      question-query: '@answer-query कोणती'
-      answer-deferred-query: '@query-deferred @answer-query'
-      question-deferred-query: '@query-deferred @question-query'
-      element: '{array} मधील घटक {index}'
-      set-element: '@element[array=name] ला {value} मध्ये बदला'
-  templates:
-    documentation: 'वर्णन आहे {value}'
-    function: '{name} ची व्याख्या {parameters} वापरून करा'
-    function-without-parameters: '{name} ची व्याख्या करा'
-    declare: '{name} हे मूल्य {value} सह तयार करा'
-    assign: '{name} ला {value} मध्ये बदला'
-    increase: '{name} ला {value} ने वाढवा'
-    decrease: '{name} ला {value} ने कमी करा'
-    print-line: '{value} लिहा आणि ओळ संपवा'
-    print: '{value} लिहा'
-    return-value: '{value} परत द्या'
-    return: 'इथे थांबा'
-    nothing: 'काहीही करू नका'
-    evaluate: '{expression} चालवा'
-    if: 'जर {condition} तर हे करा'
-    else-if: 'नाहीतर जर {condition} तर हे करा'
-    else: 'नाहीतर हे करा'
-    while: 'जोपर्यंत {condition} तोपर्यंत हे पुन्हा करा'
-    for: 'प्रत्येक {variable} साठी {start} पासून {last} पर्यंत हे पुन्हा करा'
-    call: '{callee} ({arguments})'
-    call-without-arguments: '{callee} ( )'
-    join: '{left} नंतर {right}'
-    or: '{left} किंवा {right}'
-    and: '{left} आणि {right}'
-    not: 'नाही {operand}'
-    negate: 'ऋण {operand}'
-    equal: '{left} चे मूल्य {right} इतके आहे' '{left} = {right}' '{left} == {right}'
-    not-equal: '{left} चे मूल्य {right} इतके नाही' '{left} != {right}' '{left} ≠ {right}' '{left} <> {right}'
-    less: '{left} चे मूल्य {right} पेक्षा कमी आहे' '{left} < {right}'
-    less-or-equal: '{left} चे मूल्य {right} पेक्षा जास्त नाही' '{left} <= {right}' '{left} ≤ {right}'
-    greater: '{left} चे मूल्य {right} पेक्षा जास्त आहे' '{left} > {right}'
-    greater-or-equal: '{left} चे मूल्य {right} पेक्षा कमी नाही' '{left} >= {right}' '{left} ≥ {right}'
-    add: '{left} अधिक {right}' '{left} + {right}'
-    subtract: '{left} वजा {right}' '{left} - {right}'
-    multiply: '{left} गुणिले {right}' '{left} * {right}'
-    divide: '{left} भागिले {right}' '{left} / {right}'
-    remainder: '{left} मॉड्यूलो {right}' '{left} % {right}'
-    array: 'यादी ({elements})'
-    new-array: 'यादी लांबी {length} प्रत्येक घटक {fill}'
-    length: '{array} ची लांबी'
+      answer-type: (sequence: (capture: subject) (literal: ' चा प्रकार'))
+      question-type: (sequence: (reference: answer-type) (literal: ' ') (reference: interrogative))
+      answer-documentation: (sequence: (capture: subject) (literal: ' चे वर्णन'))
+      question-documentation: (sequence: (reference: answer-documentation) (literal: ' ') (reference: interrogative))
+      answer-source: (sequence: (capture: subject) (literal: ' चा स्रोत कोड'))
+      question-source: (sequence: (reference: answer-source) (literal: ' ') (reference: interrogative))
+      answer-details: (sequence: (capture: subject) (literal: ' ची तपशीलवार माहिती'))
+      question-details: (sequence: (reference: answer-details) (literal: ' ') (reference: interrogative))
+      answer-query: (sequence: (reference: query-scope) (literal: ' ') (capture: condition) (literal: ' असल्यास ') (capture: projection) (literal: ' ची मूल्ये'))
+      question-query: (sequence: (reference: answer-query) (literal: ' कोणती'))
+      answer-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: answer-query))
+      question-deferred-query: (sequence: (reference: query-deferred) (literal: ' ') (reference: question-query))
+      element: (sequence: (capture: array) (literal: ' मधील घटक ') (capture: index))
+      set-element: (sequence: (reference: element (array: name)) (literal: ' ला ') (capture: value) (literal: ' मध्ये बदला'))
+  definitions:
+    productions:
+      documentation: (sequence: (literal: 'वर्णन आहे ') (capture: value))
+      function: (sequence: (capture: name) (literal: ' ची व्याख्या ') (capture: parameters) (literal: ' वापरून करा'))
+      function-without-parameters: (sequence: (capture: name) (literal: ' ची व्याख्या करा'))
+      declare: (sequence: (capture: name) (literal: ' हे मूल्य ') (capture: value) (literal: ' सह तयार करा'))
+      assign: (sequence: (capture: name) (literal: ' ला ') (capture: value) (literal: ' मध्ये बदला'))
+      increase: (sequence: (capture: name) (literal: ' ला ') (capture: value) (literal: ' ने वाढवा'))
+      decrease: (sequence: (capture: name) (literal: ' ला ') (capture: value) (literal: ' ने कमी करा'))
+      print-line: (sequence: (capture: value) (literal: ' लिहा आणि ओळ संपवा'))
+      print: (sequence: (capture: value) (literal: ' लिहा'))
+      return-value: (sequence: (capture: value) (literal: ' परत द्या'))
+      return: (literal: 'इथे थांबा')
+      nothing: (literal: 'काहीही करू नका')
+      evaluate: (sequence: (capture: expression) (literal: ' चालवा'))
+      if: (sequence: (literal: 'जर ') (capture: condition) (literal: ' तर हे करा'))
+      else-if: (sequence: (literal: 'नाहीतर जर ') (capture: condition) (literal: ' तर हे करा'))
+      else: (literal: 'नाहीतर हे करा')
+      while: (sequence: (literal: 'जोपर्यंत ') (capture: condition) (literal: ' तोपर्यंत हे पुन्हा करा'))
+      for: (sequence: (literal: 'प्रत्येक ') (capture: variable) (literal: ' साठी ') (capture: start) (literal: ' पासून ') (capture: last) (literal: ' पर्यंत हे पुन्हा करा'))
+      call: (sequence: (capture: callee) (literal: ' (') (capture: arguments) (literal: ')'))
+      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
+      join: (sequence: (capture: left) (literal: ' नंतर ') (capture: right))
+      or: (sequence: (capture: left) (literal: ' किंवा ') (capture: right))
+      and: (sequence: (capture: left) (literal: ' आणि ') (capture: right))
+      not: (sequence: (literal: 'नाही ') (capture: operand))
+      negate: (sequence: (literal: 'ऋण ') (capture: operand))
+      equal: (choice: (sequence: (capture: left) (literal: ' चे मूल्य ') (capture: right) (literal: ' इतके आहे')) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))
+      not-equal: (choice: (sequence: (capture: left) (literal: ' चे मूल्य ') (capture: right) (literal: ' इतके नाही')) (sequence: (capture: left) (literal: ' != ') (capture: right)) (sequence: (capture: left) (literal: ' ≠ ') (capture: right)) (sequence: (capture: left) (literal: ' <> ') (capture: right)))
+      less: (choice: (sequence: (capture: left) (literal: ' चे मूल्य ') (capture: right) (literal: ' पेक्षा कमी आहे')) (sequence: (capture: left) (literal: ' < ') (capture: right)))
+      less-or-equal: (choice: (sequence: (capture: left) (literal: ' चे मूल्य ') (capture: right) (literal: ' पेक्षा जास्त नाही')) (sequence: (capture: left) (literal: ' <= ') (capture: right)) (sequence: (capture: left) (literal: ' ≤ ') (capture: right)))
+      greater: (choice: (sequence: (capture: left) (literal: ' चे मूल्य ') (capture: right) (literal: ' पेक्षा जास्त आहे')) (sequence: (capture: left) (literal: ' > ') (capture: right)))
+      greater-or-equal: (choice: (sequence: (capture: left) (literal: ' चे मूल्य ') (capture: right) (literal: ' पेक्षा कमी नाही')) (sequence: (capture: left) (literal: ' >= ') (capture: right)) (sequence: (capture: left) (literal: ' ≥ ') (capture: right)))
+      add: (choice: (sequence: (capture: left) (literal: ' अधिक ') (capture: right)) (sequence: (capture: left) (literal: ' + ') (capture: right)))
+      subtract: (choice: (sequence: (capture: left) (literal: ' वजा ') (capture: right)) (sequence: (capture: left) (literal: ' - ') (capture: right)))
+      multiply: (choice: (sequence: (capture: left) (literal: ' गुणिले ') (capture: right)) (sequence: (capture: left) (literal: ' * ') (capture: right)))
+      divide: (choice: (sequence: (capture: left) (literal: ' भागिले ') (capture: right)) (sequence: (capture: left) (literal: ' / ') (capture: right)))
+      remainder: (choice: (sequence: (capture: left) (literal: ' मॉड्यूलो ') (capture: right)) (sequence: (capture: left) (literal: ' % ') (capture: right)))
+      array: (sequence: (literal: 'यादी (') (capture: elements) (literal: ')'))
+      new-array: (sequence: (literal: 'यादी लांबी ') (capture: length) (literal: ' प्रत्येक घटक ') (capture: fill))
+      length: (sequence: (capture: array) (literal: ' ची लांबी'))
   words:
     ackermann: 'एकरमन'
     bottles: 'बाटल्या'
