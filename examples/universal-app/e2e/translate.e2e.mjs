@@ -149,6 +149,20 @@ async function detectsAndTranslatesPartially() {
     /Auto-detect \(JavaScript\)/
   );
 
+  const lean = readFileSync(
+    new URL('../../translation/sum-to.lean', import.meta.url),
+    'utf8'
+  );
+  await choose('target', 'rust');
+  await page.fill('#source-text', lean);
+  await output().filter({ hasText: 'return sum_to(k) + n;' }).waitFor();
+  assert.match(
+    await page.locator('#source-language option[value="auto"]').textContent(),
+    /Auto-detect \(Lean\)/u
+  );
+  assert.equal(await page.locator('#untranslated').count(), 0);
+  await choose('target', 'python');
+
   // Russian comparisons in words.
   await page.fill(
     '#source-text',

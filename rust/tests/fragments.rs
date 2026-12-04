@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use universal_translator::translator::{Translator, language_ids, machine_target_ids};
-use universal_translator::{FragmentKind, Options, parse_fragment, translate_fragment};
+use universal_translator::{FragmentKind, Mode, Options, parse_fragment, translate_fragment};
 
 fn fragments() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/fragments")
@@ -83,6 +83,79 @@ fn grammar_languages() -> Vec<&'static str> {
 fn translate(source: &str, from: &str, to: &str) -> String {
     translate_fragment(source, from, to, Options::default())
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
+}
+
+#[test]
+fn lean_nat_match_detects_and_translates_whole() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/translation/sum-to.lean");
+    let expected = include_str!("../../examples/translation/sum-to.rs");
+    let detected = translator.detect_language(source, 1);
+    assert_eq!(detected[0].id, "lean");
+    assert!(detected[0].reads);
+    let result = translator
+        .translate_partial(
+            source,
+            &detected[0].id,
+            "rust",
+            Options {
+                mode: Mode::ContextDependent,
+                ..Options::default()
+            },
+            true,
+        )
+        .unwrap();
+    assert!(result.complete, "{:?}", result.errors);
+    assert!(result.errors.is_empty());
+    assert_eq!(result.text, expected);
+}
+
+#[test]
+fn lean_nat_match_accepts_reversed_arms_and_scopes_the_predecessor() {
+    let source = "def predecessor (n : Nat) : Nat := match n with
+  | n + 1 =>
+    n
+  | Nat.zero => n
+def nonzero (n : Nat) : Bool := match n with | .zero => false | .succ _ => true
+";
+    let output = translate(source, "lean", "rust");
+    assert!(
+        output.contains("if n == 0 {\n        return n;"),
+        "{output}"
+    );
+    assert!(
+        output.contains("let n: i64 = n - 1;\n        return n;"),
+        "{output}"
+    );
+    assert!(output.contains("fn nonzero(n: i64) -> bool"), "{output}");
+    assert!(!output.contains("let _:"), "{output}");
+}
+
+#[test]
+fn lean_nat_match_rejects_unsupported_incomplete_and_duplicate_patterns() {
+    let translator = Translator::new();
+    let definition = "def f (n : Nat) : Nat := match n with";
+    for (arms, message) in [
+        ("| 0 => 0", "Expected \"|\""),
+        (
+            "| 0 => 0 | Nat.zero => 1",
+            "Expected just the zero and successor patterns",
+        ),
+        (
+            "| 0 => 0 | Nat.succ k => k | _ => 1",
+            "Expected just the zero and successor patterns",
+        ),
+        ("| 0 => 0 | k + 2 => k", "Expected a Nat successor pattern"),
+        (
+            "| 0 => 0 | Nat.succ k => k - n",
+            "Unsupported arithmetic in a Nat match arm",
+        ),
+    ] {
+        let error = translator
+            .to_meta(&format!("{definition} {arms}"), "lean")
+            .unwrap_err();
+        assert!(error.to_string().contains(message), "{error}");
+    }
 }
 
 #[test]
