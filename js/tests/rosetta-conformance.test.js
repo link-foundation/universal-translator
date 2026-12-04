@@ -2,7 +2,9 @@ import { describe, expect, it } from 'test-anywhere';
 import {
   caseProblems,
   inventoryProblems,
+  rosettaTargets,
   verifyPair,
+  verifySource,
 } from '../../scripts/check-rosetta.mjs';
 import {
   catalogDrift,
@@ -52,11 +54,16 @@ describe('Rosetta Code conformance', () => {
     ).toEqual(['changed title or categories: Renamed']);
   });
 
-  it('requires a current contract and a binary fixture per observation', () => {
+  it('requires current textual fixtures and a binary fixture per observation', () => {
     const task = { ...page(1, 11), revision: 11 };
     const test = {
       revision: 11,
       source: '',
+      sources: Object.fromEntries(
+        rosettaTargets
+          .filter((target) => target !== 'javascript')
+          .map((target) => [target, ''])
+      ),
       runs: [{ stdout: '' }],
       binaries: { wasm: ['AA=='], 'jvm-class': ['AA=='] },
     };
@@ -65,6 +72,11 @@ describe('Rosetta Code conformance', () => {
     expect(caseProblems({ ...test, revision: 10 }, task)).toEqual([
       'missing contract for the pinned revision',
     ]);
+    delete test.sources.python;
+    expect(caseProblems(test, task)).toEqual([
+      `missing independent source coverage (1/${rosettaTargets.length - 1} non-reference language identifiers)`,
+    ]);
+    test.sources.python = '';
     expect(
       caseProblems({ ...test, runs: [{ stdout: '' }, { stdout: '' }] }, task)
     ).toEqual([
@@ -86,6 +98,31 @@ describe('Rosetta Code conformance', () => {
     });
     expect(() => verifyPair(test, 'python', engine, observe)).toThrow(
       'stdout differs'
+    );
+  });
+
+  it('requires independently written input even when generated Python reads back', () => {
+    const test = {
+      source: 'source',
+      sources: { python: 'idiomatic Python' },
+      runs: [{ stdout: 'expected' }],
+    };
+    const engine = {
+      translate(source, from, to) {
+        if (from === 'python' && source === test.sources.python) {
+          throw new Error('Unsupported syntax in the Python reader');
+        }
+        return to === 'javascript' ? 'source' : 'generated Python';
+      },
+      assertMeaning() {},
+    };
+    const observe = () => ({ stdout: 'expected', files: [] });
+    expect(() => verifyPair(test, 'python', engine, observe)).not.toThrow();
+    expect(() => verifySource(test, 'python', engine, observe)).toThrow(
+      'Unsupported syntax in the Python reader'
+    );
+    expect(() => verifySource(test, 'python@2', engine, observe)).toThrow(
+      'Missing independent python@2 source fixture'
     );
   });
 });

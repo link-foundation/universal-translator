@@ -38,6 +38,8 @@ export const rosettaTargets = [
 
 const filename = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/u;
 const isString = (value) => typeof value === 'string';
+const sourceFor = (test, target) =>
+  target === 'javascript' ? test.source : test.sources?.[target];
 const fileValues = (value) =>
   value &&
   typeof value === 'object' &&
@@ -53,6 +55,14 @@ export function caseProblems(test, task) {
   const problems = [];
   if (!isString(test.source)) {
     problems.push('missing reference program');
+  }
+  const missingSources = rosettaTargets.filter(
+    (target) => target !== 'javascript' && !isString(sourceFor(test, target))
+  );
+  if (missingSources.length) {
+    problems.push(
+      `missing independent source coverage (${missingSources.length}/${rosettaTargets.length - 1} non-reference language identifiers)`
+    );
   }
   if (
     !Array.isArray(test.runs) ||
@@ -149,6 +159,16 @@ export function verifyPair(test, target, engine, observe = observeProgram) {
   }
 }
 
+export function verifySource(test, from, engine, observe = observeProgram) {
+  const source = sourceFor(test, from);
+  if (!isString(source)) {
+    throw new Error(`Missing independent ${from} source fixture`);
+  }
+  const translation = engine.translate(source, from, 'javascript');
+  engine.assertMeaning(source, translation, from);
+  assertBehavior(observe, translation, 'javascript', test.runs);
+}
+
 function command(binary, args, input) {
   return execFileSync(binary, args, {
     encoding: 'utf8',
@@ -165,10 +185,10 @@ function javascriptEngine() {
     name: 'JavaScript',
     translate: (source, from, to) =>
       translator.translate(source, from, to, { mode: 'literal' }),
-    assertMeaning(source, translation) {
+    assertMeaning(source, translation, from = 'javascript') {
       const { equivalent, differences } = checkEquivalence(translator, {
         source,
-        from: 'javascript',
+        from,
         to: 'javascript',
         translation,
       });
@@ -210,21 +230,14 @@ function rustEngine(path) {
   return {
     name: 'Rust',
     translate,
-    assertMeaning(source, translation) {
+    assertMeaning(source, translation, from = 'javascript') {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-meaning-'));
       try {
         const output = join(directory, 'translation.js');
         writeFileSync(output, translation);
         command(
           binary,
-          [
-            'check-equivalence',
-            'javascript',
-            'javascript',
-            '-',
-            output,
-            '--json',
-          ],
+          ['check-equivalence', from, 'javascript', '-', output, '--json'],
           source
         );
       } catch (error) {
@@ -257,6 +270,14 @@ function verifyContract(
   check('reference behavior', () =>
     assertBehavior(observeProgram, test.source, 'javascript', test.runs)
   );
+  for (const target of targets) {
+    const source = sourceFor(test, target);
+    if (target !== 'javascript' && !natural.has(target) && isString(source)) {
+      check(`independent ${target} reference behavior`, () =>
+        assertBehavior(observeProgram, source, target, test.runs)
+      );
+    }
+  }
   for (const engine of engines) {
     for (const format of binaryFormats) {
       check(`${engine.name} ${format} source`, () => {
@@ -277,6 +298,11 @@ function verifyContract(
       check(`${engine.name} → ${target}`, () =>
         verifyPair(test, target, engine)
       );
+      if (target !== 'javascript') {
+        check(`${engine.name} ← independent ${target} source`, () =>
+          verifySource(test, target, engine)
+        );
+      }
     }
   }
 }

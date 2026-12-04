@@ -8,6 +8,8 @@ Pinned 1792 Rosetta Code tasks
 Verified membership of 1792 Rosetta Code tasks
 Inventory (exit 1)
 1791 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
+Inventory with independent source requirements (exit 1)
+1792 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
 Rust focused test
 error: could not compile `meta-language` (lib)
 rustc received SIGKILL
@@ -23,6 +25,7 @@ Target probes
 100 doors / JavaScript jvm-class source: Missing jvm-class source fixtures
 Empty program / JavaScript → gml: No configured native runtime for GML
 Verified Empty program for python with JavaScript
+100 doors / JavaScript ← independent python source: Expected ")" but found "," (line 3)
 Empty program / JavaScript → sql: No available native runner for sql
 SQL strict emission for File input/output
 sql does not support file-io: The target has no runtime bindings for reading and writing UTF-8 files: "readFile", "writeFile"
