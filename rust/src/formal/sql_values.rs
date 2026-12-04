@@ -302,9 +302,7 @@ fn operand(e: &mut Emitter, value: &Node) -> Result<String> {
         && value.str("type") == Some("real")
         && matches!(e.id(), "javascript" | "typescript")
     {
-        Ok(super::numbers::real_text(
-            value.number("value").unwrap_or_default(),
-        ))
+        Ok(super::numbers::real_number_text(value))
     } else {
         e.expression(value)
     }

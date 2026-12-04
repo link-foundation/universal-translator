@@ -184,6 +184,19 @@ fn arithmetic_or_comparison(operator: &str) -> bool {
     )
 }
 
+pub(crate) fn number_text(expression: &Node) -> String {
+    expression.str("value").map_or_else(
+        || format_number(expression.number("value").unwrap_or_default()),
+        str::to_owned,
+    )
+}
+
+pub(crate) fn approximate_number(expression: &Node) -> Option<f64> {
+    expression
+        .number("value")
+        .or_else(|| expression.str("value")?.parse().ok())
+}
+
 /// The written form of a real literal: 2 is written 2.0, so it stays real.
 pub fn real_text(value: f64) -> String {
     if value == 0.0 && value.is_sign_negative() {
@@ -193,6 +206,13 @@ pub fn real_text(value: f64) -> String {
     } else {
         format_number(value)
     }
+}
+
+pub(crate) fn real_number_text(expression: &Node) -> String {
+    expression.str("value").map_or_else(
+        || real_text(expression.number("value").unwrap_or_default()),
+        |digits| format!("{digits}.0"),
+    )
 }
 
 /// Whether a meta expression is a real.
@@ -320,9 +340,7 @@ impl Emitter {
         if one_number_type(self.syntax.id) && !negative_zero {
             return None;
         }
-        let mut written = expression
-            .str("value")
-            .map_or_else(|| real_text(value), |digits| format!("{digits}.0"));
+        let mut written = real_number_text(expression);
         if self.syntax.id == "rocq" {
             return Some(Ok(match written.strip_prefix('-') {
                 Some(positive) => format!("(PrimFloat.opp ({positive}%float))"),

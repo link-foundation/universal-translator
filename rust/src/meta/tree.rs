@@ -281,16 +281,23 @@ pub fn number(value: f64) -> Node {
     Node::new("Number").with("value", value)
 }
 
-/// Keep wide integers as canonical decimal text for JSON and meta-tree rewrites.
-pub(crate) fn decimal_integer_value(written: &str) -> Value {
-    let value = written.parse::<f64>().expect("decimal integer");
-    if value.abs() <= 9_007_199_254_740_991.0 {
-        return Value::Number(value);
-    }
+pub(crate) const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+pub(crate) fn canonical_decimal_digits(written: &str) -> String {
     let (sign, digits) = written
         .strip_prefix('-')
         .map_or(("", written), |digits| ("-", digits));
-    Value::Text(format!("{sign}{}", digits.trim_start_matches('0')))
+    format!("{sign}{}", digits.trim_start_matches('0'))
+}
+
+/// Keep wide integers as canonical decimal text for JSON and meta-tree rewrites.
+pub(crate) fn decimal_integer_value(written: &str) -> Value {
+    let value = written.parse::<f64>().expect("decimal integer");
+    if value.abs() <= MAX_SAFE_INTEGER {
+        Value::Number(value)
+    } else {
+        Value::Text(canonical_decimal_digits(written))
+    }
 }
 
 pub fn text(value: impl Into<String>) -> Node {

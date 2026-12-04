@@ -569,7 +569,7 @@ const emitter = (Base) =>
     argument(value) {
       return value.kind === 'Number' &&
         value.type !== 'real' &&
-        Number.isInteger(value.value)
+        (typeof value.value === 'string' || Number.isInteger(value.value))
         ? `${value.value}_8`
         : this.expression(value);
     }

@@ -20,7 +20,7 @@ use super::lines::{note_pattern, sentence_lines};
 use super::tokens::{Kind, Token};
 use crate::meta::for_each::raise_for_each;
 use crate::meta::questions::ASPECTS;
-use crate::meta::{Node, Value, add, binary, block, name, number};
+use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, number};
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
@@ -460,11 +460,11 @@ impl<'a> SentenceReader<'a> {
 
     fn atom(&self, token: &Token) -> Option<Node> {
         match token.kind {
-            Kind::Number => Some(match token.number {
-                Some(value) if token.real => number(value).with("type", "real"),
-                Some(value) => number(value),
-                None => Node::new("Number").with("value", token.value.clone()),
-            }),
+            Kind::Number if token.real => Some(number(token.number).with("type", "real")),
+            Kind::Number if token.number.abs() > MAX_SAFE_INTEGER => {
+                Some(Node::new("Number").with("value", token.value.clone()))
+            }
+            Kind::Number => Some(number(token.number)),
             Kind::Text => Some(Node::new("Text").with("value", token.value.clone())),
             Kind::Word => {
                 if token.folded == self.language.true_word.to_lowercase() {

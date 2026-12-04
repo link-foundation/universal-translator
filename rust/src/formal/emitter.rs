@@ -9,10 +9,10 @@ use super::dialects::{EmitterDialect, emitter_dialect};
 use super::languages::{
     Blocks, EntryPoint, ForwardDeclarations, IntegerDivision, Syntax, language_syntax,
 };
-use super::numbers::{rust_type, symbol, with_real_operands};
+use super::numbers::{approximate_number, number_text, rust_type, symbol, with_real_operands};
 use super::power::write_power;
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, format_number, later_calls, layout, number, text};
+use crate::meta::{Node, add, block, later_calls, layout, number, text};
 
 /// Binding strength of a meta operator; unknown operators have none, which
 /// compares as never tighter or looser (NaN).
@@ -90,7 +90,7 @@ pub(crate) fn merge_texts(parts: &[Node]) -> Vec<Node> {
 
 /// Whether a counting range is two numbers counting up.
 fn is_literal_range(start: &Node, end: &Node) -> bool {
-    match (start.number("value"), end.number("value")) {
+    match (approximate_number(start), approximate_number(end)) {
         (Some(first), Some(last)) => start.is("Number") && end.is("Number") && first < last,
         _ => false,
     }
@@ -361,9 +361,7 @@ impl Emitter {
                 } else {
                     ""
                 };
-                let digits = expression
-                    .str("value")
-                    .map_or_else(|| format_number(value), str::to_owned);
+                let digits = number_text(expression);
                 let shown = format!("{digits}{suffix}");
                 Ok(if digits.starts_with('-') && parent > 6.0 {
                     format!("({shown})")

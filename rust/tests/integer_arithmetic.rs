@@ -56,6 +56,29 @@ fn preserves_exact_decimal_integers_from_english_in_python_fragments() {
 }
 
 #[test]
+fn keeps_wide_integers_in_typed_arguments_and_real_arrays() {
+    let translator = Translator::new();
+    let argument = translator
+        .translate(
+            "def identity(x):\n    return x\nprint(identity(1000111222333444555))\n",
+            "python",
+            "fortran",
+            Mode::ContextDependent,
+        )
+        .unwrap();
+    assert!(argument.contains("identity(1000111222333444555_8)"));
+    let array = translator
+        .translate(
+            "values = [1000111222333444555, 1.5]\n",
+            "python",
+            "javascript",
+            Mode::ContextDependent,
+        )
+        .unwrap();
+    assert!(array.contains("[1000111222333444555.0, 1.5]"));
+}
+
+#[test]
 fn distinguishes_source_rounding_and_remainder_signs() {
     let t = Translator::new();
     for (language, source) in [

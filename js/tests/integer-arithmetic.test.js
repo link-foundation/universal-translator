@@ -54,6 +54,21 @@ it('preserves exact decimal integers from English in Python fragments', () => {
   }
 });
 
+it('keeps wide integers in typed arguments and real arrays', () => {
+  const argument = translator.translate(
+    'def identity(x):\n    return x\nprint(identity(1000111222333444555))\n',
+    'python',
+    'fortran'
+  );
+  assert.match(argument, /identity\(1000111222333444555_8\)/);
+  const array = translator.translate(
+    'values = [1000111222333444555, 1.5]\n',
+    'python',
+    'javascript'
+  );
+  assert.match(array, /\[1000111222333444555\.0, 1\.5\]/);
+});
+
 describe('integer arithmetic rounding', () => {
   it('distinguishes source rounding and remainder signs', () => {
     for (const [language, source] of [

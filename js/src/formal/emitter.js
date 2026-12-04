@@ -1291,7 +1291,9 @@ function mergeTexts(parts) {
 }
 
 const isLiteralRange = (start, end) =>
-  start.kind === 'Number' && end.kind === 'Number' && start.value < end.value;
+  start.kind === 'Number' &&
+  end.kind === 'Number' &&
+  Number(start.value) < Number(end.value);
 
 const compoundOperators = {
   add: '+=',
