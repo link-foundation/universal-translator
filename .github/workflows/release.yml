@@ -534,15 +534,21 @@ jobs:
           node examples/translation/dependent-meanings.mjs
 
   native-translation:
-    name: Native translation
+    name: Native translation (${{ matrix.target-group }})
     runs-on: ubuntu-24.04
     # Typical run: about 15 minutes, mostly the Kotlin, Swift, Scala, .NET
     # and Zig compilers, plus about ten minutes when Rocq is built without a
     # cache. 100min bounds a stalled toolchain download while keeping every
     # step budget below 70% of the backstop.
     timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        # Five targets account for two thirds of compiler time (issue #34).
+        # The runner derives "other" from its complete target inventory.
+        target-group: [jvm-dotnet, other]
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-native-translation
+      group: check-${{ github.workflow }}-${{ github.ref }}-native-translation-${{ matrix.target-group }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     needs: [detect-changes]
     if: |
@@ -660,11 +666,13 @@ jobs:
       - name: Run every translation with its native toolchain
         env:
           LUA: lua5.4
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
-            node examples/programs/verify-native.mjs --require-all
+            node examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
 
       - name: Run native verification for focused examples and experiments
+        if: matrix.target-group == 'other'
         env:
           LUA: lua5.4
         run: |
@@ -693,9 +701,10 @@ jobs:
       - name: Run every common library translation with its native toolchain
         env:
           LUA: lua5.4
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Common library translations" \
-            node examples/programs/verify-native.mjs --require-all --common-library
+            node examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
 
   # === DOCKER IMAGE BUILD CHECK (pull requests) ===
   # Builds the Dockerfile without pushing so a broken image fails the pull

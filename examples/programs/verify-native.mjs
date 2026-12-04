@@ -6,6 +6,7 @@
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
+//     [--target-group=jvm-dotnet|other]
 //
 // --require-all turns a missing toolchain into a failure. --common-library
 // translates with the common library route and copies the library file from
@@ -15,6 +16,9 @@
 // gdc. The checks run in parallel worker
 // processes, one per CPU unless --jobs=N says otherwise; the targets of each
 // task are dealt to the workers in turn (--shard=K/N).
+// The target groups split the five costly compiler targets from the rest;
+// omitting the group still checks every target. NATIVE_DEBUG=1 prints each
+// successful pair's elapsed translation, compile and execution time.
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -138,6 +142,38 @@ export const extensions = {
   llvm: '.ll',
   wat: '.wat',
 };
+
+const costlyTargets = new Set(['kotlin', 'scala', 'csharp', 'groovy', 'vb']);
+
+// Derive the complement from the full list so a new target is checked by CI
+// without having to update a second list in the workflow.
+export function selectTargets({
+  targets = Object.keys(extensions),
+  group,
+  commonLibrary = false,
+} = {}) {
+  if (group !== undefined && !['jvm-dotnet', 'other'].includes(group)) {
+    throw new Error(
+      `Unknown target group: ${group}; expected jvm-dotnet or other`
+    );
+  }
+  for (const target of targets) {
+    if (!Object.hasOwn(extensions, target)) {
+      throw new Error(`Unknown native target: ${target}`);
+    }
+  }
+  return targets.filter(
+    (target) =>
+      (!group || costlyTargets.has(target) === (group === 'jvm-dotnet')) &&
+      (!commonLibrary || libraryFiles[target])
+  );
+}
+
+function debugTiming(label, started) {
+  if (process.env.NATIVE_DEBUG === '1') {
+    console.error(`TIME ${label}: ${Date.now() - started}ms`);
+  }
+}
 
 // Machine targets need an assembler. ILASM names the ilasm executable and
 // JASMIN_CLASSPATH the Jasmin jar (with java_cup) when they are not on PATH.
@@ -788,9 +824,11 @@ if (
   const tasks = optionValue(options, 'tasks')?.split(',');
   const binary = optionValue(options, 'translator');
   const chosen = options.filter((option) => !option.startsWith('--'));
-  const targets = (chosen.length ? chosen : Object.keys(extensions)).filter(
-    (target) => !commonLibrary || libraryFiles[target]
-  );
+  const targets = selectTargets({
+    ...(chosen.length ? { targets: chosen } : {}),
+    group: optionValue(options, 'target-group'),
+    commonLibrary,
+  });
   const work = mkdtempSync(join(tmpdir(), 'grammar-native-'));
   let failures = 0;
   let taskIndex = -1;
@@ -863,6 +901,7 @@ if (
             ? copyLibraries(directory, target)
             : [];
         try {
+          const started = Date.now();
           writeFileSync(
             output,
             binary
@@ -905,6 +944,7 @@ if (
             fixture ? observeFiles(directory, fixture) : []
           );
           console.log(`PASS ${label}`);
+          debugTiming(label, started);
         } catch (error) {
           failures += 1;
           console.log(`FAIL ${label}: ${error.message}`);
