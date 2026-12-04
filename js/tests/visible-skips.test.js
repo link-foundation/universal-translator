@@ -145,12 +145,12 @@ describe('Deno CI leg', () => {
     );
   });
 
-  it('runs both Deno shards within independent CI jobs', () => {
+  it('runs all three Deno shards within independent CI jobs', () => {
     const shards = Array.from(
       workflow.matchAll(/- runtime: deno\r?\n +shard: '([^']+)'/g),
       ([, shard]) => shard
     );
-    expect(shards).toEqual(['1/2', '2/2']);
+    expect(shards).toEqual(['1/3', '2/3', '3/3']);
     expect(workflow).toContain('DENO_TEST_SHARD: ${{ matrix.shard }}');
   });
 });

@@ -336,12 +336,16 @@ jobs:
         include:
           - runtime: node
           - runtime: bun
-          # Vocabulary and native fixture tests can overrun one Deno job on a cold runner.
+          # Keep the vocabulary and native fixture tests spread across runners
+          # so each Deno shard can finish within its own test budget.
           - runtime: deno
-            shard: '1/2'
+            shard: '1/3'
           - runtime: deno
-            shard: '2/2'
+            shard: '2/3'
             job_suffix: ', shard 2'
+          - runtime: deno
+            shard: '3/3'
+            job_suffix: ', shard 3'
     steps:
       - uses: actions/checkout@v7
         with:
