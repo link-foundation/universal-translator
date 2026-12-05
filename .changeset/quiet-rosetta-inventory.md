@@ -9,3 +9,5 @@ Read WebAssembly binaries with a private, unused 32-bit function table in both t
 Translate static UTF-8 output from WebAssembly binaries in both translators. The reader applies data segments in order and validates each printed range against the exported memory.
 
 Import and export native Meta Language Links grammars through both workspaces, preserving concepts and source metadata. Add a pinned bulk external grammar converter with explicit incomplete-lowering reports, guards for invalid Unicode case mappings and vacuous precedence orders, and diagnostics for unsupported reserved-word contexts.
+
+Refresh cached grammar artifacts when their pinned digest changes, while continuing to reject unverified downloads.

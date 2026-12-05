@@ -82,6 +82,14 @@ report. Both the scalar and class pattern forms have regression tests. The
 patch deliberately reports the missing lowering rather than changing the
 accepted language by treating `SS` as one character.
 
+Self-review also reproduced a cache invalidation defect: changing an artifact's
+pinned digest retained its previous cached bytes and failed conversion without
+requesting the new revision. Cached bytes are now reused only when their size
+and digest match. Otherwise the importer fetches and verifies the replacement
+before writing it. The mocked bulk regression fails before this fix and passes
+afterward; unchanged artifacts still cause no requests, and a bad download
+still fails verification.
+
 A subsequent audit found that `grammar.reserved` and `RESERVED` expressions
 were silently ignored by the native importer. A finite reproducer accepts
 `if if` even though `if` is in the global reserved set. The [Tree-sitter DSL](https://tree-sitter.github.io/tree-sitter/creating-parsers/2-the-grammar-dsl.html)

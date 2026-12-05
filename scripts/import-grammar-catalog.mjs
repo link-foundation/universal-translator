@@ -36,6 +36,12 @@ async function artifact(file, directory, fetchResponse) {
       throw error;
     }
   }
+  if (
+    bytes !== undefined &&
+    (bytes.length > maxBytes || digest(bytes) !== file.sha256)
+  ) {
+    bytes = undefined;
+  }
   if (bytes === undefined) {
     const url = new URL(file.url);
     if (url.protocol !== 'https:') {

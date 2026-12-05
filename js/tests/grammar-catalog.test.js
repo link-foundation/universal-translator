@@ -203,6 +203,33 @@ it('bulk converts pinned sources, preserves generator data and reports failures'
       JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'))
         .converted
     ).toBe(1);
+    const updatedGrammar = grammar.replace('мир', 'hello');
+    files['grammar.json'] = updatedGrammar;
+    const revised = {
+      ...source,
+      revision: 'next-pin',
+      artifacts: source.artifacts.map((file) =>
+        file.name === 'grammar.json'
+          ? {
+              ...file,
+              sha256: createHash('sha256').update(updatedGrammar).digest('hex'),
+            }
+          : file
+      ),
+    };
+    expect(
+      (
+        await importGrammarCatalog(
+          { sources: [revised] },
+          directory,
+          fetchResponse
+        )
+      ).converted
+    ).toBe(1);
+    expect(requests).toBe(before + 1);
+    expect(await readFile(join(directory, 'toy/grammar.json'), 'utf8')).toBe(
+      updatedGrammar
+    );
     const invalid = {
       ...source,
       artifacts: [{ ...artifacts[0], sha256: '0'.repeat(64) }],
