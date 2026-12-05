@@ -4,7 +4,7 @@
 
 use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
-use crate::formal::lexer::{Token, TokenType};
+use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
 
@@ -56,7 +56,7 @@ impl Parser {
             self.expect("(")?;
         }
         // C family: for (init; condition; update)
-        if self.tokens_until_block().any(|token| token.value == ";") {
+        if self.has_for_separators(parenthesized) {
             let initial = self.statement()?;
             let condition = self.expression()?;
             self.expect(";")?;
@@ -64,7 +64,7 @@ impl Parser {
             if parenthesized {
                 self.expect(")")?;
             }
-            let body = self.block()?;
+            let body = self.for_body()?;
             return counting_loop(initial, condition, update, body);
         }
         if self.syntax.id == "go" {
@@ -187,12 +187,41 @@ impl Parser {
         if opener == "(" || parenthesized {
             self.expect(")")?;
         }
-        let body = self.block()?;
+        let body = self.for_body()?;
         self.close_keyword_block()?;
         Ok(match range {
             Over::Array(array) => for_each_node(variable, array, body),
             Over::Range(range) => counting_node(variable, range, body),
         })
+    }
+
+    /// JavaScript and TypeScript can use one statement in place of a block.
+    fn for_body(&mut self) -> Parsed {
+        if !matches!(self.syntax.id, "javascript" | "typescript") {
+            return self.block();
+        }
+        let mut statements = Vec::new();
+        self.skip_newlines();
+        while self.kind(0) == TokenType::Comment {
+            statements.push(self.item()?);
+            self.skip_newlines();
+        }
+        if self.is("{") {
+            statements.extend(self.block()?.node_list("statements"));
+        } else if self.is("let") || self.is("const") {
+            return Err(GrammarError::syntax(
+                "A lexical declaration requires a block",
+                self.current().line,
+            ));
+        } else if !self.accept(";") {
+            let body = self.statement()?;
+            if body.is("Statements") {
+                statements.extend(body.node_list("statements"));
+            } else {
+                statements.push(body);
+            }
+        }
+        Ok(block(statements))
     }
 
     /// Ruby: `(first..last).each do |variable| ... end`
@@ -237,12 +266,19 @@ impl Parser {
         Ok(counting_node(variable, range, body))
     }
 
-    pub(crate) fn tokens_until_block(&self) -> impl Iterator<Item = &Token> {
-        self.tokens[self.position.min(self.tokens.len() - 1)..]
-            .iter()
-            .take_while(|token| {
-                !matches!(token.kind, TokenType::End | TokenType::Newline) && token.value != "{"
-            })
+    fn has_for_separators(&self, parenthesized: bool) -> bool {
+        let mut nested = 0;
+        for token in &self.tokens[self.position.min(self.tokens.len() - 1)..] {
+            match (token.kind, token.value.as_str()) {
+                (TokenType::End | TokenType::Newline, _) | (TokenType::Symbol, "{") => break,
+                (TokenType::Symbol, ")") if parenthesized && nested == 0 => break,
+                (TokenType::Symbol, ";") if nested == 0 => return true,
+                (TokenType::Symbol, "(") => nested += 1,
+                (TokenType::Symbol, ")") => nested -= 1,
+                _ => continue,
+            }
+        }
+        false
     }
 
     pub(crate) fn for_update(&mut self) -> Parsed<Update> {

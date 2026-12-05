@@ -4,6 +4,9 @@ import { integer, program } from './machine-reader-shared.js';
 const maxItems = 256;
 const maxInstructions = 512;
 const maxBytes = 4 * 1024 * 1024;
+const pageBytes = 65_536;
+const maxMemoryPages = 65_536;
+const textDecoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
 const decoder = new globalThis.TextDecoder('utf-8', {
   fatal: true,
   ignoreBOM: true,
@@ -16,8 +19,9 @@ const arithmetic = new Map([
   [0x81, 'remainder'],
 ]);
 const printImports = new Map([
-  ['print_integer', ['print-integer', 1]],
-  ['print_newline', ['print-newline', 0]],
+  ['print_integer', ['print-integer', [0x7e]]],
+  ['print_newline', ['print-newline', []]],
+  ['print_text', ['print-text', [0x7f, 0x7f]]],
 ]);
 
 class BinaryReader {
@@ -65,6 +69,10 @@ class BinaryReader {
 
   uint() {
     return Number(this.leb(32));
+  }
+
+  address() {
+    return Number(BigInt.asUintN(32, this.leb(32, true)));
   }
 
   expect(value, message) {
@@ -118,7 +126,7 @@ function sections(reader) {
       content.name();
       continue;
     }
-    if (id <= previous || ![1, 2, 3, 7, 10].includes(id)) {
+    if (id <= previous || ![1, 2, 3, 4, 5, 7, 10, 11].includes(id)) {
       throw content.error(`unsupported or out-of-order section ${id}`);
     }
     result.set(id, content);
@@ -139,12 +147,24 @@ function readVector(reader, read) {
 function readType(reader) {
   reader.expect(0x60, 'expected a function type');
   const i64 = () => reader.expect(0x7e, 'only i64 value types are supported');
-  const params = reader.vector(i64).length;
+  const parameters = reader.vector(() => reader.byte());
   const results = reader.vector(i64).length;
   if (results > 1) {
     throw reader.error('multiple function results are unsupported');
   }
-  return { params, results };
+  if (
+    !(
+      results === 0 &&
+      parameters.length === 2 &&
+      parameters.every((type) => type === 0x7f)
+    ) &&
+    parameters.some((type) => type !== 0x7e)
+  ) {
+    throw reader.error(
+      'only i64 parameters and the print_text signature are supported'
+    );
+  }
+  return { params: parameters.length, parameters, results };
 }
 
 function signature(reader, types) {
@@ -161,10 +181,90 @@ function readImport(reader, types) {
   reader.expect(0, 'only function imports are supported');
   const type = signature(reader, types);
   const host = printImports.get(field);
-  if (module !== 'env' || !host || type.params !== host[1] || type.results) {
+  if (
+    module !== 'env' ||
+    !host ||
+    type.results ||
+    type.params !== host[1].length ||
+    !type.parameters.every((parameter, index) => parameter === host[1][index])
+  ) {
     throw reader.error(`unsupported function import ${module}.${field}`);
   }
   return { ...type, operation: host[0] };
+}
+
+function readTable(reader) {
+  reader.expect(0x70, 'only funcref tables are supported');
+  const limits = reader.byte();
+  if (limits !== 0 && limits !== 1) {
+    throw reader.error('only 32-bit table limits are supported');
+  }
+  const minimum = reader.uint();
+  if (limits === 1 && reader.uint() < minimum) {
+    throw reader.error('invalid table limits');
+  }
+  if (minimum > maxItems) {
+    throw reader.error('table exceeds the supported initial size');
+  }
+}
+
+function readMemory(reader) {
+  const limits = reader.byte();
+  if (limits !== 0 && limits !== 1) {
+    throw reader.error('only 32-bit unshared memory is supported');
+  }
+  const minimum = reader.uint();
+  const maximum = limits === 1 ? reader.uint() : maxMemoryPages;
+  if (minimum > maximum || maximum > maxMemoryPages) {
+    throw reader.error('invalid memory limits');
+  }
+  return minimum * pageBytes;
+}
+
+function readData(reader, memoryBytes) {
+  const mode = reader.uint();
+  if (mode !== 0 && (mode !== 2 || reader.uint() !== 0)) {
+    throw reader.error('only active data segments for memory 0 are supported');
+  }
+  reader.expect(0x41, 'expected a constant data segment offset');
+  const start = reader.address();
+  reader.expect(0x0b, 'unexpected instruction in data segment offset');
+  const data = reader.slice();
+  const bytes = data.source.subarray(data.offset, data.end);
+  if (memoryBytes === undefined || start + bytes.length > memoryBytes) {
+    throw data.error('data segment is outside the initial memory');
+  }
+  return { start, bytes };
+}
+
+function staticText(reader, callable, memory) {
+  const offset = reader.address();
+  const unsupported =
+    'unsupported opcode 0x41 outside a static print_text call';
+  reader.expect(0x41, unsupported);
+  const length = reader.address();
+  reader.expect(0x10, unsupported);
+  if (callable[reader.uint()]?.operation !== 'print-text') {
+    throw reader.error(unsupported);
+  }
+  const end = offset + length;
+  if (!memory.exported || offset > 0x7fffffff || end > memory.size) {
+    throw reader.error('print_text range is outside exported memory');
+  }
+  if (length > memory.remainingTextBytes) {
+    throw reader.error('static text exceeds the supported total size');
+  }
+  memory.remainingTextBytes -= length;
+  const text = new Uint8Array(length);
+  // Memory is initially zero. Later segments take precedence in overlaps.
+  for (const { start, bytes } of memory.data) {
+    const first = Math.max(start, offset);
+    const last = Math.min(start + bytes.length, end);
+    if (first < last) {
+      text.set(bytes.subarray(first - start, last - start), first - offset);
+    }
+  }
+  return textDecoder.decode(text);
 }
 
 function freshName(base, used) {
@@ -176,13 +276,30 @@ function freshName(base, used) {
   return name;
 }
 
-function exportNames(reader, imports, functions) {
+function exportNames(reader, imports, functions, memory) {
   const names = new Map();
   const seen = new Set();
   readVector(reader, (entry) => {
     const name = entry.name();
-    entry.expect(0, 'only function exports are supported');
-    const index = entry.uint() - imports.length;
+    const kind = entry.byte();
+    const exportedIndex = entry.uint();
+    if (kind === 2) {
+      if (
+        name !== 'memory' ||
+        exportedIndex !== 0 ||
+        memory.size === undefined ||
+        seen.has(name)
+      ) {
+        throw entry.error(`unsupported or duplicate memory export ${name}`);
+      }
+      seen.add(name);
+      memory.exported = true;
+      return;
+    }
+    if (kind !== 0) {
+      throw entry.error('only function and memory exports are supported');
+    }
+    const index = exportedIndex - imports.length;
     if (
       index < 0 ||
       index >= functions.length ||
@@ -204,7 +321,10 @@ function exportNames(reader, imports, functions) {
   }));
 }
 
-function readOperation(reader, opcode, slotCount, callable) {
+function readOperation(reader, opcode, slotCount, callable, memory) {
+  if (opcode === 0x41) {
+    return [['print-text', staticText(reader, callable, memory)], 0, 0];
+  }
   if (opcode === 0x42) {
     return [['push', integer(reader.leb(64, true))], 0, 1];
   }
@@ -217,7 +337,11 @@ function readOperation(reader, opcode, slotCount, callable) {
   }
   if (opcode === 0x10) {
     const target = callable[reader.uint()];
-    if (!target || target.name === 'main') {
+    if (
+      !target ||
+      target.name === 'main' ||
+      target.operation === 'print-text'
+    ) {
       throw reader.error('unsupported call target');
     }
     const instruction = target.operation
@@ -234,7 +358,7 @@ function readOperation(reader, opcode, slotCount, callable) {
   throw reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
 }
 
-function readBody(reader, type, callable, functionNames) {
+function readBody(reader, type, callable, functionNames, memory) {
   const { params, name, results } = type;
   if (name === 'main' && (params !== 0 || results !== 0)) {
     throw reader.error('main must have no parameters or results');
@@ -285,7 +409,8 @@ function readBody(reader, type, callable, functionNames) {
       reader,
       opcode,
       slotCount,
-      callable
+      callable,
+      memory
     );
     if (depth < consumed) {
       throw reader.error('instruction stack underflow');
@@ -314,8 +439,29 @@ export function readWasmBinary(source) {
   const parts = sections(reader);
   const types = readVector(parts.get(1), readType);
   const imports = readVector(parts.get(2), (item) => readImport(item, types));
-  const functions = readVector(parts.get(3), (item) => signature(item, types));
-  const named = exportNames(parts.get(7), imports, functions);
+  const functions = readVector(parts.get(3), (item) => {
+    const type = signature(item, types);
+    if (type.parameters.some((parameter) => parameter !== 0x7e)) {
+      throw item.error(
+        'only i64 parameters are supported in defined functions'
+      );
+    }
+    return type;
+  });
+  // The supported imports, exports, sections and opcodes cannot expose or
+  // access a table. Validate its declaration without materializing it.
+  readVector(parts.get(4), readTable);
+  const memories = readVector(parts.get(5), readMemory);
+  if (memories.length > 1) {
+    throw reader.error('only one memory is supported');
+  }
+  const memory = {
+    size: memories[0],
+    exported: false,
+    remainingTextBytes: maxBytes,
+    data: readVector(parts.get(11), (item) => readData(item, memories[0])),
+  };
+  const named = exportNames(parts.get(7), imports, functions, memory);
   const callable = [...imports, ...named];
   const bodies = readVector(parts.get(10), (item) => item.slice());
   if (named.length !== bodies.length) {
@@ -325,7 +471,7 @@ export function readWasmBinary(source) {
   return program(
     [],
     bodies.map((body, index) =>
-      readBody(body, named[index], callable, functionNames)
+      readBody(body, named[index], callable, functionNames, memory)
     )
   );
 }

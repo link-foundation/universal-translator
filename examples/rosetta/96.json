@@ -1,0 +1,16 @@
+{
+  "revision": 418848,
+  "source": "",
+  "sources": { "python": "" },
+  "runs": [
+    {
+      "stdout": ""
+    }
+  ],
+  "binaries": {
+    "wasm": ["AGFzbQEAAAABBAFgAAADAgEABwgBBG1haW4AAAoEAQIACw=="],
+    "jvm-class": [
+      "yv66vgAAADQADAoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWBwAIAQAETWFpbgEABENvZGUBAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgAhAAcAAgAAAAAAAgABAAUABgABAAkAAAARAAEAAQAAAAUqtwABsQAAAAAACQAKAAsAAQAJAAAADQAAAAEAAAABsQAAAAAAAA=="
+    ]
+  }
+}

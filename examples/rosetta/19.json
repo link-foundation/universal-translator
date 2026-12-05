@@ -1,0 +1,16 @@
+{
+  "revision": 420471,
+  "source": "console.log('Hello world!');\n",
+  "sources": {
+    "python": "print(\"Hello world!\")\n"
+  },
+  "runs": [{ "stdout": "Hello world!\n" }],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABCQJgAn9/AGAAAAImAgNlbnYKcHJpbnRfdGV4dAAAA2Vudg1wcmludF9uZXdsaW5lAAEDAgEBBQMBAAEHEQIGbWVtb3J5AgAEbWFpbgACCgwBCgBBEEEMEAAQAQsLGAIAQRALDEhlbGxvIHdvcmxkPwBBGwsBIQ=="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAGgoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsIAA4BAAxIZWxsbyB3b3JsZCEKABAAEQcAEgwAEwAUAQATamF2YS9pby9QcmludFN0cmVhbQEAB3ByaW50bG4BABUoTGphdmEvbGFuZy9TdHJpbmc7KVYHABYBAARNYWluAQAEQ29kZQEABG1haW4BABYoW0xqYXZhL2xhbmcvU3RyaW5nOylWACEAFQACAAAAAAACAAEABQAGAAEAFwAAABEAAQABAAAABSq3AAGxAAAAAAAJABgAGQABABcAAAAVAAIAAQAAAAmyAAcSDbYAD7EAAAAAAAA="
+    ]
+  }
+}

@@ -1,5 +1,6 @@
-//! Reader for the straight-line i64 subset of the WebAssembly 1.0 binary format.
+//! Reader for straight-line i64 code and static text in WebAssembly binaries.
 
+use std::cell::Cell;
 use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
@@ -9,6 +10,8 @@ use crate::meta::GrammarError;
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
+const PAGE_BYTES: u64 = 65_536;
+const MAX_MEMORY_PAGES: u64 = 65_536;
 
 struct Reader<'a> {
     source: &'a [u8],
@@ -66,6 +69,10 @@ impl<'a> Reader<'a> {
         Ok(self.leb(32, false)? as usize)
     }
 
+    fn address(&mut self) -> Result<u64> {
+        Ok(u64::from(self.leb(32, true)? as u32))
+    }
+
     fn expect(&mut self, value: u8, message: &str) -> Result<()> {
         if self.byte()? != value {
             return Err(self.error(message));
@@ -109,7 +116,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 11]> {
+fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 12]> {
     let mut result = std::array::from_fn(|_| None);
     let mut previous = 0;
     while reader.offset < reader.end {
@@ -119,7 +126,7 @@ fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 11]> {
             content.name()?;
             continue;
         }
-        if id <= previous || !matches!(id, 1 | 2 | 3 | 7 | 10) {
+        if id <= previous || !matches!(id, 1 | 2 | 3 | 4 | 5 | 7 | 10 | 11) {
             return Err(content.error(format!("unsupported or out-of-order section {id}")));
         }
         result[usize::from(id)] = Some(content);
@@ -144,18 +151,27 @@ fn read_vector<'a, T>(
 struct Signature {
     params: usize,
     results: usize,
+    text_parameters: bool,
 }
 
 fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
     reader.expect(0x60, "expected a function type")?;
     let i64_type =
         |reader: &mut Reader<'_>| reader.expect(0x7e, "only i64 value types are supported");
-    let params = reader.vector(i64_type)?.len();
+    let parameters = reader.vector(Reader::byte)?;
     let results = reader.vector(i64_type)?.len();
     if results > 1 {
         return Err(reader.error("multiple function results are unsupported"));
     }
-    Ok(Signature { params, results })
+    let text_parameters = parameters == [0x7f, 0x7f] && results == 0;
+    if !text_parameters && parameters.iter().any(|&value| value != 0x7e) {
+        return Err(reader.error("only i64 parameters and the print_text signature are supported"));
+    }
+    Ok(Signature {
+        params: parameters.len(),
+        results,
+        text_parameters,
+    })
 }
 
 fn signature(reader: &mut Reader<'_>, types: &[Signature]) -> Result<Signature> {
@@ -165,15 +181,115 @@ fn signature(reader: &mut Reader<'_>, types: &[Signature]) -> Result<Signature> 
         .ok_or_else(|| reader.error("unknown function type"))
 }
 
-fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<(Signature, Instruction)> {
+enum PrintImport {
+    Integer,
+    Newline,
+    Text,
+}
+
+fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<PrintImport> {
     let module = reader.name()?;
     let field = reader.name()?;
     reader.expect(0, "only function imports are supported")?;
     let signature = signature(reader, types)?;
-    match (module, field, signature.params, signature.results) {
-        ("env", "print_integer", 1, 0) => Ok((signature, Instruction::PrintInteger)),
-        ("env", "print_newline", 0, 0) => Ok((signature, Instruction::PrintNewline)),
+    match (
+        module,
+        field,
+        signature.params,
+        signature.results,
+        signature.text_parameters,
+    ) {
+        ("env", "print_integer", 1, 0, false) => Ok(PrintImport::Integer),
+        ("env", "print_newline", 0, 0, false) => Ok(PrintImport::Newline),
+        ("env", "print_text", 2, 0, true) => Ok(PrintImport::Text),
         _ => Err(reader.error(format!("unsupported function import {module}.{field}"))),
+    }
+}
+
+fn read_table(reader: &mut Reader<'_>) -> Result<()> {
+    reader.expect(0x70, "only funcref tables are supported")?;
+    let limits = reader.byte()?;
+    if limits > 1 {
+        return Err(reader.error("only 32-bit table limits are supported"));
+    }
+    let minimum = reader.uint()?;
+    if limits == 1 && reader.uint()? < minimum {
+        return Err(reader.error("invalid table limits"));
+    }
+    if minimum > MAX_ITEMS {
+        return Err(reader.error("table exceeds the supported initial size"));
+    }
+    Ok(())
+}
+
+fn read_memory(reader: &mut Reader<'_>) -> Result<u64> {
+    let limits = reader.byte()?;
+    if limits > 1 {
+        return Err(reader.error("only 32-bit unshared memory is supported"));
+    }
+    let minimum = reader.leb(32, false)? as u64;
+    let maximum = if limits == 1 {
+        reader.leb(32, false)? as u64
+    } else {
+        MAX_MEMORY_PAGES
+    };
+    if minimum > maximum || maximum > MAX_MEMORY_PAGES {
+        return Err(reader.error("invalid memory limits"));
+    }
+    Ok(minimum * PAGE_BYTES)
+}
+
+struct DataSegment<'a> {
+    start: u64,
+    bytes: &'a [u8],
+}
+
+fn read_data<'a>(reader: &mut Reader<'a>, memory_size: Option<u64>) -> Result<DataSegment<'a>> {
+    let mode = reader.uint()?;
+    if mode != 0 && (mode != 2 || reader.uint()? != 0) {
+        return Err(reader.error("only active data segments for memory 0 are supported"));
+    }
+    reader.expect(0x41, "expected a constant data segment offset")?;
+    let start = reader.address()?;
+    reader.expect(0x0b, "unexpected instruction in data segment offset")?;
+    let data = reader.slice()?;
+    let bytes = &data.source[data.offset..data.end];
+    if memory_size.is_none_or(|size| start + bytes.len() as u64 > size) {
+        return Err(data.error("data segment is outside the initial memory"));
+    }
+    Ok(DataSegment { start, bytes })
+}
+
+struct StaticMemory<'a> {
+    size: Option<u64>,
+    exported: bool,
+    remaining_text_bytes: Cell<u64>,
+    data: Vec<DataSegment<'a>>,
+}
+
+impl StaticMemory<'_> {
+    fn read_text(&self, reader: &Reader<'_>, offset: u64, length: u64) -> Result<String> {
+        let end = offset + length;
+        if !self.exported || offset > i32::MAX as u64 || self.size.is_none_or(|size| end > size) {
+            return Err(reader.error("print_text range is outside exported memory"));
+        }
+        self.remaining_text_bytes.set(
+            self.remaining_text_bytes
+                .get()
+                .checked_sub(length)
+                .ok_or_else(|| reader.error("static text exceeds the supported total size"))?,
+        );
+        let mut text = vec![0; length as usize];
+        // Memory is initially zero. Later segments take precedence in overlaps.
+        for &DataSegment { start, bytes } in &self.data {
+            let first = start.max(offset);
+            let last = (start + bytes.len() as u64).min(end);
+            if first < last {
+                text[(first - offset) as usize..(last - offset) as usize]
+                    .copy_from_slice(&bytes[(first - start) as usize..(last - start) as usize]);
+            }
+        }
+        Ok(String::from_utf8_lossy(&text).into_owned())
     }
 }
 
@@ -196,13 +312,29 @@ fn function_names(
     reader: Option<Reader<'_>>,
     imports: usize,
     functions: usize,
+    memory: &mut StaticMemory<'_>,
 ) -> Result<Vec<String>> {
     let mut names = vec![None; functions];
     let mut used = HashSet::new();
     read_vector(reader, |entry| {
         let name = entry.name()?;
-        entry.expect(0, "only function exports are supported")?;
-        let index = entry.uint()?.checked_sub(imports);
+        let kind = entry.byte()?;
+        let exported_index = entry.uint()?;
+        if kind == 2 {
+            if name != "memory"
+                || exported_index != 0
+                || memory.size.is_none()
+                || !used.insert(name.to_owned())
+            {
+                return Err(entry.error(format!("unsupported or duplicate memory export {name}")));
+            }
+            memory.exported = true;
+            return Ok(());
+        }
+        if kind != 0 {
+            return Err(entry.error("only function and memory exports are supported"));
+        }
+        let index = exported_index.checked_sub(imports);
         let slot = index.and_then(|index| names.get_mut(index));
         match slot {
             Some(slot) if slot.is_none() && valid_name(name) && used.insert(name.to_owned()) => {
@@ -225,16 +357,21 @@ fn function_names(
 }
 
 struct Calls<'a> {
-    imports: &'a [(Signature, Instruction)],
+    imports: &'a [PrintImport],
     signatures: &'a [Signature],
     names: &'a [String],
+    memory: &'a StaticMemory<'a>,
 }
 
 impl Calls<'_> {
     fn read(&self, reader: &mut Reader<'_>) -> Result<(Instruction, usize, usize)> {
         let index = reader.uint()?;
-        if let Some((signature, instruction)) = self.imports.get(index) {
-            return Ok((instruction.clone(), signature.params, signature.results));
+        if let Some(import) = self.imports.get(index) {
+            return match import {
+                PrintImport::Integer => Ok((Instruction::PrintInteger, 1, 0)),
+                PrintImport::Newline => Ok((Instruction::PrintNewline, 0, 0)),
+                PrintImport::Text => Err(reader.error("unsupported call target")),
+            };
         }
         let index = index - self.imports.len();
         if let Some(name) = self.names.get(index).filter(|name| *name != "main") {
@@ -247,6 +384,20 @@ impl Calls<'_> {
         }
         Err(reader.error("unsupported call target"))
     }
+
+    fn read_static_text(&self, reader: &mut Reader<'_>) -> Result<Instruction> {
+        let unsupported = "unsupported opcode 0x41 outside a static print_text call";
+        let offset = reader.address()?;
+        reader.expect(0x41, unsupported)?;
+        let length = reader.address()?;
+        reader.expect(0x10, unsupported)?;
+        if !matches!(self.imports.get(reader.uint()?), Some(PrintImport::Text)) {
+            return Err(reader.error(unsupported));
+        }
+        Ok(Instruction::PrintText(
+            self.memory.read_text(reader, offset, length)?,
+        ))
+    }
 }
 
 fn read_operation(
@@ -256,6 +407,7 @@ fn read_operation(
     calls: &Calls<'_>,
 ) -> Result<(Instruction, usize, usize)> {
     match opcode {
+        0x41 => Ok((calls.read_static_text(reader)?, 0, 0)),
         0x42 => Ok((
             Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
             0,
@@ -306,7 +458,9 @@ fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<usize> {
 
 fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<Procedure> {
     let name = &calls.names[index];
-    let Signature { params, results } = calls.signatures[index];
+    let Signature {
+        params, results, ..
+    } = calls.signatures[index];
     if name == "main" && (params != 0 || results != 0) {
         return Err(reader.error("main must have no parameters or results"));
     }
@@ -362,7 +516,7 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
     Err(reader.error("too many instructions in a straight-line function"))
 }
 
-/// Decode a bounded version-1 module using the translator's i64 print ABI.
+/// Decode a bounded version-1 module using the translator's print ABI.
 pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut reader = Reader {
         source,
@@ -378,12 +532,38 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut parts = sections(&mut reader)?;
     let types = read_vector(parts[1].take(), read_type)?;
     let imports = read_vector(parts[2].take(), |item| read_import(item, &types))?;
-    let signatures = read_vector(parts[3].take(), |item| signature(item, &types))?;
-    let names = function_names(parts[7].take(), imports.len(), signatures.len())?;
+    let signatures = read_vector(parts[3].take(), |item| {
+        let signature = signature(item, &types)?;
+        if signature.text_parameters {
+            return Err(item.error("only i64 parameters are supported in defined functions"));
+        }
+        Ok(signature)
+    })?;
+    // The supported imports, exports, sections and opcodes cannot expose or
+    // access a table. Validate its declaration without materializing it.
+    read_vector(parts[4].take(), read_table)?;
+    let memories = read_vector(parts[5].take(), read_memory)?;
+    if memories.len() > 1 {
+        return Err(reader.error("only one memory is supported"));
+    }
+    let size = memories.first().copied();
+    let mut memory = StaticMemory {
+        size,
+        exported: false,
+        remaining_text_bytes: Cell::new(MAX_BYTES as u64),
+        data: read_vector(parts[11].take(), |item| read_data(item, size))?,
+    };
+    let names = function_names(
+        parts[7].take(),
+        imports.len(),
+        signatures.len(),
+        &mut memory,
+    )?;
     let calls = Calls {
         imports: &imports,
         signatures: &signatures,
         names: &names,
+        memory: &memory,
     };
     let bodies = read_vector(parts[10].take(), Reader::slice)?;
     if names.len() != bodies.len() {

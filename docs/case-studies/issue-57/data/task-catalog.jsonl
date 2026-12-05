@@ -1,0 +1,1792 @@
+{"pageid":16,"title":"File input/output","revision":420389,"categories":["Programming_Tasks"]}
+{"pageid":19,"title":"Hello world/Text","revision":420471,"categories":["Programming_Tasks"]}
+{"pageid":54,"title":"Table creation","revision":410676,"categories":["Draft_Programming_Tasks"]}
+{"pageid":56,"title":"Window creation","revision":404836,"categories":["Programming_Tasks"]}
+{"pageid":96,"title":"Empty program","revision":418848,"categories":["Programming_Tasks"]}
+{"pageid":117,"title":"Determine if a string is numeric","revision":419014,"categories":["Programming_Tasks"]}
+{"pageid":121,"title":"Sorting algorithms/Bubble sort","revision":420280,"categories":["Programming_Tasks"]}
+{"pageid":128,"title":"Collections","revision":419930,"categories":["Programming_Tasks"]}
+{"pageid":130,"title":"Hash from two arrays","revision":418070,"categories":["Programming_Tasks"]}
+{"pageid":132,"title":"Apply a callback to an array","revision":420356,"categories":["Programming_Tasks"]}
+{"pageid":144,"title":"Associative array/Creation","revision":420493,"categories":["Programming_Tasks"]}
+{"pageid":145,"title":"XML/XPath","revision":419598,"categories":["Programming_Tasks"]}
+{"pageid":148,"title":"Remove duplicate elements","revision":418539,"categories":["Programming_Tasks"]}
+{"pageid":149,"title":"Filter","revision":418249,"categories":["Programming_Tasks"]}
+{"pageid":176,"title":"Table creation/Postal addresses","revision":420902,"categories":["Programming_Tasks"]}
+{"pageid":177,"title":"SOAP","revision":413897,"categories":["Programming_Tasks"]}
+{"pageid":188,"title":"Regular expressions","revision":419921,"categories":["Programming_Tasks"]}
+{"pageid":245,"title":"Higher-order functions","revision":420265,"categories":["Programming_Tasks"]}
+{"pageid":247,"title":"XML/DOM serialization","revision":418008,"categories":["Programming_Tasks"]}
+{"pageid":250,"title":"Towers of Hanoi","revision":420286,"categories":["Programming_Tasks"]}
+{"pageid":252,"title":"Walk a directory/Non-recursively","revision":416108,"categories":["Programming_Tasks"]}
+{"pageid":269,"title":"Pointers and references","revision":420553,"categories":["Programming_Tasks"]}
+{"pageid":272,"title":"Conditional structures","revision":419833,"categories":["Programming_Tasks"]}
+{"pageid":273,"title":"Flow-control structures","revision":420339,"categories":["Programming_Tasks"]}
+{"pageid":274,"title":"Exceptions","revision":420254,"categories":["Programming_Tasks"]}
+{"pageid":319,"title":"Classes","revision":420250,"categories":["Programming_Tasks"]}
+{"pageid":321,"title":"Sort an integer array","revision":418114,"categories":["Programming_Tasks"]}
+{"pageid":326,"title":"Walk a directory/Recursively","revision":416109,"categories":["Programming_Tasks"]}
+{"pageid":344,"title":"Sort using a custom comparator","revision":419943,"categories":["Programming_Tasks"]}
+{"pageid":357,"title":"Execute a system command","revision":418191,"categories":["Programming_Tasks"]}
+{"pageid":377,"title":"Tokenize a string","revision":419457,"categories":["Programming_Tasks"]}
+{"pageid":381,"title":"Hostname","revision":420951,"categories":["Programming_Tasks"]}
+{"pageid":384,"title":"SQL-based authentication","revision":420335,"categories":["Programming_Tasks"]}
+{"pageid":387,"title":"Concurrent computing","revision":420253,"categories":["Programming_Tasks"]}
+{"pageid":393,"title":"Fork","revision":413184,"categories":["Programming_Tasks"]}
+{"pageid":398,"title":"Synchronous concurrency","revision":420569,"categories":["Programming_Tasks"]}
+{"pageid":399,"title":"Metered concurrency","revision":420123,"categories":["Programming_Tasks"]}
+{"pageid":401,"title":"String case","revision":420343,"categories":["Programming_Tasks"]}
+{"pageid":402,"title":"Formatted numeric output","revision":412804,"categories":["Programming_Tasks"]}
+{"pageid":403,"title":"Command-line arguments","revision":420252,"categories":["Programming_Tasks"]}
+{"pageid":414,"title":"Simple windowed application","revision":419664,"categories":["Programming_Tasks"]}
+{"pageid":423,"title":"Copy a string","revision":418049,"categories":["Programming_Tasks"]}
+{"pageid":424,"title":"Increment a numerical string","revision":418876,"categories":["Programming_Tasks"]}
+{"pageid":425,"title":"Enumerations","revision":420418,"categories":["Programming_Tasks"]}
+{"pageid":426,"title":"Polymorphism","revision":414408,"categories":["Programming_Tasks"]}
+{"pageid":427,"title":"Compound data type","revision":420331,"categories":["Programming_Tasks"]}
+{"pageid":428,"title":"Stack","revision":420283,"categories":["Programming_Tasks"]}
+{"pageid":439,"title":"Create a two-dimensional array at runtime","revision":419580,"categories":["Programming_Tasks"]}
+{"pageid":442,"title":"Address of a variable","revision":419804,"categories":["Programming_Tasks"]}
+{"pageid":443,"title":"Variable size/Set","revision":413114,"categories":["Programming_Tasks"]}
+{"pageid":444,"title":"Variable size/Get","revision":414570,"categories":["Programming_Tasks"]}
+{"pageid":448,"title":"Memory layout of a data structure","revision":414338,"categories":["Programming_Tasks"]}
+{"pageid":449,"title":"Define a primitive data type","revision":420544,"categories":["Programming_Tasks"]}
+{"pageid":450,"title":"Object serialization","revision":420334,"categories":["Programming_Tasks"]}
+{"pageid":451,"title":"Comments","revision":420470,"categories":["Programming_Tasks"]}
+{"pageid":453,"title":"Introspection","revision":420401,"categories":["Programming_Tasks"]}
+{"pageid":458,"title":"Singly-linked list/Element definition","revision":418470,"categories":["Programming_Tasks"]}
+{"pageid":460,"title":"Singly-linked list/Element insertion","revision":418474,"categories":["Programming_Tasks"]}
+{"pageid":469,"title":"Integer comparison","revision":418199,"categories":["Programming_Tasks"]}
+{"pageid":473,"title":"Random numbers","revision":420050,"categories":["Programming_Tasks"]}
+{"pageid":475,"title":"Check that file exists","revision":418046,"categories":["Programming_Tasks"]}
+{"pageid":476,"title":"Create a file","revision":420003,"categories":["Programming_Tasks"]}
+{"pageid":477,"title":"File size","revision":418193,"categories":["Programming_Tasks"]}
+{"pageid":478,"title":"Delete a file","revision":420007,"categories":["Programming_Tasks"]}
+{"pageid":479,"title":"Rename a file","revision":420053,"categories":["Programming_Tasks"]}
+{"pageid":480,"title":"File modification time","revision":420183,"categories":["Programming_Tasks"]}
+{"pageid":491,"title":"Doubly-linked list/Element definition","revision":418483,"categories":["Programming_Tasks"]}
+{"pageid":504,"title":"Arithmetic/Integer","revision":419820,"categories":["Programming_Tasks"]}
+{"pageid":507,"title":"OpenGL","revision":420214,"categories":["Programming_Tasks"]}
+{"pageid":508,"title":"HTTPS/Authenticated","revision":415874,"categories":["Programming_Tasks"]}
+{"pageid":515,"title":"Greatest subsequential sum","revision":417347,"categories":["Programming_Tasks"]}
+{"pageid":518,"title":"Doubly-linked list/Element insertion","revision":418486,"categories":["Programming_Tasks"]}
+{"pageid":526,"title":"Date format","revision":420698,"categories":["Programming_Tasks"]}
+{"pageid":527,"title":"Sort an array of composite structures","revision":416039,"categories":["Programming_Tasks"]}
+{"pageid":530,"title":"Distributed programming","revision":418188,"categories":["Programming_Tasks"]}
+{"pageid":534,"title":"Generic swap","revision":418452,"categories":["Programming_Tasks"]}
+{"pageid":548,"title":"Add a variable to a class instance at runtime","revision":417044,"categories":["Programming_Tasks"]}
+{"pageid":552,"title":"Function definition","revision":418195,"categories":["Programming_Tasks"]}
+{"pageid":560,"title":"Sorting algorithms/Quicksort","revision":420513,"categories":["Programming_Tasks"]}
+{"pageid":561,"title":"Delegates","revision":418475,"categories":["Programming_Tasks"]}
+{"pageid":563,"title":"FizzBuzz","revision":420294,"categories":["Programming_Tasks"]}
+{"pageid":564,"title":"100 doors","revision":420243,"categories":["Programming_Tasks"]}
+{"pageid":580,"title":"Sieve of Eratosthenes","revision":420501,"categories":["Programming_Tasks"]}
+{"pageid":584,"title":"Secure temporary file","revision":414458,"categories":["Programming_Tasks"]}
+{"pageid":589,"title":"Singly-linked list/Traversal","revision":418476,"categories":["Programming_Tasks"]}
+{"pageid":594,"title":"Queue/Definition","revision":420322,"categories":["Programming_Tasks"]}
+{"pageid":599,"title":"Algebraic data types","revision":420317,"categories":["Programming_Tasks"]}
+{"pageid":603,"title":"List comprehensions","revision":420399,"categories":["Programming_Tasks"]}
+{"pageid":612,"title":"Binary search","revision":420247,"categories":["Programming_Tasks"]}
+{"pageid":615,"title":"Parametric polymorphism","revision":414380,"categories":["Programming_Tasks"]}
+{"pageid":616,"title":"Quine","revision":417569,"categories":["Programming_Tasks"]}
+{"pageid":625,"title":"Sorting algorithms/Insertion sort","revision":420960,"categories":["Programming_Tasks"]}
+{"pageid":633,"title":"Special characters","revision":419946,"categories":["Programming_Tasks"]}
+{"pageid":634,"title":"Literals/String","revision":415263,"categories":["Programming_Tasks"]}
+{"pageid":646,"title":"Determine if only one instance is running","revision":415765,"categories":["Programming_Tasks"]}
+{"pageid":653,"title":"Logical operations","revision":418077,"categories":["Programming_Tasks"]}
+{"pageid":654,"title":"Bitwise operations","revision":419985,"categories":["Programming_Tasks"]}
+{"pageid":655,"title":"MD5","revision":420109,"categories":["Programming_Tasks"]}
+{"pageid":656,"title":"Rot-13","revision":420378,"categories":["Programming_Tasks"]}
+{"pageid":657,"title":"Primality by trial division","revision":420274,"categories":["Programming_Tasks"]}
+{"pageid":705,"title":"JSON","revision":420267,"categories":["Programming_Tasks"]}
+{"pageid":717,"title":"Sockets","revision":420481,"categories":["Programming_Tasks"]}
+{"pageid":722,"title":"Execute Brain****","revision":417284,"categories":["Programming_Tasks"]}
+{"pageid":748,"title":"Sum and product of an array","revision":418120,"categories":["Programming_Tasks"]}
+{"pageid":770,"title":"Multiplicative order","revision":418668,"categories":["Programming_Tasks"]}
+{"pageid":774,"title":"Combinations","revision":415712,"categories":["Programming_Tasks"]}
+{"pageid":777,"title":"Matrix multiplication","revision":420420,"categories":["Programming_Tasks"]}
+{"pageid":779,"title":"Sleep","revision":420435,"categories":["Programming_Tasks"]}
+{"pageid":780,"title":"Sum of squares","revision":419113,"categories":["Programming_Tasks"]}
+{"pageid":781,"title":"Averages/Arithmetic mean","revision":420372,"categories":["Programming_Tasks"]}
+{"pageid":783,"title":"Arithmetic evaluation","revision":420438,"categories":["Programming_Tasks"]}
+{"pageid":788,"title":"Roots of unity","revision":420164,"categories":["Programming_Tasks"]}
+{"pageid":789,"title":"Forward difference","revision":415837,"categories":["Programming_Tasks"]}
+{"pageid":790,"title":"Greatest common divisor","revision":420262,"categories":["Programming_Tasks"]}
+{"pageid":794,"title":"Man or boy test","revision":416694,"categories":["Programming_Tasks"]}
+{"pageid":796,"title":"Numerical integration","revision":417845,"categories":["Programming_Tasks"]}
+{"pageid":797,"title":"Proof","revision":386741,"categories":["Draft_Programming_Tasks"]}
+{"pageid":800,"title":"Write float arrays to a text file","revision":417741,"categories":["Programming_Tasks"]}
+{"pageid":801,"title":"Time a function","revision":420086,"categories":["Programming_Tasks"]}
+{"pageid":802,"title":"Plot coordinate pairs","revision":419357,"categories":["Programming_Tasks"]}
+{"pageid":803,"title":"Polynomial regression","revision":414410,"categories":["Programming_Tasks"]}
+{"pageid":805,"title":"Compare sorting algorithms' performance","revision":415719,"categories":["Programming_Tasks"]}
+{"pageid":814,"title":"Trigonometric functions","revision":419133,"categories":["Programming_Tasks"]}
+{"pageid":832,"title":"String length","revision":420285,"categories":["Programming_Tasks"]}
+{"pageid":836,"title":"Infinity","revision":419991,"categories":["Programming_Tasks"]}
+{"pageid":841,"title":"System time","revision":420955,"categories":["Programming_Tasks"]}
+{"pageid":860,"title":"Singleton","revision":418468,"categories":["Programming_Tasks"]}
+{"pageid":861,"title":"Prime decomposition","revision":419129,"categories":["Programming_Tasks"]}
+{"pageid":889,"title":"Sorting algorithms/Merge sort","revision":420281,"categories":["Programming_Tasks"]}
+{"pageid":900,"title":"Matrix transposition","revision":420421,"categories":["Programming_Tasks"]}
+{"pageid":932,"title":"Hello world/Graphical","revision":420263,"categories":["Programming_Tasks"]}
+{"pageid":950,"title":"Lucas-Lehmer test","revision":416693,"categories":["Programming_Tasks"]}
+{"pageid":953,"title":"Detect division by zero","revision":420025,"categories":["Programming_Tasks"]}
+{"pageid":955,"title":"Input loop","revision":415883,"categories":["Programming_Tasks"]}
+{"pageid":959,"title":"Exponentiation operator","revision":419875,"categories":["Programming_Tasks"]}
+{"pageid":961,"title":"Matrix-exponentiation operator","revision":418466,"categories":["Programming_Tasks"]}
+{"pageid":975,"title":"Roots of a function","revision":413884,"categories":["Programming_Tasks"]}
+{"pageid":977,"title":"Sum of a series","revision":418122,"categories":["Programming_Tasks"]}
+{"pageid":1018,"title":"99 bottles of beer","revision":420288,"categories":["Programming_Tasks"]}
+{"pageid":1022,"title":"Fibonacci sequence","revision":420295,"categories":["Programming_Tasks"]}
+{"pageid":1035,"title":"Non-decimal radices/Convert","revision":413802,"categories":["Programming_Tasks"]}
+{"pageid":1043,"title":"Arithmetic/Complex","revision":420068,"categories":["Programming_Tasks"]}
+{"pageid":1058,"title":"Sierpinski triangle","revision":420097,"categories":["Programming_Tasks"]}
+{"pageid":1090,"title":"Sierpinski carpet","revision":419226,"categories":["Programming_Tasks"]}
+{"pageid":1122,"title":"Pascal's triangle/Puzzle","revision":417523,"categories":["Programming_Tasks"]}
+{"pageid":1126,"title":"Amb","revision":420326,"categories":["Programming_Tasks"]}
+{"pageid":1130,"title":"Non-continuous subsequences","revision":418346,"categories":["Programming_Tasks"]}
+{"pageid":1132,"title":"Dragon curve","revision":419233,"categories":["Programming_Tasks"]}
+{"pageid":1135,"title":"Formal power series","revision":414219,"categories":["Programming_Tasks"]}
+{"pageid":1141,"title":"Roman numerals/Encode","revision":420278,"categories":["Programming_Tasks"]}
+{"pageid":1168,"title":"Loops/Infinite","revision":420850,"categories":["Programming_Tasks"]}
+{"pageid":1170,"title":"Loops/For","revision":420054,"categories":["Programming_Tasks"]}
+{"pageid":1172,"title":"Loops/While","revision":420049,"categories":["Programming_Tasks"]}
+{"pageid":1173,"title":"Loops/Foreach","revision":420035,"categories":["Programming_Tasks"]}
+{"pageid":1175,"title":"Loops/Do-while","revision":419876,"categories":["Programming_Tasks"]}
+{"pageid":1180,"title":"Loops/N plus one half","revision":419670,"categories":["Programming_Tasks"]}
+{"pageid":1181,"title":"Loops/Downward for","revision":420055,"categories":["Programming_Tasks"]}
+{"pageid":1182,"title":"Reverse a string","revision":420276,"categories":["Programming_Tasks"]}
+{"pageid":1184,"title":"Program termination","revision":415100,"categories":["Programming_Tasks"]}
+{"pageid":1185,"title":"Loops/Continue","revision":418313,"categories":["Programming_Tasks"]}
+{"pageid":1188,"title":"Playing cards","revision":420149,"categories":["Programming_Tasks"]}
+{"pageid":1189,"title":"Inheritance/Single","revision":412848,"categories":["Programming_Tasks"]}
+{"pageid":1191,"title":"Inheritance/Multiple","revision":412847,"categories":["Programming_Tasks"]}
+{"pageid":1194,"title":"Execute SNUSP","revision":417973,"categories":["Programming_Tasks"]}
+{"pageid":1200,"title":"Real constants and functions","revision":418103,"categories":["Programming_Tasks"]}
+{"pageid":1201,"title":"Sorting algorithms/Bogosort","revision":420143,"categories":["Programming_Tasks"]}
+{"pageid":1203,"title":"Longest common subsequence","revision":419869,"categories":["Programming_Tasks"]}
+{"pageid":1204,"title":"Sorting algorithms/Permutation sort","revision":419512,"categories":["Programming_Tasks"]}
+{"pageid":1212,"title":"Sorting algorithms/Shell sort","revision":414506,"categories":["Programming_Tasks"]}
+{"pageid":1216,"title":"Greatest element of a list","revision":419791,"categories":["Programming_Tasks"]}
+{"pageid":1219,"title":"Variadic function","revision":418131,"categories":["Programming_Tasks"]}
+{"pageid":1228,"title":"Power set","revision":418153,"categories":["Programming_Tasks"]}
+{"pageid":1239,"title":"Pascal's triangle","revision":419074,"categories":["Programming_Tasks"]}
+{"pageid":1302,"title":"Null object","revision":420091,"categories":["Programming_Tasks"]}
+{"pageid":1304,"title":"SEDOLs","revision":420388,"categories":["Programming_Tasks"]}
+{"pageid":1305,"title":"Zig-zag matrix","revision":419114,"categories":["Programming_Tasks"]}
+{"pageid":1311,"title":"Spiral matrix","revision":419099,"categories":["Programming_Tasks"]}
+{"pageid":1316,"title":"Monty Hall problem","revision":420062,"categories":["Programming_Tasks"]}
+{"pageid":1317,"title":"Active Directory/Search for a user","revision":375444,"categories":["Programming_Tasks"]}
+{"pageid":1325,"title":"LZW compression","revision":420503,"categories":["Programming_Tasks"]}
+{"pageid":1327,"title":"Active Directory/Connect","revision":375420,"categories":["Programming_Tasks"]}
+{"pageid":1331,"title":"Factorial","revision":420406,"categories":["Programming_Tasks"]}
+{"pageid":1336,"title":"Web scraping","revision":420204,"categories":["Programming_Tasks"]}
+{"pageid":1341,"title":"Perfect numbers","revision":419255,"categories":["Programming_Tasks"]}
+{"pageid":1357,"title":"Sequence of non-squares","revision":419249,"categories":["Programming_Tasks"]}
+{"pageid":1370,"title":"Shell one-liner","revision":409023,"categories":["Programming_Tasks"]}
+{"pageid":1375,"title":"Mutex","revision":420124,"categories":["Programming_Tasks"]}
+{"pageid":1383,"title":"RCRPG","revision":414422,"categories":["Programming_Tasks"]}
+{"pageid":1390,"title":"Ackermann function","revision":420552,"categories":["Programming_Tasks"]}
+{"pageid":1391,"title":"Monte Carlo methods","revision":419348,"categories":["Programming_Tasks"]}
+{"pageid":1392,"title":"Anagrams","revision":420329,"categories":["Programming_Tasks"]}
+{"pageid":1395,"title":"HTTP","revision":420266,"categories":["Programming_Tasks"]}
+{"pageid":1396,"title":"Number names","revision":415956,"categories":["Programming_Tasks"]}
+{"pageid":1397,"title":"Search a list","revision":419155,"categories":["Programming_Tasks"]}
+{"pageid":1404,"title":"Text processing/Max licenses in use","revision":420487,"categories":["Programming_Tasks"]}
+{"pageid":1412,"title":"One-dimensional cellular automata","revision":420070,"categories":["Programming_Tasks"]}
+{"pageid":1415,"title":"Conway's Game of Life","revision":420488,"categories":["Programming_Tasks"]}
+{"pageid":1416,"title":"Host introspection","revision":419965,"categories":["Programming_Tasks"]}
+{"pageid":1430,"title":"Polymorphic copy","revision":418479,"categories":["Programming_Tasks"]}
+{"pageid":1434,"title":"Dining philosophers","revision":420726,"categories":["Programming_Tasks"]}
+{"pageid":1435,"title":"Active object","revision":420311,"categories":["Programming_Tasks"]}
+{"pageid":1440,"title":"Text processing/1","revision":420964,"categories":["Programming_Tasks"]}
+{"pageid":1445,"title":"Window creation/X11","revision":416112,"categories":["Programming_Tasks"]}
+{"pageid":1447,"title":"Text processing/2","revision":420567,"categories":["Programming_Tasks"]}
+{"pageid":1448,"title":"Percentage difference between images","revision":419752,"categories":["Programming_Tasks"]}
+{"pageid":1450,"title":"Align columns","revision":420318,"categories":["Programming_Tasks"]}
+{"pageid":1454,"title":"Character codes","revision":419019,"categories":["Programming_Tasks"]}
+{"pageid":1456,"title":"Probabilistic choice","revision":420425,"categories":["Programming_Tasks"]}
+{"pageid":1467,"title":"Abstract type","revision":420249,"categories":["Programming_Tasks"]}
+{"pageid":1473,"title":"Sorting algorithms/Selection sort","revision":414505,"categories":["Programming_Tasks"]}
+{"pageid":1474,"title":"Jensen's Device","revision":419668,"categories":["Programming_Tasks"]}
+{"pageid":1481,"title":"Sorting algorithms/Cocktail sort","revision":417781,"categories":["Programming_Tasks"]}
+{"pageid":1484,"title":"Roots of a quadratic function","revision":420482,"categories":["Programming_Tasks"]}
+{"pageid":1528,"title":"Knapsack problem/Unbounded","revision":418312,"categories":["Programming_Tasks"]}
+{"pageid":1535,"title":"Top rank per group","revision":417685,"categories":["Programming_Tasks"]}
+{"pageid":1541,"title":"Palindrome detection","revision":420273,"categories":["Programming_Tasks"]}
+{"pageid":1543,"title":"Constrained genericity","revision":416890,"categories":["Programming_Tasks"]}
+{"pageid":1544,"title":"Bitmap","revision":415673,"categories":["Programming_Tasks"]}
+{"pageid":1545,"title":"Bitmap/Bézier curves/Quadratic","revision":419294,"categories":["Programming_Tasks"]}
+{"pageid":1546,"title":"Bitmap/Bresenham's line algorithm","revision":414082,"categories":["Programming_Tasks"]}
+{"pageid":1548,"title":"Bitmap/Write a PPM file","revision":420517,"categories":["Programming_Tasks"]}
+{"pageid":1549,"title":"Bitmap/PPM conversion through a pipe","revision":411214,"categories":["Programming_Tasks"]}
+{"pageid":1550,"title":"Bitmap/Midpoint circle algorithm","revision":411660,"categories":["Programming_Tasks"]}
+{"pageid":1551,"title":"Bitmap/Bézier curves/Cubic","revision":419293,"categories":["Programming_Tasks"]}
+{"pageid":1556,"title":"Grayscale image","revision":419328,"categories":["Programming_Tasks"]}
+{"pageid":1557,"title":"Bitmap/Read a PPM file","revision":417902,"categories":["Programming_Tasks"]}
+{"pageid":1558,"title":"Bitmap/Histogram","revision":414086,"categories":["Programming_Tasks"]}
+{"pageid":1560,"title":"Image convolution","revision":418226,"categories":["Programming_Tasks"]}
+{"pageid":1562,"title":"Median filter","revision":418227,"categories":["Programming_Tasks"]}
+{"pageid":1578,"title":"Bitmap/Read an image through a pipe","revision":410688,"categories":["Programming_Tasks"]}
+{"pageid":1579,"title":"Factors of a Mersenne number","revision":416342,"categories":["Programming_Tasks"]}
+{"pageid":1581,"title":"Day of the week","revision":420416,"categories":["Programming_Tasks"]}
+{"pageid":1595,"title":"String concatenation","revision":419100,"categories":["Programming_Tasks"]}
+{"pageid":1598,"title":"Bitwise IO","revision":419296,"categories":["Programming_Tasks"]}
+{"pageid":1602,"title":"Handle a signal","revision":418697,"categories":["Programming_Tasks"]}
+{"pageid":1603,"title":"Environment variables","revision":418533,"categories":["Programming_Tasks"]}
+{"pageid":1605,"title":"Doubly-linked list/Definition","revision":418484,"categories":["Programming_Tasks"]}
+{"pageid":1606,"title":"XML/Output","revision":416130,"categories":["Programming_Tasks"]}
+{"pageid":1607,"title":"XML/Input","revision":419596,"categories":["Programming_Tasks"]}
+{"pageid":1619,"title":"Queue/Usage","revision":420325,"categories":["Programming_Tasks"]}
+{"pageid":1623,"title":"Hello world/Standard error","revision":413243,"categories":["Programming_Tasks"]}
+{"pageid":1645,"title":"Reduced row echelon form","revision":418336,"categories":["Programming_Tasks"]}
+{"pageid":1647,"title":"Rosetta Code/Rank languages by popularity","revision":420560,"categories":["Programming_Tasks"]}
+{"pageid":1649,"title":"Multiple distinct objects","revision":420630,"categories":["Programming_Tasks"]}
+{"pageid":1652,"title":"Rosetta Code/Fix code tags","revision":415225,"categories":["Programming_Tasks"]}
+{"pageid":1658,"title":"Non-decimal radices/Output","revision":414901,"categories":["Programming_Tasks"]}
+{"pageid":1667,"title":"Literals/Integer","revision":412883,"categories":["Programming_Tasks"]}
+{"pageid":1683,"title":"Assertions","revision":420364,"categories":["Programming_Tasks"]}
+{"pageid":1687,"title":"Rosetta Code/Find unimplemented tasks","revision":416820,"categories":["Programming_Tasks"]}
+{"pageid":1692,"title":"Rosetta Code/Count examples","revision":418420,"categories":["Programming_Tasks"]}
+{"pageid":1698,"title":"Arithmetic/Rational","revision":419419,"categories":["Programming_Tasks"]}
+{"pageid":1747,"title":"Runtime evaluation/In an environment","revision":417600,"categories":["Programming_Tasks"]}
+{"pageid":1748,"title":"Runtime evaluation","revision":417599,"categories":["Programming_Tasks"]}
+{"pageid":1750,"title":"Rendezvous","revision":420126,"categories":["Programming_Tasks"]}
+{"pageid":1752,"title":"Bitmap/Flood fill","revision":419295,"categories":["Programming_Tasks"]}
+{"pageid":1764,"title":"Interactive programming (repl)","revision":412593,"categories":["Programming_Tasks"]}
+{"pageid":1776,"title":"First-class functions","revision":419949,"categories":["Programming_Tasks"]}
+{"pageid":1778,"title":"Long multiplication","revision":414312,"categories":["Programming_Tasks"]}
+{"pageid":1914,"title":"Y combinator","revision":420628,"categories":["Programming_Tasks"]}
+{"pageid":1917,"title":"Function composition","revision":420341,"categories":["Programming_Tasks"]}
+{"pageid":1922,"title":"Gamma function","revision":414229,"categories":["Programming_Tasks"]}
+{"pageid":1924,"title":"Xiaolin Wu's line algorithm","revision":419383,"categories":["Programming_Tasks"]}
+{"pageid":1925,"title":"Call a function in a shared library","revision":414101,"categories":["Programming_Tasks"]}
+{"pageid":1927,"title":"Exceptions/Catch an exception thrown in a nested call","revision":416986,"categories":["Programming_Tasks"]}
+{"pageid":1946,"title":"Arena storage pool","revision":399848,"categories":["Programming_Tasks"]}
+{"pageid":1952,"title":"Huffman coding","revision":419334,"categories":["Programming_Tasks"]}
+{"pageid":1956,"title":"Mandelbrot set","revision":420307,"categories":["Programming_Tasks"]}
+{"pageid":1967,"title":"Look-and-say sequence","revision":419127,"categories":["Programming_Tasks"]}
+{"pageid":1975,"title":"Mutual recursion","revision":420958,"categories":["Programming_Tasks"]}
+{"pageid":1982,"title":"Binary strings","revision":417014,"categories":["Programming_Tasks"]}
+{"pageid":1990,"title":"Run-length encoding","revision":419973,"categories":["Programming_Tasks"]}
+{"pageid":1995,"title":"Sorting algorithms/Gnome sort","revision":419182,"categories":["Programming_Tasks"]}
+{"pageid":2006,"title":"Miller-Rabin primality test","revision":418938,"categories":["Programming_Tasks"]}
+{"pageid":2021,"title":"Yahoo! search interface","revision":416133,"categories":["Programming_Tasks"]}
+{"pageid":2023,"title":"Bulls and cows","revision":420390,"categories":["Programming_Tasks"]}
+{"pageid":2034,"title":"Happy numbers","revision":419124,"categories":["Programming_Tasks"]}
+{"pageid":2036,"title":"Closest-pair problem","revision":420426,"categories":["Programming_Tasks"]}
+{"pageid":2049,"title":"Echo server","revision":420098,"categories":["Programming_Tasks"]}
+{"pageid":2051,"title":"Date manipulation","revision":419997,"categories":["Programming_Tasks"]}
+{"pageid":2067,"title":"Atomic updates","revision":420117,"categories":["Programming_Tasks"]}
+{"pageid":2086,"title":"Stack traces","revision":419371,"categories":["Programming_Tasks"]}
+{"pageid":2090,"title":"Sorting algorithms/Counting sort","revision":417784,"categories":["Programming_Tasks"]}
+{"pageid":2101,"title":"Knuth shuffle","revision":420072,"categories":["Programming_Tasks"]}
+{"pageid":2117,"title":"Ray-casting algorithm","revision":419363,"categories":["Programming_Tasks"]}
+{"pageid":2118,"title":"Optional parameters","revision":411872,"categories":["Programming_Tasks"]}
+{"pageid":2130,"title":"Memory allocation","revision":413783,"categories":["Programming_Tasks"]}
+{"pageid":2136,"title":"Simulate input/Mouse","revision":409924,"categories":["Programming_Tasks"]}
+{"pageid":2140,"title":"Mouse position","revision":409753,"categories":["Programming_Tasks"]}
+{"pageid":2142,"title":"Keyboard macros","revision":411154,"categories":["Programming_Tasks"]}
+{"pageid":2145,"title":"Window management","revision":420221,"categories":["Programming_Tasks"]}
+{"pageid":2147,"title":"Color of a screen pixel","revision":415703,"categories":["Programming_Tasks"]}
+{"pageid":2155,"title":"Test a function","revision":420525,"categories":["Programming_Tasks"]}
+{"pageid":2165,"title":"HTTPS","revision":415875,"categories":["Programming_Tasks"]}
+{"pageid":2167,"title":"HTTPS/Client-authenticated","revision":413997,"categories":["Programming_Tasks"]}
+{"pageid":2173,"title":"Dynamic variable names","revision":412757,"categories":["Programming_Tasks"]}
+{"pageid":2174,"title":"Simulate input/Keyboard","revision":385214,"categories":["Programming_Tasks"]}
+{"pageid":2190,"title":"Menu","revision":419426,"categories":["Programming_Tasks"]}
+{"pageid":2193,"title":"Respond to an unknown method call","revision":408491,"categories":["Programming_Tasks"]}
+{"pageid":2206,"title":"Loops/Break","revision":419994,"categories":["Programming_Tasks"]}
+{"pageid":2208,"title":"Sort stability","revision":414488,"categories":["Programming_Tasks"]}
+{"pageid":2216,"title":"Create an object at a given address","revision":412075,"categories":["Programming_Tasks"]}
+{"pageid":2221,"title":"Non-decimal radices/Input","revision":420508,"categories":["Programming_Tasks"]}
+{"pageid":2227,"title":"Events","revision":420121,"categories":["Programming_Tasks"]}
+{"pageid":2228,"title":"Scope modifiers","revision":413220,"categories":["Programming_Tasks"]}
+{"pageid":2232,"title":"Play recorded sounds","revision":415980,"categories":["Programming_Tasks"]}
+{"pageid":2239,"title":"Loops/Nested","revision":419939,"categories":["Programming_Tasks"]}
+{"pageid":2242,"title":"Averages/Median","revision":420375,"categories":["Programming_Tasks"]}
+{"pageid":2243,"title":"Averages/Mode","revision":420376,"categories":["Programming_Tasks"]}
+{"pageid":2245,"title":"Animation","revision":420345,"categories":["Programming_Tasks"]}
+{"pageid":2257,"title":"Cumulative standard deviation","revision":412733,"categories":["Programming_Tasks"]}
+{"pageid":2259,"title":"Polynomial long division","revision":418318,"categories":["Programming_Tasks"]}
+{"pageid":2262,"title":"Averages/Simple moving average","revision":415654,"categories":["Programming_Tasks"]}
+{"pageid":2301,"title":"Named parameters","revision":415949,"categories":["Programming_Tasks"]}
+{"pageid":2304,"title":"Multiple regression","revision":416759,"categories":["Programming_Tasks"]}
+{"pageid":2310,"title":"Send email","revision":416030,"categories":["Programming_Tasks"]}
+{"pageid":2311,"title":"Topological sort","revision":418278,"categories":["Programming_Tasks"]}
+{"pageid":2312,"title":"Variables","revision":419671,"categories":["Programming_Tasks"]}
+{"pageid":2322,"title":"User input/Graphical","revision":416920,"categories":["Programming_Tasks"]}
+{"pageid":2323,"title":"User input/Text","revision":419450,"categories":["Programming_Tasks"]}
+{"pageid":2326,"title":"Tree traversal","revision":418326,"categories":["Programming_Tasks"]}
+{"pageid":2330,"title":"Boolean values","revision":418339,"categories":["Programming_Tasks"]}
+{"pageid":2331,"title":"Loops/For with a specified step","revision":420056,"categories":["Programming_Tasks"]}
+{"pageid":2337,"title":"Sorting algorithms/Heapsort","revision":418471,"categories":["Programming_Tasks"]}
+{"pageid":2392,"title":"Execute HQ9+","revision":417286,"categories":["Programming_Tasks"]}
+{"pageid":2401,"title":"Sudoku","revision":417827,"categories":["Programming_Tasks"]}
+{"pageid":2407,"title":"Ethiopian multiplication","revision":419978,"categories":["Programming_Tasks"]}
+{"pageid":2437,"title":"Arrays","revision":420360,"categories":["Programming_Tasks"]}
+{"pageid":2446,"title":"Nth root","revision":412941,"categories":["Programming_Tasks"]}
+{"pageid":2457,"title":"Associative array/Iteration","revision":420492,"categories":["Programming_Tasks"]}
+{"pageid":2469,"title":"Substring","revision":418506,"categories":["Programming_Tasks"]}
+{"pageid":2472,"title":"First-class functions/Use numbers analogously","revision":417319,"categories":["Programming_Tasks"]}
+{"pageid":2478,"title":"Loop over multiple arrays simultaneously","revision":420010,"categories":["Programming_Tasks"]}
+{"pageid":2491,"title":"Animate a pendulum","revision":420344,"categories":["Programming_Tasks"]}
+{"pageid":2501,"title":"Seven-sided dice from five-sided dice","revision":419989,"categories":["Programming_Tasks"]}
+{"pageid":2502,"title":"Verify distribution uniformity/Naive","revision":416177,"categories":["Programming_Tasks"]}
+{"pageid":2510,"title":"Verify distribution uniformity/Chi-squared test","revision":414573,"categories":["Programming_Tasks"]}
+{"pageid":2529,"title":"Call a foreign-language function","revision":419974,"categories":["Programming_Tasks"]}
+{"pageid":2530,"title":"Use another language to call a function","revision":416101,"categories":["Programming_Tasks"]}
+{"pageid":2541,"title":"Safe addition","revision":413899,"categories":["Programming_Tasks"]}
+{"pageid":2555,"title":"Factors of an integer","revision":420043,"categories":["Programming_Tasks"]}
+{"pageid":2564,"title":"Flatten a list","revision":418146,"categories":["Programming_Tasks"]}
+{"pageid":2624,"title":"Documentation","revision":413697,"categories":["Programming_Tasks"]}
+{"pageid":2635,"title":"Wireworld","revision":419382,"categories":["Programming_Tasks"]}
+{"pageid":2641,"title":"Array concatenation","revision":420357,"categories":["Programming_Tasks"]}
+{"pageid":2646,"title":"N-queens problem","revision":420272,"categories":["Programming_Tasks"]}
+{"pageid":2678,"title":"Evolutionary algorithm","revision":419913,"categories":["Programming_Tasks"]}
+{"pageid":2681,"title":"Parameterized SQL statement","revision":420866,"categories":["Programming_Tasks"]}
+{"pageid":2691,"title":"Doubly-linked list/Traversal","revision":418487,"categories":["Programming_Tasks"]}
+{"pageid":2710,"title":"Repeat a string","revision":418530,"categories":["Programming_Tasks"]}
+{"pageid":2720,"title":"Stair-climbing puzzle","revision":417647,"categories":["Programming_Tasks"]}
+{"pageid":2733,"title":"24 game","revision":420395,"categories":["Programming_Tasks"]}
+{"pageid":2735,"title":"24 game/Solve","revision":417090,"categories":["Programming_Tasks"]}
+{"pageid":2758,"title":"Soundex","revision":416048,"categories":["Programming_Tasks"]}
+{"pageid":2788,"title":"Go Fish","revision":415851,"categories":["Programming_Tasks"]}
+{"pageid":2789,"title":"Undefined values","revision":418211,"categories":["Programming_Tasks"]}
+{"pageid":2820,"title":"Hamming numbers","revision":419918,"categories":["Programming_Tasks"]}
+{"pageid":2822,"title":"Symmetric difference","revision":419871,"categories":["Programming_Tasks"]}
+{"pageid":2957,"title":"Multiplication tables","revision":418090,"categories":["Programming_Tasks"]}
+{"pageid":2959,"title":"Rate counter","revision":420954,"categories":["Programming_Tasks"]}
+{"pageid":2998,"title":"Stem-and-leaf plot","revision":416580,"categories":["Programming_Tasks"]}
+{"pageid":3001,"title":"Execute a Markov algorithm","revision":415192,"categories":["Programming_Tasks"]}
+{"pageid":3026,"title":"Find the missing permutation","revision":417316,"categories":["Programming_Tasks"]}
+{"pageid":3034,"title":"Accumulator factory","revision":420547,"categories":["Programming_Tasks"]}
+{"pageid":3044,"title":"Process SMIL directives in XML data","revision":420931,"categories":["Draft_Programming_Tasks"]}
+{"pageid":3058,"title":"Catmull–Clark subdivision surface","revision":414106,"categories":["Programming_Tasks"]}
+{"pageid":3125,"title":"Hough transform","revision":414257,"categories":["Programming_Tasks"]}
+{"pageid":3143,"title":"Random number generator (included)","revision":420391,"categories":["Programming_Tasks"]}
+{"pageid":3157,"title":"Compile-time calculation","revision":420082,"categories":["Programming_Tasks"]}
+{"pageid":3159,"title":"Sorting algorithms/Comb sort","revision":417783,"categories":["Programming_Tasks"]}
+{"pageid":3160,"title":"Pangram checker","revision":419980,"categories":["Programming_Tasks"]}
+{"pageid":3171,"title":"String interpolation (included)","revision":416065,"categories":["Programming_Tasks"]}
+{"pageid":3784,"title":"Arbitrary-precision integers (included)","revision":418179,"categories":["Programming_Tasks"]}
+{"pageid":3787,"title":"Knapsack problem/0-1","revision":419247,"categories":["Programming_Tasks"]}
+{"pageid":3791,"title":"Knapsack problem/Bounded","revision":418661,"categories":["Programming_Tasks"]}
+{"pageid":3795,"title":"Remote agent/Simulation","revision":420935,"categories":["Draft_Programming_Tasks"]}
+{"pageid":3796,"title":"Remote agent/Agent interface","revision":420933,"categories":["Draft_Programming_Tasks"]}
+{"pageid":3797,"title":"Remote agent/Agent logic","revision":420934,"categories":["Draft_Programming_Tasks"]}
+{"pageid":3835,"title":"Averages/Pythagorean means","revision":420377,"categories":["Programming_Tasks"]}
+{"pageid":3839,"title":"Averages/Root mean square","revision":419878,"categories":["Programming_Tasks"]}
+{"pageid":3847,"title":"Deconvolution/1D","revision":412008,"categories":["Programming_Tasks"]}
+{"pageid":3849,"title":"Deconvolution/2D+","revision":416837,"categories":["Programming_Tasks"]}
+{"pageid":3854,"title":"Dot product","revision":418431,"categories":["Programming_Tasks"]}
+{"pageid":3859,"title":"Knapsack problem/Continuous","revision":418311,"categories":["Programming_Tasks"]}
+{"pageid":3941,"title":"Luhn test of credit card numbers","revision":419881,"categories":["Programming_Tasks"]}
+{"pageid":3965,"title":"Hailstone sequence","revision":420087,"categories":["Programming_Tasks"]}
+{"pageid":3967,"title":"Hofstadter-Conway $10,000 sequence","revision":417369,"categories":["Programming_Tasks"]}
+{"pageid":4140,"title":"Price fraction","revision":419947,"categories":["Programming_Tasks"]}
+{"pageid":4326,"title":"Sutherland-Hodgman polygon clipping","revision":419378,"categories":["Programming_Tasks"]}
+{"pageid":4334,"title":"Find common directory path","revision":415820,"categories":["Programming_Tasks"]}
+{"pageid":4363,"title":"Horner's rule for polynomial evaluation","revision":419608,"categories":["Programming_Tasks"]}
+{"pageid":4411,"title":"Take notes on the command line","revision":420198,"categories":["Programming_Tasks"]}
+{"pageid":4426,"title":"Number reversal game","revision":420145,"categories":["Programming_Tasks"]}
+{"pageid":4434,"title":"Sorting algorithms/Pancake sort","revision":414502,"categories":["Programming_Tasks"]}
+{"pageid":4486,"title":"A+B","revision":420236,"categories":["Programming_Tasks"]}
+{"pageid":4575,"title":"Evaluate binomial coefficients","revision":420385,"categories":["Programming_Tasks"]}
+{"pageid":4705,"title":"Find limit of recursion","revision":417311,"categories":["Programming_Tasks"]}
+{"pageid":4709,"title":"Inverted index","revision":414271,"categories":["Programming_Tasks"]}
+{"pageid":4764,"title":"Brownian tree","revision":419995,"categories":["Programming_Tasks"]}
+{"pageid":4791,"title":"Fractal tree","revision":419323,"categories":["Programming_Tasks"]}
+{"pageid":4797,"title":"Write to Windows event log","revision":415326,"categories":["Programming_Tasks"]}
+{"pageid":5088,"title":"Parse EBNF","revision":416800,"categories":["Draft_Programming_Tasks"]}
+{"pageid":5090,"title":"Bulls and cows/Player","revision":415682,"categories":["Programming_Tasks"]}
+{"pageid":5099,"title":"Four bit adder","revision":419174,"categories":["Programming_Tasks"]}
+{"pageid":5158,"title":"Horizontal sundial calculations","revision":420237,"categories":["Programming_Tasks"]}
+{"pageid":5187,"title":"Holidays related to Easter","revision":415867,"categories":["Programming_Tasks"]}
+{"pageid":5191,"title":"Read entire file","revision":418206,"categories":["Programming_Tasks"]}
+{"pageid":5270,"title":"Minesweeper game","revision":415107,"categories":["Programming_Tasks"]}
+{"pageid":5285,"title":"Forest fire","revision":420436,"categories":["Programming_Tasks"]}
+{"pageid":5318,"title":"Extreme floating point values","revision":420538,"categories":["Programming_Tasks"]}
+{"pageid":5320,"title":"Range extraction","revision":417579,"categories":["Programming_Tasks"]}
+{"pageid":5321,"title":"Range expansion","revision":419925,"categories":["Programming_Tasks"]}
+{"pageid":5330,"title":"Leap year","revision":420268,"categories":["Programming_Tasks"]}
+{"pageid":5331,"title":"Discordian date","revision":420537,"categories":["Programming_Tasks"]}
+{"pageid":5347,"title":"Sorting algorithms/Stooge sort","revision":414507,"categories":["Programming_Tasks"]}
+{"pageid":5351,"title":"Short-circuit evaluation","revision":419232,"categories":["Programming_Tasks"]}
+{"pageid":5397,"title":"Quaternion","revision":419847,"categories":["Programming_Tasks"]}
+{"pageid":5428,"title":"Stable marriage problem","revision":419370,"categories":["Programming_Tasks"]}
+{"pageid":5443,"title":"Checkpoint synchronization","revision":420118,"categories":["Programming_Tasks"]}
+{"pageid":5466,"title":"Problem of Apollonius","revision":419360,"categories":["Programming_Tasks"]}
+{"pageid":5580,"title":"GUI component interaction","revision":402837,"categories":["Programming_Tasks"]}
+{"pageid":5581,"title":"GUI enabling/disabling of controls","revision":378433,"categories":["Programming_Tasks"]}
+{"pageid":5599,"title":"Morse code","revision":420855,"categories":["Programming_Tasks"]}
+{"pageid":5616,"title":"Sorting algorithms/Bead sort","revision":420626,"categories":["Programming_Tasks"]}
+{"pageid":5651,"title":"Extend your language","revision":418192,"categories":["Programming_Tasks"]}
+{"pageid":5737,"title":"Constrained random points on a circle","revision":419307,"categories":["Programming_Tasks"]}
+{"pageid":5780,"title":"Truncatable primes","revision":414556,"categories":["Programming_Tasks"]}
+{"pageid":5839,"title":"Narcissist","revision":418092,"categories":["Programming_Tasks"]}
+{"pageid":5859,"title":"Equilibrium index","revision":417272,"categories":["Programming_Tasks"]}
+{"pageid":5864,"title":"MD5/Implementation","revision":420353,"categories":["Programming_Tasks"]}
+{"pageid":5868,"title":"Image noise","revision":408697,"categories":["Programming_Tasks"]}
+{"pageid":5870,"title":"Create an object/Native demonstration","revision":420809,"categories":["Draft_Programming_Tasks"]}
+{"pageid":5873,"title":"Thiele's interpolation formula","revision":413947,"categories":["Programming_Tasks"]}
+{"pageid":5877,"title":"Permutations","revision":420535,"categories":["Programming_Tasks"]}
+{"pageid":5878,"title":"Hello world/Line printer","revision":416845,"categories":["Programming_Tasks"]}
+{"pageid":5908,"title":"Terminal control/Clear the screen","revision":414173,"categories":["Programming_Tasks"]}
+{"pageid":5909,"title":"Terminal control/Cursor positioning","revision":420338,"categories":["Programming_Tasks"]}
+{"pageid":5913,"title":"Terminal control/Positional read","revision":415094,"categories":["Programming_Tasks"]}
+{"pageid":5916,"title":"Terminal control/Dimensions","revision":418239,"categories":["Programming_Tasks"]}
+{"pageid":5919,"title":"Topological sort/Extracted top item","revision":420458,"categories":["Draft_Programming_Tasks"]}
+{"pageid":5925,"title":"Keyboard input/Flush the keyboard buffer","revision":415048,"categories":["Programming_Tasks"]}
+{"pageid":5927,"title":"Keyboard input/Keypress check","revision":409183,"categories":["Programming_Tasks"]}
+{"pageid":5928,"title":"Keyboard input/Obtain a Y or N response","revision":415895,"categories":["Programming_Tasks"]}
+{"pageid":5978,"title":"Variable-length quantity","revision":418319,"categories":["Programming_Tasks"]}
+{"pageid":5982,"title":"String matching","revision":418164,"categories":["Programming_Tasks"]}
+{"pageid":5994,"title":"Terminal control/Ringing the terminal bell","revision":415095,"categories":["Programming_Tasks"]}
+{"pageid":6046,"title":"Five weekends","revision":419990,"categories":["Programming_Tasks"]}
+{"pageid":6076,"title":"Terminal control/Hiding the cursor","revision":420915,"categories":["Programming_Tasks"]}
+{"pageid":6077,"title":"Terminal control/Display an extended character","revision":415091,"categories":["Programming_Tasks"]}
+{"pageid":6078,"title":"Terminal control/Inverse video","revision":415093,"categories":["Programming_Tasks"]}
+{"pageid":6102,"title":"Guess the number","revision":419916,"categories":["Programming_Tasks"]}
+{"pageid":6114,"title":"Guess the number/With feedback","revision":419983,"categories":["Programming_Tasks"]}
+{"pageid":6116,"title":"Guess the number/With feedback (player)","revision":412553,"categories":["Programming_Tasks"]}
+{"pageid":6120,"title":"Strip comments from a string","revision":416071,"categories":["Programming_Tasks"]}
+{"pageid":6122,"title":"Globally replace text in several files","revision":417341,"categories":["Programming_Tasks"]}
+{"pageid":6124,"title":"Strip block comments","revision":418493,"categories":["Programming_Tasks"]}
+{"pageid":6131,"title":"Literals/Floating point","revision":415911,"categories":["Programming_Tasks"]}
+{"pageid":6175,"title":"Ordered words","revision":418502,"categories":["Programming_Tasks"]}
+{"pageid":6183,"title":"CSV to HTML translation","revision":417217,"categories":["Programming_Tasks"]}
+{"pageid":6190,"title":"Metaprogramming","revision":408275,"categories":["Programming_Tasks"]}
+{"pageid":6224,"title":"Combinations with repetitions","revision":417918,"categories":["Programming_Tasks"]}
+{"pageid":6296,"title":"Generator/Exponential","revision":419485,"categories":["Programming_Tasks"]}
+{"pageid":6317,"title":"GUI/Maximum window dimensions","revision":377265,"categories":["Programming_Tasks"]}
+{"pageid":6320,"title":"Anonymous recursion","revision":420346,"categories":["Programming_Tasks"]}
+{"pageid":6328,"title":"Map range","revision":420310,"categories":["Programming_Tasks"]}
+{"pageid":6435,"title":"Chat server","revision":414107,"categories":["Programming_Tasks"]}
+{"pageid":6436,"title":"Best shuffle","revision":417147,"categories":["Programming_Tasks"]}
+{"pageid":6439,"title":"Draw a cuboid","revision":419314,"categories":["Programming_Tasks"]}
+{"pageid":6441,"title":"Maze generation","revision":420408,"categories":["Programming_Tasks"]}
+{"pageid":6449,"title":"Maze solving","revision":419346,"categories":["Programming_Tasks"]}
+{"pageid":6451,"title":"Parallel calculations","revision":420125,"categories":["Programming_Tasks"]}
+{"pageid":6452,"title":"Write language name in 3D ASCII","revision":417742,"categories":["Programming_Tasks"]}
+{"pageid":6475,"title":"Count in factors","revision":419020,"categories":["Programming_Tasks"]}
+{"pageid":6514,"title":"Record sound","revision":416006,"categories":["Programming_Tasks"]}
+{"pageid":6535,"title":"Enforced immutability","revision":420084,"categories":["Programming_Tasks"]}
+{"pageid":6587,"title":"Levenshtein distance","revision":420269,"categories":["Programming_Tasks"]}
+{"pageid":6598,"title":"Random number generator (device)","revision":420953,"categories":["Programming_Tasks"]}
+{"pageid":6623,"title":"Sorting algorithms/Radix sort","revision":420518,"categories":["Programming_Tasks"]}
+{"pageid":6628,"title":"VList","revision":420911,"categories":["Draft_Programming_Tasks"]}
+{"pageid":6636,"title":"Decision tables","revision":420813,"categories":["Draft_Programming_Tasks"]}
+{"pageid":6651,"title":"Permutation test","revision":416783,"categories":["Programming_Tasks"]}
+{"pageid":6657,"title":"Tic-tac-toe","revision":416087,"categories":["Programming_Tasks"]}
+{"pageid":6667,"title":"Case-sensitivity of identifiers","revision":415689,"categories":["Programming_Tasks"]}
+{"pageid":6670,"title":"Ordered partitions","revision":418345,"categories":["Programming_Tasks"]}
+{"pageid":6674,"title":"Fast Fourier transform","revision":419999,"categories":["Programming_Tasks"]}
+{"pageid":6683,"title":"Read a configuration file","revision":416001,"categories":["Programming_Tasks"]}
+{"pageid":6685,"title":"Catalan numbers","revision":420410,"categories":["Programming_Tasks"]}
+{"pageid":6686,"title":"Sort disjoint sublist","revision":414486,"categories":["Programming_Tasks"]}
+{"pageid":6688,"title":"Integer sequence","revision":420839,"categories":["Programming_Tasks"]}
+{"pageid":6710,"title":"Balanced brackets","revision":418039,"categories":["Programming_Tasks"]}
+{"pageid":6715,"title":"Unbias a random generator","revision":420543,"categories":["Programming_Tasks"]}
+{"pageid":6730,"title":"Multisplit","revision":420393,"categories":["Programming_Tasks"]}
+{"pageid":6748,"title":"Modulinos","revision":405829,"categories":["Draft_Programming_Tasks"]}
+{"pageid":6758,"title":"Euler method","revision":415418,"categories":["Programming_Tasks"]}
+{"pageid":6760,"title":"Cholesky decomposition","revision":414112,"categories":["Programming_Tasks"]}
+{"pageid":6763,"title":"Create an HTML table","revision":419953,"categories":["Programming_Tasks"]}
+{"pageid":6773,"title":"Van der Corput sequence","revision":417714,"categories":["Programming_Tasks"]}
+{"pageid":6783,"title":"LU decomposition","revision":418465,"categories":["Programming_Tasks"]}
+{"pageid":6794,"title":"Executable library","revision":417283,"categories":["Programming_Tasks"]}
+{"pageid":6797,"title":"Gray code","revision":419043,"categories":["Programming_Tasks"]}
+{"pageid":6803,"title":"Terminal control/Preserve screen","revision":413246,"categories":["Programming_Tasks"]}
+{"pageid":6807,"title":"RSA code","revision":418290,"categories":["Programming_Tasks"]}
+{"pageid":6812,"title":"Draw a sphere","revision":417253,"categories":["Programming_Tasks"]}
+{"pageid":6814,"title":"Partial function application","revision":418515,"categories":["Programming_Tasks"]}
+{"pageid":6816,"title":"Pi","revision":420868,"categories":["Programming_Tasks"]}
+{"pageid":6821,"title":"Box the compass","revision":418263,"categories":["Programming_Tasks"]}
+{"pageid":6826,"title":"Death Star","revision":415754,"categories":["Programming_Tasks"]}
+{"pageid":6828,"title":"Least common multiple","revision":419700,"categories":["Programming_Tasks"]}
+{"pageid":6831,"title":"Yin and yang","revision":416135,"categories":["Programming_Tasks"]}
+{"pageid":6833,"title":"Read a file line by line","revision":416003,"categories":["Programming_Tasks"]}
+{"pageid":6836,"title":"Using a speech engine to highlight words","revision":419663,"categories":["Draft_Programming_Tasks"]}
+{"pageid":6845,"title":"Vector products","revision":419219,"categories":["Programming_Tasks"]}
+{"pageid":6872,"title":"Natural sorting","revision":418152,"categories":["Programming_Tasks"]}
+{"pageid":6886,"title":"Speech synthesis","revision":414887,"categories":["Programming_Tasks"]}
+{"pageid":6938,"title":"Sorting algorithms/Strand sort","revision":419483,"categories":["Programming_Tasks"]}
+{"pageid":6954,"title":"IRC gateway","revision":384653,"categories":["Draft_Programming_Tasks"]}
+{"pageid":6957,"title":"Sierpinski triangle/Graphical","revision":419368,"categories":["Programming_Tasks"]}
+{"pageid":6959,"title":"Galton box animation","revision":419324,"categories":["Programming_Tasks"]}
+{"pageid":6970,"title":"Self-describing numbers","revision":419101,"categories":["Programming_Tasks"]}
+{"pageid":6990,"title":"Roman numerals/Decode","revision":420292,"categories":["Programming_Tasks"]}
+{"pageid":7029,"title":"Permutations/Derangements","revision":419356,"categories":["Programming_Tasks"]}
+{"pageid":7030,"title":"Anagrams/Deranged anagrams","revision":419515,"categories":["Programming_Tasks"]}
+{"pageid":7032,"title":"Here document","revision":417361,"categories":["Programming_Tasks"]}
+{"pageid":7073,"title":"DNS query","revision":420766,"categories":["Programming_Tasks"]}
+{"pageid":7107,"title":"Jump anywhere","revision":420194,"categories":["Programming_Tasks"]}
+{"pageid":7117,"title":"Update a configuration file","revision":418212,"categories":["Programming_Tasks"]}
+{"pageid":7128,"title":"Pinstripe/Display","revision":414896,"categories":["Programming_Tasks"]}
+{"pageid":7129,"title":"Pinstripe/Printer","revision":420870,"categories":["Programming_Tasks"]}
+{"pageid":7130,"title":"Colour bars/Display","revision":417195,"categories":["Programming_Tasks"]}
+{"pageid":7131,"title":"Colour pinstripe/Printer","revision":420804,"categories":["Programming_Tasks"]}
+{"pageid":7132,"title":"Colour pinstripe/Display","revision":415708,"categories":["Programming_Tasks"]}
+{"pageid":7134,"title":"Greyscale bars/Display","revision":419329,"categories":["Programming_Tasks"]}
+{"pageid":7146,"title":"Joystick position","revision":415018,"categories":["Programming_Tasks"]}
+{"pageid":7164,"title":"Honeycombs","revision":417371,"categories":["Programming_Tasks"]}
+{"pageid":7179,"title":"K-means++ clustering","revision":414960,"categories":["Programming_Tasks"]}
+{"pageid":7182,"title":"Sokoban","revision":414477,"categories":["Programming_Tasks"]}
+{"pageid":7183,"title":"Knight's tour","revision":419732,"categories":["Programming_Tasks"]}
+{"pageid":7186,"title":"Numerical integration/Gauss-Legendre Quadrature","revision":414365,"categories":["Programming_Tasks"]}
+{"pageid":7194,"title":"Include a file","revision":417383,"categories":["Programming_Tasks"]}
+{"pageid":7198,"title":"Calendar","revision":420020,"categories":["Programming_Tasks"]}
+{"pageid":7206,"title":"Inverted syntax","revision":410861,"categories":["Programming_Tasks"]}
+{"pageid":7210,"title":"Calendar - for \"REAL\" programmers","revision":416375,"categories":["Programming_Tasks"]}
+{"pageid":7214,"title":"Vigenère cipher","revision":420379,"categories":["Programming_Tasks"]}
+{"pageid":7215,"title":"Vigenère cipher/Cryptanalysis","revision":416176,"categories":["Programming_Tasks"]}
+{"pageid":7223,"title":"Special variables","revision":419218,"categories":["Programming_Tasks"]}
+{"pageid":7235,"title":"Strip whitespace from a string/Top and tail","revision":416073,"categories":["Programming_Tasks"]}
+{"pageid":7239,"title":"Strip control codes and extended characters from a string","revision":419909,"categories":["Programming_Tasks"]}
+{"pageid":7241,"title":"Strip a set of characters from a string","revision":418119,"categories":["Programming_Tasks"]}
+{"pageid":7242,"title":"Last letter-first letter","revision":417421,"categories":["Programming_Tasks"]}
+{"pageid":7243,"title":"Count in octal","revision":419838,"categories":["Programming_Tasks"]}
+{"pageid":7245,"title":"Substring/Top and tail","revision":418259,"categories":["Programming_Tasks"]}
+{"pageid":7246,"title":"Straddling checkerboard","revision":418552,"categories":["Programming_Tasks"]}
+{"pageid":7253,"title":"Video display modes","revision":415096,"categories":["Programming_Tasks"]}
+{"pageid":7254,"title":"Morpion solitaire","revision":414972,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7255,"title":"Kaprekar numbers","revision":419505,"categories":["Programming_Tasks"]}
+{"pageid":7260,"title":"Element-wise operations","revision":415782,"categories":["Programming_Tasks"]}
+{"pageid":7262,"title":"Aspect oriented programming","revision":415158,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7275,"title":"Convert decimal number to rational","revision":420806,"categories":["Programming_Tasks"]}
+{"pageid":7276,"title":"Caesar cipher","revision":420371,"categories":["Programming_Tasks"]}
+{"pageid":7293,"title":"Count occurrences of a substring","revision":419022,"categories":["Programming_Tasks"]}
+{"pageid":7295,"title":"Sorting algorithms/Sleep sort","revision":420500,"categories":["Programming_Tasks"]}
+{"pageid":7297,"title":"URL encoding","revision":419986,"categories":["Programming_Tasks"]}
+{"pageid":7298,"title":"URL decoding","revision":420146,"categories":["Programming_Tasks"]}
+{"pageid":7300,"title":"QR decomposition","revision":414420,"categories":["Programming_Tasks"]}
+{"pageid":7321,"title":"Dinesman's multiple-dwelling problem","revision":418325,"categories":["Programming_Tasks"]}
+{"pageid":7335,"title":"Pythagorean triples","revision":417566,"categories":["Programming_Tasks"]}
+{"pageid":7342,"title":"History variables","revision":417366,"categories":["Programming_Tasks"]}
+{"pageid":7349,"title":"Unicode strings","revision":420483,"categories":["Programming_Tasks"]}
+{"pageid":7350,"title":"First class environments","revision":414210,"categories":["Programming_Tasks"]}
+{"pageid":7353,"title":"Hello world/Web server","revision":420404,"categories":["Programming_Tasks"]}
+{"pageid":7355,"title":"Linear congruential generator","revision":418286,"categories":["Programming_Tasks"]}
+{"pageid":7361,"title":"Unicode variable names","revision":413955,"categories":["Programming_Tasks"]}
+{"pageid":7366,"title":"Statistics/Basic","revision":420351,"categories":["Programming_Tasks"]}
+{"pageid":7370,"title":"Draw a clock","revision":418589,"categories":["Programming_Tasks"]}
+{"pageid":7373,"title":"Rock-paper-scissors","revision":416018,"categories":["Programming_Tasks"]}
+{"pageid":7375,"title":"Empty string","revision":418055,"categories":["Programming_Tasks"]}
+{"pageid":7385,"title":"Binary digits","revision":420559,"categories":["Programming_Tasks"]}
+{"pageid":7396,"title":"Terminal control/Cursor movement","revision":416084,"categories":["Programming_Tasks"]}
+{"pageid":7403,"title":"Rosetta Code/Find bare lang tags","revision":416847,"categories":["Programming_Tasks"]}
+{"pageid":7414,"title":"Start from a main routine","revision":419902,"categories":["Programming_Tasks"]}
+{"pageid":7415,"title":"Waveform analysis/Doh ray me","revision":420947,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7423,"title":"Read a specific line from a file","revision":417581,"categories":["Programming_Tasks"]}
+{"pageid":7424,"title":"Remove lines from a file","revision":417583,"categories":["Programming_Tasks"]}
+{"pageid":7434,"title":"Call a function","revision":419821,"categories":["Programming_Tasks"]}
+{"pageid":7445,"title":"Deepcopy","revision":417231,"categories":["Programming_Tasks"]}
+{"pageid":7446,"title":"Function prototype","revision":388293,"categories":["Programming_Tasks"]}
+{"pageid":7450,"title":"Voronoi diagram","revision":419380,"categories":["Programming_Tasks"]}
+{"pageid":7456,"title":"Truncate a file","revision":419970,"categories":["Programming_Tasks"]}
+{"pageid":7461,"title":"Closures/Value capture","revision":420619,"categories":["Programming_Tasks"]}
+{"pageid":7471,"title":"Audio alarm","revision":414766,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7482,"title":"OLE automation","revision":419404,"categories":["Programming_Tasks"]}
+{"pageid":7485,"title":"Hello world/Newline omission","revision":415862,"categories":["Programming_Tasks"]}
+{"pageid":7488,"title":"Audio overlap loop","revision":398502,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7494,"title":"Statistics/Normal distribution","revision":420579,"categories":["Programming_Tasks"]}
+{"pageid":7518,"title":"Numeric error propagation","revision":417493,"categories":["Programming_Tasks"]}
+{"pageid":7530,"title":"Subtractive generator","revision":418351,"categories":["Programming_Tasks"]}
+{"pageid":7564,"title":"Priority queue","revision":417558,"categories":["Programming_Tasks"]}
+{"pageid":7573,"title":"Program name","revision":420051,"categories":["Programming_Tasks"]}
+{"pageid":7575,"title":"Break OO privacy","revision":419298,"categories":["Programming_Tasks"]}
+{"pageid":7577,"title":"Multiline shebang","revision":418089,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7581,"title":"Parse command-line arguments","revision":420742,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7589,"title":"Show the epoch","revision":419964,"categories":["Programming_Tasks"]}
+{"pageid":7596,"title":"Pick random element","revision":420073,"categories":["Programming_Tasks"]}
+{"pageid":7610,"title":"Color quantization","revision":418224,"categories":["Programming_Tasks"]}
+{"pageid":7621,"title":"Longest string challenge","revision":420512,"categories":["Programming_Tasks"]}
+{"pageid":7628,"title":"Old lady swallowed a fly","revision":419708,"categories":["Programming_Tasks"]}
+{"pageid":7632,"title":"Call an object method","revision":418395,"categories":["Programming_Tasks"]}
+{"pageid":7659,"title":"Resistor mesh","revision":417587,"categories":["Programming_Tasks"]}
+{"pageid":7671,"title":"Summarize and say sequence","revision":417664,"categories":["Programming_Tasks"]}
+{"pageid":7687,"title":"Ternary logic","revision":411890,"categories":["Programming_Tasks"]}
+{"pageid":7702,"title":"Addition-chain exponentiation","revision":420918,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7709,"title":"Send an unknown method call","revision":416869,"categories":["Programming_Tasks"]}
+{"pageid":7713,"title":"State name puzzle","revision":418210,"categories":["Programming_Tasks"]}
+{"pageid":7753,"title":"Terminal control/Coloured text","revision":417718,"categories":["Programming_Tasks"]}
+{"pageid":7755,"title":"Metronome","revision":420514,"categories":["Programming_Tasks"]}
+{"pageid":7760,"title":"One of n lines in a file","revision":420478,"categories":["Programming_Tasks"]}
+{"pageid":7782,"title":"Waveform analysis/Top and tail","revision":420948,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7794,"title":"Terminal control/Unicode output","revision":417678,"categories":["Programming_Tasks"]}
+{"pageid":7796,"title":"Append a record to the end of a text file","revision":420350,"categories":["Programming_Tasks"]}
+{"pageid":7798,"title":"User defined pipe and redirection operators","revision":418213,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7813,"title":"Set","revision":417757,"categories":["Programming_Tasks"]}
+{"pageid":7826,"title":"Letter frequency","revision":420036,"categories":["Programming_Tasks"]}
+{"pageid":7827,"title":"Deal cards for FreeCell","revision":419311,"categories":["Programming_Tasks"]}
+{"pageid":7853,"title":"Parse an IP Address","revision":418672,"categories":["Programming_Tasks"]}
+{"pageid":7866,"title":"IPC via named pipe","revision":420836,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7867,"title":"Set of real numbers","revision":420383,"categories":["Programming_Tasks"]}
+{"pageid":7905,"title":"Cut a rectangle","revision":417222,"categories":["Programming_Tasks"]}
+{"pageid":7908,"title":"Pragmatic directives","revision":413292,"categories":["Programming_Tasks"]}
+{"pageid":7921,"title":"Return multiple values","revision":418106,"categories":["Programming_Tasks"]}
+{"pageid":7936,"title":"S-expressions","revision":420175,"categories":["Programming_Tasks"]}
+{"pageid":7957,"title":"Knuth's algorithm S","revision":417914,"categories":["Programming_Tasks"]}
+{"pageid":7959,"title":"Hofstadter Figure-Figure sequences","revision":419333,"categories":["Programming_Tasks"]}
+{"pageid":7961,"title":"Hofstadter Q sequence","revision":419609,"categories":["Programming_Tasks"]}
+{"pageid":7971,"title":"OpenGL pixel shader","revision":420218,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7977,"title":"Count the coins","revision":419839,"categories":["Programming_Tasks"]}
+{"pageid":7978,"title":"Generalised floating point addition","revision":420926,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7979,"title":"Pythagoras tree","revision":420234,"categories":["Programming_Tasks"]}
+{"pageid":7982,"title":"Generalised floating point multiplication","revision":420927,"categories":["Draft_Programming_Tasks"]}
+{"pageid":7984,"title":"Langton's ant","revision":419686,"categories":["Programming_Tasks"]}
+{"pageid":7988,"title":"Truth table","revision":419738,"categories":["Programming_Tasks"]}
+{"pageid":7991,"title":"Balanced ternary","revision":419695,"categories":["Programming_Tasks"]}
+{"pageid":7993,"title":"Simple database","revision":420397,"categories":["Programming_Tasks"]}
+{"pageid":8008,"title":"Readline interface","revision":411117,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8009,"title":"Function frequency","revision":419959,"categories":["Programming_Tasks"]}
+{"pageid":8013,"title":"Odd word problem","revision":418691,"categories":["Programming_Tasks"]}
+{"pageid":8020,"title":"Last Friday of each month","revision":419993,"categories":["Programming_Tasks"]}
+{"pageid":8030,"title":"Hello world/Newbie","revision":417360,"categories":["Programming_Tasks"]}
+{"pageid":8047,"title":"Mad Libs","revision":420542,"categories":["Programming_Tasks"]}
+{"pageid":8068,"title":"Make a backup file","revision":420852,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8088,"title":"Even or odd","revision":420419,"categories":["Programming_Tasks"]}
+{"pageid":8096,"title":"Unicode polynomial equation","revision":420909,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8097,"title":"Run as a daemon or service","revision":385230,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8135,"title":"Rosetta Code/Run examples","revision":385084,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8145,"title":"Munching squares","revision":414973,"categories":["Programming_Tasks"]}
+{"pageid":8161,"title":"Order two numerical lists","revision":417505,"categories":["Programming_Tasks"]}
+{"pageid":8170,"title":"CRC-32","revision":419977,"categories":["Programming_Tasks"]}
+{"pageid":8178,"title":"Paraffins","revision":417517,"categories":["Programming_Tasks"]}
+{"pageid":8192,"title":"Zebra puzzle","revision":418132,"categories":["Programming_Tasks"]}
+{"pageid":8193,"title":"Haversine formula","revision":420153,"categories":["Programming_Tasks"]}
+{"pageid":8194,"title":"Parsing/Shunting-yard algorithm","revision":418547,"categories":["Programming_Tasks"]}
+{"pageid":8195,"title":"Parsing/RPN calculator algorithm","revision":420150,"categories":["Programming_Tasks"]}
+{"pageid":8196,"title":"Parsing/RPN to infix conversion","revision":418673,"categories":["Programming_Tasks"]}
+{"pageid":8217,"title":"Find first and last set bit of a long integer","revision":420829,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8223,"title":"Dijkstra's algorithm","revision":418839,"categories":["Programming_Tasks"]}
+{"pageid":8271,"title":"Modular exponentiation","revision":417465,"categories":["Programming_Tasks"]}
+{"pageid":8274,"title":"Montgomery reduction","revision":420854,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8305,"title":"Subset sum problem","revision":420901,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8307,"title":"Empty directory","revision":417267,"categories":["Programming_Tasks"]}
+{"pageid":8309,"title":"Find URI in text","revision":420828,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8314,"title":"Text to HTML","revision":420904,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8329,"title":"Ramsey's theorem","revision":419244,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8353,"title":"Solve a Hidato puzzle","revision":417633,"categories":["Programming_Tasks"]}
+{"pageid":8381,"title":"SHA-1","revision":420359,"categories":["Programming_Tasks"]}
+{"pageid":8460,"title":"Conjugate transpose","revision":419250,"categories":["Programming_Tasks"]}
+{"pageid":8486,"title":"Arithmetic-geometric mean","revision":420215,"categories":["Programming_Tasks"]}
+{"pageid":8493,"title":"Gaussian elimination","revision":418334,"categories":["Programming_Tasks"]}
+{"pageid":8526,"title":"Continued fraction","revision":419150,"categories":["Programming_Tasks"]}
+{"pageid":8539,"title":"Canny edge detector","revision":418223,"categories":["Programming_Tasks"]}
+{"pageid":8541,"title":"K-d tree","revision":417405,"categories":["Programming_Tasks"]}
+{"pageid":8572,"title":"Runge-Kutta method","revision":418291,"categories":["Programming_Tasks"]}
+{"pageid":8600,"title":"Identity matrix","revision":418401,"categories":["Programming_Tasks"]}
+{"pageid":8616,"title":"MD4","revision":420354,"categories":["Programming_Tasks"]}
+{"pageid":8617,"title":"Word wrap","revision":420154,"categories":["Programming_Tasks"]}
+{"pageid":8624,"title":"RIPEMD-160","revision":417591,"categories":["Programming_Tasks"]}
+{"pageid":8667,"title":"Chess player","revision":414601,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8696,"title":"Set consolidation","revision":418347,"categories":["Programming_Tasks"]}
+{"pageid":8722,"title":"Trabb Pardo–Knuth algorithm","revision":417689,"categories":["Programming_Tasks"]}
+{"pageid":8727,"title":"Fibonacci n-step number sequences","revision":419045,"categories":["Programming_Tasks"]}
+{"pageid":8787,"title":"Casting out nines","revision":419300,"categories":["Programming_Tasks"]}
+{"pageid":8788,"title":"Floyd's triangle","revision":417323,"categories":["Programming_Tasks"]}
+{"pageid":8801,"title":"Determinant and permanent","revision":417874,"categories":["Programming_Tasks"]}
+{"pageid":8804,"title":"Dutch national flag problem","revision":420151,"categories":["Programming_Tasks"]}
+{"pageid":8828,"title":"OpenWebNet password","revision":418579,"categories":["Programming_Tasks"]}
+{"pageid":8829,"title":"Averages/Mean angle","revision":420373,"categories":["Programming_Tasks"]}
+{"pageid":8831,"title":"Averages/Mean time of day","revision":420374,"categories":["Programming_Tasks"]}
+{"pageid":8845,"title":"Sum digits of an integer","revision":420382,"categories":["Programming_Tasks"]}
+{"pageid":8848,"title":"Digital root","revision":420413,"categories":["Programming_Tasks"]}
+{"pageid":8857,"title":"Permutations by swapping","revision":417539,"categories":["Programming_Tasks"]}
+{"pageid":8892,"title":"Same fringe","revision":420127,"categories":["Programming_Tasks"]}
+{"pageid":8897,"title":"Operator precedence","revision":417504,"categories":["Programming_Tasks"]}
+{"pageid":8912,"title":"Main step of GOST 28147-89","revision":414326,"categories":["Programming_Tasks"]}
+{"pageid":8914,"title":"Visualize a tree","revision":417826,"categories":["Programming_Tasks"]}
+{"pageid":8916,"title":"Rosetta Code/List authors of task descriptions","revision":415122,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8931,"title":"Semordnilap","revision":417610,"categories":["Programming_Tasks"]}
+{"pageid":8934,"title":"Pig the dice game","revision":420511,"categories":["Programming_Tasks"]}
+{"pageid":8935,"title":"Pig the dice game/Player","revision":417545,"categories":["Programming_Tasks"]}
+{"pageid":8944,"title":"Find largest left truncatable prime in a given base","revision":416684,"categories":["Programming_Tasks"]}
+{"pageid":8946,"title":"Total circles area","revision":417688,"categories":["Programming_Tasks"]}
+{"pageid":8948,"title":"Catamorphism","revision":420102,"categories":["Programming_Tasks"]}
+{"pageid":8953,"title":"Twelve statements","revision":419379,"categories":["Programming_Tasks"]}
+{"pageid":8965,"title":"Check input device is a terminal","revision":417183,"categories":["Programming_Tasks"]}
+{"pageid":8971,"title":"Reverse the gender of a string","revision":414444,"categories":["Draft_Programming_Tasks"]}
+{"pageid":8982,"title":"Zeckendorf number representation","revision":420105,"categories":["Programming_Tasks"]}
+{"pageid":9026,"title":"Create a file on magnetic tape","revision":410069,"categories":["Programming_Tasks"]}
+{"pageid":9041,"title":"Permutations/Rank of a permutation","revision":418680,"categories":["Programming_Tasks"]}
+{"pageid":9045,"title":"Josephus problem","revision":419716,"categories":["Programming_Tasks"]}
+{"pageid":9056,"title":"Zeckendorf arithmetic","revision":414597,"categories":["Programming_Tasks"]}
+{"pageid":9060,"title":"SHA-256","revision":420241,"categories":["Programming_Tasks"]}
+{"pageid":9070,"title":"Check Machin-like formulas","revision":417904,"categories":["Programming_Tasks"]}
+{"pageid":9083,"title":"Multifactorial","revision":419214,"categories":["Programming_Tasks"]}
+{"pageid":9105,"title":"Topswops","revision":419951,"categories":["Programming_Tasks"]}
+{"pageid":9108,"title":"Bitcoin/address validation","revision":417155,"categories":["Programming_Tasks"]}
+{"pageid":9110,"title":"Bitcoin/public point to address","revision":417156,"categories":["Programming_Tasks"]}
+{"pageid":9112,"title":"Elliptic curve arithmetic","revision":419509,"categories":["Programming_Tasks"]}
+{"pageid":9114,"title":"Modular inverse","revision":419933,"categories":["Programming_Tasks"]}
+{"pageid":9115,"title":"Carmichael 3 strong pseudoprimes","revision":413660,"categories":["Programming_Tasks"]}
+{"pageid":9163,"title":"I before E except after C","revision":420230,"categories":["Programming_Tasks"]}
+{"pageid":9167,"title":"Average loop length","revision":420561,"categories":["Programming_Tasks"]}
+{"pageid":9176,"title":"Boids","revision":415675,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9180,"title":"Old Russian measure of length","revision":418317,"categories":["Programming_Tasks"]}
+{"pageid":9189,"title":"Untrusted environment","revision":383719,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9202,"title":"Topic variable","revision":417686,"categories":["Programming_Tasks"]}
+{"pageid":9224,"title":"Middle three digits","revision":419084,"categories":["Programming_Tasks"]}
+{"pageid":9229,"title":"Universal Turing machine","revision":420034,"categories":["Programming_Tasks"]}
+{"pageid":9231,"title":"Continued fraction/Arithmetic/Construct from rational number","revision":418428,"categories":["Programming_Tasks"]}
+{"pageid":9237,"title":"Continued fraction/Arithmetic/G(matrix ng, continued fraction n)","revision":417210,"categories":["Programming_Tasks"]}
+{"pageid":9242,"title":"Set puzzle","revision":420980,"categories":["Programming_Tasks"]}
+{"pageid":9245,"title":"Terminal control/Restricted width positional input/No wrapping","revision":402970,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9246,"title":"Terminal control/Restricted width positional input/With wrapping","revision":384794,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9253,"title":"Continued fraction/Arithmetic/G(matrix ng, continued fraction n1, continued fraction n2)","revision":416796,"categories":["Programming_Tasks"]}
+{"pageid":9255,"title":"Temperature conversion","revision":418543,"categories":["Programming_Tasks"]}
+{"pageid":9273,"title":"Scope/Function names and labels","revision":413328,"categories":["Programming_Tasks"]}
+{"pageid":9284,"title":"Modular arithmetic","revision":417464,"categories":["Programming_Tasks"]}
+{"pageid":9285,"title":"Nautical bell","revision":420394,"categories":["Programming_Tasks"]}
+{"pageid":9288,"title":"Entropy","revision":419941,"categories":["Programming_Tasks"]}
+{"pageid":9290,"title":"Code segment unload","revision":419690,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9292,"title":"Shortest common supersequence","revision":418354,"categories":["Programming_Tasks"]}
+{"pageid":9295,"title":"String comparison","revision":420104,"categories":["Programming_Tasks"]}
+{"pageid":9297,"title":"Audio frequency generator","revision":415646,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9301,"title":"Banker's algorithm","revision":420791,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9306,"title":"Entropy/Narcissist","revision":418056,"categories":["Programming_Tasks"]}
+{"pageid":9350,"title":"Read a file character by character/UTF8","revision":416002,"categories":["Programming_Tasks"]}
+{"pageid":9355,"title":"NYSIIS","revision":420861,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9361,"title":"Vampire number","revision":414568,"categories":["Programming_Tasks"]}
+{"pageid":9362,"title":"Musical scale","revision":420859,"categories":["Programming_Tasks"]}
+{"pageid":9375,"title":"Harshad or Niven series","revision":420037,"categories":["Programming_Tasks"]}
+{"pageid":9377,"title":"Check output device is a terminal","revision":417185,"categories":["Programming_Tasks"]}
+{"pageid":9399,"title":"IBAN","revision":415879,"categories":["Programming_Tasks"]}
+{"pageid":9405,"title":"Currying","revision":417220,"categories":["Programming_Tasks"]}
+{"pageid":9407,"title":"FASTA format","revision":420486,"categories":["Programming_Tasks"]}
+{"pageid":9408,"title":"Largest int from concatenated ints","revision":417417,"categories":["Programming_Tasks"]}
+{"pageid":9423,"title":"Find duplicate files","revision":418698,"categories":["Programming_Tasks"]}
+{"pageid":9448,"title":"Combinations and permutations","revision":419149,"categories":["Programming_Tasks"]}
+{"pageid":9455,"title":"Circles of given radius through two points","revision":419303,"categories":["Programming_Tasks"]}
+{"pageid":9457,"title":"Find the last Sunday of each month","revision":419982,"categories":["Programming_Tasks"]}
+{"pageid":9481,"title":"Implicit type conversion","revision":416418,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9496,"title":"Permutations with repetitions","revision":420743,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9502,"title":"Catalan numbers/Pascal's triangle","revision":417176,"categories":["Programming_Tasks"]}
+{"pageid":9508,"title":"9 billion names of God the integer","revision":420199,"categories":["Programming_Tasks"]}
+{"pageid":9524,"title":"Levenshtein distance/Alignment","revision":417430,"categories":["Programming_Tasks"]}
+{"pageid":9525,"title":"AVL tree","revision":417135,"categories":["Programming_Tasks"]}
+{"pageid":9530,"title":"Benford's law","revision":420134,"categories":["Programming_Tasks"]}
+{"pageid":9546,"title":"Playfair cipher","revision":420534,"categories":["Programming_Tasks"]}
+{"pageid":9548,"title":"Suffix tree","revision":414528,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9549,"title":"Rep-string","revision":417584,"categories":["Programming_Tasks"]}
+{"pageid":9566,"title":"Sum multiples of 3 and 5","revision":418398,"categories":["Programming_Tasks"]}
+{"pageid":9571,"title":"Names to numbers","revision":420862,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9573,"title":"Solving coin problems","revision":420942,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9591,"title":"Transportation problem","revision":420945,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9599,"title":"Birthday problem","revision":419292,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9613,"title":"Deming's funnel","revision":419312,"categories":["Programming_Tasks"]}
+{"pageid":9614,"title":"Bilinear interpolation","revision":418221,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9625,"title":"Sparkline in unicode","revision":420568,"categories":["Programming_Tasks"]}
+{"pageid":9630,"title":"CSV data manipulation","revision":420332,"categories":["Programming_Tasks"]}
+{"pageid":9640,"title":"Blackjack strategy","revision":390173,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9651,"title":"Flipping bits game","revision":420962,"categories":["Programming_Tasks"]}
+{"pageid":9653,"title":"Fibonacci word","revision":417305,"categories":["Programming_Tasks"]}
+{"pageid":9655,"title":"Fibonacci word/fractal","revision":419319,"categories":["Programming_Tasks"]}
+{"pageid":9670,"title":"Generate lower case ASCII alphabet","revision":418063,"categories":["Programming_Tasks"]}
+{"pageid":9677,"title":"Percolation/Bond percolation","revision":414389,"categories":["Programming_Tasks"]}
+{"pageid":9679,"title":"Percolation/Site percolation","revision":414392,"categories":["Programming_Tasks"]}
+{"pageid":9683,"title":"Percolation/Mean run density","revision":414391,"categories":["Programming_Tasks"]}
+{"pageid":9685,"title":"Percolation/Mean cluster density","revision":414390,"categories":["Programming_Tasks"]}
+{"pageid":9691,"title":"Longest increasing subsequence","revision":417436,"categories":["Programming_Tasks"]}
+{"pageid":9698,"title":"Sorting algorithms/Patience sort","revision":417923,"categories":["Programming_Tasks"]}
+{"pageid":9701,"title":"Base64 encode data","revision":420639,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9712,"title":"Vogel's approximation method","revision":417723,"categories":["Programming_Tasks"]}
+{"pageid":9714,"title":"Native shebang","revision":418093,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9736,"title":"Quickselect algorithm","revision":411875,"categories":["Programming_Tasks"]}
+{"pageid":9740,"title":"String append","revision":420026,"categories":["Programming_Tasks"]}
+{"pageid":9741,"title":"String prepend","revision":420048,"categories":["Programming_Tasks"]}
+{"pageid":9746,"title":"Comma quibbling","revision":417785,"categories":["Programming_Tasks"]}
+{"pageid":9753,"title":"Zhang-Suen thinning algorithm","revision":418215,"categories":["Programming_Tasks"]}
+{"pageid":9755,"title":"ASCII art diagram converter","revision":420362,"categories":["Programming_Tasks"]}
+{"pageid":9801,"title":"Nonogram solver","revision":417487,"categories":["Programming_Tasks"]}
+{"pageid":9802,"title":"Hash join","revision":417356,"categories":["Programming_Tasks"]}
+{"pageid":9809,"title":"Input/Output for pairs of numbers","revision":420709,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9814,"title":"Poker hand analyser","revision":418203,"categories":["Programming_Tasks"]}
+{"pageid":9821,"title":"Just in time processing on a character stream","revision":420840,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9835,"title":"The Twelve Days of Christmas","revision":418498,"categories":["Programming_Tasks"]}
+{"pageid":9849,"title":"Machine code","revision":399053,"categories":["Programming_Tasks"]}
+{"pageid":9850,"title":"Hickerson series of almost integers","revision":417896,"categories":["Programming_Tasks"]}
+{"pageid":9856,"title":"Currency","revision":418444,"categories":["Programming_Tasks"]}
+{"pageid":9861,"title":"ABC problem","revision":420239,"categories":["Programming_Tasks"]}
+{"pageid":9863,"title":"Input/Output for lines of text","revision":420708,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9869,"title":"Arithmetic-geometric mean/Calculate Pi","revision":419288,"categories":["Programming_Tasks"]}
+{"pageid":9886,"title":"Fractran","revision":418343,"categories":["Programming_Tasks"]}
+{"pageid":9892,"title":"Chinese remainder theorem","revision":417187,"categories":["Programming_Tasks"]}
+{"pageid":9895,"title":"Brace expansion","revision":416868,"categories":["Programming_Tasks"]}
+{"pageid":9907,"title":"Decimal floating point number to binary","revision":420656,"categories":["Draft_Programming_Tasks"]}
+{"pageid":9910,"title":"AKS test for primes","revision":418650,"categories":["Programming_Tasks"]}
+{"pageid":9919,"title":"Semiprime","revision":419102,"categories":["Programming_Tasks"]}
+{"pageid":9920,"title":"Maximum triangle path sum","revision":420381,"categories":["Programming_Tasks"]}
+{"pageid":9927,"title":"Almost prime","revision":420321,"categories":["Programming_Tasks"]}
+{"pageid":9970,"title":"Elementary cellular automaton","revision":420573,"categories":["Programming_Tasks"]}
+{"pageid":9983,"title":"Perlin noise","revision":419355,"categories":["Programming_Tasks"]}
+{"pageid":9984,"title":"Lucky and even lucky numbers","revision":418664,"categories":["Programming_Tasks"]}
+{"pageid":9987,"title":"Narcissistic decimal number","revision":419248,"categories":["Programming_Tasks"]}
+{"pageid":9993,"title":"Bernoulli numbers","revision":417852,"categories":["Programming_Tasks"]}
+{"pageid":10001,"title":"Population count","revision":420108,"categories":["Programming_Tasks"]}
+{"pageid":10002,"title":"Pernicious numbers","revision":419085,"categories":["Programming_Tasks"]}
+{"pageid":10006,"title":"Taxicab numbers","revision":416082,"categories":["Programming_Tasks"]}
+{"pageid":10011,"title":"N'th","revision":419086,"categories":["Programming_Tasks"]}
+{"pageid":10013,"title":"Ludic numbers","revision":419087,"categories":["Programming_Tasks"]}
+{"pageid":10021,"title":"Exponentiation order","revision":419780,"categories":["Programming_Tasks"]}
+{"pageid":10023,"title":"Zero to the zero power","revision":418133,"categories":["Programming_Tasks"]}
+{"pageid":10027,"title":"Elementary cellular automaton/Random number generator","revision":417265,"categories":["Programming_Tasks"]}
+{"pageid":10032,"title":"Magic squares of odd order","revision":420303,"categories":["Programming_Tasks"]}
+{"pageid":10035,"title":"Elementary cellular automaton/Infinite length","revision":417264,"categories":["Programming_Tasks"]}
+{"pageid":10038,"title":"Idiomatically determine all the lowercase and uppercase letters","revision":420515,"categories":["Programming_Tasks"]}
+{"pageid":10041,"title":"Idiomatically determine all the characters that can be used for symbols","revision":417379,"categories":["Programming_Tasks"]}
+{"pageid":10052,"title":"Most frequent k chars distance","revision":420856,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10055,"title":"Emirp primes","revision":419046,"categories":["Programming_Tasks"]}
+{"pageid":10060,"title":"Find palindromic numbers in both binary and ternary bases","revision":417312,"categories":["Programming_Tasks"]}
+{"pageid":10062,"title":"Extensible prime generator","revision":419317,"categories":["Programming_Tasks"]}
+{"pageid":10065,"title":"Reverse words in a string","revision":419103,"categories":["Programming_Tasks"]}
+{"pageid":10067,"title":"Left factorials","revision":420529,"categories":["Programming_Tasks"]}
+{"pageid":10068,"title":"Sorting algorithms/Tree sort on a linked list","revision":414509,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10070,"title":"Farey sequence","revision":419047,"categories":["Programming_Tasks"]}
+{"pageid":10072,"title":"Recursive descent parser generator","revision":416769,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10075,"title":"Greedy algorithm for Egyptian fractions","revision":417348,"categories":["Programming_Tasks"]}
+{"pageid":10078,"title":"Nonoblock","revision":418571,"categories":["Programming_Tasks"]}
+{"pageid":10079,"title":"Commatizing numbers","revision":420437,"categories":["Programming_Tasks"]}
+{"pageid":10088,"title":"Get system command output","revision":417339,"categories":["Programming_Tasks"]}
+{"pageid":10091,"title":"Digital root/Multiplicative digital root","revision":418462,"categories":["Programming_Tasks"]}
+{"pageid":10095,"title":"N-body problem","revision":420860,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10143,"title":"Generate Chess960 starting position","revision":417336,"categories":["Programming_Tasks"]}
+{"pageid":10145,"title":"Self-hosting compiler","revision":385383,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10147,"title":"Order disjoint list items","revision":412024,"categories":["Programming_Tasks"]}
+{"pageid":10153,"title":"Index finite lists of positive integers","revision":417386,"categories":["Programming_Tasks"]}
+{"pageid":10163,"title":"Repeat","revision":417980,"categories":["Programming_Tasks"]}
+{"pageid":10165,"title":"Move-to-front algorithm","revision":420475,"categories":["Programming_Tasks"]}
+{"pageid":10175,"title":"Solve a Numbrix puzzle","revision":417636,"categories":["Programming_Tasks"]}
+{"pageid":10176,"title":"Solve a Hopido puzzle","revision":419957,"categories":["Programming_Tasks"]}
+{"pageid":10179,"title":"Solve a Holy Knight's tour","revision":417634,"categories":["Programming_Tasks"]}
+{"pageid":10187,"title":"FTP","revision":415840,"categories":["Programming_Tasks"]}
+{"pageid":10192,"title":"Unix/ls","revision":417707,"categories":["Programming_Tasks"]}
+{"pageid":10203,"title":"Separate the house number from the street name","revision":420891,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10211,"title":"Sorting algorithms/Cycle sort","revision":414497,"categories":["Programming_Tasks"]}
+{"pageid":10212,"title":"2048","revision":420191,"categories":["Programming_Tasks"]}
+{"pageid":10218,"title":"Test integerness","revision":417679,"categories":["Programming_Tasks"]}
+{"pageid":10220,"title":"World Cup group stage","revision":420987,"categories":["Programming_Tasks"]}
+{"pageid":10223,"title":"Tokenize a string with escaping","revision":420563,"categories":["Programming_Tasks"]}
+{"pageid":10225,"title":"Compare a list of strings","revision":419923,"categories":["Programming_Tasks"]}
+{"pageid":10230,"title":"Ranking methods","revision":418377,"categories":["Programming_Tasks"]}
+{"pageid":10246,"title":"The ISAAC cipher","revision":420905,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10249,"title":"Starting a web browser","revision":376755,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10251,"title":"Integer overflow","revision":420415,"categories":["Programming_Tasks"]}
+{"pageid":10265,"title":"Make directory path","revision":415925,"categories":["Programming_Tasks"]}
+{"pageid":10271,"title":"File extension is in extensions list","revision":417306,"categories":["Programming_Tasks"]}
+{"pageid":10277,"title":"Assertions in design by contract","revision":420789,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10285,"title":"Iterated digits squaring","revision":417394,"categories":["Programming_Tasks"]}
+{"pageid":10303,"title":"Sequence of primes by trial division","revision":416351,"categories":["Programming_Tasks"]}
+{"pageid":10310,"title":"Combinations with repetitions/Square digit chain","revision":420805,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10314,"title":"Time-based one-time password algorithm","revision":420906,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10323,"title":"Penney's game","revision":420986,"categories":["Programming_Tasks"]}
+{"pageid":10337,"title":"Solve the no connection puzzle","revision":414018,"categories":["Programming_Tasks"]}
+{"pageid":10359,"title":"Solve triangle solitaire puzzle","revision":420896,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10383,"title":"Free polyominoes enumeration","revision":416765,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10388,"title":"XML validation","revision":420914,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10409,"title":"Phrase reversals","revision":419932,"categories":["Programming_Tasks"]}
+{"pageid":10413,"title":"Superpermutation minimisation","revision":417669,"categories":["Programming_Tasks"]}
+{"pageid":10415,"title":"One-time pad","revision":417501,"categories":["Programming_Tasks"]}
+{"pageid":10451,"title":"Stern-Brocot sequence","revision":417650,"categories":["Programming_Tasks"]}
+{"pageid":10459,"title":"Kahan summation","revision":420841,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10462,"title":"Proper divisors","revision":419104,"categories":["Programming_Tasks"]}
+{"pageid":10463,"title":"Amicable pairs","revision":419025,"categories":["Programming_Tasks"]}
+{"pageid":10466,"title":"Abundant, deficient and perfect number classifications","revision":419727,"categories":["Programming_Tasks"]}
+{"pageid":10467,"title":"Aliquot sequence classifications","revision":420319,"categories":["Programming_Tasks"]}
+{"pageid":10472,"title":"Use a REST API","revision":383539,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10475,"title":"Heronian triangles","revision":417362,"categories":["Programming_Tasks"]}
+{"pageid":10480,"title":"Sorting algorithms/Circle sort","revision":414492,"categories":["Programming_Tasks"]}
+{"pageid":10486,"title":"Multi-dimensional array","revision":417472,"categories":["Programming_Tasks"]}
+{"pageid":10494,"title":"Ulam spiral (for primes)","revision":414991,"categories":["Programming_Tasks"]}
+{"pageid":10496,"title":"Dice game probabilities","revision":417242,"categories":["Programming_Tasks"]}
+{"pageid":10508,"title":"Textonyms","revision":419917,"categories":["Programming_Tasks"]}
+{"pageid":10522,"title":"Longest common substring","revision":417435,"categories":["Programming_Tasks"]}
+{"pageid":10525,"title":"Ukkonen’s suffix tree construction","revision":417700,"categories":["Programming_Tasks"]}
+{"pageid":10528,"title":"Primes - allocate descendants to their ancestors","revision":414417,"categories":["Programming_Tasks"]}
+{"pageid":10529,"title":"Validate International Securities Identification Number","revision":420548,"categories":["Programming_Tasks"]}
+{"pageid":10539,"title":"JortSort","revision":415889,"categories":["Programming_Tasks"]}
+{"pageid":10551,"title":"General FizzBuzz","revision":416129,"categories":["Programming_Tasks"]}
+{"pageid":10558,"title":"Longest common prefix","revision":420718,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10563,"title":"Vector","revision":416180,"categories":["Programming_Tasks"]}
+{"pageid":10577,"title":"Euler's sum of powers conjecture","revision":417280,"categories":["Programming_Tasks"]}
+{"pageid":10579,"title":"Pascal matrix generation","revision":418288,"categories":["Programming_Tasks"]}
+{"pageid":10580,"title":"Perfect shuffle","revision":419756,"categories":["Programming_Tasks"]}
+{"pageid":10584,"title":"Rosetta Code/Tasks without examples","revision":377553,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10586,"title":"Pentagram","revision":419353,"categories":["Programming_Tasks"]}
+{"pageid":10589,"title":"Sum and product puzzle","revision":417659,"categories":["Programming_Tasks"]}
+{"pageid":10590,"title":"Card shuffles","revision":414103,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10591,"title":"Subleq","revision":420002,"categories":["Programming_Tasks"]}
+{"pageid":10594,"title":"Selective file copy","revision":374982,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10602,"title":"Sailors, coconuts and a monkey problem","revision":420965,"categories":["Programming_Tasks"]}
+{"pageid":10608,"title":"Extract file extension","revision":420659,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10610,"title":"Draw a rotating cube","revision":419315,"categories":["Programming_Tasks"]}
+{"pageid":10615,"title":"List rooted trees","revision":417431,"categories":["Programming_Tasks"]}
+{"pageid":10617,"title":"Hunt the Wumpus","revision":417009,"categories":["Programming_Tasks"]}
+{"pageid":10646,"title":"Welch's t-test","revision":420950,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10648,"title":"Linux CPU utilization","revision":420952,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10654,"title":"Convex hull","revision":419308,"categories":["Programming_Tasks"]}
+{"pageid":10656,"title":"Knuth's power tree","revision":418201,"categories":["Programming_Tasks"]}
+{"pageid":10663,"title":"Polynomial synthetic division","revision":420872,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10664,"title":"Hexapawn","revision":414955,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10666,"title":"Convert seconds to compound duration","revision":417212,"categories":["Programming_Tasks"]}
+{"pageid":10673,"title":"Primorial numbers","revision":419359,"categories":["Programming_Tasks"]}
+{"pageid":10679,"title":"Sequence of primorial primes","revision":416704,"categories":["Programming_Tasks"]}
+{"pageid":10702,"title":"Weather routing","revision":420949,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10734,"title":"URL parser","revision":417739,"categories":["Programming_Tasks"]}
+{"pageid":10739,"title":"Particle swarm optimization","revision":419213,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10743,"title":"Chebyshev coefficients","revision":420797,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10759,"title":"Functional coverage tree","revision":417329,"categories":["Programming_Tasks"]}
+{"pageid":10775,"title":"Lychrel numbers","revision":418666,"categories":["Programming_Tasks"]}
+{"pageid":10783,"title":"Bacon cipher","revision":420790,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10797,"title":"Naming conventions","revision":420539,"categories":["Programming_Tasks"]}
+{"pageid":10798,"title":"Thue-Morse","revision":420107,"categories":["Programming_Tasks"]}
+{"pageid":10805,"title":"Array length","revision":420358,"categories":["Programming_Tasks"]}
+{"pageid":10820,"title":"Type detection","revision":420907,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10826,"title":"Search a list of records","revision":418260,"categories":["Programming_Tasks"]}
+{"pageid":10831,"title":"Floyd-Warshall algorithm","revision":418337,"categories":["Programming_Tasks"]}
+{"pageid":10834,"title":"Display a linear combination","revision":417245,"categories":["Programming_Tasks"]}
+{"pageid":10835,"title":"Substitution cipher","revision":420541,"categories":["Programming_Tasks"]}
+{"pageid":10840,"title":"Geometric algebra","revision":420445,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10843,"title":"Sierpinski pentagon","revision":417623,"categories":["Programming_Tasks"]}
+{"pageid":10845,"title":"Superellipse","revision":419377,"categories":["Programming_Tasks"]}
+{"pageid":10848,"title":"Write entire file","revision":418214,"categories":["Programming_Tasks"]}
+{"pageid":10857,"title":"Tetris","revision":416957,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10875,"title":"Tamagotchi emulator","revision":414541,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10882,"title":"Generate random chess position","revision":420000,"categories":["Programming_Tasks"]}
+{"pageid":10893,"title":"Faulhaber's formula","revision":416682,"categories":["Programming_Tasks"]}
+{"pageid":10894,"title":"OpenGL/Utah teapot","revision":420219,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10901,"title":"Railway circuit","revision":420932,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10902,"title":"Arithmetic coding/As a generalized change of radix","revision":420440,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10908,"title":"Cramer's rule","revision":418302,"categories":["Programming_Tasks"]}
+{"pageid":10910,"title":"Addition chains","revision":420917,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10916,"title":"Monads/List monad","revision":420550,"categories":["Programming_Tasks"]}
+{"pageid":10918,"title":"Monads/Maybe monad","revision":420536,"categories":["Programming_Tasks"]}
+{"pageid":10921,"title":"Jaro similarity","revision":417397,"categories":["Programming_Tasks"]}
+{"pageid":10924,"title":"Monads/Writer monad","revision":418559,"categories":["Programming_Tasks"]}
+{"pageid":10930,"title":"15 puzzle game","revision":420180,"categories":["Programming_Tasks"]}
+{"pageid":10936,"title":"Pathological floating point problems","revision":417927,"categories":["Programming_Tasks"]}
+{"pageid":10941,"title":"Cycle detection","revision":420810,"categories":["Draft_Programming_Tasks"]}
+{"pageid":10962,"title":"Chaos game","revision":420472,"categories":["Programming_Tasks"]}
+{"pageid":10963,"title":"Barnsley fern","revision":420407,"categories":["Programming_Tasks"]}
+{"pageid":10965,"title":"Archimedean spiral","revision":419287,"categories":["Programming_Tasks"]}
+{"pageid":11008,"title":"Julia set","revision":419631,"categories":["Programming_Tasks"]}
+{"pageid":11013,"title":"Plasma effect","revision":417548,"categories":["Programming_Tasks"]}
+{"pageid":11016,"title":"Polyspiral","revision":419358,"categories":["Programming_Tasks"]}
+{"pageid":11027,"title":"Magic squares of doubly even order","revision":418303,"categories":["Programming_Tasks"]}
+{"pageid":11028,"title":"Magic squares of singly even order","revision":418665,"categories":["Programming_Tasks"]}
+{"pageid":11037,"title":"Prime conspiracy","revision":418681,"categories":["Programming_Tasks"]}
+{"pageid":11050,"title":"Simulated annealing","revision":420893,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11056,"title":"Cipolla's algorithm","revision":420801,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11057,"title":"Word search","revision":417735,"categories":["Programming_Tasks"]}
+{"pageid":11065,"title":"Pentomino tiling","revision":417533,"categories":["Programming_Tasks"]}
+{"pageid":11073,"title":"Tonelli-Shanks algorithm","revision":419784,"categories":["Programming_Tasks"]}
+{"pageid":11079,"title":"Snake","revision":416243,"categories":["Programming_Tasks"]}
+{"pageid":11108,"title":"Smith numbers","revision":419481,"categories":["Programming_Tasks"]}
+{"pageid":11125,"title":"Babbage problem","revision":420176,"categories":["Programming_Tasks"]}
+{"pageid":11149,"title":"Greed","revision":414241,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11162,"title":"Robots","revision":420369,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11199,"title":"Penrose tiling","revision":417530,"categories":["Programming_Tasks"]}
+{"pageid":11213,"title":"Password generator","revision":420556,"categories":["Programming_Tasks"]}
+{"pageid":11219,"title":"Perceptron","revision":417759,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11266,"title":"Integer roots","revision":420838,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11300,"title":"Stream merge","revision":420029,"categories":["Programming_Tasks"]}
+{"pageid":11308,"title":"Markov chain text generator","revision":415928,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11319,"title":"Orbital elements","revision":420865,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11320,"title":"Sort a list of object identifiers","revision":416038,"categories":["Programming_Tasks"]}
+{"pageid":11346,"title":"Reflection/Get source","revision":411098,"categories":["Programming_Tasks"]}
+{"pageid":11347,"title":"Reflection/List methods","revision":414439,"categories":["Programming_Tasks"]}
+{"pageid":11348,"title":"Reflection/List properties","revision":414440,"categories":["Programming_Tasks"]}
+{"pageid":11366,"title":"Compiler/lexical analyzer","revision":417202,"categories":["Programming_Tasks"]}
+{"pageid":11385,"title":"Color wheel","revision":419306,"categories":["Programming_Tasks"]}
+{"pageid":11397,"title":"Sattolo cycle","revision":420477,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11404,"title":"File size distribution","revision":417307,"categories":["Programming_Tasks"]}
+{"pageid":11415,"title":"Nested function","revision":417777,"categories":["Programming_Tasks"]}
+{"pageid":11417,"title":"French Republican calendar","revision":419750,"categories":["Programming_Tasks"]}
+{"pageid":11427,"title":"Munchausen numbers","revision":419088,"categories":["Programming_Tasks"]}
+{"pageid":11441,"title":"Compiler/syntax analyzer","revision":417764,"categories":["Programming_Tasks"]}
+{"pageid":11446,"title":"Two sum","revision":420677,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11450,"title":"External sort","revision":414195,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11467,"title":"Compiler/AST interpreter","revision":417200,"categories":["Programming_Tasks"]}
+{"pageid":11469,"title":"Compiler/code generator","revision":418184,"categories":["Programming_Tasks"]}
+{"pageid":11470,"title":"Compiler/virtual machine interpreter","revision":417205,"categories":["Programming_Tasks"]}
+{"pageid":11475,"title":"Singly-linked list/Element removal","revision":420761,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11483,"title":"Mastermind","revision":415929,"categories":["Programming_Tasks"]}
+{"pageid":11500,"title":"Snake and ladder","revision":413032,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11501,"title":"Diversity prediction theorem","revision":418453,"categories":["Programming_Tasks"]}
+{"pageid":11503,"title":"Water collected between towers","revision":419381,"categories":["Programming_Tasks"]}
+{"pageid":11509,"title":"Eertree","revision":418490,"categories":["Programming_Tasks"]}
+{"pageid":11513,"title":"Negative base numbers","revision":418287,"categories":["Programming_Tasks"]}
+{"pageid":11514,"title":"Ramer-Douglas-Peucker line simplification","revision":419362,"categories":["Programming_Tasks"]}
+{"pageid":11516,"title":"Find the intersection of a line with a plane","revision":417313,"categories":["Programming_Tasks"]}
+{"pageid":11517,"title":"Find the intersection of two lines","revision":419320,"categories":["Programming_Tasks"]}
+{"pageid":11519,"title":"Determine if two triangles overlap","revision":419313,"categories":["Programming_Tasks"]}
+{"pageid":11520,"title":"Angle difference between two bearings","revision":419274,"categories":["Programming_Tasks"]}
+{"pageid":11521,"title":"Apply a digital filter (direct form II transposed)","revision":418394,"categories":["Programming_Tasks"]}
+{"pageid":11535,"title":"A* search algorithm","revision":420231,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11547,"title":"Split a character string based on change of character","revision":417644,"categories":["Programming_Tasks"]}
+{"pageid":11548,"title":"4-rings or 4-squares puzzle","revision":419283,"categories":["Programming_Tasks"]}
+{"pageid":11549,"title":"Sum to 100","revision":420916,"categories":["Programming_Tasks"]}
+{"pageid":11556,"title":"MAC vendor lookup","revision":420956,"categories":["Programming_Tasks"]}
+{"pageid":11567,"title":"Solve a Rubik's cube","revision":417637,"categories":["Programming_Tasks"]}
+{"pageid":11571,"title":"Chinese zodiac","revision":418264,"categories":["Programming_Tasks"]}
+{"pageid":11578,"title":"Parallel brute force","revision":413832,"categories":["Programming_Tasks"]}
+{"pageid":11579,"title":"Tarjan","revision":418361,"categories":["Programming_Tasks"]}
+{"pageid":11581,"title":"Kosaraju","revision":418359,"categories":["Programming_Tasks"]}
+{"pageid":11585,"title":"CUSIP","revision":420233,"categories":["Programming_Tasks"]}
+{"pageid":11586,"title":"Imaginary base numbers","revision":417382,"categories":["Programming_Tasks"]}
+{"pageid":11599,"title":"Partition an integer x into n primes","revision":418590,"categories":["Programming_Tasks"]}
+{"pageid":11603,"title":"UTF-8 encode and decode","revision":418551,"categories":["Programming_Tasks"]}
+{"pageid":11611,"title":"Kronecker product","revision":414296,"categories":["Programming_Tasks"]}
+{"pageid":11612,"title":"Kronecker product based fractals","revision":414297,"categories":["Programming_Tasks"]}
+{"pageid":11624,"title":"Sort three variables","revision":416043,"categories":["Programming_Tasks"]}
+{"pageid":11625,"title":"Retrieve and search chat history","revision":413883,"categories":["Programming_Tasks"]}
+{"pageid":11633,"title":"Word break problem","revision":420459,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11638,"title":"Leonardo numbers","revision":419950,"categories":["Programming_Tasks"]}
+{"pageid":11641,"title":"Department numbers","revision":419220,"categories":["Programming_Tasks"]}
+{"pageid":11650,"title":"Cartesian product of two or more lists","revision":418141,"categories":["Programming_Tasks"]}
+{"pageid":11652,"title":"Data Encryption Standard","revision":420812,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11653,"title":"Damm algorithm","revision":417225,"categories":["Programming_Tasks"]}
+{"pageid":11662,"title":"Faulhaber's triangle","revision":418656,"categories":["Programming_Tasks"]}
+{"pageid":11676,"title":"Fibonacci heap","revision":413484,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11678,"title":"Black box","revision":417082,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11681,"title":"15 puzzle solver","revision":420181,"categories":["Programming_Tasks"]}
+{"pageid":11682,"title":"Pythagorean quadruples","revision":418358,"categories":["Programming_Tasks"]}
+{"pageid":11683,"title":"Base58Check encoding","revision":417755,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11710,"title":"Egyptian division","revision":420207,"categories":["Programming_Tasks"]}
+{"pageid":11714,"title":"Shoelace formula for polygonal area","revision":417619,"categories":["Programming_Tasks"]}
+{"pageid":11717,"title":"Word frequency","revision":420324,"categories":["Programming_Tasks"]}
+{"pageid":11728,"title":"Finite state machine","revision":412552,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11740,"title":"Largest number divisible by its digits","revision":417418,"categories":["Programming_Tasks"]}
+{"pageid":11743,"title":"Spelling of ordinal numbers","revision":417642,"categories":["Programming_Tasks"]}
+{"pageid":11746,"title":"Four is the number of letters in the ...","revision":419406,"categories":["Programming_Tasks"]}
+{"pageid":11751,"title":"Abbreviations, simple","revision":420959,"categories":["Programming_Tasks"]}
+{"pageid":11752,"title":"Abbreviations, easy","revision":420562,"categories":["Programming_Tasks"]}
+{"pageid":11753,"title":"Abbreviations, automatic","revision":420509,"categories":["Programming_Tasks"]}
+{"pageid":11767,"title":"Four is magic","revision":419048,"categories":["Programming_Tasks"]}
+{"pageid":11801,"title":"P-value correction","revision":414377,"categories":["Programming_Tasks"]}
+{"pageid":11833,"title":"Rosetta Code/Rank languages by number of users","revision":417594,"categories":["Programming_Tasks"]}
+{"pageid":11842,"title":"Mersenne primes","revision":420853,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11844,"title":"Text between","revision":420675,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11872,"title":"Loops/Increment loop index within loop body","revision":419476,"categories":["Programming_Tasks"]}
+{"pageid":11873,"title":"Fivenum","revision":419321,"categories":["Programming_Tasks"]}
+{"pageid":11886,"title":"Gauss-Jordan matrix inversion","revision":418458,"categories":["Programming_Tasks"]}
+{"pageid":11887,"title":"Multidimensional Newton-Raphson method","revision":420857,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11893,"title":"The Name Game","revision":417681,"categories":["Programming_Tasks"]}
+{"pageid":11907,"title":"Matrix chain multiplication","revision":418342,"categories":["Programming_Tasks"]}
+{"pageid":11912,"title":"Cantor set","revision":417173,"categories":["Programming_Tasks"]}
+{"pageid":11914,"title":"Koch curve","revision":419340,"categories":["Programming_Tasks"]}
+{"pageid":11915,"title":"Feigenbaum constant calculation","revision":418457,"categories":["Programming_Tasks"]}
+{"pageid":11916,"title":"Kernighans large earthquake problem","revision":420008,"categories":["Programming_Tasks"]}
+{"pageid":11917,"title":"Calculating the value of e","revision":420227,"categories":["Programming_Tasks"]}
+{"pageid":11918,"title":"15 puzzle game in 3D","revision":415495,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11919,"title":"16 puzzle game","revision":420182,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11920,"title":"Euler's identity","revision":418309,"categories":["Programming_Tasks"]}
+{"pageid":11921,"title":"Spoof game","revision":414514,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11933,"title":"Magic 8-ball","revision":420387,"categories":["Programming_Tasks"]}
+{"pageid":11934,"title":"Chaocipher","revision":418308,"categories":["Programming_Tasks"]}
+{"pageid":11935,"title":"Hilbert curve","revision":419332,"categories":["Programming_Tasks"]}
+{"pageid":11937,"title":"Jewels and stones","revision":419626,"categories":["Programming_Tasks"]}
+{"pageid":11947,"title":"Draw pixel 2","revision":420694,"categories":["Draft_Programming_Tasks"]}
+{"pageid":11948,"title":"Draw a pixel","revision":420979,"categories":["Programming_Tasks"]}
+{"pageid":11960,"title":"Sine wave","revision":414730,"categories":["Programming_Tasks"]}
+{"pageid":11965,"title":"Kolakoski sequence","revision":419733,"categories":["Programming_Tasks"]}
+{"pageid":11970,"title":"Nested templated data","revision":417482,"categories":["Programming_Tasks"]}
+{"pageid":11987,"title":"Spinning rod animation/Text","revision":420991,"categories":["Programming_Tasks"]}
+{"pageid":12002,"title":"Square-free integers","revision":417646,"categories":["Programming_Tasks"]}
+{"pageid":12012,"title":"Vibrating rectangles","revision":414574,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12013,"title":"Peano curve","revision":419742,"categories":["Programming_Tasks"]}
+{"pageid":12014,"title":"RPG attributes generator","revision":420184,"categories":["Programming_Tasks"]}
+{"pageid":12019,"title":"Sunflower fractal","revision":414535,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12024,"title":"Sort numbers lexicographically","revision":419107,"categories":["Programming_Tasks"]}
+{"pageid":12027,"title":"Burrows–Wheeler transform","revision":419299,"categories":["Programming_Tasks"]}
+{"pageid":12037,"title":"Recaman's sequence","revision":419364,"categories":["Programming_Tasks"]}
+{"pageid":12038,"title":"Long primes","revision":419343,"categories":["Programming_Tasks"]}
+{"pageid":12039,"title":"I'm a software engineer, get me out of here","revision":417376,"categories":["Programming_Tasks"]}
+{"pageid":12040,"title":"EKG sequence convergence","revision":417262,"categories":["Programming_Tasks"]}
+{"pageid":12043,"title":"Show ASCII table","revision":419391,"categories":["Programming_Tasks"]}
+{"pageid":12044,"title":"Square but not cube","revision":417791,"categories":["Programming_Tasks"]}
+{"pageid":12055,"title":"21 game","revision":420192,"categories":["Programming_Tasks"]}
+{"pageid":12057,"title":"Church numerals","revision":420633,"categories":["Programming_Tasks"]}
+{"pageid":12061,"title":"Mind boggling card trick","revision":417458,"categories":["Programming_Tasks"]}
+{"pageid":12074,"title":"Loops/With multiple ranges","revision":419262,"categories":["Programming_Tasks"]}
+{"pageid":12077,"title":"Loops/Wrong ranges","revision":419252,"categories":["Programming_Tasks"]}
+{"pageid":12086,"title":"Law of cosines - triples","revision":418464,"categories":["Programming_Tasks"]}
+{"pageid":12088,"title":"Safe primes and unsafe primes","revision":419366,"categories":["Programming_Tasks"]}
+{"pageid":12093,"title":"Numerical integration/Adaptive Simpson's method","revision":420864,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12095,"title":"Sexy primes","revision":418463,"categories":["Programming_Tasks"]}
+{"pageid":12109,"title":"Fixed length records","revision":414214,"categories":["Programming_Tasks"]}
+{"pageid":12113,"title":"Elliptic Curve Digital Signature Algorithm","revision":413701,"categories":["Programming_Tasks"]}
+{"pageid":12118,"title":"Cheryl's birthday","revision":419302,"categories":["Programming_Tasks"]}
+{"pageid":12120,"title":"McNuggets problem","revision":420040,"categories":["Programming_Tasks"]}
+{"pageid":12125,"title":"Numerical and alphabetical suffixes","revision":417494,"categories":["Programming_Tasks"]}
+{"pageid":12130,"title":"Curve that touches three points","revision":419961,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12132,"title":"Suffixation of decimal numbers","revision":417658,"categories":["Programming_Tasks"]}
+{"pageid":12142,"title":"Copy stdin to stdout","revision":417213,"categories":["Programming_Tasks"]}
+{"pageid":12161,"title":"Strong and weak primes","revision":419375,"categories":["Programming_Tasks"]}
+{"pageid":12163,"title":"Totient function","revision":415248,"categories":["Programming_Tasks"]}
+{"pageid":12164,"title":"Perfect totient numbers","revision":419089,"categories":["Programming_Tasks"]}
+{"pageid":12167,"title":"Anti-primes","revision":420349,"categories":["Programming_Tasks"]}
+{"pageid":12168,"title":"Factorial base numbers indexing permutations of a collection","revision":417294,"categories":["Programming_Tasks"]}
+{"pageid":12173,"title":"Base64 decode data","revision":420411,"categories":["Programming_Tasks"]}
+{"pageid":12177,"title":"Matrix digital rain","revision":420597,"categories":["Programming_Tasks"]}
+{"pageid":12200,"title":"Mayan numerals","revision":415933,"categories":["Programming_Tasks"]}
+{"pageid":12206,"title":"Mayan calendar","revision":417451,"categories":["Programming_Tasks"]}
+{"pageid":12224,"title":"Cuban primes","revision":415741,"categories":["Programming_Tasks"]}
+{"pageid":12226,"title":"Pell's equation","revision":413841,"categories":["Programming_Tasks"]}
+{"pageid":12227,"title":"Range consolidation","revision":418350,"categories":["Programming_Tasks"]}
+{"pageid":12236,"title":"Interactive help","revision":419717,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12250,"title":"Unit testing","revision":420910,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12252,"title":"Eban numbers","revision":419049,"categories":["Programming_Tasks"]}
+{"pageid":12253,"title":"Safe mode","revision":391207,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12254,"title":"Fusc sequence","revision":419050,"categories":["Programming_Tasks"]}
+{"pageid":12268,"title":"Chowla numbers","revision":419029,"categories":["Programming_Tasks"]}
+{"pageid":12270,"title":"Mian-Chowla sequence","revision":417456,"categories":["Programming_Tasks"]}
+{"pageid":12274,"title":"Resistance calculator","revision":420454,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12282,"title":"Weird numbers","revision":417731,"categories":["Programming_Tasks"]}
+{"pageid":12284,"title":"Chemical calculator","revision":418183,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12288,"title":"Resistance network calculator","revision":420883,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12290,"title":"Peaceful chess queen armies","revision":417527,"categories":["Programming_Tasks"]}
+{"pageid":12307,"title":"Sequence: smallest number greater than previous term with exactly n divisors","revision":419679,"categories":["Programming_Tasks"]}
+{"pageid":12308,"title":"Attractive numbers","revision":420368,"categories":["Programming_Tasks"]}
+{"pageid":12312,"title":"Nim game","revision":417484,"categories":["Programming_Tasks"]}
+{"pageid":12315,"title":"Sequence: smallest number with exactly n divisors","revision":417613,"categories":["Programming_Tasks"]}
+{"pageid":12316,"title":"Sequence: nth number with exactly n divisors","revision":417611,"categories":["Programming_Tasks"]}
+{"pageid":12331,"title":"Checksumcolor","revision":420799,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12337,"title":"Ramanujan's constant","revision":417572,"categories":["Programming_Tasks"]}
+{"pageid":12339,"title":"Successive prime differences","revision":416786,"categories":["Programming_Tasks"]}
+{"pageid":12364,"title":"Abundant odd numbers","revision":420256,"categories":["Programming_Tasks"]}
+{"pageid":12373,"title":"First perfect square in base n with n unique digits","revision":417317,"categories":["Programming_Tasks"]}
+{"pageid":12380,"title":"Smarandache prime-digital sequence","revision":419369,"categories":["Programming_Tasks"]}
+{"pageid":12385,"title":"Chernick's Carmichael numbers","revision":417911,"categories":["Programming_Tasks"]}
+{"pageid":12391,"title":"Raster bars","revision":416327,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12398,"title":"Random Latin squares","revision":417574,"categories":["Programming_Tasks"]}
+{"pageid":12412,"title":"Van Eck sequence","revision":419653,"categories":["Programming_Tasks"]}
+{"pageid":12423,"title":"Sum data type","revision":413074,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12427,"title":"Gradient descent","revision":420834,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12442,"title":"Bell numbers","revision":420021,"categories":["Programming_Tasks"]}
+{"pageid":12448,"title":"Latin Squares in reduced form","revision":418662,"categories":["Programming_Tasks"]}
+{"pageid":12451,"title":"Angles (geometric), normalization and conversion","revision":419275,"categories":["Programming_Tasks"]}
+{"pageid":12458,"title":"Permutations with some identical elements","revision":420867,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12469,"title":"Teacup rim text","revision":417675,"categories":["Programming_Tasks"]}
+{"pageid":12474,"title":"Launch rocket with countdown and acceleration in stdout","revision":420846,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12478,"title":"Brazilian numbers","revision":420075,"categories":["Programming_Tasks"]}
+{"pageid":12479,"title":"Factorions","revision":419051,"categories":["Programming_Tasks"]}
+{"pageid":12485,"title":"Stirling numbers of the first kind","revision":420012,"categories":["Programming_Tasks"]}
+{"pageid":12486,"title":"Stirling numbers of the second kind","revision":419988,"categories":["Programming_Tasks"]}
+{"pageid":12487,"title":"Lah numbers","revision":419071,"categories":["Programming_Tasks"]}
+{"pageid":12489,"title":"Zumkeller numbers","revision":419958,"categories":["Programming_Tasks"]}
+{"pageid":12494,"title":"Fermat numbers","revision":419052,"categories":["Programming_Tasks"]}
+{"pageid":12495,"title":"Pierpont primes","revision":418678,"categories":["Programming_Tasks"]}
+{"pageid":12507,"title":"Abelian sandpile model","revision":417101,"categories":["Programming_Tasks"]}
+{"pageid":12509,"title":"Humble numbers","revision":418654,"categories":["Programming_Tasks"]}
+{"pageid":12511,"title":"Print debugging statement","revision":420881,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12513,"title":"N-smooth numbers","revision":418669,"categories":["Programming_Tasks"]}
+{"pageid":12515,"title":"Numeric separator syntax","revision":420738,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12517,"title":"De Bruijn sequences","revision":417227,"categories":["Programming_Tasks"]}
+{"pageid":12519,"title":"Approximate equality","revision":418405,"categories":["Programming_Tasks"]}
+{"pageid":12523,"title":"Fraction reduction","revision":413727,"categories":["Programming_Tasks"]}
+{"pageid":12537,"title":"Rare numbers","revision":414431,"categories":["Programming_Tasks"]}
+{"pageid":12574,"title":"Execute CopyPasta Language","revision":420823,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12578,"title":"Intersecting number wheels","revision":418328,"categories":["Programming_Tasks"]}
+{"pageid":12579,"title":"Days between dates","revision":420587,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12591,"title":"Super-d numbers","revision":419376,"categories":["Programming_Tasks"]}
+{"pageid":12597,"title":"Tree datastructures","revision":417691,"categories":["Programming_Tasks"]}
+{"pageid":12606,"title":"Display an outline as a nested table","revision":417246,"categories":["Programming_Tasks"]}
+{"pageid":12615,"title":"Determine if a string has all unique characters","revision":417238,"categories":["Programming_Tasks"]}
+{"pageid":12617,"title":"Determine if a string has all the same characters","revision":417237,"categories":["Programming_Tasks"]}
+{"pageid":12619,"title":"Metallic ratios","revision":417455,"categories":["Programming_Tasks"]}
+{"pageid":12621,"title":"Compiler/Verifying syntax","revision":412719,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12623,"title":"100 prisoners","revision":420161,"categories":["Programming_Tasks"]}
+{"pageid":12630,"title":"Gapful numbers","revision":419053,"categories":["Programming_Tasks"]}
+{"pageid":12635,"title":"Palindromic gapful numbers","revision":417513,"categories":["Programming_Tasks"]}
+{"pageid":12639,"title":"Determine if a string is collapsible","revision":417239,"categories":["Programming_Tasks"]}
+{"pageid":12643,"title":"Determine if a string is squeezable","revision":418373,"categories":["Programming_Tasks"]}
+{"pageid":12646,"title":"UPC","revision":418294,"categories":["Programming_Tasks"]}
+{"pageid":12647,"title":"Bioinformatics/Base count","revision":417151,"categories":["Programming_Tasks"]}
+{"pageid":12648,"title":"Bioinformatics/Sequence mutation","revision":417153,"categories":["Programming_Tasks"]}
+{"pageid":12655,"title":"Unprimeable numbers","revision":416959,"categories":["Programming_Tasks"]}
+{"pageid":12657,"title":"Faces from a mesh","revision":417292,"categories":["Programming_Tasks"]}
+{"pageid":12659,"title":"ISBN13 check digit","revision":420001,"categories":["Programming_Tasks"]}
+{"pageid":12667,"title":"Minimal steps down to 1","revision":418467,"categories":["Programming_Tasks"]}
+{"pageid":12679,"title":"Primality by Wilson's theorem","revision":413853,"categories":["Programming_Tasks"]}
+{"pageid":12688,"title":"URL shortener","revision":420946,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12690,"title":"Jacobi symbol","revision":417395,"categories":["Programming_Tasks"]}
+{"pageid":12692,"title":"Long year","revision":419948,"categories":["Programming_Tasks"]}
+{"pageid":12695,"title":"Increasing gaps between consecutive Niven numbers","revision":417385,"categories":["Programming_Tasks"]}
+{"pageid":12697,"title":"Associative array/Merging","revision":420367,"categories":["Programming_Tasks"]}
+{"pageid":12699,"title":"First power of 2 that has leading decimal digits of 12","revision":418657,"categories":["Programming_Tasks"]}
+{"pageid":12707,"title":"Mertens function","revision":414339,"categories":["Programming_Tasks"]}
+{"pageid":12708,"title":"Möbius function","revision":420490,"categories":["Programming_Tasks"]}
+{"pageid":12711,"title":"Cyclotomic polynomial","revision":417224,"categories":["Programming_Tasks"]}
+{"pageid":12717,"title":"Fibonacci matrix-exponentiation","revision":420827,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12718,"title":"Fairshare between two and more","revision":419318,"categories":["Programming_Tasks"]}
+{"pageid":12720,"title":"Palindrome dates","revision":420574,"categories":["Programming_Tasks"]}
+{"pageid":12735,"title":"Yellowstone sequence","revision":419888,"categories":["Programming_Tasks"]}
+{"pageid":12738,"title":"Powerful numbers","revision":420875,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12740,"title":"Next highest int from digits","revision":417483,"categories":["Programming_Tasks"]}
+{"pageid":12756,"title":"Minimum positive multiple in base 10 using only 0 and 1","revision":418667,"categories":["Programming_Tasks"]}
+{"pageid":12766,"title":"Sierpinski square curve","revision":416227,"categories":["Programming_Tasks"]}
+{"pageid":12767,"title":"Sierpinski arrowhead curve","revision":416228,"categories":["Programming_Tasks"]}
+{"pageid":12768,"title":"Pisano period","revision":418289,"categories":["Programming_Tasks"]}
+{"pageid":12770,"title":"Line circle intersection","revision":420848,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12774,"title":"Sierpinski curve","revision":417761,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12781,"title":"Graph colouring","revision":417344,"categories":["Programming_Tasks"]}
+{"pageid":12786,"title":"Length of an arc between two angles","revision":420716,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12798,"title":"Esthetic numbers","revision":417924,"categories":["Programming_Tasks"]}
+{"pageid":12802,"title":"Magnanimous numbers","revision":420305,"categories":["Programming_Tasks"]}
+{"pageid":12805,"title":"Long literals, with continuations","revision":417432,"categories":["Programming_Tasks"]}
+{"pageid":12807,"title":"Quoting constructs","revision":417743,"categories":["Programming_Tasks"]}
+{"pageid":12815,"title":"XXXX redacted","revision":420460,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12819,"title":"Circular primes","revision":419148,"categories":["Programming_Tasks"]}
+{"pageid":12821,"title":"Logistic curve fitting in epidemiology","revision":414311,"categories":["Programming_Tasks"]}
+{"pageid":12876,"title":"Sorting algorithms/Cocktail sort with shifting bounds","revision":414494,"categories":["Programming_Tasks"]}
+{"pageid":12904,"title":"Nimber arithmetic","revision":420450,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12925,"title":"CLI-based maze-game","revision":375482,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12926,"title":"Print itself","revision":412328,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12929,"title":"Vidir","revision":397731,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12934,"title":"Geohash","revision":419689,"categories":["Programming_Tasks"]}
+{"pageid":12953,"title":"Word wheel","revision":416117,"categories":["Programming_Tasks"]}
+{"pageid":12958,"title":"Canonicalize CIDR","revision":418410,"categories":["Programming_Tasks"]}
+{"pageid":12963,"title":"Isqrt (integer square root) of X","revision":420302,"categories":["Programming_Tasks"]}
+{"pageid":12964,"title":"Abelian sandpile model/Identity","revision":417102,"categories":["Programming_Tasks"]}
+{"pageid":12974,"title":"Three word location","revision":420676,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12980,"title":"Longest common suffix","revision":420719,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12981,"title":"Remove vowels from a string","revision":420668,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12982,"title":"Twin primes","revision":419116,"categories":["Programming_Tasks"]}
+{"pageid":12987,"title":"Pseudorandom number generator image","revision":415994,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12990,"title":"Text completion","revision":420903,"categories":["Draft_Programming_Tasks"]}
+{"pageid":12993,"title":"Jaro-Winkler distance","revision":414277,"categories":["Programming_Tasks"]}
+{"pageid":12998,"title":"Pseudo-random numbers/Xorshift star","revision":418677,"categories":["Programming_Tasks"]}
+{"pageid":12999,"title":"Pseudo-random numbers/PCG32","revision":418676,"categories":["Programming_Tasks"]}
+{"pageid":13001,"title":"Getting the number of decimal places","revision":420984,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13005,"title":"Pseudo-random numbers/Combined recursive generator MRG32k3a","revision":417560,"categories":["Programming_Tasks"]}
+{"pageid":13007,"title":"Pseudo-random numbers/Splitmix64","revision":418675,"categories":["Programming_Tasks"]}
+{"pageid":13010,"title":"Sort an outline at every level","revision":417639,"categories":["Programming_Tasks"]}
+{"pageid":13015,"title":"Brace expansion using ranges","revision":420441,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13030,"title":"Biorhythms","revision":419291,"categories":["Programming_Tasks"]}
+{"pageid":13032,"title":"Non-transitive dice","revision":417485,"categories":["Programming_Tasks"]}
+{"pageid":13049,"title":"Strassen's algorithm","revision":417653,"categories":["Programming_Tasks"]}
+{"pageid":13052,"title":"Doubly-linked list/Element removal","revision":420690,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13055,"title":"Longest palindromic substrings","revision":420448,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13057,"title":"Numbers with prime digits whose sum is 13","revision":420736,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13066,"title":"Self numbers","revision":420071,"categories":["Programming_Tasks"]}
+{"pageid":13068,"title":"Numbers with equal rises and falls","revision":419351,"categories":["Programming_Tasks"]}
+{"pageid":13071,"title":"Square root by hand","revision":420457,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13073,"title":"Almkvist-Giullera formula for pi","revision":420320,"categories":["Programming_Tasks"]}
+{"pageid":13091,"title":"Range modifications","revision":420451,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13099,"title":"Partition function P","revision":418674,"categories":["Programming_Tasks"]}
+{"pageid":13100,"title":"Pancake numbers","revision":418671,"categories":["Programming_Tasks"]}
+{"pageid":13107,"title":"Smallest enclosing circle problem","revision":416971,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13108,"title":"Exponentiation with infix operators in (or operating on) the base","revision":419790,"categories":["Programming_Tasks"]}
+{"pageid":13118,"title":"SHA-256 Merkle tree","revision":416803,"categories":["Programming_Tasks"]}
+{"pageid":13236,"title":"Cistercian numerals","revision":419304,"categories":["Programming_Tasks"]}
+{"pageid":13240,"title":"Find if a point is within a triangle","revision":418364,"categories":["Programming_Tasks"]}
+{"pageid":13244,"title":"Minkowski question-mark function","revision":417462,"categories":["Programming_Tasks"]}
+{"pageid":13258,"title":"Price list behind API","revision":420877,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13261,"title":"Two bullet roulette","revision":417698,"categories":["Programming_Tasks"]}
+{"pageid":13269,"title":"Alternade words","revision":420636,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13279,"title":"Ulam numbers","revision":420678,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13280,"title":"Extra primes","revision":420696,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13289,"title":"Prime words","revision":420749,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13291,"title":"ABC words","revision":420242,"categories":["Programming_Tasks"]}
+{"pageid":13292,"title":"Odd words","revision":420740,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13294,"title":"Changeable words","revision":420642,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13296,"title":"Words containing \"the\" substring","revision":416121,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13299,"title":"Calkin-Wilf sequence","revision":419390,"categories":["Programming_Tasks"]}
+{"pageid":13300,"title":"Merge and aggregate datasets","revision":416832,"categories":["Programming_Tasks"]}
+{"pageid":13306,"title":"WiktionaryDumps to words","revision":408346,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13315,"title":"Tau function","revision":419120,"categories":["Programming_Tasks"]}
+{"pageid":13316,"title":"Tau number","revision":414543,"categories":["Programming_Tasks"]}
+{"pageid":13317,"title":"Sum of divisors","revision":420673,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13318,"title":"Product of divisors","revision":420754,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13328,"title":"War card game","revision":417726,"categories":["Programming_Tasks"]}
+{"pageid":13332,"title":"Hourglass puzzle","revision":416752,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13339,"title":"Find words with alternating vowels and consonants","revision":420705,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13343,"title":"Count the coins/0-1","revision":420807,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13380,"title":"Tree from nesting levels","revision":417990,"categories":["Programming_Tasks"]}
+{"pageid":13383,"title":"P-Adic numbers, basic","revision":414375,"categories":["Programming_Tasks"]}
+{"pageid":13385,"title":"Words from neighbour ones","revision":420782,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13386,"title":"Bin given limits","revision":418406,"categories":["Programming_Tasks"]}
+{"pageid":13389,"title":"Bioinformatics/Global alignment","revision":417152,"categories":["Programming_Tasks"]}
+{"pageid":13394,"title":"Find words which contains more than 3 e vowels","revision":420704,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13395,"title":"Untouchable numbers","revision":414021,"categories":["Programming_Tasks"]}
+{"pageid":13398,"title":"P-Adic square roots","revision":414376,"categories":["Programming_Tasks"]}
+{"pageid":13399,"title":"Find words whose first and last three letters are equal","revision":420661,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13402,"title":"Change e letters to i in words","revision":420641,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13404,"title":"Random sentence from book","revision":418102,"categories":["Programming_Tasks"]}
+{"pageid":13411,"title":"Find words which contain the most consonants","revision":420660,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13412,"title":"Find words which contain all the vowels","revision":420703,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13424,"title":"Strange numbers","revision":420771,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13428,"title":"Strange plus numbers","revision":420772,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13431,"title":"Find first missing positive","revision":416614,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13446,"title":"Common list elements","revision":420644,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13447,"title":"Common sorted list","revision":420645,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13455,"title":"Modified random distribution","revision":417463,"categories":["Programming_Tasks"]}
+{"pageid":13458,"title":"Padovan sequence","revision":419901,"categories":["Programming_Tasks"]}
+{"pageid":13476,"title":"Strange unique prime triplets","revision":420773,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13478,"title":"Square form factorization","revision":413925,"categories":["Programming_Tasks"]}
+{"pageid":13479,"title":"Nice primes","revision":420730,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13483,"title":"Padovan n-step number sequences","revision":418333,"categories":["Programming_Tasks"]}
+{"pageid":13485,"title":"Shift list elements to left by 3","revision":420604,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13490,"title":"Find prime numbers of the form n*n*n+2","revision":420701,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13492,"title":"Special factorials","revision":420897,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13496,"title":"Cousin primes","revision":420653,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13498,"title":"Erdős-primes","revision":419899,"categories":["Programming_Tasks"]}
+{"pageid":13499,"title":"Smallest square that begins with n","revision":420764,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13502,"title":"Find prime n such that reversed n is also prime","revision":420700,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13504,"title":"Additive primes","revision":420312,"categories":["Programming_Tasks"]}
+{"pageid":13511,"title":"Bioinformatics/Subsequence","revision":420685,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13512,"title":"Primes whose sum of digits is 25","revision":420752,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13518,"title":"Next special primes","revision":420729,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13522,"title":"Quadrat special primes","revision":420755,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13524,"title":"Cubic special primes","revision":420655,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13526,"title":"Special divisors","revision":420768,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13527,"title":"Practical numbers","revision":420876,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13533,"title":"Primes with digits in nondecreasing order","revision":420753,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13541,"title":"Frobenius numbers","revision":420707,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13545,"title":"Piprimes","revision":417547,"categories":["Programming_Tasks"]}
+{"pageid":13548,"title":"Odd squarefree semiprimes","revision":420739,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13555,"title":"Consecutive primes with ascending or descending differences","revision":418414,"categories":["Programming_Tasks"]}
+{"pageid":13556,"title":"Two identical strings","revision":417699,"categories":["Programming_Tasks"]}
+{"pageid":13559,"title":"Substring primes","revision":420774,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13560,"title":"Show the (decimal) value of a number of 1s appended with a 3, then squared","revision":420760,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13563,"title":"Distinct palindromes within decimal numbers","revision":420657,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13567,"title":"Numbers whose binary and ternary digit sums are prime","revision":420734,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13569,"title":"Smallest power of 6 whose decimal expansion contains n","revision":420763,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13570,"title":"Palindromic primes","revision":420664,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13572,"title":"Numbers divisible by their individual digits, but not by the product of their digits","revision":419594,"categories":["Programming_Tasks"]}
+{"pageid":13582,"title":"Smallest numbers","revision":420670,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13586,"title":"Neighbour primes","revision":420728,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13587,"title":"Prime triplets","revision":420667,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13590,"title":"Order by pair comparisons","revision":412948,"categories":["Programming_Tasks"]}
+{"pageid":13591,"title":"Sum of the digits of n is substring of n","revision":420777,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13592,"title":"Air mass","revision":420786,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13594,"title":"Summarize primes","revision":417665,"categories":["Programming_Tasks"]}
+{"pageid":13596,"title":"Coprimes","revision":420650,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13601,"title":"Discrete Fourier transform","revision":420444,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13603,"title":"Coprime triplets","revision":420649,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13607,"title":"Unique characters","revision":420680,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13613,"title":"Sleeping Beauty problem","revision":420961,"categories":["Programming_Tasks"]}
+{"pageid":13614,"title":"Unique characters in each string","revision":420681,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13622,"title":"Triplet of three numbers","revision":420780,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13628,"title":"Sum of first n cubes","revision":420674,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13636,"title":"Home primes","revision":416687,"categories":["Programming_Tasks"]}
+{"pageid":13640,"title":"Harmonic series","revision":417353,"categories":["Programming_Tasks"]}
+{"pageid":13641,"title":"Longest substrings without repeating characters","revision":420720,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13648,"title":"Wieferich primes","revision":411994,"categories":["Programming_Tasks"]}
+{"pageid":13653,"title":"Sylvester's sequence","revision":417670,"categories":["Programming_Tasks"]}
+{"pageid":13654,"title":"Doomsday rule","revision":418273,"categories":["Programming_Tasks"]}
+{"pageid":13656,"title":"Largest proper divisor of n","revision":419692,"categories":["Programming_Tasks"]}
+{"pageid":13666,"title":"Word ladder","revision":417797,"categories":["Programming_Tasks"]}
+{"pageid":13667,"title":"Numbers with same digit set in base 10 and base 16","revision":420737,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13668,"title":"Compiler/Simple file inclusion pre processor","revision":419744,"categories":["Programming_Tasks"]}
+{"pageid":13672,"title":"Distribution of 0 digits in factorial series","revision":418217,"categories":["Programming_Tasks"]}
+{"pageid":13689,"title":"Palindromic primes in base 16","revision":416160,"categories":["Programming_Tasks"]}
+{"pageid":13690,"title":"Cyclops numbers","revision":419309,"categories":["Programming_Tasks"]}
+{"pageid":13693,"title":"Numbers in base-16 representation that cannot be written with decimal digits","revision":420732,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13695,"title":"Numbers in base 10 that are palindromic in bases 2, 4, and 16","revision":420731,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13705,"title":"Multi-base primes","revision":416534,"categories":["Programming_Tasks"]}
+{"pageid":13714,"title":"Prime numbers p for which the sum of primes less than or equal to p is prime","revision":420747,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13718,"title":"Positive decimal integers with the digit 1 occurring exactly twice","revision":420666,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13720,"title":"Numbers whose count of divisors is prime","revision":420735,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13722,"title":"Prime numbers which contain 123","revision":420748,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13726,"title":"Maximum difference between adjacent elements of list","revision":420722,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13729,"title":"Sum of elements below main diagonal of matrix","revision":419001,"categories":["Programming_Tasks"]}
+{"pageid":13734,"title":"Primes whose first and last number is 3","revision":420751,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13736,"title":"Sort the letters of string in alphabetical order","revision":420671,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13743,"title":"Count how many vowels and consonants occur in a string","revision":420651,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13748,"title":"Primes which contain only one odd digit","revision":420750,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13749,"title":"Wilson primes of order n","revision":417915,"categories":["Programming_Tasks"]}
+{"pageid":13751,"title":"Concatenate two primes is also prime","revision":420646,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13758,"title":"Wordiff","revision":416120,"categories":["Programming_Tasks"]}
+{"pageid":13760,"title":"Simple turtle graphics","revision":417625,"categories":["Programming_Tasks"]}
+{"pageid":13764,"title":"Fortunate numbers","revision":419055,"categories":["Programming_Tasks"]}
+{"pageid":13765,"title":"Minimum number of cells after, before, above and below NxN squares","revision":420723,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13766,"title":"Reverse the order of lines in a text file while preserving the contents of each line","revision":420758,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13774,"title":"Legendre prime counting function","revision":416610,"categories":["Programming_Tasks"]}
+{"pageid":13780,"title":"Special neighbor primes","revision":420769,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13782,"title":"Base 16 numbers needing a to f","revision":420638,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13784,"title":"Tropical algebra overloading","revision":417694,"categories":["Programming_Tasks"]}
+{"pageid":13786,"title":"The sieve of Sundaram","revision":418352,"categories":["Programming_Tasks"]}
+{"pageid":13787,"title":"Find minimum number of coins that make a given value","revision":420699,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13800,"title":"Motzkin numbers","revision":419091,"categories":["Programming_Tasks"]}
+{"pageid":13801,"title":"Horse racing","revision":417374,"categories":["Programming_Tasks"]}
+{"pageid":13803,"title":"ADFGVX cipher","revision":420313,"categories":["Programming_Tasks"]}
+{"pageid":13804,"title":"Distinct power numbers","revision":420658,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13806,"title":"Permuted multiples","revision":420744,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13808,"title":"Juggler sequence","revision":419077,"categories":["Programming_Tasks"]}
+{"pageid":13810,"title":"Number triplets game","revision":371230,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13816,"title":"Elevator simulation","revision":384637,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13821,"title":"Generate random numbers without repeating a value","revision":420830,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13823,"title":"Verhoeff algorithm","revision":418276,"categories":["Programming_Tasks"]}
+{"pageid":13825,"title":"B-spline","revision":415587,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13832,"title":"Peripheral drift illusion","revision":417537,"categories":["Programming_Tasks"]}
+{"pageid":13833,"title":"Special pythagorean triplet","revision":420672,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13839,"title":"Sum of primes in odd positions is prime","revision":420775,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13844,"title":"Ramanujan primes","revision":420882,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13854,"title":"Pandigital prime","revision":420741,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13856,"title":"Particle fountain","revision":417522,"categories":["Programming_Tasks"]}
+{"pageid":13863,"title":"Sanitize user input","revision":420936,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13867,"title":"Ramanujan primes/twins","revision":413873,"categories":["Programming_Tasks"]}
+{"pageid":13869,"title":"Find Chess960 starting position identifier","revision":417308,"categories":["Programming_Tasks"]}
+{"pageid":13870,"title":"Uno (card game)","revision":420474,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13872,"title":"Halt and catch fire","revision":419330,"categories":["Programming_Tasks"]}
+{"pageid":13875,"title":"Multiton","revision":418477,"categories":["Programming_Tasks"]}
+{"pageid":13876,"title":"Overloaded operators","revision":418096,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13882,"title":"Integer long division","revision":420837,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13886,"title":"Conjugate a Latin verb","revision":415722,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13900,"title":"Largest five adjacent number","revision":420713,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13906,"title":"Rodrigues’ rotation formula","revision":420885,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13915,"title":"Create your own text control codes","revision":420654,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13932,"title":"Useless instructions","revision":420781,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13942,"title":"Smallest multiple","revision":420669,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13943,"title":"Largest product in a grid","revision":420844,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13945,"title":"Last list item","revision":417422,"categories":["Programming_Tasks"]}
+{"pageid":13947,"title":"Own digits power sum","revision":417508,"categories":["Programming_Tasks"]}
+{"pageid":13948,"title":"Minimum numbers of three lists","revision":420724,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13952,"title":"Minimum primes","revision":420725,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13953,"title":"Compare length of two strings","revision":415718,"categories":["Programming_Tasks"]}
+{"pageid":13954,"title":"Euclid-Mullin sequence","revision":417277,"categories":["Programming_Tasks"]}
+{"pageid":13960,"title":"Erdős–Woods numbers","revision":417275,"categories":["Programming_Tasks"]}
+{"pageid":13963,"title":"Largest prime factor","revision":420715,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13964,"title":"Largest palindrome product","revision":420714,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13965,"title":"Digit fifth powers","revision":420688,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13967,"title":"Determine sentence type","revision":418450,"categories":["Programming_Tasks"]}
+{"pageid":13970,"title":"Summation of primes","revision":420779,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13972,"title":"Solve equations with substitution method","revision":420894,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13974,"title":"Magic constant","revision":419880,"categories":["Programming_Tasks"]}
+{"pageid":13975,"title":"Jaccard index","revision":420710,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13978,"title":"Polynomial derivative","revision":420746,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13979,"title":"Append numbers at same position in strings","revision":420637,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13980,"title":"Dating agency","revision":417226,"categories":["Programming_Tasks"]}
+{"pageid":13981,"title":"Hex words","revision":417364,"categories":["Programming_Tasks"]}
+{"pageid":13989,"title":"Round-robin tournament schedule","revision":418569,"categories":["Programming_Tasks"]}
+{"pageid":13995,"title":"Long stairs","revision":420849,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13996,"title":"10001th prime","revision":420635,"categories":["Draft_Programming_Tasks"]}
+{"pageid":13998,"title":"Dominoes","revision":418220,"categories":["Programming_Tasks"]}
+{"pageid":14003,"title":"Find square difference","revision":412795,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14006,"title":"Largest difference between adjacent primes","revision":420712,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14009,"title":"Earliest difference between prime gaps","revision":417258,"categories":["Programming_Tasks"]}
+{"pageid":14015,"title":"Find adjacent primes which differ by a square integer","revision":420697,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14019,"title":"Euler's constant 0.5772...","revision":420047,"categories":["Programming_Tasks"]}
+{"pageid":14023,"title":"Odd and square numbers","revision":420298,"categories":["Programming_Tasks"]}
+{"pageid":14026,"title":"Numbers which are not the sum of distinct squares","revision":420554,"categories":["Programming_Tasks"]}
+{"pageid":14027,"title":"Camel case and snake case","revision":416184,"categories":["Programming_Tasks"]}
+{"pageid":14030,"title":"Day of the week of Christmas and New Year","revision":420687,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14035,"title":"Segmentation fault protection","revision":420937,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14046,"title":"Exactly three adjacent 3 in lists","revision":420695,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14047,"title":"Worthwhile task shaving","revision":417740,"categories":["Programming_Tasks"]}
+{"pageid":14052,"title":"Code Golf","revision":411793,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14054,"title":"Safe and Sophie Germain primes","revision":420759,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14056,"title":"Collect and sort square numbers in ascending order from three lists","revision":420643,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14067,"title":"Find squares n where n+1 is prime","revision":420702,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14069,"title":"Divide a rectangle into a number of unequal triangles","revision":414163,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14083,"title":"Set right-adjacent bits","revision":417616,"categories":["Programming_Tasks"]}
+{"pageid":14085,"title":"Steady squares","revision":420967,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14087,"title":"Sum of square and cube digits of an integer are primes","revision":420776,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14089,"title":"Diophantine linear system solving","revision":420923,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14097,"title":"Pseudo-random numbers/Middle-square method","revision":418994,"categories":["Programming_Tasks"]}
+{"pageid":14103,"title":"Cullen and Woodall numbers","revision":417999,"categories":["Programming_Tasks"]}
+{"pageid":14104,"title":"Smallest number k such that k+2^m is composite for all m less than k","revision":417628,"categories":["Programming_Tasks"]}
+{"pageid":14110,"title":"Ultra useful primes","revision":417701,"categories":["Programming_Tasks"]}
+{"pageid":14117,"title":"Composite numbers k with no single digit factors whose factors are all substrings of k","revision":417206,"categories":["Programming_Tasks"]}
+{"pageid":14119,"title":"First 9 prime Fibonacci number","revision":420662,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14124,"title":"Sum of two adjacent numbers are primes","revision":420778,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14125,"title":"Sort primes from list to a list","revision":420767,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14126,"title":"Minimum multiple of m where digital sum equals m","revision":419143,"categories":["Programming_Tasks"]}
+{"pageid":14127,"title":"Ruth-Aaron numbers","revision":419118,"categories":["Programming_Tasks"]}
+{"pageid":14128,"title":"Repunit primes","revision":417586,"categories":["Programming_Tasks"]}
+{"pageid":14129,"title":"Iterators","revision":415004,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14139,"title":"Rhonda numbers","revision":417589,"categories":["Programming_Tasks"]}
+{"pageid":14140,"title":"Deceptive numbers","revision":419495,"categories":["Programming_Tasks"]}
+{"pageid":14143,"title":"Curzon numbers","revision":417221,"categories":["Programming_Tasks"]}
+{"pageid":14144,"title":"Disarium numbers","revision":419783,"categories":["Programming_Tasks"]}
+{"pageid":14162,"title":"Wordle comparison","revision":418298,"categories":["Programming_Tasks"]}
+{"pageid":14165,"title":"Search in paragraph's text","revision":417606,"categories":["Programming_Tasks"]}
+{"pageid":14166,"title":"Matrix with two diagonals","revision":420721,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14170,"title":"Four sides of square","revision":420706,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14172,"title":"Mosaic matrix","revision":420727,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14176,"title":"Colorful numbers","revision":420549,"categories":["Programming_Tasks"]}
+{"pageid":14181,"title":"Brilliant numbers","revision":420384,"categories":["Programming_Tasks"]}
+{"pageid":14182,"title":"Duffinian numbers","revision":417256,"categories":["Programming_Tasks"]}
+{"pageid":14184,"title":"Achilles numbers","revision":420293,"categories":["Programming_Tasks"]}
+{"pageid":14186,"title":"Jacobsthal numbers","revision":419338,"categories":["Programming_Tasks"]}
+{"pageid":14188,"title":"3d turtle graphics","revision":414037,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14189,"title":"Equal prime and composite sums","revision":419200,"categories":["Programming_Tasks"]}
+{"pageid":14192,"title":"Pell numbers","revision":419092,"categories":["Programming_Tasks"]}
+{"pageid":14197,"title":"Ascending primes","revision":420361,"categories":["Programming_Tasks"]}
+{"pageid":14199,"title":"WebGL rotating F","revision":408806,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14210,"title":"Descending primes","revision":417234,"categories":["Programming_Tasks"]}
+{"pageid":14224,"title":"Prime triangle","revision":417556,"categories":["Programming_Tasks"]}
+{"pageid":14225,"title":"Erdös-Selfridge categorization of primes","revision":417273,"categories":["Programming_Tasks"]}
+{"pageid":14232,"title":"Variable declaration reset","revision":417716,"categories":["Programming_Tasks"]}
+{"pageid":14235,"title":"Cycles of a permutation","revision":417223,"categories":["Programming_Tasks"]}
+{"pageid":14238,"title":"N-queens minimum and knights and bishops","revision":420928,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14253,"title":"Goldbach's comet","revision":416606,"categories":["Programming_Tasks"]}
+{"pageid":14256,"title":"Babylonian spiral","revision":418180,"categories":["Programming_Tasks"]}
+{"pageid":14271,"title":"Solve hanging lantern problem","revision":420895,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14276,"title":"Compiler/Preprocessor","revision":414124,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14285,"title":"Selectively replace multiple instances of a character within a string","revision":419777,"categories":["Programming_Tasks"]}
+{"pageid":14289,"title":"Arithmetic numbers","revision":420684,"categories":["Programming_Tasks"]}
+{"pageid":14290,"title":"Red black tree sort","revision":420452,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14298,"title":"Transliterate English text using the Greek alphabet","revision":417690,"categories":["Programming_Tasks"]}
+{"pageid":14299,"title":"Periodic table","revision":419354,"categories":["Programming_Tasks"]}
+{"pageid":14303,"title":"Isograms and heterograms","revision":417392,"categories":["Programming_Tasks"]}
+{"pageid":14304,"title":"Autogram checker","revision":420370,"categories":["Programming_Tasks"]}
+{"pageid":14308,"title":"Anadromes","revision":420327,"categories":["Programming_Tasks"]}
+{"pageid":14309,"title":"Execute Computer/Zero","revision":418555,"categories":["Programming_Tasks"]}
+{"pageid":14313,"title":"Cross compilation","revision":327303,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14314,"title":"Marching squares","revision":415927,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14316,"title":"Giuga numbers","revision":419718,"categories":["Programming_Tasks"]}
+{"pageid":14318,"title":"Arithmetic derivative","revision":419280,"categories":["Programming_Tasks"]}
+{"pageid":14321,"title":"Boyer-Moore string search","revision":417163,"categories":["Programming_Tasks"]}
+{"pageid":14323,"title":"Knuth-Morris-Pratt string search","revision":420711,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14324,"title":"Anagram generator","revision":420328,"categories":["Programming_Tasks"]}
+{"pageid":14334,"title":"Wave function collapse","revision":414581,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14336,"title":"Create an executable for a program in an interpreted language","revision":407213,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14340,"title":"Sudan function","revision":413071,"categories":["Programming_Tasks"]}
+{"pageid":14341,"title":"Binary coded decimal","revision":420640,"categories":["Draft_Programming_Tasks"]}
+{"pageid":14344,"title":"Gotchas","revision":419801,"categories":["Programming_Tasks"]}
+{"pageid":14346,"title":"Bifid cipher","revision":419582,"categories":["Programming_Tasks"]}
+{"pageid":14351,"title":"Wasteful, equidigital and frugal numbers","revision":417727,"categories":["Programming_Tasks"]}
+{"pageid":14356,"title":"Two's complement","revision":419731,"categories":["Programming_Tasks"]}
+{"pageid":14374,"title":"Gaussian primes","revision":418459,"categories":["Programming_Tasks"]}
+{"pageid":14383,"title":"Pan base non-primes","revision":417514,"categories":["Programming_Tasks"]}
+{"pageid":14386,"title":"Erdős-Nicolas numbers","revision":417274,"categories":["Programming_Tasks"]}
+{"pageid":14387,"title":"Factorial primes","revision":417295,"categories":["Programming_Tasks"]}
+{"pageid":14390,"title":"Fermat pseudoprimes","revision":417303,"categories":["Programming_Tasks"]}
+{"pageid":14391,"title":"Super-Poulet numbers","revision":417667,"categories":["Programming_Tasks"]}
+{"pageid":14393,"title":"Engel expansion","revision":418652,"categories":["Programming_Tasks"]}
+{"pageid":14395,"title":"Klarner-Rado sequence","revision":418660,"categories":["Programming_Tasks"]}
+{"pageid":14396,"title":"Pairs with common factors","revision":418670,"categories":["Programming_Tasks"]}
+{"pageid":14397,"title":"Riordan numbers","revision":417590,"categories":["Programming_Tasks"]}
+{"pageid":14399,"title":"Quad-power prime seeds","revision":418204,"categories":["Programming_Tasks"]}
+{"pageid":14400,"title":"Penta-power prime seeds","revision":418202,"categories":["Programming_Tasks"]}
+{"pageid":18063,"title":"Sieve of Pritchard","revision":418679,"categories":["Programming_Tasks"]}
+{"pageid":18107,"title":"Soloway's recurring rainfall","revision":417632,"categories":["Programming_Tasks"]}
+{"pageid":18147,"title":"Wagstaff primes","revision":417725,"categories":["Programming_Tasks"]}
+{"pageid":18171,"title":"Boustrophedon transform","revision":417890,"categories":["Programming_Tasks"]}
+{"pageid":18173,"title":"Honaker primes","revision":417370,"categories":["Programming_Tasks"]}
+{"pageid":18177,"title":"Sub-unit squares","revision":417655,"categories":["Programming_Tasks"]}
+{"pageid":18178,"title":"Zsigmondy numbers","revision":417748,"categories":["Programming_Tasks"]}
+{"pageid":18180,"title":"Idoneal numbers","revision":419130,"categories":["Programming_Tasks"]}
+{"pageid":18181,"title":"Primes: n*2^m+1","revision":417557,"categories":["Programming_Tasks"]}
+{"pageid":18182,"title":"Sorensen–Dice coefficient","revision":417638,"categories":["Programming_Tasks"]}
+{"pageid":18188,"title":"O'Halloran numbers","revision":418709,"categories":["Programming_Tasks"]}
+{"pageid":18189,"title":"De Polignac numbers","revision":419310,"categories":["Programming_Tasks"]}
+{"pageid":18190,"title":"Inconsummate numbers in base 10","revision":419767,"categories":["Programming_Tasks"]}
+{"pageid":18191,"title":"Product of min and max prime factors","revision":417798,"categories":["Programming_Tasks"]}
+{"pageid":18195,"title":"Selection bias in clinical sciences","revision":420889,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18201,"title":"Numbers which are the cube roots of the product of their proper divisors","revision":417491,"categories":["Programming_Tasks"]}
+{"pageid":18204,"title":"Statistics/Chi-squared distribution","revision":420898,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18212,"title":"Meissel-Mertens constant","revision":417454,"categories":["Programming_Tasks"]}
+{"pageid":18219,"title":"Countdown","revision":415733,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18220,"title":"Factor-perfect numbers","revision":420826,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18225,"title":"Distance and Bearing","revision":419969,"categories":["Programming_Tasks"]}
+{"pageid":18275,"title":"Even numbers which cannot be expressed as the sum of two twin primes","revision":420822,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18312,"title":"Convert CSV records to TSV","revision":420647,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18335,"title":"Singular value decomposition","revision":417626,"categories":["Programming_Tasks"]}
+{"pageid":18384,"title":"Protecting Memory Secrets","revision":373568,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18388,"title":"Sphenic numbers","revision":419908,"categories":["Programming_Tasks"]}
+{"pageid":18396,"title":"Inner classes","revision":418700,"categories":["Programming_Tasks"]}
+{"pageid":18397,"title":"Ormiston pairs","revision":417506,"categories":["Programming_Tasks"]}
+{"pageid":18409,"title":"Magic numbers","revision":417444,"categories":["Programming_Tasks"]}
+{"pageid":18410,"title":"Anaprimes","revision":420330,"categories":["Programming_Tasks"]}
+{"pageid":18413,"title":"Ormiston triples","revision":417507,"categories":["Programming_Tasks"]}
+{"pageid":18416,"title":"Penholodigital squares","revision":417529,"categories":["Programming_Tasks"]}
+{"pageid":18429,"title":"Triangular numbers","revision":419002,"categories":["Programming_Tasks"]}
+{"pageid":18433,"title":"SEND + MORE = MONEY","revision":420455,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18436,"title":"Upside-down numbers","revision":417709,"categories":["Programming_Tasks"]}
+{"pageid":18450,"title":"Apéry's constant","revision":417118,"categories":["Programming_Tasks"]}
+{"pageid":18492,"title":"Calmo numbers","revision":420686,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18503,"title":"Double twin primes","revision":420689,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18509,"title":"Smarandache-Wellin primes","revision":417629,"categories":["Programming_Tasks"]}
+{"pageid":18516,"title":"Visitor pattern","revision":418473,"categories":["Programming_Tasks"]}
+{"pageid":18521,"title":"Singly-linked list/Reversal","revision":420762,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18523,"title":"ASCII control characters","revision":420564,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18527,"title":"CalmoSoft primes","revision":420794,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18546,"title":"Multiplicatively perfect numbers","revision":420858,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18559,"title":"N-grams","revision":420663,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18563,"title":"Extreme primes","revision":420825,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18579,"title":"Forbidden numbers","revision":417324,"categories":["Programming_Tasks"]}
+{"pageid":18580,"title":"Iccanobif primes","revision":417377,"categories":["Programming_Tasks"]}
+{"pageid":18590,"title":"Least m such that n! + m is prime","revision":419759,"categories":["Programming_Tasks"]}
+{"pageid":18599,"title":"Wolstenholme numbers","revision":419156,"categories":["Programming_Tasks"]}
+{"pageid":18606,"title":"English cardinal anagrams","revision":420821,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18610,"title":"Binomial transform","revision":417150,"categories":["Programming_Tasks"]}
+{"pageid":18628,"title":"Inventory sequence","revision":419493,"categories":["Programming_Tasks"]}
+{"pageid":18634,"title":"Prime reciprocal sum","revision":418216,"categories":["Programming_Tasks"]}
+{"pageid":18638,"title":"One-two primes","revision":417502,"categories":["Programming_Tasks"]}
+{"pageid":18653,"title":"Eisenstein primes","revision":414175,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18669,"title":"Blum integer","revision":417159,"categories":["Programming_Tasks"]}
+{"pageid":18674,"title":"Radical of an integer","revision":417571,"categories":["Programming_Tasks"]}
+{"pageid":18680,"title":"Bernstein basis polynomials","revision":418408,"categories":["Programming_Tasks"]}
+{"pageid":18691,"title":"Simulated optics experiment/Data analysis","revision":420940,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18692,"title":"Simulated optics experiment/Simulator","revision":420941,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18693,"title":"Jordan-Pólya numbers","revision":419236,"categories":["Programming_Tasks"]}
+{"pageid":18712,"title":"Undulating numbers","revision":417703,"categories":["Programming_Tasks"]}
+{"pageid":18718,"title":"Sealed classes and methods","revision":417605,"categories":["Programming_Tasks"]}
+{"pageid":18720,"title":"Golden ratio/Convergence","revision":418376,"categories":["Programming_Tasks"]}
+{"pageid":18723,"title":"Steffensen's method","revision":414739,"categories":["Programming_Tasks"]}
+{"pageid":18733,"title":"Bézier curves/Intersections","revision":418222,"categories":["Programming_Tasks"]}
+{"pageid":18741,"title":"Sisyphus sequence","revision":417627,"categories":["Programming_Tasks"]}
+{"pageid":18762,"title":"Prime numbers whose neighboring pairs are tetraprimes","revision":417554,"categories":["Programming_Tasks"]}
+{"pageid":18844,"title":"Numbers k such that the last letter of k is the same as the first letter of k+1","revision":417489,"categories":["Programming_Tasks"]}
+{"pageid":18852,"title":"Szymański's algorithm","revision":414540,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18860,"title":"Tupper's self-referential formula","revision":417697,"categories":["Programming_Tasks"]}
+{"pageid":18874,"title":"CORDIC","revision":420793,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18894,"title":"Centroid of a set of N-dimensional points","revision":420796,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18902,"title":"Rainbow","revision":420757,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18939,"title":"Color separation","revision":418225,"categories":["Draft_Programming_Tasks"]}
+{"pageid":18956,"title":"Decorate-sort-undecorate idiom","revision":418447,"categories":["Programming_Tasks"]}
+{"pageid":18996,"title":"Check if two polygons overlap","revision":417182,"categories":["Programming_Tasks"]}
+{"pageid":18997,"title":"Check if a polygon overlaps with a rectangle","revision":417181,"categories":["Programming_Tasks"]}
+{"pageid":19223,"title":"Exponential digital sums","revision":418653,"categories":["Programming_Tasks"]}
+{"pageid":19297,"title":"Latin Squares in reduced form/Randomizing using Jacobson and Matthews' technique","revision":417424,"categories":["Programming_Tasks"]}
+{"pageid":19318,"title":"JSON pointer","revision":420013,"categories":["Programming_Tasks"]}
+{"pageid":19517,"title":"Set, the card game","revision":420982,"categories":["Programming_Tasks"]}
+{"pageid":19624,"title":"Walsh matrix","revision":418389,"categories":["Programming_Tasks"]}
+{"pageid":19840,"title":"Lagrange Interpolation","revision":420843,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20026,"title":"Posit numbers/decoding","revision":420873,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20078,"title":"Rice coding","revision":420884,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20084,"title":"Posit numbers/encoding","revision":420874,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20085,"title":"Consistent overhead byte stuffing","revision":414127,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20113,"title":"Syntax highlighting using Mediawiki formatting","revision":418124,"categories":["Programming_Tasks"]}
+{"pageid":20173,"title":"GSTrans string conversion","revision":416838,"categories":["Programming_Tasks"]}
+{"pageid":20200,"title":"Hex dump","revision":418562,"categories":["Programming_Tasks"]}
+{"pageid":20222,"title":"Roots of a cubic polynomial","revision":420886,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20232,"title":"Lucas-Carmichael numbers","revision":420851,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20273,"title":"Carmichael lambda function","revision":420795,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20275,"title":"Factorize string into Lyndon words","revision":418456,"categories":["Programming_Tasks"]}
+{"pageid":20278,"title":"Sturmian word","revision":420900,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20279,"title":"Continued fraction convergents","revision":420443,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20283,"title":"Lyndon word","revision":418314,"categories":["Programming_Tasks"]}
+{"pageid":20284,"title":"Euclidean rhythm","revision":420507,"categories":["Programming_Tasks"]}
+{"pageid":20290,"title":"Goodstein Sequence","revision":420446,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20308,"title":"Centre and radius of a circle passing through 3 points in a plane","revision":418411,"categories":["Programming_Tasks"]}
+{"pageid":20310,"title":"Universal Lambda Machine","revision":417705,"categories":["Programming_Tasks"]}
+{"pageid":20322,"title":"Variadic fixed-point combinator","revision":414571,"categories":["Programming_Tasks"]}
+{"pageid":20325,"title":"Greatest prime dividing the n-th cubefree number","revision":417346,"categories":["Programming_Tasks"]}
+{"pageid":20335,"title":"Extended Straddling Checkerboard","revision":420824,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20396,"title":"L-system","revision":419685,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20480,"title":"Hashtron inference","revision":417357,"categories":["Programming_Tasks"]}
+{"pageid":20491,"title":"Sync subtitles","revision":417671,"categories":["Programming_Tasks"]}
+{"pageid":20542,"title":"Shape-Machine","revision":415896,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20575,"title":"ABC correlation","revision":420238,"categories":["Programming_Tasks"]}
+{"pageid":20589,"title":"ABC incremental counts","revision":420785,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20594,"title":"Unescape a string","revision":420908,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20632,"title":"Decreasing contiguous subsequences","revision":420814,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20658,"title":"Time conventions and conversions","revision":420944,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20695,"title":"Twin primes whose sum is square number","revision":419003,"categories":["Programming_Tasks"]}
+{"pageid":20712,"title":"Pollard's rho algorithm","revision":420871,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20720,"title":"Brzozowski algebraic method","revision":420442,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20721,"title":"McNaughton-Yamada-Thompson algorithm","revision":412917,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20729,"title":"Hierholzer's algorithm","revision":420447,"categories":["Draft_Programming_Tasks"]}
+{"pageid":20743,"title":"Harriss Spiral","revision":417354,"categories":["Programming_Tasks"]}
+{"pageid":20779,"title":"Animated Spinners","revision":419277,"categories":["Programming_Tasks"]}
+{"pageid":20805,"title":"Bron–Kerbosch algorithm","revision":419673,"categories":["Programming_Tasks"]}
+{"pageid":21012,"title":"Lunar arithmetic","revision":420449,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21041,"title":"Count the occurrence of each digit in e","revision":420808,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21042,"title":"Numbers k whose divisor sum is equal to the divisor sum of k + 1","revision":420733,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21047,"title":"Color Difference CIE ΔE2000","revision":420802,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21050,"title":"Prime numbers of measurement","revision":420880,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21051,"title":"Gabow's algorithm","revision":418196,"categories":["Programming_Tasks"]}
+{"pageid":21052,"title":"Hopcroft-Karp Algorithm","revision":417372,"categories":["Programming_Tasks"]}
+{"pageid":21058,"title":"Sign of an integer (signum)","revision":417778,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21116,"title":"Christofides algorithm","revision":417189,"categories":["Programming_Tasks"]}
+{"pageid":21117,"title":"Aho–Corasick algorithm","revision":420314,"categories":["Programming_Tasks"]}
+{"pageid":21118,"title":"Berlekamp–Massey algorithm","revision":417144,"categories":["Programming_Tasks"]}
+{"pageid":21119,"title":"Quickhull","revision":414421,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21122,"title":"No prime sums","revision":420929,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21131,"title":"Borůvka algorithm","revision":417160,"categories":["Programming_Tasks"]}
+{"pageid":21132,"title":"Johnson's algorithm","revision":417399,"categories":["Programming_Tasks"]}
+{"pageid":21135,"title":"Hamiltonian Cycle via Chvátal Closure","revision":417352,"categories":["Programming_Tasks"]}
+{"pageid":21136,"title":"Blossom algorithm","revision":420679,"categories":["Programming_Tasks"]}
+{"pageid":21137,"title":"Held–Karp algorithm","revision":420963,"categories":["Programming_Tasks"]}
+{"pageid":21200,"title":"Jury stability criterion","revision":419403,"categories":["Programming_Tasks"]}
+{"pageid":21201,"title":"Routh–Hurwitz stability criterion","revision":417596,"categories":["Programming_Tasks"]}
+{"pageid":21206,"title":"Wavelet Matrix","revision":417729,"categories":["Programming_Tasks"]}
+{"pageid":21208,"title":"Weiler-Atherton polygon clipping","revision":419715,"categories":["Programming_Tasks"]}
+{"pageid":21216,"title":"Quine–McCluskey algorithm","revision":417570,"categories":["Programming_Tasks"]}
+{"pageid":21219,"title":"Smith–Waterman algorithm","revision":419754,"categories":["Programming_Tasks"]}
+{"pageid":21222,"title":"Gosper's hack","revision":420076,"categories":["Programming_Tasks"]}
+{"pageid":21230,"title":"Kirkpatrick–Seidel algorithm","revision":418200,"categories":["Programming_Tasks"]}
+{"pageid":21247,"title":"Pfaffian and hfaffian","revision":420930,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21257,"title":"Numerical integration/Romberg integration","revision":418576,"categories":["Programming_Tasks"]}
+{"pageid":21261,"title":"Numerical integration/Tanh-Sinh Quadrature","revision":420988,"categories":["Programming_Tasks"]}
+{"pageid":21266,"title":"Schieber-Vishkin algorithm","revision":417604,"categories":["Programming_Tasks"]}
+{"pageid":21269,"title":"Zigzag numbers","revision":420461,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21318,"title":"Kempner numbers","revision":420842,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21324,"title":"Vile and Dopey numbers","revision":420912,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21332,"title":"Dividuus numbers","revision":420815,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21333,"title":"Specific characters","revision":417641,"categories":["Programming_Tasks"]}
+{"pageid":21340,"title":"Self-contained numbers","revision":420890,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21351,"title":"Happy primes","revision":420835,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21357,"title":"Prime groups","revision":420878,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21361,"title":"Prime groups, counting","revision":420879,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21477,"title":"Lempel–Ziv complexity","revision":420847,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21574,"title":"Moser's circle problem","revision":418611,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21575,"title":"Bernoulli's triangle","revision":420405,"categories":["Programming_Tasks"]}
+{"pageid":21585,"title":"Pi to 1 million digits","revision":417543,"categories":["Programming_Tasks"]}
+{"pageid":21609,"title":"Convert day count to ordinal date","revision":420648,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21639,"title":"Endless maze","revision":420022,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21669,"title":"Shuffle groups","revision":420892,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21711,"title":"Cocke–Younger–Kasami (CYK) Algorithm","revision":417193,"categories":["Programming_Tasks"]}
+{"pageid":21712,"title":"Pig Latin","revision":420745,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21717,"title":"Floyd-Steinberg dithering","revision":417908,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21730,"title":"Motor","revision":420530,"categories":["Programming_Tasks"]}
+{"pageid":21751,"title":"Experimental Verification of the NKTg Law Using NASA Neptune Data (2023–2024)","revision":401698,"categories":["Programming_Tasks"]}
+{"pageid":21756,"title":"Rational calculator","revision":417580,"categories":["Programming_Tasks"]}
+{"pageid":21760,"title":"Punched cards","revision":417564,"categories":["Programming_Tasks"]}
+{"pageid":21766,"title":"Chronological order","revision":420800,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21795,"title":"Mill game","revision":417925,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21796,"title":"NKTgLaw","revision":411993,"categories":["Programming_Tasks"]}
+{"pageid":21798,"title":"Experimental Verification of the NKTg Law Using NASA Mercury Data in 2025","revision":419402,"categories":["Programming_Tasks"]}
+{"pageid":21814,"title":"Experimental Verification of the NKT Law: Interpolating the Masses of 8 Planets Using NASA Data as of 30–31/12/2024","revision":418269,"categories":["Programming_Tasks"]}
+{"pageid":21840,"title":"Draw a torus","revision":417254,"categories":["Programming_Tasks"]}
+{"pageid":21846,"title":"Draw a diamond","revision":420692,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21853,"title":"Möbius strip","revision":416775,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21867,"title":"Geocentric model","revision":418147,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21871,"title":"Experimental Verification of the NKTg Law in Earth Orbit Based on NASA’s 2025 Earth Dataset","revision":418272,"categories":["Programming_Tasks"]}
+{"pageid":21902,"title":"List division","revision":420717,"categories":["Draft_Programming_Tasks"]}
+{"pageid":21926,"title":"Passphrase generator","revision":420434,"categories":["Programming_Tasks"]}
+{"pageid":22078,"title":"Lorenz attractor","revision":414966,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22096,"title":"Rubik's cube","revision":414783,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22126,"title":"Riemann surface","revision":416756,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22132,"title":"Klein bottle","revision":419178,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22136,"title":"Catenoid surface","revision":418488,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22178,"title":"Animated snail","revision":420788,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22193,"title":"Nth Particular Weekday of the Month","revision":420863,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22196,"title":"Rotating Rubik's cube","revision":416421,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22224,"title":"Draw a rotating aircraft","revision":420925,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22230,"title":"Draw a rotating sphere","revision":420817,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22232,"title":"Roots of a quartic polynomial","revision":420887,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22233,"title":"Sierpinski sponge","revision":416773,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22236,"title":"Argument destructuring","revision":419279,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22237,"title":"Sierpinski sponge of the 2nd order","revision":420939,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22248,"title":"Roots of any polynomial","revision":420888,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22264,"title":"On-screen keyboard","revision":419398,"categories":["Programming_Tasks"]}
+{"pageid":22266,"title":"Draw a rotating stadium","revision":420819,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22280,"title":"Chrome simulated search","revision":415699,"categories":["Programming_Tasks"]}
+{"pageid":22292,"title":"Draw the Empire State Building","revision":417255,"categories":["Programming_Tasks"]}
+{"pageid":22299,"title":"Clipboard manager/display","revision":415701,"categories":["Programming_Tasks"]}
+{"pageid":22306,"title":"Sturm sequence","revision":420899,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22331,"title":"Wilkinson's polynomial","revision":420913,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22332,"title":"Draft:GC-60 Passive Window Prime Sieve","revision":413605,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22542,"title":"Facial detection in a photo","revision":419392,"categories":["Programming_Tasks"]}
+{"pageid":22570,"title":"OCR of text in image","revision":415959,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22571,"title":"Bloom filter","revision":420792,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22612,"title":"Rubik's Magic Simulation","revision":420572,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22646,"title":"Cube Collector Game","revision":416496,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22658,"title":"Hungarian Rings Puzzle","revision":420235,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22666,"title":"Damerau-Levenshtein distance","revision":420811,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22724,"title":"Dirac delta function","revision":420498,"categories":["Programming_Tasks"]}
+{"pageid":22771,"title":"Elliptic curve point counting","revision":420820,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22773,"title":"Sudoku 300x300","revision":420943,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22777,"title":"Domino Game","revision":420528,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22796,"title":"Generative Hypnotic Kaleidoscope","revision":420832,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22805,"title":"Cyber DNA Wave Simulation","revision":420922,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22811,"title":"CalmoSoft Ring","revision":420977,"categories":["Draft_Programming_Tasks"]}

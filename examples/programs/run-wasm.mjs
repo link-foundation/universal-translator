@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Assemble a WebAssembly text file with wat2wasm (WABT; WAT2WASM names the
-// executable when it is not on PATH) and run its exported main function. The
-// host provides the program's output and optional stdin, file and argument
-// operations.
+// Run a WebAssembly binary or assemble a text file with wat2wasm (WABT;
+// WAT2WASM names the executable when it is not on PATH). The host provides
+// the program's output and optional stdin, file and argument operations.
 //
-//   node examples/programs/run-wasm.mjs program.wat
+//   node examples/programs/run-wasm.mjs program.wat|program.wasm
 
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -122,5 +121,11 @@ export async function runWasm(bytes, { args, sink } = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  await runWat(args[0], { args, sink: (text) => process.stdout.write(text) });
+  const [file] = args;
+  const options = { args, sink: (text) => process.stdout.write(text) };
+  if (file?.endsWith('.wasm')) {
+    await runWasm(readFileSync(file), options);
+  } else {
+    await runWat(file, options);
+  }
 }

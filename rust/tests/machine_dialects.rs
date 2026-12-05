@@ -18,6 +18,36 @@ const DIALECTS: [&str; 4] = ["gas", "arm64", "llvm", "wat"];
 const WASM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-stack.wasm");
 
 #[test]
+fn lifts_static_webassembly_text_after_ordered_data_initialization() {
+    let input = include_bytes!("../../examples/rosetta/hello-world/hello.wasm");
+    let program = read_wasm_binary(input).unwrap();
+    assert_eq!(
+        program.main.code,
+        [
+            Instruction::PrintText("Hello world!".to_owned()),
+            Instruction::PrintNewline,
+            Instruction::ReturnNothing,
+        ]
+    );
+    let output = Translator::new()
+        .translate_wasm(input, "javascript", Options::default())
+        .unwrap();
+    assert_eq!(output, "console.log(\"Hello world!\");\n");
+
+    let mut invalid = input.to_vec();
+    let address = input
+        .windows(4)
+        .position(|bytes| bytes == [0x41, 16, 0x41, 12])
+        .unwrap();
+    invalid[address + 1] = 0x7f; // Signed i32 constant -1.
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(
+        error.contains("print_text range is outside exported memory"),
+        "{error}"
+    );
+}
+
+#[test]
 fn reads_and_translates_a_webassembly_binary() {
     let machine = read_wasm_binary(WASM_FIXTURE).unwrap();
     assert_eq!(machine.functions[0].parameter_count, 2);
@@ -35,6 +65,32 @@ fn reads_and_translates_a_webassembly_binary() {
             < javascript.find("wasmInternal1();").unwrap()
     );
     assert!(javascript.contains("Math.trunc(-1 / 2) + 0"));
+}
+
+#[test]
+fn accepts_a_private_unused_webassembly_function_table() {
+    let prefix = [
+        0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0,
+    ];
+    let export = [7, 8, 1, 4, b'm', b'a', b'i', b'n', 0, 0];
+    let table = [4, 5, 1, 0x70, 1, 1, 1];
+    let body = [10, 7, 1, 5, 0, 0x42, 42, 0x1a, 0x0b];
+    let module = [&prefix[..], &table, &export, &body].concat();
+    let no_table = [&prefix[..], &export, &body].concat();
+    assert_eq!(
+        read_wasm_binary(&module).unwrap().main.code,
+        read_wasm_binary(&no_table).unwrap().main.code
+    );
+
+    let table_size = [10, 8, 1, 6, 0, 0xfc, 16, 0, 0x1a, 0x0b];
+    let observable = [&prefix[..], &table, &export, &table_size].concat();
+    let error = read_wasm_binary(&observable).unwrap_err().to_string();
+    assert!(error.contains("unsupported opcode 0xfc"), "{error}");
+
+    let invalid_limits = [4, 5, 1, 0x70, 1, 2, 1];
+    let invalid = [&prefix[..], &invalid_limits, &export, &body].concat();
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("invalid table limits"), "{error}");
 }
 
 #[test]

@@ -1,20 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
+import { runWasm } from '../../examples/programs/run-wasm.mjs';
 import { createTranslator, readWasmBinary } from '../src/index.js';
 
 const fixture = readFileSync(
   new URL('../../examples/programs/binary/wasm-stack.wasm', import.meta.url)
+);
+const hello = readFileSync(
+  new URL('../../examples/rosetta/hello-world/hello.wasm', import.meta.url)
 );
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
   1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 7, 8, 1, 4, 109, 97, 105, 110, 0, 0,
 ];
-const moduleWithBody = (body) =>
+const moduleWithBody = (body, table = []) =>
   Uint8Array.from([
     ...header,
-    ...main,
+    ...main.slice(0, 10),
+    ...table,
+    ...main.slice(10),
     10,
     body.length + 2,
     1,
@@ -23,6 +29,55 @@ const moduleWithBody = (body) =>
   ]);
 
 describe('WebAssembly binary', () => {
+  it('lifts static UTF-8 output after applying data segments in order', async () => {
+    expect(await runWasm(hello)).toBe('Hello world!\n');
+    expect(readWasmBinary(hello).main.code).toEqual([
+      ['print-text', 'Hello world!'],
+      ['print-newline'],
+      ['return-nothing'],
+    ]);
+    const translator = createTranslator();
+    expect(translator.translateWasm(hello, 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+
+    const unicode = Buffer.from(hello);
+    const text = unicode.indexOf('Hello world?');
+    expect(text).toBeGreaterThan(0);
+    unicode.write('éllo world?', text);
+    expect(await runWasm(unicode)).toBe('éllo world!\n');
+    expect(readWasmBinary(unicode).main.code[0]).toEqual([
+      'print-text',
+      'éllo world!',
+    ]);
+
+    const outOfBounds = Buffer.from(hello);
+    const address = outOfBounds.indexOf(Buffer.from([0x41, 16, 0x41, 12]));
+    expect(address).toBeGreaterThan(0);
+    outOfBounds[address + 1] = 0x7f; // Signed i32 constant -1.
+    expect(globalThis.WebAssembly.validate(outOfBounds)).toBe(true);
+    expect(() => readWasmBinary(outOfBounds)).toThrow(
+      'print_text range is outside exported memory'
+    );
+  });
+
+  it('accepts a private unused function table while rejecting observable tables', () => {
+    const body = [0, 0x42, 42, 0x1a, 0x0b];
+    const table = [4, 5, 1, 0x70, 1, 1, 1];
+    const input = moduleWithBody(body, table);
+    expect(globalThis.WebAssembly.validate(input)).toBe(true);
+    expect(readWasmBinary(input).main.code).toEqual(
+      readWasmBinary(moduleWithBody(body)).main.code
+    );
+
+    const tableSize = moduleWithBody([0, 0xfc, 16, 0, 0x1a, 0x0b], table);
+    expect(globalThis.WebAssembly.validate(tableSize)).toBe(true);
+    expect(() => readWasmBinary(tableSize)).toThrow('unsupported opcode 0xfc');
+
+    const invalidLimits = moduleWithBody(body, [4, 5, 1, 0x70, 1, 2, 1]);
+    expect(() => readWasmBinary(invalidLimits)).toThrow('invalid table limits');
+  });
+
   it('decodes executable instructions and uses the ordinary machine lifting stage', () => {
     const { functions, main: entry } = readWasmBinary(fixture);
     expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([

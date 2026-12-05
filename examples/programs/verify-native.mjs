@@ -604,9 +604,8 @@ export const runners = {
       return execute(program, [], execution, { cwd });
     },
   },
-  // No command-line runtime: GameMaker runs GML only inside its IDE and its
-  // game runner, so the translations are checked by reading them back.
-  gml: { unavailable: 'GameMaker runs GML only inside its IDE' },
+  // The repository has no pinned GML engine and project runner installed.
+  gml: { unavailable: 'No configured native runtime for GML' },
   nasm: {
     tool: 'nasm',
     run: (file, _libraries, io) => (
@@ -729,6 +728,65 @@ export const runners = {
       execute(javascriptRuntime, [join(folder, 'run-wasm.mjs'), file], io),
   },
 };
+
+const binaryRunners = {
+  wasm: {
+    tool: 'node',
+    file: 'program.wasm',
+    run: (file, _libraries, execution) =>
+      execute('node', [join(folder, 'run-wasm.mjs'), file], execution, {
+        timeout: 30_000,
+      }),
+  },
+  'jvm-class': {
+    tool: 'java',
+    file: 'Main.class',
+    run: (file, _libraries, execution) =>
+      execute('java', ['-cp', dirname(file), 'Main'], execution, {
+        timeout: 30_000,
+      }),
+  },
+};
+
+function hasFixtureIO({ input, args, files, written }) {
+  return (
+    input !== undefined ||
+    args?.length ||
+    Object.keys(files ?? {}).length ||
+    written?.length
+  );
+}
+
+// Run a reviewed conformance program with the same toolchains as the
+// existing native translation checks. A missing runtime fails the caller.
+export function observeProgram(source, target, fixture) {
+  const binary = binaryRunners[target];
+  const runner = binary ?? runners[target];
+  if (!runner || runner.unavailable || !available(runner.tool)) {
+    throw new Error(
+      runner?.unavailable ?? `No available native runner for ${target}`
+    );
+  }
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
+  try {
+    const workdir = binary ? join(directory, 'files') : directory;
+    const file = join(
+      directory,
+      binary?.file ??
+        { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
+        `program${extensions[target]}`
+    );
+    writeFileSync(file, source);
+    const execution =
+      binary || hasFixtureIO(fixture)
+        ? prepareExecution(workdir, fixture)
+        : undefined;
+    const stdout = runner.run(file, [], execution);
+    return { stdout, files: observeFiles(workdir, fixture) };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 const languageOf = (file) =>
   Object.keys(extensions).find((id) => extensions[id] === extname(file));

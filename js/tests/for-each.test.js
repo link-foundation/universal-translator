@@ -6,6 +6,7 @@ import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import doors from '../../examples/rosetta/564.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 
@@ -24,6 +25,26 @@ const kinds = (meta) => {
 };
 
 describe('for-each loop', () => {
+  it('reads nested unbraced loops from the 100 doors task', () => {
+    for (const language of ['javascript', 'typescript']) {
+      const python = translator.translate(doors.source, language, 'python');
+      expect(python).toContain(
+        'for pass_ in range(1, 101):\n    door = pass_ - 1\n    while door < 100:\n        doors[door] = 1 - doors[door]\n        door += pass_\n'
+      );
+    }
+  });
+
+  it('reads exactly one for-of body despite its semicolon', () => {
+    const python = translator.translate(
+      'const values = [1, 2];\nfor (const value of values) /* keep */ console.log(value);\nconsole.log(3);\n',
+      'javascript',
+      'python'
+    );
+    expect(python).toContain(
+      'for value in values: # keep\n    print(value)\nprint(3)\n'
+    );
+  });
+
   it('reads for...of as a ForEach over the array', () => {
     const meta = translator.toMeta(source, 'javascript');
     const loop = meta.main.statements.find(({ kind }) => kind === 'ForEach');

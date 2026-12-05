@@ -278,6 +278,7 @@ describe('CI timeout policy', () => {
       'changeset-check': 10,
       lint: 10,
       test: 20,
+      'rosetta-inventory': 5,
       translation: 35,
       'native-translation': 100,
       'validate-docs': 5,
@@ -406,6 +407,7 @@ describe('CI execution budgets', () => {
       'instant-release',
       'native-translation',
       'release',
+      'rosetta-inventory',
       'test',
       'translation',
     ]);

@@ -63,6 +63,35 @@ function countingLoop(initial, condition, update, body) {
   return node('Statements', { statements: [start, loop] });
 }
 
+// JavaScript and TypeScript allow one statement in place of a block.
+function forBody(parser) {
+  if (!['javascript', 'typescript'].includes(parser.syntax.id)) {
+    return parser.block();
+  }
+  const statements = [];
+  while (parser.peek().type === 'newline' || parser.peek().type === 'comment') {
+    if (parser.peek().type === 'comment') {
+      statements.push(parser.item());
+    } else {
+      parser.next();
+    }
+  }
+  if (parser.is('{')) {
+    return block([...statements, ...parser.block().statements]);
+  }
+  if (parser.is('let') || parser.is('const')) {
+    throw new SyntaxError(
+      'A lexical declaration requires a block',
+      parser.peek().line
+    );
+  }
+  if (!parser.accept(';')) {
+    const body = parser.statement();
+    statements.push(...(body.kind === 'Statements' ? body.statements : [body]));
+  }
+  return block(statements);
+}
+
 // While loops and for loops; the ranges they count over are read below.
 const withLoopStatements = (Base) =>
   class extends Base {
@@ -84,9 +113,7 @@ const withLoopStatements = (Base) =>
         this.expect('(');
       }
       // C family: for (init; condition; update)
-      const isClassic = this.tokensUntilBlock().some(
-        (token) => token.value === ';'
-      );
+      const isClassic = this.hasForSeparators(parenthesized);
       if (isClassic) {
         const initial = this.statement();
         const condition = this.expression();
@@ -95,7 +122,7 @@ const withLoopStatements = (Base) =>
         if (parenthesized) {
           this.expect(')');
         }
-        const body = this.block();
+        const body = forBody(this);
         return countingLoop(initial, condition, update, body);
       }
       if (this.syntax.id === 'go') {
@@ -204,7 +231,7 @@ const withLoopStatements = (Base) =>
       if (opener === '(' || parenthesized) {
         this.expect(')');
       }
-      const body = this.block();
+      const body = forBody(this);
       this.closeKeywordBlock();
       return range.array
         ? node('ForEach', { variable, ...range, body })
@@ -250,18 +277,25 @@ const withRanges = (Base) =>
       return node('CountingLoop', { variable, ...range, body });
     }
 
-    tokensUntilBlock() {
-      const tokens = [];
+    hasForSeparators(parenthesized) {
+      let nested = 0;
       for (let offset = 0; ; offset += 1) {
         const token = this.peek(offset);
-        if (
-          token.type === 'end' ||
-          token.value === '{' ||
-          token.type === 'newline'
-        ) {
-          return tokens;
+        if (token.type === 'end' || token.type === 'newline') {
+          return false;
         }
-        tokens.push(token);
+        if (token.type === 'symbol') {
+          if (
+            token.value === '{' ||
+            (parenthesized && token.value === ')' && nested === 0)
+          ) {
+            return false;
+          }
+          if (token.value === ';' && nested === 0) {
+            return true;
+          }
+          nested += Number(token.value === '(') - Number(token.value === ')');
+        }
       }
     }
 

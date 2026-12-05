@@ -110,6 +110,7 @@ function evaluateWorkflowIf(expression, context) {
     )
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
+    .replaceAll('github.event.action', 'context.github.event.action')
     .replaceAll(
       'github.event.pull_request',
       'context.github.event.pull_request'
@@ -149,6 +150,7 @@ function expectMainWriterConcurrency(jobBlock) {
 
 function createTestJobContext({
   eventName = 'pull_request',
+  eventAction,
   pullRequest = {},
   releaseMode,
   outputs = {},
@@ -160,6 +162,7 @@ function createTestJobContext({
     github: {
       event_name: eventName,
       event: {
+        action: eventAction,
         pull_request: pullRequest,
         inputs: {
           release_mode: releaseMode,
@@ -168,6 +171,7 @@ function createTestJobContext({
     },
     needs: {
       'detect-changes': {
+        result: 'success',
         outputs: {
           'any-code-changed': 'false',
           'js-changed': 'false',
@@ -499,11 +503,95 @@ describe('translation checks', () => {
       'cargo test --locked',
       'bun scripts/update-meta-grammar.mjs --check',
       'bun experiments/verify-syntax-exchange.mjs',
+      'bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator',
+      'bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator',
+      'bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator',
     ]);
+  });
+
+  it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
+      'bun scripts/check-rosetta.mjs inventory',
+      'Check both upstream task categories for inventory drift',
+      'if: ${{ !cancelled() }}',
+      "ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' }}",
+      'bun scripts/rosetta-catalog.mjs check',
+    ]);
+  });
+
+  it('runs the complete Rosetta behavior check on pull request updates when the inventory passes', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const job = getJobBlock(workflow, 'native-translation');
+    const condition = getMultilineIfExpression(job);
+    const context = createTestJobContext({ eventAction: 'synchronize' });
+    context.needs['rosetta-inventory'] = { result: 'success' };
+
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    expect(job).toContain(
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'"
+    );
+    expect(job).toContain('bun scripts/check-rosetta.mjs verify');
+
+    context.needs.lint.result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs.lint.result = 'success';
+    context.needs['rosetta-inventory'].result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+
+    context.github.event.action = 'ready_for_review';
+    context.needs['detect-changes'].outputs['native-changed'] = 'true';
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
   });
 });
 
+function getManualReleaseContext({
+  releaseMode,
+  lintResult = 'success',
+  testResult = 'success',
+  translationResult = 'success',
+  nativeTranslationResult = 'success',
+  rosettaInventoryResult = 'success',
+  cancelled = false,
+}) {
+  const context = createTestJobContext({
+    eventName: 'workflow_dispatch',
+    releaseMode,
+    result: 'skipped',
+  });
+
+  context.cancelled = cancelled;
+  context.needs['detect-changes'].result = 'skipped';
+  context.needs.lint.result = lintResult;
+  context.needs.test = { result: testResult };
+  context.needs.translation = { result: translationResult };
+  context.needs['native-translation'] = { result: nativeTranslationResult };
+  context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
+  return context;
+}
+
 describe('manual release quality gates', () => {
+  it('runs native checks in manual checks mode even when the inventory fails', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const condition = getMultilineIfExpression(
+      getJobBlock(workflow, 'native-translation')
+    );
+    const context = getManualReleaseContext({
+      releaseMode: 'checks',
+      rosettaInventoryResult: 'failure',
+    });
+
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    context.needs['detect-changes'].result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    expect(
+      evaluateWorkflowIf(
+        condition,
+        getManualReleaseContext({ releaseMode: 'docs' })
+      )
+    ).toBe(false);
+  });
+
   it('checks document sections and file limits in docs mode', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const context = createTestJobContext({
@@ -518,28 +606,6 @@ describe('manual release quality gates', () => {
       expect(evaluateWorkflowIf(condition, context)).toBe(jobName !== 'test');
     }
   });
-
-  function getManualReleaseContext({
-    releaseMode,
-    lintResult = 'success',
-    testResult = 'success',
-    translationResult = 'success',
-    nativeTranslationResult = 'success',
-    cancelled = false,
-  }) {
-    const context = createTestJobContext({
-      eventName: 'workflow_dispatch',
-      releaseMode,
-      result: 'skipped',
-    });
-
-    context.cancelled = cancelled;
-    context.needs.lint.result = lintResult;
-    context.needs.test = { result: testResult };
-    context.needs.translation = { result: translationResult };
-    context.needs['native-translation'] = { result: nativeTranslationResult };
-    return context;
-  }
 
   it('runs lint and tests before an instant manual release', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
@@ -610,6 +676,15 @@ describe('manual release quality gates', () => {
         getManualReleaseContext({
           releaseMode: 'instant',
           nativeTranslationResult: 'failure',
+        })
+      )
+    ).toBe(false);
+    expect(
+      evaluateWorkflowIf(
+        condition,
+        getManualReleaseContext({
+          releaseMode: 'instant',
+          rosettaInventoryResult: 'failure',
         })
       )
     ).toBe(false);
