@@ -543,20 +543,25 @@ jobs:
     if: |
       !cancelled() &&
       (
-        needs.rosetta-inventory.result == 'success' ||
         (
-          (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
+          github.event_name == 'workflow_dispatch' &&
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks') &&
+          needs.detect-changes.result == 'skipped'
+        ) ||
+        (
+          needs.detect-changes.result == 'success' &&
           (
-            needs.detect-changes.outputs.native-changed == 'true' ||
-            needs.detect-changes.outputs.should-release == 'true' ||
+            needs.rosetta-inventory.result == 'success' ||
             (
-              github.event_name == 'workflow_dispatch' &&
-              (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
+              (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
+              (
+                needs.detect-changes.outputs.native-changed == 'true' ||
+                needs.detect-changes.outputs.should-release == 'true'
+              )
             )
           )
         )
       ) &&
-      needs.detect-changes.result == 'success' &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
       (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&

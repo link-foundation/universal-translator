@@ -560,6 +560,7 @@ function getManualReleaseContext({
   });
 
   context.cancelled = cancelled;
+  context.needs['detect-changes'].result = 'skipped';
   context.needs.lint.result = lintResult;
   context.needs.test = { result: testResult };
   context.needs.translation = { result: translationResult };
@@ -569,6 +570,27 @@ function getManualReleaseContext({
 }
 
 describe('manual release quality gates', () => {
+  it('runs native checks in manual checks mode even when the inventory fails', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const condition = getMultilineIfExpression(
+      getJobBlock(workflow, 'native-translation')
+    );
+    const context = getManualReleaseContext({
+      releaseMode: 'checks',
+      rosettaInventoryResult: 'failure',
+    });
+
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    context.needs['detect-changes'].result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    expect(
+      evaluateWorkflowIf(
+        condition,
+        getManualReleaseContext({ releaseMode: 'docs' })
+      )
+    ).toBe(false);
+  });
+
   it('checks document sections and file limits in docs mode', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const context = createTestJobContext({
