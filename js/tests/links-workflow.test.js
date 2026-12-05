@@ -81,19 +81,12 @@ describe('broken link workflow', () => {
       'js/tests/recheck-broken-links.test.js',
     ];
 
-    for (const trigger of ['push', 'pull_request']) {
-      const triggerBlock = workflow.match(
-        new RegExp(
-          `^  ${trigger}:\\n(?:    .*\\n)*?    paths:\\n((?:      .*\\n)+)`,
-          'm'
-        )
-      );
-
-      expect(Boolean(triggerBlock)).toBe(true);
-
-      for (const path of expected) {
-        expect(triggerBlock[1]).toContain(`- '${path}'`);
-      }
+    const sharedPaths = workflow.match(/paths: &links-paths\n((?: {6}.*\n)+)/);
+    expect(Boolean(sharedPaths)).toBe(true);
+    expect(workflow).toContain('paths: *links-paths');
+    expect(workflow).toContain('workflow_dispatch:');
+    for (const path of expected) {
+      expect(sharedPaths[1]).toContain(`- '${path}'`);
     }
   });
 });

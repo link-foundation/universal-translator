@@ -30,14 +30,20 @@ describe('workflow policy regression protection', () => {
       )
     ).toEqual([]);
   });
-  it('rejects floating matrix and direct runner labels but ignores comments', () => {
+  it('requires pinned Linux runner labels and ignores comments', () => {
     expect(
       checkWorkflowPolicy('os: [ubuntu-24.04, macos-latest, windows-latest]')
-        .length
-    ).toBe(1);
-    expect(checkWorkflowPolicy('runs-on: ubuntu-latest').length).toBe(1);
+    ).toContain('Use Linux hosted runners in CI');
+    expect(checkWorkflowPolicy('runs-on: ubuntu-latest')).toEqual([
+      'Pin hosted runners to an explicit image',
+    ]);
     expect(
       checkWorkflowPolicy('# runs-on: ubuntu-latest\nruns-on: macos-15')
+    ).toEqual(['Use Linux hosted runners in CI']);
+    expect(
+      checkWorkflowPolicy(
+        '# runs-on: windows-latest\nruns-on: ubuntu-24.04-arm'
+      )
     ).toEqual([]);
   });
   it('rejects zizmor version drift and versions unsupported by the pinned action', () => {

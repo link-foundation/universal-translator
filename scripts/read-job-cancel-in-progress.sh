@@ -33,7 +33,14 @@ def is_blank(line):
 
 def normalise(raw):
     if "${{" in raw:
-        return "unknown"
+        # Match only the two policies shipped here. Other expressions fail closed.
+        prefix = "${{ github.event_name == \x27pull_request\x27 && github.event.action == \x27synchronize\x27"
+        policies = (prefix + " }}", prefix + " && github.event.pull_request.draft }}")
+        if raw not in policies:
+            return "unknown"
+        sync = os.environ.get("GITHUB_EVENT_NAME") == "pull_request" and os.environ.get("RUN_ACTION") == "synchronize"
+        enabled = sync and (raw == policies[0] or os.environ.get("RUN_DRAFT") == "true")
+        return str(enabled).lower()
     raw = re.sub(r"\s+#.*$", "", raw).strip().strip("\x27\"").lower()
     if raw in ("true", "false"):
         return raw

@@ -137,6 +137,28 @@ classify_cancellations() {
   done <<<"${names}"
 }
 
+record_reusable_pr_base() {
+  local commit base head extra live
+
+  if [ "${GITHUB_EVENT_NAME:-}" != pull_request ] || [ -z "${GITHUB_BASE_REF:-}" ] || [ -z "${GITHUB_OUTPUT:-}" ]; then
+    return 0
+  fi
+
+  # Read the merge parents directly because the terminal checkout is shallow.
+  commit="$(git cat-file commit HEAD 2>/dev/null)" || return 0
+  read -r base head extra <<<"$(awk '/^$/ { exit } $1 == "parent" { printf "%s ", $2 }' <<<"${commit}")"
+  if [ -z "${base}" ] || [ -z "${head}" ] || [ -n "${extra}" ] || [ "${head}" != "${RUN_SHA:-}" ]; then
+    return 0
+  fi
+
+  # Jobs that simulate a fresh merge can see a newer base. Only record the
+  # preview's parent if the base still points to it at the end of the run.
+  live="$(git -c http.lowSpeedLimit=100 -c http.lowSpeedTime=10 ls-remote "${git_remote}" "refs/heads/${GITHUB_BASE_REF}" 2>/dev/null)" || return 0
+  if [ "${live%%$'\t'*}" = "${base}" ]; then
+    printf 'reusable-base=%s\n' "${base}" >> "${GITHUB_OUTPUT}"
+  fi
+}
+
 failed_lines="$(select_by_result not-success)"
 cancelled_lines="$(select_by_result cancelled)"
 failed="$(join_names "${failed_lines}")"
@@ -180,6 +202,9 @@ fi
 
 if [ "${status}" -eq 0 ]; then
   echo "All required jobs succeeded or were legitimately skipped."
+  if [ -z "${cancelled}" ]; then
+    record_reusable_pr_base
+  fi
 fi
 
 exit "${status}"

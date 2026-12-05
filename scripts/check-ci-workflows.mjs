@@ -41,6 +41,11 @@ export function checkWorkflowPolicy(text) {
   const shellText = text.replace(/\\\r?\n\s*/g, ' ');
   for (const line of shellText.split('\n')) {
     const code = line.replace(/\s*#.*$/, '');
+    if (
+      /\b(?:windows|macos)-(?:latest|\d+(?:\.\d+)?)(?:-arm64)?\b/.test(code)
+    ) {
+      errors.push('Use Linux hosted runners in CI');
+    }
     if (/\b(?:ubuntu|windows|macos)-latest\b/.test(code)) {
       errors.push('Pin hosted runners to an explicit image');
     }

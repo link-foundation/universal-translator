@@ -151,19 +151,20 @@ describe('every task in every natural language', () => {
     }
   });
 
-  it('reads every text back to the same meaning', () => {
-    for (const { meta, text, language, task } of texts) {
-      // The translator types what the sentences read: prose has one
-      // division, which the operand types make real or whole again.
-      const back = translator.toMeta(text, language);
-      const same = sameMeaning(meta, back);
-      expect([task, language, same || meaningDifference(meta, back)]).toEqual([
-        task,
-        language,
-        true,
-      ]);
-    }
-  });
+  for (const language of naturalLanguageIds()) {
+    it(`reads every ${language} text back to the same meaning`, () => {
+      for (const { meta, text, task } of texts.filter(
+        (entry) => entry.language === language
+      )) {
+        // The operand types distinguish real and whole division in prose.
+        const back = translator.toMeta(text, language);
+        const same = sameMeaning(meta, back);
+        expect([task, language, same || meaningDifference(meta, back)]).toEqual(
+          [task, language, true]
+        );
+      }
+    });
+  }
 
   it('keeps the rules of the controlled language in every text', () => {
     for (const { text, language, task } of texts) {
@@ -174,16 +175,15 @@ describe('every task in every natural language', () => {
     }
   });
 
-  it('translates every text to every programming language', () => {
-    const references = new Map();
-    // What a target declines depends on the task, not on the words it is
-    // read from, so the declarations are consulted once per task and target.
-    const declined = new Map();
-    for (const { text, language, task, meta } of texts.filter(({ language }) =>
-      ['russian', 'chinese', 'minimal-english'].includes(language)
-    )) {
-      for (const target of grammarLanguageIds) {
-        const key = `${task}/${target}`;
+  const representativeTexts = texts.filter(({ language }) =>
+    ['russian', 'chinese', 'minimal-english'].includes(language)
+  );
+  for (const target of grammarLanguageIds) {
+    it(`translates representative natural texts to ${target}`, () => {
+      const references = new Map();
+      const declined = new Map();
+      for (const { text, language, task, meta } of representativeTexts) {
+        const key = task;
         if (!declined.has(key)) {
           declined.set(
             key,
@@ -216,8 +216,8 @@ describe('every task in every natural language', () => {
             sameMeaning(translator.toMeta(code, target), reference.meta),
         ]).toEqual([task, target, true]);
       }
-    }
-  });
+    });
+  }
 
   it('spells a real past 1e21 with its exponent and reads it back', () => {
     const program = 'const x = 1e21;\nconsole.log(x / 1e-7);\n';
