@@ -2031,9 +2031,107 @@
           "doc": "-> skip"
         }
       ]
+    },
+    {
+      "id": "native-c",
+      "language": "c",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 183,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "native-go",
+      "language": "go",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 117,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "native-java",
+      "language": "java",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 169,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "native-javascript",
+      "language": "javascript",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 143,
+      "undefinedRules": [],
+      "externalTokens": [
+        "automatic_semicolon",
+        "template_characters",
+        "ternary_question_mark",
+        "html_comment",
+        "jsx_text"
+      ],
+      "importNotes": []
+    },
+    {
+      "id": "native-typescript",
+      "language": "typescript",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 230,
+      "undefinedRules": [],
+      "externalTokens": [
+        "automatic_semicolon",
+        "template_characters",
+        "ternary_question_mark",
+        "html_comment",
+        "jsx_text",
+        "function_signature_automatic_semicolon",
+        "error_recovery"
+      ],
+      "importNotes": []
+    },
+    {
+      "id": "native-rust",
+      "language": "rust",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 184,
+      "undefinedRules": [],
+      "externalTokens": [
+        "string_content",
+        "string_close",
+        "raw_string_literal_start",
+        "raw_string_literal_content",
+        "raw_string_literal_end",
+        "float_literal",
+        "outer_block_documentation_comment_marker",
+        "inner_block_documentation_comment_marker",
+        "block_comment_content",
+        "line_documentation_content",
+        "error_sentinel"
+      ],
+      "importNotes": []
     }
   ],
-  "converted": 13,
+  "converted": 19,
   "failed": 3,
   "incomplete": 24,
   "unresolved": [

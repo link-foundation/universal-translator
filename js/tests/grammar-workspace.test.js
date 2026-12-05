@@ -24,6 +24,42 @@ const descriptor = (id = 'one', source = 'start = "hello", " ", "мир" ;') => 
   revision: 'v1',
 });
 
+it('preserves native scanner behavior for JavaScript, TypeScript and Rust', () => {
+  const cases = JSON.parse(
+    readFileSync(
+      new URL('../../data/grammar-native-smoke.json', import.meta.url)
+    )
+  );
+  for (const { language, samples } of cases) {
+    const workspace = createGrammarWorkspace();
+    workspace.import({
+      id: language,
+      language,
+      format: 'links',
+      source: readFileSync(
+        new URL(
+          `../../vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`,
+          import.meta.url
+        ),
+        'utf8'
+      ),
+    });
+    for (const sample of samples) {
+      const result = workspace.parse(sample.source, {
+        sourceId: language,
+        limits: {
+          maxDepth: 128,
+          stepLimit: 200_000,
+          memoLimit: 20_000,
+          memoryLimit: 40_000,
+        },
+      });
+      expect(result.ok).toBe(sample.ok);
+      expect(reconstructConcrete(result.syntax)).toBe(sample.source);
+    }
+  }
+});
+
 describe('executable grammar interchange', () => {
   it('exposes the same grammar APIs from the browser-safe package entry', () => {
     expect(browserGrammar.createGrammarWorkspace).toBe(createGrammarWorkspace);

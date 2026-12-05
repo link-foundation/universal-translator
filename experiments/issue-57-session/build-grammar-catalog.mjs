@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { languages } from '../../js/src/formal/languages.js';
 import { machineTargets } from '../../js/src/formal/machine-targets.js';
+import { nativeCatalogSources } from './native-catalog.mjs';
 
 const root = new URL('./', import.meta.url);
 const destination = new URL(
@@ -200,6 +201,7 @@ for (const language of [
   sources.push({ ...entry, license, artifacts });
   console.log(`${language}: ${artifacts.length} artifacts`);
 }
+sources.push(...(await nativeCatalogSources()));
 await writeFile(
   destination,
   `${JSON.stringify({ registry: { url: registryUrl, revision: registryRevision, sha256: createHash('sha256').update(registry).digest('hex') }, sources, unresolved }, null, 2)}\n`

@@ -142,6 +142,20 @@ production produces a failing draft rule and an `incomplete` report, never a
 successful coverage claim. ANTLR uses the existing interchange importer; its
 rule notes, unresolved references and original source remain inspectable.
 
+The catalog also includes six separately pinned native alternatives for C, Go,
+Java, JavaScript, TypeScript and Rust. These reuse Meta Language's existing
+grammar and scanner ports at their recorded upstream revisions, preserving
+original licenses, notices and source/patch/scanner provenance. Their revisions
+can differ from the generator JSON entries. Select the intended source ID when
+loading alternatives for one language; importing an alternative does not verify
+language editions or behavioral equivalence with another revision.
+
+Run `node --max-old-space-size=256 examples/grammar/native-scanners.mjs` for nine
+bounded syntax checks, including semicolon insertion, template interpolation,
+mapped types, raw string delimiters and nested comments. The example verifies
+acceptance, rejection and exact source reconstruction. Both engine suites use
+the same fixtures. Syntax checks do not establish semantic translation support.
+
 Both workspaces can import `executable.lino` with `format: 'links'`, apply their
 ordinary transforms, merge, parse, and export it. The catalog command verifies
 that re-reading this output preserves the normalized grammar. It exits with

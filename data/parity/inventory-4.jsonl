@@ -972,7 +972,8 @@
 {"id":"rule-set:data/definitions/wikidata-english.lino","kind":"rule-set","files":{"shared":[{"path":"data/definitions/wikidata-english.lino","sha256":"2f7047e7fa0e29001681f6d58062bb2c680f46a76fdcc4f95f4185f0b18475dc"}]}}
 {"id":"rule-set:data/grammar-interchange.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-interchange.json","sha256":"8c531f68509bbc2bcf34417b28e74218d38f33b8c3bf2a7e0e1b995f500ca0a2"}]}}
 {"id":"rule-set:data/grammar-links.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammar-links.lino","sha256":"3c8a2355d19797a7e0ed204b41bbdf7b975826f478c47e73d2e5cc2e1dbf714a"}]}}
-{"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"db1d68f38bd24f7f7832598a752322954144c8de26a21540ef9bb597765c3858"}]}}
+{"id":"rule-set:data/grammar-native-smoke.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-native-smoke.json","sha256":"b499370d0dea037eb8fa1531de2130a04bd0a354d8258a50e3832bee9ef1df0a"}]}}
+{"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"751030ea0e07b1a3ab596d15bb091dd48eae8e7075c2a6b54507fd954f7b0543"}]}}
 {"id":"rule-set:data/grammars/javascript/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/coverage.lino","sha256":"503ba55591bd5198c39fe99af49e64e8d10e3b4f8addca8e949f5665e9bb3796"}]}}
 {"id":"rule-set:data/grammars/javascript/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/grammar.lino","sha256":"d7a7197397d6aa641bc697569495a725e0e6d902e2364a9336ceb62db34c5dcd"}]}}
 {"id":"rule-set:data/grammars/javascript/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/mapping.lino","sha256":"94cb133de58248016c7e5bdd7eb441fcf58daa721ec0be60c5a3edb03bbbe8b4"}]}}
@@ -997,4 +998,3 @@
 {"id":"rule-set:data/natural/english-asd-ste100.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-asd-ste100.lino","sha256":"5214b740db7260fe75f2e511bd853307e26ed21cee5323516725889f72ad1dd3"}]}}
 {"id":"rule-set:data/natural/english-basic-english.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-basic-english.lino","sha256":"aa6755ed1aa5acd90637889d60efe4563e46c31a845e1ba26457534ff01073cf"}]}}
 {"id":"rule-set:data/natural/english-british.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-british.lino","sha256":"c0606c06b561ed5eb410f37c428533ef8a3bd6e0cdea10bf7442f1e5f44f7ba0"}]}}
-{"id":"rule-set:data/natural/english-e-prime.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-e-prime.lino","sha256":"c81b5ae61e884489e7931cabf0e5fd871b3658864d538a157c256292eda4f1f0"}]}}

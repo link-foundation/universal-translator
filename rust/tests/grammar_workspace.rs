@@ -98,6 +98,57 @@ fn native_links_preserve_concepts_source_names_and_executable_rules() {
 }
 
 #[test]
+fn native_scanners_preserve_javascript_typescript_and_rust_syntax() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-native-smoke.json")).unwrap();
+    for case in cases {
+        let language = case["language"].as_str().unwrap();
+        let grammar = match language {
+            "javascript" => include_str!(
+                "../../vendor/meta-language-grammar/src/data/native-grammars/javascript.lino"
+            ),
+            "typescript" => include_str!(
+                "../../vendor/meta-language-grammar/src/data/native-grammars/typescript.lino"
+            ),
+            "rust" => include_str!(
+                "../../vendor/meta-language-grammar/src/data/native-grammars/rust.lino"
+            ),
+            _ => panic!("No native grammar fixture for {language}"),
+        };
+        let mut workspace = GrammarWorkspace::new();
+        workspace
+            .import(GrammarSource::new(language, language, "links", grammar))
+            .unwrap();
+        for sample in case["samples"].as_array().unwrap() {
+            let source = sample["source"].as_str().unwrap();
+            let result = workspace
+                .parse(
+                    source,
+                    language,
+                    "",
+                    Some(language),
+                    FeatureParseOptions {
+                        max_depth: Some(128),
+                        step_limit: Some(200_000),
+                        memo_limit: Some(20_000),
+                        memory_limit: Some(40_000),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(
+                result.outcome.ok,
+                sample["ok"].as_bool().unwrap(),
+                "{language}: {}: {:?}",
+                sample["feature"],
+                result.outcome.rejection
+            );
+            assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        }
+    }
+}
+
+#[test]
 fn concrete_trees_preserve_unicode_crlf_trivia_nesting_and_failed_input() {
     let mut workspace = GrammarWorkspace::new();
     workspace.import(GrammarSource::new("one", "toy", "native", "start start\nextra repeat1(class(char(\" \"), char(\"\\r\"), char(\"\\n\")))\nrule start = normal seq(literal(\"hello\"), ref(word))\nrule word = normal literal(\"мир\")\n")).unwrap();

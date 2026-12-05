@@ -61,9 +61,12 @@ those paths rather than introduce a parallel parser framework.
 
 The [bulk conversion case study](../../docs/case-studies/issue-57/bulk-grammar-conversion.md)
 maps each requirement to implementation and verification. The measured catalog
-has 13 converted, 24 incomplete and three failed sources; semantic lowering
-remains unverified for all 40. Twenty focused tests pass in Node and Bun.
-Rust formatting passes; local compilation was stopped near the shared memory
-limit and must be verified by hosted CI. Three upstream defects have regression
+has 19 converted, 24 incomplete and three failed sources, including six existing
+native alternatives; semantic lowering remains unverified for all 46. Twenty-one
+focused tests pass in Node and Bun. Shared scanner fixtures cover nine inputs
+and preserve their original source. Rust formatting passes; the manual hosted
+run on `35cdce1` passed 573 Rust tests, CLI parity and both native translation
+jobs. The additional scanner regression still needs hosted execution. Local
+compilation was stopped near the shared memory limit. Three upstream defects have regression
 tests and reports in Meta Language issues 260, 261 and 262. All 1,792 task contracts
 remain incomplete. Preserve the failing gate and leave this PR draft.
