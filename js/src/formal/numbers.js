@@ -4,7 +4,22 @@
 // true division in the languages below, and in the others integer division
 // of two integers and true division as soon as one operand is real.
 import { floorDivision, floorModulo } from '../meta/integer-arithmetic.js';
-import { isRealNumber } from '../meta/tree.js';
+import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
+
+// A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
+export function numberLiteral(written, exactIntegers) {
+  if (/[.eE]/.test(written)) {
+    return { ...number(Number(written)), type: 'real' };
+  }
+  return number(exactIntegers ? decimalIntegerValue(written) : Number(written));
+}
+
+export function negateLiteral(value) {
+  if (typeof value === 'number') {
+    return -value;
+  }
+  return value.startsWith('-') ? value.slice(1) : `-${value}`;
+}
 
 const sharedBinaryLevels = [
   { or: ['||', 'or'] },
@@ -164,11 +179,13 @@ const comparisons = new Set([
 
 // The written form of a real literal: 2 is written 2.0, so it stays real.
 export function realText(value) {
-  value = Number(value);
   if (Object.is(value, -0)) {
     return '-0.0';
   }
-  if (Number.isInteger(value) && Math.abs(value) < 1e21) {
+  if (
+    typeof value === 'string' ||
+    (Number.isInteger(value) && Math.abs(value) < 1e21)
+  ) {
     return `${value}.0`;
   }
   return String(value);
@@ -177,7 +194,7 @@ export function realText(value) {
 // Whether a meta expression is a real.
 export const isReal = (expression) =>
   expression?.type === 'real' ||
-  (expression?.kind === 'Number' && isRealNumber(expression));
+  (expression?.kind === 'Number' && numberType(expression) === 'real');
 
 // A number the writer adds, such as the 0 of `let t;`, has no type yet.
 const isInteger = (expression) =>
@@ -268,7 +285,7 @@ export const withReals = (Base) =>
     }
 
     number(expression, parent) {
-      const value = Number(expression.value);
+      const { value } = expression;
       const negativeZero = Object.is(value, -0);
       if (
         expression.type !== 'real' ||

@@ -188,9 +188,9 @@ describe('imprecision', () => {
     expect(x).toEqual({ kind: 'Word', text: 'x', imprecision: 'untranslated' });
   });
 
-  it('marks numbers an integer type loses', () => {
+  it('marks wide integers read as floating-point numbers', () => {
     const source =
-      'let x = 12345678901234567890;\nlet y = 1.5;\nlet z = 3;\nconsole.log(x);\n';
+      'const x = 12345678901234567890;\nconst y = 1.5;\nconst z = 3;\n';
     const text = formatMeta(toMeta(source, 'javascript'));
     expect(text).toContain(
       'number 12345678901234567000 (imprecision rounded) (type integer)'
@@ -199,7 +199,7 @@ describe('imprecision', () => {
     expect(text).toContain('number 3 (type integer)\n');
   });
 
-  it('records an exact Python integer without rounding metadata', () => {
+  it('keeps exact Python integers in the meta program', () => {
     const text = formatMeta(toMeta('x = 12345678901234567890\n', 'python'));
     expect(text).toContain('number 12345678901234567890 (type integer)\n');
   });

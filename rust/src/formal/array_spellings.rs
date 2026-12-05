@@ -11,7 +11,7 @@
 
 use super::arrays::offset;
 use super::emitter::{Emitter, Result, field};
-use super::numbers::{real_text, real_value};
+use super::numbers::{real_number_text, real_value};
 use crate::meta::GrammarError;
 use crate::meta::Node;
 
@@ -261,7 +261,7 @@ impl Emitter {
                 "javascript" | "typescript" | "lua" | "matlab" | "gml"
             )
         {
-            return Ok(real_text(value.approximate_number()));
+            return Ok(real_number_text(value));
         }
         let converted = real
             .then(|| real_value(value, "real", &self.syntax))

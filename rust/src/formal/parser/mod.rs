@@ -14,7 +14,7 @@ use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes, tokeniz
 use super::numbers::{BINARY_LEVELS, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
-use crate::meta::{Node, binary, block, decimal_integer, name, number, text};
+use crate::meta::{Node, Value, binary, block, decimal_integer_value, name, number, text};
 
 /// The additive level in grammars that use range expressions.
 const ADDITIVE: usize = 4;
@@ -1270,14 +1270,7 @@ impl Parser {
         if self.accept("-") {
             let operand = self.unary()?;
             if operand.is("Number") {
-                if let Some(digits) = operand.str("value") {
-                    let negated = digits
-                        .strip_prefix('-')
-                        .map_or_else(|| format!("-{digits}"), str::to_owned);
-                    return Ok(operand.with("value", negated));
-                }
-                let value = -operand.number("value").unwrap_or(0.0);
-                return Ok(operand.with("value", value));
+                return Ok(negate_literal(operand));
             }
             return Ok(Node::new("Unary")
                 .with("operator", "negate")
@@ -1425,17 +1418,12 @@ impl Parser {
     fn plain_primary(&mut self) -> Parsed {
         let token = self.next()?;
         match token.kind {
-            TokenType::Number => {
-                if self.syntax.id == "python"
-                    && token.value.bytes().all(|byte| byte.is_ascii_digit())
-                {
-                    return Ok(decimal_integer(
-                        &token.value,
-                        token.value.parse().unwrap_or(0.0),
-                    ));
-                }
-                return Ok(number_literal(&token.value));
+            TokenType::Number
+                if self.syntax.id == "python" && !token.value.contains(['.', 'e', 'E']) =>
+            {
+                return Ok(Node::new("Number").with("value", decimal_integer_value(&token.value)));
             }
+            TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
             TokenType::Name => {
                 return Ok(match token.value.as_str() {
@@ -1543,4 +1531,16 @@ pub fn number_literal(written: &str) -> Node {
     } else {
         literal
     }
+}
+
+fn negate_literal(operand: Node) -> Node {
+    let value = match operand.str("value") {
+        Some(digits) => Value::Text(
+            digits
+                .strip_prefix('-')
+                .map_or_else(|| format!("-{digits}"), str::to_owned),
+        ),
+        None => Value::Number(-operand.number("value").unwrap_or(0.0)),
+    };
+    operand.with("value", value)
 }

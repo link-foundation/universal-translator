@@ -1,21 +1,20 @@
-// Recursive-descent parser driven by the language descriptions in languages.js.
-// It keeps surface concepts such as calls, imports and classes in the meta tree.
+// Recursive-descent parser driven by the language descriptions in
+// languages.js. It produces the meta tree described in meta.js, keeping the
+// surface concepts (calls, imports, classes) that later rule layers
+// interpret. The parser never decides what a program means.
 
 import { SyntaxError } from './lexer.js';
-import {
-  block,
-  decimalIntegerValue,
-  name,
-  negateNumberValue,
-  node,
-  number,
-  text,
-} from '../meta/tree.js';
+import { block, name, node, number, text } from '../meta/tree.js';
 import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
 import { assignmentSymbols, stepOperators, withLoops } from './loop-parser.js';
 import { withFunctionForms } from './function-forms.js';
-import { arithmeticOperator, binaryLevels } from './numbers.js';
+import {
+  arithmeticOperator,
+  binaryLevels,
+  negateLiteral,
+  numberLiteral,
+} from './numbers.js';
 import { powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
@@ -1154,7 +1153,7 @@ class BaseParser {
     if (this.accept('-')) {
       const operand = this.unary();
       return operand.kind === 'Number'
-        ? { ...operand, value: negateNumberValue(operand.value) }
+        ? { ...operand, value: negateLiteral(operand.value) }
         : node('Unary', { operator: 'negate', operand });
     }
     if (
@@ -1267,7 +1266,7 @@ class BaseParser {
     const token = this.next();
     switch (token.type) {
       case 'number':
-        return numberLiteral(token.value, this.syntax.id);
+        return numberLiteral(token.value, this.syntax.id === 'python');
       case 'text':
         return this.textLiteral(token);
       case 'name':
@@ -1318,15 +1317,6 @@ function calleeName(expression) {
     throw new SyntaxError('Only named functions can be called', 0);
   }
   return expression.name;
-}
-
-// A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
-export function numberLiteral(written, language) {
-  if (language === 'python' && /^\d+$/u.test(written)) {
-    return number(decimalIntegerValue(written));
-  }
-  const literal = number(Number(written));
-  return /[.eE]/.test(written) ? { ...literal, type: 'real' } : literal;
 }
 
 // Language dialects inherit the shared statement and expression rules.

@@ -1287,9 +1287,7 @@ const embeddings = {
 const isLiteralRange = (start, end) =>
   start.kind === 'Number' &&
   end.kind === 'Number' &&
-  typeof start.value === 'number' &&
-  typeof end.value === 'number' &&
-  start.value < end.value;
+  Number(start.value) < Number(end.value);
 
 const compoundOperators = {
   add: '+=',

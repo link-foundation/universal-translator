@@ -19,12 +19,7 @@ export const floorDivision = (id) => data.floorDivision.includes(id);
 export const floorModulo = (id) => data.floorModulo.includes(id);
 
 function mayProduceNegativeZero({ operator, left, right }) {
-  if (
-    left.kind !== 'Number' ||
-    right.kind !== 'Number' ||
-    typeof left.value !== 'number' ||
-    typeof right.value !== 'number'
-  ) {
+  if (left.kind !== 'Number' || right.kind !== 'Number') {
     return true;
   }
   const dividend = left.value + 0;

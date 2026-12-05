@@ -255,12 +255,12 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
     match expression.kind.as_str() {
         "Number" => {
             // A whole real is spelled 9.0, so it reads back as a real.
-            Ok(vec![if expression.str("type") == Some("real") {
-                Token::real(expression.approximate_number())
-            } else if let Some(digits) = expression.str("value") {
-                Token::new(Kind::Number, digits)
-            } else {
-                Token::number(expression.number("value").unwrap_or_default())
+            let real = expression.str("type") == Some("real");
+            Ok(vec![match expression.str("value") {
+                Some(digits) if real => Token::new(Kind::Number, format!("{digits}.0")),
+                Some(digits) => Token::new(Kind::Number, digits),
+                None if real => Token::real(expression.number("value").unwrap_or_default()),
+                None => Token::number(expression.number("value").unwrap_or_default()),
             }])
         }
         "Text" => Ok(vec![Token::new(

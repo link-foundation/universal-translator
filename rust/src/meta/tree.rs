@@ -30,7 +30,7 @@
 //!                  as a block comment
 //!   Blank          { lines }           empty lines between two statements
 //!   Number         { value }            Text { value }    Boolean { value }
-//!                  Large integers store their exact decimal digits as text.
+//!                  An integer outside the safe range has a decimal string value.
 //!   Name           { name }             Interpolation { parts }
 //!   Binary         { operator, left, right }
 //!   Unary          { operator, operand }
@@ -212,21 +212,6 @@ impl Node {
         }
     }
 
-    /// Convert a number literal to the machine's floating-point representation.
-    pub(crate) fn approximate_number(&self) -> f64 {
-        self.number("value")
-            .or_else(|| self.str("value")?.parse().ok())
-            .unwrap_or_default()
-    }
-
-    /// Spell a number literal without losing any decimal digits.
-    pub(crate) fn number_text(&self) -> String {
-        self.str("value").map_or_else(
-            || format_number(self.number("value").unwrap_or_default()),
-            str::to_owned,
-        )
-    }
-
     pub fn flag(&self, key: &str) -> Option<bool> {
         match self.get(key) {
             Some(Value::Bool(value)) => Some(*value),
@@ -296,28 +281,22 @@ pub fn number(value: f64) -> Node {
     Node::new("Number").with("value", value)
 }
 
-pub(crate) fn is_safe_integer(value: f64) -> bool {
-    value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_991.0
-}
+pub(crate) const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
-pub(crate) fn integer_digits(written: &str) -> String {
+pub(crate) fn canonical_decimal_digits(written: &str) -> String {
     let (sign, digits) = written
         .strip_prefix('-')
         .map_or(("", written), |digits| ("-", digits));
-    let significant = digits.trim_start_matches('0');
-    if significant.is_empty() {
-        "0".into()
-    } else {
-        format!("{sign}{significant}")
-    }
+    format!("{sign}{}", digits.trim_start_matches('0'))
 }
 
-/// Keep the decimal digits when the shared floating-point value would lose precision.
-pub(crate) fn decimal_integer(written: &str, value: f64) -> Node {
-    if is_safe_integer(value) {
-        number(value)
+/// Keep wide integers as canonical decimal text for JSON and meta-tree rewrites.
+pub(crate) fn decimal_integer_value(written: &str) -> Value {
+    let value = written.parse::<f64>().expect("decimal integer");
+    if value.abs() <= MAX_SAFE_INTEGER {
+        Value::Number(value)
     } else {
-        Node::new("Number").with("value", integer_digits(written))
+        Value::Text(canonical_decimal_digits(written))
     }
 }
 

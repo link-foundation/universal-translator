@@ -7,6 +7,7 @@ use super::shared::{comment_node, declared_variables};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
+use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
 use crate::meta::{GrammarError, Node, add, block, number, text};
@@ -771,11 +772,12 @@ impl EmitterDialect for Fortran {
 fn argument(e: &mut Emitter, value: &Node) -> Result<String> {
     if value.is("Number")
         && value.str("type") != Some("real")
-        && value
-            .number("value")
-            .is_none_or(|number| number.fract() == 0.0)
+        && (value.str("value").is_some()
+            || value
+                .number("value")
+                .is_some_and(|number| number.fract() == 0.0))
     {
-        Ok(format!("{}_8", value.number_text()))
+        Ok(format!("{}_8", number_text(value)))
     } else {
         e.expression(value)
     }

@@ -260,8 +260,8 @@ fn marks_the_ambiguous_and_the_untranslated_words_of_prose() {
 }
 
 #[test]
-fn marks_numbers_an_integer_type_loses() {
-    let source = "let x = 12345678901234567890;\nlet y = 1.5;\nlet z = 3;\nconsole.log(x);\n";
+fn marks_wide_integers_read_as_floating_point_numbers() {
+    let source = "const x = 12345678901234567890;\nconst y = 1.5;\nconst z = 3;\n";
     let text = format_meta(
         &Translator::new()
             .to_meta(source, "javascript")
@@ -276,16 +276,13 @@ fn marks_numbers_an_integer_type_loses() {
 }
 
 #[test]
-fn records_an_exact_python_integer_without_rounding_metadata() {
+fn keeps_exact_python_integers_in_the_meta_program() {
     let text = format_meta(
         &Translator::new()
             .to_meta("x = 12345678901234567890\n", "python")
             .expect("meta"),
     );
-    assert!(
-        text.contains("number 12345678901234567890 (type integer)\n"),
-        "{text}"
-    );
+    assert!(text.contains("number 12345678901234567890 (type integer)\n"));
 }
 
 #[test]

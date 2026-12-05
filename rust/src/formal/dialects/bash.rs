@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::{Token, TokenType, tokenize};
+use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, name, number, text, walk};
@@ -643,7 +644,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         }
     };
     Ok(match value.kind.as_str() {
-        "Number" => value.number_text(),
+        "Number" => number_text(value),
         "Boolean" => {
             let (yes, no) = e.syntax.words.unwrap_or(("true", "false"));
             if value.flag("value") == Some(true) {
