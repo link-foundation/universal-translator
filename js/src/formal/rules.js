@@ -33,6 +33,7 @@ import {
   recognizeNativeText,
 } from './text-building.js';
 import { recognizeRealPrinting } from './real-printing.js';
+import { lowerTextRepetition } from './text-repetition.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { recognizeObjects } from './objects.js';
 import { recognizeArrayGrowth } from './array-growth.js';
@@ -1035,6 +1036,7 @@ export function concatenationToInterpolation(program, { from } = {}) {
 
 export const meaningRules = [
   recognizeTextReceivers,
+  lowerTextRepetition,
   raiseForEach,
   raiseIntegerArithmetic,
   concatenationToInterpolation,

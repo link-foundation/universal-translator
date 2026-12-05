@@ -66,6 +66,7 @@ mod rust_texts;
 mod sql_values;
 pub(crate) mod text_building;
 pub(crate) mod text_operations;
+pub(crate) mod text_repetition;
 mod text_writing;
 mod type_metadata;
 pub mod versions;

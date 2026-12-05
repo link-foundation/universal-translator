@@ -150,7 +150,13 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             let (left, right) = (side("left"), side("right"));
             let is_text = |value: &Option<String>| value.as_deref() == Some("text");
             let is_real = |value: &Option<String>| value.as_deref() == Some("real");
-            if operator == "add" && (is_text(&left) || is_text(&right)) {
+            let repeat_count =
+                |value: &Option<String>| matches!(value.as_deref(), Some("integer" | "boolean"));
+            let repetition = scope.member_language.as_deref() == Some("python")
+                && operator == "multiply"
+                && ((is_text(&left) && repeat_count(&right))
+                    || (is_text(&right) && repeat_count(&left)));
+            if (operator == "add" && (is_text(&left) || is_text(&right))) || repetition {
                 Some("text".into())
             } else if operator == "realDivide"
                 || is_real(&left)

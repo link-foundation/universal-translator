@@ -1,3 +1,4 @@
+{"id":"rule-set:data/natural/english-british.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-british.lino","sha256":"c0606c06b561ed5eb410f37c428533ef8a3bd6e0cdea10bf7442f1e5f44f7ba0"}]}}
 {"id":"rule-set:data/natural/english-e-prime.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-e-prime.lino","sha256":"c81b5ae61e884489e7931cabf0e5fd871b3658864d538a157c256292eda4f1f0"}]}}
 {"id":"rule-set:data/natural/english-gellish.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-gellish.lino","sha256":"fe5b0044a820fe1406f5dc5caff30a2f1b609df6f701825e86f80970cbc7ada5"}]}}
 {"id":"rule-set:data/natural/english-globish.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/english-globish.lino","sha256":"aadc37367e1508f5efa59c7cc1b6d83af840a0a337ececef5b3d38d42a9ae8a7"}]}}
@@ -75,6 +76,7 @@
 {"id":"rule-set:data/runtime/text-building.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/text-building.json","sha256":"f710b588127f9f22b9de92813a6e5600358b1620cbe00ea9a47005b26837e9c9"}]}}
 {"id":"rule-set:data/runtime/text-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/text-operations.json","sha256":"e48c146916249d82494f3509c30aac0208c367fac1dd0c1824a0789d9edf736a"}]}}
 {"id":"rule-set:data/runtime/wasm-remainder.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/wasm-remainder.json","sha256":"18e23d01bfcfe768e15af07ee8118cf546f0830563f844d5d6247d4586964ddd"}]}}
+{"id":"rule-set:data/text-repetition-cases.json","kind":"rule-set","files":{"shared":[{"path":"data/text-repetition-cases.json","sha256":"21a8c0fffe1f58ab49cea980880db478f569d51858abb159fd39684df05afeb7"}]}}
 {"id":"rule-set:data/translation/comment-glossary.lino","kind":"rule-set","files":{"shared":[{"path":"data/translation/comment-glossary.lino","sha256":"23a513f902e2f163a236012dffc7faf83e93ed86c65dda50620347dc21dcef35"}]}}
 {"id":"rule-set:data/translation/corpus-frequencies.json","kind":"rule-set","files":{"shared":[{"path":"data/translation/corpus-frequencies.json","sha256":"0b135a06c7494fbd7b17760153d9af3085664331a25df125fc4ad4739272fcee"}]}}
 {"id":"rule-set:data/translation/ranked-grammar-programs.lino","kind":"rule-set","files":{"shared":[{"path":"data/translation/ranked-grammar-programs.lino","sha256":"8cc0ccecba82dfc0841148e28ad95584f9c03da748302fc33813097340a233ef"}]}}

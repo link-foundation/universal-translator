@@ -106,6 +106,7 @@ pub fn meaning_rules() -> Vec<Rule> {
         rule("recognizeTextReceivers", |program, settings| {
             super::text_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),
+        rule("lowerTextRepetition", super::text_repetition::lower),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule(
             "raiseIntegerArithmetic",

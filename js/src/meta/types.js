@@ -49,6 +49,15 @@ const fixedTypes = new Map([
   ['ObjectSelf', 'class-instance'],
 ]);
 
+function pythonTextProduct(operator, left, right, language) {
+  return (
+    language === 'python' &&
+    operator === 'multiply' &&
+    ((left === 'text' && ['integer', 'boolean'].includes(right)) ||
+      (right === 'text' && ['integer', 'boolean'].includes(left)))
+  );
+}
+
 function binaryType(expression, scope, signatures) {
   if (comparisons.has(expression.operator)) {
     return 'boolean';
@@ -56,6 +65,16 @@ function binaryType(expression, scope, signatures) {
   const left = expressionType(expression.left, scope, signatures);
   const right = expressionType(expression.right, scope, signatures);
   if (expression.operator === 'add' && (left === 'text' || right === 'text')) {
+    return 'text';
+  }
+  if (
+    pythonTextProduct(
+      expression.operator,
+      left,
+      right,
+      signatures.memberLanguage
+    )
+  ) {
     return 'text';
   }
   return expression.operator === 'realDivide' ||

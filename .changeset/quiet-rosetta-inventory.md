@@ -13,3 +13,5 @@ Import and export native Meta Language Links grammars through both workspaces, p
 Refresh cached grammar artifacts when their pinned digest changes, while continuing to reject unverified downloads.
 
 Include existing native C, Go, Java, JavaScript, TypeScript and Rust grammar ports as separately pinned catalog alternatives, preserving scanner declarations and upstream provenance.
+
+Preserve Python text repetition in both engines using existing portable functions, loops and branches, including Boolean and negative counts and left-to-right operand evaluation.

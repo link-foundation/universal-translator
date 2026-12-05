@@ -70,3 +70,10 @@ jobs. The additional scanner regression still needs hosted execution. Local
 compilation was stopped near the shared memory limit. Three upstream defects have regression
 tests and reports in Meta Language issues 260, 261 and 262. All 1,792 task contracts
 remain incomplete. Preserve the failing gate and leave this PR draft.
+
+Python text repetition also has a portable lowering in both engines. Six
+behavioral regressions fail before the fix; all seven cases pass afterward in
+Node and Bun, including the numeric control. The independent Python example
+passes eight native pairs across JavaScript, Python, C and C++. The shared Rust
+meaning regression requires hosted execution. See the
+[semantic case study](../../docs/case-studies/issue-57/text-repetition.md).
