@@ -98,6 +98,47 @@ fn native_links_preserve_concepts_source_names_and_executable_rules() {
 }
 
 #[test]
+fn imported_unicode_simple_folding_preserves_scalar_and_set_semantics() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-case-folding.json")).unwrap();
+    for case in cases {
+        let mut workspace = GrammarWorkspace::new();
+        workspace
+            .import(GrammarSource::new(
+                "unicode",
+                "toy",
+                "links",
+                case["grammar"].as_str().unwrap(),
+            ))
+            .unwrap();
+        for (field, expected) in [("accept", true), ("reject", false)] {
+            for sample in case[field].as_array().unwrap() {
+                let source = sample.as_str().unwrap();
+                let result = workspace
+                    .parse(
+                        source,
+                        "toy",
+                        "",
+                        Some("unicode"),
+                        FeatureParseOptions {
+                            max_depth: Some(32),
+                            step_limit: Some(10_000),
+                            ..Default::default()
+                        },
+                    )
+                    .unwrap();
+                assert_eq!(
+                    result.outcome.ok, expected,
+                    "{}: {source}: {:?}",
+                    case["name"], result.outcome.rejection
+                );
+                assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+            }
+        }
+    }
+}
+
+#[test]
 fn native_scanners_preserve_javascript_typescript_and_rust_syntax() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammar-native-smoke.json")).unwrap();

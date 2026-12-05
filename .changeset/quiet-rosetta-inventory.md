@@ -8,10 +8,12 @@ Read WebAssembly binaries with a private, unused 32-bit function table in both t
 
 Translate static UTF-8 output from WebAssembly binaries in both translators. The reader applies data segments in order and validates each printed range against the exported memory.
 
-Import and export native Meta Language Links grammars through both workspaces, preserving concepts and source metadata. Add a pinned bulk external grammar converter with explicit incomplete-lowering reports, guards for invalid Unicode case mappings and vacuous precedence orders, and diagnostics for unsupported reserved-word contexts.
+Import and export native Meta Language Links grammars through both workspaces, preserving concepts and source metadata. Add a pinned bulk external grammar converter with explicit incomplete-lowering reports, Unicode simple case folding and omission of vacuous precedence orders, and diagnostics for unsupported reserved-word contexts.
 
 Refresh cached grammar artifacts when their pinned digest changes, while continuing to reject unverified downloads.
 
 Include existing native C, Go, Java, JavaScript, TypeScript and Rust grammar ports as separately pinned catalog alternatives, preserving scanner declarations and upstream provenance.
 
 Preserve Python text repetition in both engines using existing portable functions, loops and branches, including Boolean and negative counts and left-to-right operand evaluation.
+
+Lower case-insensitive Tree-sitter patterns with pinned Unicode 16 simple equivalence classes, preserving sharp S, Kelvin sign, long s, supplementary ranges and set semantics.

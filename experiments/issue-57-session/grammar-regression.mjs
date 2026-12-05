@@ -116,7 +116,7 @@ if (
   !after.workspace ||
   !after.caseFold.valid ||
   !after.precedence ||
-  !native.report.unsupported.length
+  native.report.unsupported.length
 ) {
   process.exitCode = 1;
 }

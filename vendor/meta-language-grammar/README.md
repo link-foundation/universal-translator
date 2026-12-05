@@ -7,7 +7,7 @@ JavaScript grammar APIs are still absent from npm `meta-language@0.46.0`;
 [upstream issue 230](https://github.com/link-foundation/meta-language/issues/230)
 tracks publication.
 
-Only this lock, compatibility patches, and the license are committed here.
+Only this lock, compatibility patches, their local helpers, and the license are committed here.
 `src/` is generated and ignored. `npm ci` materializes it during installation;
 `npm pack` materializes it before packing, so the published artifact includes
 all runtime files and works offline, including with install scripts disabled.
@@ -29,3 +29,9 @@ dependency closure, applies the compatibility patches, and records the new pin
 and both digests. Review the lock and patches together, including any new
 imports, and run the grammar, concrete syntax, portable program,
 package-artifact and browser checks. Normal installation never changes pins.
+
+The Tree-sitter pattern patch uses `simple-case-folding.js` and the compact,
+licensed `data/unicode-simple-folding.json` table. Its Unicode 16 version matches
+`regex-syntax 0.8.12` in `Cargo.lock`. The reproducible generator and comparison
+with the complete Rust reference table are documented in the
+[Unicode case-folding investigation](../../docs/case-studies/issue-57/unicode-case-folding.md).

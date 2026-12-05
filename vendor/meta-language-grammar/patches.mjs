@@ -100,13 +100,15 @@ function ml_ctorDomain(tag, fields, domains) {
 
 function treeSitterNative(bytes) {
   const source = bytes.toString('utf8');
-  const scalar = '      const upper = node.value.toUpperCase();';
-  const character = "        if (item.kind === 'char') return [...new Set([item.value, item.value.toLowerCase(), item.value.toUpperCase()])].map((value) => ({ kind: 'char', value }));";
-  if (source.split(scalar).length !== 2 || source.split(character).length !== 2) throw new Error('Review the Tree-sitter case-folding patch against upstream');
-  const guard = (values) => `if (${values}.some((value) => [...value].length !== 1)) throw new UnsupportedTreeSitterPattern('multi-code-point case mapping');`;
+  const start = '\nfunction caseFold(node) {';
+  const end = '\nfunction classItem(item) {';
+  const anchor = "import { excludedKeywordTexts } from './tree-sitter-keywords.js';";
+  if ([start, end, anchor].some((part) => source.split(part).length !== 2)) throw new Error('Review the Tree-sitter case-folding patch against upstream');
+  const folded = source.slice(0, source.indexOf(start)) + source.slice(source.indexOf(end));
+  const imported = folded.replace(anchor, `${anchor}\nimport { foldTreeSitterPattern as caseFold } from '../../simple-case-folding.js';`);
   const order = 'for (const order of imported.precedences ?? [])';
   if (source.split(order).length !== 2) throw new Error('Review the Tree-sitter precedence patch against upstream');
-  return Buffer.from(source.replace(scalar, `${scalar}\n      ${guard('[lower, upper]')}`).replace(character, `        if (item.kind === 'char') {\n          const values = [item.value, item.value.toLowerCase(), item.value.toUpperCase()];\n          ${guard('values')}\n          return [...new Set(values)].map((value) => ({ kind: 'char', value }));\n        }`).replace(order, 'for (const order of (imported.precedences ?? []).filter((entries) => entries.length > 1))'));
+  return Buffer.from(imported.replace(order, 'for (const order of (imported.precedences ?? []).filter((entries) => entries.length > 1))'));
 }
 
 function treeSitterReserved(bytes) {

@@ -6,17 +6,17 @@ contract is still incomplete, and the conformance gate remains failing.
 
 ## Requirements and evidence
 
-| Requirement                                                                | Implementation / evidence                                                                                                                                                                                                | Acceptance                                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Every programming and draft task, all languages and editions, both engines | The independent inventory still reports 1,792 incomplete contracts across 123 target IDs; the three existing fixtures remain partial                                                                                     | Unfinished                                                          |
-| Keep CI and releases failing until the full matrix passes                  | The inventory and aggregate jobs remain strict; no coverage exceptions were added                                                                                                                                        | Gate retained                                                       |
-| Read all issue and PR feedback and required sub-issues                     | Archived issue, comments, timeline, PR conversation, inline comments and reviews; the sub-issue API returned an empty list                                                                                               | Research complete for the captured snapshot                         |
-| Automate external grammar conversion to Meta Language Links                | `scripts/import-grammar-catalog.mjs`, pinned `data/grammars/catalog.json`, serial downloads, digest verification, original artifacts and per-source reports                                                              | Implemented infrastructure; full grammar coverage unfinished        |
-| Preserve, transform, merge, parse and emit in both engines                 | Native Links import/export in both workspaces; shared fixture retains concepts and source names; existing transform/merge/runtime APIs remain available                                                                  | Native Links passed hosted Rust; additional scanner fixture pending |
-| Preserve generator data and identify incomplete lowerings                  | Full Tree-sitter data Links round-trip plus upstream native conversion reports; original ANTLR source, combined lexer/parser parts and rule notes retained                                                               | Verified for the measured bulk run                                  |
-| Diagnose and report upstream failures                                      | Multi-code-point case mappings generated invalid Links with an empty unsupported report; guarded patch, reproducer and [upstream issue 260](https://github.com/link-foundation/meta-language/issues/260)                 | Invalid output guarded; faithful Unicode folding still unsupported  |
-| Regression tests, release metadata and parity                              | Both workspace suites use `data/grammar-links.lino`; catalog tests mock downloads and exercise failure continuation, digests, cache reuse, scanner gaps and stale-output removal; patch changeset and regenerated parity | Focused checks passed; complete task matrix unfinished              |
-| Final PR readiness                                                         | No requirement is waived by grammar conversion; `Fixes #57` stays in the PR description                                                                                                                                  | PR remains draft and unmerged                                       |
+| Requirement                                                                | Implementation / evidence                                                                                                                                                                                                | Acceptance                                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Every programming and draft task, all languages and editions, both engines | The independent inventory still reports 1,792 incomplete contracts across 123 target IDs; the three existing fixtures remain partial                                                                                     | Unfinished                                                                    |
+| Keep CI and releases failing until the full matrix passes                  | The inventory and aggregate jobs remain strict; no coverage exceptions were added                                                                                                                                        | Gate retained                                                                 |
+| Read all issue and PR feedback and required sub-issues                     | Archived issue, comments, timeline, PR conversation, inline comments and reviews; the sub-issue API returned an empty list                                                                                               | Research complete for the captured snapshot                                   |
+| Automate external grammar conversion to Meta Language Links                | `scripts/import-grammar-catalog.mjs`, pinned `data/grammars/catalog.json`, serial downloads, digest verification, original artifacts and per-source reports                                                              | Implemented infrastructure; full grammar coverage unfinished                  |
+| Preserve, transform, merge, parse and emit in both engines                 | Native Links import/export in both workspaces; shared fixture retains concepts and source names; existing transform/merge/runtime APIs remain available                                                                  | Native Links and scanner fixtures passed hosted Rust; Unicode fixture pending |
+| Preserve generator data and identify incomplete lowerings                  | Full Tree-sitter data Links round-trip plus upstream native conversion reports; original ANTLR source, combined lexer/parser parts and rule notes retained                                                               | Verified for the measured bulk run                                            |
+| Diagnose and report upstream failures                                      | Multi-code-point case mappings generated invalid Links with an empty unsupported report; pinned simple-folding patch, reproducer and [upstream issue 260](https://github.com/link-foundation/meta-language/issues/260)   | Unicode 16 simple folding implemented; remaining pattern gaps documented      |
+| Regression tests, release metadata and parity                              | Both workspace suites use `data/grammar-links.lino`; catalog tests mock downloads and exercise failure continuation, digests, cache reuse, scanner gaps and stale-output removal; patch changeset and regenerated parity | Focused checks passed; complete task matrix unfinished                        |
+| Final PR readiness                                                         | No requirement is waived by grammar conversion; `Fixes #57` stays in the PR description                                                                                                                                  | PR remains draft and unmerged                                                 |
 
 ## Root causes and approach
 
@@ -78,10 +78,12 @@ all programs, or behavioral conformance.
 The Unicode reproducer shows two failures before the changes: the workspace
 rejects `format: 'links'`, and unpatched native conversion of the pattern `ß`
 with flag `i` emits `(char SS)`. Afterward the workspace parses `hello мир`,
-and the converter emits valid Links with an explicit unsupported-production
-report. Both the scalar and class pattern forms have regression tests. The
-patch deliberately reports the missing lowering rather than changing the
-accepted language by treating `SS` as one character.
+and the converter emits valid Links. The initial guard reported the missing
+lowering. A subsequent fix implements Unicode 16 simple folding using 1,454
+pinned equivalence groups, matching all 2,938 entries of the Rust reference
+table. Fifteen acceptance/rejection cases cover scalar and class patterns,
+ranges, properties and set operators. See the [Unicode investigation](unicode-case-folding.md)
+for reproduction, licensing, version limits and the shared Rust fixtures.
 
 Self-review also reproduced a cache invalidation defect: changing an artifact's
 pinned digest retained its previous cached bytes and failed conversion without
@@ -117,8 +119,8 @@ it does not supply semantic ontology readers or task contracts.
 ## Verification and CI evidence
 
 ```sh
-node --test --test-timeout=30000 js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
-bun test js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
+node --test --test-timeout=30000 js/tests/grammar-case-folding.test.js js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
+bun test js/tests/grammar-case-folding.test.js js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
 node experiments/issue-57-session/grammar-regression.mjs
 node scripts/build-parity-inventory.mjs --check
 cargo fmt --all -- --check
@@ -126,7 +128,7 @@ node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/gramma
 node scripts/check-rosetta.mjs inventory
 ```
 
-The focused Node and Bun runs each passed 21 tests. Parity checked 4,199 entries
+The focused Node and Bun runs each passed 36 tests. Parity checked 4,203 entries
 with the same 27 previously recorded engine gaps. The bulk command and task
 inventory exit 1 for the documented incomplete criteria. A serial Rust test
 build used optimization level 0 for Meta Language, no debug information and no
@@ -162,9 +164,20 @@ tested `35cdce14c4b264b586ac1f53c0018f6b8386790e` and completed at
 full log records the native Links regression at line **14686**, the exchanged
 CST check at **15440**, and the sole failing dependency at **27204**:
 `rosetta-inventory`. Lines **230–232** retain the incomplete 1,792-task matrix
-and exit 1. This run precedes the additional native-scanner fixture, whose Rust
-execution still requires a new hosted run; the latest local Node/Bun checks
-cover all 21 focused tests.
+and exit 1. This run precedes the additional native-scanner fixture. The next manual run
+[47524814635](https://github.com/link-foundation/universal-translator/actions/runs/47524814635)
+on `7d40e7f` passed that fixture at full-log line **26028**, CLI parity, native
+translation and 2,711 Bun tests. The inventory still failed at **228**; the live
+membership request also received a Cloudflare challenge at **249**. The aggregate
+reports `rosetta-inventory` as its sole failing job at **27252**.
+
+The later text-repetition commit `31c1b0d` exposed integration regressions in
+[47526373332](https://github.com/link-foundation/universal-translator/actions/runs/47526373332):
+three Bun failures at **6933**, **7788** and **7803**, concerning an independent
+example compared against a different algorithm and stale Meta-view expectations.
+The manual hosted Rust job reproduced two corresponding failures. These are
+implementation/test integration work to resolve; passing earlier runs do not
+verify the later commit. The new Unicode fixture also requires hosted execution.
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
