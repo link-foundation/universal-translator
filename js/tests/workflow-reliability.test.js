@@ -505,6 +505,7 @@ describe('translation checks', () => {
       'bun experiments/verify-syntax-exchange.mjs',
       'bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator',
       'bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator',
+      'bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator',
     ]);
   });
 

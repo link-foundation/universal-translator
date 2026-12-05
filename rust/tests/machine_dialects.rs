@@ -18,6 +18,36 @@ const DIALECTS: [&str; 4] = ["gas", "arm64", "llvm", "wat"];
 const WASM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-stack.wasm");
 
 #[test]
+fn lifts_static_webassembly_text_after_ordered_data_initialization() {
+    let input = include_bytes!("../../examples/rosetta/hello-world/hello.wasm");
+    let program = read_wasm_binary(input).unwrap();
+    assert_eq!(
+        program.main.code,
+        [
+            Instruction::PrintText("Hello world!".to_owned()),
+            Instruction::PrintNewline,
+            Instruction::ReturnNothing,
+        ]
+    );
+    let output = Translator::new()
+        .translate_wasm(input, "javascript", Options::default())
+        .unwrap();
+    assert_eq!(output, "console.log(\"Hello world!\");\n");
+
+    let mut invalid = input.to_vec();
+    let address = input
+        .windows(4)
+        .position(|bytes| bytes == [0x41, 16, 0x41, 12])
+        .unwrap();
+    invalid[address + 1] = 0x7f; // Signed i32 constant -1.
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(
+        error.contains("print_text range is outside exported memory"),
+        "{error}"
+    );
+}
+
+#[test]
 fn reads_and_translates_a_webassembly_binary() {
     let machine = read_wasm_binary(WASM_FIXTURE).unwrap();
     assert_eq!(machine.functions[0].parameter_count, 2);

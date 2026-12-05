@@ -10,6 +10,19 @@ Run `node scripts/check-rosetta.mjs inventory` to find incomplete contracts. `no
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 
+## Hello world/Text binary fixtures
+
+The WebAssembly program initializes two overlapping data segments. The second writes the exclamation mark, and `main` prints the resulting text from exported memory. The independent JVM program writes the same line using `System.out.println`. Build the fixtures with WABT and a JDK, then run the same probe that CI uses. [WebAssembly source](hello-world/hello.wat) · [JVM source](hello-world/Main.java)
+
+```sh
+mkdir -p .cache/rosetta-hello-world
+wat2wasm examples/rosetta/hello-world/hello.wat -o .cache/rosetta-hello-world/hello.wasm
+javac --release 8 -g:none -d .cache/rosetta-hello-world examples/rosetta/hello-world/Main.java
+node examples/programs/run-wasm.mjs .cache/rosetta-hello-world/hello.wasm
+java -cp .cache/rosetta-hello-world Main
+bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)
@@ -23,4 +36,4 @@ node experiments/issue-57-100-doors.mjs --native-binaries
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
-The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader validates the private table declaration and stops at the linear memory section. The JVM reader stops at array allocation. The probe also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. This WebAssembly example needs mutable linear memory and uses global state, and the JVM example reaches unsupported array allocation. The probe also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
