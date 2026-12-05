@@ -27,6 +27,14 @@ const exampleAppWorkflow = readWorkflow('.github/workflows/example-app.yml');
 const zizmorConfig = readFileSync('.github/zizmor.yml', 'utf8');
 
 describe('workflow linting job', () => {
+  it('runs PR workflows on synchronization and on entry to the ready tier', () => {
+    for (const file of activeWorkflows) {
+      expect(readWorkflow(file)).toMatch(
+        /^ {2}pull_request:\n {4}types: \[synchronize, ready_for_review\]$/m
+      );
+    }
+  });
+
   it('uses the supported Ubuntu 24.04 label for every Linux job', () => {
     const unpinned = activeWorkflows.filter((filePath) =>
       readWorkflow(filePath).includes('ubuntu-latest')
@@ -96,6 +104,7 @@ describe('workflow linting job', () => {
     const timeouts = workflowsWorkflow.match(/^ {4}timeout-minutes: \d+$/gm);
 
     expect(timeouts).toEqual([
+      '    timeout-minutes: 5',
       '    timeout-minutes: 10',
       '    timeout-minutes: 10',
       '    timeout-minutes: 10',
@@ -124,15 +133,13 @@ describe('standalone shell scripts under shellcheck', () => {
   });
 
   it('runs the workflow when a shell script or hook changes', () => {
-    for (const trigger of ['push:', 'pull_request:']) {
-      const paths = workflowsWorkflow.slice(
-        workflowsWorkflow.indexOf(trigger),
-        workflowsWorkflow.indexOf('workflow_dispatch:')
-      );
-      expect(paths).toContain("      - '**.sh'\n");
-      expect(paths).toContain("      - '**/.shellcheckrc'\n");
-      expect(paths).toContain("      - '.husky/**'\n");
-    }
+    const [, paths] = workflowsWorkflow.match(
+      /paths: &workflows-paths\n((?: {6}- .+\n)+)/
+    );
+    expect(workflowsWorkflow).toContain('paths: *workflows-paths');
+    expect(paths).toContain("      - '**.sh'\n");
+    expect(paths).toContain("      - '**/.shellcheckrc'\n");
+    expect(paths).toContain("      - '.husky/**'\n");
   });
 
   // The workflow's pedantic zizmor pass can hang on the GitHub API; the
@@ -294,10 +301,10 @@ describe('reproducible workflow tooling and runner policy', () => {
       '@secretlint/secretlint-rule-preset-recommend'
     );
   });
-  it('pins every hosted OS image in every workflow', () => {
+  it('uses pinned Ubuntu runner images in every workflow', () => {
     for (const file of activeWorkflows) {
       expect(readWorkflow(file)).not.toMatch(
-        /\b(?:ubuntu|macos|windows)-latest\b/
+        /\b(?:ubuntu-latest|(?:macos|windows)-(?:latest|\d+))\b/
       );
     }
   });

@@ -135,30 +135,12 @@ describe('test file discovery', () => {
   });
 });
 
-describe('Deno CI leg', () => {
+it('uses Bun for the JavaScript CI suite and retains local Deno discovery', () => {
   const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
-
-  it('grants the permissions required by fixture tests', () => {
-    // A Windows checkout ends lines with CRLF.
-    expect(workflow).toMatch(
-      /"Deno test suite" deno test -A --parallel --shard "\$DENO_TEST_SHARD"\r?\n/
-    );
-  });
-
-  it('runs all Deno shards within independent CI jobs', () => {
-    const shards = Array.from(
-      workflow.matchAll(/- runtime: deno\r?\n +shard: '([^']+)'/g),
-      ([, shard]) => shard
-    );
-    expect(shards).toEqual(['1/5', '2/5', '3/5', '4/5', '5/5']);
-    expect(workflow).toContain('DENO_TEST_SHARD: ${{ matrix.shard }}');
-  });
-
-  it('gives only the controlled-language shard more than 100 seconds', () => {
-    expect(workflow).toMatch(
-      /if \[\[ "\$DENO_TEST_SHARD" == '3\/5' \]\]; then\s+(?:#[^\n]*\n\s*)?bash scripts\/run-with-budget-warning\.sh 140 "Deno test suite"[^\n]*\s+else\s+bash scripts\/run-with-budget-warning\.sh 100 "Deno test suite"/
-    );
-  });
+  expect(workflow).toContain('bash scripts/test-bun.sh');
+  expect(workflow).not.toContain('deno test');
+  expect(workflow).not.toContain('npm run test:coverage');
+  expect(readFileSync('deno.json', 'utf8')).toContain('js/tests');
 });
 
 describe('skip helpers', () => {

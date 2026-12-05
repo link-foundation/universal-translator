@@ -8,6 +8,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTranslator } from '../../js/src/index.js';
 import { sameMeaning } from '../../js/src/meta/tree.js';
+import {
+  bunRuntime,
+  javascriptRuntime,
+} from '../programs/javascript-runtime.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const run = (program, args, options = {}) =>
@@ -97,7 +101,7 @@ try {
     const commands = [];
     for (const [language, extension, program] of [
       ['python', 'py', 'python3'],
-      ['javascript', 'mjs', 'node'],
+      ['javascript', 'mjs', javascriptRuntime],
       ['rust', 'rs', null],
       ['objc', 'm', null],
     ]) {
@@ -131,7 +135,11 @@ try {
       for (const [language, program, before] of commands) {
         assert.equal(
           language === 'javascript'
-            ? run(program, ['--max-old-space-size=96', ...before, ...args])
+            ? run(program, [
+                bunRuntime ? '--smol' : '--max-old-space-size=96',
+                ...before,
+                ...args,
+              ])
             : native(program, [...before, ...args]),
           expected,
           `${variant}: ${language}: ${JSON.stringify(args)}`

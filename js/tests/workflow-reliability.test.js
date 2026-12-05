@@ -2,7 +2,11 @@ import { describe, it, expect } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const WORKFLOW_DIRECTORY = '.github/workflows';
-const SUPPORTED_CONCURRENCY_KEYS = new Set(['group', 'cancel-in-progress']);
+const SUPPORTED_CONCURRENCY_KEYS = new Set([
+  'group',
+  'cancel-in-progress',
+  'queue',
+]);
 
 function readWorkflow(filePath) {
   return readFileSync(filePath, 'utf8').replaceAll('\r\n', '\n');
@@ -44,7 +48,11 @@ function getUnsupportedConcurrencyKeys(workflow) {
 
       const key = line.trimStart().match(/^([a-zA-Z0-9_-]+):/)?.[1];
 
-      if (key && !SUPPORTED_CONCURRENCY_KEYS.has(key)) {
+      if (
+        key &&
+        (!SUPPORTED_CONCURRENCY_KEYS.has(key) ||
+          (key === 'queue' && !/^queue: (single|max)$/.test(line.trim())))
+      ) {
         unsupportedKeys.push(key);
       }
     }
@@ -102,6 +110,7 @@ function evaluateWorkflowIf(expression, context) {
     )
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
+    .replaceAll('github.event.action', 'context.github.event.action')
     .replaceAll(
       'github.event.pull_request',
       'context.github.event.pull_request'
@@ -114,6 +123,7 @@ function evaluateWorkflowIf(expression, context) {
       /needs\.([a-zA-Z0-9_-]+)\.outputs\.([a-zA-Z0-9_-]+)/g,
       'context.needs["$1"].outputs["$2"]'
     )
+    .replace(/(?<![.\w])inputs\.release_mode/g, 'context.inputs.release_mode')
     .replace(/needs\.([a-zA-Z0-9_-]+)\.result/g, 'context.needs["$1"].result');
 
   return Function(
@@ -138,19 +148,9 @@ function expectMainWriterConcurrency(jobBlock) {
   );
 }
 
-function expectCancellableCheckConcurrency(
-  jobBlock,
-  jobName,
-  matrixSuffix = '',
-  cancelInProgress = 'true'
-) {
-  expect(jobBlock).toContain(
-    `    concurrency:\n      group: check-\${{ github.workflow }}-\${{ github.ref }}-${jobName}${matrixSuffix}\n      cancel-in-progress: ${cancelInProgress}`
-  );
-}
-
 function createTestJobContext({
   eventName = 'pull_request',
+  eventAction,
   pullRequest = {},
   releaseMode,
   outputs = {},
@@ -158,9 +158,11 @@ function createTestJobContext({
 } = {}) {
   return {
     cancelled: false,
+    inputs: { release_mode: releaseMode },
     github: {
       event_name: eventName,
       event: {
+        action: eventAction,
         pull_request: pullRequest,
         inputs: {
           release_mode: releaseMode,
@@ -169,6 +171,7 @@ function createTestJobContext({
     },
     needs: {
       'detect-changes': {
+        result: 'success',
         outputs: {
           'any-code-changed': 'false',
           'js-changed': 'false',
@@ -193,7 +196,7 @@ describe('workflow concurrency policy', () => {
       '    concurrency:',
       '      group: main-writer',
       '      cancel-in-progress: false',
-      '      queue: max',
+      '      queue: unbounded',
       '    steps: []',
     ].join('\n');
 
@@ -214,84 +217,35 @@ describe('workflow concurrency policy', () => {
     expect(violations).toEqual([]);
   });
 
-  it('uses job-level concurrency so stale checks cannot cancel active writers', () => {
-    const workflowPaths = [
-      '.github/workflows/example-app.yml',
-      '.github/workflows/links.yml',
-    ];
-
-    for (const workflowPath of workflowPaths) {
-      const workflow = readWorkflow(workflowPath);
-
-      expect(workflow).not.toMatch(/^concurrency:/m);
-    }
-
-    const releaseWorkflow = readWorkflow('.github/workflows/release.yml');
-    const exampleAppWorkflow = readWorkflow(
-      '.github/workflows/example-app.yml'
-    );
-    const linksWorkflow = readWorkflow('.github/workflows/links.yml');
-
-    for (const jobName of [
-      'detect-changes',
-      'test-compilation',
-      'check-file-line-limits',
-      'version-check',
-      'changeset-check',
-      'lint',
-      'docker-build',
-      'validate-docs',
-      'translation',
-    ]) {
-      expectCancellableCheckConcurrency(
-        getJobBlock(releaseWorkflow, jobName),
-        jobName,
-        '',
-        "${{ github.ref != 'refs/heads/main' }}"
-      );
-    }
-    expectCancellableCheckConcurrency(
-      getJobBlock(releaseWorkflow, 'test'),
-      'test',
-      '-${{ matrix.runtime }}-${{ matrix.shard }}',
-      "${{ github.ref != 'refs/heads/main' }}"
-    );
-    expectCancellableCheckConcurrency(
-      getJobBlock(releaseWorkflow, 'native-translation'),
-      'native-translation',
-      '-${{ matrix.target-group }}',
-      "${{ github.ref != 'refs/heads/main' }}"
-    );
-
-    expect(exampleAppWorkflow).not.toContain('  ios-build:');
-    for (const jobName of ['web-build', 'android-build', 'desktop-package']) {
-      expect(getJobBlock(exampleAppWorkflow, jobName)).toContain(
-        'runs-on: ubuntu-24.04'
-      );
-      expectCancellableCheckConcurrency(
-        getJobBlock(exampleAppWorkflow, jobName),
-        jobName
-      );
-    }
-    expectCancellableCheckConcurrency(
-      getJobBlock(linksWorkflow, 'link-checker'),
-      'link-checker'
-    );
-  });
-
-  it('supersedes whole release check runs across draft and ready events', () => {
+  it('only cancels release validation on draft synchronization', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const triggers = workflow.slice(0, workflow.indexOf('\njobs:\n'));
     expect(triggers).toContain(
-      'types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]'
+      "cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}"
     );
-    expect(triggers).toContain(
-      [
-        '\nconcurrency:',
-        "  group: ${{ github.event_name == 'pull_request' && format('checks-and-release-pr-{0}', github.ref) || format('checks-and-release-run-{0}', github.run_id) }}",
-        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
-      ].join('\n')
-    );
+
+    for (const jobName of ['release', 'instant-release', 'changeset-pr']) {
+      const job = getJobBlock(workflow, jobName);
+      expectMainWriterConcurrency(job);
+      expect(job).toContain('queue: max');
+    }
+  });
+
+  it('runs every hosted check on Linux', () => {
+    for (const path of listWorkflowPaths()) {
+      const workflow = readWorkflow(path);
+      for (const [, runner] of workflow.matchAll(/^ {4}runs-on: (.+)$/gm)) {
+        if (runner === '${{ matrix.runner }}') {
+          const matrixRunners = [...workflow.matchAll(/^ {12}runner: (.+)$/gm)];
+          expect(matrixRunners.length).toBeGreaterThan(0);
+          for (const [, value] of matrixRunners) {
+            expect(value).toMatch(/^ubuntu-/);
+          }
+        } else {
+          expect(runner).toMatch(/^ubuntu-/);
+        }
+      }
+    }
   });
 });
 
@@ -512,6 +466,7 @@ describe('release workflow change gates', () => {
     const workflowPullRequest = createTestJobContext({
       outputs: {
         'any-code-changed': 'true',
+        'bun-changed': 'true',
       },
       result: 'success',
     });
@@ -541,52 +496,93 @@ describe('translation checks', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'translation'), [
-      'node examples/programs/write-translations.mjs --check',
-      'node scripts/build-natural-sources.mjs --check',
-      'node examples/programs/write-natural.mjs --check',
-      'node scripts/check-requirements.mjs',
+      'bun examples/programs/write-translations.mjs --check',
+      'bun scripts/build-natural-sources.mjs --check',
+      'bun examples/programs/write-natural.mjs --check',
+      'bun scripts/check-requirements.mjs',
       'cargo test --locked',
-      'node scripts/update-meta-grammar.mjs --check',
-      'node experiments/verify-syntax-exchange.mjs',
+      'bun scripts/update-meta-grammar.mjs --check',
+      'bun experiments/verify-syntax-exchange.mjs',
+      'bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator',
+      'bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator',
     ]);
   });
 
   it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
-      'node scripts/check-rosetta.mjs inventory',
+      'bun scripts/check-rosetta.mjs inventory',
       'Check both upstream task categories for inventory drift',
       'if: ${{ !cancelled() }}',
       "ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' }}",
-      'node scripts/rosetta-catalog.mjs check',
+      'bun scripts/rosetta-catalog.mjs check',
     ]);
+  });
+
+  it('runs the complete Rosetta behavior check on pull request updates when the inventory passes', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const job = getJobBlock(workflow, 'native-translation');
+    const condition = getMultilineIfExpression(job);
+    const context = createTestJobContext({ eventAction: 'synchronize' });
+    context.needs['rosetta-inventory'] = { result: 'success' };
+
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    expect(job).toContain(
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'"
+    );
+    expect(job).toContain('bun scripts/check-rosetta.mjs verify');
+
+    context.needs.lint.result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs.lint.result = 'success';
+    context.needs['rosetta-inventory'].result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+
+    context.github.event.action = 'ready_for_review';
+    context.needs['detect-changes'].outputs['native-changed'] = 'true';
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
   });
 });
 
-describe('manual release quality gates', () => {
-  function getManualReleaseContext({
+function getManualReleaseContext({
+  releaseMode,
+  lintResult = 'success',
+  testResult = 'success',
+  translationResult = 'success',
+  nativeTranslationResult = 'success',
+  rosettaInventoryResult = 'success',
+  cancelled = false,
+}) {
+  const context = createTestJobContext({
+    eventName: 'workflow_dispatch',
     releaseMode,
-    lintResult = 'success',
-    testResult = 'success',
-    translationResult = 'success',
-    nativeTranslationResult = 'success',
-    rosettaInventoryResult = 'success',
-    cancelled = false,
-  }) {
+    result: 'skipped',
+  });
+
+  context.cancelled = cancelled;
+  context.needs.lint.result = lintResult;
+  context.needs.test = { result: testResult };
+  context.needs.translation = { result: translationResult };
+  context.needs['native-translation'] = { result: nativeTranslationResult };
+  context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
+  return context;
+}
+
+describe('manual release quality gates', () => {
+  it('checks document sections and file limits in docs mode', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
     const context = createTestJobContext({
       eventName: 'workflow_dispatch',
-      releaseMode,
-      result: 'skipped',
+      releaseMode: 'docs',
     });
 
-    context.cancelled = cancelled;
-    context.needs.lint.result = lintResult;
-    context.needs.test = { result: testResult };
-    context.needs.translation = { result: translationResult };
-    context.needs['native-translation'] = { result: nativeTranslationResult };
-    context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
-    return context;
-  }
+    for (const jobName of ['check-file-line-limits', 'validate-docs', 'test']) {
+      const condition = getMultilineIfExpression(
+        getJobBlock(workflow, jobName)
+      );
+      expect(evaluateWorkflowIf(condition, context)).toBe(jobName !== 'test');
+    }
+  });
 
   it('runs lint and tests before an instant manual release', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
@@ -718,16 +714,19 @@ describe('native translation tool setup', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
 
-    expectOrdered(job, [
-      'name: Install native tools',
+    expectOrdered(readWorkflow('scripts/install-native-tools.sh'), [
       'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe',
       'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe',
       '-o "Dir::Etc::sourcelist=$apt_sources" -o \'Dir::Etc::sourceparts=-\'',
       'sudo apt-get "${apt_options[@]}" update --error-on=any',
       'sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
       'ilasm',
+    ]);
+    expectOrdered(job, [
+      'name: Install native tools',
+      'bash scripts/install-native-tools.sh',
       'name: Run every translation with its native toolchain',
-      'node examples/programs/verify-native.mjs --require-all',
+      'bun examples/programs/verify-native.mjs --require-all',
     ]);
   });
 
@@ -737,11 +736,11 @@ describe('native translation tool setup', () => {
 
     expectOrdered(job, [
       'name: Run every translation with its native toolchain',
-      'node examples/programs/verify-native.mjs --require-all',
+      'bun examples/programs/verify-native.mjs --require-all',
       'name: Run native verification for focused examples and experiments',
-      'node examples/translation/verify-portable-programs.mjs --native-logic',
+      'bun examples/translation/verify-portable-programs.mjs --native-logic',
       'name: Run every common library translation with its native toolchain',
-      'node examples/programs/verify-native.mjs --require-all --common-library',
+      'bun examples/programs/verify-native.mjs --require-all --common-library',
     ]);
   });
 });

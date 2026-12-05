@@ -13,18 +13,32 @@ import { itUnless, sandboxed } from './helpers/skip.js';
 const read = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 const workflow = read('.github/workflows/workflows.yml');
 
+function dependencyInstallScripts(packages) {
+  return (
+    Object.entries(packages)
+      // npm may record the project's own lifecycle separately at the root.
+      .filter(([entry, info]) => entry !== '' && info.hasInstallScript)
+      .map(([entry, info]) => [
+        info.name ?? entry.split('node_modules/').at(-1),
+        info.version,
+      ])
+  );
+}
+
 describe('repository-wide workflow audit coverage', () => {
   it('triggers on all GitHub configs/actions and every script the jobs execute', () => {
     const scripts = [
       ...new Set(workflow.match(/scripts\/[\w.-]+\.(?:mjs|sh)/g)),
     ];
-    const filters = [...workflow.matchAll(/^ {4}paths:\n((?: {6}- .+\n)+)/gm)];
-    expect(filters.length).toBe(2);
-    for (const [, filter] of filters) {
-      expect(filter).toContain("'.github/**'");
-      for (const script of scripts) {
-        expect(filter).toContain(`'${script}'`);
-      }
+    const [, filter] = workflow.match(
+      /^ {4}paths: &workflows-paths\n((?: {6}- .+\n)+)/m
+    );
+    expect(workflow).toContain('paths: *workflows-paths');
+    expect(filter).toContain("'.github/**'");
+    for (const script of scripts) {
+      expect(filter).toContain(
+        script.endsWith('.sh') ? "'**.sh'" : `'${script}'`
+      );
     }
   });
 
@@ -60,6 +74,20 @@ describe('link checker input selection', () => {
 });
 
 describe('Deno lock and npm install script policies', () => {
+  it('only collects dependency scripts when npm records a root lifecycle', () => {
+    expect(
+      dependencyInstallScripts({
+        '': { name: 'project', version: '2.0.0', hasInstallScript: true },
+        'node_modules/outer': { version: '3.0.0' },
+        'node_modules/outer/node_modules/optional': {
+          version: '1.2.3',
+          hasInstallScript: true,
+          optional: true,
+        },
+      })
+    ).toEqual([['optional', '1.2.3']]);
+  });
+
   it('keeps Deno workspace dependency ranges synchronized with package.json', () => {
     const lock = JSON.parse(read('deno.lock'));
     const pkg = JSON.parse(read('package.json'));
@@ -81,14 +109,9 @@ describe('Deno lock and npm install script policies', () => {
   });
 
   const installScripts = (root) =>
-    Object.entries(JSON.parse(read(`${root}package-lock.json`)).packages)
-      // The empty path describes the project itself. These policies govern
-      // installed dependencies, including optional platform packages.
-      .filter(([entry, info]) => entry !== '' && info.hasInstallScript)
-      .map(([entry, info]) => [
-        info.name ?? entry.split('node_modules/').at(-1),
-        info.version,
-      ]);
+    dependencyInstallScripts(
+      JSON.parse(read(`${root}package-lock.json`)).packages
+    );
 
   for (const [root, expected] of [
     ['', { 'node-pty': false }],
@@ -101,7 +124,7 @@ describe('Deno lock and npm install script policies', () => {
       },
     ],
   ]) {
-    it(`requires an explicit decision for every dependency install script in ${root || 'the root'} lock, including optional OS packages`, () => {
+    it(`requires an explicit decision for every install script in ${root || 'the root'} lock, including optional OS packages`, () => {
       const pkg = JSON.parse(read(`${root}package.json`));
       const scripts = installScripts(root);
       expect(scripts.length).toBeGreaterThan(0);

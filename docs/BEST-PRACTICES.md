@@ -86,34 +86,15 @@ The workflow implements several critical features from hive-mind issues #1274 an
 
 #### Concurrency Control
 
-```yaml
-# Read-only job: newer work on the same ref supersedes stale work.
-concurrency:
-  group: check-${{ github.workflow }}-${{ github.ref }}-lint
-  cancel-in-progress: true
+Release checks use a shared group for draft synchronization runs. Ready
+revisions and pushes to main receive independent groups. Read-only jobs
+in other workflows can coalesce PR synchronization runs in their own
+job-specific groups. The status gate checks the exact job's cancellation
+policy and compares the tested SHA with the current pull-request head.
 
-# Write/deploy job: all repository writers use one protected queue.
-concurrency:
-  group: main-writer-${{ github.repository }}-main
-  cancel-in-progress: false
-```
-
-Concurrency is configured at job level rather than workflow level. This
-separation ensures:
-
-- **Read-only jobs**: New pushes cancel stale checks on both pull requests and `main`, reducing runner load.
-- **Dependent writers**: A cancelled prerequisite prevents its release or deploy job from starting.
-- **Active writers**: Release, Docker, Pages, changeset-PR, and generated-preview jobs all share one non-cancelling queue, so a newer workflow cannot interrupt a write already in progress.
-- **Matrix checks**: Runtime and operating-system values are part of the group, preserving parallel matrix execution while cancelling only the matching stale entry.
-
-Do not apply cancellable concurrency at workflow level when a workflow contains
-write jobs: cancelling the workflow would also terminate a publisher that has
-already started. Likewise, do not use one shared group for every read-only job,
-because unrelated checks would cancel each other instead of running in
-parallel. GitHub Actions concurrency blocks support only `group` and
-`cancel-in-progress`; options such as `queue` are invalid. With
-`cancel-in-progress: false`, GitHub preserves the running job and manages one
-pending job for the group.
+Release, Docker, Pages, changeset PR, and generated-preview writers use
+one repository-scoped concurrency group with `cancel-in-progress: false`
+and `queue: max`. A later request can wait for an active write to finish.
 
 See [DETAILED-COMPARISON.md](./case-studies/issue-25/DETAILED-COMPARISON.md) for the full analysis of best practices from both repositories.
 
@@ -124,8 +105,7 @@ Every job that writes to `main` pushes through
 before it reacts:
 
 - **Lost race** (`! [rejected] main -> main (non-fast-forward)`) — another main
-  writer pushed first. The helper rebases onto the new remote head and pushes
-  again.
+  writer pushed first. Generated file writers can rebase and retry. A release must retain the parent validated by its quality gates.
 - **Repository rule violation** (`GH013: Repository rule violations found`,
   `Changes must be made through a pull request`, or the legacy `GH006`) — the
   branch refuses direct pushes. No rebase can satisfy a rule, so the helper
@@ -174,7 +154,7 @@ The simulation logic is extracted to `scripts/simulate-fresh-merge.sh` for reuse
 
 ```
 Fast checks (~7-30s each):     Slow checks (~1-10 min each):
-├── test-compilation           └── Ubuntu tests (3 JS runtimes plus Rust and parity)
+├── test-compilation           └── Ubuntu tests (Bun, Rust, and selected downstream checks)
 ├── lint (format + ESLint)
 └── check-file-line-limits
 ```
@@ -201,11 +181,10 @@ Automated scanning for accidental credential leaks using [secretlint](https://gi
 
 ### 12. Documentation Validation
 
-Documentation files are validated in CI just like code:
-
-- File size limits (1500 lines, enforced by the `check-file-line-limits` job alongside JavaScript files)
-- Required files check (README.md, CHANGELOG.md, CONTRIBUTING.md, BEST-PRACTICES.md)
-- Only runs when documentation files change
+Plain docs edits skip automatic CI. Mixed code and prose changes run the
+documentation validation job. For a prose-only PR, manually dispatch the
+release workflow with `release_mode=docs` and the link workflow if needed.
+Documentation files used as executable fixtures are selected as test inputs.
 
 ### 13. Reasonable Timeouts on Every Job and Test
 
@@ -215,30 +194,30 @@ a test, network call, package install, or release step hangs:
 
 - Fast checks fail within 5-10 minutes instead of waiting for GitHub
   Actions' six-hour default.
-- Matrix test jobs have a 10-minute cap per runtime and operating
-  system.
-- Release jobs have 50 minutes for package registry and GitHub API
+- Bun has a 20-minute job cap and the Rust and golden checks have 35 minutes.
+- Release jobs have 65 minutes for package registry and GitHub API
   retries without allowing an unbounded release run.
 - The broken link checker has 10 minutes for slow external hosts and
   Web Archive fallback probes.
 
 Current timeout bands:
 
-| Job                       | Cap    |
-| ------------------------- | ------ |
-| `detect-changes`          | 5 min  |
-| `test-compilation`        | 5 min  |
-| `check-file-line-limits`  | 5 min  |
-| `version-check`           | 5 min  |
-| `validate-docs`           | 5 min  |
-| `changeset-check`         | 10 min |
-| `lint`                    | 10 min |
-| `test` per runtime and OS | 15 min |
-| `links.yml` link checker  | 10 min |
-| `changeset-pr`            | 10 min |
-| `release`                 | 30 min |
-| `instant-release`         | 30 min |
-| `docker-publish`          | 30 min |
+| Job                      | Cap    |
+| ------------------------ | ------ |
+| `detect-changes`         | 5 min  |
+| `test-compilation`       | 5 min  |
+| `check-file-line-limits` | 5 min  |
+| `version-check`          | 5 min  |
+| `validate-docs`          | 5 min  |
+| `changeset-check`        | 10 min |
+| `lint`                   | 10 min |
+| `test` (Bun)             | 20 min |
+| `translation` (Rust)     | 35 min |
+| `links.yml` link checker | 10 min |
+| `changeset-pr`           | 10 min |
+| `release`                | 65 min |
+| `instant-release`        | 65 min |
+| `docker-publish`         | 30 min |
 
 `timeout-minutes` is a backstop, never the deadline: GitHub reports a
 job it kills as **cancelled**, not **failed**, so the overrun can pass
@@ -259,10 +238,6 @@ bun test --timeout 30000
 These bound an _individual_ test, not the suite: 25 tests of 29s each
 pass every per-test check. The step budgets above are what bound the
 whole run.
-
-Deno does not currently provide an equivalent single global per-test
-timeout flag, so Deno tests are protected by their step budget and the
-matrix job backstop.
 
 ### 14. Proper Cancellation Propagation
 

@@ -67,7 +67,7 @@ describe('native target cost groups', () => {
     expect(nativeJob).toContain('target-group: [jvm-dotnet, other]');
     expect(nativeJob).toContain('fail-fast: false');
     expect(nativeJob).toContain(
-      'native-translation-${{ matrix.target-group }}'
+      'name: Native translation (${{ matrix.target-group }})'
     );
     expect(
       nativeJob.match(/NATIVE_TARGET_GROUP: \$\{\{ matrix.target-group \}\}/g)

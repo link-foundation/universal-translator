@@ -110,7 +110,7 @@ describe('JavaScript syntax gate', () => {
     }
   );
 
-  it('runs every test leg on the pinned Node.js', () => {
+  it('pins Node for npm tooling in the Bun job', () => {
     const workflow = readFileSync(
       '.github/workflows/release.yml',
       'utf8'
@@ -119,7 +119,7 @@ describe('JavaScript syntax gate', () => {
       .slice(workflow.indexOf('\n  test:\n') + 1)
       .split(/\n(?= {2}[\w-]+:\n)/)[0];
     const setupNode = testJob.match(
-      /\n {6}- name: Setup Node\.js\n((?: {8}.*\n)+)/
+      /\n {6}- uses: actions\/setup-node@v7\n((?: {8}.*\n)+)/
     );
     expect(setupNode?.[1]).toContain("node-version: '24.x'");
     expect(setupNode?.[1]).not.toContain('if:');

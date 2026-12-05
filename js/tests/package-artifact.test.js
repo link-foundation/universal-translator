@@ -1,4 +1,4 @@
-import { describe, expect } from 'test-anywhere';
+import { afterAll, describe, expect } from 'test-anywhere';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,25 +7,56 @@ import { join, resolve } from 'node:path';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
+const env = { ...process.env, UNIVERSAL_TRANSLATOR_META_LANGUAGE: '' };
+const it = itUnless(
+  sandboxed,
+  process.platform === 'win32' && 'npm.cmd requires a shell on Windows'
+);
+
+function run(file, args, cwd) {
+  return execFileSync(file, args, {
+    cwd,
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 20000,
+  });
+}
+
+function expectPackedFiles(files) {
+  const paths = files.map((file) => file.path);
+  expect(paths).toContain('bin/universal-translator.js');
+  expect(paths).toContain('js/src/index.js');
+  expect(paths).toContain('js/src/translator.js');
+  expect(paths).toContain('vendor/meta-language-grammar/src/grammar.js');
+  expect(paths).toContain('vendor/meta-language-grammar/LICENSE');
+  expect(paths).toContain(
+    'vendor/meta-language-grammar/src/vendor/grammars/python.wasm.gz'
+  );
+  expect(paths).toContain(
+    'vendor/meta-language-grammar/src/vendor/grammars/python.LICENSE'
+  );
+  expect(paths).toContain(
+    'vendor/meta-language-grammar/src/data/native-grammars/rust.lino'
+  );
+  expect(paths.some((path) => path.startsWith('js/tests/'))).toBe(false);
+  expect(paths.filter((path) => path.startsWith('bin/'))).toEqual([
+    'bin/sync.js',
+    'bin/universal-translator.js',
+  ]);
+}
 
 describe('published package artifact', () => {
-  itUnless(
-    sandboxed,
-    process.platform === 'win32' && 'npm.cmd requires a shell on Windows'
-  )('packs and installs the renamed package with a working npx command', () => {
-    const workspace = mkdtempSync(join(tmpdir(), 'translator-artifact-'));
-    const env = { ...process.env, UNIVERSAL_TRANSLATOR_META_LANGUAGE: '' };
-    const npm = (args, cwd = workspace) =>
-      execFileSync('npm', args, {
-        cwd,
-        env,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+  let workspace;
+  let artifact;
+  let installed = false;
 
-    try {
+  function packArtifact() {
+    if (!artifact) {
+      workspace ??= mkdtempSync(join(tmpdir(), 'translator-artifact-'));
       const packed = JSON.parse(
-        npm(
+        run(
+          'npm',
           [
             'pack',
             '--json',
@@ -37,126 +68,141 @@ describe('published package artifact', () => {
         )
       );
       // npm 12 keys the JSON result by package name; older versions use an array.
-      const [artifact] = Object.values(packed);
-      expect(artifact.name).toBe('@link-foundation/universal-translator');
-      expect(artifact.filename).toBe(
-        `link-foundation-universal-translator-${packageJson.version}.tgz`
-      );
-      const paths = artifact.files.map((file) => file.path);
-      expect(paths).toContain('bin/universal-translator.js');
-      expect(paths).toContain('js/src/index.js');
-      expect(paths).toContain('js/src/translator.js');
-      expect(paths).toContain('vendor/meta-language-grammar/src/grammar.js');
-      expect(paths).toContain('vendor/meta-language-grammar/LICENSE');
-      expect(paths).toContain(
-        'vendor/meta-language-grammar/src/vendor/grammars/python.wasm.gz'
-      );
-      expect(paths).toContain(
-        'vendor/meta-language-grammar/src/vendor/grammars/python.LICENSE'
-      );
-      expect(paths).toContain(
-        'vendor/meta-language-grammar/src/data/native-grammars/rust.lino'
-      );
-      expect(paths.some((path) => path.startsWith('js/tests/'))).toBe(false);
-      expect(paths.filter((path) => path.startsWith('bin/'))).toEqual([
-        'bin/sync.js',
-        'bin/universal-translator.js',
-      ]);
+      [artifact] = Object.values(packed);
+    }
+    return artifact;
+  }
 
+  function installArtifact() {
+    const { filename } = packArtifact();
+    if (!installed) {
       writeFileSync(
         join(workspace, 'package.json'),
         JSON.stringify({ private: true, type: 'module' })
       );
-      npm([
-        'install',
-        join(workspace, artifact.filename),
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        '--package-lock=false',
-      ]);
-      expect(
-        npm([
-          'exec',
-          '--offline',
-          '--',
-          'universal-translator',
-          '--version',
-        ]).trim()
-      ).toBe(packageJson.version);
-      const bin = join(
-        workspace,
-        'node_modules',
-        '.bin',
-        'universal-translator'
+      run(
+        'npm',
+        [
+          'install',
+          join(workspace, filename),
+          '--prefer-offline',
+          '--ignore-scripts',
+          '--no-audit',
+          '--no-fund',
+          '--package-lock=false',
+        ],
+        workspace
       );
-      const cli = (...args) =>
-        execFileSync(bin, args, { cwd: workspace, env, encoding: 'utf8' });
-      expect(cli('--help')).toContain('Usage: universal-translator');
-      expect(cli('add', '2', '3').trim()).toBe('5');
-      const input = join(workspace, 'source.py');
-      writeFileSync(input, 'print("Hello, World!")\n');
-      writeFileSync(
-        join(workspace, 'parity.json'),
-        JSON.stringify({
-          version: 1,
-          engines: ['python'],
-          modules: [
-            {
-              id: 'greeting',
-              files: {
-                python: [
-                  {
-                    path: 'source.py',
-                    sha256: createHash('sha256')
-                      .update(readFileSync(input))
-                      .digest('hex'),
-                  },
-                ],
-              },
-            },
-          ],
-        })
-      );
-      expect(JSON.parse(cli('sync', '--json')).clean).toBe(true);
-      expect(cli('translate', 'python', 'javascript', input)).toBe(
-        'console.log("Hello, World!");\n'
-      );
-      const encoded = join(workspace, 'source.lino');
-      writeFileSync(encoded, cli('encode-cst', 'Python', input));
-      expect(cli('decode-cst', encoded)).toBe('print("Hello, World!")\n');
-      const program = join(workspace, 'main.js');
-      writeFileSync(program, 'const answer = 6 * 7;\nconsole.log(answer);\n');
-      const rust = cli('translate-program', 'javascript', 'rust', program);
-      expect(rust).toContain('fn main()');
-      expect(rust).toContain('println!');
-      const lean = join(workspace, 'Main.lean');
-      writeFileSync(lean, 'def main : IO Unit := do\n  IO.println "Hello"\n');
-      writeFileSync(encoded, cli('encode-cst', 'Lean', lean));
-      const fromLean = cli('translate-program', 'cst', 'javascript', encoded);
-      expect(fromLean).toContain('console.log("Hello")');
-      expect(
-        execFileSync(
-          process.execPath,
-          [
-            ...(globalThis.Deno ? ['eval'] : ['--input-type=module', '-e']),
-            "import { multiply } from '@link-foundation/universal-translator'; console.log(multiply(6, 7));",
-          ],
-          { cwd: workspace, encoding: 'utf8' }
-        ).trim()
-      ).toBe('42');
-      expect(
-        execFileSync(
-          process.execPath,
-          [
-            ...(globalThis.Deno ? ['eval'] : ['--input-type=module', '-e']),
-            "import { createGrammarWorkspace, reconstructConcrete } from '@link-foundation/universal-translator/grammar'; const workspace = createGrammarWorkspace(); workspace.import({ id: 'greeting', language: 'english', format: 'ebnf', source: 'start = \"hello\";' }); const result = workspace.parse('hello', { sourceId: 'greeting' }); console.log(reconstructConcrete(result.syntax));",
-          ],
-          { cwd: workspace, encoding: 'utf8' }
-        ).trim()
-      ).toBe('hello');
-    } finally {
+      installed = true;
+    }
+  }
+
+  function cli(...args) {
+    return run(
+      join(workspace, 'node_modules', '.bin', 'universal-translator'),
+      args,
+      workspace
+    );
+  }
+
+  afterAll(() => {
+    if (workspace) {
       rmSync(workspace, { recursive: true, force: true });
     }
+  });
+
+  it('packs the renamed package with its entry points and grammar', () => {
+    const { name, filename, files } = packArtifact();
+    expect(name).toBe('@link-foundation/universal-translator');
+    expect(filename).toBe(
+      `link-foundation-universal-translator-${packageJson.version}.tgz`
+    );
+    expectPackedFiles(files);
+  });
+
+  it('installs the tarball with a working npx command', () => {
+    installArtifact();
+    expect(
+      run(
+        'npm',
+        ['exec', '--offline', '--', 'universal-translator', '--version'],
+        workspace
+      ).trim()
+    ).toBe(packageJson.version);
+    expect(cli('--help')).toContain('Usage: universal-translator');
+    expect(cli('add', '2', '3').trim()).toBe('5');
+  });
+
+  it('checks parity and translates source with the installed command', () => {
+    installArtifact();
+    const input = join(workspace, 'source.py');
+    writeFileSync(input, 'print("Hello, World!")\n');
+    writeFileSync(
+      join(workspace, 'parity.json'),
+      JSON.stringify({
+        version: 1,
+        engines: ['python'],
+        modules: [
+          {
+            id: 'greeting',
+            files: {
+              python: [
+                {
+                  path: 'source.py',
+                  sha256: createHash('sha256')
+                    .update(readFileSync(input))
+                    .digest('hex'),
+                },
+              ],
+            },
+          },
+        ],
+      })
+    );
+    expect(JSON.parse(cli('sync', '--json')).clean).toBe(true);
+    expect(cli('translate', 'python', 'javascript', input)).toBe(
+      'console.log("Hello, World!");\n'
+    );
+    const encoded = join(workspace, 'source.lino');
+    writeFileSync(encoded, cli('encode-cst', 'Python', input));
+    expect(cli('decode-cst', encoded)).toBe('print("Hello, World!")\n');
+  });
+
+  it('translates programs with the installed command', () => {
+    installArtifact();
+    const program = join(workspace, 'main.js');
+    writeFileSync(program, 'const answer = 6 * 7;\nconsole.log(answer);\n');
+    const rust = cli('translate-program', 'javascript', 'rust', program);
+    expect(rust).toContain('fn main()');
+    expect(rust).toContain('println!');
+    const lean = join(workspace, 'Main.lean');
+    writeFileSync(lean, 'def main : IO Unit := do\n  IO.println "Hello"\n');
+    const encoded = join(workspace, 'Main.lino');
+    writeFileSync(encoded, cli('encode-cst', 'Lean', lean));
+    const fromLean = cli('translate-program', 'cst', 'javascript', encoded);
+    expect(fromLean).toContain('console.log("Hello")');
+  });
+
+  it('imports both public entry points from the installed package', () => {
+    installArtifact();
+    const evaluate = (source) =>
+      run(
+        process.execPath,
+        [
+          ...(globalThis.Deno ? ['eval'] : ['--input-type=module', '-e']),
+          source,
+        ],
+        workspace
+      ).trim();
+    expect(
+      evaluate(
+        "import { multiply } from '@link-foundation/universal-translator'; console.log(multiply(6, 7));"
+      )
+    ).toBe('42');
+    expect(
+      evaluate(
+        "import { createGrammarWorkspace, reconstructConcrete } from '@link-foundation/universal-translator/grammar'; const workspace = createGrammarWorkspace(); workspace.import({ id: 'greeting', language: 'english', format: 'ebnf', source: 'start = \"hello\";' }); const result = workspace.parse('hello', { sourceId: 'greeting' }); console.log(reconstructConcrete(result.syntax));"
+      )
+    ).toBe('hello');
   });
 });

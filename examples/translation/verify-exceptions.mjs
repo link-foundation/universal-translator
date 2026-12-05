@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTranslator } from '../../js/src/index.js';
+import { javascriptRuntime } from '../programs/javascript-runtime.mjs';
 
 const temporary = mkdtempSync(join(tmpdir(), 'translator-exceptions-'));
 const rustCli = process.argv[2] && resolve(process.argv[2]);
@@ -75,7 +76,7 @@ try {
     if (example === 'exceptions.cpp') {
       for (const [target, runtime, flag] of [
         ['python', 'python3', '-c'],
-        ['javascript', 'node', '-e'],
+        ['javascript', javascriptRuntime, '-e'],
       ]) {
         const code = translator.translate(source, 'cpp', target);
         assert.deepEqual(

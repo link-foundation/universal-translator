@@ -277,9 +277,9 @@ describe('CI timeout policy', () => {
       'version-check': 5,
       'changeset-check': 10,
       lint: 10,
-      test: 15,
+      test: 20,
       'rosetta-inventory': 5,
-      translation: 30,
+      translation: 35,
       'native-translation': 100,
       'validate-docs': 5,
       release: 65,
@@ -304,9 +304,11 @@ describe('CI timeout policy', () => {
 
   it('sets timeout-minutes for every link workflow job', () => {
     expect(listWorkflowJobs(linksWorkflow).sort()).toEqual([
+      'detect-changes',
       'link-checker',
       'pipeline-status',
     ]);
+    expect(getTimeoutMinutes(linksWorkflow, 'detect-changes')).toBe(5);
     expect(getTimeoutMinutes(linksWorkflow, 'link-checker')).toBe(10);
     expect(getTimeoutMinutes(linksWorkflow, 'pipeline-status')).toBe(5);
   });
@@ -331,7 +333,9 @@ describe('CI timeout policy', () => {
     expect(packageJson.scripts.test).toBe(
       'node --test --test-timeout=30000 js/tests/*.test.js'
     );
-    expect(releaseWorkflow).toContain('bun test --timeout 30000');
+    expect(readWorkflow('scripts/test-bun.sh')).toContain(
+      'bun test --timeout 30000'
+    );
   });
 
   it('documents that the Bun flag bounds a test and not the suite', () => {
@@ -396,12 +400,14 @@ describe('CI execution budgets', () => {
       .filter((job) => job.budgets.length > 0);
 
     expect(jobsWithBudgets.map((job) => job.jobName).sort()).toEqual([
+      'detect-changes',
       'docker-build',
       'docker-publish-build',
       'docker-publish-config',
       'instant-release',
       'native-translation',
       'release',
+      'rosetta-inventory',
       'test',
       'translation',
     ]);

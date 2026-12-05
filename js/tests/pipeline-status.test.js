@@ -78,8 +78,9 @@ function listNeededJobs(jobBlock) {
   return neededJobs;
 }
 
-function runGate(needs, extraEnv = {}) {
+function runGate(needs, extraEnv = {}, cwd) {
   return spawnSync('bash', [scriptPath], {
+    cwd,
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -88,6 +89,56 @@ function runGate(needs, extraEnv = {}) {
     },
   });
 }
+
+describe('recorded PR validation base', () => {
+  for (const [label, jobResult, movedBase, expected] of [
+    ['completed checks on the live base', 'success', false, true],
+    ['checks after the live base moved', 'success', true, false],
+    ['failed checks', 'failure', false, false],
+  ]) {
+    itUnless(sandboxed, noPosixShell)(label, () => {
+      const cwd = mkdtempSync(path.join(tmpdir(), 'pipeline-base-'));
+      const git = (...args) => {
+        const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+        expect(result.status).toBe(0);
+        return result.stdout.trim();
+      };
+      try {
+        git('init', '-b', 'main');
+        git('config', 'user.email', 'pipeline@example.test');
+        git('config', 'user.name', 'Pipeline fixture');
+        git('commit', '--allow-empty', '-m', 'Base');
+        const base = git('rev-parse', 'HEAD');
+        git('checkout', '-b', 'topic');
+        git('commit', '--allow-empty', '-m', 'PR head');
+        const head = git('rev-parse', 'HEAD');
+        git('update-ref', 'refs/heads/base', movedBase ? head : base);
+        git('checkout', 'main');
+        git('merge', '--no-ff', 'topic', '-m', 'PR preview');
+        const outputFile = path.join(cwd, 'outputs');
+        writeFileSync(outputFile, '');
+
+        const result = runGate(
+          { lint: { result: jobResult } },
+          {
+            GITHUB_EVENT_NAME: 'pull_request',
+            GITHUB_BASE_REF: 'base',
+            GITHUB_OUTPUT: outputFile,
+            GIT_REMOTE: '.',
+            RUN_SHA: head,
+          },
+          cwd
+        );
+        expect(result.status).toBe(jobResult === 'failure' ? 1 : 0);
+        expect(readFileSync(outputFile, 'utf8')).toBe(
+          expected ? `reusable-base=${base}\n` : ''
+        );
+      } finally {
+        rmSync(cwd, { force: true, recursive: true });
+      }
+    });
+  }
+});
 
 describe('pipeline status gate', () => {
   it('stays compatible with the Bash 3.2 shipped by macOS runners', () => {
@@ -120,7 +171,7 @@ describe('pipeline status gate', () => {
   it('does not cancel superseded jobs on main', () => {
     expect(workflow).not.toContain('      cancel-in-progress: true');
     expect(workflow).toContain(
-      "      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
+      "  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}"
     );
   });
 
@@ -281,6 +332,8 @@ describe('pipeline status supersede detection', () => {
         const context = {
           RUN_SHA: fork,
           HEAD_REF: 'refs/pull/7/head',
+          GITHUB_EVENT_NAME: 'pull_request',
+          RUN_ACTION: 'synchronize',
           BRANCH_NAME: 'main',
           GIT_REMOTE: dir,
           BRANCH_HEAD_SHA: '',
@@ -317,6 +370,8 @@ describe('pipeline status supersede detection', () => {
         {
           RUN_SHA: 'aaa111',
           BRANCH_HEAD_SHA: 'bbb222',
+          GITHUB_EVENT_NAME: 'pull_request',
+          RUN_ACTION: 'synchronize',
           WORKFLOW_FILE: '.github/workflows/links.yml',
         }
       );
@@ -324,9 +379,6 @@ describe('pipeline status supersede detection', () => {
       expect(result.status).toBe(0);
       expect(result.stdout).toContain(
         'Cancelled jobs in a superseded run::link-checker'
-      );
-      expect(result.stdout).toContain(
-        'This run tests aaa111; main is at bbb222.'
       );
     }
   );
@@ -352,16 +404,36 @@ describe('pipeline status supersede detection', () => {
   );
 
   itUnless(sandboxed, noPosixShell)(
-    'fails closed when cancel-in-progress is an expression',
+    'excuses only draft synchronization for the draft-only policy',
     () => {
-      const result = runGate(cancelled, {
+      const context = {
         RUN_SHA: 'aaa111',
         BRANCH_HEAD_SHA: 'bbb222',
+        GITHUB_EVENT_NAME: 'pull_request',
         WORKFLOW_FILE: '.github/workflows/release.yml',
-      });
+      };
 
-      expect(result.status).toBe(1);
-      expect(result.stdout).toContain('expression or otherwise unreadable');
+      expect(
+        runGate(cancelled, {
+          ...context,
+          RUN_ACTION: 'synchronize',
+          RUN_DRAFT: 'true',
+        }).status
+      ).toBe(0);
+      expect(
+        runGate(cancelled, {
+          ...context,
+          RUN_ACTION: 'synchronize',
+          RUN_DRAFT: 'false',
+        }).status
+      ).toBe(1);
+      expect(
+        runGate(cancelled, {
+          ...context,
+          RUN_ACTION: 'opened',
+          RUN_DRAFT: 'true',
+        }).status
+      ).toBe(1);
     }
   );
 
