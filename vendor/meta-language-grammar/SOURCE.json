@@ -4,7 +4,9 @@
   "patches": [
     "Use browser-compatible SHA-256 for unchanged deterministic merge fingerprints.",
     "Link vendored grammar notices to patches at the exact upstream commit.",
-    "Encode JavaScript constructor tags and theorem messages as string literals and lower clamping through a fixed helper."
+    "Encode JavaScript constructor tags and theorem messages as string literals and lower clamping through a fixed helper.",
+    "Report unsupported multi-code-point Tree-sitter case mappings instead of generating invalid native character classes.",
+    "Omit empty and singleton Tree-sitter precedence orders, which impose no ordering constraints and are invalid Links declarations."
   ],
   "files": {
     "src/grammar-importers.js": {
@@ -798,6 +800,18 @@
     "src/vendor/web-tree-sitter/web-tree-sitter.wasm.gz": {
       "upstreamSha256": "45d96a9331acf5bfd1e76a7690a01d25c6b15c5ac7b873db890db46cdfa0baa6",
       "sha256": "45d96a9331acf5bfd1e76a7690a01d25c6b15c5ac7b873db890db46cdfa0baa6"
+    },
+    "src/grammar-importers/tree-sitter-native.js": {
+      "upstreamSha256": "26f0d3d0849d7fd39a17ab1f96d237398f21724fee2914a67d9a73032fd17f8c",
+      "sha256": "1141488f394e19180ddaae2b9bd96755a91a331300bec60f059323d3a36c830c"
+    },
+    "src/grammar-importers/tree-sitter-keywords.js": {
+      "upstreamSha256": "7598caf1c0a74fbb48d6d43e34c3c87646bfaed7bd51dd53987fa0b030485d2e",
+      "sha256": "7598caf1c0a74fbb48d6d43e34c3c87646bfaed7bd51dd53987fa0b030485d2e"
+    },
+    "src/grammar-importers/tree-sitter-token-conflicts.js": {
+      "upstreamSha256": "7118153bd776bc737735b07393cc5b29ee345fdf8f3c189f5c5f58c617a4e200",
+      "sha256": "7118153bd776bc737735b07393cc5b29ee345fdf8f3c189f5c5f58c617a4e200"
     }
   }
 }

@@ -6,6 +6,10 @@ The conformance inventory has **1,792 incomplete contracts** after adding a requ
 
 ## Timeline and archived evidence
 
+The [bulk grammar conversion investigation](bulk-grammar-conversion.md) records
+the latest feedback, requirements inventory, 40-source conversion run,
+dependency patch, regression evidence and outstanding acceptance criteria.
+
 | Time (UTC)         | Event and evidence                                                                                                                                                                                                                                                                                                                                    |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Nov 25, 2026 10:02 | The original coverage analysis read 508,806 of 1,292,095 lines (39.4%) across 1,782 tasks. It selected the first listed solution for each measured language and allowed partial readings. [Issue 8 coverage](../issue-8/data/rosetta-code/README.md) · [PR 9](https://github.com/link-foundation/universal-translator/pull/9)                         |

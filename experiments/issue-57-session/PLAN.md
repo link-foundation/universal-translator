@@ -1,0 +1,69 @@
+# Issue 57 continuation plan
+
+Objective: implement and verify every issue 57 requirement in PR 58 on
+`issue-57-e3577fb80f73`, with no reduction of the strict conformance gate.
+
+## Requirements inventory (issue body and all feedback read before assessment)
+
+- R1. Support every programming and draft Rosetta Code task, in every supported
+  language and edition, through both implementations and recursive ontology.
+- R2. CI and releases must fail until the complete task matrix passes; retain
+  all existing capabilities and leave this PR unmerged if acceptance is open.
+- R3. Collect the issue, all comments/reviews, sub-issues, related data and logs
+  in `docs/case-studies/issue-57`; reconstruct the timeline, root causes,
+  candidate components, solution plan, and verification evidence.
+- R4. Use targeted, default-off diagnostics when root causes lack evidence.
+  Report reproducible upstream problems with suggestions and workarounds.
+- R5. Bulk draft the complete solution before verification. Automate importing
+  external grammars (including Tree-sitter/ANTLR where useful) to Links
+  Notation / Meta Language, preserving enough information to transform,
+  compose, parse and emit supported languages.
+- R6. Apply corresponding code, data, types, docs, tests, release metadata and
+  parity updates across JavaScript and Rust. Grammar acceptance must have
+  semantic lowering and independently verified behavior before counting as
+  task conformance.
+- R7. Add small regression tests which fail before each bug fix; validate
+  relevant changes locally within the 2.92 GiB container limit, with heavy
+  verification delegated to existing hosted CI.
+- R8. Preserve commit history, commit useful atomic work, merge main, push only
+  the prepared branch, update PR title/body with positive `Fixes #57`, review
+  the final diff, require clean status and all CI passing before readiness,
+  then examine review-app findings for up to 15 minutes after pushes.
+
+## Work and verification checklist
+
+- [x] Confirm prepared branch and clean initial worktree; inspect contribution
+      policy, existing case study, latest issue and all three PR feedback types.
+- [x] Preserve latest feedback, sub-issues, timelines and failed current-SHA CI
+      logs; identify actual failing dependencies and exclude stale status results.
+- [x] Compare existing grammar import/composition/runtime and ontology APIs in
+      both implementations, and recent related merged PRs / upstream components.
+- [x] Draft automated bulk grammar import with pinned provenance and explicit
+      loss / unsupported-feature reports, grammar composition, docs and tests.
+- [ ] Reproduce and correct semantic gaps with corresponding tests and data
+      updates; complete all task contracts and independent source coverage.
+- [ ] Execute focused local regressions, parity and formatting checks; commit
+      and push concrete implementation; examine hosted CI and new review findings.
+- [ ] Run the complete native task matrix on the final commit, update the case
+      study and PR with exact evidence, and mark ready only when acceptance passes.
+
+## Initial observations
+
+The existing branch already contains a complete task membership inventory,
+three partial contracts, strict behavior checks and fixes from prior sessions.
+This inventory is evidence of missing work, not a substitute for conformance.
+The latest feedback asks for bulk grammar conversion. Existing code already
+round-trips full Tree-sitter generator JSON for three languages and supports
+multiple Meta Language interchange formats, transforms and merging. Extend
+those paths rather than introduce a parallel parser framework.
+
+## Current evidence
+
+The [bulk conversion case study](../../docs/case-studies/issue-57/bulk-grammar-conversion.md)
+maps each requirement to implementation and verification. The measured catalog
+has 14 converted, 23 incomplete and three failed sources; semantic lowering
+remains unverified for all 40. Nineteen focused tests pass in Node and Bun.
+Rust formatting passes; local compilation was stopped near the shared memory
+limit and must be verified by hosted CI. Both upstream defects have regression
+tests and reports in Meta Language issues 260 and 261. All 1,792 task contracts
+remain incomplete. Preserve the failing gate and leave this PR draft.

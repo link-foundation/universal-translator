@@ -72,6 +72,32 @@ fn all_import_formats_produce_executable_lossless_concrete_trees() {
 }
 
 #[test]
+fn native_links_preserve_concepts_source_names_and_executable_rules() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammar-links.lino");
+    let original = workspace
+        .import(GrammarSource::new("one", "toy", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    assert!(parse(&workspace, "hello мир", Some("one")).outcome.ok);
+    let output = workspace.export("links", "toy", "", Some("one")).unwrap();
+    let copy = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    assert_eq!(copy, original);
+    assert!(output.contains("(concept greeting)"));
+    assert!(output.contains("(source-names (upstream greeting))"));
+    workspace
+        .import(GrammarSource::new("copy", "toy", "links", &output))
+        .unwrap();
+    assert_eq!(
+        workspace.merge(&Default::default()).unwrap().groups.len(),
+        1
+    );
+    assert!(!parse(&workspace, "bye мир", Some("copy")).outcome.ok);
+}
+
+#[test]
 fn concrete_trees_preserve_unicode_crlf_trivia_nesting_and_failed_input() {
     let mut workspace = GrammarWorkspace::new();
     workspace.import(GrammarSource::new("one", "toy", "native", "start start\nextra repeat1(class(char(\" \"), char(\"\\r\"), char(\"\\n\")))\nrule start = normal seq(literal(\"hello\"), ref(word))\nrule word = normal literal(\"мир\")\n")).unwrap();

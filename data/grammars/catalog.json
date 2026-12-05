@@ -1,0 +1,1189 @@
+{
+  "registry": {
+    "url": "https://raw.githubusercontent.com/nvim-treesitter/nvim-treesitter/d3b72927d068ca6d30a7e2abf2eea660a14414a9/lua/nvim-treesitter/parsers.lua",
+    "revision": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
+    "sha256": "87d500cbe4db04e2484be5d327361e0c294a736eff5f331f256e6777e84d07f0"
+  },
+  "sources": [
+    {
+      "id": "sql",
+      "language": "sql",
+      "format": "tree-sitter-json",
+      "revision": "2d088525f3f986108d969dab526a0d7129281e24",
+      "url": "https://github.com/derekstride/tree-sitter-sql",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/derekstride/tree-sitter-sql/2d088525f3f986108d969dab526a0d7129281e24/src/grammar.json",
+          "sha256": "cc15fe541a4737cbddac4b591d74e1e77c679222c0976ec8067e8eb2b2885a9a"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/derekstride/tree-sitter-sql/2d088525f3f986108d969dab526a0d7129281e24/src/node-types.json",
+          "sha256": "fda70a8e0a54715e162dc110594ba75cba2b0298a6b096d380dbf479e3a8132c"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/derekstride/tree-sitter-sql/2d088525f3f986108d969dab526a0d7129281e24/src/scanner.c",
+          "sha256": "9730b26a8b3c39d6ecaef4c7c7565d76ea30e4365791d6d764fb2c3c70f20d90"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/derekstride/tree-sitter-sql/2d088525f3f986108d969dab526a0d7129281e24/LICENSE",
+          "sha256": "3b3e4e4252d5d7d1c18e1257005f23242bf0580ad619204fd093c99b8c56748d"
+        }
+      ]
+    },
+    {
+      "id": "javascript",
+      "language": "javascript",
+      "format": "tree-sitter-json",
+      "revision": "58404d8cf191d69f2674a8fd507bd5776f46cb11",
+      "url": "https://github.com/tree-sitter/tree-sitter-javascript",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-javascript/58404d8cf191d69f2674a8fd507bd5776f46cb11/src/grammar.json",
+          "sha256": "7d9364b824be9250ba023065784550475d277b9dc9a7d20f9bebe9e471c908c3"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-javascript/58404d8cf191d69f2674a8fd507bd5776f46cb11/src/node-types.json",
+          "sha256": "188a8baa97018edaf63bf7ece372c07bc0d74d1301004bc8f211eb7dee5a6e70"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-javascript/58404d8cf191d69f2674a8fd507bd5776f46cb11/src/scanner.c",
+          "sha256": "b3d3f64284d97bf80749c026862427782cf7ecc0b7dc094e6698ab311c9a42c7"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-javascript/58404d8cf191d69f2674a8fd507bd5776f46cb11/LICENSE",
+          "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+        }
+      ]
+    },
+    {
+      "id": "typescript",
+      "language": "typescript",
+      "format": "tree-sitter-json",
+      "revision": "75b3874edb2dc714fb1fd77a32013d0f8699989f",
+      "url": "https://github.com/tree-sitter/tree-sitter-typescript",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-typescript/75b3874edb2dc714fb1fd77a32013d0f8699989f/typescript/src/grammar.json",
+          "sha256": "99dc4b95424dff47c89acb50d5d3f25b081b07eaff43994b7881dccd4186b214"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-typescript/75b3874edb2dc714fb1fd77a32013d0f8699989f/typescript/src/node-types.json",
+          "sha256": "c790a733fc756b54d4e54dceeb7d2d51e40d8b57136e70277753a75804cce3e3"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-typescript/75b3874edb2dc714fb1fd77a32013d0f8699989f/typescript/src/scanner.c",
+          "sha256": "9125013b42cb888379d9be909f1d73dfb75a37626c2cdbf4122718a2b431a6d3"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-typescript/75b3874edb2dc714fb1fd77a32013d0f8699989f/LICENSE",
+          "sha256": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559"
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "language": "python",
+      "format": "tree-sitter-json",
+      "revision": "293fdc02038ee2bf0e2e206711b69c90ac0d413f",
+      "url": "https://github.com/tree-sitter/tree-sitter-python",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-python/293fdc02038ee2bf0e2e206711b69c90ac0d413f/src/grammar.json",
+          "sha256": "2adc15e78f4dae293e85de1517c45bcee2f8b075fa30a083c658925b944afec4"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-python/293fdc02038ee2bf0e2e206711b69c90ac0d413f/src/node-types.json",
+          "sha256": "a2456847bea3adff5b2222b2f7b03a870159470d8908622204e6eb29ee2fe45e"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-python/293fdc02038ee2bf0e2e206711b69c90ac0d413f/src/scanner.c",
+          "sha256": "6db82134ac2d4c90a1a1475487a625cface02662ebda9b7478cad9c7147e9afe"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-python/293fdc02038ee2bf0e2e206711b69c90ac0d413f/LICENSE",
+          "sha256": "d724405ce238a22c0d35769c5a36b386ad5958192efe8bbb304fb2896254575f"
+        }
+      ]
+    },
+    {
+      "id": "ruby",
+      "language": "ruby",
+      "format": "tree-sitter-json",
+      "revision": "ad907a69da0c8a4f7a943a7fe012712208da6dee",
+      "url": "https://github.com/tree-sitter/tree-sitter-ruby",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-ruby/ad907a69da0c8a4f7a943a7fe012712208da6dee/src/grammar.json",
+          "sha256": "ff0a0ab48788daea51cb418d9cfc14086dfcad50ac10e4981776be8b4d9296ab"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-ruby/ad907a69da0c8a4f7a943a7fe012712208da6dee/src/node-types.json",
+          "sha256": "9683f80e7be3dd93f1d6f575800de3f3445cda8af1f313f1f80003229c328e8b"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-ruby/ad907a69da0c8a4f7a943a7fe012712208da6dee/src/scanner.c",
+          "sha256": "88c1c036d5af7c22a1bc9cc5e50411d414ac9624afed676d42957c566ac4083d"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-ruby/ad907a69da0c8a4f7a943a7fe012712208da6dee/LICENSE",
+          "sha256": "ee006f02a3d856df282e409be2a86e24a65bb573a98b9c28343771141351bb6b"
+        }
+      ]
+    },
+    {
+      "id": "lua",
+      "language": "lua",
+      "format": "tree-sitter-json",
+      "revision": "10fe0054734eec83049514ea2e718b2a56acd0c9",
+      "url": "https://github.com/tree-sitter-grammars/tree-sitter-lua",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE.md",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-lua/10fe0054734eec83049514ea2e718b2a56acd0c9/src/grammar.json",
+          "sha256": "016172714e10e7b5a3b25433cfd2a9626c983c6ede228fcc8301537da516e462"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-lua/10fe0054734eec83049514ea2e718b2a56acd0c9/src/node-types.json",
+          "sha256": "12ea1259c9e644754a13068eafd6160a9c5561c7a69e9cb9c8cd6c968b5e09fc"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-lua/10fe0054734eec83049514ea2e718b2a56acd0c9/src/scanner.c",
+          "sha256": "35bbd630b5a7421d46d2e91185eeea09bf78565d44cb676b63ca20d0f1b54bbd"
+        },
+        {
+          "name": "LICENSE.md",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-lua/10fe0054734eec83049514ea2e718b2a56acd0c9/LICENSE.md",
+          "sha256": "9a32b02e4c917b1ce6b5e79d8ea81e25cefd7f27d89c7235f2afb262c06cf32e"
+        }
+      ]
+    },
+    {
+      "id": "php",
+      "language": "php",
+      "format": "tree-sitter-json",
+      "revision": "c1e13490bd656b8869cd47e6f74997ed46750a08",
+      "url": "https://github.com/tree-sitter/tree-sitter-php",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-php/c1e13490bd656b8869cd47e6f74997ed46750a08/php/src/grammar.json",
+          "sha256": "0f4e825a3df9abee05021d70943a18df2fb6cc58a8ae6b1906bc33949fbc0e14"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-php/c1e13490bd656b8869cd47e6f74997ed46750a08/php/src/node-types.json",
+          "sha256": "eb073869d28245cc9e6ec17551b0895fc8e3a80d80762d6ecfd3af8076326f8d"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-php/c1e13490bd656b8869cd47e6f74997ed46750a08/php/src/scanner.c",
+          "sha256": "b35acefea3495f70c9f68226898e51bdd1cd970dcb4b32c00d96858776f79b0c"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-php/c1e13490bd656b8869cd47e6f74997ed46750a08/LICENSE",
+          "sha256": "664764fabf40c0b318e06324a5a12379092a2df25b8cbf2415f71bc0bb352346"
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "language": "c",
+      "format": "tree-sitter-json",
+      "revision": "f3202ac4f1041e0b0a2b908147d5dd0e951da7b1",
+      "url": "https://github.com/tree-sitter-grammars/tree-sitter-c",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-c/f3202ac4f1041e0b0a2b908147d5dd0e951da7b1/src/grammar.json",
+          "sha256": "d0bc53bfd8e9eff4d5e0c3ca2c8049bec2caa8a15f119807de68fd527f172368"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-c/f3202ac4f1041e0b0a2b908147d5dd0e951da7b1/src/node-types.json",
+          "sha256": "23e819ef1eefd357bb6eba844f47f8492f6a88da3e5046b06ec4acd4da8a9fd6"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-c/f3202ac4f1041e0b0a2b908147d5dd0e951da7b1/LICENSE",
+          "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+        }
+      ]
+    },
+    {
+      "id": "cpp",
+      "language": "cpp",
+      "format": "tree-sitter-json",
+      "revision": "c009222808634c1014f82438d4883753516a2c24",
+      "url": "https://github.com/tree-sitter/tree-sitter-cpp",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-cpp/c009222808634c1014f82438d4883753516a2c24/src/grammar.json",
+          "sha256": "3aa14b0b6ef87951ef9933d126f6d9774bc7d7dba11e7be1861820e381d36455"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-cpp/c009222808634c1014f82438d4883753516a2c24/src/node-types.json",
+          "sha256": "bc49c50d6b8af62df4cfda2675e5142bfba85bc1790ff2693aa0ca1286d5c7fe"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-cpp/c009222808634c1014f82438d4883753516a2c24/src/scanner.c",
+          "sha256": "cf60387d290271f4d2fb558d0569b2b9ef879cb72206a9df5cc73b0b1a4b20ff"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-cpp/c009222808634c1014f82438d4883753516a2c24/LICENSE",
+          "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+        }
+      ]
+    },
+    {
+      "id": "csharp",
+      "language": "csharp",
+      "format": "tree-sitter-json",
+      "revision": "d4bbe18103c3380c6454085e589d2610938da142",
+      "url": "https://github.com/tree-sitter/tree-sitter-c-sharp",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-c-sharp/d4bbe18103c3380c6454085e589d2610938da142/src/grammar.json",
+          "sha256": "627ff583b439f6bafabef0c1e9ba1dc8543f835df31fdb1dbd8cbc5c312a85f4"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-c-sharp/d4bbe18103c3380c6454085e589d2610938da142/src/node-types.json",
+          "sha256": "751122d8f09a8fbff4cf0c69b18c78e7b8055b9b8ef336ea3f09a9fffa97b9fc"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-c-sharp/d4bbe18103c3380c6454085e589d2610938da142/src/scanner.c",
+          "sha256": "73fa56cec9d323a51636f02b6672848f6a301a1523d9e8b91a965792273abf33"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-c-sharp/d4bbe18103c3380c6454085e589d2610938da142/LICENSE",
+          "sha256": "778fb7d63b8c1844da315648c02f325c4713a6f4a5d19644fd413421422776d3"
+        }
+      ]
+    },
+    {
+      "id": "java",
+      "language": "java",
+      "format": "tree-sitter-json",
+      "revision": "e10607b45ff745f5f876bfa3e94fbcc6b44bdc11",
+      "url": "https://github.com/tree-sitter/tree-sitter-java",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-java/e10607b45ff745f5f876bfa3e94fbcc6b44bdc11/src/grammar.json",
+          "sha256": "47ca521cd7a888d671d9f26301e8697fa686e04912032e959d242b5f25877eb6"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-java/e10607b45ff745f5f876bfa3e94fbcc6b44bdc11/src/node-types.json",
+          "sha256": "19c46facc653381c337ff6cad75dd8b052524179a366c80825d6d0010520eef2"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-java/e10607b45ff745f5f876bfa3e94fbcc6b44bdc11/LICENSE",
+          "sha256": "52ed137b039cd9c46409bc22e89938af911c95b157feae2d040b51e6084369a7"
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "language": "go",
+      "format": "tree-sitter-json",
+      "revision": "2346a3ab1bb3857b48b29d779a1ef9799a248cd7",
+      "url": "https://github.com/tree-sitter/tree-sitter-go",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-go/2346a3ab1bb3857b48b29d779a1ef9799a248cd7/src/grammar.json",
+          "sha256": "0dcc665aa521a1b73a200be13b4e376780cca037d764a165f12864babfe28000"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-go/2346a3ab1bb3857b48b29d779a1ef9799a248cd7/src/node-types.json",
+          "sha256": "8d77e723df0f0dfccb66d4571a5c3c17ecfb6c90959044c0992146b21f383bff"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-go/2346a3ab1bb3857b48b29d779a1ef9799a248cd7/LICENSE",
+          "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+        }
+      ]
+    },
+    {
+      "id": "rust",
+      "language": "rust",
+      "format": "tree-sitter-json",
+      "revision": "77a3747266f4d621d0757825e6b11edcbf991ca5",
+      "url": "https://github.com/tree-sitter/tree-sitter-rust",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-rust/77a3747266f4d621d0757825e6b11edcbf991ca5/src/grammar.json",
+          "sha256": "b0f58f41f5461fa141bb98d81fe8abece3056cff979c4068a2e6cddee5aa0663"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-rust/77a3747266f4d621d0757825e6b11edcbf991ca5/src/node-types.json",
+          "sha256": "4b73a1248978340336100db455bf0731c23f9190568c9ae62265fa4a80a327d5"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-rust/77a3747266f4d621d0757825e6b11edcbf991ca5/src/scanner.c",
+          "sha256": "9609a2f92dbb7c32bc056fd8fb94e5478428f04496696aa08b048a9b66caf283"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-rust/77a3747266f4d621d0757825e6b11edcbf991ca5/LICENSE",
+          "sha256": "31d5b6f4243d5c7c6e1c4ebbbb9f6407bd1457a08bcc4f706521710341acba36"
+        }
+      ]
+    },
+    {
+      "id": "kotlin",
+      "language": "kotlin",
+      "format": "tree-sitter-json",
+      "revision": "d6af96d2e23ef0a8ff5ab512864378cf08fba311",
+      "url": "https://github.com/fwcd/tree-sitter-kotlin",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/fwcd/tree-sitter-kotlin/d6af96d2e23ef0a8ff5ab512864378cf08fba311/src/grammar.json",
+          "sha256": "b3b03a895464780a0a946b0a4baa7397599c4711ba8073357a78b69916f67ee1"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/fwcd/tree-sitter-kotlin/d6af96d2e23ef0a8ff5ab512864378cf08fba311/src/node-types.json",
+          "sha256": "c52aeae846963fe9bc82cc81e2715344e9976fff99469a127c91988ad3787c72"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/fwcd/tree-sitter-kotlin/d6af96d2e23ef0a8ff5ab512864378cf08fba311/src/scanner.c",
+          "sha256": "a3c22a33953365af2b6a9408fd7c3828d4c1e83fb95a4ce29a854410ee16e99b"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/fwcd/tree-sitter-kotlin/d6af96d2e23ef0a8ff5ab512864378cf08fba311/LICENSE",
+          "sha256": "948495f61768f7de26bcc61113d8cd95f50bbc15adb678c28c941c6c8fcd5903"
+        }
+      ]
+    },
+    {
+      "id": "swift",
+      "language": "swift",
+      "format": "tree-sitter-json",
+      "revision": "a8bf5cf40bf3ff4588ebbfe40b71c7df5754681f",
+      "url": "https://github.com/alex-pinkus/tree-sitter-swift",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/alex-pinkus/tree-sitter-swift/a8bf5cf40bf3ff4588ebbfe40b71c7df5754681f/src/grammar.json",
+          "sha256": "5837c13958a85925e8af43466f229b51b4b155a38a3c525e4dc4af79f4c5290d"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/alex-pinkus/tree-sitter-swift/a8bf5cf40bf3ff4588ebbfe40b71c7df5754681f/src/node-types.json",
+          "sha256": "b75daf885572904d69a91086f4b7953e47a43d8077af36493c47cd12730a699d"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/alex-pinkus/tree-sitter-swift/a8bf5cf40bf3ff4588ebbfe40b71c7df5754681f/src/scanner.c",
+          "sha256": "57853da4779aa22584cbe4169c21e7eb9e811ef342703ace5185a34f46437e72"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/alex-pinkus/tree-sitter-swift/a8bf5cf40bf3ff4588ebbfe40b71c7df5754681f/LICENSE",
+          "sha256": "3533cec129bb4bba015c0d61d86dd7c3b7e82110e4d2ff7837a01eff5bad5ccc"
+        }
+      ]
+    },
+    {
+      "id": "perl",
+      "language": "perl",
+      "format": "tree-sitter-json",
+      "revision": "b5093852a9403eefd1ff87ea932bae141737d57c",
+      "url": "https://github.com/tree-sitter-perl/tree-sitter-perl",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/src/grammar.json",
+          "sha256": "74285d8e9a3344acb4749ad9e5a95da0908e10db1a21dac20259c09fbe3c723d"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/src/scanner.c",
+          "sha256": "1bc9784912c326705e2b2fbaf0477beceb1548ee0546d763522d4147b19e8416"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/LICENSE",
+          "sha256": "68a9a526ae357ed5a2f8ca5dabb14131b283554b69639bb04816088d4b1f2fa0"
+        }
+      ]
+    },
+    {
+      "id": "dart",
+      "language": "dart",
+      "format": "tree-sitter-json",
+      "revision": "0038280b774b65c1b89ba7fec50624d8baed9fe1",
+      "url": "https://github.com/UserNobody14/tree-sitter-dart",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/UserNobody14/tree-sitter-dart/0038280b774b65c1b89ba7fec50624d8baed9fe1/src/grammar.json",
+          "sha256": "b4bc4798c1e600efc26ed05da6b42282bbd876d63297d34917fc77e9db5f8b58"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/UserNobody14/tree-sitter-dart/0038280b774b65c1b89ba7fec50624d8baed9fe1/src/node-types.json",
+          "sha256": "9e351626d3a185b95ccdf58fb9e94967e8e97075ff62295269ba4208f51c7600"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/UserNobody14/tree-sitter-dart/0038280b774b65c1b89ba7fec50624d8baed9fe1/src/scanner.c",
+          "sha256": "07a7b7818b175e9460523e705dd88d20f7b5141bac95c593d4426e6d52284996"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/UserNobody14/tree-sitter-dart/0038280b774b65c1b89ba7fec50624d8baed9fe1/LICENSE",
+          "sha256": "d270cb3a4985d75033bd77d875ccebff1d66e32788a3f727891e28d76132dd46"
+        }
+      ]
+    },
+    {
+      "id": "scala",
+      "language": "scala",
+      "format": "tree-sitter-json",
+      "revision": "5bcbc364dd22214a2b7266da7fb9f8150846845a",
+      "url": "https://github.com/tree-sitter/tree-sitter-scala",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-scala/5bcbc364dd22214a2b7266da7fb9f8150846845a/src/grammar.json",
+          "sha256": "f0b109e39ae77c4da8e646b4607e6d9b79123fff213c81d00db925941be49802"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-scala/5bcbc364dd22214a2b7266da7fb9f8150846845a/src/node-types.json",
+          "sha256": "b372fa8b04c6a57e8fd6db9a2b8d7f56c001cfc68de0a5bb932ef064d37b9e60"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-scala/5bcbc364dd22214a2b7266da7fb9f8150846845a/src/scanner.c",
+          "sha256": "ab965b597d7a37f2a338e0e204b916c24860d164d36c7b481f1b4f384e5383d0"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-scala/5bcbc364dd22214a2b7266da7fb9f8150846845a/LICENSE",
+          "sha256": "1f95ed26e1f4074074c9c7083e61c0a9e4c3b9f435745044995f3beb4ed28575"
+        }
+      ]
+    },
+    {
+      "id": "julia",
+      "language": "julia",
+      "format": "tree-sitter-json",
+      "revision": "9b92fddcedb55003b32601238653b121bc46f544",
+      "url": "https://github.com/tree-sitter-grammars/tree-sitter-julia",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-julia/9b92fddcedb55003b32601238653b121bc46f544/src/grammar.json",
+          "sha256": "7df9fafeda186cc564b2bdd05c4c2776227d6c7c192a8780b9e7ca2df596c23b"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-julia/9b92fddcedb55003b32601238653b121bc46f544/src/node-types.json",
+          "sha256": "0c9d6bbecd3a78625f9cb75f95b77a86f96883355d55ac101fcf48c034858da9"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-julia/9b92fddcedb55003b32601238653b121bc46f544/src/scanner.c",
+          "sha256": "e6350a2f2725d966115d56142bf4e3e43dc13e3a3060744dd25f695363886e30"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-julia/9b92fddcedb55003b32601238653b121bc46f544/LICENSE",
+          "sha256": "74f800107f200f4e28da33e9c3f86230d37d8f4c0a4916f7111e800c395ee3a2"
+        }
+      ]
+    },
+    {
+      "id": "r",
+      "language": "r",
+      "format": "tree-sitter-json",
+      "revision": "58a22794466c0fc15b0d3b40531db751593721e8",
+      "url": "https://github.com/r-lib/tree-sitter-r",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/r-lib/tree-sitter-r/58a22794466c0fc15b0d3b40531db751593721e8/src/grammar.json",
+          "sha256": "90a92dc73949699d60c0dc29add88c8158411d36a11c0fadada07d96764a30b1"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/r-lib/tree-sitter-r/58a22794466c0fc15b0d3b40531db751593721e8/src/node-types.json",
+          "sha256": "94d900768d13cfc5daa8eefa829c297c1bc0c09582574f381f9ff8a6c5103062"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/r-lib/tree-sitter-r/58a22794466c0fc15b0d3b40531db751593721e8/src/scanner.c",
+          "sha256": "e99e003ab8b0463dee975432b6f9f7e39cd75eb0047989f064fdf57927fa8e9d"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/r-lib/tree-sitter-r/58a22794466c0fc15b0d3b40531db751593721e8/LICENSE",
+          "sha256": "de2e49529f03d573bc3fa229dc83acfe22c63a5ad1766b289563edfd45b72dea"
+        }
+      ]
+    },
+    {
+      "id": "groovy",
+      "language": "groovy",
+      "format": "tree-sitter-json",
+      "revision": "2a6ddd558b6aa39c5b77d8db9fe9baf817486b2c",
+      "url": "https://github.com/murtaza64/tree-sitter-groovy",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/murtaza64/tree-sitter-groovy/2a6ddd558b6aa39c5b77d8db9fe9baf817486b2c/src/grammar.json",
+          "sha256": "668c2746aecfbb550e5c45cea6a1a7f50ec4944acc9727c74293d82d52035d09"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/murtaza64/tree-sitter-groovy/2a6ddd558b6aa39c5b77d8db9fe9baf817486b2c/src/node-types.json",
+          "sha256": "df0a4ec791c57e71e92befe53479b45a2fac1362cd67a506c464abee0e3fc893"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/murtaza64/tree-sitter-groovy/2a6ddd558b6aa39c5b77d8db9fe9baf817486b2c/LICENSE",
+          "sha256": "5f10fff4ea3c4892af1e2f1af0b9ba7fa79843598808a1dbbbbc8231ca81d1ad"
+        }
+      ]
+    },
+    {
+      "id": "objc",
+      "language": "objc",
+      "format": "tree-sitter-json",
+      "revision": "181a81b8f23a2d593e7ab4259981f50122909fda",
+      "url": "https://github.com/tree-sitter-grammars/tree-sitter-objc",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-objc/181a81b8f23a2d593e7ab4259981f50122909fda/src/grammar.json",
+          "sha256": "0fe986d6025fe70686b485ab9fa7e0b8263bbe69af519a08cd531e98fe37490e"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-objc/181a81b8f23a2d593e7ab4259981f50122909fda/src/node-types.json",
+          "sha256": "5ba663bad15a41cf668a954cda67fc4c801c349c94e1a5f47f622d26b8774c40"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-objc/181a81b8f23a2d593e7ab4259981f50122909fda/LICENSE",
+          "sha256": "099c44248f8cf353123211318680e93465587c005a4b3730ce8cb5334de043d6"
+        }
+      ]
+    },
+    {
+      "id": "nim",
+      "language": "nim",
+      "format": "tree-sitter-json",
+      "revision": "ac72ba30d16edf0be021588a9301ede4accd6cf4",
+      "url": "https://github.com/alaviss/tree-sitter-nim",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE.txt",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/alaviss/tree-sitter-nim/ac72ba30d16edf0be021588a9301ede4accd6cf4/src/grammar.json",
+          "sha256": "352c020972d152b777f710d1e352cdba23a0a8af34e8b10787018bb8146fe570"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/alaviss/tree-sitter-nim/ac72ba30d16edf0be021588a9301ede4accd6cf4/src/node-types.json",
+          "sha256": "2bee8072add9c5c547578fc47ec2e7c0f2dafd9f897eebde9e56900a8132de8c"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/alaviss/tree-sitter-nim/ac72ba30d16edf0be021588a9301ede4accd6cf4/src/scanner.c",
+          "sha256": "0d3fb9955a3fe49f89037890bc4154f0862a6959338a0d9ef5e79bcb7e7e2892"
+        },
+        {
+          "name": "LICENSE.txt",
+          "url": "https://raw.githubusercontent.com/alaviss/tree-sitter-nim/ac72ba30d16edf0be021588a9301ede4accd6cf4/LICENSE.txt",
+          "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
+        }
+      ]
+    },
+    {
+      "id": "d",
+      "language": "d",
+      "format": "tree-sitter-json",
+      "revision": "64f27931b4e6fdd75af1102c79bacbca68a8dacc",
+      "url": "https://github.com/gdamore/tree-sitter-d",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE.txt",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/gdamore/tree-sitter-d/64f27931b4e6fdd75af1102c79bacbca68a8dacc/src/grammar.json",
+          "sha256": "84f2b3a70beea3a42bdde6d1478521e753e7f78630c9857a10d4e5bdc526a117"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/gdamore/tree-sitter-d/64f27931b4e6fdd75af1102c79bacbca68a8dacc/src/node-types.json",
+          "sha256": "4b5eb5e707044adb264ca694d041be47be24e0b24e76e35a8a14ec80931e5e50"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/gdamore/tree-sitter-d/64f27931b4e6fdd75af1102c79bacbca68a8dacc/src/scanner.c",
+          "sha256": "7cb10b786db2487cb6e5b84bfdb2d4d9dfe4fc99fd8264a3181e7bc2068e953a"
+        },
+        {
+          "name": "LICENSE.txt",
+          "url": "https://raw.githubusercontent.com/gdamore/tree-sitter-d/64f27931b4e6fdd75af1102c79bacbca68a8dacc/LICENSE.txt",
+          "sha256": "ecf206b1a27e8e4ea07f1e1529cb111b4be5ce8420bd27b8269981d9c0c389f8"
+        }
+      ]
+    },
+    {
+      "id": "pascal",
+      "language": "pascal",
+      "format": "tree-sitter-json",
+      "revision": "3a274dce7346b7d5e3238ff7450e0a45c0701d78",
+      "url": "https://github.com/Isopod/tree-sitter-pascal",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/Isopod/tree-sitter-pascal/3a274dce7346b7d5e3238ff7450e0a45c0701d78/src/grammar.json",
+          "sha256": "855f253a8e6e43b15db1d4fe4d1fb7e53d8f678594a2f1d76d6b342e9920457c"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/Isopod/tree-sitter-pascal/3a274dce7346b7d5e3238ff7450e0a45c0701d78/src/node-types.json",
+          "sha256": "aa11fd3c7d6efc8537f31d637e7a92f4e162d75665de4b22d346315244d2173b"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/Isopod/tree-sitter-pascal/3a274dce7346b7d5e3238ff7450e0a45c0701d78/LICENSE",
+          "sha256": "2e2fcc500eacb15b76c11fd2229aebf0a5b4c8ed476f068447c6dce778a17ac9"
+        }
+      ]
+    },
+    {
+      "id": "fortran",
+      "language": "fortran",
+      "format": "tree-sitter-json",
+      "revision": "d05165a6f0bd044ba1f89865927a752dd5168e66",
+      "url": "https://github.com/stadelmanma/tree-sitter-fortran",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/stadelmanma/tree-sitter-fortran/d05165a6f0bd044ba1f89865927a752dd5168e66/src/grammar.json",
+          "sha256": "4c47e5883d50107f3f9f03324266346adb54951a13a721466180735500885378"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/stadelmanma/tree-sitter-fortran/d05165a6f0bd044ba1f89865927a752dd5168e66/src/node-types.json",
+          "sha256": "7bcb333f6a50d3562a39794ecabda3821fdf29291789fe7b5f96429f754605cf"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/stadelmanma/tree-sitter-fortran/d05165a6f0bd044ba1f89865927a752dd5168e66/src/scanner.c",
+          "sha256": "3eec14a2c966cb8231b4c091ba8a8e97b0fd7ada48e2d04d0dbbd3248a3eb5cf"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/stadelmanma/tree-sitter-fortran/d05165a6f0bd044ba1f89865927a752dd5168e66/LICENSE",
+          "sha256": "c0fc02a86ae2b179c4729694c523bbf42da674e5136ed8e12e3cb2f26556ea9f"
+        }
+      ]
+    },
+    {
+      "id": "ada",
+      "language": "ada",
+      "format": "tree-sitter-json",
+      "revision": "b1d2035a83c43c0c66bf249ef8188ddfd12b9ca0",
+      "url": "https://github.com/briot/tree-sitter-ada",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE.txt",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/briot/tree-sitter-ada/b1d2035a83c43c0c66bf249ef8188ddfd12b9ca0/src/grammar.json",
+          "sha256": "d2ce83db389081e71d088f691936ddf89c592fd4ea9c7c28ad3344e8339fc370"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/briot/tree-sitter-ada/b1d2035a83c43c0c66bf249ef8188ddfd12b9ca0/src/node-types.json",
+          "sha256": "fe14078c9a1279acd694236a198b4ca72fa9acefb4248822fef1bc09336a6a30"
+        },
+        {
+          "name": "LICENSE.txt",
+          "url": "https://raw.githubusercontent.com/briot/tree-sitter-ada/b1d2035a83c43c0c66bf249ef8188ddfd12b9ca0/LICENSE.txt",
+          "sha256": "ad8425038de519f8c4e3e9339feebf99dfad8a6002dcf79227d91402780a32cc"
+        }
+      ]
+    },
+    {
+      "id": "vb",
+      "language": "vb",
+      "format": "tree-sitter-json",
+      "revision": "538b7087bf80e86004531b392fe1186379c0a2b5",
+      "url": "https://github.com/govindbanura/tree-sitter-vbnet",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/LICENSE",
+          "sha256": "fa7ab39bcf92c216d429e8aa8be8a5a40db85bfbe4ff14a7bb0ecbbcca937454"
+        }
+      ]
+    },
+    {
+      "id": "bash",
+      "language": "bash",
+      "format": "tree-sitter-json",
+      "revision": "a06c2e4415e9bc0346c6b86d401879ffb44058f7",
+      "url": "https://github.com/tree-sitter/tree-sitter-bash",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-bash/a06c2e4415e9bc0346c6b86d401879ffb44058f7/src/grammar.json",
+          "sha256": "6c14f325170826cbc6c523ff5c2aeaa46f24bbff3a6e5eadb4533d9838fe3d81"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-bash/a06c2e4415e9bc0346c6b86d401879ffb44058f7/src/node-types.json",
+          "sha256": "b644629f7f9460cb0af080cb88f3bef898e6c47b6f8a76ed512b67ae16ef5ac5"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-bash/a06c2e4415e9bc0346c6b86d401879ffb44058f7/src/scanner.c",
+          "sha256": "7cc25d70626f8939b35ecd504bf724e2001b817412aa29bceb4c4955a91558a9"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-bash/a06c2e4415e9bc0346c6b86d401879ffb44058f7/LICENSE",
+          "sha256": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559"
+        }
+      ]
+    },
+    {
+      "id": "matlab",
+      "language": "matlab",
+      "format": "tree-sitter-json",
+      "revision": "1bdb8cf5e73620892a199f659ceb9c06d02e4b2f",
+      "url": "https://github.com/acristoffers/tree-sitter-matlab",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/acristoffers/tree-sitter-matlab/1bdb8cf5e73620892a199f659ceb9c06d02e4b2f/src/grammar.json",
+          "sha256": "c43a41a0b2241bccdb2a8487c44779d453c5c5a2d3c898eaee3272fb46a904f3"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/acristoffers/tree-sitter-matlab/1bdb8cf5e73620892a199f659ceb9c06d02e4b2f/src/node-types.json",
+          "sha256": "450fc5fbb777b9043d2f5c26bdee25a28b3d90d64b960e0958e7416bb8518e4e"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/acristoffers/tree-sitter-matlab/1bdb8cf5e73620892a199f659ceb9c06d02e4b2f/src/scanner.c",
+          "sha256": "9f5c0adbfd28531c14e2deb826dc22da0a6ad77f98e8d4b56dcab42751bd71cc"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/acristoffers/tree-sitter-matlab/1bdb8cf5e73620892a199f659ceb9c06d02e4b2f/LICENSE",
+          "sha256": "8673f5acd59bfb3bd129760a57f72092d5e3c01e05837532eac9497cf8006a46"
+        }
+      ]
+    },
+    {
+      "id": "zig",
+      "language": "zig",
+      "format": "tree-sitter-json",
+      "revision": "6479aa13f32f701c383083d8b28360ebd682fb7d",
+      "url": "https://github.com/tree-sitter-grammars/tree-sitter-zig",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-zig/6479aa13f32f701c383083d8b28360ebd682fb7d/src/grammar.json",
+          "sha256": "c8c9c3e2e60f9b7f6ab149ff106dcaee7ab94ce5a5d1fd5ff724fbb9a403cb5a"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-zig/6479aa13f32f701c383083d8b28360ebd682fb7d/src/node-types.json",
+          "sha256": "cde02894ba66ed43167aa5f5f80b28c8941361e249aa3f22c29223384d80adc2"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-zig/6479aa13f32f701c383083d8b28360ebd682fb7d/LICENSE",
+          "sha256": "0eea8dc45e89deeb03c7799bbbc7b4688f365fb274562f4540ecfebdea82e727"
+        }
+      ]
+    },
+    {
+      "id": "lean",
+      "language": "lean",
+      "format": "links",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "url": "https://github.com/link-foundation/meta-language",
+      "source": "grammar.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.lino",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/data/native-grammars/lean.lino",
+          "sha256": "47b1810a4d04b2c37c5c00b59b34590fc953935d0005f5a2f719e4994a0c209c"
+        },
+        {
+          "name": "NOTICE",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/vendor/grammars/NOTICE.md",
+          "sha256": "4dd79944877d91b2dae92755be8f9b5b4f0e9cda013b7901824a6fe844e249bc"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/LICENSE",
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "rocq",
+      "language": "rocq",
+      "format": "links",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "url": "https://github.com/link-foundation/meta-language",
+      "source": "grammar.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.lino",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/data/native-grammars/rocq.lino",
+          "sha256": "10d786039923e35a8c4d853623eabf4b00aaf9519368dad39cb369c2e67b5842"
+        },
+        {
+          "name": "NOTICE",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/vendor/grammars/NOTICE.md",
+          "sha256": "4dd79944877d91b2dae92755be8f9b5b4f0e9cda013b7901824a6fe844e249bc"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/LICENSE",
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "gml",
+      "language": "gml",
+      "format": "antlr",
+      "revision": "87a918f83e312505db4dd3576a0c1569537ab239",
+      "url": "https://github.com/antlr/grammars-v4",
+      "source": "grammar.g4",
+      "license": "grammar.g4",
+      "artifacts": [
+        {
+          "name": "grammar.g4",
+          "url": "https://raw.githubusercontent.com/antlr/grammars-v4/87a918f83e312505db4dd3576a0c1569537ab239/gml/gml.g4",
+          "sha256": "aa74e5683008f2705ac2545ecbb468bdcf8282385f86b3edae88cd3689dbbaed"
+        }
+      ],
+      "parts": ["grammar.g4"]
+    },
+    {
+      "id": "nasm",
+      "language": "nasm",
+      "format": "tree-sitter-json",
+      "revision": "d1b3638d017f2a8585e26dcfc66fe1df94185e30",
+      "url": "https://github.com/naclsn/tree-sitter-nasm",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/naclsn/tree-sitter-nasm/d1b3638d017f2a8585e26dcfc66fe1df94185e30/src/grammar.json",
+          "sha256": "e217fd492f280f5a6c9c55ab600ef70cd03aaf0092a2f56ff19e61e9e4473041"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/naclsn/tree-sitter-nasm/d1b3638d017f2a8585e26dcfc66fe1df94185e30/src/node-types.json",
+          "sha256": "81365a1a853da9aa3fecba6632aa207f07e610237be3c1d51e8ea0c8ca39731b"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/naclsn/tree-sitter-nasm/d1b3638d017f2a8585e26dcfc66fe1df94185e30/LICENSE",
+          "sha256": "d6e36f2e5d337e6f72ea697a9675ed97fc53daf04522682d6f8db316b0e5b472"
+        }
+      ]
+    },
+    {
+      "id": "gas",
+      "language": "gas",
+      "format": "tree-sitter-json",
+      "revision": "839741fef4dab5128952334624905c82b40c7133",
+      "url": "https://github.com/RubixDev/tree-sitter-asm",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/RubixDev/tree-sitter-asm/839741fef4dab5128952334624905c82b40c7133/src/grammar.json",
+          "sha256": "f5eb26bfd2cf92ddfdec34b2fc420b0ac227df15b80e37443ae4bf9068a2454a"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/RubixDev/tree-sitter-asm/839741fef4dab5128952334624905c82b40c7133/src/node-types.json",
+          "sha256": "4edb3ac2c7f860b0d7ef09e1206679ebf6e4f4b8c6dc380cfb6c93cdb3f4061a"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/RubixDev/tree-sitter-asm/839741fef4dab5128952334624905c82b40c7133/LICENSE",
+          "sha256": "0e9f43573925c2e4b49f328a45c4df22c882191d77d876b0d18ecd60bd21e17c"
+        }
+      ]
+    },
+    {
+      "id": "arm64",
+      "language": "arm64",
+      "format": "tree-sitter-json",
+      "revision": "839741fef4dab5128952334624905c82b40c7133",
+      "url": "https://github.com/RubixDev/tree-sitter-asm",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/RubixDev/tree-sitter-asm/839741fef4dab5128952334624905c82b40c7133/src/grammar.json",
+          "sha256": "f5eb26bfd2cf92ddfdec34b2fc420b0ac227df15b80e37443ae4bf9068a2454a"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/RubixDev/tree-sitter-asm/839741fef4dab5128952334624905c82b40c7133/src/node-types.json",
+          "sha256": "4edb3ac2c7f860b0d7ef09e1206679ebf6e4f4b8c6dc380cfb6c93cdb3f4061a"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/RubixDev/tree-sitter-asm/839741fef4dab5128952334624905c82b40c7133/LICENSE",
+          "sha256": "0e9f43573925c2e4b49f328a45c4df22c882191d77d876b0d18ecd60bd21e17c"
+        }
+      ]
+    },
+    {
+      "id": "cil",
+      "language": "cil",
+      "format": "tree-sitter-json",
+      "revision": "1253cc43e38b8147de9a279084a2e20f68cbaa45",
+      "url": "https://github.com/AFatNiBBa/tree-sitter-cil",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/AFatNiBBa/tree-sitter-cil/1253cc43e38b8147de9a279084a2e20f68cbaa45/src/grammar.json",
+          "sha256": "0ed3fe54ea25458cedca9764cc4773bad9dc9f4c068fdc0120cb02e01f436a21"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/AFatNiBBa/tree-sitter-cil/1253cc43e38b8147de9a279084a2e20f68cbaa45/src/node-types.json",
+          "sha256": "9549da2d24a3d43b41d537aa94cb41d194c71aebe32741d13eaf1c7d0bc08c33"
+        }
+      ]
+    },
+    {
+      "id": "llvm",
+      "language": "llvm",
+      "format": "tree-sitter-json",
+      "revision": "2914786ae6774d4c4e25a230f4afe16aa68fe1c1",
+      "url": "https://github.com/benwilliamgraham/tree-sitter-llvm",
+      "source": "grammar.json",
+      "nodeTypes": "node-types.json",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/benwilliamgraham/tree-sitter-llvm/2914786ae6774d4c4e25a230f4afe16aa68fe1c1/src/grammar.json",
+          "sha256": "7930c120af9542715bb736dfe9225011e2495adc78b4ff9f44fe01e384aeff41"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/benwilliamgraham/tree-sitter-llvm/2914786ae6774d4c4e25a230f4afe16aa68fe1c1/src/node-types.json",
+          "sha256": "f2fa7d65556a7ee67245bea1919ce475386db307d1b9bf16c18f19818b498134"
+        },
+        {
+          "name": "LICENSE",
+          "url": "https://raw.githubusercontent.com/benwilliamgraham/tree-sitter-llvm/2914786ae6774d4c4e25a230f4afe16aa68fe1c1/LICENSE",
+          "sha256": "a292ff39c53d0d2af3a0804ec291737508f1c888efb148f8f2bd3030e7cfdc48"
+        }
+      ]
+    },
+    {
+      "id": "wat",
+      "language": "wat",
+      "format": "antlr",
+      "revision": "87a918f83e312505db4dd3576a0c1569537ab239",
+      "url": "https://github.com/antlr/grammars-v4",
+      "source": "grammar.g4",
+      "license": "grammar.g4",
+      "artifacts": [
+        {
+          "name": "grammar.g4",
+          "url": "https://raw.githubusercontent.com/antlr/grammars-v4/87a918f83e312505db4dd3576a0c1569537ab239/wat/WatParser.g4",
+          "sha256": "46a097aa33c8461309f9f564be6f02af6c4253df1e2633dd7e7d56f4580ed8a1"
+        },
+        {
+          "name": "lexer.g4",
+          "url": "https://raw.githubusercontent.com/antlr/grammars-v4/87a918f83e312505db4dd3576a0c1569537ab239/wat/WatLexer.g4",
+          "sha256": "5bdd852372ed4798136ecdaacf5c044cee5d8c1ac72722f8b3154d49b1dcfee1"
+        }
+      ],
+      "parts": ["grammar.g4", "lexer.g4"]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "perl",
+      "artifact": "node-types.json",
+      "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/src/node-types.json",
+      "status": 404
+    },
+    {
+      "id": "vb",
+      "artifact": "grammar.json",
+      "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/src/grammar.json",
+      "status": 404
+    },
+    {
+      "id": "vb",
+      "artifact": "node-types.json",
+      "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/src/node-types.json",
+      "status": 404
+    },
+    {
+      "id": "cil",
+      "reason": "No license artifact at standard upstream paths."
+    },
+    {
+      "id": "jvm",
+      "reason": "No matching grammar in pinned registries; binary containers and language editions require independent readers."
+    }
+  ]
+}

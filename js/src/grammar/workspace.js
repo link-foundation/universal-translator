@@ -5,6 +5,8 @@ import {
   grammarEmitter,
   grammarImporter,
   mergeGrammars,
+  parseGrammarLinks,
+  renderGrammarLinks,
 } from './engine.js';
 import { grammarConcrete, sourceNode } from './concrete.js';
 
@@ -37,6 +39,15 @@ function checkedGrammar(value) {
     throw new TypeError('A grammar transform must return a Grammar');
   }
   return value;
+}
+
+function exporter(format) {
+  return format === 'links'
+    ? (grammar) => ({
+        source: renderGrammarLinks(grammar),
+        report: { lossy: [] },
+      })
+    : grammarEmitter(format);
 }
 
 function validateHooks(hooks) {
@@ -132,7 +143,8 @@ export function createGrammarWorkspace(hooks = {}) {
           'A grammar source needs an id without colon and a language'
         );
       }
-      const importer = grammarImporter(format);
+      const importer =
+        format === 'links' ? parseGrammarLinks : grammarImporter(format);
       if (!importer) {
         throw new Error(`Unsupported grammar format ${format}`);
       }
@@ -206,7 +218,7 @@ export function createGrammarWorkspace(hooks = {}) {
       };
     },
     export(format, options) {
-      const emitter = grammarEmitter(format);
+      const emitter = exporter(format);
       if (!emitter) {
         throw new Error(`Unsupported grammar format ${format}`);
       }

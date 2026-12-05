@@ -1,0 +1,119 @@
+# Bulk grammar conversion investigation
+
+This continuation addresses the [December 5 review request](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7437656278)
+to import external grammars in bulk. It does not complete issue 57. Every task
+contract is still incomplete, and the conformance gate remains failing.
+
+## Requirements and evidence
+
+| Requirement                                                                | Implementation / evidence                                                                                                                                                                                                | Acceptance                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Every programming and draft task, all languages and editions, both engines | The independent inventory still reports 1,792 incomplete contracts across 123 target IDs; the three existing fixtures remain partial                                                                                     | Unfinished                                                         |
+| Keep CI and releases failing until the full matrix passes                  | The inventory and aggregate jobs remain strict; no coverage exceptions were added                                                                                                                                        | Gate retained                                                      |
+| Read all issue and PR feedback and required sub-issues                     | Archived issue, comments, timeline, PR conversation, inline comments and reviews; the sub-issue API returned an empty list                                                                                               | Research complete for the captured snapshot                        |
+| Automate external grammar conversion to Meta Language Links                | `scripts/import-grammar-catalog.mjs`, pinned `data/grammars/catalog.json`, serial downloads, digest verification, original artifacts and per-source reports                                                              | Implemented infrastructure; full grammar coverage unfinished       |
+| Preserve, transform, merge, parse and emit in both engines                 | Native Links import/export in both workspaces; shared fixture retains concepts and source names; existing transform/merge/runtime APIs remain available                                                                  | Focused JS verification passed; Rust execution requires hosted CI  |
+| Preserve generator data and identify incomplete lowerings                  | Full Tree-sitter data Links round-trip plus upstream native conversion reports; original ANTLR source, combined lexer/parser parts and rule notes retained                                                               | Verified for the measured bulk run                                 |
+| Diagnose and report upstream failures                                      | Multi-code-point case mappings generated invalid Links with an empty unsupported report; guarded patch, reproducer and [upstream issue 260](https://github.com/link-foundation/meta-language/issues/260)                 | Invalid output guarded; faithful Unicode folding still unsupported |
+| Regression tests, release metadata and parity                              | Both workspace suites use `data/grammar-links.lino`; catalog tests mock downloads and exercise failure continuation, digests, cache reuse, scanner gaps and stale-output removal; patch changeset and regenerated parity | Focused checks passed; complete task matrix unfinished             |
+| Final PR readiness                                                         | No requirement is waived by grammar conversion; `Fixes #57` stays in the PR description                                                                                                                                  | PR remains draft and unmerged                                      |
+
+## Root causes and approach
+
+The structural `tree-sitter-json` importer rejects full grammars referencing
+external scanner tokens and lowers several features to captures. It is not the
+native conversion API. The initial bulk experiment converted 16 of 38 sources
+and rejected 22, mostly on external tokens such as Python's `_dedent`.
+
+The same pinned Meta Language revision contains `importTreeSitterNative`,
+`renderTreeSitterNative` and their keyword/token-conflict helpers. Materializing
+these three additional files expands the verified dependency from 198 to 201
+files. This reuses the upstream converter for patterns, named and dynamic
+precedence, lexical precedence, aliases, fields, keywords and conflicts. The
+converter reports unported scanners and approximations. A placeholder that
+rejects input is an incomplete draft, not faithful grammar support.
+
+The catalog curator reads a pinned nvim-treesitter registry and adds explicit
+sources for Lean, Rocq, GML, WebAssembly text, VB.NET and CIL. Every downloaded
+artifact has an exact revision URL and SHA-256. It never evaluates upstream
+grammar JavaScript. Tree-sitter JSON and node types round-trip through the
+existing data adapter; original source, scanners, notices and conversion
+diagnostics are archived independently of the executable grammar.
+
+The command combines explicitly listed ANTLR lexer/parser parts. For WAT this
+changes the draft from 67 rules with unresolved lexer references to 172 rules
+with no undefined references. Lexer commands, predicates, actions, modes and
+import semantics still need reviewed native lowering, so ANTLR conversions
+remain incomplete. Declared references alone do not verify behavior.
+
+## Measured limits
+
+The 40-source run reports **14 converted, 23 incomplete and three failed**.
+All 40 have `semanticLowering: 'unverified'`. The report also retains five
+unresolved catalog records rather than silently dropping them:
+
+- Perl's pinned repository lacks generated `node-types.json`.
+- The selected VB.NET repository lacks generated grammar and node-type JSON.
+- CIL has no license artifact at the reviewed standard paths.
+- No matching JVM assembly grammar was selected from the pinned registries.
+
+Nim's native conversion initially failed because it emitted a singleton precedence
+declaration rejected by the Links reader. A second digest-checked patch omits
+empty and singleton orders, which impose no constraints, and retains orders
+with two or more entries. The regression verifies both parsing and rejection;
+the issue is reported as [upstream issue 261](https://github.com/link-foundation/meta-language/issues/261).
+Nim now produces a readable draft with its scanner gaps reported. The remaining
+failures are source/conversion gaps;
+they do not establish that translation itself is blocked externally. Binary
+container validation, language editions, scanner ports, semantic ontology
+readers, task-specific effects and target emitters remain required work.
+
+The converted group is C, Java, Go, Groovy, Objective-C, Pascal, Ada, Zig, Lean,
+Rocq, NASM, GNU assembly, ARM64 assembly and LLVM IR. This label means the
+recorded grammar could be serialized and read back without a reported native
+lowering gap. It does not assert dialect completeness, successful parsing of
+all programs, or behavioral conformance.
+
+The Unicode reproducer shows two failures before the changes: the workspace
+rejects `format: 'links'`, and unpatched native conversion of the pattern `ß`
+with flag `i` emits `(char SS)`. Afterward the workspace parses `hello мир`,
+and the converter emits valid Links with an explicit unsupported-production
+report. Both the scalar and class pattern forms have regression tests. The
+patch deliberately reports the missing lowering rather than changing the
+accepted language by treating `SS` as one character.
+
+## Verification and CI evidence
+
+```sh
+node --test --test-timeout=30000 js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
+bun test js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
+node experiments/issue-57-session/grammar-regression.mjs
+node scripts/build-parity-inventory.mjs --check
+cargo fmt --all -- --check
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammar-catalog
+node scripts/check-rosetta.mjs inventory
+```
+
+The focused Node and Bun runs each passed 19 tests. Parity checked 4,198 entries
+with the same 27 previously recorded engine gaps. The bulk command and task
+inventory exit 1 for the documented incomplete criteria. A serial Rust test
+build used optimization level 0 for Meta Language, no debug information and no
+incremental compilation. It was stopped when a compiler reached 2,234,568 KiB
+RSS near the shared 2.92 GiB container limit. No Rust execution result is
+claimed from that stopped build; the existing hosted Rust job provides that
+verification.
+
+Before this continuation, three Checks and release runs on
+`1b8763bbd46b37de2b5de19971990dcf1c6e7b8c` failed with the same inventory
+deficit. The newest run, [47491745322](https://github.com/link-foundation/universal-translator/actions/runs/47491745322),
+was created at `2026-12-05T06:59:48Z`. Its full log identifies the actual failure
+at line **507**: all 1,792 contracts incomplete across 123 IDs. Line **509**
+records exit 1. Lines **28844–28847** show the dependent aggregate failure
+`Failing jobs: rosetta-inventory`. The other checks in this run passed. The
+non-passing rollup included duplicate checks from the three repeated runs;
+the reported check count was not eight distinct implementation failures.
+
+The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
+registry research, complete compressed CI logs, focused logs, the before/after
+observation, the bulk report and compressed conversion artifacts. The original
+complete task inventory remains in `data/task-catalog.jsonl`.
