@@ -77,10 +77,13 @@
       "lowering": {
         "approximations": [],
         "unsupported": [
+          "reserved keyword sets require contextual lowering",
           "external _automatic_semicolon",
           "external jsx_text",
+          "member_expression: reserved keyword context",
           "external _ternary_qmark",
           "external _template_chars",
+          "_property_name: reserved keyword context",
           "external _automatic_semicolon has no native scanner",
           "external _template_chars has no native scanner",
           "external _ternary_qmark has no native scanner",
@@ -178,6 +181,7 @@
       "lowering": {
         "approximations": [],
         "unsupported": [
+          "reserved keyword sets require contextual lowering",
           "external _newline",
           "external _indent",
           "external _dedent",
@@ -380,7 +384,23 @@
       "lowering": {
         "approximations": [],
         "unsupported": [
+          "reserved keyword sets require contextual lowering",
           "external _eof",
+          "qualified_name: reserved keyword context",
+          "relative_name: reserved keyword context",
+          "_name: reserved keyword context",
+          "namespace_name: reserved keyword context",
+          "trait_declaration: reserved keyword context",
+          "interface_declaration: reserved keyword context",
+          "enum_declaration: reserved keyword context",
+          "enum_case: reserved keyword context",
+          "class_declaration: reserved keyword context",
+          "method_declaration: reserved keyword context",
+          "named_type: reserved keyword context",
+          "_class_const_element: reserved keyword context",
+          "class_constant_access_expression: reserved keyword context",
+          "_argument_name: reserved keyword context",
+          "_member_name: reserved keyword context",
           "external encapsed_string_chars_after_variable",
           "external encapsed_string_chars",
           "external encapsed_string_chars_after_variable_heredoc",
@@ -390,6 +410,7 @@
           "external nowdoc_string",
           "external execution_string_chars_after_variable",
           "external execution_string_chars",
+          "variable_name: reserved keyword context",
           "external _automatic_semicolon",
           "external _automatic_semicolon has no native scanner",
           "external encapsed_string_chars has no native scanner",
@@ -632,9 +653,11 @@
       },
       "lowering": {
         "approximations": [],
-        "unsupported": []
+        "unsupported": [
+          "reserved keyword sets require contextual lowering"
+        ]
       },
-      "status": "converted",
+      "status": "incomplete",
       "rules": 117,
       "undefinedRules": [],
       "externalTokens": [],
@@ -978,6 +1001,7 @@
       "lowering": {
         "approximations": [],
         "unsupported": [
+          "reserved keyword sets require contextual lowering",
           "external _name_gate",
           "external _colon_eol",
           "external _indent",
@@ -2009,9 +2033,9 @@
       ]
     }
   ],
-  "converted": 14,
+  "converted": 13,
   "failed": 3,
-  "incomplete": 23,
+  "incomplete": 24,
   "unresolved": [
     {
       "id": "perl",

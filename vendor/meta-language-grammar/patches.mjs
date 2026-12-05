@@ -109,6 +109,14 @@ function treeSitterNative(bytes) {
   return Buffer.from(source.replace(scalar, `${scalar}\n      ${guard('[lower, upper]')}`).replace(character, `        if (item.kind === 'char') {\n          const values = [item.value, item.value.toLowerCase(), item.value.toUpperCase()];\n          ${guard('values')}\n          return [...new Set(values)].map((value) => ({ kind: 'char', value }));\n        }`).replace(order, 'for (const order of (imported.precedences ?? []).filter((entries) => entries.length > 1))'));
 }
 
+function treeSitterReserved(bytes) {
+  const source = bytes.toString('utf8');
+  const report = '  const report = { approximations: [], unsupported: [] };';
+  const context = "      case 'RESERVED': return expr(node.content, inToken, keywords);";
+  if (source.split(report).length !== 2 || source.split(context).length !== 2) throw new Error('Review the Tree-sitter reserved-keyword patch against upstream');
+  return Buffer.from(source.replace(report, `${report}\n  if (Object.keys(grammar.reserved ?? {}).length) report.unsupported.push('reserved keyword sets require contextual lowering');`).replace(context, "      case 'RESERVED': throw new UnsupportedTreeSitterPattern('reserved keyword context');"));
+}
+
 export function patchMetaLanguage(path, bytes, revision, repository) {
   if (path === 'src/grammar-merge.js') {
     return Buffer.from(portableHash(bytes.toString('utf8')));
@@ -120,7 +128,7 @@ export function patchMetaLanguage(path, bytes, revision, repository) {
     return javascriptEmitter(bytes);
   }
   if (path === 'src/grammar-importers/tree-sitter-native.js') {
-    return treeSitterNative(bytes);
+    return treeSitterReserved(treeSitterNative(bytes));
   }
   return bytes;
 }

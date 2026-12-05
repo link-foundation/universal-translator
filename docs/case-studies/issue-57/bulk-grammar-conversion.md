@@ -48,7 +48,7 @@ remain incomplete. Declared references alone do not verify behavior.
 
 ## Measured limits
 
-The 40-source run reports **14 converted, 23 incomplete and three failed**.
+The 40-source run reports **13 converted, 24 incomplete and three failed**.
 All 40 have `semanticLowering: 'unverified'`. The report also retains five
 unresolved catalog records rather than silently dropping them:
 
@@ -68,7 +68,7 @@ they do not establish that translation itself is blocked externally. Binary
 container validation, language editions, scanner ports, semantic ontology
 readers, task-specific effects and target emitters remain required work.
 
-The converted group is C, Java, Go, Groovy, Objective-C, Pascal, Ada, Zig, Lean,
+The converted group is C, Java, Groovy, Objective-C, Pascal, Ada, Zig, Lean,
 Rocq, NASM, GNU assembly, ARM64 assembly and LLVM IR. This label means the
 recorded grammar could be serialized and read back without a reported native
 lowering gap. It does not assert dialect completeness, successful parsing of
@@ -82,6 +82,16 @@ report. Both the scalar and class pattern forms have regression tests. The
 patch deliberately reports the missing lowering rather than changing the
 accepted language by treating `SS` as one character.
 
+A subsequent audit found that `grammar.reserved` and `RESERVED` expressions
+were silently ignored by the native importer. A finite reproducer accepts
+`if if` even though `if` is in the global reserved set. The [Tree-sitter DSL](https://tree-sitter.github.io/tree-sitter/creating-parsers/2-the-grammar-dsl.html)
+defines contextual reserved-word overrides, which require explicit lowering.
+The new reporting guard marks those declarations unsupported and uses a valid
+failing draft for an unsupported context. It does not implement that missing
+semantic behavior. Go moves from converted to incomplete. The before/after
+observations and [upstream issue 262](https://github.com/link-foundation/meta-language/issues/262)
+record the evidence and suggested implementation.
+
 ## Verification and CI evidence
 
 ```sh
@@ -94,7 +104,7 @@ node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/gramma
 node scripts/check-rosetta.mjs inventory
 ```
 
-The focused Node and Bun runs each passed 19 tests. Parity checked 4,198 entries
+The focused Node and Bun runs each passed 20 tests. Parity checked 4,198 entries
 with the same 27 previously recorded engine gaps. The bulk command and task
 inventory exit 1 for the documented incomplete criteria. A serial Rust test
 build used optimization level 0 for Meta Language, no debug information and no
@@ -112,6 +122,16 @@ records exit 1. Lines **28844–28847** show the dependent aggregate failure
 `Failing jobs: rosetta-inventory`. The other checks in this run passed. The
 non-passing rollup included duplicate checks from the three repeated runs;
 the reported check count was not eight distinct implementation failures.
+
+The first new-head run, [47521264865](https://github.com/link-foundation/universal-translator/actions/runs/47521264865),
+tested `6f86cb9e69330e2d50a88843a01ab7e28f478658` after the push at
+`2026-12-05T12:44:35Z`. It passed syntax, lint, formatting, documentation,
+line limits and 2,709 Bun tests (two skips). Full-log lines **241–243** record
+the unchanged inventory failure; line **254** verifies live membership of all
+1,792 tasks. Lines **9689–9690** identify the inventory as the sole failing
+aggregate dependency. Rust/native jobs were skipped on draft synchronization;
+manual `checks` dispatch is required to exercise those jobs without marking
+the incomplete PR ready.
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after

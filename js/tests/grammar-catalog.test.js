@@ -46,6 +46,27 @@ it('omits vacuous precedence orders while retaining actual ordering', () => {
   expect(workspace.parse('y', { sourceId: 'toy' }).ok).toBe(false);
 });
 
+it('reports reserved keyword sets and contexts requiring native lowering', () => {
+  const native = importTreeSitterNative({
+    name: 'reserved',
+    reserved: { global: [{ type: 'STRING', value: 'if' }], property: [] },
+    rules: {
+      start: {
+        type: 'RESERVED',
+        context_name: 'property',
+        content: { type: 'STRING', value: 'if' },
+      },
+    },
+  });
+  expect(native.report.unsupported).toEqual([
+    'reserved keyword sets require contextual lowering',
+    'start: reserved keyword context',
+  ]);
+  expect(
+    grammarEngine.parseGrammarLinks(renderTreeSitterNative(native)).ruleNames()
+  ).toEqual(['start']);
+});
+
 it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'antlr-catalog-'));
   const files = {
