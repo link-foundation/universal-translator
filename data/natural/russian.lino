@@ -42,7 +42,7 @@ natural:
       function: (sequence: (literal: 'Определить ') (capture: name) (literal: ' через ') (capture: parameters))
       function-without-parameters: (sequence: (literal: 'Определить ') (capture: name))
       declare: (choice: (sequence: (literal: 'Создать ') (capture: name) (literal: ' со значением ') (capture: value)) (sequence: (literal: 'Пусть ') (capture: name) (literal: ' равно ') (capture: value)) (sequence: (literal: 'Пусть ') (capture: name) (literal: ' будет ') (capture: value)))
-      assign: (choice: (sequence: (literal: 'Изменить ') (capture: name) (literal: ' на ') (capture: value)) (sequence: (literal: 'Установить ') (capture: name) (literal: ' в ') (capture: value)) (sequence: (literal: 'Присвоить ') (capture: name) (literal: ' значение ') (capture: value)))
+      assign: (choice: (sequence: (literal: 'Изменить ') (capture: name) (literal: ' на ') (capture: value)) (sequence: (literal: 'Установить ') (capture: name) (literal: ' в ') (capture: value)) (sequence: (literal: 'Присвоить ') (capture: name) (literal: ' значение ') (capture: value)) (sequence: (capture: name) (literal: ' равно ') (capture: value)))
       increase: (sequence: (literal: 'Увеличить ') (capture: name) (literal: ' на ') (capture: value))
       decrease: (sequence: (literal: 'Уменьшить ') (capture: name) (literal: ' на ') (capture: value))
       print-line: (choice: (sequence: (literal: 'Написать ') (capture: value) (literal: ' и закончить строку')) (sequence: (literal: 'Напечатать ') (capture: value)) (sequence: (literal: 'Вывести ') (capture: value)) (sequence: (literal: 'Показать ') (capture: value)))
