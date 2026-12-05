@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.2
+
+### Patch Changes
+
+- 86ed8a3: Preserve large decimal integers when translating controlled English to Python. Keep the digits exact in the shared representation and when reading the generated Python back.
+
 ## 0.31.1
 
 ### Patch Changes
