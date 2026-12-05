@@ -198,7 +198,9 @@ function collectionExpression(expression, language) {
 // or more is spelled with an exponent already.
 function numberToken({ type, value }) {
   const real =
-    type === 'real' && Number.isInteger(value) && Math.abs(value) < 1e21;
+    type === 'real' &&
+    (typeof value === 'string' ||
+      (Number.isInteger(value) && Math.abs(value) < 1e21));
   return { type: 'number', value: real ? `${value}.0` : value };
 }
 

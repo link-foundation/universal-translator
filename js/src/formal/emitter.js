@@ -454,9 +454,10 @@ class BaseEmitter {
 
   number({ value }, parent) {
     // R needs a suffix to keep integers integral: 1L.
-    const suffix = Number.isInteger(value)
-      ? (this.syntax.numberSuffix ?? '')
-      : '';
+    const suffix =
+      typeof value === 'string' || Number.isInteger(value)
+        ? (this.syntax.numberSuffix ?? '')
+        : '';
     const written = `${value}${suffix}`;
     return value < 0 && parent > 6 ? `(${written})` : written;
   }
@@ -1284,7 +1285,9 @@ const embeddings = {
 };
 
 const isLiteralRange = (start, end) =>
-  start.kind === 'Number' && end.kind === 'Number' && start.value < end.value;
+  start.kind === 'Number' &&
+  end.kind === 'Number' &&
+  Number(start.value) < Number(end.value);
 
 const compoundOperators = {
   add: '+=',

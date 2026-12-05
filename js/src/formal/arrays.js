@@ -25,7 +25,7 @@ export function offset(expression, delta) {
   if (delta === 0) {
     return expression;
   }
-  if (expression.kind === 'Number') {
+  if (expression.kind === 'Number' && typeof expression.value === 'number') {
     return number(expression.value + delta);
   }
   const { operator, left, right } = expression;
@@ -33,6 +33,7 @@ export function offset(expression, delta) {
     expression.kind === 'Binary' &&
     (operator === 'add' || operator === 'subtract') &&
     right.kind === 'Number' &&
+    typeof right.value === 'number' &&
     right.value > 0
   ) {
     const current = operator === 'add' ? right.value : -right.value;

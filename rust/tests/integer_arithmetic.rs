@@ -1,7 +1,7 @@
 //! Shared rounding contracts and full helper-algorithm recognition.
 use universal_translator::meta::{Node, same_meaning, walk};
 use universal_translator::natural::natural_language_ids;
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Options, Translator};
 const FLOOR: &str = "print(-7 // 3)\nprint(-7 % 3)\n";
 const TRUNC: &str =
     "int main(void) { printf(\"%d\\n\", -7 / 3); printf(\"%d\\n\", -7 % 3); return 0; }";
@@ -21,6 +21,63 @@ fn equivalent(t: &Translator, meta: &Node, language: &str) {
     let read = t.to_meta(&written, language).unwrap();
     assert!(same_meaning(meta, &read), "{language}: {written}\n{read:?}");
 }
+
+#[test]
+fn preserves_exact_decimal_integers_from_english_in_python_fragments() {
+    let translator = Translator::new();
+    for (source, expected) in [
+        ("1000111222333444555", "1000111222333444555"),
+        ("-9007199254740993", "-9007199254740993"),
+        (
+            "000123456789012345678901234567890",
+            "123456789012345678901234567890",
+        ),
+        ("9007199254740991", "9007199254740991"),
+        ("1.5e2", "150.0"),
+    ] {
+        let english = format!("set x to {source} plus 1");
+        let result = translator
+            .translate_partial(&english, "english", "python", Options::default(), true)
+            .unwrap();
+        assert!(result.complete);
+        assert_eq!(result.text, format!("x = {expected} + 1\n"));
+
+        let meta = translator.to_meta(&english, "english").unwrap();
+        let python = translator.to_meta(&result.text, "python").unwrap();
+        let first_value = |program: &Node| {
+            program.node("main").unwrap().nodes("statements")[0]
+                .node("value")
+                .unwrap()
+                .clone()
+        };
+        assert!(same_meaning(&first_value(&meta), &first_value(&python)));
+        equivalent(&translator, &meta, "english");
+    }
+}
+
+#[test]
+fn keeps_wide_integers_in_typed_arguments_and_real_arrays() {
+    let translator = Translator::new();
+    let argument = translator
+        .translate(
+            "def identity(x):\n    return x\nprint(identity(1000111222333444555))\n",
+            "python",
+            "fortran",
+            Mode::ContextDependent,
+        )
+        .unwrap();
+    assert!(argument.contains("identity(1000111222333444555_8)"));
+    let array = translator
+        .translate(
+            "values = [1000111222333444555, 1.5]\n",
+            "python",
+            "javascript",
+            Mode::ContextDependent,
+        )
+        .unwrap();
+    assert!(array.contains("[1000111222333444555.0, 1.5]"));
+}
+
 #[test]
 fn distinguishes_source_rounding_and_remainder_signs() {
     let t = Translator::new();
