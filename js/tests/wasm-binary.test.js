@@ -11,10 +11,12 @@ const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
   1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 7, 8, 1, 4, 109, 97, 105, 110, 0, 0,
 ];
-const moduleWithBody = (body) =>
+const moduleWithBody = (body, table = []) =>
   Uint8Array.from([
     ...header,
-    ...main,
+    ...main.slice(0, 10),
+    ...table,
+    ...main.slice(10),
     10,
     body.length + 2,
     1,
@@ -23,6 +25,23 @@ const moduleWithBody = (body) =>
   ]);
 
 describe('WebAssembly binary', () => {
+  it('accepts a private unused function table while rejecting observable tables', () => {
+    const body = [0, 0x42, 42, 0x1a, 0x0b];
+    const table = [4, 5, 1, 0x70, 1, 1, 1];
+    const input = moduleWithBody(body, table);
+    expect(globalThis.WebAssembly.validate(input)).toBe(true);
+    expect(readWasmBinary(input).main.code).toEqual(
+      readWasmBinary(moduleWithBody(body)).main.code
+    );
+
+    const tableSize = moduleWithBody([0, 0xfc, 16, 0, 0x1a, 0x0b], table);
+    expect(globalThis.WebAssembly.validate(tableSize)).toBe(true);
+    expect(() => readWasmBinary(tableSize)).toThrow('unsupported opcode 0xfc');
+
+    const invalidLimits = moduleWithBody(body, [4, 5, 1, 0x70, 1, 2, 1]);
+    expect(() => readWasmBinary(invalidLimits)).toThrow('invalid table limits');
+  });
+
   it('decodes executable instructions and uses the ordinary machine lifting stage', () => {
     const { functions, main: entry } = readWasmBinary(fixture);
     expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([

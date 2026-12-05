@@ -119,7 +119,7 @@ fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 11]> {
             content.name()?;
             continue;
         }
-        if id <= previous || !matches!(id, 1 | 2 | 3 | 7 | 10) {
+        if id <= previous || !matches!(id, 1 | 2 | 3 | 4 | 7 | 10) {
             return Err(content.error(format!("unsupported or out-of-order section {id}")));
         }
         result[usize::from(id)] = Some(content);
@@ -175,6 +175,22 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<(Signatur
         ("env", "print_newline", 0, 0) => Ok((signature, Instruction::PrintNewline)),
         _ => Err(reader.error(format!("unsupported function import {module}.{field}"))),
     }
+}
+
+fn read_table(reader: &mut Reader<'_>) -> Result<()> {
+    reader.expect(0x70, "only funcref tables are supported")?;
+    let limits = reader.byte()?;
+    if limits > 1 {
+        return Err(reader.error("only 32-bit table limits are supported"));
+    }
+    let minimum = reader.uint()?;
+    if limits == 1 && reader.uint()? < minimum {
+        return Err(reader.error("invalid table limits"));
+    }
+    if minimum > MAX_ITEMS {
+        return Err(reader.error("table exceeds the supported initial size"));
+    }
+    Ok(())
 }
 
 fn fresh_name(mut name: String, used: &mut HashSet<String>) -> String {
@@ -379,6 +395,9 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let types = read_vector(parts[1].take(), read_type)?;
     let imports = read_vector(parts[2].take(), |item| read_import(item, &types))?;
     let signatures = read_vector(parts[3].take(), |item| signature(item, &types))?;
+    // The supported imports, exports, sections and opcodes cannot expose or
+    // access a table. Validate its declaration without materializing it.
+    read_vector(parts[4].take(), read_table)?;
     let names = function_names(parts[7].take(), imports.len(), signatures.len())?;
     let calls = Calls {
         imports: &imports,

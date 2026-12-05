@@ -38,6 +38,32 @@ fn reads_and_translates_a_webassembly_binary() {
 }
 
 #[test]
+fn accepts_a_private_unused_webassembly_function_table() {
+    let prefix = [
+        0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0,
+    ];
+    let export = [7, 8, 1, 4, b'm', b'a', b'i', b'n', 0, 0];
+    let table = [4, 5, 1, 0x70, 1, 1, 1];
+    let body = [10, 7, 1, 5, 0, 0x42, 42, 0x1a, 0x0b];
+    let module = [&prefix[..], &table, &export, &body].concat();
+    let no_table = [&prefix[..], &export, &body].concat();
+    assert_eq!(
+        read_wasm_binary(&module).unwrap().main.code,
+        read_wasm_binary(&no_table).unwrap().main.code
+    );
+
+    let table_size = [10, 8, 1, 6, 0, 0xfc, 16, 0, 0x1a, 0x0b];
+    let observable = [&prefix[..], &table, &export, &table_size].concat();
+    let error = read_wasm_binary(&observable).unwrap_err().to_string();
+    assert!(error.contains("unsupported opcode 0xfc"), "{error}");
+
+    let invalid_limits = [4, 5, 1, 0x70, 1, 2, 1];
+    let invalid = [&prefix[..], &invalid_limits, &export, &body].concat();
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("invalid table limits"), "{error}");
+}
+
+#[test]
 fn rejects_invalid_webassembly_binary() {
     let wrong_version = [0, 0x61, 0x73, 0x6d, 2, 0, 0, 0];
     let invalid_size = [

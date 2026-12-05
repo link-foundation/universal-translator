@@ -3,3 +3,5 @@
 ---
 
 Read JavaScript and TypeScript `for` statements with an unbraced body in both translator implementations. Add a Rosetta Code conformance gate that requires behavioral coverage of every pinned programming and draft task.
+
+Read WebAssembly binaries with a private, unused 32-bit function table in both translators.

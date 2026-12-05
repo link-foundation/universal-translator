@@ -118,7 +118,7 @@ function sections(reader) {
       content.name();
       continue;
     }
-    if (id <= previous || ![1, 2, 3, 7, 10].includes(id)) {
+    if (id <= previous || ![1, 2, 3, 4, 7, 10].includes(id)) {
       throw content.error(`unsupported or out-of-order section ${id}`);
     }
     result.set(id, content);
@@ -165,6 +165,21 @@ function readImport(reader, types) {
     throw reader.error(`unsupported function import ${module}.${field}`);
   }
   return { ...type, operation: host[0] };
+}
+
+function readTable(reader) {
+  reader.expect(0x70, 'only funcref tables are supported');
+  const limits = reader.byte();
+  if (limits !== 0 && limits !== 1) {
+    throw reader.error('only 32-bit table limits are supported');
+  }
+  const minimum = reader.uint();
+  if (limits === 1 && reader.uint() < minimum) {
+    throw reader.error('invalid table limits');
+  }
+  if (minimum > maxItems) {
+    throw reader.error('table exceeds the supported initial size');
+  }
 }
 
 function freshName(base, used) {
@@ -315,6 +330,9 @@ export function readWasmBinary(source) {
   const types = readVector(parts.get(1), readType);
   const imports = readVector(parts.get(2), (item) => readImport(item, types));
   const functions = readVector(parts.get(3), (item) => signature(item, types));
+  // The supported imports, exports, sections and opcodes cannot expose or
+  // access a table. Validate its declaration without materializing it.
+  readVector(parts.get(4), readTable);
   const named = exportNames(parts.get(7), imports, functions);
   const callable = [...imports, ...named];
   const bodies = readVector(parts.get(10), (item) => item.slice());

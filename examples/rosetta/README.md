@@ -23,4 +23,4 @@ node experiments/issue-57-100-doors.mjs --native-binaries
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
-The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those same bytes through the translator's binary readers, which still reject the table section and array allocation used by these programs. It also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader validates the private table declaration and stops at the linear memory section. The JVM reader stops at array allocation. The probe also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
