@@ -62,11 +62,13 @@ those paths rather than introduce a parallel parser framework.
 The [bulk conversion case study](../../docs/case-studies/issue-57/bulk-grammar-conversion.md)
 maps each requirement to implementation and verification. The measured catalog
 has 19 converted, 24 incomplete and three failed sources, including six existing
-native alternatives; semantic lowering remains unverified for all 46. Twenty-one
-focused tests pass in Node and Bun. Shared scanner fixtures cover nine inputs
+native alternatives; semantic lowering remains unverified for all 46. Thirty-six
+focused grammar tests pass in Node and Bun. Shared scanner fixtures cover nine inputs
 and preserve their original source. Rust formatting passes; the manual hosted
 run on `35cdce1` passed 573 Rust tests, CLI parity and both native translation
-jobs. The additional scanner regression still needs hosted execution. Local
+jobs. The scanner regression passed the subsequent hosted run on `7d40e7f`.
+The Unicode 16 simple-folding regression passes locally, and its complete
+2,938-scalar table matches the Rust reference; the shared Rust fixture needs CI. Local
 compilation was stopped near the shared memory limit. Three upstream defects have regression
 tests and reports in Meta Language issues 260, 261 and 262. All 1,792 task contracts
 remain incomplete. Preserve the failing gate and leave this PR draft.
@@ -77,3 +79,7 @@ Node and Bun, including the numeric control. The independent Python example
 passes eight native pairs across JavaScript, Python, C and C++. The shared Rust
 meaning regression requires hosted execution. See the
 [semantic case study](../../docs/case-studies/issue-57/text-repetition.md).
+
+CI on `31c1b0d` found three Bun and two corresponding Rust integration failures
+in Meta snapshots and the independent example structure comparison. Correct
+those before claiming the semantic change passes hosted checks.

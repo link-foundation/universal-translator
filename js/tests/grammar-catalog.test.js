@@ -11,17 +11,13 @@ import {
   renderTreeSitterNative,
 } from '../../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
 
-it('reports unsupported case expansion without generating invalid Links', () => {
+it('imports simple case folding without invalid scalar expansions', () => {
   for (const value of ['ß', '[ß]']) {
     const native = importTreeSitterNative({
       name: 'case_fold',
       rules: { start: { type: 'PATTERN', value, flags: 'i' } },
     });
-    expect(
-      native.report.unsupported.some((note) =>
-        note.includes('multi-code-point case mapping')
-      )
-    ).toBe(true);
+    expect(native.report.unsupported).toEqual([]);
     expect(
       grammarEngine
         .parseGrammarLinks(renderTreeSitterNative(native))
