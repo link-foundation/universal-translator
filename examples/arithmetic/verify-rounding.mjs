@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createTranslator } from '../../js/src/index.js';
+import { javascriptRuntime } from '../programs/javascript-runtime.mjs';
 
 const options = { encoding: 'utf8', maxBuffer: 64 * 1024 };
 const folder = mkdtempSync(join(tmpdir(), 'universal-rounding-'));
@@ -14,9 +15,9 @@ const translator = createTranslator();
 const available = (command) =>
   !spawnSync(command, ['--version'], options).error;
 const targets = [
-  ['javascript', 'node', ['-e']],
-  ['javascript@es5', 'node', ['-e']],
-  ['typescript', 'node', ['--input-type=module', '-e']],
+  ['javascript', javascriptRuntime, ['-e']],
+  ['javascript@es5', javascriptRuntime, ['-e']],
+  ['typescript', javascriptRuntime, []],
   ['python', 'python3', ['-c']],
   ['ruby', 'ruby', ['-e']],
   ['perl', 'perl', ['-we']],
@@ -33,7 +34,7 @@ function run(language, command, args, written) {
   if (language === 'typescript') {
     const file = join(folder, 'program.ts');
     writeFileSync(file, written);
-    return execFileSync('node', [file], options);
+    return execFileSync(command, [file], options);
   }
   if (['c', 'cpp', 'rust', 'llvm'].includes(language)) {
     const suffix = { c: 'c', cpp: 'cpp', rust: 'rs', llvm: 'll' }[language];

@@ -3,7 +3,7 @@
 // surface concepts (calls, imports, classes) that later rule layers
 // interpret. The parser never decides what a program means.
 
-import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
+import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
@@ -28,6 +28,7 @@ import { questionSuffix, propertyAssignment } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
 import { parseSource } from './source-parser.js';
+import { parseTextLiteral } from './parse-text-literal.js';
 import { sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
@@ -1293,159 +1294,8 @@ class BaseParser {
   }
 
   textLiteral(token) {
-    const style =
-      token.quote === "'" && ['php', 'ruby'].includes(this.syntax.id)
-        ? 'plain'
-        : token.style;
-    // Text read with doubled quotes (token.decoded) has no escapes.
-    const decode = (raw) => (token.decoded ? raw : decodeEscapes(raw));
-    if (style === 'plain' || !style) {
-      return text(
-        token.quote === "'" && this.syntax.id === 'php'
-          ? token.value
-          : decode(token.value)
-      );
-    }
-    const parts = [];
-    for (const piece of splitInterpolation(token.value, style)) {
-      if (typeof piece === 'string') {
-        parts.push(text(decode(piece)));
-      } else {
-        const innerSyntax = { ...this.syntax, variableSigil: '$' };
-        const parser = new this.constructor(
-          tokenize(piece.code, innerSyntax),
-          innerSyntax
-        );
-        const expression = parser.expression();
-        while (parser.peek().type === 'newline') {
-          parser.next();
-        }
-        if (parser.peek().type !== 'end') {
-          throw new SyntaxError(
-            `Unexpected "${parser.peek().value}" in interpolation`,
-            token.line
-          );
-        }
-        parts.push(expression);
-      }
-    }
-    // `""` in Ruby or PHP is an empty text, not an empty interpolation.
-    if (parts.length === 0) {
-      return text('');
-    }
-    if (
-      parts.length === 1 &&
-      parts[0].kind === 'Text' &&
-      this.syntax.id !== 'python'
-    ) {
-      return parts[0];
-    }
-    return node('Interpolation', { parts });
+    return parseTextLiteral(token, this.syntax, this.constructor);
   }
-}
-
-// Where an embedded expression starts and which bracket closes it.
-const interpolationOpeners = {
-  braces: [['{', '}']],
-  'dollar-braces': [['${', '}']],
-  'hash-braces': [['#{', '}']],
-  dollar: [
-    ['${', '}'],
-    ['{$', '}', '$'],
-  ],
-  'backslash-parentheses': [['\\(', ')']],
-  'dollar-doubled': [['${', '}']],
-  'dollar-parentheses': [['$(', ')']],
-};
-// Styles where $name embeds a variable.
-const dollarStyles = new Set([
-  'dollar',
-  'dollar-doubled',
-  'dollar-parentheses',
-]);
-
-// Split interpolated text into literal strings and { code } pieces. Nested
-// brackets inside the embedded expression are balanced, so "\(f(x))" works.
-function splitInterpolation(value, style) {
-  const pieces = [];
-  let literal = '';
-  const flush = () => {
-    if (literal) {
-      pieces.push(literal);
-    }
-    literal = '';
-  };
-  let index = 0;
-  while (index < value.length) {
-    const code = embeddedCode(value, index, style);
-    if (code) {
-      flush();
-      pieces.push({ code: code.code });
-      index = code.end;
-      continue;
-    }
-    const length = literalLength(value, index, style);
-    // A doubled brace stands for one brace.
-    literal +=
-      length === 2 && value[index] !== '\\'
-        ? value[index]
-        : value.slice(index, index + length);
-    index += length;
-  }
-  flush();
-  return pieces;
-}
-
-// How many characters of literal text start at index: an escape sequence or
-// a doubled brace counts as two.
-function literalLength(value, index, style) {
-  if (value[index] === '\\' && style !== 'backslash-parentheses') {
-    return 2;
-  }
-  if (
-    style === 'braces' &&
-    (value.startsWith('{{', index) || value.startsWith('}}', index))
-  ) {
-    return 2;
-  }
-  if (style === 'dollar-doubled' && value.startsWith('$$', index)) {
-    return 2;
-  }
-  return value[index] === '\\' && !value.startsWith('\\(', index) ? 2 : 1;
-}
-
-// Code embedded in text at index, with the index just after it.
-function embeddedCode(value, index, style) {
-  if (literalLength(value, index, style) === 2) {
-    return undefined;
-  }
-  const opener = interpolationOpeners[style].find(([open]) =>
-    value.startsWith(open, index)
-  );
-  if (!opener) {
-    const variable =
-      dollarStyles.has(style) && /^\$[A-Za-z_]\w*/.exec(value.slice(index));
-    return variable
-      ? { code: variable[0].slice(1), end: index + variable[0].length }
-      : undefined;
-  }
-  const [open, close, keep = ''] = opener;
-  const end = closingIndex(value, index + open.length, close);
-  return { code: keep + value.slice(index + open.length, end - 1), end };
-}
-
-// The index just after the bracket that closes one already opened.
-function closingIndex(value, start, close) {
-  const inner = close === '}' ? '{' : '(';
-  let depth = 1;
-  let end = start;
-  for (; end < value.length && depth > 0; end += 1) {
-    depth += value[end] === inner ? 1 : value[end] === close ? -1 : 0;
-  }
-  if (depth !== 0) {
-    throw new SyntaxError(`Unclosed "${inner}" in text`, 0);
-  }
-  return end;
 }
 
 // Constructing the node outside the parser leaves the entire postfix

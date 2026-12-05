@@ -194,8 +194,10 @@ describe('credential-free PR release versioning', () => {
     const lint = workflow.split('\n  lint:')[1].split('\n  test:')[0];
     expect(lint).toContain('needs: [detect-changes]');
     expect(lint).toContain('Dry-run release versioning');
-    expect(lint).toContain('npm run changeset:version');
-    expect(lint).toContain(
+    expect(lint).toContain('bash scripts/dry-run-versioning.sh');
+    const script = readFileSync('scripts/dry-run-versioning.sh', 'utf8');
+    expect(script).toContain('npm run changeset:version');
+    expect(script).toContain(
       "trap 'git restore --source=HEAD --staged --worktree -- .' EXIT"
     );
     expect(lint.indexOf('Dry-run release versioning')).toBeGreaterThan(
@@ -204,30 +206,13 @@ describe('credential-free PR release versioning', () => {
   });
 });
 
-// Extracts the shell script of a `run: |` block from the release workflow.
-function stepScript(name) {
-  const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
-    .replaceAll('\r\n', '\n')
-    .split('\n');
-  const start = workflow.indexOf(`      - name: ${name}`);
-  const run = workflow.indexOf('        run: |', start);
-  const body = [];
-  for (const line of workflow.slice(run + 1)) {
-    if (line.trim() && !line.startsWith('          ')) {
-      break;
-    }
-    body.push(line.slice(10));
-  }
-  return body.join('\n');
-}
-
 describe('versioning dry run without changesets', () => {
   // A docs-only pull request needs no changeset, and a missing one is reported
   // by changeset-check; failing here would also skip ESLint and Prettier.
   itUnless(sandboxed, noPosixShell)(
     'skips with a notice and leaves the later lint steps to run',
     () => {
-      const script = stepScript('Dry-run release versioning (PR only)');
+      const script = readFileSync('scripts/dry-run-versioning.sh', 'utf8');
       const cwd = mkdtempSync(join(tmpdir(), 'dry-run-'));
       try {
         mkdirSync(join(cwd, '.changeset'));
@@ -235,7 +220,7 @@ describe('versioning dry run without changesets', () => {
         const run = () =>
           spawnSync(
             'bash',
-            ['-e', '-c', `npm() { echo "npm $*"; }\n${script}`],
+            ['-e', '-c', `npm() { echo "npm $*"; }; git() { :; }\n${script}`],
             {
               cwd,
               encoding: 'utf8',

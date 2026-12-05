@@ -6,6 +6,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import { extensions } from '../examples/programs/verify-native.mjs';
 import {
+  javascriptRuntime,
+  javascriptStdinArgs,
+} from '../examples/programs/javascript-runtime.mjs';
+import {
   createSourceSyntaxCodec,
   queryLanguageIds,
   writeSourceDocument,
@@ -46,7 +50,7 @@ if (modulePath) {
   jsEnvironment.UNIVERSAL_TRANSLATOR_META_LANGUAGE = resolve(modulePath);
 }
 const jsCli = (arguments_, input) =>
-  run(process.execPath, ['bin/universal-translator.js', ...arguments_], {
+  run(javascriptRuntime, ['bin/universal-translator.js', ...arguments_], {
     input,
     env: jsEnvironment,
   });
@@ -147,7 +151,7 @@ console.log(
 function runProgram(language, source) {
   if (language === 'javascript') {
     return success(
-      run(process.execPath, ['--input-type=module'], { input: source })
+      run(javascriptRuntime, javascriptStdinArgs(), { input: source })
     );
   }
   const directory = mkdtempSync(join(tmpdir(), 'syntax-exchange-'));

@@ -9,7 +9,7 @@ describe('version-and-commit.mjs formats the release commit', () => {
   it('checks staged files with prettier between staging and committing', () => {
     // The formatting logic lives in checkStagedFormatting(), which is defined
     // above main(); the ordering that matters is at the call site.
-    const staged = script.indexOf('await $`git add -A`');
+    const staged = script.indexOf('await stageReleaseMetadata();');
     const checkCall = script.indexOf('await checkStagedFormatting();');
     const prettier = formatting.indexOf("'prettier', '--check'");
     const commit = script.indexOf("await runStrict('git', ['commit'");
@@ -31,6 +31,20 @@ describe('version-and-commit.mjs formats the release commit', () => {
 });
 
 describe('version-and-commit.mjs push failure reporting', () => {
+  it('resolves the validated checkout before merging pending fragments', () => {
+    const remote = script.indexOf("headRef: 'origin/main'");
+    const merge = script.indexOf('node scripts/merge-changesets.mjs');
+    expect(remote).toBeGreaterThan(-1);
+    expect(merge).toBeGreaterThan(remote);
+    expect(script).toContain('--release-parent ${validatedSha}');
+    expect(readFileSync('.github/workflows/release.yml', 'utf8')).not.toContain(
+      'run: node scripts/merge-changesets.mjs'
+    );
+    expect(readFileSync('.github/workflows/release.yml', 'utf8')).not.toContain(
+      'publish-to-npm.mjs --should-pull'
+    );
+  });
+
   // $ now rejects on non-zero (errexit), so a push that never landed reaches
   // the catch as a rejection and must say which version failed to land.
   it('reports the version when the push helper exits non-zero', () => {

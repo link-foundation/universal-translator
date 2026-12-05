@@ -91,6 +91,7 @@ export async function pushWithRecovery({
   remote = 'origin',
   branch = 'main',
   label,
+  releaseParent,
   mergeAttempts,
   mergeDelayMs,
   sleepFn,
@@ -131,6 +132,12 @@ export async function pushWithRecovery({
     throw new CommandFailedError('git', pushArgs, first);
   }
 
+  if (releaseParent) {
+    throw new Error(
+      `The branch changed after validating release parent ${releaseParent}. Run CI on current main before publishing.`
+    );
+  }
+
   logger.log(
     `::warning::Initial push failed; rebasing on ${remote}/${branch} before retry.`
   );
@@ -166,6 +173,7 @@ export async function main(argv) {
     remote,
     branch,
     label: options.label,
+    releaseParent: options['release-parent'],
     mergeAttempts: options['merge-attempts']
       ? Number(options['merge-attempts'])
       : undefined,
