@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 
-import { detectLanguage, translate } from '../src/index.js';
+import { createTranslator, detectLanguage, translate } from '../src/index.js';
 import {
   naturalLanguage,
   naturalLanguageIds,
@@ -20,6 +20,46 @@ const canonical =
   'Create n with value 0.\nWhile n falls below 3, repeat this:\n  Change n to n plus 1.\nWrite n and end the line.\n';
 const prefix =
   'natural:\n  id: message-grammar\n  extends: english\n  grammar:\n';
+
+describe('Russian assignment fragments', () => {
+  it('auto-detects a bare assignment and preserves its large integer', () => {
+    const translator = createTranslator();
+    const source = 'Икс равно 1000111222333444555 плюс 1';
+    const [detected] = translator.detectLanguage(source);
+    assert.equal(detected.id, 'russian');
+    assert.equal(detected.reads, true);
+
+    const result = translator.translatePartial(source, detected.id, 'python', {
+      mode: 'context-dependent',
+      fragment: true,
+    });
+    assert.equal(result.complete, true);
+    assert.equal(result.text, 'икс = 1000111222333444555 + 1\n');
+  });
+
+  it('preserves exact signed integers and keeps равно as equality in conditions', () => {
+    const digits = '123456789012345678901234567890';
+    const source = `Пусть n равно -${digits}.\nЕсли n равно -${digits}:\n  Вывести 2.5.\n`;
+    const python = `n = -${digits}\nif n == -${digits}:\n    print(2.5)\n`;
+    assert.equal(translate(source, 'russian', 'python'), python);
+    assert.equal(
+      translate(translate(python, 'python', 'russian'), 'russian', 'python'),
+      python
+    );
+    assert.equal(translate('n равно 1.', 'russian', 'python'), 'n = 1\n');
+  });
+
+  it('keeps large integers exact when inferring function types or adjusting array indices', () => {
+    const digits = '1000111222333444555';
+    const source = `def exact():\n    return ${digits}\nprint(exact())\n`;
+    const russian = translate(source, 'python', 'russian');
+    assert.ok(russian.includes(`Вернуть ${digits}.`), russian);
+    assert.equal(
+      translate(`values = [1]\nprint(values[${digits}])\n`, 'python', 'lua'),
+      `local values = {1}\nprint(values[${digits} + 1])\n`
+    );
+  });
+});
 
 describe('declarative controlled grammar', () => {
   it('allows profile productions to reuse terms and other productions', () => {
