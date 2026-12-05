@@ -54,6 +54,7 @@ function definition(name, reversed, countType, fresh) {
     name,
     parameters: reversed ? parameters.reverse() : parameters,
     returnType: 'text',
+    blankAfter: true,
     body: block(statements),
     comments: [],
   });
@@ -77,7 +78,7 @@ export function lowerTextRepetition(program, { from } = {}) {
   const fresh = (base) => {
     let name = base;
     for (let suffix = 2; used.has(name); suffix += 1) {
-      name = `${base}-${suffix}`;
+      name = `${base}${suffix}`;
     }
     used.add(name);
     return name;

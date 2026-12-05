@@ -15,7 +15,7 @@ fn fresh(used: &mut HashSet<String>, base: &str) -> String {
     let mut name = base.to_owned();
     let mut suffix = 2;
     while !used.insert(name.clone()) {
-        name = format!("{base}-{suffix}");
+        name = format!("{base}{suffix}");
         suffix += 1;
     }
     name
@@ -79,6 +79,7 @@ fn definition(name: &str, reversed: bool, count_type: &str, used: &mut HashSet<S
         .with("name", name)
         .with("parameters", parameters)
         .with("returnType", "text")
+        .with("blankAfter", true)
         .with("body", block(statements))
         .with("comments", Vec::<String>::new())
 }
