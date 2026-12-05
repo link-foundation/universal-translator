@@ -4,26 +4,24 @@ on:
   push:
     branches:
       - main
-    paths:
+    paths: &workflows-paths
       - '.github/**'
       - '**.sh'
       - '**/.shellcheckrc'
       - '.husky/**'
       - 'scripts/check-ci-workflows.mjs'
       - 'scripts/check-status-gate-covers-all-jobs.mjs'
+      - 'scripts/detect-code-changes.mjs'
+      - 'scripts/js-paths.mjs'
       - 'scripts/check-pipeline-status.sh'
+      - 'scripts/read-job-cancel-in-progress.sh'
       - 'scripts/run-with-budget-warning.sh'
+      - '!**.md'
+      - '!docs/**'
+      - '!dev/log/**'
   pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - '.github/**'
-      - '**.sh'
-      - '**/.shellcheckrc'
-      - '.husky/**'
-      - 'scripts/check-ci-workflows.mjs'
-      - 'scripts/check-status-gate-covers-all-jobs.mjs'
-      - 'scripts/check-pipeline-status.sh'
-      - 'scripts/run-with-budget-warning.sh'
+    types: [synchronize, ready_for_review]
+    paths: *workflows-paths
   workflow_dispatch:
 
 # Least-privilege default; these jobs only need to read the checked-out tree.
@@ -38,13 +36,43 @@ env:
   GIT_CONFIG_VALUE_0: main
 
 jobs:
+  detect-changes:
+    name: Detect inert PR follow-ups
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      inert-follow-up: ${{ steps.inputs.outputs.inert-pr-follow-up }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the prior revision and merge inputs
+        id: inputs
+        env:
+          GITHUB_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_AFTER_SHA: ${{ github.event.after }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action }}
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/detect-code-changes.mjs
+
   actionlint:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: actionlint
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-actionlint
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-actionlint
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,17 +91,22 @@ jobs:
       #   docker inspect --format='{{index .RepoDigests 0}}' rhysd/actionlint:<tag>
       - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
         with:
-          args: -color
+          args: -color -ignore "unexpected key .queue. for .concurrency. section"
 
   # actionlint runs ShellCheck on `run:` blocks only. Scripts and hooks that
   # the workflows call by path need their own pass.
   shellcheck:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: ShellCheck
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-shellcheck
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-shellcheck
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -90,12 +123,17 @@ jobs:
   # the gate reports success. This derives the requirement from the
   # workflow itself.
   status-gate-coverage:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: Status Gate Coverage
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-status-gate-coverage
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-status-gate-coverage
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -116,12 +154,17 @@ jobs:
           .github/workflows/example-app.yml
 
   zizmor:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: zizmor
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-zizmor
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-zizmor
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -176,14 +219,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
     if: >-
       !cancelled()
     needs:
+      - detect-changes
       - actionlint
       - shellcheck
       - status-gate-coverage
@@ -199,9 +243,16 @@ jobs:
           node-version: '24.x'
 
       - name: Fail the run when a required job was cancelled or failed
+        id: gate
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ACTION: ${{ github.event.action }}
+          RUN_DRAFT: ${{ github.event.pull_request.draft }}
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           HEAD_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.number) || github.ref }}
         run: bash scripts/check-pipeline-status.sh
+
+      - name: Verified PR ${{ github.event.number }} base ${{ steps.gate.outputs.reusable-base }}
+        if: steps.gate.outputs.reusable-base != ''
+        run: echo 'The pipeline validated the recorded PR merge inputs.'

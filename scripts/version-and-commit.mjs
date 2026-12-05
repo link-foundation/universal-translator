@@ -16,12 +16,11 @@
  * - lino-arguments: Unified configuration from CLI args, env vars, and .lenv files
  */
 
-import { readFileSync, appendFileSync, readdirSync } from 'fs';
+import { readFileSync, appendFileSync } from 'fs';
 
 import {
   getJsRoot,
   getPackageJsonPath,
-  getChangesetDir,
   needsCd,
   parseJsRootConfig,
 } from './js-paths.mjs';
@@ -30,6 +29,9 @@ import { loadCommandStream, loadLinoArguments } from './use-module.mjs';
 import { printUntrusted } from './github-actions-log.mjs';
 import { checkStagedFormatting } from './check-staged-formatting.mjs';
 import { runStrict } from './run-command.mjs';
+import { captureVersionTree, syncVersionLock } from './version-lock.mjs';
+import { stageReleaseMetadata } from './release-metadata.mjs';
+import { assertValidatedRelease } from './release-publication.mjs';
 
 // Import link-foundation libraries
 // Loaded through bootstrapDependencies: when installed helpers are unavailable,
@@ -146,19 +148,6 @@ function setOutput(key, value) {
 }
 
 /**
- * Count changeset files (excluding README.md)
- */
-function countChangesets() {
-  try {
-    const changesetDir = getChangesetDir({ jsRoot });
-    const files = readdirSync(changesetDir);
-    return files.filter((f) => f.endsWith('.md') && f !== 'README.md').length;
-  } catch {
-    return 0;
-  }
-}
-
-/**
  * Get package version
  * @param {string} source - 'local' or 'remote'
  */
@@ -183,46 +172,40 @@ async function main() {
     await $`git config user.name "github-actions[bot]"`;
     await $`git config user.email "41898282+github-actions[bot]@users.noreply.github.com"`;
 
-    // Check if remote main has advanced (handles re-runs after partial success)
-    console.log('Checking for remote changes...');
+    const localHead = (
+      await runStrict('git', ['rev-parse', 'HEAD'])
+    ).stdout.trim();
+    const validatedSha = process.env.GITHUB_SHA || localHead;
+    await assertValidatedRelease({ parentSha: validatedSha, jsRoot });
+    await runStrict('git', ['diff', '--exit-code', 'HEAD', '--']);
     await $`git fetch origin main`;
 
-    const localHeadResult = await $`git rev-parse HEAD`.run({ capture: true });
-    const localHead = localHeadResult.stdout.trim();
-
-    const remoteHeadResult = await $`git rev-parse origin/main`.run({
-      capture: true,
-    });
-    const remoteHead = remoteHeadResult.stdout.trim();
-
+    const remoteHead = (
+      await runStrict('git', ['rev-parse', 'origin/main'])
+    ).stdout.trim();
     if (localHead !== remoteHead) {
-      console.log(
-        `Remote main has advanced (local: ${localHead}, remote: ${remoteHead})`
-      );
-      console.log('This may indicate a previous attempt partially succeeded.');
-
-      // Check if the remote version is already the expected bump
-      const remoteVersion = await getVersion('remote');
-      console.log(`Remote version: ${remoteVersion}`);
-
-      // Check if there are changesets to process
-      const changesetCount = countChangesets();
-
-      if (changesetCount === 0) {
-        console.log('No changesets to process and remote has advanced.');
-        console.log(
-          'Assuming version bump was already completed in a previous attempt.'
+      // Only a prior version-only child of the validated commit is resumable.
+      try {
+        await assertValidatedRelease({
+          parentSha: validatedSha,
+          headRef: 'origin/main',
+          jsRoot,
+        });
+      } catch (error) {
+        throw new Error(
+          'Remote main changed after validation; rerun CI on current main.',
+          { cause: error }
         );
-        setOutput('version_committed', 'false');
-        setOutput('already_released', 'true');
-        setOutput('new_version', remoteVersion);
-        return;
-      } else {
-        console.log('Rebasing on remote main to incorporate changes...');
-        await $`git rebase origin/main`;
       }
+      const remoteVersion = await getVersion('remote');
+      await $`git merge --ff-only origin/main`;
+      setOutput('version_committed', 'false');
+      setOutput('already_released', 'true');
+      setOutput('new_version', remoteVersion);
+      return;
     }
 
+    const validatedVersionTree = captureVersionTree(jsRoot);
     // Get current version before bump
     const oldVersion = await getVersion();
     console.log(`Current version: ${oldVersion}`);
@@ -238,6 +221,9 @@ async function main() {
         await $`node scripts/instant-version-bump.mjs --bump-type ${bumpType} --js-root ${jsRoot}`;
       }
     } else {
+      // Merge fragments only after refreshing main. Merging them beforehand
+      // dirties the worktree and prevents git rebase when another writer lands.
+      await $`node scripts/merge-changesets.mjs --js-root ${jsRoot}`;
       console.log('Running changeset version...');
       // Run changeset version to bump versions and update CHANGELOG
       // IMPORTANT: cd is a virtual command that calls process.chdir(), so we restore after
@@ -249,6 +235,7 @@ async function main() {
       }
     }
 
+    syncVersionLock(jsRoot, validatedVersionTree);
     // Get new version after bump
     const newVersion = await getVersion();
     console.log(`New version: ${newVersion}`);
@@ -261,8 +248,7 @@ async function main() {
     if (status) {
       console.log('Changes detected, committing...');
 
-      // Stage all changes (package.json, package-lock.json, CHANGELOG.md, deleted changesets)
-      await $`git add -A`;
+      await stageReleaseMetadata();
 
       // A failure here aborts the release before anything is written.
       await checkStagedFormatting();
@@ -270,18 +256,10 @@ async function main() {
       // Commit with version number as message
       await runStrict('git', ['commit', '-m', newVersion]);
 
-      // Push directly to main, rebasing and retrying if another main writer won
-      // the race between this commit and the push, and landing the commit
-      // through a pull request when a repository ruleset declines direct
-      // pushes to main (link-foundation/js-ai-driven-development-pipeline-template#143).
-      //
-      // The helper exits non-zero only when it could not land the commit
-      // through any of its strategies; errexit turns that exit into a
-      // rejection, and reporting version_committed=true for a push that never
-      // landed would let the publish job work from a version that exists only
-      // in the runner.
+      // Preserve the validated parent even if another main writer lands.
+      await assertValidatedRelease({ parentSha: validatedSha, jsRoot });
       try {
-        await $`node scripts/push-main-with-rebase-retry.mjs origin main --label ${newVersion}`.run(
+        await $`node scripts/push-main-with-rebase-retry.mjs origin main --label ${newVersion} --release-parent ${validatedSha}`.run(
           { capture: true, mirror: true }
         );
       } catch (error) {

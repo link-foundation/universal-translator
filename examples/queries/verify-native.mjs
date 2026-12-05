@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bounded selection examples: compare SQLite, Python, Node and C# results,
+// Bounded selection examples: compare SQLite, Python, JavaScript and C# results,
 // and observe eager/deferred results after changing a source row.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
+import { javascriptRuntime } from '../programs/javascript-runtime.mjs';
 import {
   nativeExpression,
   nativeJavaScriptBatch,
@@ -78,7 +79,7 @@ for (const rows of projectedResults) {
 }
 assert.deepEqual(
   JSON.parse(
-    run('node', [
+    run(javascriptRuntime, [
       '-e',
       `${projectedJavascript.prefix}\nconst people=${JSON.stringify(projectedRows.people)}; console.log(JSON.stringify(${projectedJavascript.expression}));`,
     ])
@@ -114,7 +115,7 @@ const negationResults = JSON.parse(
   )
 );
 const negationJavascript = JSON.parse(
-  run('node', [
+  run(javascriptRuntime, [
     '-e',
     `${[...new Set(negationCases.map((c) => c.javascript.prefix))].join('\n')}\nconst people=${JSON.stringify(negationPeople)}; console.log(JSON.stringify([${negationCases.map((c) => c.javascript.expression).join(',')}]));`,
   ])
@@ -146,7 +147,7 @@ for (const result of pythonResults) {
 }
 assert.deepEqual(
   JSON.parse(
-    run('node', [
+    run(javascriptRuntime, [
       '-e',
       `${javascript.prefix}\nconst people=${JSON.stringify(people)}; console.log(JSON.stringify(${javascript.expression}));`,
     ])
@@ -182,7 +183,7 @@ const nullableResults = JSON.parse(
   )
 );
 const nullableJavascript = JSON.parse(
-  run('node', [
+  run(javascriptRuntime, [
     '-e',
     `const nullablepeople = ${JSON.stringify(nullablepeople)};\n${nativeJavaScriptBatch(nullable.map((c) => c.javascript))}`,
   ])
@@ -262,7 +263,7 @@ const membershipResults = JSON.parse(
   )
 );
 const membershipJavascript = JSON.parse(
-  run('node', [
+  run(javascriptRuntime, [
     '-e',
     [
       'const people = [0], calls = [];',
@@ -421,15 +422,17 @@ try {
     membership.map(({ expected }) => expected)
   );
   console.log(
-    'PASS mixed SQL projection fields across SQLite, Python, Node and C#'
+    'PASS mixed SQL projection fields across SQLite, Python, JavaScript and C#'
   );
   console.log(
-    `PASS ${nullable.length} nullable SQL value/WHERE cases across SQLite, Python, Node and C#`
+    `PASS ${nullable.length} nullable SQL value/WHERE cases across SQLite, Python, JavaScript and C#`
   );
   console.log(
-    `PASS ${membership.length} SQL IN operand call traces across SQLite, Python, Node and C#`
+    `PASS ${membership.length} SQL IN operand call traces across SQLite, Python, JavaScript and C#`
   );
-  console.log('PASS SQLite, Python, Node and C# filtered projections: [19,43]');
+  console.log(
+    'PASS SQLite, Python, JavaScript and C# filtered projections: [19,43]'
+  );
   console.log(
     'PASS C# eager [19,43] versus deferred [22,43] after source mutation'
   );
@@ -437,7 +440,7 @@ try {
     'PASS native C# query bindings, typed returns and nested/shadowed scopes'
   );
   console.log(
-    `PASS ${negationCases.length} SQL negation/grouping predicates across SQLite, Python, Node and C#`
+    `PASS ${negationCases.length} SQL negation/grouping predicates across SQLite, Python, JavaScript and C#`
   );
 } finally {
   rmSync(folder, { recursive: true, force: true });

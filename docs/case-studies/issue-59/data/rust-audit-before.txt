@@ -1,0 +1,4 @@
+Crate:     pin-project-lite
+Version:   0.2.18
+Warning:   yanked
+warning: 1 allowed warning found

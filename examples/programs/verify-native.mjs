@@ -34,6 +34,7 @@ import {
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
   compareExecution,
@@ -278,27 +279,30 @@ function dotnet(file, library) {
 // How to run a single source file in each language.
 export const runners = {
   javascript: {
-    tool: 'node',
-    run: (file, _library, execution) => execute('node', [file], execution),
+    tool: javascriptRuntime,
+    run: (file, _library, execution) =>
+      execute(javascriptRuntime, [file], execution),
   },
   typescript: {
-    tool: 'deno',
+    tool: bunRuntime ? 'bun' : 'deno',
     run: (file, _library, execution) =>
-      execute(
-        'deno',
-        [
-          'run',
-          '--quiet',
-          ...(execution
-            ? [
-                `--allow-read=${execution.cwd}`,
-                `--allow-write=${execution.cwd}`,
-              ]
-            : []),
-          file,
-        ],
-        execution
-      ),
+      bunRuntime
+        ? execute(javascriptRuntime, [file], execution)
+        : execute(
+            'deno',
+            [
+              'run',
+              '--quiet',
+              ...(execution
+                ? [
+                    `--allow-read=${execution.cwd}`,
+                    `--allow-write=${execution.cwd}`,
+                  ]
+                : []),
+              file,
+            ],
+            execution
+          ),
   },
   python: {
     tool: 'python3',
@@ -722,7 +726,7 @@ export const runners = {
   wat: {
     tool: wat2wasm,
     run: (file, _libraries, io) =>
-      execute('node', [join(folder, 'run-wasm.mjs'), file], io),
+      execute(javascriptRuntime, [join(folder, 'run-wasm.mjs'), file], io),
   },
 };
 

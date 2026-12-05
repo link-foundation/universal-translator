@@ -27,10 +27,10 @@ function check(snippet) {
 describe('Rust warning gates', () => {
   it('builds test executables before starting the separate execution budget', () => {
     expect(step('Build Rust test executables')).toContain(
-      'run: bash scripts/run-with-budget-warning.sh 360 "Rust test compilation" cargo test --locked --no-run'
+      'run: bash scripts/run-with-budget-warning.sh 480 "Rust test compilation" cargo test --locked --no-run'
     );
     expect(step('Test Rust')).toContain(
-      'run: bash scripts/run-with-budget-warning.sh 540 "Rust test suite" cargo test --locked'
+      'run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked'
     );
     expect(
       workflow.indexOf('- name: Build Rust test executables')

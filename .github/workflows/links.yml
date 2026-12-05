@@ -4,28 +4,25 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '**.md'
+    paths: &links-paths
       - '**.html'
+      - '!docs/**'
+      - '!dev/log/**'
+      - '!examples/universal-app/index.html'
       - '.github/workflows/links.yml'
       - '.lycheeignore'
       - 'scripts/check-web-archive.mjs'
       - 'scripts/recheck-broken-links.mjs'
+      - 'scripts/read-job-cancel-in-progress.sh'
+      - 'scripts/detect-code-changes.mjs'
+      - 'scripts/js-paths.mjs'
+      - 'scripts/check-pipeline-status.sh'
       - 'js/tests/fixtures/lychee-report.md'
       - 'js/tests/links-workflow.test.js'
       - 'js/tests/recheck-broken-links.test.js'
   pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - '**.md'
-      - '**.html'
-      - '.github/workflows/links.yml'
-      - '.lycheeignore'
-      - 'scripts/check-web-archive.mjs'
-      - 'scripts/recheck-broken-links.mjs'
-      - 'js/tests/fixtures/lychee-report.md'
-      - 'js/tests/links-workflow.test.js'
-      - 'js/tests/recheck-broken-links.test.js'
+    types: [synchronize, ready_for_review]
+    paths: *links-paths
   workflow_dispatch:
 
 # Least-privilege default; jobs escalate individually when needed.
@@ -40,15 +37,45 @@ env:
   GIT_CONFIG_VALUE_0: main
 
 jobs:
+  detect-changes:
+    name: Detect inert PR follow-ups
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      inert-follow-up: ${{ steps.inputs.outputs.inert-pr-follow-up }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the prior revision and merge inputs
+        id: inputs
+        env:
+          GITHUB_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_AFTER_SHA: ${{ github.event.after }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action }}
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/detect-code-changes.mjs
+
   link-checker:
+    needs: [detect-changes]
+    if: >-
+      !cancelled() &&
+      (needs.detect-changes.result == 'success' || needs.detect-changes.result == 'skipped') &&
+      needs.detect-changes.outputs.inert-follow-up != 'true'
     name: Check Links
     runs-on: ubuntu-24.04
     # Typical run: <1min with lychee cache. 10min prevents slow
     # external hosts or Wayback Machine probes from hanging the workflow.
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-link-checker
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-link-checker
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     permissions:
       contents: read
     steps:
@@ -146,14 +173,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
     if: >-
       !cancelled()
     needs:
+      - detect-changes
       - link-checker
     steps:
       - uses: actions/checkout@v7
@@ -166,9 +194,16 @@ jobs:
           node-version: '24.x'
 
       - name: Fail the run when a required job was cancelled or failed
+        id: gate
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ACTION: ${{ github.event.action }}
+          RUN_DRAFT: ${{ github.event.pull_request.draft }}
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           HEAD_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.number) || github.ref }}
         run: bash scripts/check-pipeline-status.sh
+
+      - name: Verified PR ${{ github.event.number }} base ${{ steps.gate.outputs.reusable-base }}
+        if: steps.gate.outputs.reusable-base != ''
+        run: echo 'The pipeline validated the recorded PR merge inputs.'

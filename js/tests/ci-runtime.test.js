@@ -1,0 +1,116 @@
+import { describe, expect } from 'test-anywhere';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import {
+  javascriptRuntime,
+  javascriptStdinArgs,
+} from '../../examples/programs/javascript-runtime.mjs';
+import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
+
+describe('cross-language JavaScript runtime', () => {
+  itUnless(sandboxed)('starts its executable parity fixtures with Bun', () => {
+    const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+    for (const script of [
+      'examples/translation/verify-records.mjs',
+      'examples/programs/collections/verify-native.mjs',
+    ]) {
+      expect(workflow).toContain(
+        `bun ${script} target/debug/universal-translator`
+      );
+    }
+    expect(workflow).toContain(
+      'bun examples/programs/collections/verify-native.mjs --extended-arrays'
+    );
+    expect(workflow).not.toMatch(
+      /^\s+(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
+    );
+  });
+
+  itUnless(sandboxed, !process.versions.bun)(
+    'executes piped modules with Bun and forwards program flags',
+    () => {
+      const source = [
+        'import { basename } from "node:path";',
+        'const answer: number = 6 * 7;',
+        'console.log(answer, basename(process.argv[2]));',
+      ].join('\n');
+      const { error, status, stdout, stderr } = spawnSync(
+        javascriptRuntime,
+        javascriptStdinArgs('--ml-check-theorems'),
+        { input: source, encoding: 'utf8' }
+      );
+      expect(error).toBe(undefined);
+      expect(status).toBe(0, stderr);
+      expect(stdout).toBe('42 --ml-check-theorems\n');
+    }
+  );
+});
+
+describe('Bun coverage verification', () => {
+  itUnless(sandboxed)(
+    'requires both library and CLI coverage at the configured floor',
+    () => {
+      const directory = mkdtempSync(join(tmpdir(), 'bun-coverage-'));
+      const report = join(directory, 'lcov.info');
+      const record = (file, lines) =>
+        `SF:${file}\nLF:100\nLH:${lines}\nFNF:1\nFNH:1\nend_of_record\n`;
+      const run = (contents) => {
+        writeFileSync(report, contents);
+        return spawnSync('node', ['scripts/check-bun-coverage.mjs', report], {
+          encoding: 'utf8',
+        });
+      };
+      try {
+        const library = record('js/src/index.js', 94);
+        expect(run(library + record('bin/ut.mjs', 94)).status).toBe(0);
+        const low = run(library + record('bin/ut.mjs', 93));
+        expect(low.status).toBe(1);
+        expect(low.stderr).toContain('lines must reach 94%');
+        const missing = run(library + record('js/tests/coverage.test.js', 10));
+        expect(missing.status).toBe(1);
+        expect(missing.stderr).toContain('for both js/src and bin');
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
+  );
+});
+
+describe('native dependency setup', () => {
+  itUnless(sandboxed, noPosixShell)(
+    'installs the lockfile without hooks and fetches the grammar once',
+    () => {
+      const run = (verbose) =>
+        spawnSync(
+          'bash',
+          [
+            '-e',
+            '-c',
+            [
+              'npm() { printf "npm %s\\n" "$*"; }',
+              'node() { printf "node %s\\n" "$*"; }',
+              `source "${resolve('scripts/install-native-test-dependencies.sh')}"`,
+            ].join('\n'),
+          ],
+          {
+            encoding: 'utf8',
+            env: { ...process.env, CI_INSTALL_VERBOSE: verbose },
+          }
+        );
+      const standard = run('0');
+      expect(standard.status).toBe(0);
+      expect(standard.stdout.trim().split('\n')).toEqual([
+        'npm ci --omit=dev --ignore-scripts --no-audit --no-fund',
+        'node scripts/update-meta-grammar.mjs',
+      ]);
+      const traced = run('1');
+      expect(traced.status).toBe(0);
+      expect(traced.stdout).toContain('--loglevel=verbose --timing');
+      expect(traced.stdout).toContain(
+        'node scripts/update-meta-grammar.mjs --trace'
+      );
+    }
+  );
+});

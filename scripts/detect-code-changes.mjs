@@ -1,56 +1,22 @@
 #!/usr/bin/env node
 
-// Detect code changes for CI/CD pipeline
-//
-// Detects what types of files changed and outputs results for use in
-// GitHub Actions workflow conditions.
-//
-// For PRs: GitHub Actions checks out a synthetic merge commit. When the
-// push event carries before/after SHAs and the previous head verifiably
-// passed this workflow, only the push range is diffed; otherwise the
-// full PR diff against the base SHA is used, because a push can carry
-// several commits and a superseded run may never have tested them.
-// For merge commits pushed to main: compares HEAD^1 to HEAD (the full
-// first-parent merge diff).
-// For non-merge pushes: compares HEAD^ to HEAD.
-// This lets PR synchronize runs skip slow checks when the pushed range
-// is docs-only, while real merge pushes still evaluate the whole merge.
-//
-// Paths are compared package-relative: in a multi-language repository
-// (package.json in js/) the js/ prefix is stripped first and files belonging
-// to other languages are ignored, so the lists below match in both layouts.
-//
-// Ignored for code/changeset gating (syntax still checks examples/experiments):
-// - .changeset/ folder (changeset metadata)
-// - docs/case-studies/ folder (research documents)
-// - dev/log/ folder (development logs)
-// - experiments/ folder (experimental scripts)
-// - examples/ folder (except the translation verification scripts and fixtures)
-//
-// Additionally excluded from code changes (don't require changesets):
-// - Markdown files in any folder
-// - docs/ folder (documentation)
-//
-// Outputs (written to GITHUB_OUTPUT):
-//   js-changed, docs-changed, any-code-changed
+// Select suites using repository-relative paths and a complete Git diff.
+// An unrecognized input takes the widest selection.
 
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import { appendFileSync } from 'fs';
 
 import { getJsRoot, parseJsRootConfig } from './js-paths.mjs';
 
-const ignoredPathPrefixes = [
-  '.changeset/',
-  'dev/log/',
-  'docs/case-studies/',
-  'examples/',
-  'experiments/',
-];
-
 const workflowPathPrefix = '.github/workflows/';
-const translationVerification = /^examples\/translation\/.+\.(lino|mjs|py)$/;
-const corpusCoveragePath =
-  'docs/case-studies/issue-1/data/corpus-coverage.lino';
+const docFixtures = new Set([
+  'docs/case-studies/issue-1/data/corpus-coverage.lino',
+  'docs/case-studies/issue-14/data/hello-world-collection/programs.json',
+  'docs/case-studies/issue-14/hello-world-coverage.lino',
+]);
+const isDocFixture = (file) =>
+  docFixtures.has(file) ||
+  /^docs\/case-studies\/issue-(1|6|8|14)\/requirements\.lino$/.test(file);
 
 /**
  * Path prefix of the JavaScript package relative to the repository root:
@@ -100,7 +66,7 @@ function toPackagePaths(changedFiles, prefix) {
 
 function execGit(args) {
   try {
-    return execFileSync('git', args, { encoding: 'utf-8' }).trim();
+    return execFileSync('git', args, { encoding: 'utf-8' });
   } catch (error) {
     console.error(`Error executing command: git ${args.join(' ')}`);
     console.error(error.message);
@@ -108,8 +74,16 @@ function execGit(args) {
   }
 }
 
-function splitChangedFiles(output) {
-  return output ? output.split('\n').filter(Boolean) : [];
+function diffFiles(base, head) {
+  console.log(`Comparing ${base} to ${head}`);
+  setOutput('compare-base', execGit(['rev-parse', base]).trim());
+  return pathsBetween(base, head);
+}
+
+function pathsBetween(base, head) {
+  return execGit(['diff', '--name-only', '--no-renames', '-z', base, head])
+    .split('\0')
+    .filter(Boolean);
 }
 
 function setOutput(name, value) {
@@ -120,35 +94,15 @@ function setOutput(name, value) {
   console.log(`${name}=${value}`);
 }
 
-function isMergeCommit() {
-  const parentCount = execGit(['cat-file', '-p', 'HEAD'])
-    .split('\n')
-    .filter((line) => line.startsWith('parent ')).length;
-  return parentCount > 1;
-}
-
-function isPullRequestEvent() {
-  return process.env.GITHUB_EVENT_NAME === 'pull_request';
-}
-
-/**
- * The before/after SHAs of the push that triggered this run, when they
- * describe a real push onto the PR branch. Branch creation reports the
- * zero SHA as `before`, which would make the range unusable.
- */
-function getPushRange() {
-  const beforeSha = process.env.GITHUB_BEFORE_SHA ?? '';
-  const afterSha = process.env.GITHUB_AFTER_SHA ?? '';
-
-  if (
-    !beforeSha ||
-    !afterSha ||
-    /^0+$/.test(beforeSha) ||
-    /^0+$/.test(afterSha)
-  ) {
-    return null;
+function resolveCommit(ref) {
+  try {
+    return execFileSync('git', ['rev-parse', '--verify', `${ref}^{commit}`], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
   }
-  return { beforeSha, afterSha };
 }
 
 function getWorkflowFile() {
@@ -168,220 +122,365 @@ function getWorkflowFile() {
   return file || null;
 }
 
-/**
- * Whether the previous head of the PR branch has a successful run of this
- * workflow recorded for it.
- *
- * Returns true when the Actions API reports one, false when it reports
- * none, and null whenever the answer cannot be trusted: missing context,
- * no token, a non-2xx response or an unparseable body. A null must widen
- * the diff, never narrow it.
- */
-async function previousHeadWasTested(beforeSha) {
-  const workflowFile = getWorkflowFile();
-  const repository = process.env.GITHUB_REPOSITORY ?? '';
-  const token = process.env.GITHUB_TOKEN ?? '';
-
-  if (!workflowFile || !repository || !token) {
-    console.log(
-      'No workflow context to verify the previous head with; assuming unverified.'
-    );
+async function getActionsData(path) {
+  const repository = process.env.GITHUB_REPOSITORY;
+  const token = process.env.GITHUB_TOKEN;
+  if (!repository || !token) {
     return null;
   }
-
-  const endpoint =
-    `${process.env.GITHUB_API_URL ?? 'https://api.github.com'}/repos/` +
-    `${repository}/actions/workflows/${workflowFile}/runs` +
-    `?head_sha=${beforeSha}&status=success&per_page=1`;
-
+  const api = process.env.GITHUB_API_URL ?? 'https://api.github.com';
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(`${api}/repos/${repository}/actions/${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
       },
+      signal: AbortSignal.timeout(10000),
     });
-
     if (!response.ok) {
-      console.log(
-        `Workflow run lookup returned ${response.status}; the previous head stays unverified.`
-      );
+      console.log(`Actions lookup returned HTTP ${response.status}.`);
       return null;
     }
-
-    const body = await response.json();
-
-    if (typeof body?.total_count !== 'number') {
-      console.log(
-        'Workflow run lookup returned an unexpected body; the previous head stays unverified.'
-      );
-      return null;
-    }
-    return body.total_count > 0;
+    return await response.json();
   } catch (error) {
-    console.log(
-      `Workflow run lookup failed (${error?.message ?? error}); the previous head stays unverified.`
-    );
+    console.log(`Actions lookup failed: ${error.message}`);
     return null;
   }
 }
 
-/**
- * The git arguments describing what a pull_request run must evaluate.
- *
- * The push range (before..after) is only honest when the previous head
- * actually passed this workflow: a superseded run means those commits
- * were never tested, so the range widens to the full PR diff. With no
- * base SHA to widen to, the push range is kept - unverified is not
- * known-untested, and a one-commit fallback would narrow the coverage.
- */
-async function getPullRequestDiffArgs() {
-  const pushRange = getPushRange();
-  const baseSha = process.env.GITHUB_BASE_SHA ?? '';
-
-  if (!pushRange) {
-    if (baseSha) {
-      console.log(`Comparing ${baseSha} to HEAD^2 (full PR diff)`);
-      return ['diff', '--name-only', baseSha, 'HEAD^2'];
-    }
-    return null;
+async function successfulRuns(query) {
+  const workflow = getWorkflowFile();
+  if (!workflow) {
+    return [];
   }
-
-  const { beforeSha, afterSha } = pushRange;
-  const previousHeadTested = await previousHeadWasTested(beforeSha);
-
-  if (previousHeadTested !== true && baseSha) {
-    if (previousHeadTested === false) {
-      console.log(
-        'The previous head has no successful run of this workflow; comparing the full PR diff.'
-      );
-    }
-    console.log(`Comparing ${baseSha} to HEAD^2 (full PR diff)`);
-    return ['diff', '--name-only', baseSha, 'HEAD^2'];
-  }
-
-  console.log(`Comparing ${beforeSha} to ${afterSha} (push range)`);
-  return ['diff', '--name-only', beforeSha, afterSha];
+  const search = new URLSearchParams(query);
+  const data = await getActionsData(`workflows/${workflow}/runs?${search}`);
+  const runs = data?.workflow_runs;
+  return Array.isArray(runs)
+    ? runs.filter(
+        (run) =>
+          run.event === query.event &&
+          run.conclusion === 'success' &&
+          /^[a-f0-9]{40}$/.test(run.head_sha)
+      )
+    : [];
 }
 
-function getChangedFiles() {
-  const mergeCommit = isMergeCommit();
-
-  // GitHub Actions checks out a synthetic merge commit for pull_request
-  // events: HEAD is the merge commit, HEAD^ is the base branch, HEAD^2
-  // is the actual PR head. The range to diff depends on what the push
-  // carried and whether the previous head was verifiably tested.
-  // For push events, merge commits need the first-parent diff so the full
-  // branch merge is evaluated, not only the PR head's final commit.
-  if (mergeCommit && isPullRequestEvent()) {
-    return getPullRequestDiffArgs().then((diffArgs) => {
-      if (!diffArgs) {
-        console.log('Comparing HEAD^2^ to HEAD^2 (per-commit diff of PR head)');
-        try {
-          return splitChangedFiles(
-            execGit(['diff', '--name-only', 'HEAD^2^', 'HEAD^2'])
-          );
-        } catch {
-          console.log(
-            'HEAD^2^ not available (first commit in PR), listing files in HEAD^2'
-          );
-          return splitChangedFiles(
-            execGit(['diff', '--name-only', 'HEAD^', 'HEAD^2'])
-          );
-        }
-      }
-      return splitChangedFiles(execGit(diffArgs));
-    });
+function inertForEveryWorkflow(file) {
+  if (isDocFixture(file) || file === 'js/tests/fixtures/lychee-report.md') {
+    return false;
   }
-
-  if (mergeCommit) {
-    console.log('Merge commit detected (push event)');
-    console.log('Comparing HEAD^1 to HEAD (first-parent merge diff)');
-    return splitChangedFiles(
-      execGit(['diff', '--name-only', 'HEAD^1', 'HEAD'])
-    );
+  if (file.startsWith('.changeset/')) {
+    return file === '.changeset/README.md';
   }
-
-  console.log('Comparing HEAD^ to HEAD');
-  try {
-    return splitChangedFiles(execGit(['diff', '--name-only', 'HEAD^', 'HEAD']));
-  } catch {
-    console.log('HEAD^ not available, listing all files in HEAD');
-    return splitChangedFiles(execGit(['ls-tree', '--name-only', '-r', 'HEAD']));
-  }
+  return (
+    file.endsWith('.md') ||
+    /^(?:docs|dev\/log)\//.test(file) ||
+    /(?:^|\/)\.gitkeep$/.test(file) ||
+    file === 'LICENSE'
+  );
 }
 
-/**
- * Everything else counts as code, so a file type nobody listed (a shell
- * script, a type declaration, the Dockerfile) still runs the checks.
- *
- * @param {string} filePath package-relative path
- * @returns {boolean}
- */
-function isExcludedFromCodeChanges(filePath) {
-  if (filePath === corpusCoveragePath) {
+async function previousPipelineVerified(before, base, number) {
+  const runs = await successfulRuns({
+    head_sha: before,
+    event: 'pull_request',
+    status: 'success',
+    per_page: '30',
+  });
+  // The PR links on historical Actions runs can report the current head and
+  // base. The terminal job records the base that its own checkout verified.
+  const previousRun = runs.find(
+    (run) => run.head_sha === before && Number.isSafeInteger(run.id)
+  );
+  if (!previousRun) {
+    return false;
+  }
+  const data = await getActionsData(`runs/${previousRun.id}/jobs?per_page=100`);
+  const jobs = data?.jobs;
+  if (!Array.isArray(jobs)) {
+    return false;
+  }
+  return jobs.some(
+    (job) =>
+      job.name === 'Pipeline Status' &&
+      job.head_sha === before &&
+      job.conclusion === 'success' &&
+      Array.isArray(job.steps) &&
+      job.steps.some(
+        (step) =>
+          step.name === `Verified PR ${number} base ${base}` &&
+          step.conclusion === 'success'
+      )
+  );
+}
+
+async function verifiedInertFollowUp() {
+  const before = process.env.GITHUB_BEFORE_SHA;
+  const after = process.env.GITHUB_AFTER_SHA;
+  const number = process.env.GITHUB_PR_NUMBER;
+  const baseRef = process.env.GITHUB_BASE_REF;
+  if (
+    process.env.GITHUB_EVENT_ACTION !== 'synchronize' ||
+    !number ||
+    !baseRef ||
+    !before ||
+    !after ||
+    resolveCommit('HEAD^2') !== after ||
+    spawnSync('git', ['merge-base', '--is-ancestor', before, after], {
+      stdio: 'ignore',
+    }).status !== 0 ||
+    !pathsBetween(before, after).every(inertForEveryWorkflow)
+  ) {
     return false;
   }
 
-  if (filePath.endsWith('.md') || filePath.endsWith('/.gitkeep')) {
-    return true;
+  const base = resolveCommit('HEAD^1');
+  const liveBase = spawnSync(
+    'git',
+    ['ls-remote', 'origin', `refs/heads/${baseRef}`],
+    {
+      encoding: 'utf8',
+      timeout: 10000,
+    }
+  );
+  if (liveBase.status !== 0 || !liveBase.stdout.startsWith(`${base}\t`)) {
+    return false;
   }
 
-  return filePath.startsWith('docs/') || filePath === '.gitkeep';
+  if (!(await previousPipelineVerified(before, base, number))) {
+    return false;
+  }
+
+  // An upstream rename can map a change to another path in the merge.
+  const previous = spawnSync(
+    'git',
+    ['merge-tree', '--write-tree', base, before],
+    {
+      encoding: 'utf8',
+    }
+  );
+  return (
+    previous.status === 0 &&
+    pathsBetween(previous.stdout.trim(), 'HEAD').every(inertForEveryWorkflow)
+  );
+}
+
+async function getChangedFiles() {
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    const inert = await verifiedInertFollowUp();
+    setOutput('inert-pr-follow-up', inert);
+    if (inert) {
+      console.log(
+        'The previous workflow passed on this base and only inert files changed.'
+      );
+      return [];
+    }
+    // Ready events and unverified revisions require the complete merge diff.
+    return diffFiles('HEAD^1', 'HEAD');
+  }
+
+  const before = process.env.GITHUB_BEFORE_SHA;
+  const after = process.env.GITHUB_AFTER_SHA || 'HEAD';
+  if (!before) {
+    return resolveCommit('HEAD^1')
+      ? diffFiles('HEAD^1', after)
+      : execGit(['ls-tree', '--name-only', '-r', '-z', after])
+          .split('\0')
+          .filter(Boolean);
+  }
+
+  if (
+    !resolveCommit(before) ||
+    spawnSync('git', ['merge-base', '--is-ancestor', before, after]).status !==
+      0
+  ) {
+    // New branch, force push or missing history. Check all known inputs.
+    console.log(
+      'The push predecessor is unavailable; checking the entire tree.'
+    );
+    return execGit(['ls-tree', '--name-only', '-r', '-z', after])
+      .split('\0')
+      .filter(Boolean);
+  }
+
+  const branch = process.env.GITHUB_REF_NAME ?? 'main';
+  const runs = await successfulRuns({
+    branch,
+    event: 'push',
+    status: 'success',
+    per_page: '30',
+  });
+  const green = new Set(
+    runs.filter((run) => run.head_branch === branch).map((run) => run.head_sha)
+  );
+  if (green.has(before)) {
+    return diffFiles(before, after);
+  }
+  const greenAncestor =
+    green.size &&
+    execGit(['rev-list', '--first-parent', before])
+      .split('\n')
+      .find((sha) => green.has(sha));
+  if (greenAncestor) {
+    return diffFiles(greenAncestor, after);
+  }
+
+  console.log('No verified predecessor was found; checking the entire tree.');
+  return execGit(['ls-tree', '--name-only', '-r', '-z', after])
+    .split('\0')
+    .filter(Boolean);
+}
+
+const allSuites = ['bun', 'rust', 'native', 'docker'];
+const coveragePolicy =
+  /^\.(jscpd\.json|prettier(?:rc|ignore)|secretlintrc\.json)$/;
+
+function suitesFor(file) {
+  if (isDocFixture(file)) {
+    return ['rust'];
+  }
+  if (file === 'js/tests/fixtures/lychee-report.md') {
+    return ['bun'];
+  }
+  if (
+    file.endsWith('.md') ||
+    file.endsWith('/.gitkeep') ||
+    /^(?:docs|dev\/log|\.changeset)\//.test(file) ||
+    /^(?:\.gitkeep|LICENSE|\.lycheeignore|\.gitignore)$/.test(file)
+  ) {
+    return [];
+  }
+  if (/^(?:rust\/|Cargo\.(?:toml|lock)$)/.test(file)) {
+    return ['rust'];
+  }
+  if (
+    /^(?:js\/tests\/|examples\/universal-app\/|bunfig\.toml$|deno\.(?:json|lock)$)/.test(
+      file
+    )
+  ) {
+    return ['bun'];
+  }
+  if (/^(?:Dockerfile$|\.dockerignore$)/.test(file)) {
+    return ['docker'];
+  }
+  if (/^(?:examples\/|experiments\/)/.test(file)) {
+    // These trees supply committed fixtures used by both implementations
+    // and by the native program verifiers.
+    return ['bun', 'rust', 'native'];
+  }
+  if (
+    coveragePolicy.test(file) ||
+    /^(?:eslint-rules\/|eslint\.config\.js$)/.test(file)
+  ) {
+    return ['lint'];
+  }
+  return allSuites;
 }
 
 async function detectChanges() {
-  console.log('Detecting file changes for CI/CD...\n');
-
   const changedFiles = await getChangedFiles();
-
-  console.log('Changed files:');
-  if (changedFiles.length === 0) {
-    console.log('  (none)');
-  } else {
-    changedFiles.forEach((file) => console.log(`  ${file}`));
+  const packageFiles = toPackagePaths(changedFiles, getPackagePathPrefix());
+  const suites = new Set(packageFiles.flatMap(suitesFor));
+  const codeChanged = suites.size > 0;
+  if (process.env.CI_CHANGE_DEBUG === '1') {
+    for (const file of packageFiles) {
+      console.log(
+        `${JSON.stringify(file)} => ${suitesFor(file).join(', ') || 'none'}`
+      );
+    }
   }
-  console.log('');
-
-  const packageChangedFiles = toPackagePaths(
-    changedFiles,
-    getPackagePathPrefix()
+  setOutput(
+    'js-changed',
+    packageFiles.some(
+      (file) => suitesFor(file).length && /\.(mjs|cjs|js)$/.test(file)
+    )
   );
-
-  const relevantChangedFiles = packageChangedFiles.filter(
-    (file) =>
-      file === corpusCoveragePath ||
-      translationVerification.test(file) ||
-      !ignoredPathPrefixes.some((prefix) => file.startsWith(prefix))
+  setOutput(
+    'docs-changed',
+    packageFiles.some(
+      (file) =>
+        file.endsWith('.md') &&
+        !/^(?:docs\/case-studies|dev\/log|\.changeset)\//.test(file)
+    )
   );
-
-  const jsChanged = packageChangedFiles.some(
-    (file) =>
-      !/^(?:docs\/case-studies|dev\/log)\//.test(file) &&
-      /\.(mjs|cjs|js)$/.test(file)
-  );
-  setOutput('js-changed', jsChanged ? 'true' : 'false');
-
-  const docsChanged = relevantChangedFiles.some((file) => file.endsWith('.md'));
-  setOutput('docs-changed', docsChanged ? 'true' : 'false');
-
-  const codeChangedFiles = relevantChangedFiles.filter(
-    (file) => !isExcludedFromCodeChanges(file)
-  );
-
-  console.log('\nFiles considered as code changes:');
-  if (codeChangedFiles.length === 0) {
-    console.log('  (none)');
-  } else {
-    codeChangedFiles.forEach((file) => console.log(`  ${file}`));
+  setOutput('any-code-changed', codeChanged);
+  for (const suite of allSuites) {
+    setOutput(`${suite}-changed`, suites.has(suite));
   }
-  console.log('');
-
-  const anyCodeChanged = codeChangedFiles.length > 0;
-  setOutput('any-code-changed', anyCodeChanged ? 'true' : 'false');
-
-  console.log('\nChange detection completed.');
+  setOutput(
+    'package-metadata-changed',
+    packageFiles.some((file) =>
+      /^(?:package\.json|scripts\/check-version\.mjs|\.github\/workflows\/release\.yml)$/.test(
+        file
+      )
+    )
+  );
+  setOutput(
+    'release-metadata-changed',
+    packageFiles.some(
+      (file) =>
+        file.startsWith('.changeset/') && file !== '.changeset/README.md'
+    )
+  );
+  // An audit's external inputs are checked by Security's schedule. On a
+  // commit, only lock/manifest changes or changes to its own tooling matter.
+  const codeqlTooling = packageFiles.some((file) =>
+    /^(?:\.github\/(?:codeql\/|workflows\/security\.yml$)|scripts\/(?:check-codeql-results\.mjs|detect-code-changes\.mjs|js-paths\.mjs)$)/.test(
+      file
+    )
+  );
+  const codeqlLanguages = [];
+  if (
+    codeqlTooling ||
+    packageFiles.some(
+      (file) =>
+        /(?:\.(?:[cm]?js|tsx?|jsx)$|(?:^|\/)package(?:-lock)?\.json$)/.test(
+          file
+        ) && !/^(?:experiments|examples\/programs|docs|dev\/log)\//.test(file)
+    )
+  ) {
+    codeqlLanguages.push('javascript-typescript');
+  }
+  if (
+    codeqlTooling ||
+    packageFiles.some((file) =>
+      /^\.github\/(?:workflows|actions)\/.*\.ya?ml$/.test(file)
+    )
+  ) {
+    codeqlLanguages.push('actions');
+  }
+  setOutput('codeql-languages', JSON.stringify(codeqlLanguages));
+  const securityTooling = packageFiles.some((file) =>
+    /^(?:\.github\/(?:codeql\/|workflows\/security\.yml$)|scripts\/(?:detect-code-changes\.mjs|js-paths\.mjs|check-codeql-results\.mjs|check-deprecated-packages\.mjs|npm-audit-report\.mjs|run-with-budget-warning\.sh))/.test(
+      file
+    )
+  );
+  const auditDirectories = ['.', 'examples/universal-app'].filter(
+    (directory) => {
+      const prefix = directory === '.' ? '' : `${directory}/`;
+      return (
+        securityTooling ||
+        ['package.json', 'package-lock.json'].some((name) =>
+          packageFiles.includes(prefix + name)
+        )
+      );
+    }
+  );
+  setOutput('audit-directories', JSON.stringify(auditDirectories));
+  setOutput(
+    'rust-lock-changed',
+    securityTooling || packageFiles.includes('Cargo.lock')
+  );
+  setOutput(
+    'dependency-changed',
+    securityTooling ||
+      packageFiles.some((file) =>
+        /(?:^|\/)(?:package(?:-lock)?\.json|Cargo\.(?:toml|lock)|deno\.lock)$/.test(
+          file
+        )
+      )
+  );
 }
 
 // Run the detection

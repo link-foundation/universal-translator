@@ -54,9 +54,9 @@ job's backstop fires.
   [`scripts/run-with-budget-warning.sh`](../scripts/run-with-budget-warning.sh):
 
   ```yaml
-  - name: Run tests (Node.js)
+  - name: Run tests (Bun)
     shell: bash
-    run: bash scripts/run-with-budget-warning.sh 300 "Node.js test suite" npm test
+    run: bash scripts/run-with-budget-warning.sh 540 "Bun test suite" bash scripts/test-bun.sh
   ```
 
 - **`uses:` steps** cannot be wrapped, so they declare a step-level
@@ -116,14 +116,16 @@ neither of which was involved in the original failure.
 
 ## Current budgets
 
-| Job                     | Backstop | Step budgets                                     |
-| ----------------------- | -------- | ------------------------------------------------ |
-| `test`                  | 15 min   | Node.js 300s, Bun 200s, Deno 100s                |
-| `docker-build`          | 30 min   | image build 20 min                               |
-| `docker-publish-config` | 45 min   | npm availability wait 1800s                      |
-| `docker-publish-build`  | 30 min   | image build and push 20 min                      |
-| `release`               | 65 min   | install 240s, npm publish 1800s, smoke test 600s |
-| `instant-release`       | 65 min   | npm publish 1800s, smoke test 600s               |
+| Job                     | Backstop | Step budgets                                                |
+| ----------------------- | -------- | ----------------------------------------------------------- |
+| `test`                  | 20 min   | Bun 540s                                                    |
+| `translation`           | 35 min   | dependencies 240s, Rust compile 480s, Rust tests 720s       |
+| `native-translation`    | 100 min  | dependencies 240s, native matrices 540s each, examples 240s |
+| `docker-build`          | 30 min   | image build 18 min                                          |
+| `docker-publish-config` | 45 min   | npm availability wait 1800s                                 |
+| `docker-publish-build`  | 30 min   | image build and push 20 min                                 |
+| `release`               | 65 min   | install 240s, npm publish 1800s, smoke test 600s            |
+| `instant-release`       | 65 min   | npm publish 1800s, smoke test 600s                          |
 
 ## Reference
 

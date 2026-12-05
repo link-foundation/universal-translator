@@ -21,6 +21,7 @@
 import { appendFileSync } from 'fs';
 
 import { getJsRoot, needsCd, parseJsRootConfig } from './js-paths.mjs';
+import { prepareReleasePublication } from './release-publication.mjs';
 import { isPackageVersionPublished } from './npm-registry.mjs';
 import { readPackageInfo } from './package-info.mjs';
 import {
@@ -226,7 +227,9 @@ async function runPublishCommand(shell, jsRoot, originalCwd) {
 
 async function main() {
   try {
-    if (shouldPull) {
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      await prepareReleasePublication({ jsRoot, verifyRemote: true });
+    } else if (shouldPull) {
       // Pull the latest changes we just pushed
       await $`git pull origin main`;
     }

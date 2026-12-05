@@ -10,6 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  javascriptRuntime,
+  javascriptStdinArgs,
+} from '../examples/programs/javascript-runtime.mjs';
 import { runWat } from '../examples/programs/run-wasm.mjs';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
@@ -17,7 +21,7 @@ const source = path('../examples/programs/binary/StackArithmetic.java');
 const fixture = path('../examples/programs/binary/StackArithmetic.class');
 const cli = path('../bin/universal-translator.js');
 const expected = 'Café 😀 39740\n-7\n-1\n0\n-1\n';
-const translators = [['JavaScript', process.execPath, [cli]]];
+const translators = [['JavaScript', javascriptRuntime, [cli]]];
 if (process.env.JVM_RUST_TRANSLATOR) {
   translators.push(['Rust', process.env.JVM_RUST_TRANSLATOR, []]);
 }
@@ -39,7 +43,7 @@ const java = (directory) =>
 
 function runTranslated(target, translated, directory) {
   if (target === 'javascript') {
-    return execute(process.execPath, ['--input-type=module'], translated);
+    return execute(javascriptRuntime, javascriptStdinArgs(), translated);
   }
   if (target === 'python') {
     return execute(process.env.PYTHON || 'python3', ['-'], translated);
