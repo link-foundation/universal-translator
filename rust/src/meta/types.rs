@@ -159,6 +159,9 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                     && expression.node("right").is_some_and(|right| {
                         !right.is("Number")
                             || right.number("value").is_some_and(|value| value < 0.0)
+                            || right
+                                .str("value")
+                                .is_some_and(|digits| digits.starts_with('-'))
                     }))
             {
                 Some("real".into())

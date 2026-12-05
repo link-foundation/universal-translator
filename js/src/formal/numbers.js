@@ -4,6 +4,22 @@
 // true division in the languages below, and in the others integer division
 // of two integers and true division as soon as one operand is real.
 import { floorDivision, floorModulo } from '../meta/integer-arithmetic.js';
+import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
+
+// A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
+export function numberLiteral(written, exactIntegers) {
+  if (/[.eE]/.test(written)) {
+    return { ...number(Number(written)), type: 'real' };
+  }
+  return number(exactIntegers ? decimalIntegerValue(written) : Number(written));
+}
+
+export function negateLiteral(value) {
+  if (typeof value === 'number') {
+    return -value;
+  }
+  return value.startsWith('-') ? value.slice(1) : `-${value}`;
+}
 
 const sharedBinaryLevels = [
   { or: ['||', 'or'] },
@@ -166,7 +182,10 @@ export function realText(value) {
   if (Object.is(value, -0)) {
     return '-0.0';
   }
-  if (Number.isInteger(value) && Math.abs(value) < 1e21) {
+  if (
+    typeof value === 'string' ||
+    (Number.isInteger(value) && Math.abs(value) < 1e21)
+  ) {
     return `${value}.0`;
   }
   return String(value);
@@ -175,7 +194,7 @@ export function realText(value) {
 // Whether a meta expression is a real.
 export const isReal = (expression) =>
   expression?.type === 'real' ||
-  (expression?.kind === 'Number' && !Number.isInteger(expression.value));
+  (expression?.kind === 'Number' && numberType(expression) === 'real');
 
 // A number the writer adds, such as the 0 of `let t;`, has no type yet.
 const isInteger = (expression) =>

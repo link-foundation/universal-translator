@@ -31,6 +31,7 @@
 //                  as a block comment
 //   Blank          { lines }           empty lines between two statements
 //   Number         { value }            Text { value }    Boolean { value }
+//                  An integer outside the safe range has a decimal string value.
 //   Name           { name }             Interpolation { parts }
 //   Binary         { operator, left, right }
 //   CppCharacterConcat { operator: add, left, right }   C++ string and character overload
@@ -95,18 +96,33 @@ export function layout(statements = []) {
 
 export const number = (value) => node('Number', { value });
 
+// Decimal digits from a language with exact integers. Keep wide values
+// as canonical decimal text so they survive JSON and meta-tree rewrites.
+export function decimalIntegerValue(written) {
+  const value = Number(written);
+  return Number.isSafeInteger(value) ? value : written.replace(/^(-?)0+/, '$1');
+}
+
+export const numberType = ({ type, value }) =>
+  type === 'real' || (typeof value === 'number' && !Number.isInteger(value))
+    ? 'real'
+    : 'integer';
+
 export const text = (value) => node('Text', { value });
 
 export const name = (identifier) => node('Name', { name: identifier });
 
+const numericLiteral = (expression) =>
+  expression.kind === 'Number' && typeof expression.value === 'number';
+
 export function add(left, right) {
-  if (left.kind === 'Number' && right.kind === 'Number') {
+  if (numericLiteral(left) && numericLiteral(right)) {
     return number(left.value + right.value);
   }
   if (right.kind === 'Number' && right.value === 0) {
     return left;
   }
-  if (right.kind === 'Number' && right.value < 0) {
+  if (numericLiteral(right) && right.value < 0) {
     return subtract(left, number(-right.value));
   }
   if (
@@ -122,7 +138,7 @@ export function add(left, right) {
 }
 
 export function subtract(left, right) {
-  if (left.kind === 'Number' && right.kind === 'Number') {
+  if (numericLiteral(left) && numericLiteral(right)) {
     return number(left.value - right.value);
   }
   if (

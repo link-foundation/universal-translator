@@ -14,7 +14,7 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-use crate::meta::format_number;
+use crate::meta::{MAX_SAFE_INTEGER, canonical_decimal_digits, format_number};
 
 /// What a token is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,8 +35,9 @@ pub struct Token {
     pub kind: Kind,
     pub value: String,
     pub folded: String,
+    /// The floating-point value. Wide integer tokens keep their exact digits in `value`.
     pub number: f64,
-    /// Whether a number token is written with a fraction: 1.5.
+    /// Whether a number token is written with a fraction or exponent.
     pub real: bool,
     /// A semantic name or constant, eligible for grammatical agreement.
     pub reference: bool,
@@ -204,8 +205,12 @@ fn read_number(source: &[char], index: usize) -> (Token, usize) {
         }
     }
     let text: String = source[index..end].iter().collect();
-    let mut token = Token::number(text.parse::<f64>().unwrap_or(0.0));
+    let value = text.parse::<f64>().unwrap_or(0.0);
+    let mut token = Token::number(value);
     token.real = real || exponent;
+    if !token.real && value.abs() > MAX_SAFE_INTEGER {
+        token.value = canonical_decimal_digits(&text);
+    }
     (token, end)
 }
 
