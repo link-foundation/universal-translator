@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.1
+
+### Patch Changes
+
+- ec799c9: Scope automated validation to the files each check uses, run JavaScript tests with Bun and Rust tests on Linux, and make release versioning resilient to a moving main branch.
+
 ## 0.31.0
 
 ### Minor Changes
