@@ -6,7 +6,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { observeProgram } from '../examples/programs/verify-native.mjs';
-import { compareExecution } from '../examples/programs/io-fixtures.mjs';
+import {
+  compareExecution,
+  isFixturePath,
+} from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { readCatalog } from './rosetta-catalog.mjs';
 
@@ -57,7 +60,6 @@ export function requireMatchingTargets({ languages, naturalLanguages }) {
   }
 }
 
-const filename = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/u;
 const isString = (value) => typeof value === 'string';
 const sourceFor = (test, target) =>
   target === 'javascript' ? test.source : test.sources?.[target];
@@ -66,7 +68,7 @@ const fileValues = (value) =>
   typeof value === 'object' &&
   !Array.isArray(value) &&
   Object.entries(value).every(
-    ([name, text]) => filename.test(name) && isString(text)
+    ([name, text]) => isFixturePath(name) && isString(text)
   );
 
 export function caseProblems(test, task) {

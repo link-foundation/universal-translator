@@ -244,11 +244,26 @@ The verifier originally compared the two CLI listings after discarding all
 edition suffixes. It now compares the editions and their default selections.
 The inventory still reports 123 target IDs. A native Python 3.12 call
 reproduced the missing-runner failure before the adapter correction.
-_Hello world/Text_ and _Empty program_ now pass with Python 3.12.3 and
-Lua 5.1.5 in the JavaScript probe. The workflow also probes both editions
-through Rust. Python 2.7, 3.5 and 3.13 have adapters and example sources but
-still need runtime verification. Six other non-default editions need
-adapters. [Before log](data/2026-12-06-continuation/native-edition-before.log.gz) · [Native probes](data/2026-12-06-continuation/native-edition-probes.log.gz) · [Lua source](https://www.lua.org/ftp/)
+_Hello world/Text_ and _Empty program_ now pass with Python 2.7.16, 3.5.3,
+3.12.3, 3.13.5 and Lua 5.1.5 in the JavaScript probe. The workflow also
+probes Python 3.12 and Lua 5.1 through Rust. Six other non-default editions
+need adapters. [Before log](data/2026-12-06-continuation/native-edition-before.log.gz) · [Python 3.12 and Lua probes](data/2026-12-06-continuation/native-edition-probes.log.gz) · [Other Python probes and package hashes](data/2026-12-06-continuation/native-python-editions.log.gz) · [Lua source](https://www.lua.org/ftp/)
+
+Nested file inputs used to fail during setup with `ENOENT`. The contract
+schema and execution helpers accept relative path segments, create parent
+directories and compare output files inside the prepared workspace. The
+regression copies a nested input to a nested output. Bun and Node each pass
+49 focused conformance, workflow and requirements tests. [Before log](data/2026-12-06-continuation/nested-fixture-before.log.gz) · [Bun results](data/2026-12-06-continuation/nested-fixture-bun.log.gz) · [Node results](data/2026-12-06-continuation/nested-fixture-node.log.gz)
+
+The manual workflow [47704128150](https://github.com/link-foundation/universal-translator/actions/runs/47704128150)
+tested `32b6a9c4`. Its inventory job records 1,792 incomplete contracts at
+**228**, exit 1 at **230** and successful live membership verification at
+**241**. The Bun job records 2,748 passes, two skips and zero failures at
+**3773–3775**. [Inventory job log](data/2026-12-06-continuation/job-146254665323.log.gz) · [Bun job log](data/2026-12-06-continuation/job-146254932591.log.gz)
+
+Recent probes reproduce the missing GML and ES5 runtime adapters, the SQL
+selection-only limit, and the WebAssembly, JVM and Python failures for
+_100 doors_. [Target probes](data/2026-12-06-continuation/remaining-target-probes.log.gz) · [100 doors probe](data/2026-12-06-continuation/remaining-100-doors.log.gz)
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after

@@ -1,5 +1,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+
+const fileSegment = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/u;
+
+export function isFixturePath(file) {
+  return (
+    typeof file === 'string' &&
+    file.split('/').every((part) => fileSegment.test(part))
+  );
+}
+
+function fixturePath(cwd, file) {
+  if (!isFixturePath(file)) {
+    throw new Error(`Invalid fixture path: ${file}`);
+  }
+  return join(cwd, file);
+}
 
 const lines = 'first\r\n\r\ncafé\nlast line';
 const contents = '\uFEFFfirst\r\n\r\ncafé\nlast line\0';
@@ -20,7 +36,9 @@ export const ioFixtures = new Map([
 export function prepareExecution(cwd, fixture) {
   mkdirSync(cwd, { recursive: true });
   for (const [file, contents] of Object.entries(fixture.files ?? {})) {
-    writeFileSync(join(cwd, file), contents);
+    const path = fixturePath(cwd, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, contents);
   }
   return { cwd, args: fixture.args ?? [], input: fixture.input ?? '' };
 }
@@ -28,7 +46,7 @@ export function prepareExecution(cwd, fixture) {
 export function observeFiles(cwd, fixture) {
   return (fixture.written ?? []).map((file) => [
     file,
-    readFileSync(join(cwd, file)),
+    readFileSync(fixturePath(cwd, file)),
   ]);
 }
 

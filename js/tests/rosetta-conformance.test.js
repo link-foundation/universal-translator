@@ -160,7 +160,21 @@ describe('Rosetta Code language editions', () => {
   });
 });
 
-describe('Rosetta Code conformance', () => {
+describe('Rosetta Code execution files', () => {
+  it('uses the same working directory to prepare and observe nested files', () => {
+    const result = observeProgram(
+      "require('node:fs').copyFileSync('nested/input.txt', 'nested/output.txt');",
+      'javascript',
+      {
+        files: { 'nested/input.txt': 'input data' },
+        written: ['nested/output.txt'],
+      }
+    );
+    expect(result.files).toEqual([
+      ['nested/output.txt', Buffer.from('input data')],
+    ]);
+  });
+
   it('keeps test files with the same name as the program separate from its source', () => {
     const result = observeProgram(
       "console.log(require('node:fs').readFileSync('program.js', 'utf8'));",
@@ -169,7 +183,9 @@ describe('Rosetta Code conformance', () => {
     );
     expect(result.stdout).toBe('input data\n');
   });
+});
 
+describe('Rosetta Code conformance', () => {
   it('requires current textual fixtures and a binary fixture per observation', () => {
     const task = { ...page(1, 11), revision: 11 };
     const test = {
@@ -193,6 +209,21 @@ describe('Rosetta Code conformance', () => {
       `missing independent source coverage (1/${rosettaTargets.length - 1} non-reference language identifiers)`,
     ]);
     test.sources.python = '';
+    expect(
+      caseProblems(
+        { ...test, runs: [{ stdout: '', files: { 'folder/input.txt': '' } }] },
+        task
+      )
+    ).toEqual([]);
+    expect(
+      caseProblems(
+        {
+          ...test,
+          runs: [{ stdout: '', files: { 'folder/../input.txt': '' } }],
+        },
+        task
+      )
+    ).toEqual(['missing or malformed behavioral expectations']);
     expect(
       caseProblems({ ...test, runs: [{ stdout: '' }, { stdout: '' }] }, task)
     ).toEqual([
