@@ -236,6 +236,20 @@ read-back now resolve the edition in the outer layer. The requirements gate
 reproduces the failure before the correction, and 66 focused Bun tests pass
 afterward. [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47701882487/job/146247843801) · [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/47701882487/job/146247843749) · [Local before and after logs](data/2026-12-06-continuation)
 
+The full log of run 47701882487 records the Rust layering violation at
+**14234** and the aggregate failure at **26028**. Both native translation
+groups passed. [Archived run](data/2026-12-06-continuation/checks-47701882487.log.gz)
+
+The verifier originally compared the two CLI listings after discarding all
+edition suffixes. It now compares the editions and their default selections.
+The inventory still reports 123 target IDs. A native Python 3.12 call
+reproduced the missing-runner failure before the adapter correction.
+_Hello world/Text_ and _Empty program_ now pass with Python 3.12.3 and
+Lua 5.1.5 in the JavaScript probe. The workflow also probes both editions
+through Rust. Python 2.7, 3.5 and 3.13 have adapters and example sources but
+still need runtime verification. Six other non-default editions need
+adapters. [Before log](data/2026-12-06-continuation/native-edition-before.log.gz) · [Native probes](data/2026-12-06-continuation/native-edition-probes.log.gz) · [Lua source](https://www.lua.org/ftp/)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

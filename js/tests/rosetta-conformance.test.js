@@ -1,4 +1,7 @@
 import { rejects } from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import { runCli } from '../../bin/universal-translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -109,6 +112,25 @@ describe('Rosetta Code task catalog', () => {
 });
 
 describe('Rosetta Code language editions', () => {
+  it('rejects a native Python runner from the wrong edition before execution', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+    const path = process.env.PATH;
+    try {
+      writeFileSync(
+        join(directory, 'python3.12'),
+        '#!/bin/sh\nif [ "$1" = "-c" ]; then echo 3.13; else echo program-ran; fi\n',
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${path}`;
+      expect(() => observeProgram('print(42)\n', 'python@3.12', {})).toThrow(
+        'python3.12 must report 3.12, got 3.13'
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it('uses the language listing to detect one-sided editions and default changes', () => {
     let output = '';
     const write = (value) => (output = value);

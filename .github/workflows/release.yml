@@ -497,7 +497,7 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.1 python3.12
 
       - name: Check that the JavaScript and Rust command lines agree
         run: |
@@ -507,6 +507,8 @@ jobs:
           bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 lua@5.1 target/debug/universal-translator
           bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
           bun examples/translation/verify-records.mjs target/debug/universal-translator

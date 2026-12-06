@@ -2,7 +2,12 @@
   "revision": 420471,
   "source": "console.log('Hello world!');\n",
   "sources": {
-    "python": "print(\"Hello world!\")\n"
+    "python": "print(\"Hello world!\")\n",
+    "python@2": "print \"Hello world!\"\n",
+    "python@3.5": "name = \"world\"\nprint(\"Hello \" + name + \"!\")\n",
+    "python@3.12": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
+    "python@3.13": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
+    "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n"
   },
   "runs": [{ "stdout": "Hello world!\n" }],
   "binaries": {

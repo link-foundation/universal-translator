@@ -233,6 +233,11 @@ const execute = (command, args, execution, options) =>
       })
     : run(command, args, options);
 
+const runLua = (tool, file, execution) =>
+  execute(tool, [file], execution, {
+    env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
+  });
+
 export function available(command) {
   if (command === 'jasmin' && jasmin) {
     return available('java');
@@ -315,10 +320,7 @@ export const runners = {
   // Lua's require searches LUA_PATH, so the program's folder is added.
   lua: {
     tool: lua,
-    run: (file) =>
-      run(lua, [file], {
-        env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
-      }),
+    run: (file, _library, execution) => runLua(lua, file, execution),
   },
   php: { tool: 'php', run: (file) => run('php', [file]) },
   c: {
@@ -729,6 +731,47 @@ export const runners = {
   },
 };
 
+function editionRunner(tool, extension, probe, version, runSource) {
+  let verified = false;
+  return {
+    tool,
+    extension,
+    run(file, _library, execution) {
+      if (!verified) {
+        const reported = run(tool, probe).trim();
+        if (reported !== version) {
+          throw new Error(`${tool} must report ${version}, got ${reported}`);
+        }
+        verified = true;
+      }
+      return runSource(tool, file, execution);
+    },
+  };
+}
+
+const pythonEdition = (version) =>
+  editionRunner(
+    `python${version}`,
+    '.py',
+    ['-c', 'import sys; print("%d.%d" % sys.version_info[:2])'],
+    version,
+    (tool, file, execution) => execute(tool, [file], execution)
+  );
+
+const editionRunners = {
+  'python@2': pythonEdition('2.7'),
+  'python@3.5': pythonEdition('3.5'),
+  'python@3.12': pythonEdition('3.12'),
+  'python@3.13': pythonEdition('3.13'),
+  'lua@5.1': editionRunner(
+    'lua5.1',
+    '.lua',
+    ['-e', 'io.write(_VERSION)'],
+    'Lua 5.1',
+    runLua
+  ),
+};
+
 const binaryRunners = {
   wasm: {
     tool: 'node',
@@ -761,7 +804,7 @@ function hasFixtureIO({ input, args, files, written }) {
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
   const binary = binaryRunners[target];
-  const runner = binary ?? runners[target];
+  const runner = binary ?? editionRunners[target] ?? runners[target];
   if (!runner || runner.unavailable || !available(runner.tool)) {
     throw new Error(
       runner?.unavailable ?? `No available native runner for ${target}`
@@ -774,7 +817,7 @@ export function observeProgram(source, target, fixture) {
       directory,
       binary?.file ??
         { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
-        `program${extensions[target]}`
+        `program${runner.extension ?? extensions[target]}`
     );
     writeFileSync(file, source);
     const execution =

@@ -10,6 +10,8 @@ Run `node scripts/check-rosetta.mjs inventory` to find incomplete contracts. `no
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 
+The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. The Lua 5.1 edition uses `lua5.1`. Each adapter checks its interpreter's version before running the first program. The _Hello world/Text_ contract exercises Python 3.12 and Lua 5.1 in the Rust and JavaScript CLI check.
+
 ## Hello world/Text binary fixtures
 
 The WebAssembly program initializes two overlapping data segments. The second writes the exclamation mark, and `main` prints the resulting text from exported memory. The independent JVM program writes the same line using `System.out.println`. Build the fixtures with WABT and a JDK, then run the same probe that CI uses. [WebAssembly source](hello-world/hello.wat) · [JVM source](hello-world/Main.java)

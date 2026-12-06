@@ -98,3 +98,7 @@ contracts. [Fixture instructions](../../examples/rosetta/README.md#repeat-a-stri
 The verifier now compares the two language listings including editions and
 default markers. Regression coverage checks the original tabular CLI format,
 the JSON listings, an edition missing from each engine and a default change.
+Version-checked native adapters now cover four Python editions and Lua 5.1.
+The local Python 3.12 and Lua 5.1 probes each pass two pinned tasks. CI runs
+the Hello world/Text probes with both engines. The other editions and full
+native matrix still require verification.

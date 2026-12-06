@@ -1,7 +1,14 @@
 {
   "revision": 418848,
   "source": "",
-  "sources": { "python": "" },
+  "sources": {
+    "python": "",
+    "python@2": "",
+    "python@3.5": "",
+    "python@3.12": "",
+    "python@3.13": "",
+    "lua@5.1": ""
+  },
   "runs": [
     {
       "stdout": ""
