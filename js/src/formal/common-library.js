@@ -13,6 +13,7 @@ import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import { libraryArguments, recognizeIo } from './io.js';
+import { splitVersion } from './versions.js';
 import {
   combineOrigins,
   sourceOrigin,
@@ -182,6 +183,18 @@ function mergeLibraryPrints(statements) {
 // Read library calls as neutral collection operations and print statements.
 export function recognizeCommonLibrary(program, { from } = {}) {
   const ownFunctions = new Set(program.functions.map((item) => item.name));
+  const luaLibrary =
+    splitVersion(from ?? '').id === 'lua' &&
+    program.main.statements.some(
+      ({ kind, name, value }) =>
+        kind === 'Declaration' &&
+        name === 'common_library' &&
+        value?.kind === 'Call' &&
+        value.callee === 'require' &&
+        value.arguments.length === 1 &&
+        value.arguments[0].kind === 'Text' &&
+        value.arguments[0].value === 'common_library'
+    );
   const imported =
     program.imports.some(isLibraryImport) ||
     program.main.statements.some(isLibraryLoad);
@@ -192,7 +205,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
     const io =
       imported &&
       mayRead(current) &&
-      recognizeIo(current, program, from, operationOf(current));
+      recognizeIo(current, program, from, operationOf(current), luaLibrary);
     return io || collection || recognizeOutput(current, mayRead);
   });
   const leanArguments =

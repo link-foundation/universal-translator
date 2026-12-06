@@ -69,15 +69,15 @@ Both binaries, the Python source and the Java source print the expected lines na
 
 ## File input/output
 
-The contract reads `input.txt` into an intermediate variable and writes the same contents to `output.txt`. Its two runs check byte-for-byte copying of UTF-8 data with a BOM, CRLF, a blank line and a NUL over existing content, and creation of an empty file. The native runners resolve the JavaScript, TypeScript, Python, Ruby and Rust common-library modules beside the source, with input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly source](file-input-output/copy.c) · [JVM source](file-input-output/Main.java)
+The contract reads `input.txt` into an intermediate variable and writes the same contents to `output.txt`. Its two runs check byte-for-byte copying of UTF-8 data with a BOM, CRLF, a blank line and a NUL over existing content, and creation of an empty file. The native runners resolve the JavaScript, TypeScript, Python, Ruby, Rust and Lua common-library modules beside the source, with input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly source](file-input-output/copy.c) · [JVM source](file-input-output/Main.java)
 
 ```sh
 mkdir -p .cache/rosetta-file-io
 clang --target=wasm32 -Os -nostdlib -Wl,--no-entry -Wl,--strip-all \
   examples/rosetta/file-input-output/copy.c -o .cache/rosetta-file-io/copy.wasm
 javac --release 8 -g:none -d .cache/rosetta-file-io examples/rosetta/file-input-output/Main.java
-UT_JS_RUNTIME=bun bun experiments/issue-57-session/verify-file-input-output.mjs
-UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 javascript,typescript,python,ruby,rust
+LUA=lua5.3 UT_JS_RUNTIME=bun bun experiments/issue-57-session/verify-file-input-output.mjs
+LUA=lua5.3 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 javascript,typescript,python,ruby,rust,lua,lua@5.1
 ```
 
-The experiment checks the textual paths and native binary execution. The full probe also requires binary lifting. It reports an unsupported WebAssembly host function signature and unsupported JVM reference-array allocation (`anewarray`). The contract still lacks independent sources for 118 identifiers.
+The experiment checks the textual paths and native binary execution. It also checks stdin and file lines on Lua 5.3 and 5.1, including CRLF, empty lines, NUL bytes and EOF. The full probe also requires binary lifting. It reports an unsupported WebAssembly host function signature and unsupported JVM reference-array allocation (`anewarray`). The contract still lacks independent sources for 116 identifiers.

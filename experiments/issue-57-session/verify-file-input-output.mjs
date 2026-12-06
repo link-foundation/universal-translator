@@ -35,3 +35,53 @@ for (const [format, binaries] of Object.entries(test.binaries)) {
   }
   console.log(`Verified native File input/output for ${format}`);
 }
+
+const luaLineCases = [
+  {
+    source: `import { readLine } from "./common-library.mjs";
+console.log(readLine());
+console.log(readLine());
+console.log(readLine());
+console.log(readLine());`,
+    runs: [{ input: 'café\r\n\nlast\r', stdout: 'café\n\nlast\r\n\n' }],
+  },
+  {
+    source: `import { readFileLines } from "./common-library.mjs";
+const lines = readFileLines("input.txt");
+for (const line of lines) {
+  console.log(line);
+}`,
+    runs: [
+      {
+        files: { 'input.txt': '\nfirst\r\n\r\ncafé\r\nlast\r' },
+        stdout: '\nfirst\n\ncafé\nlast\r\n',
+      },
+      { files: { 'input.txt': '' }, stdout: '' },
+      { files: { 'input.txt': '\r\n' }, stdout: '\n' },
+    ],
+  },
+];
+for (const edition of ['lua', 'lua@5.1']) {
+  assertBehavior(
+    observeProgram,
+    `local common_library = require("common_library")
+local lines = common_library.read_file_lines("input.txt")
+io.write(common_library.read_line(), "|", lines[1], "\\n")`,
+    edition,
+    [
+      {
+        input: 'stdin\u0000bytes\r\n',
+        files: { 'input.txt': 'file\u0000bytes\r\n' },
+        stdout: 'stdin\u0000bytes|file\u0000bytes\n',
+      },
+    ]
+  );
+  for (const engine of engines) {
+    for (const lineCase of luaLineCases) {
+      verifyPair(lineCase, edition, engine);
+    }
+    console.log(
+      `Verified stdin and file lines for ${edition} with ${engine.name}`
+    );
+  }
+}

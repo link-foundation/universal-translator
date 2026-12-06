@@ -878,6 +878,7 @@ const adjacentLibraryModules = new Set([
   'python',
   'ruby',
   'rust',
+  'lua',
 ]);
 
 // Run a reviewed conformance program with the same toolchains as the

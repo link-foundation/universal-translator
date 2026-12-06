@@ -22,7 +22,9 @@ const operationsByName = new Map(
 
 export function supportsIo(target) {
   const { id, version } = splitVersion(target);
-  return targets.has(id) && version !== 'es5' && version !== '2';
+  return (
+    (id === 'lua' || targets.has(id)) && version !== 'es5' && version !== '2'
+  );
 }
 
 export function supportsProcessArguments(target) {
@@ -67,7 +69,7 @@ function importsOperation(program, language, callee) {
   });
 }
 
-export function recognizeIo(current, program, language, operation) {
+export function recognizeIo(current, program, language, operation, luaLibrary) {
   const values = current.arguments;
   const spec = operationsByName.get(operation);
   const argumentsCall =
@@ -76,7 +78,11 @@ export function recognizeIo(current, program, language, operation) {
   if (
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||
-    !importsOperation(program, language, current.callee)
+    !(luaLibrary
+      ? /^common_library\.(read_line|read_file|read_file_lines|write_file)$/u.test(
+          current.callee
+        )
+      : importsOperation(program, language, current.callee))
   ) {
     return undefined;
   }

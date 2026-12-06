@@ -14,13 +14,14 @@ pub(crate) fn supports(target: &str) -> bool {
     (super::machine_io::supports(id)
         || matches!(
             id,
-            "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq"
+            "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq" | "lua"
         ))
         && !matches!(version, Some("es5" | "2"))
 }
 
 pub(crate) fn supports_arguments(target: &str) -> bool {
-    supports(split_version(target).0) || split_version(target).0 == "objc"
+    let (id, _) = split_version(target);
+    id == "objc" || (id != "lua" && supports(id))
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
@@ -77,14 +78,26 @@ pub(crate) fn recognize(
     imports: &[String],
     language: &str,
     operation: &str,
+    lua_library: bool,
 ) -> Option<Node> {
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     let callee = current.str("callee")?;
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
+    let imported = if lua_library {
+        matches!(
+            callee,
+            "common_library.read_line"
+                | "common_library.read_file"
+                | "common_library.read_file_lines"
+                | "common_library.write_file"
+        )
+    } else {
+        imports_operation(imports, language, callee)
+    };
     if (spec.is_none() && !arguments_call)
         || !crate::meta::ontology::common_library_member(operation)
-        || !imports_operation(imports, language, callee)
+        || !imported
     {
         return None;
     }

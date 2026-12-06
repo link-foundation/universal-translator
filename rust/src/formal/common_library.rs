@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use super::languages::{Role, language_syntax};
 use super::names::{name_words, spell_name};
 use super::rules::parts_to_value;
+use super::versions::split_version;
 use crate::meta::GrammarError;
 use crate::meta::Settings;
 use crate::meta::collections::OPERATIONS;
@@ -251,6 +252,22 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
 /// Read library calls as neutral collection operations and print statements.
 pub fn recognize_common_library(program: Node, language: &str) -> Node {
     let imports = program.texts("imports");
+    let lua_library = split_version(language).0 == "lua"
+        && program.node("main").is_some_and(|main| {
+            main.nodes("statements").into_iter().any(|statement| {
+                statement.is("Declaration")
+                    && statement.str("name") == Some("common_library")
+                    && statement.node("value").is_some_and(|value| {
+                        value.is("Call")
+                            && value.str("callee") == Some("require")
+                            && matches!(
+                                value.nodes("arguments").as_slice(),
+                                [argument] if argument.is("Text")
+                                    && argument.str("value") == Some("common_library")
+                            )
+                    })
+            })
+        });
     let imported = imports.iter().any(|line| is_library_import(line))
         || program
             .node("main")
@@ -277,7 +294,8 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
             if !own_functions.contains(callee)
-                && let Some(io) = super::io::recognize(&current, &imports, language, &operation)
+                && let Some(io) =
+                    super::io::recognize(&current, &imports, language, &operation, lua_library)
             {
                 return io;
             }

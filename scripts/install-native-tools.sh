@@ -13,7 +13,7 @@ apt_options=(
   -o Acquire::Retries=2 -o Acquire::https::Timeout=20
 )
 # opam, OCaml and GMP build Rocq when its cache is cold.
-packages=(lua5.4 lua5.1 python3.12 nasm php-cli ruby jasmin-sable perl r-base-core gobjc gdc nim fp-compiler gnat gfortran octave opam ocaml-nox libgmp-dev sqlite3)
+packages=(lua5.4 lua5.3 lua5.1 python3.12 nasm php-cli ruby jasmin-sable perl r-base-core gobjc gdc nim fp-compiler gnat gfortran octave opam ocaml-nox libgmp-dev sqlite3)
 # GNU as with gcc builds the AT&T dialect, the cross compiler and
 # qemu run the ARM64 one, lli runs LLVM IR and wabt assembles
 # WebAssembly text.

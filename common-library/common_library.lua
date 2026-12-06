@@ -1,4 +1,3 @@
--- Standard-output operations of the common library for Lua.
 local common_library = {}
 
 function common_library.print_line(text)
@@ -15,6 +14,54 @@ end
 
 function common_library.end_line()
   io.write("\n")
+end
+
+function common_library.read_line()
+  local bytes = {}
+  -- Read only through the newline, including on an interactive stream.
+  -- Lua 5.1's line reader does not preserve embedded NUL bytes.
+  while true do
+    local byte, err = io.stdin:read(1)
+    if err then error(err) end
+    if byte == nil then break end
+    if byte == "\n" then
+      if bytes[#bytes] == "\r" then bytes[#bytes] = nil end
+      break
+    end
+    bytes[#bytes + 1] = byte
+  end
+  return table.concat(bytes)
+end
+
+function common_library.read_file(path)
+  local file = assert(io.open(path, "rb"))
+  local contents, err = file:read("*a")
+  assert(file:close())
+  return assert(contents, err)
+end
+
+function common_library.read_file_lines(path)
+  local contents = common_library.read_file(path)
+  local lines = {}
+  local start = 1
+  while true do
+    local newline = contents:find("\n", start, true)
+    if not newline then break end
+    local last = newline - 1
+    if contents:sub(last, last) == "\r" then last = last - 1 end
+    lines[#lines + 1] = contents:sub(start, last)
+    start = newline + 1
+  end
+  if start <= #contents then lines[#lines + 1] = contents:sub(start) end
+  return lines
+end
+
+function common_library.write_file(path, contents)
+  local file = assert(io.open(path, "wb"))
+  local written, write_error = file:write(contents)
+  local closed, close_error = file:close()
+  assert(written, write_error)
+  assert(closed, close_error)
 end
 
 return common_library

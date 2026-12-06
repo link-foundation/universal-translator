@@ -497,7 +497,7 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.1 python3.12 sqlite3
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.3 lua5.1 python3.12 sqlite3
 
       - name: Extract the pinned Rosetta Code runtimes
         run: |
@@ -526,7 +526,7 @@ jobs:
           bun scripts/check-rosetta.mjs probe 19 php@5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 csharp@5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 scala@2.9 target/debug/universal-translator
-          bun experiments/issue-57-session/verify-file-input-output.mjs target/debug/universal-translator
+          LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs target/debug/universal-translator
           bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
           bun examples/translation/verify-records.mjs target/debug/universal-translator
@@ -694,7 +694,7 @@ jobs:
               bun examples/translation/verify-portable-programs.mjs --native-logic
               bun experiments/issue-57-session/native-runner-io.mjs bash php java c cpp go perl r fortran swift
               bun experiments/issue-57-session/native-sql.mjs
-              bun experiments/issue-57-session/verify-file-input-output.mjs
+              LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs
               OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
               bun experiments/issue-16-cpp-member-calls.mjs
               bun experiments/issue-16-c-stdio.mjs

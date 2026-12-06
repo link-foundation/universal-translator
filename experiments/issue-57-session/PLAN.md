@@ -136,3 +136,9 @@ Both bytecode fixtures pass native checks. Both JVM readers validate checked
 exception declarations. Binary lifting still needs a WebAssembly host signature
 and JVM reference-array allocation.
 [File input/output experiment](verify-file-input-output.mjs)
+
+The same file contract now has independent sources for Lua and Lua 5.1.
+The experiment also exercises native Lua line input and line splitting with
+the 5.3.6 and 5.1.5 interpreters. The JavaScript engine passes native execution
+and ontology read-back for both editions, with hosted Rust coverage in the
+same experiment. The contract still lacks 116 independent source variants.

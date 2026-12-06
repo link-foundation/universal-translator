@@ -357,6 +357,18 @@ index. The _100 doors_ and _Repeat a string_ binary probes advance to the
 unsupported function signatures once the readers accept section 6.
 [WebAssembly globals section](https://webassembly.github.io/spec/core/binary/modules.html#global-section) · [Binary reader regressions and probes](data/2026-12-06-continuation/wasm-globals.log.gz)
 
+### Lua file input and output
+
+The strict translator originally rejected file I/O for Lua before emission.
+Both engines now recognize the Lua common-library binding and lower file and
+standard input operations to it. Native Lua 5.3.6 and 5.1.5 runs cover replacing
+a file containing BOM, CRLF and NUL bytes, creating an empty file, reading
+blank lines and handling EOF. Bun and Node both pass the JavaScript engine
+round-trip and native experiment. The Rust execution is included in hosted
+verification. The strict file task still reports the WebAssembly host
+signature and JVM reference-array instruction, and lacks 116 independent
+source variants. [Lua releases](https://www.lua.org/ftp/) · [Before and after logs](data/2026-12-06-continuation/lua-fileio.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original
