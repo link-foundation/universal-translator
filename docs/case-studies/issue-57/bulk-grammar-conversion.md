@@ -308,6 +308,20 @@ experiment verifies result rows, fixture loading and errors. The ontology's
 SQL lowering still cannot express imperative programs such as _100 doors_.
 [SQL observation evidence](data/2026-12-06-continuation/native-sql.log.gz)
 
+_Hello world/Text_ and _Empty program_ each add sixteen independently
+written programs for base language identifiers. The JavaScript probe checks
+native references, generated native output, and ontology read-back for all
+sixteen. The probes now accept a comma-separated target list, so reference
+and binary observations run once per group. The hosted native jobs exercise
+both tasks. [Grouped probe results](data/2026-12-06-continuation/rosetta-grouped-probes.log.gz)
+
+The checks-only workflow on `df495055` passed the Rust suite and both native
+groups. The Rust log at **9865–9872** verifies the default Python, Python
+3.12, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 probes in both
+engines. The inventory logs for `35548c58` report the strict completeness
+failure at **241–243** and successful live membership at **254**.
+[Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/47707231635/job/146265401625) · [Inventory job log](data/2026-12-06-continuation/job-146272092541.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

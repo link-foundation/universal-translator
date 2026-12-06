@@ -705,6 +705,18 @@ jobs:
         if: matrix.target-group == 'jvm-dotnet'
         run: bun experiments/issue-57-session/native-runner-io.mjs kotlin
 
+      - name: Verify the Rosetta Code greeting and empty program
+        env:
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        run: |
+          if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
+            targets=kotlin,csharp,vb
+          else
+            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran
+          fi
+          bun scripts/check-rosetta.mjs probe 19 "$targets"
+          bun scripts/check-rosetta.mjs probe 96 "$targets"
+
       - name: Run every common library translation with its native toolchain
         env:
           LUA: lua5.4

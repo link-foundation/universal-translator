@@ -332,11 +332,16 @@ function reportFailure(problem) {
   process.exitCode = 1;
 }
 
-function probe(tasks, contracts, pageId, target, binary) {
+function probe(tasks, contracts, pageId, selection, binary) {
   const task = tasks.find(({ pageid }) => String(pageid) === pageId);
-  if (!task || !rosettaTargets.includes(target)) {
+  const targets = [...new Set(selection?.split(','))];
+  if (
+    !task ||
+    !targets.length ||
+    targets.some((target) => !rosettaTargets.includes(target))
+  ) {
     throw new Error(
-      'Provide a pinned Rosetta Code page ID and a supported target'
+      'Provide a pinned Rosetta Code page ID and one or more supported targets'
     );
   }
   const test = contracts.get(task.pageid);
@@ -352,17 +357,17 @@ function probe(tasks, contracts, pageId, target, binary) {
   if (binary) {
     engines.push(rustEngine(binary));
   }
-  verifyContract(test, task, engines, reportFailure, [target]);
+  verifyContract(test, task, engines, reportFailure, targets);
   if (!process.exitCode) {
     console.log(
-      `Verified ${task.title} for ${target} with ${engines.map(({ name }) => name).join(' and ')}`
+      `Verified ${task.title} for ${targets.join(', ')} with ${engines.map(({ name }) => name).join(' and ')}`
     );
   }
 }
 
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
        node scripts/check-rosetta.mjs verify <Rust translator>
-       node scripts/check-rosetta.mjs probe <page ID> <target> [Rust translator]`;
+       node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]`;
 
 async function main(mode, ...args) {
   if (

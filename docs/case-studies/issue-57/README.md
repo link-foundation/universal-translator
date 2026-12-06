@@ -7,7 +7,7 @@ The conformance inventory has **1,792 incomplete contracts**. Of these, 1,788 la
 ## Timeline and archived evidence
 
 The [bulk grammar conversion investigation](bulk-grammar-conversion.md) records
-the latest feedback, requirements inventory, 46-source conversion run,
+the latest feedback, requirements inventory, 47-source conversion run,
 dependency patch, regression evidence and outstanding acceptance criteria.
 
 | Time (UTC)         | Event and evidence                                                                                                                                                                                                                                                                                                                                    |

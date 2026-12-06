@@ -122,3 +122,8 @@ The SQL runner observes native SQLite scripts. _Empty program_ passes in
 the JavaScript engine with a comment-only SQL source. A separate native SQL
 experiment checks query rows and fixture loading. The full SQL lowering and
 task matrix remain unfinished. [SQLite observation experiment](native-sql.mjs)
+
+Grouped probes pass in the JavaScript engine for sixteen additional
+independently written base-language sources for each of _Empty program_ and
+_Hello world/Text_. The new probes share the native and binary reference work
+within each run. Both task contracts still lack complete target coverage.

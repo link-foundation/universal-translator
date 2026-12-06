@@ -2,18 +2,38 @@
   "revision": 420471,
   "source": "console.log('Hello world!');\n",
   "sources": {
+    "bash": "echo \"Hello world!\"\n",
+    "c": "#include <stdio.h>\n\nint main(void) {\n    puts(\"Hello world!\");\n    return 0;\n}\n",
+    "cpp": "#include <iostream>\n\nint main() {\n    std::cout << \"Hello world!\" << std::endl;\n}\n",
+    "csharp": "using System;\n\nclass Program {\n    static void Main() {\n        Console.WriteLine(\"Hello world!\");\n    }\n}\n",
     "csharp@5": "class Program {\n    static void Main() {\n        string name = \"world\";\n        System.Console.WriteLine(\"Hello \" + name + \"!\");\n    }\n}\n",
+    "fortran": "program greeting\n    print \"(A)\", \"Hello world!\"\nend program greeting\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(\"Hello world!\")\n}\n",
+    "java": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello world!\");\n    }\n}\n",
     "javascript@es5": "var name = 'world';\nconsole.log('Hello ' + name + '!');\n",
+    "kotlin": "fun main() {\n    println(\"Hello world!\")\n}\n",
+    "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n",
+    "perl": "print \"Hello world!\\n\";\n",
+    "php": "<?php\necho \"Hello world!\\n\";\n",
     "php@5": "<?php\n$name = 'world';\necho 'Hello ' . $name . \"!\\n\";\n",
     "python": "print(\"Hello world!\")\n",
     "python@2": "print \"Hello world!\"\n",
-    "python@3.5": "name = \"world\"\nprint(\"Hello \" + name + \"!\")\n",
     "python@3.12": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
     "python@3.13": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
-    "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n",
-    "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {\n        val name = \"world\"\n        println(\"Hello \" + name + \"!\")\n    }\n}\n"
+    "python@3.5": "name = \"world\"\nprint(\"Hello \" + name + \"!\")\n",
+    "r": "cat(\"Hello world!\\n\")\n",
+    "ruby": "puts \"Hello world!\"\n",
+    "rust": "fn main() {\n    println!(\"Hello world!\");\n}\n",
+    "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {\n        val name = \"world\"\n        println(\"Hello \" + name + \"!\")\n    }\n}\n",
+    "swift": "print(\"Hello world!\")\n",
+    "typescript": "const greeting: string = \"Hello world!\";\nconsole.log(greeting);\n",
+    "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"Hello world!\")\n    End Sub\nEnd Module\n"
   },
-  "runs": [{ "stdout": "Hello world!\n" }],
+  "runs": [
+    {
+      "stdout": "Hello world!\n"
+    }
+  ],
   "binaries": {
     "wasm": [
       "AGFzbQEAAAABCQJgAn9/AGAAAAImAgNlbnYKcHJpbnRfdGV4dAAAA2Vudg1wcmludF9uZXdsaW5lAAEDAgEBBQMBAAEHEQIGbWVtb3J5AgAEbWFpbgACCgwBCgBBEEEMEAAQAQsLGAIAQRALDEhlbGxvIHdvcmxkPwBBGwsBIQ=="
