@@ -135,6 +135,41 @@ fn parser_generator_productions_round_trip_in_native_links() {
 }
 
 #[test]
+fn pinned_gamemaker_syntax_round_trips_in_native_links() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/gml/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("gml", "gml", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "gml", "", Some("gml")).unwrap();
+    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<(String, bool)> =
+        serde_json::from_str(include_str!("../../data/grammars/gml/syntax-samples.json")).unwrap();
+    for (sample, accepted) in samples {
+        let result = workspace
+            .parse(
+                &sample,
+                "gml",
+                "",
+                Some("gml"),
+                FeatureParseOptions::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok, accepted,
+            "{sample}: {:?}",
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), sample);
+    }
+}
+
+#[test]
 fn imported_unicode_simple_folding_preserves_scalar_and_set_semantics() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammar-case-folding.json")).unwrap();

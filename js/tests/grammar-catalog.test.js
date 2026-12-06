@@ -4,8 +4,13 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
-import { createGrammarWorkspace } from '../src/grammar/index.js';
+import {
+  createGrammarWorkspace,
+  reconstructConcrete,
+} from '../src/grammar/index.js';
 import { grammarEngine } from '../src/index.js';
+import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
+import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 import parserGenerators from '../../data/grammar-parser-generators.json' with { type: 'json' };
 import {
   importTreeSitterNative,
@@ -201,6 +206,88 @@ start ::= WORD:label {: Object value = ":}"; /* :} */ :} %prec LOW | ;`,
     }
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('imports ordered PEG.js syntax without evaluating embedded JavaScript', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pegjs-catalog-'));
+  const grammar = `{ throw Error("unused"); }
+start = name:Word "!" { throw Error("unused"); } / ![a-z] .
+Word "word" = $([A-Z] [a-f]i+)`;
+  const files = { 'grammar.pegjs': grammar, LICENSE: 'MIT\n' };
+  const artifacts = Object.entries(files).map(([name, body]) => ({
+    name,
+    url: `https://example.org/${name}`,
+    sha256: createHash('sha256').update(body).digest('hex'),
+  }));
+  try {
+    const report = await importGrammarCatalog(
+      {
+        sources: [
+          {
+            id: 'toy',
+            language: 'toy',
+            format: 'pegjs',
+            source: 'grammar.pegjs',
+            license: 'LICENSE',
+            artifacts,
+          },
+        ],
+      },
+      directory,
+      (url) => new globalThis.Response(files[url.pathname.slice(1)])
+    );
+    expect(report.incomplete).toBe(1);
+    const [result] = report.sources;
+    expect(result.undefinedRules).toEqual([]);
+    expect(result.diagnostics.actions.map(({ rule }) => rule)).toEqual([
+      null,
+      'start',
+    ]);
+    for (const { offset, end } of result.diagnostics.actions) {
+      expect(grammar.slice(offset, end).trim()).toBe('throw Error("unused");');
+    }
+    const source = await readFile(
+      join(directory, 'toy/executable.lino'),
+      'utf8'
+    );
+    expect(source).toContain('(choice ordered');
+    expect(source).toContain('(capture labeled name');
+    const workspace = createGrammarWorkspace();
+    workspace.import({ id: 'toy', language: 'toy', format: 'links', source });
+    for (const [sample, accepted] of [
+      ['AaF!', true],
+      ['Az!', false],
+      ['?', true],
+    ]) {
+      expect(workspace.parse(sample, { sourceId: 'toy' }).ok).toBe(accepted);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('round-trips real GameMaker syntax from the licensed catalog grammar', async () => {
+  const [entry] = catalog.sources.filter(({ id }) => id === 'gml');
+  expect(entry.format).toBe('pegjs');
+  expect(entry.license).toBe('LICENSE');
+  const source = await readFile(
+    new URL('../../data/grammars/gml/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = { sourceId: entry.id };
+  const grammar = workspace.import({
+    ...entry,
+    format: 'links',
+    source,
+  }).grammar;
+  expect(grammar.undefinedNonterminals()).toEqual([]);
+  expect(workspace.export('links', options)).toBe(source);
+  for (const [sample, accepted] of gmlSamples) {
+    const result = workspace.parse(sample, options);
+    expect(result.ok).toBe(accepted);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
   }
 });
 

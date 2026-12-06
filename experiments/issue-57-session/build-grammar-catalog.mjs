@@ -118,15 +118,30 @@ for (const language of [
       },
       licenseBase: base,
     };
-  } else if (['gml', 'wat'].includes(language)) {
+  } else if (language === 'gml') {
+    const revision = '59278a5f4ead338506b91f209e8debd3c70b7ebb';
+    const repository = 'ThomasHickman/gml-pegjs';
+    const base = `https://raw.githubusercontent.com/${repository}/${revision}/`;
+    descriptor = {
+      id: language,
+      language,
+      format: 'pegjs',
+      revision,
+      url: `https://github.com/${repository}`,
+      source: 'gml.pegjs',
+      paths: {
+        'gml.pegjs': `${base}gml.pegjs`,
+        'PEGJS-LICENSE':
+          'https://raw.githubusercontent.com/pegjs/pegjs/0c39f1cf86d73c85a1f832e6cfddf4176f9e58bc/LICENSE',
+      },
+      licenseBase: base,
+    };
+  } else if (language === 'wat') {
     const base = `https://raw.githubusercontent.com/antlr/grammars-v4/${antlrRevision}/`;
-    const paths =
-      language === 'gml'
-        ? { 'grammar.g4': `${base}gml/gml.g4` }
-        : {
-            'grammar.g4': `${base}wat/WatParser.g4`,
-            'lexer.g4': `${base}wat/WatLexer.g4`,
-          };
+    const paths = {
+      'grammar.g4': `${base}wat/WatParser.g4`,
+      'lexer.g4': `${base}wat/WatLexer.g4`,
+    };
     descriptor = {
       id: language,
       language,

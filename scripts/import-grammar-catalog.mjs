@@ -14,6 +14,7 @@ import {
   readTreeSitterData,
 } from '../js/src/grammar/tree-sitter-data.js';
 import { importParserGenerator } from './parser-generator-grammar.mjs';
+import { importPegjsGrammar } from './pegjs-grammar.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const maxBytes = 16 * 1024 * 1024;
@@ -135,8 +136,11 @@ async function prepareGrammar(entry, inputs, directory, result) {
   if (!entry.license || !inputs.has(entry.license)) {
     throw new Error('Missing license artifact');
   }
-  if (entry.format === 'bison' || entry.format === 'java-cup') {
-    const native = importParserGenerator(source, entry.format);
+  if (['bison', 'java-cup', 'pegjs'].includes(entry.format)) {
+    const native =
+      entry.format === 'pegjs'
+        ? importPegjsGrammar(source)
+        : importParserGenerator(source, entry.format);
     result.diagnostics = native.diagnostics;
     result.lowering = native.lowering;
     return { ...entry, format: 'links', source: native.links };

@@ -979,7 +979,9 @@
 {"id":"rule-set:data/grammar-links.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammar-links.lino","sha256":"3c8a2355d19797a7e0ed204b41bbdf7b975826f478c47e73d2e5cc2e1dbf714a"}]}}
 {"id":"rule-set:data/grammar-native-smoke.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-native-smoke.json","sha256":"b499370d0dea037eb8fa1531de2130a04bd0a354d8258a50e3832bee9ef1df0a"}]}}
 {"id":"rule-set:data/grammar-parser-generators.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-parser-generators.json","sha256":"67fd2c8af479ba70802248f230b724b583c0aedbe1e99b76d72fcf49b9456c6d"}]}}
-{"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"a899def8f4d244561cc9c2f58adfe9342b84ec997bb748d72dd9343d59064e9e"}]}}
+{"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"70175696bf888fec6bb0dacda80468bcc845bfdbb439b72a53056246ac4bde15"}]}}
+{"id":"rule-set:data/grammars/gml/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/grammar.lino","sha256":"68b048aee0dde2999bc580b148a4c82f2e1b8bb21dcc0d2b5d580a36075b73d5"}]}}
+{"id":"rule-set:data/grammars/gml/syntax-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/syntax-samples.json","sha256":"9e069727bc11d5c4cab5a1f0277a2f575a3d082757d88072b4aee7c979cbde27"}]}}
 {"id":"rule-set:data/grammars/javascript/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/coverage.lino","sha256":"503ba55591bd5198c39fe99af49e64e8d10e3b4f8addca8e949f5665e9bb3796"}]}}
 {"id":"rule-set:data/grammars/javascript/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/grammar.lino","sha256":"d7a7197397d6aa641bc697569495a725e0e6d902e2364a9336ceb62db34c5dcd"}]}}
 {"id":"rule-set:data/grammars/javascript/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/mapping.lino","sha256":"94cb133de58248016c7e5bdd7eb441fcf58daa721ec0be60c5a3edb03bbbe8b4"}]}}
@@ -996,5 +998,3 @@
 {"id":"rule-set:data/integer-arithmetic.json","kind":"rule-set","files":{"shared":[{"path":"data/integer-arithmetic.json","sha256":"c6859c5c90881db4fef92f1adf41a4ba175f39b4f9b41e29b5c12f903c35b7a1"}]}}
 {"id":"rule-set:data/io-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/io-operations.json","sha256":"68368411368fecc9296dbde7e6bbf541c09a043ba7cc4d163b55ce1ddb4fbd8e"}]}}
 {"id":"rule-set:data/natural/arabic.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/arabic.lino","sha256":"16ad17b7c55b93844fcd1d8446c5a1703c92a09609380bc06549102dcca217e6"}]}}
-{"id":"rule-set:data/natural/bengali.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/bengali.lino","sha256":"a89cb373c2cc3d930f2dcd5f75356f3936ee83ca0fc1c1004909a79cc84fd6f6"}]}}
-{"id":"rule-set:data/natural/chinese.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/chinese.lino","sha256":"b111491c21e5885d670a488c269a9b9ec1256afd70de60ed5d47b98d25a25c5b"}]}}

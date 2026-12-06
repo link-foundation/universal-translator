@@ -8,7 +8,7 @@ contract is still incomplete, and the conformance gate remains failing.
 
 | Requirement                                                                | Implementation / evidence                                                                                                                                                                                                | Acceptance                                                                    |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Every programming and draft task, all languages and editions, both engines | The independent inventory reports 1,792 incomplete contracts across 123 target IDs. Four fixtures have partial contracts.                                                                                                | Unfinished                                                                    |
+| Every programming and draft task, all languages and editions, both engines | The independent inventory reports 1,792 incomplete contracts across 123 target IDs. Five tasks have partial contracts.                                                                                                   | Unfinished                                                                    |
 | Keep CI and releases failing until the full matrix passes                  | The inventory and aggregate jobs remain strict; no coverage exceptions were added                                                                                                                                        | Gate retained                                                                 |
 | Read all issue and PR feedback and required sub-issues                     | Archived issue, comments, timeline, PR conversation, inline comments and reviews; the sub-issue API returned an empty list                                                                                               | Research complete for the captured snapshot                                   |
 | Automate external grammar conversion to Meta Language Links                | `scripts/import-grammar-catalog.mjs`, pinned `data/grammars/catalog.json`, serial downloads, digest verification, original artifacts and per-source reports                                                              | Implemented infrastructure; full grammar coverage unfinished                  |
@@ -82,6 +82,27 @@ rules. The catalog reports **19 converted, 28 incomplete and zero failed
 across 47 sources**, and every semantic lowering is unverified. Scanner
 behavior, precedence, side effects and binary readers remain open.
 [Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-cil-jvm.tar.gz) · [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
+
+The previous `gml` entry referenced the ANTLR grammar for Graph Modelling
+Language. Its generated parser accepted a graph document and rejected each of
+the three GameMaker fixtures. The catalog now pins an MIT-licensed GameMaker
+PEG.js grammar and converts its 133 productions into native Links. The PEG.js
+import reads its grammar AST using Peggy, retains ordered choice, lookahead and
+captures, and records the source offsets for all 82 embedded JavaScript code
+regions without running them. The GameMaker fixture covers hexadecimal literals,
+`repeat` and `with`, source reconstruction, and rejection of the old graph
+syntax. The 47-source conversion summary remains 19 converted, 28 incomplete
+and zero failed. The GameMaker entry remains incomplete pending AST actions,
+Unicode edge cases, ontology lowering, modern syntax coverage and runtime tests.
+[GameMaker grammar](https://github.com/ThomasHickman/gml-pegjs/tree/59278a5f4ead338506b91f209e8debd3c70b7ebb) · [Graph grammar](https://github.com/antlr/grammars-v4/blob/87a918f83e312505db4dd3576a0c1569537ab239/gml/gml.g4) · [Pinned inputs and verification](data/2026-12-06-continuation/grammar-catalog-gamemaker.tar.gz)
+
+Run the before and after probe with the catalog output directory and the
+archived `before/graph.lino`. Omit the latter to verify the current fixture only.
+
+```bash
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json /tmp/ut-grammars
+node experiments/issue-57-session/verify-gml-grammar.mjs /tmp/ut-grammars
+```
 
 Nim's native conversion initially failed because it emitted a singleton precedence
 declaration rejected by the Links reader. A second digest-checked patch omits

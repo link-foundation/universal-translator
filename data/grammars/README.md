@@ -101,3 +101,11 @@ The generated reader labels concrete productions and records UTF-8 byte ranges.
 The concrete writer preserves tokens, trivia, and text retained during error
 recovery. The existing semantic translators remain the default entry points
 for cross-language translation.
+
+## GameMaker syntax draft
+
+The [`gml`](gml) directory holds the native Links output of the licensed PEG.js
+grammar pinned in the catalog and the samples used by both engine suites. The
+grammar descends from the PEG.js ECMAScript example, so the directory includes
+both notices. It provides concrete syntax validation for the archived fixtures.
+Its JavaScript AST actions and translation to the shared ontology remain open.

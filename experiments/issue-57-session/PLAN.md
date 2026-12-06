@@ -90,6 +90,11 @@ The Perl and VB.NET inputs preserve both generated JSON documents. The pinned
 ILAsm and Jasmin inputs preserve production rules, tokens, scanner sources and
 references to embedded actions. The catalog reports 19 converted, 28 incomplete
 and zero failed. All 47 sources still require semantic verification.
+The catalog now pins a licensed GameMaker PEG.js source under `gml`. Its
+133-rule draft passes five parse or reject checks and reconstructs source in the
+JavaScript workspace. The shared case covers the same inputs in the hosted Rust
+suite. The 82 embedded JavaScript code regions and the GameMaker runtime remain
+open.
 The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
 inputs. The WebAssembly reader now accepts private integer globals.
 The binary probes still need additional WebAssembly signatures and JVM methods. Both engines now read Java prefix and postfix updates in
