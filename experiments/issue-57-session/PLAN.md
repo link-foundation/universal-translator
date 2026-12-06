@@ -94,3 +94,7 @@ The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
 inputs. Its binary translations remain blocked by WebAssembly globals and
 JVM methods. The strict gate reports 1,788 missing contracts and four partial
 contracts. [Fixture instructions](../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)
+
+The verifier now compares the two language listings including editions and
+default markers. Regression coverage checks the original tabular CLI format,
+the JSON listings, an edition missing from each engine and a default change.

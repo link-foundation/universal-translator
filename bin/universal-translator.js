@@ -95,7 +95,7 @@ function usage() {
     '  decode-source [file|-]  Restore source from a Links Notation document',
     '  encode-cst <language> [file|-]  Parse source into a Meta Language CST',
     '  decode-cst [file|-]  Restore source from a Meta Language CST',
-    '  languages  List language identifiers (programming, then controlled natural)',
+    '  languages [--json]  List language identifiers (programming, then controlled natural)',
     '  check-words <natural> [file|-]  Check text against the rules of a controlled language',
     '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
     '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate as JSON',
@@ -226,12 +226,15 @@ function translationArguments(args) {
   return { file, options };
 }
 
-function languageList(translator) {
+function languageList(translator, json) {
+  const languages = translator.languages();
+  const naturalLanguages = translator.naturalLanguages();
+  if (json) {
+    return `${JSON.stringify({ languages, naturalLanguages })}\n`;
+  }
   const lines = [
-    ...translator.languages().map(({ id, label }) => `${id}\t${label}`),
-    ...translator
-      .naturalLanguages()
-      .map(({ id, label }) => `${id}\t${label} (natural)`),
+    ...languages.map(({ id, label }) => `${id}\t${label}`),
+    ...naturalLanguages.map(({ id, label }) => `${id}\t${label} (natural)`),
   ];
   return lines.map((line) => `${line}\n`).join('');
 }
@@ -428,8 +431,9 @@ const translatorFor = ({ trace, rules = {} }, stderr) =>
 // reports take --json; every other command reads it as a file name.
 function reportFlags(command, allArgs) {
   const json =
-    ['meta', 'coverage', 'detect', 'check-equivalence'].includes(command) &&
-    allArgs.includes('--json');
+    ['meta', 'coverage', 'detect', 'check-equivalence', 'languages'].includes(
+      command
+    ) && allArgs.includes('--json');
   const shallow = command === 'meta' && allArgs.includes('--shallow');
   const args = allArgs.filter(
     (arg) => !(json && arg === '--json') && !(shallow && arg === '--shallow')
@@ -455,7 +459,7 @@ function runTranslation(command, allArgs, io) {
   const translator = translatorFor(options, stderr);
   const textCommand = textCommands[command];
   if (command === 'languages' && args.length === 0) {
-    write(languageList(translator));
+    write(languageList(translator, json));
   } else if (textCommand && from && args.length <= 2) {
     write(textCommand(translator, read(to), from, { json, shallow }));
   } else if (command === 'detect' && args.length <= 1) {

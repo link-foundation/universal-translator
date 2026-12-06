@@ -1,9 +1,11 @@
 import { rejects } from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
+import { runCli } from '../../bin/universal-translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   caseProblems,
   inventoryProblems,
+  requireMatchingTargets,
   rosettaTargets,
   verifyContract,
   verifyPair,
@@ -103,6 +105,36 @@ describe('Rosetta Code task catalog', () => {
       message: 'Verified membership of 2 Rosetta Code tasks',
     });
     await rejects(checkCatalog(pinned.slice(0, 1), options), /added: Task 2/);
+  });
+});
+
+describe('Rosetta Code language editions', () => {
+  it('uses the language listing to detect one-sided editions and default changes', () => {
+    let output = '';
+    const write = (value) => (output = value);
+    expect(runCli(['languages'], { write })).toBe(0);
+    expect(output).toContain('python\tPython\n');
+    expect(runCli(['languages', '--json'], { write })).toBe(0);
+    const listing = JSON.parse(output);
+    expect(listing.naturalLanguages.map(({ id }) => id)).toContain('english');
+    requireMatchingTargets(listing);
+
+    const python = listing.languages.find(({ id }) => id === 'python');
+    const previousDefault = python.versions.find((edition) => edition.default);
+    const formerEdition = python.versions.find(
+      ({ version }) => version === '2'
+    );
+    formerEdition.version = 'experimental';
+    expect(() => requireMatchingTargets(listing)).toThrow(
+      'missing in Rust: python@2; missing in JavaScript: python@experimental'
+    );
+
+    formerEdition.version = '2';
+    previousDefault.default = false;
+    formerEdition.default = true;
+    expect(() => requireMatchingTargets(listing)).toThrow(
+      'missing in Rust: python@3 (default), python@2; missing in JavaScript: python@3, python@2 (default)'
+    );
   });
 });
 

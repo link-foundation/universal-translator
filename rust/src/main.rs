@@ -5,7 +5,7 @@ use universal_translator::custom_rules::lino_value;
 use universal_translator::meta::notation::format_meta;
 use universal_translator::meta::{format_number, to_json};
 use universal_translator::natural::check_text;
-use universal_translator::server::{serve, serve_configuration};
+use universal_translator::server::{languages_json, serve, serve_configuration};
 use universal_translator::translator::{Translator, languages, natural_languages};
 use universal_translator::{
     CustomRules, Detection, Equivalence, Mode, Options, PartialReading, SourceDocument,
@@ -23,7 +23,7 @@ const USAGE: &str = "Usage:
   universal-translator decode-source [file|-]
   universal-translator encode-cst <language> [file|-]
   universal-translator decode-cst [file|-]
-  universal-translator languages
+  universal-translator languages [--json]
   universal-translator check-words <natural> [file|-]
   universal-translator serve [--port <port>] [--host <host>]
   universal-translator --version
@@ -592,6 +592,7 @@ fn run(arguments: &[String]) -> Result<String, String> {
     match arguments.as_slice() {
         [] | ["--help" | "-h"] => Ok(format!("{USAGE}\n")),
         ["--version" | "-v"] => Ok(format!("{}\n", env!("CARGO_PKG_VERSION"))),
+        ["languages", "--json"] => Ok(format!("{}\n", languages_json())),
         ["languages"] => Ok(languages()
             .into_iter()
             .map(|language| {

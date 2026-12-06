@@ -7,34 +7,55 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { observeProgram } from '../examples/programs/verify-native.mjs';
 import { compareExecution } from '../examples/programs/io-fixtures.mjs';
-import {
-  checkEquivalence,
-  createTranslator,
-  grammarLanguageIds,
-  machineTargetIds,
-  naturalLanguageIds,
-  queryLanguageIds,
-  versionsOf,
-} from '../js/src/index.js';
+import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { readCatalog } from './rosetta-catalog.mjs';
 
 const directory = new URL('../examples/rosetta/', import.meta.url);
 const binaryFormats = ['wasm', 'jvm-class'];
-const formal = [
-  ...grammarLanguageIds,
-  ...queryLanguageIds,
-  ...machineTargetIds,
-];
-const natural = new Set(naturalLanguageIds());
+const translator = createTranslator();
+const languageListing = translator.languages();
+const naturalListing = translator.naturalLanguages();
+const natural = new Set(naturalListing.map(({ id }) => id));
 export const rosettaTargets = [
-  ...formal,
-  ...formal.flatMap((id) =>
-    versionsOf(id)
+  ...languageListing.map(({ id }) => id),
+  ...languageListing.flatMap(({ id, versions = [] }) =>
+    versions
       .filter(({ default: isDefault }) => !isDefault)
       .map(({ version }) => `${id}@${version}`)
   ),
   ...natural,
 ];
+
+function listedEditions(languages, naturalLanguages) {
+  return new Set([
+    ...languages.flatMap(({ id, versions = [] }) => [
+      id,
+      ...versions.map(
+        ({ version, default: isDefault }) =>
+          `${id}@${version}${isDefault ? ' (default)' : ''}`
+      ),
+    ]),
+    ...naturalLanguages.map(({ id }) => id),
+  ]);
+}
+
+export function requireMatchingTargets({ languages, naturalLanguages }) {
+  const javascript = listedEditions(languageListing, naturalListing);
+  const rust = listedEditions(languages, naturalLanguages);
+  const differences = [];
+  for (const [actual, expected, name] of [
+    [rust, javascript, 'Rust'],
+    [javascript, rust, 'JavaScript'],
+  ]) {
+    const missing = [...expected].filter((id) => !actual.has(id));
+    if (missing.length) {
+      differences.push(`missing in ${name}: ${missing.join(', ')}`);
+    }
+  }
+  if (differences.length) {
+    throw new Error(`Rosetta Code target mismatch (${differences.join('; ')})`);
+  }
+}
 
 const filename = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/u;
 const isString = (value) => typeof value === 'string';
@@ -180,7 +201,6 @@ function command(binary, args, input) {
 }
 
 function javascriptEngine() {
-  const translator = createTranslator();
   return {
     name: 'JavaScript',
     translate: (source, from, to) =>
@@ -210,19 +230,7 @@ function javascriptEngine() {
 
 function rustEngine(path) {
   const binary = resolve(path);
-  const listed = new Set(
-    command(binary, ['languages'])
-      .trim()
-      .split('\n')
-      .map((line) => line.split('\t')[0])
-  );
-  const targets = new Set(rosettaTargets.map((id) => id.split('@')[0]));
-  if (
-    listed.size !== targets.size ||
-    [...targets].some((id) => !listed.has(id))
-  ) {
-    throw new Error('JavaScript and Rust list different Rosetta Code targets');
-  }
+  requireMatchingTargets(JSON.parse(command(binary, ['languages', '--json'])));
   const translate = (source, from, to) =>
     command(
       binary,
