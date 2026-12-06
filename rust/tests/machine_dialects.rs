@@ -179,6 +179,20 @@ fn lifts_jvm_class_instructions_into_the_translation_pipeline() {
 }
 
 #[test]
+fn lifts_jvm_methods_with_checked_exception_declarations() {
+    let source = include_bytes!("../../examples/programs/binary/DeclaredExceptions.class");
+    let javascript = Translator::new()
+        .translate_jvm_class(source, "javascript", Options::default())
+        .unwrap();
+    assert!(javascript.contains("Ready."));
+
+    let mut invalid = source.to_vec();
+    invalid[source.len() - 4] = 0xff;
+    let error = read_jvm_class(&invalid).unwrap_err().to_string();
+    assert!(error.contains("invalid constant pool reference"), "{error}");
+}
+
+#[test]
 fn rejects_unsupported_and_malformed_jvm_classes() {
     let mut invalid_version = JVM_FIXTURE.to_vec();
     invalid_version[7] = 66;

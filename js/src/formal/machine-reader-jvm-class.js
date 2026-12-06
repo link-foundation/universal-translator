@@ -467,6 +467,23 @@ function defaultConstructor(reader, pool, stackLimit, slotCount) {
   reader.finish();
 }
 
+function readMethodCode(body, pool, main) {
+  const stackLimit = body.u2();
+  const slotCount = body.u2();
+  if (slotCount < 1 || slotCount > 256 || stackLimit > 256) {
+    throw body.error('unsupported max_stack or max_locals');
+  }
+  const code = body.field(body.u4());
+  body.expect(body.u2(), 0, 'exception handlers are unsupported');
+  attributes(body, pool, (field, attribute) =>
+    debugAttribute(field, attribute, pool, 'code')
+  );
+  if (main) {
+    return new MainBody(code, pool, stackLimit, slotCount).read();
+  }
+  defaultConstructor(code, pool, stackLimit, slotCount);
+}
+
 function readMethods(reader, pool) {
   const count = reader.u2();
   if (count < 1 || count > 2) {
@@ -488,29 +505,26 @@ function readMethods(reader, pool) {
       );
     }
     names.add(name);
-    reader.expect(reader.u2(), 1, 'expected exactly one method attribute');
-    reader.expect(
-      text(reader, pool, reader.u2()),
-      'Code',
-      'expected a Code attribute'
-    );
-    const body = reader.field(reader.u4());
-    const stackLimit = body.u2();
-    const slotCount = body.u2();
-    if (slotCount < 1 || slotCount > 256 || stackLimit > 256) {
-      throw body.error('unsupported max_stack or max_locals');
-    }
-    const code = body.field(body.u4());
-    if (main) {
-      methods.push(new MainBody(code, pool, stackLimit, slotCount).read());
-    } else {
-      defaultConstructor(code, pool, stackLimit, slotCount);
-    }
-    body.expect(body.u2(), 0, 'exception handlers are unsupported');
-    attributes(body, pool, (field, attribute) =>
-      debugAttribute(field, attribute, pool, 'code')
-    );
-    body.finish();
+    let hasCode = false;
+    attributes(reader, pool, (body, attribute) => {
+      if (attribute === 'Code') {
+        const method = readMethodCode(body, pool, main);
+        if (method) {
+          methods.push(method);
+        }
+        hasCode = true;
+      } else if (attribute === 'Exceptions') {
+        // Checked exception declarations are metadata. The Code exception
+        // table describes handlers and is validated separately.
+        const count = body.u2();
+        for (let index = 0; index < count; index += 1) {
+          className(body, pool, body.u2());
+        }
+      } else {
+        throw body.error(`unsupported method attribute ${attribute}`);
+      }
+    });
+    reader.expect(hasCode, true, 'expected a Code attribute');
   }
   return methods;
 }

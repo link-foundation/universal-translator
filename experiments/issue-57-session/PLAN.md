@@ -132,6 +132,7 @@ The _File input/output_ contract verifies replacement of an existing output
 file and creation of an empty file. The observer supplies the common-library
 modules beside the source for JavaScript, TypeScript, Python, Ruby and Rust.
 The textual paths pass ontology and native checks in the JavaScript engine.
-Both bytecode fixtures pass native checks, while their readers report an
-unsupported WebAssembly host signature and a JVM method attribute.
+Both bytecode fixtures pass native checks. Both JVM readers validate checked
+exception declarations. Binary lifting still needs a WebAssembly host signature
+and JVM reference-array allocation.
 [File input/output experiment](verify-file-input-output.mjs)

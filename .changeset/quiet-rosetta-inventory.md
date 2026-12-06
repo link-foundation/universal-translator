@@ -31,3 +31,5 @@ Expose language editions in machine-readable CLI listings and enforce edition pa
 Pass Rosetta Code fixture input, arguments and working files to Bash, PHP, Java, C, C++ and Go.
 
 Supply common-library modules to isolated Rosetta Code programs and verify byte-for-byte copying and empty-file creation in the pinned File input/output task.
+
+Read JVM methods with checked exception declarations in both binary translators.

@@ -80,4 +80,4 @@ UT_JS_RUNTIME=bun bun experiments/issue-57-session/verify-file-input-output.mjs
 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 javascript,typescript,python,ruby,rust
 ```
 
-The experiment checks the textual paths and native binary execution. The full probe also requires binary lifting. It reports an unsupported WebAssembly host function signature and an unsupported JVM method attribute. The contract still lacks independent sources for 118 identifiers.
+The experiment checks the textual paths and native binary execution. The full probe also requires binary lifting. It reports an unsupported WebAssembly host function signature and unsupported JVM reference-array allocation (`anewarray`). The contract still lacks independent sources for 118 identifiers.

@@ -21,6 +21,27 @@ function replaceBytes(original, replacement) {
 }
 
 describe('JVM class files', () => {
+  it('lifts methods with checked exception declarations and validates the class reference', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/binary/DeclaredExceptions.class',
+        import.meta.url
+      )
+    );
+    const translator = createTranslator();
+    expect(translator.translateJvmClass(source, 'javascript')).toContain(
+      'Ready.'
+    );
+
+    // The last method attribute ends with the sole exception class index.
+    // Two bytes for the empty class attribute table follow it.
+    const invalid = Uint8Array.from(source);
+    invalid[invalid.length - 4] = 0xff;
+    expect(() => readJvmClass(invalid)).toThrow(
+      'invalid constant pool reference'
+    );
+  });
+
   it('checks instructions and lifts their arithmetic and output through the ordinary pipeline', () => {
     const { main } = readJvmClass(fixture);
     for (const [operation, value] of [

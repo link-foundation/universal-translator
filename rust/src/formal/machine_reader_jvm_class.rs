@@ -208,7 +208,11 @@ impl Pool {
     }
 }
 
-fn debug_attributes(reader: &mut Reader<'_>, pool: &Pool, code: bool) -> Result<()> {
+fn attributes(
+    reader: &mut Reader<'_>,
+    pool: &Pool,
+    mut read: impl FnMut(&mut Reader<'_>, &str) -> Result<()>,
+) -> Result<()> {
     let count = reader.u2()?;
     reader.expect(count <= 16, "too many attributes")?;
     let mut seen = Vec::new();
@@ -219,9 +223,17 @@ fn debug_attributes(reader: &mut Reader<'_>, pool: &Pool, code: bool) -> Result<
             return Err(body.error(format!("duplicate attribute {name}")));
         }
         seen.push(name);
+        read(&mut body, name)?;
+        body.finish()?;
+    }
+    Ok(())
+}
+
+fn debug_attributes(reader: &mut Reader<'_>, pool: &Pool, code: bool) -> Result<()> {
+    attributes(reader, pool, |body, name| {
         match (code, name) {
             (false, "SourceFile") => {
-                pool.name(&mut body)?;
+                pool.name(body)?;
             }
             (true, "LineNumberTable" | "LocalVariableTable") => {
                 let count = body.u2()?;
@@ -233,9 +245,8 @@ fn debug_attributes(reader: &mut Reader<'_>, pool: &Pool, code: bool) -> Result<
                 return Err(body.error(format!("unsupported {location} attribute {name}")));
             }
         }
-        body.finish()?;
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -567,6 +578,41 @@ fn default_constructor(mut reader: Reader<'_>, pool: &Pool, stack_limit: usize) 
     reader.finish()
 }
 
+fn read_method_code(body: &mut Reader<'_>, pool: &Pool, main: bool) -> Result<Option<Procedure>> {
+    let stack_limit = body.u2()?;
+    let slot_count = body.u2()?;
+    body.expect(
+        (1..=256).contains(&slot_count) && stack_limit <= 256,
+        "unsupported max_stack or max_locals",
+    )?;
+    let code = body.sized_field()?;
+    let exceptions = body.u2()?;
+    body.expect(exceptions == 0, "exception handlers are unsupported")?;
+    debug_attributes(body, pool, true)?;
+    if main {
+        let mut locals = vec![Local::Empty; slot_count];
+        locals[0] = Local::Reserved;
+        Ok(Some(
+            MainBody {
+                reader: code,
+                pool,
+                stack: Vec::new(),
+                depth: 0,
+                stack_limit,
+                locals,
+                slot_names: (0..slot_count)
+                    .map(|slot| format!("jvm_local{slot}"))
+                    .collect(),
+                code: Vec::new(),
+            }
+            .read()?,
+        ))
+    } else {
+        default_constructor(code, pool, stack_limit)?;
+        Ok(None)
+    }
+}
+
 fn read_methods(reader: &mut Reader<'_>, pool: &Pool) -> Result<Procedure> {
     let count = reader.u2()?;
     reader.expect(
@@ -592,44 +638,30 @@ fn read_methods(reader: &mut Reader<'_>, pool: &Pool) -> Result<Procedure> {
                 "unsupported or duplicate method {name}{descriptor}"
             )));
         }
-        let attributes = reader.u2()?;
-        reader.expect(attributes == 1, "expected exactly one method attribute")?;
-        let name = pool.name(reader)?;
-        reader.expect(name == "Code", "expected a Code attribute")?;
-        let mut body = reader.sized_field()?;
-        let stack_limit = body.u2()?;
-        let slot_count = body.u2()?;
-        body.expect(
-            (1..=256).contains(&slot_count) && stack_limit <= 256,
-            "unsupported max_stack or max_locals",
-        )?;
-        let code = body.sized_field()?;
-        if is_main {
-            let mut locals = vec![Local::Empty; slot_count];
-            locals[0] = Local::Reserved;
-            main = Some(
-                MainBody {
-                    reader: code,
-                    pool,
-                    stack: Vec::new(),
-                    depth: 0,
-                    stack_limit,
-                    locals,
-                    slot_names: (0..slot_count)
-                        .map(|slot| format!("jvm_local{slot}"))
-                        .collect(),
-                    code: Vec::new(),
+        let mut has_code = false;
+        attributes(reader, pool, |body, attribute| {
+            match attribute {
+                "Code" => {
+                    let method = read_method_code(body, pool, is_main)?;
+                    if let Some(method) = method {
+                        main = Some(method);
+                    }
+                    has_code = true;
                 }
-                .read()?,
-            );
-        } else {
-            default_constructor(code, pool, stack_limit)?;
-            constructor = true;
-        }
-        let exceptions = body.u2()?;
-        body.expect(exceptions == 0, "exception handlers are unsupported")?;
-        debug_attributes(&mut body, pool, true)?;
-        body.finish()?;
+                // Declarations are metadata. The Code exception table describes handlers.
+                "Exceptions" => {
+                    let count = body.u2()?;
+                    for _ in 0..count {
+                        let index = body.u2()?;
+                        pool.class_name(body, index)?;
+                    }
+                }
+                _ => return Err(body.error(format!("unsupported method attribute {attribute}"))),
+            }
+            Ok(())
+        })?;
+        reader.expect(has_code, "expected a Code attribute")?;
+        constructor |= is_constructor;
     }
     main.ok_or_else(|| reader.error("the machine program has no entry point"))
 }
