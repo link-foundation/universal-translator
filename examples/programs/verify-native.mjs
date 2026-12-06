@@ -31,7 +31,7 @@ import {
   mkdirSync,
   rmSync,
 } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { availableParallelism, devNull, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
@@ -750,6 +750,20 @@ export const runners = {
     tool: wat2wasm,
     run: (file, _libraries, io) =>
       execute(javascriptRuntime, [join(folder, 'run-wasm.mjs'), file], io),
+  },
+  sql: {
+    tool: 'sqlite3',
+    extension: '.sql',
+    run: (file, _library, execution) => {
+      if (execution?.input || execution?.args.length) {
+        throw new Error('SQL scripts do not accept process input or arguments');
+      }
+      return run(
+        'sqlite3',
+        ['-batch', '-bail', '-init', devNull, '-noheader', '-list', ':memory:'],
+        { cwd: execution?.cwd, input: readFileSync(file) }
+      );
+    },
   },
 };
 

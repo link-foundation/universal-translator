@@ -497,7 +497,7 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.1 python3.12
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.1 python3.12 sqlite3
 
       - name: Extract the pinned Rosetta Code runtimes
         run: |
@@ -515,6 +515,7 @@ jobs:
           bun experiments/verify-syntax-exchange.mjs
           bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@2 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.5 target/debug/universal-translator
@@ -691,6 +692,7 @@ jobs:
               bun experiments/verify-host-io.mjs
               bun examples/translation/verify-portable-programs.mjs --native-logic
               bun experiments/issue-57-session/native-runner-io.mjs bash php java c cpp go perl r fortran swift
+              bun experiments/issue-57-session/native-sql.mjs
               OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
               bun experiments/issue-16-cpp-member-calls.mjs
               bun experiments/issue-16-c-stdio.mjs

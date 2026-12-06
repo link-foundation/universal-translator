@@ -117,3 +117,8 @@ Native Bash, PHP, Java, C, C++, Go, Perl, R, Fortran, Swift and Kotlin also
 pass a fixture with stdin, a single argument containing whitespace and
 relative file input and output.
 [Native IO experiment](native-runner-io.mjs)
+
+The SQL runner observes native SQLite scripts. _Empty program_ passes in
+the JavaScript engine with a comment-only SQL source. A separate native SQL
+experiment checks query rows and fixture loading. The full SQL lowering and
+task matrix remain unfinished. [SQLite observation experiment](native-sql.mjs)

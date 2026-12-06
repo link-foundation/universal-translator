@@ -10,6 +10,13 @@ Run `node experiments/issue-57-session/native-runner-io.mjs` to check stdin, arg
 
 `binaries` maps `wasm` and `jvm-class` to arrays of Base64-encoded inputs, one per run. WebAssembly modules export `main` and use the repository's WebAssembly host. JVM fixtures contain the entry point class `Main`. The verifier runs the original bytes with their native runtimes before checking each engine's translation against the same observations. The _Empty program_ WebAssembly fixture exports an empty `main` and its JVM fixture was compiled with `javac --release 8 -g:none` from `public class Main { public static void main(String[] args) {} }`.
 
+The SQL runner uses SQLite with an in-memory database, headerless list
+output and a fresh database for each observation. SQL scripts are supplied
+on standard input. A script that needs fixture data can load relative
+files from the contract's working directory. The _Empty program_ probe
+includes a comment-only SQL source. The translator's general SQL lowering
+currently handles selection queries, with imperative programs still unsupported.
+
 Run `node scripts/check-rosetta.mjs inventory` to find incomplete contracts. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.

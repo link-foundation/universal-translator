@@ -300,6 +300,14 @@ input, and exact file bytes with all five. The experiment also covers Bash,
 PHP, Java, C, C++ and Go. The hosted jobs run each example with its native
 toolchain. [Before and after](data/2026-12-06-continuation/native-runner-five.log.gz)
 
+The SQL probe for _Empty program_ previously reached native observation and
+failed because the verifier had no SQL runner. SQLite now executes scripts
+against a fresh in-memory database with deterministic list output. The same
+probe passes with an independent comment-only SQL source. A native query
+experiment verifies result rows, fixture loading and errors. The ontology's
+SQL lowering still cannot express imperative programs such as _100 doors_.
+[SQL observation evidence](data/2026-12-06-continuation/native-sql.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original
