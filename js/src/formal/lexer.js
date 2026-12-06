@@ -72,7 +72,6 @@ const escapes = {
   t: '\t',
   r: '\r',
   0: '\0',
-  u0000: '\0',
   x00: '\0',
   '\\': '\\',
   '"': '"',
@@ -127,15 +126,21 @@ function readQuoted(
 }
 
 export function decodeEscapes(raw, language) {
-  const pattern =
-    language === 'lua'
-      ? /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g
-      : /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
-  return raw.replace(pattern, (_, code) =>
-    code.startsWith('u{')
-      ? String.fromCodePoint(parseInt(code.slice(2, -1), 16))
-      : (escapes[code === '000' ? '0' : code] ?? code)
-  );
+  let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  if (language === 'javascript' || language === 'typescript') {
+    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x00|.)/g;
+  } else if (language === 'lua') {
+    pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  }
+  return raw.replace(pattern, (_, code) => {
+    if (code.startsWith('u{')) {
+      return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
+    }
+    if (code.startsWith('u') && code.length === 5) {
+      return String.fromCharCode(parseInt(code.slice(1), 16));
+    }
+    return escapes[code === '000' ? '0' : code] ?? code;
+  });
 }
 
 // Concrete syntax: the text of a comment keeps its inner whitespace. Only

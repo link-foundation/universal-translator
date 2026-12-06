@@ -377,6 +377,18 @@ before a digit and a literal backslash, in addition to NUL from stdin and
 files. The focused suites pass 186 tests each in Bun and Node.
 [Byte-level comparison and runtime logs](data/2026-12-06-continuation/lua51-print.log.gz)
 
+The source-literal case also exposed missing four-digit Unicode escapes in
+the JavaScript and TypeScript readers. The native Lua output reproduced
+`u00E9` and `uD83CuDF0D` in place of `é` and `🌍`. Both readers now decode
+the tested BMP scalar and surrogate pair, including when a NUL and a digit
+appear between them. The case also checks a literal backslash before `u00E9`.
+The shared Lua translations for line input, file lines and file writes were
+missing after Lua I/O became available. Regenerating the three examples lets
+both grammar suites check the new outputs. The local Rust compilation hit its
+address-space limit in the Meta Language dependency. An isolated run of the
+production Rust decoder passed, and the complete Rust check runs on GitHub.
+[Regression and hosted inventory logs](data/2026-12-06-continuation/unicode-escape-regression.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

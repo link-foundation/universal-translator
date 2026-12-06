@@ -38,8 +38,8 @@ for (const [format, binaries] of Object.entries(test.binaries)) {
 
 const luaLineCases = [
   {
-    source: String.raw`console.log("first\u00005"); console.log("\\000");`,
-    runs: [{ stdout: 'first\u00005\n\\000\n' }],
+    source: String.raw`console.log("caf\u00E9\u00005\uD83C\uDF0D"); console.log("\\u00E9");`,
+    runs: [{ stdout: 'café\u00005🌍\n\\u00E9\n' }],
   },
   {
     source: `import { readLine } from "./common-library.mjs";

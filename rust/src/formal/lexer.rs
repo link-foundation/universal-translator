@@ -141,6 +141,8 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
                 let rest = &characters[index + 1..];
                 let escape = if language == "lua" && rest.starts_with(&['0', '0', '0']) {
                     Some(('\0', 3))
+                } else if matches!(language, "javascript" | "typescript") {
+                    utf16_escape(rest).or_else(|| unicode_escape(rest))
                 } else {
                     unicode_escape(rest)
                 };
@@ -165,6 +167,27 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
         }
     }
     result
+}
+
+/// Fixed-width `uHHHH`; a high surrogate needs a second escaped unit.
+fn utf16_escape(rest: &[char]) -> Option<(char, usize)> {
+    fn unit(escape: &[char]) -> Option<u16> {
+        let digits = escape.strip_prefix(&['u'])?.get(..4)?;
+        digits.iter().try_fold(0u16, |value, digit| {
+            Some(value * 16 + digit.to_digit(16)? as u16)
+        })
+    }
+
+    let first = unit(rest)?;
+    if let Some(scalar) = char::from_u32(u32::from(first)) {
+        return Some((scalar, 5));
+    }
+    if !(0xD800..=0xDBFF).contains(&first) || rest.get(5) != Some(&'\\') {
+        return None;
+    }
+    let second = unit(rest.get(6..)?)?;
+    let scalar = char::decode_utf16([first, second]).next()?.ok()?;
+    Some((scalar, 11))
 }
 
 /// `u{hex}` at the start of `rest`: the character and the length consumed.

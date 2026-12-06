@@ -142,3 +142,9 @@ The experiment also exercises native Lua line input and line splitting with
 the 5.3.6 and 5.1.5 interpreters. The JavaScript engine passes native execution
 and ontology read-back for both editions, with hosted Rust coverage in the
 same experiment. The contract still lacks 116 independent source variants.
+
+Both readers now keep Unicode scalar values written as JavaScript or
+TypeScript four-digit escapes, including paired surrogates. The native
+Lua fixture checks the escaped accent and emoji, NUL before a digit and
+the preserved backslash. Three newly supported Lua examples have shared
+translation snapshots.
