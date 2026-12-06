@@ -322,6 +322,17 @@ engines. The inventory logs for `35548c58` report the strict completeness
 failure at **241–243** and successful live membership at **254**.
 [Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/47707231635/job/146265401625) · [Inventory job log](data/2026-12-06-continuation/job-146272092541.log.gz)
 
+The automatic run on `0ec3cfa1` also verified live membership and failed the
+strict inventory. Its Bun job had one additional failure at **3059–3066**.
+The native workflow test expected exactly two uses of the matrix variable,
+and the grouped Rosetta probe added a third use. The test now checks the
+matrix binding and command in each of the two full-matrix steps. A local
+mutation that binds one step to `other` for all workers still fails. Four
+separate lightweight subprocess fixtures exercise both execution modes,
+compiler failure and debug timing within the existing per-test limit. The
+focused suites pass 68 tests each in Bun and Node.
+[Hosted Bun log](data/2026-12-06-continuation/job-146274679843.log.gz) · [Inventory log](data/2026-12-06-continuation/job-146273678363.log.gz) · [Reproduction and verification](data/2026-12-06-continuation/native-target-groups.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original
