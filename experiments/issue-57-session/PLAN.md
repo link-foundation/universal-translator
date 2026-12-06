@@ -92,7 +92,9 @@ references to embedded actions. The catalog reports 19 converted, 28 incomplete
 and zero failed. All 47 sources still require semantic verification.
 The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
 inputs. Its binary translations remain blocked by WebAssembly globals and
-JVM methods. The strict gate reports 1,788 missing contracts and four partial
+JVM methods. Both engines now read Java prefix and postfix updates in
+expressions. The Java probe reaches the still-unmodeled `StringBuilder`
+operations. The strict gate reports 1,788 missing contracts and four partial
 contracts. [Fixture instructions](../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)
 
 The verifier now compares the two language listings including editions and

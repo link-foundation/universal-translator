@@ -37,13 +37,22 @@ node examples/programs/verify-native.mjs --tasks=repeat-a-string --jobs=1 javasc
 
 The seven JavaScript regressions pass in Node and Bun. The focused native example
 passes eight source/target pairs. The finite probe passes all 28 observations
-across Python, JavaScript, C and C++. Hosted verification of the new Rust regression
-and complete native groups is pending. These finite cases do not establish the
-complete Rosetta task matrix: independent sources for every target, binary
-fixtures, all editions and task-specific observations are still required.
+across Python, JavaScript, C and C++. Hosted checks on `32b6a9c4` pass the
+Rust regression and both native groups. Completing the Rosetta matrix still
+requires independent sources for every target, binary fixtures, all editions
+and task-specific observations.
+[Hosted checks](https://github.com/link-foundation/universal-translator/actions/runs/47704128150)
 
 The [task contract](../../../examples/rosetta/2710.json) pins the JavaScript and
 Python sources and includes independently built WebAssembly and JVM programs
 that construct and print the repeated text. Their original bytes pass native
 execution. The binary readers still reject the WebAssembly global section
 and the additional JVM method. [Build commands and focused probe](../../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)
+
+The Java probe originally stopped at `while (count-- > 0)`. The Java writer
+already emitted the shared `Update` concept, but the Java parser recognized
+increment and decrement only as statements. Both readers now preserve prefix
+and postfix update values within expressions. A Java-to-JavaScript regression
+checks the counter after the final failed condition as well as inside the loop.
+The repeat task now reaches the unmodeled Java `StringBuilder` operations.
+[Round-trip tests](../../../js/tests/objpak.test.js) · [Archived before and after results](data/2026-12-06-continuation)
