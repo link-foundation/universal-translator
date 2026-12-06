@@ -61,8 +61,8 @@ those paths rather than introduce a parallel parser framework.
 
 The [bulk conversion case study](../../docs/case-studies/issue-57/bulk-grammar-conversion.md)
 maps each requirement to implementation and verification. The measured catalog
-has 19 converted, 24 incomplete and three failed sources, including six existing
-native alternatives; semantic lowering remains unverified for all 46. Thirty-six
+has 19 converted, 28 incomplete and zero failed sources, including six existing
+native alternatives. Semantic lowering remains unverified for all 47. Thirty-six
 focused grammar tests pass in Node and Bun. Shared scanner fixtures cover nine inputs
 and preserve their original source. Rust formatting passes; the manual hosted
 run on `35cdce1` passed 573 Rust tests, CLI parity and both native translation
@@ -110,9 +110,9 @@ and the full native matrix is incomplete.
 
 The focused and complete CI checks use the same pinned runtime installer.
 The installer provides the Python 2.7, 3.5 and 3.13 binaries and standard
-libraries. All three execute both pinned Python probes and import JSON and
-math with their own libraries. The archived Python packages still need
-compatible shared libraries for some extension modules, including SSL.
+libraries and edition-specific shared library dependencies. All three execute
+both pinned Python probes. The installer checks OpenSSL hashing, SSL, curses,
+readline, SQLite, ctypes and, on Python 3, the native decimal extension.
 Native Bash, PHP, Java, C, C++, Go, Perl, R, Fortran, Swift and Kotlin also
 pass a fixture with stdin, a single argument containing whitespace and
 relative file input and output.

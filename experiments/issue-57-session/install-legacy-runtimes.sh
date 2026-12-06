@@ -74,12 +74,21 @@ done <<'PACKAGES'
 2.7 37e9186a93140908a6e0d8e0eaaa0eeb135d30fae00d57d698004accc43a137c https://old-releases.ubuntu.com/ubuntu/pool/main/p/python2.7/libpython2.7-minimal_2.7.16-2ubuntu0.2_amd64.deb
 2.7 c5f7686577ae2dfaff0caca48643a044cbb8637d34c855eebbb48202ac44f900 https://old-releases.ubuntu.com/ubuntu/pool/main/p/python2.7/python2.7-minimal_2.7.16-2ubuntu0.2_amd64.deb
 2.7 cfe3c6e002d7b2147b0905204955407efc0a3692703a667e0135f7fee6c6932b https://old-releases.ubuntu.com/ubuntu/pool/main/p/python2.7/libpython2.7-stdlib_2.7.16-2ubuntu0.2_amd64.deb
+2.7 551c41114052761c2a5ba4294d0409c4f1f978873bc629c9a8b6aaaee994821b https://old-releases.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1b-1ubuntu2.4_amd64.deb
+2.7 9f409446469198b272fc5acd5440a7733ececb1dddd91f22ed34a563aa4f737b https://old-releases.ubuntu.com/ubuntu/pool/main/libf/libffi/libffi6_3.2.1-9_amd64.deb
 3.5 a8fb8bd96fb498f48a58c5e1d5cf1dd8b78821607959cb1f1a7b01e7162f5ae1 https://old-releases.ubuntu.com/ubuntu/pool/main/p/python3.5/libpython3.5-minimal_3.5.3-1ubuntu0~17.04.2_amd64.deb
 3.5 1f2fbcfac5d56ce26a4f23ce7928ad26e011f99f47a7602542202c257e27ca9f https://old-releases.ubuntu.com/ubuntu/pool/main/p/python3.5/python3.5-minimal_3.5.3-1ubuntu0~17.04.2_amd64.deb
 3.5 6de6e6feb5c2e3681d3011c464abb00fe3b9cf4eb4f52ee284416c73fd7df381 https://old-releases.ubuntu.com/ubuntu/pool/main/p/python3.5/libpython3.5-stdlib_3.5.3-1ubuntu0~17.04.2_amd64.deb
+3.5 1a6773b57863a599c18f4658bb41dd064c04b49d8d74fd840cf2d118a05615c7 https://old-releases.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.0.0_1.0.2g-1ubuntu11.4_amd64.deb
+3.5 76f942bb9968d23b17f99f4741f7ce990422f339408d876aa3e7857e727daedf https://old-releases.ubuntu.com/ubuntu/pool/main/m/mpdecimal/libmpdec2_2.4.2-1_amd64.deb
+3.5 8396d4a5eb9c827d779728f55aba8456c8ac153ff14069411a7e4b0b7ab06f43 https://old-releases.ubuntu.com/ubuntu/pool/main/n/ncurses/libncursesw5_6.0+20160625-1ubuntu1_amd64.deb
+3.5 5c30efa64b3d18dcb34779b0d4f8c33e9fca3eea66dd3e7de492aa772d81d751 https://old-releases.ubuntu.com/ubuntu/pool/main/n/ncurses/libtinfo5_6.0+20160625-1ubuntu1_amd64.deb
+3.5 647f958429e17496bc96f188befd8229d30b2c1719255a5e8d15b5cd7be8593b https://old-releases.ubuntu.com/ubuntu/pool/main/r/readline/libreadline7_7.0-0ubuntu2_amd64.deb
 3.13 a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49 https://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb
 3.13 c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073 https://deb.debian.org/debian/pool/main/p/python3.13/python3.13-minimal_3.13.5-2+deb13u5_amd64.deb
 3.13 db161322a3481d2c0c3b9a3b9a03c3ab0e2b1718f54b88755fb4a3f939165b84 https://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb
+3.13 ffefb9af363e0e4592251b2533eb06453c8e470f7772e40263c4b2129251a6d5 https://deb.debian.org/debian/pool/main/o/openssl/libssl3t64_3.5.9-1~deb13u1_amd64.deb
+3.13 67c70904c8d494b4631e136a6bdb692cbb44515757d63c55e7bd1d2016f9f09f https://deb.debian.org/debian/pool/main/o/openssl/openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb
 PACKAGES
 
 for edition in 2.7 3.5 3.13; do
@@ -87,9 +96,30 @@ for edition in 2.7 3.5 3.13; do
   cat > "$wrapper" <<'PYTHON'
 #!/usr/bin/env bash
 program=${0##*/}
-prefix=$(cd "$(dirname "$0")/../python-${program#python}/usr" && pwd) || exit 1
-export PYTHONHOME="$prefix"
-exec "$prefix/bin/$program" "$@"
+prefix=$(cd "$(dirname "$0")/../python-${program#python}" && pwd) || exit 1
+export PYTHONHOME="$prefix/usr"
+export LD_LIBRARY_PATH="$prefix/usr/lib/x86_64-linux-gnu:$prefix/lib/x86_64-linux-gnu"
+if [[ $program == python3.13 ]]; then
+  export OPENSSL_MODULES="$prefix/usr/lib/x86_64-linux-gnu/ossl-modules"
+fi
+exec "$prefix/usr/bin/$program" "$@"
 PYTHON
   chmod +x "$wrapper"
+  "$wrapper" - "$edition" <<'PYTHON'
+import ctypes
+import curses.panel
+import readline
+import sqlite3
+import ssl
+import sys
+from _hashlib import openssl_sha256
+
+assert '.'.join(map(str, sys.version_info[:2])) == sys.argv[1]
+assert openssl_sha256(b'abc').hexdigest() == 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+if sys.version_info[0] == 3:
+    import _decimal
+    assert _decimal.Decimal('1.25') + _decimal.Decimal('0.75') == 2
+print('Verified Python %s native extensions (%s, SQLite %s)' % (
+    sys.argv[1], ssl.OPENSSL_VERSION, sqlite3.sqlite_version))
+PYTHON
 done

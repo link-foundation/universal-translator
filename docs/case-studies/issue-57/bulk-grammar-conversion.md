@@ -267,6 +267,16 @@ and the original Java 1.4 SDK download requires an Oracle account. Swift
 1 requires the archived Xcode 6 toolchain and a compatible macOS host.
 [Before log](data/2026-12-06-continuation/scala29-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/scala29-after.log.gz) · [Scala 2.9.3 release](https://www.scala-lang.org/download/2.9.3.html) · [Oracle Java 1.4 archive](https://www.oracle.com/java/technologies/java-archive-javase-v14-downloads.html) · [Xcode 6 release notes](https://developer.apple.com/library/archive/documentation/Xcode/Conceptual/RN-Xcode-Archive/Chapters/xc6_release_notes.html)
 
+The archived Python packages initially failed to import the native SSL and
+hashing modules. Python 2.7 also needed the older libffi ABI. Python 3.5
+needed the matching mpdecimal, curses and readline libraries. The installer
+now checks package hashes from the signed Ubuntu Disco, Ubuntu Zesty and
+Debian Trixie package indexes. Each interpreter loads its own shared libraries.
+The installer checks OpenSSL hashing, SSL, curses, readline, SQLite, ctypes
+and native Python 3 decimal arithmetic without making network requests through
+the interpreters. Both pinned task probes still pass for all three editions.
+[Regression and installation log](data/2026-12-06-continuation/python-stdlib.log.gz)
+
 Nested file inputs used to fail during setup with `ENOENT`. The contract
 schema and execution helpers accept relative path segments, create parent
 directories and compare output files inside the prepared workspace. The

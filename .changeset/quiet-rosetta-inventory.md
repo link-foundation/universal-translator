@@ -33,3 +33,5 @@ Pass Rosetta Code fixture input, arguments and working files to Bash, PHP, Java,
 Supply common-library modules to isolated Rosetta Code programs and verify byte-for-byte copying and empty-file creation in the pinned File input/output task.
 
 Read JVM methods with checked exception declarations in both binary translators.
+
+Provision matching native standard-library dependencies for the archived Python runners and verify the extensions used by the edition probes.
