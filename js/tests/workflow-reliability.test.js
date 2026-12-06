@@ -111,6 +111,9 @@ function evaluateWorkflowIf(expression, context) {
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
     .replaceAll('github.event.action', 'context.github.event.action')
+    .replaceAll('github.ref_name', 'context.github.ref_name')
+    .replaceAll('github.ref_type', 'context.github.ref_type')
+    .replaceAll('github.event.repository', 'context.github.event.repository')
     .replaceAll(
       'github.event.pull_request',
       'context.github.event.pull_request'
@@ -515,9 +518,38 @@ describe('translation checks', () => {
       'bun scripts/check-rosetta.mjs inventory',
       'Check both upstream task categories for inventory drift',
       'if: ${{ !cancelled() }}',
-      "ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' }}",
+      'ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE:',
       'bun scripts/rosetta-catalog.mjs check',
     ]);
+  });
+
+  it('allows a live catalog challenge only for pull requests and manual branch checks', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const job = getJobBlock(workflow, 'rosetta-inventory');
+    const expression = job.match(
+      /ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: \$\{\{ (.+) \}\}/
+    )?.[1];
+    expect(typeof expression).toBe('string');
+    const cases = [
+      ['pull_request', '58/merge', undefined, true],
+      ['workflow_dispatch', 'issue-57', 'checks', true],
+      ['workflow_dispatch', 'main', 'checks', false],
+      ['workflow_dispatch', 'issue-57', 'instant', false],
+      ['push', 'main', undefined, false],
+      ['workflow_dispatch', 'v0.31.3', 'checks', false, 'tag'],
+    ];
+    for (const [event, ref, mode, allowed, refType = 'branch'] of cases) {
+      const context = {
+        github: {
+          event_name: event,
+          ref_name: ref,
+          ref_type: refType,
+          event: { repository: { default_branch: 'main' } },
+        },
+        inputs: { release_mode: mode },
+      };
+      expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
+    }
   });
 
   it('runs the complete Rosetta behavior check on pull request updates when the inventory passes', () => {

@@ -281,6 +281,13 @@ tested `32b6a9c4`. Its inventory job records 1,792 incomplete contracts at
 job records the parser-generator regression at **8985** and the Python
 3.12 and Lua 5.1 probes at **9810–9811**. [Inventory job log](data/2026-12-06-continuation/job-146254665323.log.gz) · [Bun job log](data/2026-12-06-continuation/job-146254932591.log.gz) · [Rust job log](data/2026-12-06-continuation/job-146254932663.log.gz)
 
+One manual checks-only run on the pull-request branch received a Cloudflare
+challenge at **250–260**, while the later pull-request event classified the
+same response as a warning at **253**. The manual feature-branch checks now
+use the pull-request exception for a confirmed challenge. Main, tag and
+release checks retain the administrator instructions. The pinned completeness
+gate always runs. [Manual inventory log](data/2026-12-06-continuation/job-146259568844.log.gz) · [Pull-request inventory log](data/2026-12-06-continuation/job-146262348388.log.gz) · [Regression reproduction](data/2026-12-06-continuation/manual-catalog-challenge-before.log.gz)
+
 Recent probes reproduce the missing GML runtime adapter, the SQL
 selection-only limit, and the WebAssembly, JVM and Python failures for
 _100 doors_. [Target probes](data/2026-12-06-continuation/remaining-target-probes.log.gz) · [100 doors probe](data/2026-12-06-continuation/remaining-100-doors.log.gz)

@@ -22,4 +22,4 @@ Lower case-insensitive Tree-sitter patterns with pinned Unicode 16 simple equiva
 
 Check WebAssembly and JVM binary translations against their decoded ontology in both engines. Keep test-provided files in a separate execution directory.
 
-Expose language editions in machine-readable CLI listings and enforce edition parity during Rosetta verification. Run supported Python editions and Lua 5.1 with version-checked native interpreters.
+Expose language editions in machine-readable CLI listings and enforce edition parity during Rosetta verification. Run supported Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 with native toolchains in their declared language versions. Support nested paths in task input and expected output files.
