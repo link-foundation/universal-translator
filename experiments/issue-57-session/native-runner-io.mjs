@@ -65,6 +65,45 @@ func main() {
     fmt.Printf("%s|%s\\n", line.Text(), os.Args[1])
 }
 `,
+  perl: `
+use File::Copy qw(copy);
+copy("input.txt", "output.txt") or die $!;
+chomp(my $line = <STDIN>);
+print "$line|$ARGV[0]\\n";
+`,
+  r: `
+stopifnot(file.copy("input.txt", "output.txt"))
+line <- readLines(file("stdin"), n = 1L)
+cat(line, "|", commandArgs(trailingOnly = TRUE)[1], "\\n", sep = "")
+`,
+  fortran: `
+program main
+    character(len=64) :: argument, line
+    integer :: source, output
+    open(newunit=source, file="input.txt", status="old", action="read")
+    open(newunit=output, file="output.txt", status="new", action="write", access="stream", form="unformatted")
+    read(source, "(A)") line
+    write(output) trim(line)
+    close(source)
+    close(output)
+    read(*, "(A)") line
+    call get_command_argument(1, argument)
+    print "(A)", trim(line) // "|" // trim(argument)
+end program main
+`,
+  swift: `
+import Foundation
+try FileManager.default.copyItem(atPath: "input.txt", toPath: "output.txt")
+print((readLine() ?? "") + "|" + CommandLine.arguments[1])
+`,
+  kotlin: `
+import java.io.File
+
+fun main(args: Array<String>) {
+    File("input.txt").copyTo(File("output.txt"))
+    println(readLine() + "|" + args[0])
+}
+`,
 };
 
 const targets =

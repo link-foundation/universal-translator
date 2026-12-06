@@ -113,6 +113,7 @@ The installer provides the Python 2.7, 3.5 and 3.13 binaries and standard
 libraries. All three execute both pinned Python probes and import JSON and
 math with their own libraries. The archived Python packages still need
 compatible shared libraries for some extension modules, including SSL.
-Native Bash, PHP, Java, C, C++ and Go also pass a fixture with stdin, a
-single argument containing whitespace and relative file input and output.
+Native Bash, PHP, Java, C, C++, Go, Perl, R, Fortran, Swift and Kotlin also
+pass a fixture with stdin, a single argument containing whitespace and
+relative file input and output.
 [Native IO experiment](native-runner-io.mjs)

@@ -292,6 +292,14 @@ Recent probes reproduce the missing GML runtime adapter, the SQL
 selection-only limit, and the WebAssembly, JVM and Python failures for
 _100 doors_. [Target probes](data/2026-12-06-continuation/remaining-target-probes.log.gz) · [100 doors probe](data/2026-12-06-continuation/remaining-100-doors.log.gz)
 
+Native Perl, R, Fortran, Swift and Kotlin also dropped arguments, standard
+input and the contract working directory. Running the observation experiment
+against the prior runners reproduced missing fixture files with each tool.
+The same program now observes one argument containing a space, standard
+input, and exact file bytes with all five. The experiment also covers Bash,
+PHP, Java, C, C++ and Go. The hosted jobs run each example with its native
+toolchain. [Before and after](data/2026-12-06-continuation/native-runner-five.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

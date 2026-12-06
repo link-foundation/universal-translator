@@ -375,7 +375,7 @@ export const runners = {
   },
   kotlin: {
     tool: 'kotlinc',
-    run: (file, library) => (
+    run: (file, library, execution) => (
       run(
         'kotlinc',
         [file, ...library, '-include-runtime', '-d', `${file}.jar`],
@@ -383,20 +383,21 @@ export const runners = {
           stdio: 'pipe',
         }
       ),
-      run('java', ['-jar', `${file}.jar`])
+      execute('java', ['-jar', `${file}.jar`], execution)
     ),
   },
   swift: {
     tool: 'swiftc',
-    run: (file, library) => (
+    run: (file, library, execution) => (
       run('swiftc', ['-o', `${file}.out`, file, ...library]),
-      run(`${file}.out`, [])
+      execute(`${file}.out`, [], execution)
     ),
   },
   // Perl and R find the library relative to the working folder.
   perl: {
     tool: 'perl',
-    run: (file) => run('perl', [file], { cwd: dirname(file) }),
+    run: (file, _library, execution) =>
+      execute('perl', [file], execution, { cwd: dirname(file) }),
   },
   dart: { tool: 'dart', run: (file) => run('dart', ['run', file]) },
   // Both the Scala 2 runner and Scala 3's command line run a single file.
@@ -414,7 +415,8 @@ export const runners = {
   },
   r: {
     tool: 'Rscript',
-    run: (file) => run('Rscript', [file], { cwd: dirname(file) }),
+    run: (file, _library, execution) =>
+      execute('Rscript', [file], execution, { cwd: dirname(file) }),
   },
   groovy: {
     tool: 'groovy',
@@ -510,7 +512,7 @@ export const runners = {
   // The common library module is compiled before the program that uses it.
   fortran: {
     tool: 'gfortran',
-    run: (file, library) => (
+    run: (file, library, execution) => (
       run(
         'gfortran',
         [
@@ -524,7 +526,7 @@ export const runners = {
         ],
         { cwd: dirname(file) }
       ),
-      run(`${file}.out`, [])
+      execute(`${file}.out`, [], execution)
     ),
   },
   // GNAT finds the Common_Library package beside the main procedure, which

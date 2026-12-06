@@ -690,7 +690,7 @@ jobs:
               bun examples/runtime-headers/verify-native.mjs
               bun experiments/verify-host-io.mjs
               bun examples/translation/verify-portable-programs.mjs --native-logic
-              bun experiments/issue-57-session/native-runner-io.mjs
+              bun experiments/issue-57-session/native-runner-io.mjs bash php java c cpp go perl r fortran swift
               OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
               bun experiments/issue-16-cpp-member-calls.mjs
               bun experiments/issue-16-c-stdio.mjs
@@ -698,6 +698,10 @@ jobs:
               bun experiments/issue-16-wasm-binary.mjs
               bun experiments/issue-16-jvm-class.mjs
             '
+
+      - name: Verify native Kotlin program observations
+        if: matrix.target-group == 'jvm-dotnet'
+        run: bun experiments/issue-57-session/native-runner-io.mjs kotlin
 
       - name: Run every common library translation with its native toolchain
         env:
