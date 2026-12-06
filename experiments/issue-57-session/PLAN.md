@@ -91,8 +91,8 @@ ILAsm and Jasmin inputs preserve production rules, tokens, scanner sources and
 references to embedded actions. The catalog reports 19 converted, 28 incomplete
 and zero failed. All 47 sources still require semantic verification.
 The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
-inputs. Its binary translations remain blocked by WebAssembly globals and
-JVM methods. Both engines now read Java prefix and postfix updates in
+inputs. The WebAssembly reader now accepts private integer globals.
+The binary probes still need additional WebAssembly signatures and JVM methods. Both engines now read Java prefix and postfix updates in
 expressions. The Java probe reaches the still-unmodeled `StringBuilder`
 operations. The strict gate reports 1,788 missing contracts and four partial
 contracts. [Fixture instructions](../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)

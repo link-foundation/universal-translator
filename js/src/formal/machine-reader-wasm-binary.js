@@ -126,7 +126,7 @@ function sections(reader) {
       content.name();
       continue;
     }
-    if (id <= previous || ![1, 2, 3, 4, 5, 7, 10, 11].includes(id)) {
+    if (id <= previous || ![1, 2, 3, 4, 5, 6, 7, 10, 11].includes(id)) {
       throw content.error(`unsupported or out-of-order section ${id}`);
     }
     result.set(id, content);
@@ -219,6 +219,37 @@ function readMemory(reader) {
     throw reader.error('invalid memory limits');
   }
   return minimum * pageBytes;
+}
+
+function readGlobal(reader) {
+  const type = reader.byte();
+  const mutable = reader.byte();
+  if ((type !== 0x7f && type !== 0x7e) || mutable > 1) {
+    throw reader.error(
+      'only i32 and i64 globals with valid mutability are supported'
+    );
+  }
+  const i64 = type === 0x7e;
+  reader.expect(
+    i64 ? 0x42 : 0x41,
+    'expected a matching integer constant global initializer'
+  );
+  const initial = reader.leb(i64 ? 64 : 32, true);
+  reader.expect(0x0b, 'unexpected instruction in global initializer');
+  // Only private immutable i64 reads can be lifted to a constant.
+  return i64 && mutable === 0 ? initial : null;
+}
+
+function readGlobalValue(reader, globals) {
+  const index = reader.uint();
+  if (index >= globals.length) {
+    throw reader.error('unknown global index');
+  }
+  const value = globals[index];
+  if (value === null) {
+    throw reader.error('only immutable i64 globals can be read');
+  }
+  return integer(value);
 }
 
 function readData(reader, memoryBytes) {
@@ -321,7 +352,12 @@ function exportNames(reader, imports, functions, memory) {
   }));
 }
 
-function readOperation(reader, opcode, slotCount, callable, memory) {
+function readOperation(
+  reader,
+  opcode,
+  slotCount,
+  { callable, memory, globals }
+) {
   if (opcode === 0x41) {
     return [['print-text', staticText(reader, callable, memory)], 0, 0];
   }
@@ -334,6 +370,9 @@ function readOperation(reader, opcode, slotCount, callable, memory) {
       throw reader.error('unknown local index');
     }
     return opcode === 0x20 ? [['load', index], 0, 1] : [['store', index], 1, 0];
+  }
+  if (opcode === 0x23) {
+    return [['push', readGlobalValue(reader, globals)], 0, 1];
   }
   if (opcode === 0x10) {
     const target = callable[reader.uint()];
@@ -358,7 +397,7 @@ function readOperation(reader, opcode, slotCount, callable, memory) {
   throw reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
 }
 
-function readBody(reader, type, callable, functionNames, memory) {
+function readBody(reader, type, context) {
   const { params, name, results } = type;
   if (name === 'main' && (params !== 0 || results !== 0)) {
     throw reader.error('main must have no parameters or results');
@@ -375,7 +414,7 @@ function readBody(reader, type, callable, functionNames, memory) {
   if (slotCount > maxItems) {
     throw reader.error('too many local slots');
   }
-  const used = new Set(functionNames);
+  const used = new Set(context.functionNames);
   const slotNames = Array.from({ length: slotCount }, (_, i) =>
     freshName(`wasm_local${i}`, used)
   );
@@ -409,8 +448,7 @@ function readBody(reader, type, callable, functionNames, memory) {
       reader,
       opcode,
       slotCount,
-      callable,
-      memory
+      context
     );
     if (depth < consumed) {
       throw reader.error('instruction stack underflow');
@@ -419,7 +457,7 @@ function readBody(reader, type, callable, functionNames, memory) {
     code.push(instruction);
     // Lifting builds expressions lazily. Materialize values that can change,
     // call another function or trap at the point WebAssembly evaluates them.
-    if (produced && opcode !== 0x42) {
+    if (produced && instruction[0] !== 'push') {
       const slot = slotNames.length;
       slotNames.push(freshName(`wasm_value${step}`, used));
       code.push(['store', slot], ['load', slot]);
@@ -462,16 +500,18 @@ export function readWasmBinary(source) {
     data: readVector(parts.get(11), (item) => readData(item, memories[0])),
   };
   const named = exportNames(parts.get(7), imports, functions, memory);
-  const callable = [...imports, ...named];
+  const context = {
+    callable: [...imports, ...named],
+    functionNames: named.map(({ name }) => name),
+    memory,
+    globals: readVector(parts.get(6), readGlobal),
+  };
   const bodies = readVector(parts.get(10), (item) => item.slice());
   if (named.length !== bodies.length) {
     throw reader.error('function and code counts differ');
   }
-  const functionNames = named.map(({ name }) => name);
   return program(
     [],
-    bodies.map((body, index) =>
-      readBody(body, named[index], callable, functionNames, memory)
-    )
+    bodies.map((body, index) => readBody(body, named[index], context))
   );
 }

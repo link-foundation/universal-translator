@@ -126,7 +126,7 @@ fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 12]> {
             content.name()?;
             continue;
         }
-        if id <= previous || !matches!(id, 1 | 2 | 3 | 4 | 5 | 7 | 10 | 11) {
+        if id <= previous || !matches!(id, 1..=7 | 10 | 11) {
             return Err(content.error(format!("unsupported or out-of-order section {id}")));
         }
         result[usize::from(id)] = Some(content);
@@ -237,6 +237,23 @@ fn read_memory(reader: &mut Reader<'_>) -> Result<u64> {
         return Err(reader.error("invalid memory limits"));
     }
     Ok(minimum * PAGE_BYTES)
+}
+
+fn read_global(reader: &mut Reader<'_>) -> Result<Option<i128>> {
+    let value_type = reader.byte()?;
+    let mutable = reader.byte()?;
+    if !matches!(value_type, 0x7f | 0x7e) || mutable > 1 {
+        return Err(reader.error("only i32 and i64 globals with valid mutability are supported"));
+    }
+    let i64 = value_type == 0x7e;
+    reader.expect(
+        if i64 { 0x42 } else { 0x41 },
+        "expected a matching integer constant global initializer",
+    )?;
+    let initial = reader.leb(if i64 { 64 } else { 32 }, true)?;
+    reader.expect(0x0b, "unexpected instruction in global initializer")?;
+    // Only private immutable i64 reads can be lifted to a constant.
+    Ok((i64 && mutable == 0).then_some(initial))
 }
 
 struct DataSegment<'a> {
@@ -361,6 +378,7 @@ struct Calls<'a> {
     signatures: &'a [Signature],
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
+    globals: &'a [Option<i128>],
 }
 
 impl Calls<'_> {
@@ -423,6 +441,16 @@ fn read_operation(
             } else {
                 Ok((Instruction::Store(index), 1, 0))
             }
+        }
+        0x23 => {
+            let index = reader.uint()?;
+            let Some(global) = calls.globals.get(index) else {
+                return Err(reader.error("unknown global index"));
+            };
+            let Some(value) = global else {
+                return Err(reader.error("only immutable i64 globals can be read"));
+            };
+            Ok((Instruction::Push(integer(&value.to_string())?), 0, 1))
         }
         0x10 => calls.read(reader),
         0x1a => Ok((Instruction::Pop, 1, 0)),
@@ -504,10 +532,11 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
             return Err(reader.error("instruction stack underflow"));
         }
         depth = depth - consumed + produced;
+        let materialize = produced != 0 && !matches!(&instruction, Instruction::Push(_));
         code.push(instruction);
         // Materialize values when the machine evaluates them, before changes
         // to locals or other calls that could affect the lifted expression.
-        if produced != 0 && opcode != 0x42 {
+        if materialize {
             let slot = slot_names.len();
             slot_names.push(fresh_name(format!("wasm_value{step}"), &mut used));
             code.extend([Instruction::Store(slot), Instruction::Load(slot)]);
@@ -559,11 +588,13 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         signatures.len(),
         &mut memory,
     )?;
+    let globals = read_vector(parts[6].take(), read_global)?;
     let calls = Calls {
         imports: &imports,
         signatures: &signatures,
         names: &names,
         memory: &memory,
+        globals: &globals,
     };
     let bodies = read_vector(parts[10].take(), Reader::slice)?;
     if names.len() != bodies.len() {

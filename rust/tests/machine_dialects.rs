@@ -94,6 +94,35 @@ fn accepts_a_private_unused_webassembly_function_table() {
 }
 
 #[test]
+fn lifts_private_immutable_i64_webassembly_globals() {
+    let prefix = [
+        0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0,
+    ];
+    let globals = [6, 11, 2, 0x7f, 1, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b];
+    let export = [7, 8, 1, 4, b'm', b'a', b'i', b'n', 0, 0];
+    let mut body = [10, 7, 1, 5, 0, 0x23, 1, 0x1a, 0x0b];
+    let module = [&prefix[..], &globals, &export, &body].concat();
+    assert_eq!(
+        read_wasm_binary(&module).unwrap().main.code,
+        [
+            Instruction::Push(-1.0),
+            Instruction::Pop,
+            Instruction::ReturnNothing
+        ]
+    );
+
+    for (index, message) in [
+        (0, "only immutable i64 globals can be read"),
+        (2, "unknown global index"),
+    ] {
+        body[6] = index;
+        let module = [&prefix[..], &globals, &export, &body].concat();
+        let error = read_wasm_binary(&module).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
 fn rejects_invalid_webassembly_binary() {
     let wrong_version = [0, 0x61, 0x73, 0x6d, 2, 0, 0, 0];
     let invalid_size = [

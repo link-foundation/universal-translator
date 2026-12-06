@@ -10,6 +10,8 @@ Lower Python text repetition to the shared ontology and check WebAssembly and JV
 
 Read WebAssembly binaries with a private, unused 32-bit function table in both translators.
 
+Validate private WebAssembly integer globals and translate reads of immutable `i64` globals as constants in both translators.
+
 Translate static UTF-8 output from WebAssembly binaries in both translators. The reader applies data segments in order and validates each printed range against the exported memory.
 
 Import and export native Meta Language Links grammars through both workspaces, preserving concepts and source metadata. Add a pinned bulk external grammar converter with explicit incomplete-lowering reports, omit vacuous precedence orders, and diagnose unsupported reserved-word contexts.

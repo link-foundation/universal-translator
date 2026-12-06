@@ -333,6 +333,16 @@ compiler failure and debug timing within the existing per-test limit. The
 focused suites pass 68 tests each in Bun and Node.
 [Hosted Bun log](data/2026-12-06-continuation/job-146274679843.log.gz) · [Inventory log](data/2026-12-06-continuation/job-146273678363.log.gz) · [Reproduction and verification](data/2026-12-06-continuation/native-target-groups.log.gz)
 
+Both WebAssembly readers previously rejected the globals section before
+reading its declarations. Both now validate private `i32` and `i64`
+globals with integer initializers and lift a read of an immutable `i64`
+global to its initialized value. The regression uses a module accepted by
+the native WebAssembly engine, including a separate unused mutable global.
+It also verifies diagnostics for a mutable read and an invalid global
+index. The _100 doors_ and _Repeat a string_ binary probes advance to the
+unsupported function signatures once the readers accept section 6.
+[WebAssembly globals section](https://webassembly.github.io/spec/core/binary/modules.html#global-section) · [Binary reader regressions and probes](data/2026-12-06-continuation/wasm-globals.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

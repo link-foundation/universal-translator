@@ -78,6 +78,29 @@ describe('WebAssembly binary', () => {
     expect(() => readWasmBinary(invalidLimits)).toThrow('invalid table limits');
   });
 
+  it('lifts a private immutable i64 global as its initialized value', () => {
+    const body = [0, 0x23, 1, 0x1a, 0x0b];
+    const globals = [
+      6, 11, 2, 0x7f, 1, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b,
+    ];
+    const input = moduleWithBody(body, globals);
+    expect(globalThis.WebAssembly.validate(input)).toBe(true);
+    expect(readWasmBinary(input).main.code).toEqual([
+      ['push', -1],
+      ['pop'],
+      ['return-nothing'],
+    ]);
+
+    const mutable = moduleWithBody([0, 0x23, 0, 0x1a, 0x0b], globals);
+    expect(globalThis.WebAssembly.validate(mutable)).toBe(true);
+    expect(() => readWasmBinary(mutable)).toThrow(
+      'only immutable i64 globals can be read'
+    );
+    expect(() =>
+      readWasmBinary(moduleWithBody([0, 0x23, 2, 0x1a, 0x0b], globals))
+    ).toThrow('unknown global index');
+  });
+
   it('decodes executable instructions and uses the ordinary machine lifting stage', () => {
     const { functions, main: entry } = readWasmBinary(fixture);
     expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([
