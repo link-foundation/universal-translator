@@ -233,6 +233,7 @@ pub struct Syntax {
     /// not `in`.
     pub for_in: Option<&'static str>,
     pub print_line: &'static str,
+    pub print_line_with_io: bool,
     pub print_calls: Option<PrintCalls>,
     /// Lines that start every program.
     pub prelude: &'static [&'static str],
@@ -428,6 +429,7 @@ pub(super) const JAVASCRIPT: Syntax = Syntax {
     braced_else_if: None,
     for_in: None,
     print_line: "console.log",
+    print_line_with_io: false,
     print_calls: None,
     prelude: &[],
     entry_point: EntryPoint::TopLevel,
@@ -560,6 +562,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         },
         else_if: Some("elseif"),
         print_line: "print",
+        text_conversions: &["tostring"],
         // A local function called before its definition is declared first.
         forward_declarations: ForwardDeclarations::Local,
         ..JAVASCRIPT

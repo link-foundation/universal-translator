@@ -265,6 +265,10 @@ impl Emitter {
                     format!("{} {written}", pick("puts", "print"))
                 }
             }
+            // Lua 5.1's print truncates strings at a NUL byte.
+            "lua" if newline && self.syntax.print_line_with_io => {
+                format!("io.write(tostring({}), \"\\n\")", self.expression(value)?)
+            }
             "lua" => format!("{}({})", pick("print", "io.write"), self.expression(value)?),
             "php" => format!("echo {};", self.interpolation_or_text(&line_parts)?),
             "c" => {

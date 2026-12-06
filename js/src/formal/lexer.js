@@ -126,11 +126,15 @@ function readQuoted(
   return { raw, end: index + delimiter.length };
 }
 
-export function decodeEscapes(raw) {
-  return raw.replace(/\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g, (_, code) =>
+export function decodeEscapes(raw, language) {
+  const pattern =
+    language === 'lua'
+      ? /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g
+      : /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  return raw.replace(pattern, (_, code) =>
     code.startsWith('u{')
       ? String.fromCodePoint(parseInt(code.slice(2, -1), 16))
-      : (escapes[code] ?? code)
+      : (escapes[code === '000' ? '0' : code] ?? code)
   );
 }
 

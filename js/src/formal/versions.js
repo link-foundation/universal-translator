@@ -126,6 +126,7 @@ export const languageVersions = {
         syntax: {
           operators: { integerDivide: undefined },
           integerDivision: { wrapper: 'math.floor' },
+          printLineWithIo: true,
         },
       },
     },

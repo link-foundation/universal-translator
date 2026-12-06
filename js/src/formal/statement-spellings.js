@@ -37,8 +37,15 @@ export const printers = {
       ? `${newline ? 'puts' : 'print'}(${value})`
       : `${newline ? 'puts' : 'print'} ${value}`;
   },
-  lua: (emitter, { newline, single }) =>
-    newline ? `print(${single()})` : `io.write(${single()})`,
+  lua: (emitter, { newline, single }) => {
+    if (!newline) {
+      return `io.write(${single()})`;
+    }
+    // Lua 5.1's print truncates strings at a NUL byte.
+    return emitter.syntax.printLineWithIo
+      ? `io.write(tostring(${single()}), "\\n")`
+      : `print(${single()})`;
+  },
   php: (emitter, { lineParts }) =>
     `echo ${emitter.interpolationOrText(lineParts)};`,
   c: (emitter, { lineParts }) => {

@@ -126,6 +126,10 @@ fn read_quoted(
 /// Replace escape sequences such as `\n` and `\u{1F600}` with the characters
 /// they stand for. An unknown escape stands for the escaped character.
 pub fn decode_escapes(raw: &str) -> String {
+    decode_escapes_for(raw, "")
+}
+
+pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
     let characters: Vec<char> = raw.chars().collect();
     let mut result = String::new();
     let mut index = 0;
@@ -134,7 +138,13 @@ pub fn decode_escapes(raw: &str) -> String {
         let following = characters.get(index + 1).copied();
         match following {
             Some(code) if character == '\\' && code != '\n' && code != '\r' => {
-                if let Some((decoded, length)) = unicode_escape(&characters[index + 1..]) {
+                let rest = &characters[index + 1..];
+                let escape = if language == "lua" && rest.starts_with(&['0', '0', '0']) {
+                    Some(('\0', 3))
+                } else {
+                    unicode_escape(rest)
+                };
+                if let Some((decoded, length)) = escape {
                     result.push(decoded);
                     index += 1 + length;
                     continue;

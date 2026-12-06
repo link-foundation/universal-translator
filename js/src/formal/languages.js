@@ -161,6 +161,7 @@ export const languages = {
     compoundAssignment: false,
     elseIf: 'elseif',
     print: { line: 'print' },
+    textConversions: ['tostring'],
     entryPoint: 'top-level',
     typed: false,
     terms: { call: 'function call', routine: 'function' },

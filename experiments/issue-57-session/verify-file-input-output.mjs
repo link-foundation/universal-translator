@@ -38,12 +38,18 @@ for (const [format, binaries] of Object.entries(test.binaries)) {
 
 const luaLineCases = [
   {
+    source: String.raw`console.log("first\u00005"); console.log("\\000");`,
+    runs: [{ stdout: 'first\u00005\n\\000\n' }],
+  },
+  {
     source: `import { readLine } from "./common-library.mjs";
 console.log(readLine());
 console.log(readLine());
 console.log(readLine());
 console.log(readLine());`,
-    runs: [{ input: 'café\r\n\nlast\r', stdout: 'café\n\nlast\r\n\n' }],
+    runs: [
+      { input: 'café\u0000\r\n\nlast\r', stdout: 'café\u0000\n\nlast\r\n\n' },
+    ],
   },
   {
     source: `import { readFileLines } from "./common-library.mjs";
@@ -53,8 +59,8 @@ for (const line of lines) {
 }`,
     runs: [
       {
-        files: { 'input.txt': '\nfirst\r\n\r\ncafé\r\nlast\r' },
-        stdout: '\nfirst\n\ncafé\nlast\r\n',
+        files: { 'input.txt': '\nfirst\r\n\r\ncafé\u0000\r\nlast\r' },
+        stdout: '\nfirst\n\ncafé\u0000\nlast\r\n',
       },
       { files: { 'input.txt': '' }, stdout: '' },
       { files: { 'input.txt': '\r\n' }, stdout: '\n' },

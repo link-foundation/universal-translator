@@ -10,7 +10,7 @@ use super::dialects::shared::comment_node;
 use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
 use super::interpolation::{Piece, split_interpolation};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
-use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes, tokenize};
+use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, tokenize};
 use super::numbers::{BINARY_LEVELS, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
@@ -1462,7 +1462,7 @@ impl Parser {
             if token.decoded {
                 raw.to_owned()
             } else {
-                decode_escapes(raw)
+                decode_escapes_for(raw, self.syntax.id)
             }
         };
         if style == InterpolationStyle::Plain {

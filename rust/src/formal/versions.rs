@@ -94,6 +94,7 @@ fn scala_2_9(syntax: &mut Syntax) {
 fn lua_5_1(syntax: &mut Syntax) {
     syntax.operators.integer_divide = None;
     syntax.integer_division = Some(IntegerDivision::Wrapper("math.floor"));
+    syntax.print_line_with_io = true;
 }
 
 const fn version(version: &'static str, label: &'static str, default: bool) -> Version {

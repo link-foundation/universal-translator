@@ -369,6 +369,14 @@ verification. The strict file task still reports the WebAssembly host
 signature and JVM reference-array instruction, and lacks 116 independent
 source variants. [Lua releases](https://www.lua.org/ftp/) · [Before and after logs](data/2026-12-06-continuation/lua-fileio.log.gz)
 
+Lua 5.1's built-in `print` truncated the line at its first NUL byte.
+Both writers now spell Lua 5.1 line output as `io.write` with an explicit
+newline. Both readers and writers preserve NUL in Lua source using the
+three-digit decimal escape. The native regression checks a NUL immediately
+before a digit and a literal backslash, in addition to NUL from stdin and
+files. The focused suites pass 186 tests each in Bun and Node.
+[Byte-level comparison and runtime logs](data/2026-12-06-continuation/lua51-print.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

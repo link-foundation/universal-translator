@@ -12,6 +12,7 @@ impl Emitter {
             "javascript" | "typescript" | "python" | "ruby" | "go" | "java" | "csharp"
             | "kotlin" | "dart" => Some("\\u0000"),
             "php" | "perl" => Some("\\x00"),
+            "lua" => Some("\\000"),
             "rust" | "swift" => Some("\\u{0}"),
             _ => None,
         };

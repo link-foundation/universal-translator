@@ -24,6 +24,7 @@ const nulEscapes = {
   dart: '\\u0000',
   php: '\\x00',
   perl: '\\x00',
+  lua: '\\000',
   rust: '\\u{0}',
   swift: '\\u{0}',
 };
