@@ -246,8 +246,12 @@ The inventory still reports 123 target IDs. A native Python 3.12 call
 reproduced the missing-runner failure before the adapter correction.
 _Hello world/Text_ and _Empty program_ now pass with Python 2.7.16, 3.5.3,
 3.12.3, 3.13.5 and Lua 5.1.5 in the JavaScript probe. The workflow also
-probes Python 3.12 and Lua 5.1 through Rust. Six other non-default editions
-need adapters. [Before log](data/2026-12-06-continuation/native-edition-before.log.gz) · [Python 3.12 and Lua probes](data/2026-12-06-continuation/native-edition-probes.log.gz) · [Other Python probes and package hashes](data/2026-12-06-continuation/native-python-editions.log.gz) · [Lua source](https://www.lua.org/ftp/)
+probes Python 3.12 and Lua 5.1 through Rust. [Before log](data/2026-12-06-continuation/native-edition-before.log.gz) · [Python 3.12 and Lua probes](data/2026-12-06-continuation/native-edition-probes.log.gz) · [Other Python probes and package hashes](data/2026-12-06-continuation/native-python-editions.log.gz) · [Lua source](https://www.lua.org/ftp/)
+
+JavaScript ES5 and PHP 5 also lacked native runners. Node 0.10.48 and
+PHP 5.6.33 each pass _Hello world/Text_ and _Empty program_ with the
+JavaScript engine after adding version-checked adapters. Four other
+non-default editions need adapters. [Before log](data/2026-12-06-continuation/es5-php5-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/es5-php5-after.log.gz) · [Node release files](https://nodejs.org/dist/v0.10.48/) · [Debian packages](https://archive.debian.org/debian/pool/main/p/php5/)
 
 Nested file inputs used to fail during setup with `ENOENT`. The contract
 schema and execution helpers accept relative path segments, create parent
@@ -261,7 +265,7 @@ tested `32b6a9c4`. Its inventory job records 1,792 incomplete contracts at
 **241**. The Bun job records 2,748 passes, two skips and zero failures at
 **3773–3775**. [Inventory job log](data/2026-12-06-continuation/job-146254665323.log.gz) · [Bun job log](data/2026-12-06-continuation/job-146254932591.log.gz)
 
-Recent probes reproduce the missing GML and ES5 runtime adapters, the SQL
+Recent probes reproduce the missing GML runtime adapter, the SQL
 selection-only limit, and the WebAssembly, JVM and Python failures for
 _100 doors_. [Target probes](data/2026-12-06-continuation/remaining-target-probes.log.gz) · [100 doors probe](data/2026-12-06-continuation/remaining-100-doors.log.gz)
 

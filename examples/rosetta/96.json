@@ -2,6 +2,8 @@
   "revision": 418848,
   "source": "",
   "sources": {
+    "javascript@es5": "",
+    "php@5": "<?php\n",
     "python": "",
     "python@2": "",
     "python@3.5": "",

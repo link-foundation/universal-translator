@@ -2,6 +2,8 @@
   "revision": 420471,
   "source": "console.log('Hello world!');\n",
   "sources": {
+    "javascript@es5": "var name = 'world';\nconsole.log('Hello ' + name + '!');\n",
+    "php@5": "<?php\n$name = 'world';\necho 'Hello ' . $name . \"!\\n\";\n",
     "python": "print(\"Hello world!\")\n",
     "python@2": "print \"Hello world!\"\n",
     "python@3.5": "name = \"world\"\nprint(\"Hello \" + name + \"!\")\n",

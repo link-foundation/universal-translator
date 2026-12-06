@@ -499,6 +499,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.1 python3.12
 
+      - name: Extract the pinned ES5 and PHP 5 runtimes
+        run: |
+          bash experiments/issue-57-session/install-es5-php5.sh "$RUNNER_TEMP/rosetta-legacy"
+          echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
+
       - name: Check that the JavaScript and Rust command lines agree
         run: |
           bun scripts/update-meta-grammar.mjs --check
@@ -509,6 +514,8 @@ jobs:
           bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 lua@5.1 target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 javascript@es5 target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 php@5 target/debug/universal-translator
           bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
           bun examples/translation/verify-records.mjs target/debug/universal-translator

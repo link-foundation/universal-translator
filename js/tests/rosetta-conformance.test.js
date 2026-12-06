@@ -112,6 +112,29 @@ describe('Rosetta Code task catalog', () => {
 });
 
 describe('Rosetta Code language editions', () => {
+  for (const [target, tool, version, probe, extension] of [
+    ['javascript@es5', 'node-es5', 'v0.10', '-p', 'js'],
+    ['php@5', 'php5', '5', '-n -r', 'php'],
+  ]) {
+    it(`runs ${target} with the version-checked native runtime`, () => {
+      const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+      const path = process.env.PATH;
+      try {
+        writeFileSync(
+          join(directory, tool),
+          `#!/bin/sh\ncase "$*" in\n  '${probe} '*) echo '${version}';;\n  *".${extension} fixture") pwd; echo source-ran;;\n  *) exit 1;;\nesac\n`,
+          { mode: 0o755 }
+        );
+        process.env.PATH = `${directory}${delimiter}${path}`;
+        const { stdout } = observeProgram('', target, { args: ['fixture'] });
+        expect(stdout).toMatch(/rosetta-native-[^/]+\/files\nsource-ran\n$/);
+      } finally {
+        process.env.PATH = path;
+        rmSync(directory, { recursive: true, force: true });
+      }
+    });
+  }
+
   it('rejects a native Python runner from the wrong edition before execution', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
     const path = process.env.PATH;

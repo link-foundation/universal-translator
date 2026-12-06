@@ -759,6 +759,20 @@ const pythonEdition = (version) =>
   );
 
 const editionRunners = {
+  'javascript@es5': editionRunner(
+    'node-es5',
+    '.js',
+    ['-p', 'process.version.split(".").slice(0, 2).join(".")'],
+    'v0.10',
+    (tool, file, execution) => execute(tool, [file], execution)
+  ),
+  'php@5': editionRunner(
+    'php5',
+    '.php',
+    ['-n', '-r', 'echo PHP_MAJOR_VERSION;'],
+    '5',
+    (tool, file, execution) => execute(tool, ['-n', file], execution)
+  ),
   'python@2': pythonEdition('2.7'),
   'python@3.5': pythonEdition('3.5'),
   'python@3.12': pythonEdition('3.12'),
