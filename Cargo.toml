@@ -76,6 +76,10 @@ name = "grammar"
 path = "rust/tests/grammar.rs"
 
 [[test]]
+name = "text_repetition"
+path = "rust/tests/text_repetition.rs"
+
+[[test]]
 name = "common_library"
 path = "rust/tests/common_library.rs"
 

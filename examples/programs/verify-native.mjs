@@ -823,6 +823,7 @@ export function programFiles({
         (io || !ioFixtures.has(task))
     ),
     ...listed('hand-written'),
+    ...listed('independent'),
     ...(callables ? listed('callables') : []),
     ...(objects ? listed('objects-and-concurrency') : []),
   ];

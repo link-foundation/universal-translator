@@ -1579,21 +1579,7 @@ fn shows_the_meta_program_as_links_notation() {
         .expect("python");
     assert_eq!(
         universal_translator::meta::notation::format_meta(&meta),
-        "program (comments hi)
-  main
-    declaration x (mutable false) (type text)
-      value
-        text 'a b' (type text)
-    evaluate
-      expression
-        call print-line (library standard)
-          arguments
-            binary multiply (type integer)
-              left
-                name x (type text)
-              right
-                number 3 (type integer)
-"
+        include_str!("../../data/text-repetition-meta.lino")
     );
 }
 

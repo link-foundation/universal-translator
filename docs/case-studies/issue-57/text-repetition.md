@@ -25,7 +25,7 @@ and [Rust meaning regression](../../../rust/tests/text_repetition.rs). The forme
 checks the original Python output and JavaScript output after translation through
 Python, Rust, C++ and English. The latter checks typed meaning after read-back
 through the same targets. The independent
-[Python example](../../../examples/programs/hand-written/repeat-a-string.py)
+[Python example](../../../examples/programs/independent/repeat-a-string.py)
 also enters the existing hosted native checks in both engines.
 
 ```sh
