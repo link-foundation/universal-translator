@@ -277,6 +277,10 @@ and native Python 3 decimal arithmetic without making network requests through
 the interpreters. Both pinned task probes still pass for all three editions.
 [Regression and installation log](data/2026-12-06-continuation/python-stdlib.log.gz)
 
+The automatic inventory job on `54b12dab` failed the strict completeness
+check at log lines 240–242. The independent live check recorded a Cloudflare
+warning at line 253. [Hosted inventory job](https://github.com/link-foundation/universal-translator/actions/runs/47712968632/job/146282704899) · [Archived diagnostics](data/2026-12-06-continuation/job-146282704899-failure.log.gz)
+
 Nested file inputs used to fail during setup with `ENOENT`. The contract
 schema and execution helpers accept relative path segments, create parent
 directories and compare output files inside the prepared workspace. The
