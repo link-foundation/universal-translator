@@ -94,7 +94,7 @@ The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
 inputs. The WebAssembly reader now accepts private integer globals.
 The binary probes still need additional WebAssembly signatures and JVM methods. Both engines now read Java prefix and postfix updates in
 expressions. The Java probe reaches the still-unmodeled `StringBuilder`
-operations. The strict gate reports 1,788 missing contracts and four partial
+operations. The strict gate reports 1,787 missing contracts and five partial
 contracts. [Fixture instructions](../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)
 
 The verifier now compares the two language listings including editions and
@@ -127,3 +127,11 @@ Grouped probes pass in the JavaScript engine for sixteen additional
 independently written base-language sources for each of _Empty program_ and
 _Hello world/Text_. The new probes share the native and binary reference work
 within each run. Both task contracts still lack complete target coverage.
+
+The _File input/output_ contract verifies replacement of an existing output
+file and creation of an empty file. The observer supplies the common-library
+modules beside the source for JavaScript, TypeScript, Python, Ruby and Rust.
+The textual paths pass ontology and native checks in the JavaScript engine.
+Both bytecode fixtures pass native checks, while their readers report an
+unsupported WebAssembly host signature and a JVM method attribute.
+[File input/output experiment](verify-file-input-output.mjs)

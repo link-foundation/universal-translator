@@ -29,3 +29,5 @@ Check WebAssembly and JVM binary translations against their decoded ontology in 
 Expose language editions in machine-readable CLI listings and enforce edition parity during Rosetta verification. Run supported Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 with native toolchains in their declared language versions. Support nested paths in task input and expected output files.
 
 Pass Rosetta Code fixture input, arguments and working files to Bash, PHP, Java, C, C++ and Go.
+
+Supply common-library modules to isolated Rosetta Code programs and verify byte-for-byte copying and empty-file creation in the pinned File input/output task.

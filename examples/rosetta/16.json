@@ -1,0 +1,41 @@
+{
+  "revision": 420389,
+  "source": "import { readFile, writeFile } from \"./common-library.mjs\";\n\nconst contents = readFile(\"input.txt\");\nwriteFile(\"output.txt\", contents);\n",
+  "sources": {
+    "typescript": "import { readFile, writeFile } from \"./common-library.ts\";\n\nconst backup: string = readFile(\"input.txt\");\nwriteFile(\"output.txt\", backup);\n",
+    "python": "from common_library import read_file, write_file\n\nbuffer = read_file(\"input.txt\")\nwrite_file(\"output.txt\", buffer)\n",
+    "ruby": "require_relative \"common_library\"\n\npayload = read_file(\"input.txt\")\nwrite_file(\"output.txt\", payload)\n",
+    "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\nfn main() {\n    let input = read_file(\"input.txt\");\n    write_file(\"output.txt\", &input);\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "",
+      "files": {
+        "input.txt": "﻿first\r\n\r\ncafé\nlast\u0000",
+        "output.txt": "stale output"
+      },
+      "written": {
+        "output.txt": "﻿first\r\n\r\ncafé\nlast\u0000"
+      }
+    },
+    {
+      "stdout": "",
+      "files": {
+        "input.txt": ""
+      },
+      "written": {
+        "output.txt": ""
+      }
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABFQRgAn9/AX5gAX4BfmACfn4BfmAAAAIzAwNlbnYKdGV4dF92YWx1ZQAAA2VudglyZWFkX2ZpbGUAAQNlbnYKd3JpdGVfZmlsZQACAwIBAwQFAXABAQEFAwEAAgYIAX8BQaCIBAsHEQIGbWVtb3J5AgAEbWFpbgADCjMBMQEBfkGLiICAAEEJEICAgIAAEIGAgIAAIQBBgIiAgABBChCAgICAACAAEIKAgIAAGgsLHAEAQYAICxVvdXRwdXQudHh0AGlucHV0LnR4dAA=",
+      "AGFzbQEAAAABFQRgAn9/AX5gAX4BfmACfn4BfmAAAAIzAwNlbnYKdGV4dF92YWx1ZQAAA2VudglyZWFkX2ZpbGUAAQNlbnYKd3JpdGVfZmlsZQACAwIBAwQFAXABAQEFAwEAAgYIAX8BQaCIBAsHEQIGbWVtb3J5AgAEbWFpbgADCjMBMQEBfkGLiICAAEEJEICAgIAAEIGAgIAAIQBBgIiAgABBChCAgICAACAAEIKAgIAAGgsLHAEAQYAICxVvdXRwdXQudHh0AGlucHV0LnR4dAA="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAJwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCAAIAQAJaW5wdXQudHh0BwAKAQAQamF2YS9sYW5nL1N0cmluZwoADAANBwAODAAPABABABNqYXZhL25pby9maWxlL1BhdGhzAQADZ2V0AQA7KExqYXZhL2xhbmcvU3RyaW5nO1tMamF2YS9sYW5nL1N0cmluZzspTGphdmEvbmlvL2ZpbGUvUGF0aDsKABIAEwcAFAwAFQAWAQATamF2YS9uaW8vZmlsZS9GaWxlcwEADHJlYWRBbGxCeXRlcwEAGChMamF2YS9uaW8vZmlsZS9QYXRoOylbQggAGAEACm91dHB1dC50eHQHABoBABhqYXZhL25pby9maWxlL09wZW5PcHRpb24KABIAHAwAHQAeAQAFd3JpdGUBAEcoTGphdmEvbmlvL2ZpbGUvUGF0aDtbQltMamF2YS9uaW8vZmlsZS9PcGVuT3B0aW9uOylMamF2YS9uaW8vZmlsZS9QYXRoOwcAIAEABE1haW4BAARDb2RlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApFeGNlcHRpb25zBwAmAQATamF2YS9pby9JT0V4Y2VwdGlvbgAhAB8AAgAAAAAAAgABAAUABgABACEAAAARAAEAAQAAAAUqtwABsQAAAAAACQAiACMAAgAhAAAALAADAAIAAAAgEgcDvQAJuAALuAARTBIXA70ACbgACysDvQAZuAAbV7EAAAAAACQAAAAEAAEAJQAA",
+      "yv66vgAAADQAJwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCAAIAQAJaW5wdXQudHh0BwAKAQAQamF2YS9sYW5nL1N0cmluZwoADAANBwAODAAPABABABNqYXZhL25pby9maWxlL1BhdGhzAQADZ2V0AQA7KExqYXZhL2xhbmcvU3RyaW5nO1tMamF2YS9sYW5nL1N0cmluZzspTGphdmEvbmlvL2ZpbGUvUGF0aDsKABIAEwcAFAwAFQAWAQATamF2YS9uaW8vZmlsZS9GaWxlcwEADHJlYWRBbGxCeXRlcwEAGChMamF2YS9uaW8vZmlsZS9QYXRoOylbQggAGAEACm91dHB1dC50eHQHABoBABhqYXZhL25pby9maWxlL09wZW5PcHRpb24KABIAHAwAHQAeAQAFd3JpdGUBAEcoTGphdmEvbmlvL2ZpbGUvUGF0aDtbQltMamF2YS9uaW8vZmlsZS9PcGVuT3B0aW9uOylMamF2YS9uaW8vZmlsZS9QYXRoOwcAIAEABE1haW4BAARDb2RlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApFeGNlcHRpb25zBwAmAQATamF2YS9pby9JT0V4Y2VwdGlvbgAhAB8AAgAAAAAAAgABAAUABgABACEAAAARAAEAAQAAAAUqtwABsQAAAAAACQAiACMAAgAhAAAALAADAAIAAAAgEgcDvQAJuAALuAARTBIXA70ACbgACysDvQAZuAAbV7EAAAAAACQAAAAEAAEAJQAA"
+    ]
+  }
+}

@@ -870,6 +870,16 @@ function hasFixtureIO({ input, args, files, written }) {
   );
 }
 
+// These runners resolve the common-library module next to the executable
+// source, independently of the working directory supplied by a contract.
+const adjacentLibraryModules = new Set([
+  'javascript',
+  'typescript',
+  'python',
+  'ruby',
+  'rust',
+]);
+
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
@@ -890,6 +900,10 @@ export function observeProgram(source, target, fixture) {
         `program${runner.extension ?? extensions[target]}`
     );
     writeFileSync(file, source);
+    const [base] = target.split('@');
+    if (adjacentLibraryModules.has(base)) {
+      copyLibraries(directory, base);
+    }
     const execution =
       binary || hasFixtureIO(fixture)
         ? prepareExecution(workdir, fixture)

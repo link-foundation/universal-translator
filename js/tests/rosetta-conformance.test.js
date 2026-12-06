@@ -313,6 +313,27 @@ chmod +x "$2"
     ]);
   });
 
+  it('resolves the common library beside the program and copies file contents unchanged', () => {
+    const result = observeProgram(
+      'import { readFile, writeFile } from "./common-library.mjs";\n' +
+        'const contents = readFile("input.txt");\n' +
+        'writeFile("output.txt", contents);\n',
+      'javascript',
+      {
+        files: {
+          'input.txt': '\uFEFFfirst\r\n\r\ncafé\nlast\0',
+          'output.txt': 'stale output',
+          'common-library.mjs': 'unrelated fixture content',
+        },
+        written: ['output.txt'],
+      }
+    );
+    expect(result).toEqual({
+      stdout: '',
+      files: [['output.txt', Buffer.from('\uFEFFfirst\r\n\r\ncafé\nlast\0')]],
+    });
+  });
+
   it('keeps test files with the same name as the program separate from its source', () => {
     const result = observeProgram(
       "console.log(require('node:fs').readFileSync('program.js', 'utf8'));",

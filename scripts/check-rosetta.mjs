@@ -149,7 +149,7 @@ export function inventoryProblems(tasks, contracts) {
   });
 }
 
-function assertBehavior(observe, code, target, runs) {
+export function assertBehavior(observe, code, target, runs) {
   for (const run of runs) {
     const written = Object.entries(run.written ?? {});
     const expected = {
@@ -202,7 +202,7 @@ function command(binary, args, input) {
   });
 }
 
-function javascriptEngine() {
+export function javascriptEngine() {
   return {
     name: 'JavaScript',
     translate: (source, from, to) =>
@@ -230,7 +230,7 @@ function javascriptEngine() {
   };
 }
 
-function rustEngine(path) {
+export function rustEngine(path) {
   const binary = resolve(path);
   requireMatchingTargets(JSON.parse(command(binary, ['languages', '--json'])));
   const translate = (source, from, to) =>
