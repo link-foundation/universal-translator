@@ -107,3 +107,12 @@ The ES5, PHP 5, C# 5 and Scala 2.9 adapters also pass both tasks with the
 JavaScript engine. C# 5 additionally tests stdin, arguments and language-version
 enforcement in the native compiler. Java 1.4 and Swift 1 still need adapters,
 and the full native matrix is incomplete.
+
+The focused and complete CI checks use the same pinned runtime installer.
+The installer provides the Python 2.7, 3.5 and 3.13 binaries and standard
+libraries. All three execute both pinned Python probes and import JSON and
+math with their own libraries. The archived Python packages still need
+compatible shared libraries for some extension modules, including SSL.
+Native Bash, PHP, Java, C, C++ and Go also pass a fixture with stdin, a
+single argument containing whitespace and relative file input and output.
+[Native IO experiment](native-runner-io.mjs)

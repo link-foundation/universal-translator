@@ -563,7 +563,15 @@ describe('translation checks', () => {
     expect(job).toContain(
       "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'"
     );
-    expect(job).toContain('bun scripts/check-rosetta.mjs verify');
+    expectOrdered(job, [
+      '- name: Extract the pinned Rosetta Code runtimes',
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'",
+      'bash experiments/issue-57-session/install-legacy-runtimes.sh',
+      '>> "$GITHUB_PATH"',
+      '- name: Require every Rosetta Code task to translate and run',
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'\n        env:",
+      'bun scripts/check-rosetta.mjs verify',
+    ]);
 
     context.needs.lint.result = 'failure';
     expect(evaluateWorkflowIf(condition, context)).toBe(false);
