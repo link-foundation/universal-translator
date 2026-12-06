@@ -1,5 +1,6 @@
 import { rejects } from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   caseProblems,
   inventoryProblems,
@@ -106,6 +107,15 @@ describe('Rosetta Code task catalog', () => {
 });
 
 describe('Rosetta Code conformance', () => {
+  it('keeps test files with the same name as the program separate from its source', () => {
+    const result = observeProgram(
+      "console.log(require('node:fs').readFileSync('program.js', 'utf8'));",
+      'javascript',
+      { files: { 'program.js': 'input data' } }
+    );
+    expect(result.stdout).toBe('input data\n');
+  });
+
   it('requires current textual fixtures and a binary fixture per observation', () => {
     const task = { ...page(1, 11), revision: 11 };
     const test = {
@@ -189,6 +199,34 @@ describe('Rosetta Code conformance', () => {
     expect(problems).toEqual([
       'Binary output / native wasm reference behavior: stdout differs:\nwrong',
     ]);
+  });
+
+  it('checks binary translation against the ontology of the independent bytes', () => {
+    const task = { title: 'Independent binary' };
+    const test = {
+      source: 'text reference',
+      runs: [{ stdout: 'expected' }],
+      binaries: { wasm: ['AA=='], 'jvm-class': ['AQ=='] },
+    };
+    const engine = {
+      name: 'engine',
+      binary: () => 'binary translation',
+      assertMeaning(source, translation, from) {
+        expect(source).toEqual(Buffer.from([from === 'wasm' ? 0 : 1]));
+        expect(translation).toBe('binary translation');
+      },
+    };
+    const observe = () => ({ stdout: 'expected', files: [] });
+    const problems = [];
+    verifyContract(
+      test,
+      task,
+      [engine],
+      (problem) => problems.push(problem),
+      [],
+      observe
+    );
+    expect(problems).toEqual([]);
   });
 
   it('requires independently written input even when generated Python reads back', () => {

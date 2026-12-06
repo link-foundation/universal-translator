@@ -1,0 +1,21 @@
+{
+  "revision": 418530,
+  "source": "// Repeat a text a given number of times\nfunction repeat(text, count) {\n  let result = '';\n  for (let index = 0; index < count; index++) {\n    result += text;\n  }\n  return result;\n}\n\nconsole.log(repeat('ha', 5));\nconsole.log(repeat('*', 3));\n",
+  "sources": {
+    "python": "def repeat(text, count):\n    return text * count\n\n\nprint(repeat('ha', 5))\nprint(3 * '*')\n",
+    "java": "public class Main {\n    private static String repeat(String text, int count) {\n        StringBuilder result = new StringBuilder();\n        while (count-- > 0) {\n            result.append(text);\n        }\n        return result.toString();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(repeat(\"ha\", 5));\n        System.out.println(repeat(\"*\", 3));\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "hahahahaha\n***\n"
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABDwNgAn9/AGAAAGADf39/AAImAgNlbnYKcHJpbnRfdGV4dAAAA2Vudg1wcmludF9uZXdsaW5lAAEDAwIBAgQFAXABAQEFAwEAAgYIAX8BQZCIBAsHEQIGbWVtb3J5AgAEbWFpbgACCowBAiIAQYCIgIAAQQJBBRCDgICAAEGDiICAAEEBQQMQg4CAgAALZwEEfyOAgICAACIDIQQgAyACIAFsIgVBD2pBcHFrIgYkgICAgAAgBiEDA0ACQCABRQ0AIAMgACAB/AoAAAsgAyABaiEDIAJBf2oiAg0ACyAGIAUQgICAgAAQgYCAgAAgBCSAgICAAAsLDAEAQYAICwVoYQAqAA=="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQALAoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWBwAIAQAXamF2YS9sYW5nL1N0cmluZ0J1aWxkZXIKAAcAAwoABwALDAAMAA0BAAZhcHBlbmQBAC0oTGphdmEvbGFuZy9TdHJpbmc7KUxqYXZhL2xhbmcvU3RyaW5nQnVpbGRlcjsKAAcADwwAEAARAQAIdG9TdHJpbmcBABQoKUxqYXZhL2xhbmcvU3RyaW5nOwkAEwAUBwAVDAAWABcBABBqYXZhL2xhbmcvU3lzdGVtAQADb3V0AQAVTGphdmEvaW8vUHJpbnRTdHJlYW07CAAZAQACaGEKABsAHAcAHQwAHgAfAQAETWFpbgEABnJlcGVhdAEAJyhMamF2YS9sYW5nL1N0cmluZztJKUxqYXZhL2xhbmcvU3RyaW5nOwoAIQAiBwAjDAAkACUBABNqYXZhL2lvL1ByaW50U3RyZWFtAQAHcHJpbnRsbgEAFShMamF2YS9sYW5nL1N0cmluZzspVggAJwEAASoBAARDb2RlAQANU3RhY2tNYXBUYWJsZQEABG1haW4BABYoW0xqYXZhL2xhbmcvU3RyaW5nOylWACEAGwACAAAAAAADAAEABQAGAAEAKAAAABEAAQABAAAABSq3AAGxAAAAAAAKAB4AHwABACgAAAA4AAIAAwAAAB27AAdZtwAJTRuEAf+eAAwsKrYAClen//MstgAOsAAAAAEAKQAAAAkAAvwACAcABw8ACQAqACsAAQAoAAAAJQADAAEAAAAZsgASEhgIuAAatgAgsgASEiYGuAAatgAgsQAAAAAAAA=="
+    ]
+  }
+}

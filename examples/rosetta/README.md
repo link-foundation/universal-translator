@@ -37,3 +37,19 @@ node scripts/check-rosetta.mjs probe 564 python
 ```
 
 The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. This WebAssembly example needs mutable linear memory and uses global state, and the JVM example reaches unsupported array allocation. The probe also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
+
+## Repeat a string binary fixtures
+
+The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418530) asks for `ha` repeated five times and optionally a single-character repetition. The contract uses the existing JavaScript loop and independent Python multiplication. The C program fills a WebAssembly buffer and Java builds the string with `StringBuilder`. [WebAssembly source](repeat-a-string/repeat.c) · [JVM source](repeat-a-string/Main.java)
+
+```sh
+mkdir -p .cache/rosetta-repeat
+clang --target=wasm32 -Os -fno-unroll-loops -nostdlib -Wl,--no-entry -Wl,--strip-all \
+  examples/rosetta/repeat-a-string/repeat.c -o .cache/rosetta-repeat/repeat.wasm
+javac --release 8 -g:none -d .cache/rosetta-repeat examples/rosetta/repeat-a-string/Main.java
+node examples/programs/run-wasm.mjs .cache/rosetta-repeat/repeat.wasm
+java -cp .cache/rosetta-repeat Main
+bun scripts/check-rosetta.mjs probe 2710 python
+```
+
+Both binaries, the Python source and the Java source print the expected lines natively. The JavaScript probe verifies the Python path. The WebAssembly decoder rejects the global used for the stack in section 6. The JVM decoder rejects the additional method before reaching its loop or `StringBuilder` operations. A separate probe for Java also reports that the source reader cannot parse postfix decrement in the condition. The contract still lacks independent sources for 120 identifiers.

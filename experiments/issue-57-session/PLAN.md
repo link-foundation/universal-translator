@@ -81,5 +81,15 @@ meaning regression requires hosted execution. See the
 [semantic case study](../../docs/case-studies/issue-57/text-repetition.md).
 
 CI on `31c1b0d` found three Bun and two corresponding Rust integration failures
-in Meta snapshots and the independent example structure comparison. Correct
-those before claiming the semantic change passes hosted checks.
+in Meta snapshots and the independent example structure comparison. The
+recovery restores the shared snapshots and uses separate checks for native
+behavior and the independent program's own ontology. The focused result is
+136 passing Bun tests and 53 passing Node tests. [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-06-continuation)
+
+The Perl and VB.NET inputs now preserve both generated JSON documents and
+produce readable draft grammars. The catalog reports 19 converted, 26
+incomplete and one failed. All 46 sources still require semantic verification.
+The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
+inputs. Its binary translations remain blocked by WebAssembly globals and
+JVM methods. The strict gate reports 1,788 missing contracts and four partial
+contracts. [Fixture instructions](../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)

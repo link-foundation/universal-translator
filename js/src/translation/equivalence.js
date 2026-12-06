@@ -9,6 +9,7 @@
 // float formatting, library behaviour) stays outside it.
 
 import { formatMeta } from '../meta/notation.js';
+import { normalizeMachineIntegerZero } from '../meta/integer-arithmetic.js';
 
 // Fields that do not change what a program does.
 const WITHOUT_EFFECT = new Set([
@@ -76,8 +77,22 @@ export function checkEquivalence(
   translator,
   { source, from, to, translation, options = {} }
 ) {
-  const target = translation ?? translator.translate(source, from, to, options);
-  const sourceLines = linesOf(translator.toMeta(source, from));
+  let target = translation;
+  let program;
+  if (from === 'wasm') {
+    program = normalizeMachineIntegerZero(translator.toMetaWasm(source), to);
+    target ??= translator.translateWasm(source, to, options);
+  } else if (from === 'jvm-class') {
+    program = normalizeMachineIntegerZero(
+      translator.toMetaJvmClass(source),
+      to
+    );
+    target ??= translator.translateJvmClass(source, to, options);
+  } else {
+    target ??= translator.translate(source, from, to, options);
+    program = translator.toMeta(source, from);
+  }
+  const sourceLines = linesOf(program);
   const targetLines = linesOf(translator.toMeta(target, to));
   const differences = differencesOf(sourceLines, targetLines);
   return {

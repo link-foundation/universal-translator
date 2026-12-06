@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,792 incomplete contracts** after adding a requirement for independently written source fixtures for every language and edition. _Empty program_, _Hello world/Text_, and _100 doors_ supply initial textual and binary fixtures. The _100 doors_ binaries produce the expected output in native runtimes and expose missing translator decoder support. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+The conformance inventory has **1,792 incomplete contracts**. Of these, 1,788 lack a pinned contract and four have partial fixtures for _Empty program_, _Hello world/Text_, _100 doors_ and _Repeat a string_. Native binaries for the last two tasks produce the expected output and expose missing translator decoder support. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
 
 ## Timeline and archived evidence
 
@@ -69,6 +69,18 @@ Both latest runs on `8633950c` failed the pinned contract inventory. Run `474810
 The _Hello world/Text_ native WebAssembly input exposed a narrower memory reader gap. Both previous readers rejected section 5 before reading data, and they accepted only `i64` function parameters. The updated readers recognize the `(i32, i32)` host print import, apply active data segments in order and validate the statically identified text range before lifting it to the shared print instruction. The executable fixture exercises overlapping segments, and the regression rejects an address that fails in the native host. The Python probe passed in both engines, including native WebAssembly and JVM execution and ontology comparison. The _100 doors_ probe now reaches the unsupported globals section at byte 79 in both readers, and the module also needs mutable memory operations. The JVM reader still stops at `newarray`. [WebAssembly instantiation](https://webassembly.github.io/spec/core/exec/modules.html#instantiation) · [Rosetta fixtures](../../../examples/rosetta/README.md#hello-worldtext-binary-fixtures)
 
 ## Root causes and reproductions
+
+The December 6 recovery restores the Unicode and text-repetition work with
+focused passing Node and Bun checks. Live membership still matches all 1,792
+tasks. Two conformance regressions also reproduce on the recovered branch. A
+fixture named `program.js` overwrites the program before execution, and the
+binary check compares an independent binary's translation against the
+JavaScript reference's structure. The runner now separates source and fixture
+directories. The check compares a binary translation against the binary's own
+decoded ontology, using the existing integer zero normalization for JavaScript
+and TypeScript targets. Native execution still checks the binary against the
+task's expected observations. The existing arithmetic fixtures verify the
+normalization and reject modified translations. [Bulk and CI evidence](bulk-grammar-conversion.md) · [Live check log](data/2026-12-06-continuation/rosetta-live.log.gz) · [Updated fixture recipes](../../../examples/rosetta/README.md)
 
 | Observation                                                                                                      | Root cause                                                                                                                                                                                                                                   | Verification                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

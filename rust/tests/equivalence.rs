@@ -6,7 +6,8 @@ use std::fs;
 use std::path::Path;
 use universal_translator::meta::notation::format_meta;
 use universal_translator::{
-    Difference, Mode, Options, Translator, check_equivalence, effect_of, translate,
+    Difference, Mode, Options, Translator, check_binary_equivalence, check_equivalence, effect_of,
+    translate,
 };
 
 const SUM: &str = "let total = 0;
@@ -24,6 +25,43 @@ fn check(translation: Option<&str>, to: &str) -> universal_translator::Equivalen
         Options::default(),
     )
     .expect("both texts read")
+}
+
+#[test]
+fn compares_binary_inputs_with_their_own_decoded_programs() {
+    let translator = Translator::new();
+    let fixtures: [(&[u8], &str); 2] = [
+        (
+            include_bytes!("../../examples/programs/binary/wasm-stack.wasm"),
+            "wasm",
+        ),
+        (
+            include_bytes!("../../examples/programs/binary/StackArithmetic.class"),
+            "jvm-class",
+        ),
+    ];
+    for (source, from) in fixtures {
+        let translated = check_binary_equivalence(
+            &translator,
+            (source, from),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .expect("read both programs");
+        assert!(
+            translated.equivalent,
+            "{from}: {:?}",
+            translated.differences
+        );
+        let changed = check_binary_equivalence(
+            &translator,
+            (source, from),
+            (Some("console.log(0);"), "javascript"),
+            Options::default(),
+        )
+        .expect("read both programs");
+        assert!(!changed.equivalent, "{from}");
+    }
 }
 
 #[test]

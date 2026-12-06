@@ -924,14 +924,12 @@ impl Translator {
 
     fn write_binary(
         &self,
-        mut meta: Node,
+        meta: Node,
         from: &str,
         to: &str,
         options: Options,
     ) -> Result<String, GrammarError> {
-        if matches!(split_version(to).0, "javascript" | "typescript") {
-            meta = meta::integer_arithmetic::normalize_machine_integer_zero(meta);
-        }
+        let meta = meta::integer_arithmetic::normalize_machine_integer_zero(meta, to);
         let adapted = self.adapt(&meta, to, Some(from), options)?;
         styled(
             self.write_from(&adapted, to, Some(from))?,

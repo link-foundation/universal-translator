@@ -35,7 +35,9 @@ pub use candidates::TranslationCandidate;
 pub use comment_language::{CommentTranslator, translate_comments};
 pub use concrete_syntax::reconstruct_concrete;
 pub use custom_rules::CustomRules;
-pub use equivalence::{Difference, Equivalence, check_equivalence, effect_of};
+pub use equivalence::{
+    Difference, Equivalence, check_binary_equivalence, check_equivalence, effect_of,
+};
 pub use formal::versions::{Version, split_version, versions_of};
 pub use fragments::{Fragment, FragmentKind};
 pub use identifier_language::{translate_identifiers, translate_program_identifiers};

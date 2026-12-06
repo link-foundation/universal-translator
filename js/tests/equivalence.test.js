@@ -37,6 +37,25 @@ const check = (translation, to = 'python') =>
   });
 
 describe('Equivalence of a translation', () => {
+  for (const [file, from] of [
+    ['wasm-stack.wasm', 'wasm'],
+    ['StackArithmetic.class', 'jvm-class'],
+  ]) {
+    it(`compares ${from} with its own decoded program`, () => {
+      const source = readFileSync(
+        new URL(`../../examples/programs/binary/${file}`, import.meta.url)
+      );
+      const request = { source, from, to: 'javascript' };
+      expect(checkEquivalence(translator, request).equivalent).toBe(true);
+      expect(
+        checkEquivalence(translator, {
+          ...request,
+          translation: 'console.log(0);',
+        }).equivalent
+      ).toBe(false);
+    });
+  }
+
   it('holds for what the translator writes', () => {
     const result = check();
     expect(result.equivalent).toBe(true);

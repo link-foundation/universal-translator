@@ -376,7 +376,7 @@ function coverageReport({ parts, ...summary }, { json }) {
 // What `check-equivalence` prints; it fails when the two differ.
 function equivalenceReport(translator, [from, to, file, translation], options) {
   const result = checkEquivalence(translator, {
-    source: options.read(file),
+    source: binaryTranslation.has(from) ? readBytes(file) : options.read(file),
     from,
     to,
     ...(translation === undefined

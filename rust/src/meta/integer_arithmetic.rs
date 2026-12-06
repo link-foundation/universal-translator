@@ -1,5 +1,6 @@
 //! Shared integer rounding algorithms lower only operations a target lacks.
 use super::{GrammarError, Node, Settings, Value, binary, number, rewrite, same_meaning, walk};
+use crate::formal::versions::split_version;
 use serde_json::Value as Json;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -71,7 +72,10 @@ fn normalize_integer_zero(item: Node) -> Node {
     }
 }
 
-pub(crate) fn normalize_machine_integer_zero(program: Node) -> Node {
+pub(crate) fn normalize_machine_integer_zero(program: Node, target: &str) -> Node {
+    if !matches!(split_version(target).0, "javascript" | "typescript") {
+        return program;
+    }
     rewrite(program, |item| {
         if item.is("Binary")
             && matches!(

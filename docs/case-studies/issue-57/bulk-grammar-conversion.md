@@ -215,6 +215,12 @@ with the reference output. The recovered changes pass 136 focused Bun tests
 and 53 focused Node tests. The three earlier Bun failures were reproduced before
 applying the fixes. [Before log](data/2026-12-06-continuation/repetition-before-bun.log.gz) · [Bun results](data/2026-12-06-continuation/recovery-bun.log.gz) · [Node results](data/2026-12-06-continuation/recovery-node.log.gz)
 
+The hosted draft run [47700354855](https://github.com/link-foundation/universal-translator/actions/runs/47700354855)
+tested recovery commit `f8b3240c`. Lines **9486–9488** show 2,741 passing
+Bun tests, two skips and zero failures. Line **241** retains the task inventory
+failure and line **9789** identifies it as the sole failed dependency. The
+draft run skipped the Rust and native jobs. [Hosted log](data/2026-12-06-continuation/checks-47700354855.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

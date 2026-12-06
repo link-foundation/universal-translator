@@ -9,7 +9,7 @@ use universal_translator::server::{serve, serve_configuration};
 use universal_translator::translator::{Translator, languages, natural_languages};
 use universal_translator::{
     CustomRules, Detection, Equivalence, Mode, Options, PartialReading, SourceDocument,
-    check_equivalence, nest_grammars, translate_program,
+    check_binary_equivalence, check_equivalence, nest_grammars, translate_program,
 };
 
 const USAGE: &str = "Usage:
@@ -301,16 +301,31 @@ fn check_equivalence_command(arguments: &[&str]) -> (String, Option<String>) {
     if files.len() > 2 {
         return (String::new(), Some(USAGE.into()));
     }
-    let checked = source(files.first().copied()).and_then(|text| {
+    let checked = (|| {
+        let file = files.first().copied();
+        let translator = Translator::new();
+        let options = Options::default();
+        if matches!(*from, "wasm" | "jvm-class") {
+            let bytes = source_bytes(file)?;
+            let translation = files.get(1).map(|file| source(Some(file))).transpose()?;
+            return check_binary_equivalence(
+                &translator,
+                (&bytes, from),
+                (translation.as_deref(), to),
+                options,
+            )
+            .map_err(|error| error.to_string());
+        }
+        let text = source(file)?;
         let translation = files.get(1).map(|file| source(Some(file))).transpose()?;
         check_equivalence(
-            &Translator::new(),
+            &translator,
             (&text, from),
             (translation.as_deref(), to),
-            Options::default(),
+            options,
         )
         .map_err(|error| error.to_string())
-    });
+    })();
     match checked {
         Ok(result) => {
             let failure = (!result.equivalent)

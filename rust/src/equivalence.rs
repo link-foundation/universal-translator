@@ -11,6 +11,7 @@
 //! The same check as js/src/translation/equivalence.js.
 
 use crate::GrammarError;
+use crate::meta::integer_arithmetic::normalize_machine_integer_zero;
 use crate::meta::notation::format_meta;
 use crate::meta::tree::{Node, Value};
 use crate::translator::{Options, Translator};
@@ -124,7 +125,50 @@ pub fn check_equivalence(
         Some(text) => text.to_owned(),
         None => translator.translate_with(source, from, to, options)?,
     };
-    let source_lines = lines_of(&translator.to_meta(source, from)?);
+    check_read_back(
+        translator,
+        &translator.to_meta(source, from)?,
+        translation,
+        to,
+    )
+}
+
+/// Check a WebAssembly module or a JVM class against its text translation.
+pub fn check_binary_equivalence(
+    translator: &Translator,
+    (source, from): (&[u8], &str),
+    (translation, to): (Option<&str>, &str),
+    options: Options,
+) -> Result<Equivalence, GrammarError> {
+    let program = match from {
+        "wasm" => translator.to_meta_wasm(source)?,
+        "jvm-class" => translator.to_meta_jvm_class(source)?,
+        _ => {
+            return Err(GrammarError::new(format!(
+                "Unsupported binary input {from}"
+            )));
+        }
+    };
+    let translation = match translation {
+        Some(text) => text.to_owned(),
+        None if from == "wasm" => translator.translate_wasm(source, to, options)?,
+        None => translator.translate_jvm_class(source, to, options)?,
+    };
+    check_read_back(
+        translator,
+        &normalize_machine_integer_zero(program, to),
+        translation,
+        to,
+    )
+}
+
+fn check_read_back(
+    translator: &Translator,
+    program: &Node,
+    translation: String,
+    to: &str,
+) -> Result<Equivalence, GrammarError> {
+    let source_lines = lines_of(program);
     let target_lines = lines_of(&translator.to_meta(&translation, to)?);
     let differences = differences_of(&source_lines, &target_lines);
     Ok(Equivalence {

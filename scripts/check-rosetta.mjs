@@ -200,8 +200,10 @@ function javascriptEngine() {
     },
     binary(source, from) {
       return from === 'wasm'
-        ? translator.translateWasm(source, 'javascript')
-        : translator.translateJvmClass(source, 'javascript');
+        ? translator.translateWasm(source, 'javascript', { mode: 'literal' })
+        : translator.translateJvmClass(source, 'javascript', {
+            mode: 'literal',
+          });
     },
   };
 }
@@ -295,7 +297,7 @@ export function verifyContract(
       check(`${engine.name} ${format} source`, () => {
         for (const [index, sample] of samples.entries()) {
           const output = engine.binary(sample, format);
-          engine.assertMeaning(test.source, output);
+          engine.assertMeaning(sample, output, format);
           assertBehavior(observe, output, 'javascript', [test.runs[index]]);
         }
       });

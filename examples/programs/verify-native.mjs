@@ -769,7 +769,7 @@ export function observeProgram(source, target, fixture) {
   }
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
   try {
-    const workdir = binary ? join(directory, 'files') : directory;
+    const workdir = join(directory, 'files');
     const file = join(
       directory,
       binary?.file ??

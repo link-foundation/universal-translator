@@ -41,3 +41,9 @@ across Python, JavaScript, C and C++. Hosted verification of the new Rust regres
 and complete native groups is pending. These finite cases do not establish the
 complete Rosetta task matrix: independent sources for every target, binary
 fixtures, all editions and task-specific observations are still required.
+
+The [task contract](../../../examples/rosetta/2710.json) pins the JavaScript and
+Python sources and includes independently built WebAssembly and JVM programs
+that construct and print the repeated text. Their original bytes pass native
+execution. The binary readers still reject the WebAssembly global section
+and the additional JVM method. [Build commands and focused probe](../../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)

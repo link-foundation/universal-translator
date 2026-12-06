@@ -17,3 +17,5 @@ Include existing native C, Go, Java, JavaScript, TypeScript and Rust grammar por
 Preserve Python text repetition in both engines using existing portable functions, loops and branches, including Boolean and negative counts and left-to-right operand evaluation.
 
 Lower case-insensitive Tree-sitter patterns with pinned Unicode 16 simple equivalence classes, preserving sharp S, Kelvin sign, long s, supplementary ranges and set semantics.
+
+Check WebAssembly and JVM binary translations against their decoded ontology in both engines. Keep test-provided files in a separate execution directory.
