@@ -486,6 +486,11 @@
           "sha256": "74285d8e9a3344acb4749ad9e5a95da0908e10db1a21dac20259c09fbe3c723d"
         },
         {
+          "name": "node-types.json",
+          "url": "https://cdn.jsdelivr.net/npm/tree-sitter-perl@2.1.2/src/node-types.json",
+          "sha256": "78cc1db2391f0e01dfcabf7a68c123e40ae4d1890e09ecc940efa6a9a9b646d5"
+        },
+        {
           "name": "scanner.c",
           "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/src/scanner.c",
           "sha256": "1bc9784912c326705e2b2fbaf0477beceb1548ee0546d763522d4147b19e8416"
@@ -833,16 +838,31 @@
       "id": "vb",
       "language": "vb",
       "format": "tree-sitter-json",
-      "revision": "538b7087bf80e86004531b392fe1186379c0a2b5",
-      "url": "https://github.com/govindbanura/tree-sitter-vbnet",
+      "revision": "1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23",
+      "url": "https://github.com/WillBooster/tree-sitter-vbnet",
       "source": "grammar.json",
       "nodeTypes": "node-types.json",
       "license": "LICENSE",
       "artifacts": [
         {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/WillBooster/tree-sitter-vbnet/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23/src/grammar.json",
+          "sha256": "13470705adb15f692292a32dbe7dfe8eaa384d24d634362ac5bf92821aae54b4"
+        },
+        {
+          "name": "node-types.json",
+          "url": "https://raw.githubusercontent.com/WillBooster/tree-sitter-vbnet/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23/src/node-types.json",
+          "sha256": "1387cbef473762ba7a7f752213058b216b2e23905e75a3f3b84b2e58c15ea9a7"
+        },
+        {
+          "name": "scanner.c",
+          "url": "https://raw.githubusercontent.com/WillBooster/tree-sitter-vbnet/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23/src/scanner.c",
+          "sha256": "c66b82bc0f295ae18f54b0c80eb49ffe6a56fc215316e466f33a3a2be013c994"
+        },
+        {
           "name": "LICENSE",
-          "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/LICENSE",
-          "sha256": "fa7ab39bcf92c216d429e8aa8be8a5a40db85bfbe4ff14a7bb0ecbbcca937454"
+          "url": "https://raw.githubusercontent.com/WillBooster/tree-sitter-vbnet/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23/LICENSE",
+          "sha256": "1cedaaebacb2bec0fccd958047ecec223dd8187873125ac06704952bfff3b33d"
         }
       ]
     },
@@ -1545,24 +1565,6 @@
     }
   ],
   "unresolved": [
-    {
-      "id": "perl",
-      "artifact": "node-types.json",
-      "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/src/node-types.json",
-      "status": 404
-    },
-    {
-      "id": "vb",
-      "artifact": "grammar.json",
-      "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/src/grammar.json",
-      "status": 404
-    },
-    {
-      "id": "vb",
-      "artifact": "node-types.json",
-      "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/src/node-types.json",
-      "status": 404
-    },
     {
       "id": "cil",
       "reason": "No license artifact at standard upstream paths."

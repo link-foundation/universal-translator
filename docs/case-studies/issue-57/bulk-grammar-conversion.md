@@ -58,6 +58,25 @@ unresolved catalog records rather than silently dropping them:
 - CIL has no license artifact at the reviewed standard paths.
 - No matching JVM assembly grammar was selected from the pinned registries.
 
+On December 6, the Perl node types were recovered from the official v2.1.2
+release archive and verified byte-for-byte against the pinned npm artifact.
+The release tag points to the existing catalog revision, and the archive
+has SHA-256 `dd9733b1c6345dcbc1f00d513667b6611ecf0ce48484c9d79135f66242abfb47`.
+The generated grammar, node types and scanner for VB.NET are now from a
+licensed WillBooster revision. Both inputs produce readable Links drafts
+and preserve their original generator JSON and node types. Perl has 289
+draft rules and 64 unported scanner tokens. VB.NET has 217 draft rules and
+21 unported scanner tokens. The full catalog now reports **19 converted,
+26 incomplete and one failed**, with semantic lowering unverified for
+all 46. [Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-perl-vb.tar.gz) · [Perl upstream release](https://github.com/tree-sitter-perl/tree-sitter-perl/releases/tag/v2.1.2) · [VB.NET source](https://github.com/WillBooster/tree-sitter-vbnet/tree/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23)
+
+The remaining sources have licensed alternatives. The .NET runtime ships an
+MIT-licensed Bison grammar for ILAsm and Jasmin carries a BSD-style Java CUP
+grammar for JVM assembly. Both use scanner and parser actions that need to
+be represented in Links before these sources can replace the catalog gaps.
+The text grammars cover assembly source and leave binary coverage to the
+separate bytecode readers. [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
+
 Nim's native conversion initially failed because it emitted a singleton precedence
 declaration rejected by the Links reader. A second digest-checked patch omits
 empty and singleton orders, which impose no constraints, and retains orders
@@ -178,6 +197,23 @@ example compared against a different algorithm and stale Meta-view expectations.
 The manual hosted Rust job reproduced two corresponding failures. These are
 implementation/test integration work to resolve; passing earlier runs do not
 verify the later commit. The new Unicode fixture also requires hosted execution.
+
+The final pre-recovery run, [47529250411](https://github.com/link-foundation/universal-translator/actions/runs/47529250411),
+tested `31c1b0d7`. In its archived log, line **507** records the incomplete
+inventory, lines **8567**, **9422** and **9437** show the three Bun failures,
+and lines **20152** and **20160** show two Rust failures. At line **28168**
+the aggregate identifies the failed test, conformance inventory and native
+translation dependencies. The preceding run
+[47526420942](https://github.com/link-foundation/universal-translator/actions/runs/47526420942)
+on the same commit also failed. Internal addresses have been redacted while
+preserving log line numbers. [Run 47529250411 log](data/2026-12-06-continuation/checks-47529250411.log.gz) · [Run 47526420942 log](data/2026-12-06-continuation/checks-47526420942.log.gz)
+
+The December 6 recovery restores Unicode simple folding and the shared
+recursive text-repetition snapshot. The independent Python input now
+checks read-back against its own ontology and compares native observations
+with the reference output. The recovered changes pass 136 focused Bun tests
+and 53 focused Node tests. The three earlier Bun failures were reproduced before
+applying the fixes. [Before log](data/2026-12-06-continuation/repetition-before-bun.log.gz) · [Bun results](data/2026-12-06-continuation/recovery-bun.log.gz) · [Node results](data/2026-12-06-continuation/recovery-node.log.gz)
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
