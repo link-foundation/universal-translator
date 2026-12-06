@@ -247,6 +247,58 @@ echo "$5"
 });
 
 describe('Rosetta Code execution files', () => {
+  for (const [target, tool, launch] of [
+    ['bash', 'bash', 'interpreter'],
+    ['php', 'php', 'interpreter'],
+    ['java', 'java', 'interpreter'],
+    ['c', 'gcc', 'compiler'],
+    ['cpp', 'g++', 'compiler'],
+    ['go', 'go', 'go build'],
+  ]) {
+    it(`passes stdin, arguments and files to native ${target}`, () => {
+      const directory = mkdtempSync(join(tmpdir(), 'rosetta-io-'));
+      const priorPath = process.env.PATH;
+      try {
+        const program = `#!/bin/sh
+set -eu
+[ "$#" -eq 1 ]
+cat input.txt > output.txt
+IFS= read -r line
+printf '%s|%s\\n' "$line" "$1"
+`;
+        const compiler = `#!/bin/sh
+set -eu
+while [ "$1" != -o ]; do shift; done
+cat > "$2" <<'PROGRAM'
+${program}PROGRAM
+chmod +x "$2"
+`;
+        const launcher =
+          launch === 'interpreter'
+            ? `#!/bin/sh\nshift\n${program.split('\n').slice(1).join('\n')}`
+            : launch === 'go build'
+              ? compiler.replace('set -eu\n', 'set -eu\n[ "$1" = build ]\n')
+              : compiler;
+        writeFileSync(join(directory, tool), launcher, { mode: 0o755 });
+        process.env.PATH = `${directory}${delimiter}${priorPath}`;
+        const argument = target === 'go' ? 'two words.go' : 'two words';
+        const result = observeProgram('', target, {
+          input: 'stdin\n',
+          args: [argument],
+          files: { 'input.txt': 'fixture contents' },
+          written: ['output.txt'],
+        });
+        expect(result).toEqual({
+          stdout: `stdin|${argument}\n`,
+          files: [['output.txt', Buffer.from('fixture contents')]],
+        });
+      } finally {
+        process.env.PATH = priorPath;
+        rmSync(directory, { recursive: true, force: true });
+      }
+    });
+  }
+
   it('uses the same working directory to prepare and observe nested files', () => {
     const result = observeProgram(
       "require('node:fs').copyFileSync('nested/input.txt', 'nested/output.txt');",

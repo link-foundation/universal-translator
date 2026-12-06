@@ -328,24 +328,35 @@ export const runners = {
     tool: lua,
     run: (file, _library, execution) => runLua(lua, file, execution),
   },
-  php: { tool: 'php', run: (file) => run('php', [file]) },
+  php: {
+    tool: 'php',
+    run: (file, _library, execution) => execute('php', [file], execution),
+  },
   c: {
     tool: 'gcc',
-    run: (file) => (
+    run: (file, _library, execution) => (
       run('gcc', ['-std=c11', '-Wall', '-Werror', '-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+      execute(`${file}.out`, [], execution)
     ),
   },
   cpp: {
     tool: 'g++',
-    run: (file) => (
+    run: (file, _library, execution) => (
       run('g++', ['-std=c++17', '-Wall', '-Werror', '-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+      execute(`${file}.out`, [], execution)
     ),
   },
   go: {
     tool: 'go',
-    run: (file, library) => run('go', ['run', file, ...library]),
+    run: (file, library, execution) => {
+      if (!execution) {
+        return run('go', ['run', file, ...library]);
+      }
+      const binary = `${file}.out`;
+      // go run interprets a leading .go argument as a compiler input.
+      run('go', ['build', '-o', binary, file, ...library]);
+      return execute(binary, [], execution);
+    },
   },
   rust: {
     tool: 'rustc',
@@ -356,11 +367,11 @@ export const runners = {
   },
   java: {
     tool: 'java',
-    run: (file, library) =>
+    run: (file, library, execution) =>
       library.length === 0
-        ? run('java', [file])
+        ? execute('java', [file], execution)
         : (run('javac', ['-d', dirname(file), file, ...library]),
-          run('java', ['-cp', dirname(file), 'Main'])),
+          execute('java', ['-cp', dirname(file), 'Main'], execution)),
   },
   kotlin: {
     tool: 'kotlinc',
@@ -531,7 +542,10 @@ export const runners = {
   },
   csharp: { tool: 'dotnet', run: dotnet },
   vb: { tool: 'dotnet', run: dotnet },
-  bash: { tool: 'bash', run: (file) => run('bash', [file]) },
+  bash: {
+    tool: 'bash',
+    run: (file, _library, execution) => execute('bash', [file], execution),
+  },
   // OCTAVE names the Octave interpreter when it is not on PATH; the common
   // library is sourced from the working folder.
   matlab: {

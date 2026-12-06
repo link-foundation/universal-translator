@@ -4,6 +4,8 @@ The file name is the MediaWiki page ID from the [pinned task catalog](../../docs
 
 The `files` and `written` keys may name relative paths such as `samples/input.txt`. The runner creates parent directories for input files inside the per-run working directory.
 
+Run `node experiments/issue-57-session/native-runner-io.mjs` to check stdin, arguments and relative files in the Bash, PHP, Java, C, C++ and Go runners.
+
 `sources` maps each other language or edition identifier to a separately written solution. Each engine must read it, preserve its ontology in a translation to JavaScript, and reproduce the expected observations. Executable reference sources also run in their native toolchains with the same observations.
 
 `binaries` maps `wasm` and `jvm-class` to arrays of Base64-encoded inputs, one per run. WebAssembly modules export `main` and use the repository's WebAssembly host. JVM fixtures contain the entry point class `Main`. The verifier runs the original bytes with their native runtimes before checking each engine's translation against the same observations. The _Empty program_ WebAssembly fixture exports an empty `main` and its JVM fixture was compiled with `javac --release 8 -g:none` from `public class Main { public static void main(String[] args) {} }`.
@@ -56,4 +58,4 @@ java -cp .cache/rosetta-repeat Main
 bun scripts/check-rosetta.mjs probe 2710 python
 ```
 
-Both binaries, the Python source and the Java source print the expected lines natively. The JavaScript probe verifies the Python path. The WebAssembly decoder rejects the global used for the stack in section 6. The JVM decoder rejects the additional method before reaching its loop or `StringBuilder` operations. A separate probe for Java also reports that the source reader cannot parse postfix decrement in the condition. The contract still lacks independent sources for 120 identifiers.
+Both binaries, the Python source and the Java source print the expected lines natively. The JavaScript probe verifies the Python path. The WebAssembly decoder rejects the global used for the stack in section 6. The JVM decoder rejects the additional method before reaching its loop or `StringBuilder` operations. The Java reader recognizes the postfix decrement in the condition, and the Java probe reaches the unmodeled `StringBuilder` operations. The contract still lacks independent sources for 120 identifiers.
