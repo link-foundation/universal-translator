@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Extract the archived Linux x86-64 tools used by the ES5 and PHP 5 probes.
+# Extract the archived Linux x86-64 tools used by the ES5, PHP 5 and Scala 2.9 probes.
 set -euo pipefail
 
-runtime_dir=$(mkdir -p "${1:?Usage: install-es5-php5.sh DIRECTORY}" && cd "$1" && pwd)
-mkdir -p "$runtime_dir/bin" "$runtime_dir/php5"
+runtime_dir=$(mkdir -p "${1:?Usage: install-legacy-runtimes.sh DIRECTORY}" && cd "$1" && pwd)
+mkdir -p "$runtime_dir/bin" "$runtime_dir/php5" "$runtime_dir/scala29"
 downloads=$(mktemp -d)
 trap 'rm -rf "$downloads"' EXIT
 
@@ -38,3 +38,29 @@ export LD_LIBRARY_PATH="$prefix/usr/lib/x86_64-linux-gnu:$prefix/lib/x86_64-linu
 exec "$prefix/usr/bin/php5" "$@"
 PHP
 chmod +x "$runtime_dir/bin/php5"
+
+download 'https://archive.debian.org/debian/pool/main/o/openjdk-7/openjdk-7-jre-headless_7u181-2.6.14-1~deb8u1_amd64.deb' \
+  4635c358809ad2d4fc5ea965779272779a3296a10400c52130dd2b6830408ac1 "$downloads/java7.deb"
+dpkg-deb -x "$downloads/java7.deb" "$runtime_dir/scala29"
+
+scala_maven=https://maven-central.storage-download.googleapis.com/maven2/org/scala-lang
+download "$scala_maven/scala-compiler/2.9.3/scala-compiler-2.9.3.jar" \
+  599a45b48307ac71b66c7e25f6c5313c31a9899f5018b9b33f2ac0606fe00aac "$runtime_dir/scala29/scala-compiler.jar"
+download "$scala_maven/scala-library/2.9.3/scala-library-2.9.3.jar" \
+  463cf85bb6fb521cb9a38452c227e0ed1c367e71c8c10a7e4c893a7eebdd4a48 "$runtime_dir/scala29/scala-library.jar"
+
+cat > "$runtime_dir/bin/scalac-2.9" <<'SCALA'
+#!/usr/bin/env bash
+prefix=$(cd "$(dirname "$0")/../scala29" && pwd) || exit 1
+java7="$prefix/usr/lib/jvm/java-7-openjdk-amd64/jre/bin/java"
+classpath="$prefix/scala-compiler.jar:$prefix/scala-library.jar"
+if [[ ${0##*/} == scala-2.9 ]]; then
+  exec "$java7" -Dscala.usejavacp=true -Xmx200m -cp "$classpath" scala.tools.nsc.MainGenericRunner "$@"
+fi
+if [[ ${1:-} == -version ]]; then
+  exec "$java7" -Xmx200m -cp "$classpath" scala.tools.nsc.Main "$@" 2>&1
+fi
+exec "$java7" -Dscala.usejavacp=true -Xmx200m -cp "$classpath" scala.tools.nsc.Main "$@"
+SCALA
+cp "$runtime_dir/bin/scalac-2.9" "$runtime_dir/bin/scala-2.9"
+chmod +x "$runtime_dir/bin/scalac-2.9" "$runtime_dir/bin/scala-2.9"

@@ -10,7 +10,8 @@
     "python@3.5": "name = \"world\"\nprint(\"Hello \" + name + \"!\")\n",
     "python@3.12": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
     "python@3.13": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
-    "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n"
+    "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n",
+    "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {\n        val name = \"world\"\n        println(\"Hello \" + name + \"!\")\n    }\n}\n"
   },
   "runs": [{ "stdout": "Hello world!\n" }],
   "binaries": {

@@ -167,6 +167,37 @@ echo "$5"
     }
   });
 
+  it('checks the Scala 2.9 compiler and executes the compiled entry point', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+    const path = process.env.PATH;
+    const compiler = join(directory, 'scalac-2.9');
+    const writeCompiler = (version) =>
+      writeFileSync(
+        compiler,
+        `#!/bin/sh\nif [ "$1" = -version ]; then echo 'Scala compiler version ${version}'; exit; fi\n[ "$1" = -d ] && [ -f "$3" ] && touch "$2/Main.class"\n`,
+        { mode: 0o755 }
+      );
+    try {
+      writeCompiler('2.13.4');
+      writeFileSync(
+        join(directory, 'scala-2.9'),
+        '#!/bin/sh\n[ "$1" = -classpath ] && [ -f "$2/$3.class" ] && echo "$4"\n',
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${path}`;
+      expect(() => observeProgram('', 'scala@2.9', {})).toThrow(
+        /scalac-2.9 must report .*got Scala compiler version 2.13.4/
+      );
+      writeCompiler('2.9.3');
+      expect(observeProgram('', 'scala@2.9', { args: ['ok'] }).stdout).toBe(
+        'ok\n'
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a native Python runner from the wrong edition before execution', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
     const path = process.env.PATH;

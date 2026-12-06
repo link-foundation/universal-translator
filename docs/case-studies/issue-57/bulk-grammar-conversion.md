@@ -258,6 +258,15 @@ input and arguments through to the program and checks that the compiler
 rejects C# 6 string interpolation. The runner retains the compiler's
 stdout diagnostic when the CLI prints a failure summary to stderr. [Before log](data/2026-12-06-continuation/csharp5-before.log.gz) · [Probe results](data/2026-12-06-continuation/csharp5-after.log.gz) · [C# language version](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/configure-language-version)
 
+Scala 2.9.3 reported missing `java.lang.Object` and `java.lang.String`
+when run with Java 25. The version-checked adapter uses Scala 2.9.3 with
+pinned OpenJDK 7u181. Both task probes pass with the JavaScript engine.
+The remaining historical editions are Java 1.4 and Swift 1. Current ECJ
+has a minimum source level of 1.8. An older ECJ can compile 1.4 source,
+and the original Java 1.4 SDK download requires an Oracle account. Swift
+1 requires the archived Xcode 6 toolchain and a compatible macOS host.
+[Before log](data/2026-12-06-continuation/scala29-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/scala29-after.log.gz) · [Scala 2.9.3 release](https://www.scala-lang.org/download/2.9.3.html) · [Oracle Java 1.4 archive](https://www.oracle.com/java/technologies/java-archive-javase-v14-downloads.html) · [Xcode 6 release notes](https://developer.apple.com/library/archive/documentation/Xcode/Conceptual/RN-Xcode-Archive/Chapters/xc6_release_notes.html)
+
 Nested file inputs used to fail during setup with `ENOENT`. The contract
 schema and execution helpers accept relative path segments, create parent
 directories and compare output files inside the prepared workspace. The
@@ -268,7 +277,9 @@ The manual workflow [47704128150](https://github.com/link-foundation/universal-t
 tested `32b6a9c4`. Its inventory job records 1,792 incomplete contracts at
 **228**, exit 1 at **230** and successful live membership verification at
 **241**. The Bun job records 2,748 passes, two skips and zero failures at
-**3773–3775**. [Inventory job log](data/2026-12-06-continuation/job-146254665323.log.gz) · [Bun job log](data/2026-12-06-continuation/job-146254932591.log.gz)
+**3773–3775**. Rust and both native translation groups passed. The Rust
+job records the parser-generator regression at **8985** and the Python
+3.12 and Lua 5.1 probes at **9810–9811**. [Inventory job log](data/2026-12-06-continuation/job-146254665323.log.gz) · [Bun job log](data/2026-12-06-continuation/job-146254932591.log.gz) · [Rust job log](data/2026-12-06-continuation/job-146254932663.log.gz)
 
 Recent probes reproduce the missing GML runtime adapter, the SQL
 selection-only limit, and the WebAssembly, JVM and Python failures for

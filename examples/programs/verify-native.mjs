@@ -745,7 +745,11 @@ function editionRunner(tool, extension, probe, version, runSource) {
     run(file, _library, execution) {
       if (!verified) {
         const reported = run(tool, probe).trim();
-        if (reported !== version) {
+        const matches =
+          typeof version === 'string'
+            ? reported === version
+            : version.test(reported);
+        if (!matches) {
           throw new Error(`${tool} must report ${version}, got ${reported}`);
         }
         verified = true;
@@ -784,6 +788,17 @@ const editionRunners = {
     extension: '.cs',
     run: (file, library, execution) => dotnet(file, library, execution, '5'),
   },
+  'scala@2.9': editionRunner(
+    'scalac-2.9',
+    '.scala',
+    ['-version'],
+    /^Scala compiler version 2\.9\.\d+\b/u,
+    (tool, file, execution) => {
+      const directory = dirname(file);
+      run(tool, ['-d', directory, file]);
+      return execute('scala-2.9', ['-classpath', directory, 'Main'], execution);
+    }
+  ),
   'python@2': pythonEdition('2.7'),
   'python@3.5': pythonEdition('3.5'),
   'python@3.12': pythonEdition('3.12'),

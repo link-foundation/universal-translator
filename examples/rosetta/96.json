@@ -10,7 +10,8 @@
     "python@3.5": "",
     "python@3.12": "",
     "python@3.13": "",
-    "lua@5.1": ""
+    "lua@5.1": "",
+    "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {}\n}\n"
   },
   "runs": [
     {

@@ -499,9 +499,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends llvm nasm wabt lua5.1 python3.12
 
-      - name: Extract the pinned ES5 and PHP 5 runtimes
+      - name: Extract the pinned ES5, PHP 5 and Scala 2.9 runtimes
         run: |
-          bash experiments/issue-57-session/install-es5-php5.sh "$RUNNER_TEMP/rosetta-legacy"
+          bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
           echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
 
       - uses: actions/setup-dotnet@v5
@@ -521,6 +521,7 @@ jobs:
           bun scripts/check-rosetta.mjs probe 19 javascript@es5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 php@5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 csharp@5 target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 scala@2.9 target/debug/universal-translator
           bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
           bun examples/translation/verify-records.mjs target/debug/universal-translator
