@@ -208,8 +208,11 @@ const run = (command, args, options = {}) => {
     ...options,
   });
   if (result.status !== 0) {
+    const diagnostics = [result.stderr, result.stdout]
+      .filter(Boolean)
+      .join('\n');
     throw new Error(
-      `${command} ${args.join(' ')} failed:\n${result.stderr || result.stdout || result.error}`
+      `${command} ${args.join(' ')} failed:\n${diagnostics || result.error}`
     );
   }
   return result.stdout;
@@ -262,14 +265,17 @@ const dotnetFramework = () =>
   (framework ??= `net${run('dotnet', ['--version']).split('.')[0]}.0`);
 
 // A .NET project around one C# or Visual Basic file and the library.
-function dotnet(file, library) {
+function dotnet(file, library, execution, languageVersion) {
   const project = join(dirname(file), 'project');
   const extension = extname(file);
   mkdirSync(project, { recursive: true });
   const framework = dotnetFramework();
+  const language = languageVersion
+    ? `<LangVersion>${languageVersion}</LangVersion>`
+    : '';
   writeFileSync(
     join(project, `Program${extension}proj`),
-    `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>${framework}</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>`
+    `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>${framework}</TargetFramework><ImplicitUsings>disable</ImplicitUsings>${language}</PropertyGroup></Project>`
   );
   writeFileSync(
     join(project, `Program${extension}`),
@@ -278,7 +284,7 @@ function dotnet(file, library) {
   for (const path of library) {
     copyFileSync(path, join(project, basename(path)));
   }
-  return run('dotnet', ['run', '--project', project]);
+  return execute('dotnet', ['run', '--project', project, '--'], execution);
 }
 
 // How to run a single source file in each language.
@@ -523,8 +529,8 @@ export const runners = {
       run(`${file}.out`, [])
     ),
   },
-  csharp: { tool: 'dotnet', run: (file, library) => dotnet(file, library) },
-  vb: { tool: 'dotnet', run: (file, library) => dotnet(file, library) },
+  csharp: { tool: 'dotnet', run: dotnet },
+  vb: { tool: 'dotnet', run: dotnet },
   bash: { tool: 'bash', run: (file) => run('bash', [file]) },
   // OCTAVE names the Octave interpreter when it is not on PATH; the common
   // library is sourced from the working folder.
@@ -773,6 +779,11 @@ const editionRunners = {
     '5',
     (tool, file, execution) => execute(tool, ['-n', file], execution)
   ),
+  'csharp@5': {
+    tool: 'dotnet',
+    extension: '.cs',
+    run: (file, library, execution) => dotnet(file, library, execution, '5'),
+  },
   'python@2': pythonEdition('2.7'),
   'python@3.5': pythonEdition('3.5'),
   'python@3.12': pythonEdition('3.12'),

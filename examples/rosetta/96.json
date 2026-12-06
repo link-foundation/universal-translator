@@ -2,6 +2,7 @@
   "revision": 418848,
   "source": "",
   "sources": {
+    "csharp@5": "class Program {\n    static void Main() {}\n}\n",
     "javascript@es5": "",
     "php@5": "<?php\n",
     "python": "",

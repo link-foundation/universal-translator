@@ -135,6 +135,38 @@ describe('Rosetta Code language editions', () => {
     });
   }
 
+  it('pins the C# language version, passes arguments and preserves compiler diagnostics', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+    const path = process.env.PATH;
+    try {
+      writeFileSync(
+        join(directory, 'dotnet'),
+        `#!/bin/sh
+if [ "$1" = --version ]; then echo 10.0.115; exit; fi
+grep -q '<LangVersion>5</LangVersion>' "$3/Program.csproj" || exit 1
+if [ "$4" != -- ]; then exit 1; fi
+if [ "$5" = bad ]; then
+  echo 'interpolated strings require C# 6'
+  echo 'build failed' >&2
+  exit 1
+fi
+echo "$5"
+`,
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${path}`;
+      expect(observeProgram('', 'csharp@5', { args: ['ok'] }).stdout).toBe(
+        'ok\n'
+      );
+      expect(() => observeProgram('', 'csharp@5', { args: ['bad'] })).toThrow(
+        /build failed[\s\S]*interpolated strings require C# 6/
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a native Python runner from the wrong edition before execution', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
     const path = process.env.PATH;

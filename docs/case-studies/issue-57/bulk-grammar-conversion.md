@@ -250,8 +250,13 @@ probes Python 3.12 and Lua 5.1 through Rust. [Before log](data/2026-12-06-contin
 
 JavaScript ES5 and PHP 5 also lacked native runners. Node 0.10.48 and
 PHP 5.6.33 each pass _Hello world/Text_ and _Empty program_ with the
-JavaScript engine after adding version-checked adapters. Four other
-non-default editions need adapters. [Before log](data/2026-12-06-continuation/es5-php5-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/es5-php5-after.log.gz) · [Node release files](https://nodejs.org/dist/v0.10.48/) · [Debian packages](https://archive.debian.org/debian/pool/main/p/php5/)
+JavaScript engine after adding version-checked adapters. [Before log](data/2026-12-06-continuation/es5-php5-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/es5-php5-after.log.gz) · [Node release files](https://nodejs.org/dist/v0.10.48/) · [Debian packages](https://archive.debian.org/debian/pool/main/p/php5/)
+
+C# 5 uses the .NET SDK in C# 5 language mode and accepts both pinned task
+probes with the JavaScript engine. The native regression passes standard
+input and arguments through to the program and checks that the compiler
+rejects C# 6 string interpolation. The runner retains the compiler's
+stdout diagnostic when the CLI prints a failure summary to stderr. [Before log](data/2026-12-06-continuation/csharp5-before.log.gz) · [Probe results](data/2026-12-06-continuation/csharp5-after.log.gz) · [C# language version](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/configure-language-version)
 
 Nested file inputs used to fail during setup with `ENOENT`. The contract
 schema and execution helpers accept relative path segments, create parent

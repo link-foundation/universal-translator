@@ -101,6 +101,7 @@ the JSON listings, an edition missing from each engine and a default change.
 Version-checked native adapters now cover four Python editions and Lua 5.1.
 All five adapters pass two pinned tasks with the JavaScript engine. CI runs
 the Hello world/Text probes for Python 3.12 and Lua 5.1 with both engines.
-The ES5 and PHP 5 adapters also pass both tasks with the JavaScript engine,
-using Node 0.10.48 and PHP 5.6.33. Four historical editions still need adapters,
-and the full native matrix is incomplete.
+The ES5, PHP 5 and C# 5 adapters also pass both tasks with the JavaScript
+engine. C# 5 additionally tests stdin, arguments and language-version
+enforcement in the native compiler. Three historical editions still need
+adapters, and the full native matrix is incomplete.
