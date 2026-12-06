@@ -86,9 +86,10 @@ recovery restores the shared snapshots and uses separate checks for native
 behavior and the independent program's own ontology. The focused result is
 136 passing Bun tests and 53 passing Node tests. [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-06-continuation)
 
-The Perl and VB.NET inputs now preserve both generated JSON documents and
-produce readable draft grammars. The catalog reports 19 converted, 26
-incomplete and one failed. All 46 sources still require semantic verification.
+The Perl and VB.NET inputs preserve both generated JSON documents. The pinned
+ILAsm and Jasmin inputs preserve production rules, tokens, scanner sources and
+references to embedded actions. The catalog reports 19 converted, 28 incomplete
+and zero failed. All 47 sources still require semantic verification.
 The `Repeat a string` contract adds runnable Python, Java, WebAssembly and JVM
 inputs. Its binary translations remain blocked by WebAssembly globals and
 JVM methods. The strict gate reports 1,788 missing contracts and four partial

@@ -1,0 +1,14 @@
+[
+  {
+    "format": "bison",
+    "links": "(grammar (start start) (matching generalized))\n(scanner bison (tokens WORD EXTRA LOW) (operations))\n(rule other normal empty (source-names (bison other)))\n(rule start normal (choice unordered (seq (ref start) (literal %21)) (seq (ref WORD) (ref EXTRA)) (literal x)) (source-names (bison start)))\n",
+    "accept": "x!!!",
+    "reject": "x?"
+  },
+  {
+    "format": "java-cup",
+    "links": "(grammar (start start) (matching generalized))\n(scanner java-cup (tokens WORD LOW) (operations))\n(rule other normal empty (source-names (java-cup other)))\n(rule start normal (choice unordered (capture labeled label (ref WORD)) empty) (source-names (java-cup start)))\n",
+    "accept": "",
+    "reject": "x"
+  }
+]

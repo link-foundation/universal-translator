@@ -13,6 +13,7 @@ import {
   importTreeSitterData,
   readTreeSitterData,
 } from '../js/src/grammar/tree-sitter-data.js';
+import { importParserGenerator } from './parser-generator-grammar.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const maxBytes = 16 * 1024 * 1024;
@@ -133,6 +134,12 @@ async function prepareGrammar(entry, inputs, directory, result) {
   const source = parts.join('\n');
   if (!entry.license || !inputs.has(entry.license)) {
     throw new Error('Missing license artifact');
+  }
+  if (entry.format === 'bison' || entry.format === 'java-cup') {
+    const native = importParserGenerator(source, entry.format);
+    result.diagnostics = native.diagnostics;
+    result.lowering = native.lowering;
+    return { ...entry, format: 'links', source: native.links };
   }
   if (entry.format !== 'tree-sitter-json') {
     return { ...entry, source };

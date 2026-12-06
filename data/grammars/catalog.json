@@ -1110,21 +1110,82 @@
     {
       "id": "cil",
       "language": "cil",
-      "format": "tree-sitter-json",
-      "revision": "1253cc43e38b8147de9a279084a2e20f68cbaa45",
-      "url": "https://github.com/AFatNiBBa/tree-sitter-cil",
-      "source": "grammar.json",
-      "nodeTypes": "node-types.json",
+      "format": "bison",
+      "revision": "6d574553e558082e62acb45eec182efb57f44762",
+      "url": "https://github.com/dotnet/runtime",
+      "source": "asmparse.y",
+      "license": "LICENSE.TXT",
       "artifacts": [
         {
-          "name": "grammar.json",
-          "url": "https://raw.githubusercontent.com/AFatNiBBa/tree-sitter-cil/1253cc43e38b8147de9a279084a2e20f68cbaa45/src/grammar.json",
-          "sha256": "0ed3fe54ea25458cedca9764cc4773bad9dc9f4c068fdc0120cb02e01f436a21"
+          "name": "asmparse.y",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y",
+          "sha256": "2368353e8f5d08edc249ee2c823a9670c75ee8a35f8a8840bb652b02a58cb238"
         },
         {
-          "name": "node-types.json",
-          "url": "https://raw.githubusercontent.com/AFatNiBBa/tree-sitter-cil/1253cc43e38b8147de9a279084a2e20f68cbaa45/src/node-types.json",
-          "sha256": "9549da2d24a3d43b41d537aa94cb41d194c71aebe32741d13eaf1c7d0bc08c33"
+          "name": "asmparse.h",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.h",
+          "sha256": "55a7357fc823877e7ea4bf0a35f165bc5fd9b79825ebdd7f57ea0aae89fd4b56"
+        },
+        {
+          "name": "grammar_before.cpp",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/grammar_before.cpp",
+          "sha256": "574524b646eb57a5259675bc696e443597509441373d4842e7e18684657fd08f"
+        },
+        {
+          "name": "grammar_after.cpp",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/grammar_after.cpp",
+          "sha256": "1b9d85dc3fa4f83c6a06f95acbab0e9a6f5df0c32cda2110ca88dabf7ab909df"
+        },
+        {
+          "name": "il_kywd.h",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/inc/il_kywd.h",
+          "sha256": "eb7102a7ae0612c338322fc8839fda01a7e98592fd9f57f53013917b845c4ad2"
+        },
+        {
+          "name": "opcode.def",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/inc/opcode.def",
+          "sha256": "53da8edf795fef2ae49f363b3681548ee7ae9e8428f2b319870127d896f6bdec"
+        },
+        {
+          "name": "LICENSE.TXT",
+          "url": "https://raw.githubusercontent.com/dotnet/runtime/6d574553e558082e62acb45eec182efb57f44762/LICENSE.TXT",
+          "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+        }
+      ]
+    },
+    {
+      "id": "jvm",
+      "language": "jvm",
+      "format": "java-cup",
+      "revision": "8c74d999dbbf0c064d13083beda09bd3eb4ec2d0",
+      "url": "https://github.com/davidar/jasmin",
+      "source": "parser.cup",
+      "license": "license-jasmin.txt",
+      "artifacts": [
+        {
+          "name": "parser.cup",
+          "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup",
+          "sha256": "eb3a0b07bf32690f1e7bad29050386bb4546a1a192d2f1b9aedad8659b23688e"
+        },
+        {
+          "name": "Scanner.java",
+          "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/Scanner.java",
+          "sha256": "e0b08e25c0303b65c91f85da512485e3651078e4edd1d82264450a4e7c9c0436"
+        },
+        {
+          "name": "ScannerUtils.java",
+          "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/ScannerUtils.java",
+          "sha256": "20dcc404209f6fb271d9e540a3d4c011c45dbf02d32ed89432c03fcc8099eb77"
+        },
+        {
+          "name": "ReservedWords.java",
+          "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/ReservedWords.java",
+          "sha256": "fa41d288187641ed52e8d6b83c4ac442619d12bae14f8852d42716360cee01dc"
+        },
+        {
+          "name": "license-jasmin.txt",
+          "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/license-jasmin.txt",
+          "sha256": "d36262c5387ece0cd838ca4d56f69ba8501ac4a2585275a3d1261c166cd160b0"
         }
       ]
     },
@@ -1564,14 +1625,5 @@
       ]
     }
   ],
-  "unresolved": [
-    {
-      "id": "cil",
-      "reason": "No license artifact at standard upstream paths."
-    },
-    {
-      "id": "jvm",
-      "reason": "No matching grammar in pinned registries; binary containers and language editions require independent readers."
-    }
-  ]
+  "unresolved": []
 }

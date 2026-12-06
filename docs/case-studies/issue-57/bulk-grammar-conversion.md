@@ -8,7 +8,7 @@ contract is still incomplete, and the conformance gate remains failing.
 
 | Requirement                                                                | Implementation / evidence                                                                                                                                                                                                | Acceptance                                                                    |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Every programming and draft task, all languages and editions, both engines | The independent inventory still reports 1,792 incomplete contracts across 123 target IDs; the three existing fixtures remain partial                                                                                     | Unfinished                                                                    |
+| Every programming and draft task, all languages and editions, both engines | The independent inventory reports 1,792 incomplete contracts across 123 target IDs. Four fixtures have partial contracts.                                                                                                | Unfinished                                                                    |
 | Keep CI and releases failing until the full matrix passes                  | The inventory and aggregate jobs remain strict; no coverage exceptions were added                                                                                                                                        | Gate retained                                                                 |
 | Read all issue and PR feedback and required sub-issues                     | Archived issue, comments, timeline, PR conversation, inline comments and reviews; the sub-issue API returned an empty list                                                                                               | Research complete for the captured snapshot                                   |
 | Automate external grammar conversion to Meta Language Links                | `scripts/import-grammar-catalog.mjs`, pinned `data/grammars/catalog.json`, serial downloads, digest verification, original artifacts and per-source reports                                                              | Implemented infrastructure; full grammar coverage unfinished                  |
@@ -70,12 +70,18 @@ draft rules and 64 unported scanner tokens. VB.NET has 217 draft rules and
 26 incomplete and one failed**, with semantic lowering unverified for
 all 46. [Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-perl-vb.tar.gz) · [Perl upstream release](https://github.com/tree-sitter-perl/tree-sitter-perl/releases/tag/v2.1.2) · [VB.NET source](https://github.com/WillBooster/tree-sitter-vbnet/tree/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23)
 
-The remaining sources have licensed alternatives. The .NET runtime ships an
-MIT-licensed Bison grammar for ILAsm and Jasmin carries a BSD-style Java CUP
-grammar for JVM assembly. Both use scanner and parser actions that need to
-be represented in Links before these sources can replace the catalog gaps.
-The text grammars cover assembly source and leave binary coverage to the
-separate bytecode readers. [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
+The catalog now pins the .NET runtime's MIT-licensed ILAsm Bison grammar and
+Jasmin's BSD-style Java CUP grammar for JVM assembly. The importer writes
+their productions, start rules, recursive alternatives, terminal declarations
+and CUP symbol bindings as native Links. The original source, scanner and
+keyword tables remain pinned. Diagnostics record the production and alternative
+for each embedded action, with UTF-16 offsets into the decoded source. ILAsm
+imports 185 rules, 288 external tokens and 786 action references. Jasmin imports
+104 rules, 71 external tokens and 116 action references. Both have zero undefined
+rules. The catalog reports **19 converted, 28 incomplete and zero failed
+across 47 sources**, and every semantic lowering is unverified. Scanner
+behavior, precedence, side effects and binary readers remain open.
+[Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-cil-jvm.tar.gz) · [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
 
 Nim's native conversion initially failed because it emitted a singleton precedence
 declaration rejected by the Links reader. A second digest-checked patch omits
@@ -220,6 +226,15 @@ tested recovery commit `f8b3240c`. Lines **9486–9488** show 2,741 passing
 Bun tests, two skips and zero failures. Line **241** retains the task inventory
 failure and line **9789** identifies it as the sole failed dependency. The
 draft run skipped the Rust and native jobs. [Hosted log](data/2026-12-06-continuation/checks-47700354855.log.gz)
+
+The manual run [47701882487](https://github.com/link-foundation/universal-translator/actions/runs/47701882487)
+on `cd78aed1` found a new layering violation in the shared binary
+read-back change. The Bun log reports it at line **1039** and the Rust job's
+requirements check at lines **8465–8466**. The ontology arithmetic modules
+had imported the formal language version parser. Both translation and
+read-back now resolve the edition in the outer layer. The requirements gate
+reproduces the failure before the correction, and 66 focused Bun tests pass
+afterward. [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47701882487/job/146247843801) · [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/47701882487/job/146247843749) · [Local before and after logs](data/2026-12-06-continuation)
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after

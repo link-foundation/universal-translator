@@ -98,6 +98,43 @@ fn native_links_preserve_concepts_source_names_and_executable_rules() {
 }
 
 #[test]
+fn parser_generator_productions_round_trip_in_native_links() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-parser-generators.json")).unwrap();
+    for case in cases {
+        let id = case["format"].as_str().unwrap();
+        let links = case["links"].as_str().unwrap();
+        let mut workspace = GrammarWorkspace::new();
+        let original = workspace
+            .import(GrammarSource::new(id, "toy", "links", links))
+            .unwrap()
+            .grammar
+            .clone()
+            .unwrap();
+        let output = workspace.export("links", "toy", "", Some(id)).unwrap();
+        let copy = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+        assert_eq!(copy, original);
+        for (field, expected) in [("accept", true), ("reject", false)] {
+            let source = case[field].as_str().unwrap();
+            let reading = workspace
+                .parse(
+                    source,
+                    "toy",
+                    "",
+                    Some(id),
+                    FeatureParseOptions {
+                        max_depth: Some(32),
+                        step_limit: Some(10_000),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(reading.outcome.ok, expected, "{id}: {source}");
+        }
+    }
+}
+
+#[test]
 fn imported_unicode_simple_folding_preserves_scalar_and_set_semantics() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammar-case-folding.json")).unwrap();

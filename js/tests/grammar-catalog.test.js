@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
 import { createGrammarWorkspace } from '../src/grammar/index.js';
 import { grammarEngine } from '../src/index.js';
+import parserGenerators from '../../data/grammar-parser-generators.json' with { type: 'json' };
 import {
   importTreeSitterNative,
   renderTreeSitterNative,
@@ -105,6 +106,99 @@ it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', asy
     });
     expect(workspace.parse('hello', { sourceId: 'toy' }).ok).toBe(true);
     expect(workspace.parse('hello!', { sourceId: 'toy' }).ok).toBe(false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('preserves Bison and CUP productions while reporting unported semantics', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'parser-generator-catalog-'));
+  const fixtures = [
+    {
+      format: 'bison',
+      text: `%token <label> WORD "word"
+  EXTRA
+%left LOW
+%start start
+%%
+other : %empty ;
+start : start '!' | "word" EXTRA | 'x' { const char *s = "}"; /* { */ } %prec LOW ;
+%%`,
+      terminals: ['WORD', 'EXTRA', 'LOW'],
+      action: '{ const char *s = "}"; /* { */ }',
+    },
+    {
+      format: 'java-cup',
+      text: `terminal java.lang.String WORD;
+terminal LOW;
+non terminal other, start;
+start with start;
+other ::= ;
+start ::= WORD:label {: Object value = ":}"; /* :} */ :} %prec LOW | ;`,
+      terminals: ['WORD', 'LOW'],
+      action: '{: Object value = ":}"; /* :} */ :}',
+    },
+  ];
+  try {
+    const sources = fixtures.map(({ format, text }) => ({
+      id: format,
+      language: 'toy',
+      format,
+      source: format,
+      license: 'LICENSE',
+      artifacts: [
+        [format, text],
+        ['LICENSE', 'MIT\n'],
+      ].map(([name, body]) => ({
+        name,
+        url: `https://example.org/${name}`,
+        sha256: createHash('sha256').update(body).digest('hex'),
+      })),
+    }));
+    const files = Object.fromEntries(
+      fixtures.map(({ format, text }) => [`/${format}`, text])
+    );
+    const report = await importGrammarCatalog(
+      { sources },
+      directory,
+      (url) => new globalThis.Response(files[url.pathname] ?? 'MIT\n')
+    );
+    expect(report.incomplete).toBe(2);
+    expect(report.failed).toBe(0);
+    for (const [index, fixture] of fixtures.entries()) {
+      const { format, text, action, terminals } = fixture;
+      const result = report.sources[index];
+      expect(result.semanticLowering).toBe('unverified');
+      expect(result.undefinedRules).toEqual([]);
+      expect(result.externalTokens).toEqual(terminals);
+      expect(result.diagnostics.precedences.length).toBe(1);
+      expect(result.diagnostics.precedences[0].precedence).toBe('LOW');
+      expect(result.diagnostics.actions.length).toBe(1);
+      const { offset, end } = result.diagnostics.actions[0];
+      expect(text.slice(offset, end)).toBe(action);
+      const links = await readFile(
+        join(directory, format, 'executable.lino'),
+        'utf8'
+      );
+      expect(grammarEngine.parseGrammarLinks(links).startRule().name).toBe(
+        'start'
+      );
+      const shared = parserGenerators.find((item) => item.format === format);
+      expect(links).toBe(shared.links);
+      const workspace = createGrammarWorkspace();
+      workspace.import({
+        id: format,
+        language: 'toy',
+        format: 'links',
+        source: links,
+      });
+      const options = { sourceId: format, maxDepth: 32, stepLimit: 10_000 };
+      expect(workspace.parse(shared.accept, options).ok).toBe(true);
+      expect(workspace.parse(shared.reject, options).ok).toBe(false);
+      expect(await readFile(join(directory, format, format), 'utf8')).toBe(
+        text
+      );
+    }
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
