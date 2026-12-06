@@ -10,6 +10,7 @@
 
 import { formatMeta } from '../meta/notation.js';
 import { normalizeMachineIntegerZero } from '../meta/integer-arithmetic.js';
+import { splitVersion } from '../formal/versions.js';
 
 // Fields that do not change what a program does.
 const WITHOUT_EFFECT = new Set([
@@ -80,12 +81,15 @@ export function checkEquivalence(
   let target = translation;
   let program;
   if (from === 'wasm') {
-    program = normalizeMachineIntegerZero(translator.toMetaWasm(source), to);
+    program = normalizeMachineIntegerZero(
+      translator.toMetaWasm(source),
+      splitVersion(to).id
+    );
     target ??= translator.translateWasm(source, to, options);
   } else if (from === 'jvm-class') {
     program = normalizeMachineIntegerZero(
       translator.toMetaJvmClass(source),
-      to
+      splitVersion(to).id
     );
     target ??= translator.translateJvmClass(source, to, options);
   } else {

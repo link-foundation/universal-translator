@@ -929,7 +929,8 @@ impl Translator {
         to: &str,
         options: Options,
     ) -> Result<String, GrammarError> {
-        let meta = meta::integer_arithmetic::normalize_machine_integer_zero(meta, to);
+        let meta =
+            meta::integer_arithmetic::normalize_machine_integer_zero(meta, split_version(to).0);
         let adapted = self.adapt(&meta, to, Some(from), options)?;
         styled(
             self.write_from(&adapted, to, Some(from))?,

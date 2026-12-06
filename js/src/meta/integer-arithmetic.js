@@ -1,6 +1,5 @@
 // Rounding modes are semantic operations; helpers lower them to native ones.
 import data from '../../../data/integer-arithmetic.json' with { type: 'json' };
-import { splitVersion } from '../formal/versions.js';
 import { node, number, rewrite, walk, sameMeaning } from './tree.js';
 
 const helperBodies = Object.entries(data.helpers).map(
@@ -45,8 +44,8 @@ function normalizeIntegerZero(item) {
     : item;
 }
 
-export function normalizeMachineIntegerZero(program, target) {
-  if (!['javascript', 'typescript'].includes(splitVersion(target).id)) {
+export function normalizeMachineIntegerZero(program, id) {
+  if (!['javascript', 'typescript'].includes(id)) {
     return program;
   }
   return rewrite(program, (item) =>

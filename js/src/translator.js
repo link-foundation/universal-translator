@@ -501,7 +501,10 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
 
 function createBinaryTranslator(toMeta, from, writeMeta) {
   const styled = styledText((bytes, from, to, options) => {
-    const adjusted = normalizeMachineIntegerZero(toMeta(bytes), to);
+    const adjusted = normalizeMachineIntegerZero(
+      toMeta(bytes),
+      splitVersion(to).id
+    );
     return writeMeta(adjusted, to, { ...options, from });
   });
   return (bytes, to, options) => styled(bytes, from, to, options);

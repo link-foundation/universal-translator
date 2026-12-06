@@ -11,6 +11,7 @@
 //! The same check as js/src/translation/equivalence.js.
 
 use crate::GrammarError;
+use crate::formal::versions::split_version;
 use crate::meta::integer_arithmetic::normalize_machine_integer_zero;
 use crate::meta::notation::format_meta;
 use crate::meta::tree::{Node, Value};
@@ -156,7 +157,7 @@ pub fn check_binary_equivalence(
     };
     check_read_back(
         translator,
-        &normalize_machine_integer_zero(program, to),
+        &normalize_machine_integer_zero(program, split_version(to).0),
         translation,
         to,
     )
