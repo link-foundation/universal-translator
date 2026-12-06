@@ -46,23 +46,35 @@ fn llvm_arithmetic(operation: &str) -> &'static str {
     }
 }
 
-/// The bytes of a constant string, without the zero byte that ends it.
-fn llvm_string(body: &str) -> String {
+const PUTS_DECLARATION: &str = "declare i32 @puts(ptr)";
+const GLOBAL_NAME: &str = r"[-A-Za-z$._][-A-Za-z0-9$._]*";
+
+fn llvm_string_bytes(body: &str) -> Option<Vec<u8>> {
     let source = body.as_bytes();
-    let mut bytes: Vec<u8> = Vec::new();
+    let mut bytes = Vec::new();
     let mut index = 0;
     while index < source.len() {
-        if source[index] == b'\\' {
-            let digits = body.get(index + 1..index + 3).unwrap_or("");
-            bytes.push(u8::from_str_radix(digits, 16).unwrap_or(0));
-            index += 3;
-        } else {
-            bytes.push(source[index]);
-            index += 1;
+        match source[index] {
+            b'\\' if source.get(index + 1) == Some(&b'\\') => {
+                bytes.push(b'\\');
+                index += 2;
+            }
+            b'\\' => {
+                let digits = body.get(index + 1..index + 3)?;
+                if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    return None;
+                }
+                bytes.push(u8::from_str_radix(digits, 16).ok()?);
+                index += 3;
+            }
+            byte if (b' '..=b'~').contains(&byte) && byte != b'"' => {
+                bytes.push(byte);
+                index += 1;
+            }
+            _ => return None,
         }
     }
-    bytes.pop();
-    decode_bytes(&bytes)
+    Some(bytes)
 }
 
 fn llvm_texts(lines: &[String]) -> HashMap<String, String> {
@@ -75,12 +87,39 @@ fn llvm_texts(lines: &[String]) -> HashMap<String, String> {
             let found = header.captures(line)?;
             let inner = line.strip_suffix('"')?;
             let start = inner.rfind(" c\"").filter(|&at| at >= found[0].len())?;
-            Some((
-                group(&found, 1).to_owned(),
-                llvm_string(&inner[start + 3..]),
-            ))
+            let mut bytes = llvm_string_bytes(&inner[start + 3..])?;
+            bytes.pop();
+            Some((group(&found, 1).to_owned(), decode_bytes(&bytes)))
         })
         .collect()
+}
+
+fn llvm_puts_constants(lines: &[String]) -> HashMap<String, String> {
+    if !lines.iter().any(|line| line == PUTS_DECLARATION) {
+        return HashMap::new();
+    }
+    let constant = pattern_regex(&format!(
+        r#"^@({GLOBAL_NAME}) = private (?:unnamed_addr )?constant \[(\d+) x i8\] c"(.*)"(?:, align [1-9]\d*)?$"#
+    ));
+    lines
+        .iter()
+        .filter_map(|line| {
+            let found = constant.captures(line)?;
+            let size = group(&found, 2).parse::<usize>().ok()?;
+            let bytes = llvm_string_bytes(group(&found, 3))?;
+            if size != bytes.len() {
+                return None;
+            }
+            let end = bytes.iter().position(|&byte| byte == 0)?;
+            let text = std::str::from_utf8(&bytes[..end]).ok()?;
+            Some((group(&found, 1).to_owned(), text.to_owned()))
+        })
+        .collect()
+}
+
+struct LlvmConstants {
+    texts: HashMap<String, String>,
+    puts: HashMap<String, String>,
 }
 
 /// How often each temporary is used.
@@ -158,6 +197,7 @@ enum Line {
     Store,
     CallVoid,
     Print,
+    Puts,
     Branch,
     ConditionalBranch,
     ReturnNothing,
@@ -205,6 +245,10 @@ fn line_rules() -> Vec<(Line, Regex)> {
             Line::Print,
             pattern_regex(r"^call i32 \(ptr, \.\.\.\) @printf\((.*)\)$"),
         ),
+        (
+            Line::Puts,
+            pattern_regex(&format!(r"^call i32 @puts\(ptr @({GLOBAL_NAME})\)$")),
+        ),
         (Line::Branch, pattern_regex(r"^br label %(\S+)$")),
         (
             Line::ConditionalBranch,
@@ -222,7 +266,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
 
 struct LlvmBody<'a> {
     lines: &'a [String],
-    texts: &'a HashMap<String, String>,
+    constants: &'a LlvmConstants,
     slots: &'a HashMap<String, usize>,
     parameters: &'a HashSet<String>,
     uses: HashMap<String, i64>,
@@ -234,19 +278,20 @@ struct LlvmBody<'a> {
     code: Vec<Instruction>,
     code_origins: Vec<(usize, Origins)>,
     pending_origins: Origins,
+    entry_line: Option<usize>,
     index: usize,
 }
 
 impl<'a> LlvmBody<'a> {
     fn new(
         lines: &'a [String],
-        texts: &'a HashMap<String, String>,
+        constants: &'a LlvmConstants,
         slots: &'a HashMap<String, usize>,
         parameters: &'a HashSet<String>,
     ) -> Self {
         LlvmBody {
             lines,
-            texts,
+            constants,
             slots,
             parameters,
             uses: use_counts(lines),
@@ -258,6 +303,7 @@ impl<'a> LlvmBody<'a> {
             code: Vec::new(),
             code_origins: Vec::new(),
             pending_origins: Vec::new(),
+            entry_line: lines.iter().position(|line| !line.starts_with(';')),
             index: 0,
         }
     }
@@ -437,7 +483,7 @@ impl<'a> LlvmBody<'a> {
                     let label = argument_value(address).strip_prefix('@');
                     let bytes = argument_value(length).parse::<usize>().ok();
                     label
-                        .and_then(|label| self.texts.get(label))
+                        .and_then(|label| self.constants.texts.get(label))
                         .filter(|text| Some(text.len()) == bytes)
                 }
                 _ => None,
@@ -552,7 +598,7 @@ impl<'a> LlvmBody<'a> {
             self.push(Instruction::PrintInteger);
         } else if parts[0] == "ptr @text_format" {
             let key = parts.get(1).and_then(|part| part.get(5..)).unwrap_or("");
-            let text = self.texts.get(key).cloned().unwrap_or_default();
+            let text = self.constants.texts.get(key).cloned().unwrap_or_default();
             self.push(Instruction::PrintText(text));
         } else {
             self.push(Instruction::PrintNewline);
@@ -638,6 +684,17 @@ impl<'a> LlvmBody<'a> {
                 self.emit(&node)?;
             }
             Line::Print => self.print(at(1))?,
+            Line::Puts => {
+                let text = self.constants.puts.get(at(1)).cloned().ok_or_else(|| {
+                    read_error(
+                        "llvm",
+                        at(0),
+                        "puts requires a private UTF-8 constant and the external declaration",
+                    )
+                })?;
+                self.push(Instruction::PrintText(text));
+                self.push(Instruction::PrintNewline);
+            }
             Line::Branch => self.branch(at(1))?,
             Line::ConditionalBranch => self.conditional_branch(at(1), at(2))?,
             Line::ReturnNothing => self.push(Instruction::ReturnNothing),
@@ -648,7 +705,9 @@ impl<'a> LlvmBody<'a> {
             }
             Line::Unreachable => {}
             Line::Label => {
-                if !pattern_regex(r"^(entry|next|dead)\.\d+$").is_match(at(1)) {
+                if self.entry_line != Some(self.index)
+                    && !pattern_regex(r"^(entry|next|dead)\.\d+$").is_match(at(1))
+                {
                     self.push(Instruction::Label(at(1).into()));
                 } else {
                     self.attach_last(current());
@@ -687,7 +746,7 @@ fn read_llvm_function(
     header: &Captures,
     comments: Vec<String>,
     lines: &[String],
-    texts: &HashMap<String, String>,
+    constants: &LlvmConstants,
 ) -> Result<Procedure> {
     let result = group(header, 1);
     let name = group(header, 2);
@@ -717,7 +776,7 @@ fn read_llvm_function(
     if return_type.is_empty() && result == "double" {
         return_type = "real".into();
     }
-    let code = LlvmBody::new(&body, texts, &slots, &set).read()?;
+    let code = LlvmBody::new(&body, constants, &slots, &set).read()?;
     Ok(typed_procedure(
         procedure(
             name.to_owned(),
@@ -736,8 +795,11 @@ fn read_llvm_function(
 pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "llvm");
     let lines = trimmed_lines(&source);
-    let (comments, rest) = leading_comments(&lines, ";", r"^declare i32 @printf");
-    let texts = llvm_texts(&rest);
+    let (comments, rest) = leading_comments(&lines, ";", r"^(?:@|declare |define )");
+    let constants = LlvmConstants {
+        texts: llvm_texts(&rest),
+        puts: llvm_puts_constants(&rest),
+    };
     let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
@@ -758,7 +820,7 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
                 &found,
                 std::mem::take(&mut pending),
                 &rest[index + 1..end],
-                &texts,
+                &constants,
             )?);
             index = end;
         } else if !line.is_empty() {

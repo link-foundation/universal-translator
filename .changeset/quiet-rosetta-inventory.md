@@ -37,3 +37,5 @@ Read JVM methods with checked exception declarations in both binary translators.
 Provision matching native standard-library dependencies for the archived Python runners and verify the extensions used by the edition probes.
 
 Convert the pinned GameMaker PEG.js grammar into native Links and exercise its concrete syntax in both grammar workspaces.
+
+Lift independent LLVM entry points and UTF-8 strings printed with `puts` in both machine readers.

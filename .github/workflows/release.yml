@@ -516,7 +516,9 @@ jobs:
           bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 96 llvm target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 llvm target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@2 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
@@ -714,7 +716,7 @@ jobs:
           if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
             targets=kotlin,csharp,vb
           else
-            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran
+            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,llvm
           fi
           bun scripts/check-rosetta.mjs probe 19 "$targets"
           bun scripts/check-rosetta.mjs probe 96 "$targets"

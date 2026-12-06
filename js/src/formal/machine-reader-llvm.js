@@ -63,19 +63,34 @@ const llvmArithmetic = {
 };
 const temporary = /%t\.\d+/g;
 const generatedBlock = /^(entry|next|dead)\.\d+$/;
+const putsDeclaration = 'declare i32 @puts(ptr)';
+const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
+const constantString = new RegExp(
+  `^@(${globalName}) = private (?:unnamed_addr )?constant \\[(\\d+) x i8\\] c"(.*)"(?:, align [1-9]\\d*)?$`
+);
+const putsCall = new RegExp(`^call i32 @puts\\(ptr @(${globalName})\\)$`);
 
-// The bytes of a constant string, without the zero byte that ends it.
-function llvmString(body) {
+function llvmStringBytes(body) {
   const bytes = [];
   for (let index = 0; index < body.length; index += 1) {
-    if (body[index] === '\\') {
-      bytes.push(parseInt(body.slice(index + 1, index + 3), 16));
+    const character = body.charCodeAt(index);
+    if (character === 0x5c && body[index + 1] === '\\') {
+      bytes.push(character);
+      index += 1;
+    } else if (character === 0x5c) {
+      const escaped = body.slice(index + 1, index + 3);
+      if (!/^[\da-fA-F]{2}$/u.test(escaped)) {
+        return undefined;
+      }
+      bytes.push(Number.parseInt(escaped, 16));
       index += 2;
+    } else if (character >= 0x20 && character <= 0x7e && character !== 0x22) {
+      bytes.push(character);
     } else {
-      bytes.push(body.charCodeAt(index));
+      return undefined;
     }
   }
-  return decodeBytes(bytes.slice(0, -1));
+  return bytes;
 }
 
 // `@text.0 = ... c"<body>"`: the body runs from the last ` c"` to the
@@ -96,10 +111,41 @@ function llvmTexts(lines) {
   for (const line of lines) {
     const text = llvmText(line);
     if (text) {
-      texts.set(text[0], llvmString(text[1]));
+      const bytes = llvmStringBytes(text[1]);
+      if (bytes) {
+        texts.set(text[0], decodeBytes(bytes.slice(0, -1)));
+      }
     }
   }
   return texts;
+}
+
+function llvmPutsConstants(lines) {
+  const constants = new Map();
+  if (!lines.includes(putsDeclaration)) {
+    return constants;
+  }
+  for (const line of lines) {
+    const definition = line.match(constantString);
+    if (!definition) {
+      continue;
+    }
+    const [, name, size, body] = definition;
+    const bytes = llvmStringBytes(body);
+    const terminator = bytes?.indexOf(0) ?? -1;
+    if (terminator < 0 || bytes.length !== Number(size)) {
+      continue;
+    }
+    const text = decodeBytes(bytes.slice(0, terminator));
+    const encoded = utf8(text);
+    if (
+      encoded.length === terminator &&
+      encoded.every((byte, index) => byte === bytes[index])
+    ) {
+      constants.set(name, text);
+    }
+  }
+  return constants;
 }
 
 // How often each temporary is used.
@@ -121,9 +167,10 @@ const argumentList = (text) => (text ? text.split(', ') : []);
 const argumentValue = (text) => text.replace(/^\S+ /, '');
 
 class LlvmBody {
-  constructor(lines, texts, slots, parameters) {
+  constructor(lines, { texts, putsConstants }, slots, parameters) {
     this.lines = lines;
     this.texts = texts;
+    this.putsConstants = putsConstants;
     this.slots = slots;
     this.parameters = parameters;
     this.uses = useCounts(lines);
@@ -133,6 +180,7 @@ class LlvmBody {
     this.spills = [];
     this.code = [];
     this.pendingOrigins = [];
+    this.entryLine = lines.findIndex((line) => !line.startsWith(';'));
     this.index = 0;
   }
 
@@ -391,6 +439,18 @@ class LlvmBody {
     }
   }
 
+  printPuts(line, name) {
+    const text = this.putsConstants.get(name);
+    if (text === undefined) {
+      throw readError(
+        'llvm',
+        line,
+        'puts requires a private UTF-8 constant and the external declaration'
+      );
+    }
+    this.code.push(['print-text', text], ['print-newline']);
+  }
+
   rules() {
     const value = '(\\S+)';
     const named = (pattern) => new RegExp(`^(%t\\.\\d+) = ${pattern}$`);
@@ -511,6 +571,7 @@ class LlvmBody {
         /^call i32 \(ptr, \.\.\.\) @printf\((.*)\)$/,
         ([, text]) => this.print(text),
       ],
+      [putsCall, ([line, name]) => this.printPuts(line, name)],
       [/^br label %(\S+)$/, ([, target]) => this.branch(target)],
       [
         /^br i1 (\S+), label %(\S+), label %\S+$/,
@@ -528,7 +589,7 @@ class LlvmBody {
       [
         /^([\w.]+):$/,
         ([, label]) => {
-          if (!generatedBlock.test(label)) {
+          if (this.index !== this.entryLine && !generatedBlock.test(label)) {
             this.code.push(['label', label]);
           } else {
             this.attachLast(linesOrigin(this.lines, this.index));
@@ -566,7 +627,7 @@ class LlvmBody {
   }
 }
 
-function readLlvmFunction(header, comments, lines, texts) {
+function readLlvmFunction(header, comments, lines, constants) {
   const [, result, name, parameterList] = header;
   const hostEntry = name === 'main' && parameterList === 'i32 %argc, ptr %argv';
   const parameters = argumentList(hostEntry ? '' : parameterList).map((item) =>
@@ -587,7 +648,7 @@ function readLlvmFunction(header, comments, lines, texts) {
       !(hostEntry && line === 'call void @ut_host_start(i32 %argc, ptr %argv)')
     );
   });
-  const code = new LlvmBody(body, texts, slots, new Set(parameters)).read();
+  const code = new LlvmBody(body, constants, slots, new Set(parameters)).read();
   return {
     name,
     parameterCount: parameters.length,
@@ -606,9 +667,12 @@ export function readLlvm(source) {
   const { comments, rest } = leadingComments(
     lines,
     ';',
-    /^declare i32 @printf/
+    /^(?:@|declare |define )/
   );
-  const texts = llvmTexts(rest);
+  const constants = {
+    texts: llvmTexts(rest),
+    putsConstants: llvmPutsConstants(rest),
+  };
   const items = [];
   let pending = [];
   for (let index = 0; index < rest.length; index += 1) {
@@ -621,7 +685,7 @@ export function readLlvm(source) {
     } else if (header) {
       const end = rest.indexOf('}', index);
       items.push(
-        readLlvmFunction(header, pending, rest.slice(index + 1, end), texts)
+        readLlvmFunction(header, pending, rest.slice(index + 1, end), constants)
       );
       pending = [];
       index = end;

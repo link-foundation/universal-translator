@@ -12,6 +12,7 @@
     "java": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello world!\");\n    }\n}\n",
     "javascript@es5": "var name = 'world';\nconsole.log('Hello ' + name + '!');\n",
     "kotlin": "fun main() {\n    println(\"Hello world!\")\n}\n",
+    "llvm": "@greeting = private unnamed_addr constant [13 x i8] c\"Hello world!\\00\", align 1\n\ndeclare i32 @puts(ptr)\n\ndefine i32 @main() {\nentry:\n  call i32 @puts(ptr @greeting)\n  ret i32 0\n}\n",
     "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n",
     "perl": "print \"Hello world!\\n\";\n",
     "php": "<?php\necho \"Hello world!\\n\";\n",

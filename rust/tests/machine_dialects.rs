@@ -483,6 +483,43 @@ fn decodes_text_that_is_not_plain_ascii() {
 }
 
 #[test]
+fn lifts_independent_llvm_entry_points_and_utf8_puts_calls() {
+    let hello = include_str!("../../examples/rosetta/hello-world/hello.ll");
+    let puts = include_str!("../../experiments/issue-57-session/llvm-puts-unicode.ll");
+    let empty: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/96.json")).unwrap();
+    assert_eq!(
+        translate(hello, "llvm", "javascript"),
+        "console.log(\"Hello world!\");\n"
+    );
+    assert_eq!(
+        translate(puts, "llvm", "javascript"),
+        "console.log(\"café\");\n"
+    );
+    assert_eq!(
+        read_llvm(empty["sources"]["llvm"].as_str().unwrap())
+            .unwrap()
+            .main
+            .code,
+        [Instruction::ReturnNothing]
+    );
+    for (needle, replacement) in [
+        ("private constant", "private global"),
+        ("[13 x i8]", "[12 x i8]"),
+        (r"\00", " "),
+        (r"\C3", r"\FF"),
+        ("declare i32 @puts(ptr)", ""),
+        ("call i32 @puts", "%result = call i32 @puts"),
+    ] {
+        let error = read_llvm(&puts.replacen(needle, replacement, 1)).unwrap_err();
+        assert!(
+            error.to_string().contains("Cannot read llvm line"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn reports_code_it_does_not_recognize() {
     let translator = Translator::new();
     for target in DIALECTS {

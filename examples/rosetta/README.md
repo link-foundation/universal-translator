@@ -36,6 +36,17 @@ java -cp .cache/rosetta-hello-world Main
 bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
 ```
 
+## Independent LLVM fixtures
+
+_Hello world/Text_ declares `puts` and passes it a private string constant. _Empty program_ defines `main` without external declarations. The UTF-8 regression uses an explicit entry label and a string with bytes after the first NUL. The reader lifts the bytes before NUL to text and preserves the newline added by `puts`.
+
+```sh
+lli examples/rosetta/hello-world/hello.ll
+lli experiments/issue-57-session/llvm-puts-unicode.ll
+UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 llvm target/debug/universal-translator
+UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 llvm target/debug/universal-translator
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

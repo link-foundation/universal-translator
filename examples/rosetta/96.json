@@ -12,6 +12,7 @@
     "java": "public class Main {\n    public static void main(String[] args) {}\n}\n",
     "javascript@es5": "",
     "kotlin": "fun main() {}\n",
+    "llvm": "define i32 @main() {\n  ret i32 0\n}\n",
     "lua@5.1": "",
     "perl": "# No statements.\n",
     "php": "<?php\n// No statements.\n",

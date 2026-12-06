@@ -9,6 +9,8 @@ import { machineTargetIds, machineTargets } from '../src/formal/machine.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
 import { readLlvm } from '../src/formal/machine-reader-llvm.js';
 import { readWat } from '../src/formal/machine-reader-wasm.js';
+import empty from '../../examples/rosetta/96.json' with { type: 'json' };
+import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 const programs = join(import.meta.dirname, '../../examples/programs');
@@ -202,6 +204,42 @@ describe('reading the dialects back', () => {
       const machine = translator.translate(text, 'javascript', target);
       expect(translator.translate(machine, target, 'javascript')).toContain(
         'Привет, мир! ✓ \\"quoted\\"'
+      );
+    }
+  });
+
+  it('lifts independent LLVM entry points and UTF-8 puts calls', () => {
+    const hello = readFileSync(
+      new URL('../../examples/rosetta/hello-world/hello.ll', import.meta.url),
+      'utf8'
+    );
+    expect(hello).toBe(greeting.sources.llvm);
+    const puts = readFileSync(
+      new URL(
+        '../../experiments/issue-57-session/llvm-puts-unicode.ll',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    expect(translator.translate(hello, 'llvm', 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+    expect(translator.translate(puts, 'llvm', 'javascript')).toBe(
+      'console.log("café");\n'
+    );
+    expect(readLlvm(empty.sources.llvm).main.code).toEqual([
+      ['return-nothing'],
+    ]);
+    for (const [needle, replacement] of [
+      ['private constant', 'private global'],
+      ['[13 x i8]', '[12 x i8]'],
+      ['\\00', ' '],
+      ['\\C3', '\\FF'],
+      ['declare i32 @puts(ptr)', ''],
+      ['call i32 @puts', '%result = call i32 @puts'],
+    ]) {
+      expect(() => readLlvm(puts.replace(needle, replacement))).toThrow(
+        'Cannot read llvm line'
       );
     }
   });

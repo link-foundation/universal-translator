@@ -153,3 +153,9 @@ TypeScript four-digit escapes, including paired surrogates. The native
 Lua fixture checks the escaped accent and emoji, NUL before a digit and
 the preserved backslash. Three newly supported Lua examples have shared
 translation snapshots.
+
+The LLVM reader accepts an independent entry function without a `printf`
+declaration and lifts `puts` calls on private, immutable, NUL-terminated UTF-8
+constants. The _Hello world/Text_ and _Empty program_ contracts exercise native
+execution and ontology read-back. The separate `llvm-puts-unicode.ll` regression
+checks the exact bytes at the first NUL and the printed newline.
