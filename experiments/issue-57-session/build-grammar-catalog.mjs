@@ -150,6 +150,7 @@ for (const language of [
       url: 'https://github.com/antlr/grammars-v4',
       source: 'grammar.g4',
       parts: Object.keys(paths),
+      startRule: 'module',
       paths,
       licenseBase: base,
     };

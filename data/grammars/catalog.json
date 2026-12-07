@@ -1232,6 +1232,8 @@
       "revision": "87a918f83e312505db4dd3576a0c1569537ab239",
       "url": "https://github.com/antlr/grammars-v4",
       "source": "grammar.g4",
+      "parts": ["grammar.g4", "lexer.g4"],
+      "startRule": "module",
       "license": "grammar.g4",
       "artifacts": [
         {
@@ -1244,8 +1246,7 @@
           "url": "https://raw.githubusercontent.com/antlr/grammars-v4/87a918f83e312505db4dd3576a0c1569537ab239/wat/WatLexer.g4",
           "sha256": "5bdd852372ed4798136ecdaacf5c044cee5d8c1ac72722f8b3154d49b1dcfee1"
         }
-      ],
-      "parts": ["grammar.g4", "lexer.g4"]
+      ]
     },
     {
       "id": "native-c",

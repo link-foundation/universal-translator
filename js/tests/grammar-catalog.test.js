@@ -72,7 +72,7 @@ it('reports reserved keyword sets and contexts requiring native lowering', () =>
 it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'antlr-catalog-'));
   const files = {
-    'parser.g4': 'parser grammar ToyParser; start: WORD EOF;',
+    'parser.g4': 'parser grammar ToyParser; helper: WORD; start: helper EOF;',
     'lexer.g4': "lexer grammar ToyLexer; WORD: 'hello';",
     LICENSE: 'MIT\n',
   };
@@ -82,37 +82,69 @@ it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', asy
     sha256: createHash('sha256').update(text).digest('hex'),
   }));
   try {
+    const source = {
+      id: 'toy',
+      language: 'toy',
+      format: 'antlr',
+      source: 'parser.g4',
+      parts: ['parser.g4', 'lexer.g4'],
+      startRule: 'start',
+      license: 'LICENSE',
+      artifacts,
+    };
     const report = await importGrammarCatalog(
       {
         sources: [
-          {
-            id: 'toy',
-            language: 'toy',
-            format: 'antlr',
-            source: 'parser.g4',
-            parts: ['parser.g4', 'lexer.g4'],
-            license: 'LICENSE',
-            artifacts,
-          },
+          source,
+          { ...source, id: 'missing-start', startRule: 'missing' },
         ],
       },
       directory,
       (url) => new globalThis.Response(files[url.pathname.slice(1)])
     );
     expect(report.incomplete).toBe(1);
+    expect(report.failed).toBe(1);
+    expect(report.sources[1].error).toBe('Unknown catalog start rule missing');
+    expect(report.sources[0].startRule).toBe('start');
     expect(report.sources[0].undefinedRules).toEqual([]);
     expect(report.sources[0].lowering.unsupported.length).toBe(1);
     const workspace = createGrammarWorkspace();
-    workspace.import({
+    const imported = workspace.import({
       id: 'toy',
       language: 'toy',
       format: 'links',
       source: await readFile(join(directory, 'toy/executable.lino'), 'utf8'),
     });
+    expect(imported.grammar.startRule().name).toBe('start');
     expect(workspace.parse('hello', { sourceId: 'toy' }).ok).toBe(true);
     expect(workspace.parse('hello!', { sourceId: 'toy' }).ok).toBe(false);
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => {
+  const [entry] = catalog.sources.filter(({ id }) => id === 'wat');
+  const [source, samples] = await Promise.all(
+    ['grammar.lino', 'syntax-samples.json'].map((name) =>
+      readFile(
+        new URL(`../../data/grammars/wat/${name}`, import.meta.url),
+        'utf8'
+      )
+    )
+  );
+  const workspace = createGrammarWorkspace();
+  const options = { sourceId: entry.id };
+  const { grammar } = workspace.import({ ...entry, format: 'links', source });
+  expect(grammar.startRule().name).toBe(entry.startRule);
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  for (const [sample, accepted] of JSON.parse(samples)) {
+    const result = workspace.parse(sample, options);
+    expect(result.ok).toBe(accepted);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
   }
 });
 

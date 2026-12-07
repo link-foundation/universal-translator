@@ -172,6 +172,7 @@ function describeConversion(grammar, format, lowering) {
   return {
     status: incomplete ? 'incomplete' : 'converted',
     lowering,
+    startRule: grammar.startRule()?.name,
     rules: grammar.rules.size,
     undefinedRules,
     externalTokens: grammar.externalTokens(),
@@ -213,7 +214,18 @@ export async function importGrammarCatalog(
         inputs.set(file.name, await artifact(file, directory, fetchResponse));
       }
       const descriptor = await prepareGrammar(entry, inputs, directory, result);
-      const workspace = createGrammarWorkspace();
+      const workspace = createGrammarWorkspace({
+        afterImport(grammar) {
+          if (entry.startRule === undefined) {
+            return grammar;
+          }
+          if (!grammar.rule(entry.startRule)) {
+            throw new Error(`Unknown catalog start rule ${entry.startRule}`);
+          }
+          grammar.start = entry.startRule;
+          return grammar;
+        },
+      });
       const imported = workspace.import(descriptor);
       const links = workspace.export('links', { sourceId: entry.id });
       const copy = grammarEngine.parseGrammarLinks(links);

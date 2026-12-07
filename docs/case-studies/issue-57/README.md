@@ -68,6 +68,22 @@ Both latest runs on `8633950c` failed the pinned contract inventory. Run `474810
 
 The _Hello world/Text_ native WebAssembly input exposed a narrower memory reader gap. Both previous readers rejected section 5 before reading data, and they accepted only `i64` function parameters. The updated readers recognize the `(i32, i32)` host print import, apply active data segments in order and validate the statically identified text range before lifting it to the shared print instruction. The executable fixture exercises overlapping segments, and the regression rejects an address that fails in the native host. The Python probe passed in both engines, including native WebAssembly and JVM execution and ontology comparison. The _100 doors_ probe first exposed the unsupported globals section at byte 79. Both readers now validate private integer globals and lift reads of immutable `i64` globals. The module still needs additional function signatures and mutable memory operations. The JVM reader still stops at `newarray`. [WebAssembly instantiation](https://webassembly.github.io/spec/core/exec/modules.html#instantiation) · [Rosetta fixtures](../../../examples/rosetta/README.md#hello-worldtext-binary-fixtures)
 
+The WAT catalog import chose `value`, the first parser production in the
+upstream ANTLR grammar. The resulting Links grammar rejected `(module)`.
+The catalog now selects `module` explicitly and preserves all 172 rules. The
+pinned ANTLR grammar generated with ANTLR 4.13.2 agrees with the Links grammar on
+three accepted and three rejected modules. Both engine suites use those
+fixtures to exercise Links read, write, and concrete source round-trips. The
+catalog still reports 19 converted sources and 28 incomplete, including WAT.
+The hosted inventory verified live membership and reported all 1,792 contracts
+incomplete on both the WebAssembly and CIL, Lean, and Lua revisions.
+[ANTLR lexer commands](https://github.com/antlr/antlr4/blob/4.13.2/doc/lexer-rules.md) ·
+[Pinned WAT parser](https://github.com/antlr/grammars-v4/blob/87a918f83e312505db4dd3576a0c1569537ab239/wat/WatParser.g4) ·
+[Native regression](../../../experiments/issue-57-session/wat-antlr.mjs) ·
+[Evidence](data/2026-12-06-continuation/wat-antlr.log.gz) ·
+[WebAssembly inventory](data/ci/47730845236-inventory.txt.gz) ·
+[CIL, Lean, and Lua inventory](data/ci/47731846154-inventory.txt.gz)
+
 ## Root causes and reproductions
 
 The December 6 recovery restores the Unicode and text-repetition work with
