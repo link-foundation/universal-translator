@@ -22,9 +22,20 @@
     drop
     call $newline
     i64.const 1099511627776
-    local.set $wide
+    local.tee $wide
+    call $print_i64
+    call $newline
     local.get $wide
     call $print_i64
+    call $newline
+    i32.const 17
+    local.tee $narrow
+    i32.const -17
+    local.set $narrow
+    call $print_i32
+    call $newline
+    local.get $narrow
+    call $print_i32
     call $newline
     i32.const 16
     i32.const 4

@@ -456,7 +456,7 @@ function readOperation(reader, opcode, values, { callable, memory, globals }) {
   if (opcode === 0x42) {
     return [['push', integer(reader.leb(64, true))], 0, integerValue];
   }
-  if (opcode === 0x20 || opcode === 0x21) {
+  if ([0x20, 0x21, 0x22].includes(opcode)) {
     const index = reader.uint();
     if (index >= values.locals.length) {
       throw reader.error('unknown local index');
@@ -597,7 +597,13 @@ function readBody(reader, type, context) {
         code: [...values.initializers(params), ...code],
       };
     }
-    append(readOperation(reader, opcode, values, context), step);
+    const operation = readOperation(reader, opcode, values, context);
+    append(operation, step);
+    if (opcode === 0x22) {
+      // local.tee writes the local and keeps that value on the operand stack.
+      const [, slot] = operation[0];
+      append([['load', slot], 0, values.locals[slot]], step);
+    }
   }
   throw reader.error('too many instructions in a straight-line function');
 }

@@ -196,6 +196,21 @@ fn lifts_typed_webassembly_integer_locals_and_host_prints() {
         assert!(code.contains(&instruction), "missing {instruction:?}");
     }
 
+    assert!(code.windows(5).any(|window| matches!(
+        window,
+        [Instruction::Push(17.0), Instruction::Store(0), Instruction::Load(0),
+        Instruction::Store(saved), Instruction::Load(reloaded)] if saved == reloaded
+    )));
+    let tee = [0x41, 17, 0x22, 0];
+    let offset = WASM_INTEGER_WIDTHS
+        .windows(tee.len())
+        .position(|bytes| bytes == tee)
+        .unwrap();
+    let mut invalid = WASM_INTEGER_WIDTHS.to_vec();
+    invalid[offset + 3] = 1;
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("unsupported reinterpretation of a local value"));
+
     for (slot, call, message) in [
         (0, 1, "expected integer operands"),
         (1, 0, "expected i32 integer operands"),

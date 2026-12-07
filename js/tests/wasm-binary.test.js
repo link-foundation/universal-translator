@@ -93,7 +93,7 @@ describe('WebAssembly binary text handles', () => {
 describe('WebAssembly binary integer widths', () => {
   it('lifts both widths of integer output alongside static text', async () => {
     expect(await runWasm(integerWidths)).toBe(
-      '0\n-2147483648\n2147483647\n1099511627776\ntext\n'
+      '0\n-2147483648\n2147483647\n1099511627776\n1099511627776\n17\n-17\ntext\n'
     );
     const { main } = readWasmBinary(integerWidths);
     expect(main.code.slice(0, 4)).toEqual([
@@ -116,7 +116,7 @@ describe('WebAssembly binary integer widths', () => {
     ]);
   });
 
-  it('checks the width of integer host operands and local stores', () => {
+  it('checks the width of integer host operands and local writes', () => {
     const narrowLoad = integerWidths.indexOf(Buffer.from([0x20, 0, 0x10, 0]));
     expect(narrowLoad).toBeGreaterThan(0);
     const wideCall = Buffer.from(integerWidths);
@@ -133,10 +133,15 @@ describe('WebAssembly binary integer widths', () => {
       [0x7e, 0x41],
       [0x7f, 0x42],
     ]) {
-      const store = moduleWithBody([1, 1, width, opcode, 0, 0x21, 0, 0x0b]);
-      expect(() => readWasmBinary(store)).toThrow(
-        'unsupported reinterpretation of a local value'
-      );
+      for (const [write, remaining] of [
+        [0x21, []],
+        [0x22, [0x1a]],
+      ]) {
+        const body = [1, 1, width, opcode, 0, write, 0, ...remaining, 0x0b];
+        expect(() => readWasmBinary(moduleWithBody(body))).toThrow(
+          'unsupported reinterpretation of a local value'
+        );
+      }
     }
   });
 });

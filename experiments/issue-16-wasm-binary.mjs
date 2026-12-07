@@ -14,7 +14,10 @@ const cli = path('../bin/universal-translator.js');
 
 const fixtures = [
   ['wasm-stack', '0\n9\n137\n-3\n-1\n0\n0\n'],
-  ['wasm-integer-widths', '0\n-2147483648\n2147483647\n1099511627776\ntext\n'],
+  [
+    'wasm-integer-widths',
+    '0\n-2147483648\n2147483647\n1099511627776\n1099511627776\n17\n-17\ntext\n',
+  ],
 ];
 
 const translators = [[javascriptRuntime, [cli]]];

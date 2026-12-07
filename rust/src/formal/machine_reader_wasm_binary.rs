@@ -578,7 +578,7 @@ fn read_operation(
             0,
             true,
         )),
-        0x20 | 0x21 => {
+        0x20..=0x22 => {
             let index = reader.uint()?;
             let Some(local) = values.locals.get_mut(index) else {
                 return Err(reader.error("unknown local index"));
@@ -749,8 +749,21 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
                 values.initializers(params).chain(code).collect(),
             ));
         }
-        let operation = read_operation(&mut reader, opcode, &mut values, calls)?;
+        let mut operation = read_operation(&mut reader, opcode, &mut values, calls)?;
         values.apply(&reader, &operation)?;
+        if opcode == 0x22
+            && let Instruction::Store(slot) = operation.instruction
+        {
+            // local.tee writes the local and keeps that value on the operand stack.
+            code.push(Instruction::Store(slot));
+            operation = Operation {
+                instruction: Instruction::Load(slot),
+                consumed: 0,
+                result: values.locals[slot],
+                expects: None,
+            };
+            values.apply(&reader, &operation)?;
+        }
         let instruction = operation.instruction;
         let writes_file = matches!(&instruction, Instruction::HostIo(HostIo::WriteFile));
         let materialize = operation.result.is_some()
