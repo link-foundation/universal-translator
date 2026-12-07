@@ -93,6 +93,27 @@ it('verifies integer remainder in both directions across a C translation', () =>
   ).not.toThrow();
 });
 
+it('accepts different decimal spelling while requiring exact numeric lines', () => {
+  const run = {
+    stdout: '0\n-6.25\n9007199254740993\n',
+    stdoutFormat: 'decimal-lines',
+  };
+  const verify = (stdout, expected = run) =>
+    assertBehavior(() => ({ stdout, files: [] }), '', 'python', [expected]);
+  expect(() =>
+    verify('  -0.0\r\n-.625e1\r\n+90071992547409930e-1\r\n')
+  ).not.toThrow();
+  for (const stdout of [
+    '0\n-6.25\n9007199254740992\n',
+    '1e-999\n-6.25\n9007199254740993\n',
+    '0\n-6.25\n9007199254740993',
+    '0\n-6.25\n9007199254740993\nextra\n',
+  ]) {
+    expect(() => verify(stdout)).toThrow('stdout differs');
+  }
+  expect(() => verify('0.0\n', { stdout: '0\n' })).toThrow('stdout differs');
+});
+
 const page = (pageid, revid) => ({
   pageid,
   ns: 0,

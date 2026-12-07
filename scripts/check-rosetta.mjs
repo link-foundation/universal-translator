@@ -63,6 +63,33 @@ export function requireMatchingTargets({ languages, naturalLanguages }) {
 }
 
 const isString = (value) => typeof value === 'string';
+
+// Some tasks specify numeric results without a text representation. Compare
+// decimal values exactly, including values that round to the same float.
+function decimalLines(stdout) {
+  if (!stdout.endsWith('\n')) {
+    return null;
+  }
+  const decimal = /^[ \t]*([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?[ \t]*$/u;
+  const values = [];
+  for (const line of stdout.split(/\r?\n/u).slice(0, -1)) {
+    const [, sign, whole, fraction = '', exponent = '0'] =
+      decimal.exec(line) ?? [];
+    if ((!whole && !fraction) || !Number.isSafeInteger(Number(exponent))) {
+      return null;
+    }
+    const digits = (whole + fraction).replace(/^0+/u, '');
+    const coefficient = digits.replace(/0+$/u, '');
+    const shift = BigInt(digits.length - coefficient.length - fraction.length);
+    values.push(
+      coefficient
+        ? `${sign === '-' ? '-' : ''}${coefficient}e${BigInt(exponent) + shift}`
+        : '0'
+    );
+  }
+  return values.join('\n');
+}
+
 const sourceFor = (test, target) =>
   target === 'javascript' ? test.source : test.sources?.[target];
 const fileValues = (value) =>
@@ -96,6 +123,9 @@ export function caseProblems(test, task) {
       (run) =>
         !run ||
         !isString(run.stdout) ||
+        (run.stdoutFormat !== undefined &&
+          (run.stdoutFormat !== 'decimal-lines' ||
+            decimalLines(run.stdout) === null)) ||
         (run.input !== undefined && !isString(run.input)) ||
         (run.args !== undefined &&
           (!Array.isArray(run.args) || !run.args.every(isString))) ||
@@ -180,7 +210,17 @@ export function assertBehavior(observe, code, target, runs) {
     if (actual.files.length !== expected.files.length) {
       throw new Error('observed file count differs');
     }
-    compareExecution(expected, actual.stdout, actual.files);
+    let stdout = actual.stdout;
+    if (run.stdoutFormat === 'decimal-lines') {
+      const expectedDecimals = decimalLines(run.stdout);
+      if (expectedDecimals === null) {
+        throw new Error('expected stdout must contain decimal lines');
+      }
+      if (decimalLines(stdout) === expectedDecimals) {
+        stdout = run.stdout;
+      }
+    }
+    compareExecution(expected, stdout, actual.files);
   }
 }
 
