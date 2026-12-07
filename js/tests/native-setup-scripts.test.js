@@ -97,9 +97,15 @@ describe('native translation setup scripts', () => {
     expect(
       step(
         crossLanguage,
-        'Install Dart, Julia, Scala and Groovy for Rosetta Code'
-      )
-    ).toContain('bash scripts/install-native-archives.sh --rosetta-only');
+        'Install Dart, Julia, Scala, Groovy and Zig for Rosetta Code'
+      ).trimEnd()
+    ).toMatch(/run: bash scripts\/install-native-archives\.sh$/);
+    expect(step(crossLanguage, 'Install Lean for Rosetta Code')).toContain(
+      'bash scripts/install-provers.sh --lean-only'
+    );
+    expect(step(crossLanguage, 'Install ILAsm for Rosetta Code')).toContain(
+      'bash scripts/install-ilasm.sh'
+    );
     const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(
       'CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}'
@@ -184,6 +190,22 @@ describe('native runtime archives', () => {
 });
 
 describe('proof assistant setup', () => {
+  itUnless(sandboxed, noPosixShell)('reuses just Lean for Rosetta Code', () => {
+    const result = runWithStubs(
+      'scripts/install-provers.sh',
+      { curl: 'exit 1', opam: 'exit 1' },
+      {
+        args: ['--lean-only'],
+        env: { CACHE_HIT: 'true' },
+        home: { '.elan/bin/lean': 'echo "$0 --version" >> "$CALLS"' },
+      }
+    );
+    expect(result.status).toBe(0);
+    expect(result.calls).toContain('/.elan/bin/lean --version');
+    expect(result.githubPath.trimEnd()).toMatch(/\/.elan\/bin$/);
+    expect(result.githubPath).not.toContain('opam');
+  });
+
   itUnless(sandboxed, noPosixShell)(
     'reuses cached provers without downloading them',
     () => {

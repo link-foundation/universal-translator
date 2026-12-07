@@ -87,25 +87,60 @@ jobs:
           sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran php-cli r-base-core fp-compiler gnat gdc gobjc nim \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
 
+      - name: Install Octave for Rosetta Code
+        if: matrix.group == 'rosetta'
+        run: sudo apt-get install -y --no-install-recommends octave
+
+      - name: Install ILAsm for Rosetta Code
+        if: matrix.group == 'rosetta'
+        run: bash scripts/install-ilasm.sh
+
       - name: Extract the pinned Rosetta Code runtimes
         if: matrix.group != 'controlled'
         run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
       - uses: actions/cache@v6
-        if: matrix.group == 'rosetta' || matrix.group == 'file-io'
+        if: matrix.group == 'file-io'
         with:
           path: |
             ${{ runner.temp }}/tools-archives/dart.zip
             ${{ runner.temp }}/tools-archives/julia.tar.gz
             ${{ runner.temp }}/tools-archives/scala.tar.gz
             ${{ runner.temp }}/tools-archives/groovy.zip
-          key: cli-${{ matrix.group }}-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-linux-x64
+          key: cli-file-io-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-linux-x64
       - name: Install Dart and Julia for native comparisons
         if: matrix.group == 'file-io'
         run: bash scripts/install-native-archives.sh --file-io-only
-      - name: Install Dart, Julia, Scala and Groovy for Rosetta Code
+
+      - uses: actions/cache@v6
         if: matrix.group == 'rosetta'
-        run: bash scripts/install-native-archives.sh --rosetta-only
+        with:
+          path: ${{ runner.temp }}/tools-archives
+          key: native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1
+      - name: Install Dart, Julia, Scala, Groovy and Zig for Rosetta Code
+        if: matrix.group == 'rosetta'
+        run: bash scripts/install-native-archives.sh
+
+      - name: Restore Lean
+        id: lean-cache
+        if: matrix.group == 'rosetta'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.elan
+          key: cli-rosetta-lean4.35.0-noble-${{ runner.arch }}
+
+      - name: Install Lean for Rosetta Code
+        if: matrix.group == 'rosetta'
+        env:
+          CACHE_HIT: ${{ steps.lean-cache.outputs.cache-hit }}
+        run: bash scripts/install-provers.sh --lean-only
+
+      - name: Save Lean
+        if: matrix.group == 'rosetta' && steps.lean-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.elan
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
 
       - uses: actions/setup-dotnet@v5
         if: matrix.group != 'controlled'
