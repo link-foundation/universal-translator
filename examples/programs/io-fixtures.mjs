@@ -10,6 +10,37 @@ export function isFixturePath(file) {
   );
 }
 
+function decodeFixtureBase64(value) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !Object.hasOwn(value, 'base64') ||
+    typeof value.base64 !== 'string' ||
+    Object.keys(value).length !== 1
+  ) {
+    return null;
+  }
+  const bytes = Buffer.from(value.base64, 'base64');
+  return bytes.toString('base64') === value.base64 ? bytes : null;
+}
+
+export function isFixtureFileValue(value) {
+  return typeof value === 'string' || decodeFixtureBase64(value) !== null;
+}
+
+export function fixtureFileBytes(value) {
+  if (typeof value === 'string' || value instanceof Uint8Array) {
+    return Buffer.from(value);
+  }
+  const bytes = decodeFixtureBase64(value);
+  if (!bytes) {
+    throw new TypeError(
+      'Fixture contents must be UTF-8 text or canonical Base64'
+    );
+  }
+  return bytes;
+}
+
 function fixturePath(cwd, file) {
   if (!isFixturePath(file)) {
     throw new Error(`Invalid fixture path: ${file}`);
@@ -38,7 +69,7 @@ export function prepareExecution(cwd, fixture) {
   for (const [file, contents] of Object.entries(fixture.files ?? {})) {
     const path = fixturePath(cwd, file);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, contents);
+    writeFileSync(path, fixtureFileBytes(contents));
   }
   return { cwd, args: fixture.args ?? [], input: fixture.input ?? '' };
 }

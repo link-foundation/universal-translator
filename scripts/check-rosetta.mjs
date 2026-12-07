@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { observeProgram } from '../examples/programs/verify-native.mjs';
 import {
   compareExecution,
+  fixtureFileBytes,
+  isFixtureFileValue,
   isFixturePath,
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
@@ -68,7 +70,7 @@ const fileValues = (value) =>
   typeof value === 'object' &&
   !Array.isArray(value) &&
   Object.entries(value).every(
-    ([name, text]) => isFixturePath(name) && isString(text)
+    ([name, contents]) => isFixturePath(name) && isFixtureFileValue(contents)
   );
 
 export function caseProblems(test, task) {
@@ -166,7 +168,10 @@ export function assertBehavior(observe, code, target, runs) {
     const written = Object.entries(run.written ?? {});
     const expected = {
       stdout: run.stdout,
-      files: written.map(([name, text]) => [name, Buffer.from(text)]),
+      files: written.map(([name, contents]) => [
+        name,
+        fixtureFileBytes(contents),
+      ]),
     };
     const actual = observe(code, target, {
       ...run,

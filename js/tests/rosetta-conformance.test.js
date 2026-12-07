@@ -7,6 +7,7 @@ import { runCli } from '../../bin/universal-translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { checkText, naturalLanguageIds } from '../src/index.js';
 import {
+  assertBehavior,
   caseProblems,
   inventoryProblems,
   javascriptEngine,
@@ -460,6 +461,64 @@ chmod +x "$2"
       { files: { 'program.js': 'input data' } }
     );
     expect(result.stdout).toBe('input data\n');
+  });
+});
+
+describe('Rosetta Code binary files', () => {
+  it('checks binary files exactly, including invalid UTF-8 and empty files', () => {
+    const source =
+      "require('node:fs').copyFileSync('input.bin', 'output.bin');";
+    const data = { base64: '/4AAEQ==' };
+    const emptyFile = { base64: '' };
+    const run = {
+      stdout: '',
+      files: { 'input.bin': data, 'output.bin': 'stale' },
+      written: { 'output.bin': data },
+    };
+    assertBehavior(observeProgram, source, 'javascript', [
+      run,
+      {
+        ...run,
+        files: { ...run.files, 'input.bin': emptyFile },
+        written: { 'output.bin': emptyFile },
+      },
+    ]);
+    expect(() =>
+      assertBehavior(observeProgram, source, 'javascript', [
+        { ...run, written: { 'output.bin': { base64: '/4AAEg==' } } },
+      ])
+    ).toThrow('file contents differ: output.bin');
+  });
+
+  it('validates canonical binary files for input and expected output', () => {
+    const task = { ...page(1, 11), revision: 11 };
+    const test = { revision: 11, source: '' };
+    const binaryRun = {
+      stdout: '',
+      files: { 'input.bin': { base64: '/w==' } },
+      written: { 'empty.bin': { base64: '' } },
+    };
+    const problem = 'missing or malformed behavioral expectations';
+    expect(caseProblems({ ...test, runs: [binaryRun] }, task)).not.toContain(
+      problem
+    );
+    for (const invalid of [
+      { base64: '/w' },
+      { base64: '/w==\n' },
+      { base64: '/x==' },
+      { base64: '/w==', utf8: 'extra' },
+      { base64: null },
+    ]) {
+      expect(
+        caseProblems(
+          {
+            ...test,
+            runs: [{ ...binaryRun, written: { 'empty.bin': invalid } }],
+          },
+          task
+        )
+      ).toContain(problem);
+    }
   });
 });
 
