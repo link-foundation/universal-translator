@@ -510,6 +510,7 @@ describe('translation checks', () => {
     ]);
     expectOrdered(getJobBlock(workflow, 'cross-language'), [
       'needs: [translation]',
+      "if: ${{ !cancelled() && needs.translation.result == 'success' }}",
       'uses: ./.github/workflows/cross-language.yml',
       'artifact-name: ${{ needs.translation.outputs.artifact-name }}',
       'source-tree: ${{ needs.translation.outputs.source-tree }}',

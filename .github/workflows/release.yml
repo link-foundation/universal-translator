@@ -525,7 +525,7 @@ jobs:
 
   cross-language:
     needs: [translation]
-    if: needs.translation.result == 'success'
+    if: ${{ !cancelled() && needs.translation.result == 'success' }}
     uses: ./.github/workflows/cross-language.yml
     with:
       artifact-name: ${{ needs.translation.outputs.artifact-name }}
