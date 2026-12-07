@@ -70,6 +70,14 @@ and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
 product regression. Pass the built Rust translator as the last argument to
 either probe to compare both engines.
 
+## Sum of squares
+
+The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The [standalone sources](sum-of-squares/) compute the five results. Run the following probe to check their native behavior and ontology read-back. The probe reports missing JVM and WebAssembly binary inputs until those fixtures are added.
+
+```sh
+LUA=lua5.3 node scripts/check-rosetta.mjs probe 780 javascript,go,java,lua,python,ruby,rust,typescript
+```
+
 ## Loops/While
 
 The contract starts at 1,024 and prints each integer before dividing by two.
