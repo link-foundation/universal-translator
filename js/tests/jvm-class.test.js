@@ -275,6 +275,34 @@ it('infers matching local types for pre-tested loops in version 46 classes', () 
   );
 });
 
+it('retains the value of an unwritten JVM long local across loop iterations', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/JasminLoopInvariant.class',
+      import.meta.url
+    )
+  );
+  const translator = createTranslator();
+  const javascript = translator.translateJvmClass(source, 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMetaJvmClass(source),
+      translator.toMeta(javascript, 'javascript')
+    )
+  ).toBe(undefined);
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: javascript,
+      encoding: 'utf8',
+    })
+  ).toBe('4000000001\n4000000001\n');
+
+  const changed = replaceBytes([0x84, 1, 0], [0x09, 0x37, 2], source);
+  expect(() => readJvmClass(changed)).toThrow(
+    'arithmetic with variable integers is unsupported'
+  );
+});
+
 describe('JVM class files', () => {
   it('lifts bytecode after verifying compressed and full stack map frames', () => {
     expect(

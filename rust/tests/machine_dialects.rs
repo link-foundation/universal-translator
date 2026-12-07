@@ -975,6 +975,26 @@ fn infers_matching_local_types_for_legacy_jvm_loops() {
 }
 
 #[test]
+fn retains_an_unwritten_jvm_long_local_across_loop_iterations() {
+    let source = include_bytes!("../../examples/programs/binary/JasminLoopInvariant.class");
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(source).unwrap();
+    let python = translator
+        .translate_jvm_class(source, "python", Options::default())
+        .unwrap();
+    let read_back = translator.to_meta(&python, "python").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+    assert!(python.contains("4000000000"));
+
+    let changed = replace_jvm_bytes(source, &[0x84, 1, 0], &[0x09, 0x37, 2]);
+    let error = read_jvm_class(&changed).unwrap_err().to_string();
+    assert!(
+        error.contains("arithmetic with variable integers is unsupported"),
+        "{error}"
+    );
+}
+
+#[test]
 fn lifts_jvm_methods_with_checked_exception_declarations() {
     let source = include_bytes!("../../examples/programs/binary/DeclaredExceptions.class");
     let javascript = Translator::new()

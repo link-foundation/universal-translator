@@ -255,8 +255,9 @@ into JavaScript, Python and TypeScript.
 The JVM readers now accept version 46 Jasmin classes for straight-line long
 output and pre-tested integer loops. They read long comparisons used by
 branches. They accept known long values up to the portable integer limits,
-and reject an arithmetic result that leaves that range. The signed range
-probe still needs to prove the bounds of its variable operands.
+reject arithmetic results that leave that range, and retain known long
+locals with no writes inside a pre-tested loop. The signed range probe still
+needs to prove the bounds of its variable operands.
 [Jasmin range probe](machine-stepped-jvm-binary.mjs)
 
 Loops/For with a specified step has a partial contract. The two independent

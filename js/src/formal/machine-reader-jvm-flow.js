@@ -46,11 +46,26 @@ function instructionSize(bytes, position) {
   return 1;
 }
 
+function writtenSlot(bytes, position) {
+  const opcode = bytes[position];
+  if ((opcode >= 0x36 && opcode <= 0x3a) || opcode === 0x84) {
+    return bytes[position + 1];
+  }
+  if (opcode >= 0x3b && opcode <= 0x4e) {
+    return (opcode - 0x3b) % 4;
+  }
+  if (opcode === 0xc4 && bytes[position + 1] === 0x84) {
+    return bytes[position + 2] * 256 + bytes[position + 3];
+  }
+  return undefined;
+}
+
 export function jvmFlow(reader, limit, inferTypes) {
   const starts = new Set();
   const branches = new Map();
   const backedges = [];
   const forwardJumps = new Map();
+  const localWrites = [];
   const { offset, end, source, view } = reader;
   for (let position = offset; position < end; ) {
     if (starts.size === limit) {
@@ -62,6 +77,10 @@ export function jvmFlow(reader, limit, inferTypes) {
     }
     starts.add(position);
     const opcode = source[position];
+    const written = writtenSlot(source, position);
+    if (written !== undefined) {
+      localWrites.push([position, written]);
+    }
     if (opcode === 0xa7 || isJvmIntegerBranch(opcode)) {
       const target = position + view.getInt16(position + 1);
       if (opcode === 0xa7) {
@@ -76,6 +95,15 @@ export function jvmFlow(reader, limit, inferTypes) {
     }
     position += size;
   }
+  return {
+    loops: loopCycles(starts, branches, backedges),
+    forwardJumps,
+    inferTypes,
+    localWrites,
+  };
+}
+
+function loopCycles(starts, branches, backedges) {
   const loops = new Map();
   for (const [header, backedge] of backedges) {
     const exit = backedge + 3;
@@ -86,7 +114,7 @@ export function jvmFlow(reader, limit, inferTypes) {
       loops.set(header, { header, condition: guards[0], backedge, exit });
     }
   }
-  return { loops, forwardJumps, inferTypes };
+  return loops;
 }
 
 export function jvmForwardTarget(body, position, limit, sharedExit) {
@@ -151,11 +179,19 @@ export function liftJvmLoop(
   const frame = loopFrame(body, header, exit, limit);
   body.requireEmptyStack();
   body.enterRegion();
-  const entry = body.locals.map((local) => {
+  const changedSlots = new Set(
+    body.flow.localWrites
+      .filter(([position]) => position >= header && position < backedge)
+      .map(([, slot]) => slot)
+  );
+  const entry = body.locals.map((local, slot) => {
     if (local?.type === 'array') {
       local.array.unknownElements = true;
     }
-    if (local?.type === 'int' || local?.type === 'long') {
+    if (
+      local?.type === 'int' ||
+      (local?.type === 'long' && changedSlots.has(slot))
+    ) {
       return { ...local, value: undefined };
     }
     return local;

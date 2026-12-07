@@ -111,3 +111,5 @@ Read JVM long comparisons followed by a conditional branch in both engines.
 Infer integer local types for pre-tested loops in JVM classes before class-file version 50.
 
 Read JVM long constants and statically checked arithmetic across the portable safe-integer range.
+
+Retain known values of JVM long locals that are never written inside a loop.

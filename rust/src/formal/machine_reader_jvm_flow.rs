@@ -22,6 +22,7 @@ pub(super) struct ControlFlow {
     pub(super) loops: BTreeMap<usize, Loop>,
     pub(super) forward_jumps: BTreeMap<usize, usize>,
     infer_types: bool,
+    local_writes: Vec<(usize, usize)>,
 }
 
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
@@ -33,11 +34,25 @@ fn instruction_size(bytes: &[u8], position: usize) -> usize {
     }
 }
 
+fn written_slot(bytes: &[u8], position: usize) -> Option<usize> {
+    let opcode = bytes[position];
+    match opcode {
+        0x36..=0x3a | 0x84 => Some(bytes[position + 1].into()),
+        0x3b..=0x4e => Some(((opcode - 0x3b) % 4).into()),
+        0xc4 if bytes.get(position + 1) == Some(&0x84) => Some(usize::from(u16::from_be_bytes([
+            bytes[position + 2],
+            bytes[position + 3],
+        ]))),
+        _ => None,
+    }
+}
+
 pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow> {
     let mut starts = BTreeSet::new();
     let mut branches = BTreeMap::<usize, Vec<usize>>::new();
     let mut backedges = Vec::new();
     let mut forward_jumps = BTreeMap::new();
+    let mut local_writes = Vec::new();
     let bytes = &reader.source[..reader.end];
     let mut position = reader.offset;
     while position < reader.end {
@@ -51,6 +66,9 @@ pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow
         }
         starts.insert(position);
         let opcode = bytes[position];
+        if let Some(slot) = written_slot(bytes, position) {
+            local_writes.push((position, slot));
+        }
         if matches!(opcode, 0x99..=0xa4 | 0xa7) {
             let delta = isize::from(i16::from_be_bytes([
                 bytes[position + 1],
@@ -98,6 +116,7 @@ pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow
         loops,
         forward_jumps,
         infer_types,
+        local_writes,
     })
 }
 
@@ -168,10 +187,17 @@ impl MainBody<'_, '_, '_> {
         )?;
         self.require_empty_stack()?;
         self.enter_region()?;
-        for local in &mut self.locals {
+        let changed_slots: BTreeSet<_> = self
+            .flow
+            .local_writes
+            .iter()
+            .filter_map(|&(position, slot)| (header..backedge).contains(&position).then_some(slot))
+            .collect();
+        for (slot, local) in self.locals.iter_mut().enumerate() {
             match local {
                 Local::Array(id) => self.arrays[*id].unknown_elements = true,
-                Local::Integer(_, value) => *value = None,
+                Local::Integer(Kind::Int, value) => *value = None,
+                Local::Integer(Kind::Long, value) if changed_slots.contains(&slot) => *value = None,
                 _ => {}
             }
         }
