@@ -624,6 +624,7 @@ jobs:
           bun scripts/check-rosetta.mjs probe 96 java@1.4
           bun experiments/issue-57-session/java-14-native.mjs
           bun experiments/issue-57-session/string-length.mjs - java@1.4
+          LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs
           bun experiments/issue-57-session/rocq-literal-output.mjs
           bun experiments/issue-57-session/opengml-headless.mjs
           PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" LUA=lua5.3 bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output" bun experiments/issue-57-session/verify-file-input-output.mjs
@@ -663,7 +664,6 @@ jobs:
               bun experiments/issue-57-session/jvm-stack-maps.mjs
               bun experiments/issue-57-session/jvm-private-calls.mjs
               bun experiments/issue-57-session/100-doors-fortran.mjs
-              PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" bun experiments/issue-57-session/greatest-common-divisor.mjs
             '
 
       - name: Verify native JVM and .NET program observations

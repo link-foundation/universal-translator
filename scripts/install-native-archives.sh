@@ -9,13 +9,14 @@
 # back to a mirror, because hosts such as Maven Central answer HTTP 429
 # to GitHub runners from time to time.
 #
-# Usage: bash scripts/install-native-archives.sh [--file-io-only]
+# Usage: bash scripts/install-native-archives.sh [--file-io-only|--rosetta-only]
 # The full install sets the GitHub Actions environment. File I/O mode
 # extracts Dart and Julia under RUNNER_TEMP for its caller to run directly.
+# Rosetta mode adds Scala and Groovy to the GitHub Actions path.
 set -euo pipefail
 
-if [[ $# -gt 1 || ( $# -eq 1 && $1 != --file-io-only ) ]]; then
-  echo 'Usage: install-native-archives.sh [--file-io-only]' >&2
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --file-io-only && $1 != --rosetta-only ) ]]; then
+  echo 'Usage: install-native-archives.sh [--file-io-only|--rosetta-only]' >&2
   exit 2
 fi
 
@@ -57,17 +58,20 @@ fetch https://github.com/scala/scala3/releases/download/3.3.4/scala3-3.3.4.tar.g
 fetch "https://repo1.maven.org/maven2/org/apache/groovy/groovy-binary/4.0.24/groovy-binary-4.0.24.zip
   https://maven-central.storage-download.googleapis.com/maven2/org/apache/groovy/groovy-binary/4.0.24/groovy-binary-4.0.24.zip" \
   groovy.zip dbff36835568bec2271876f70bfcca6deb80e1b179453cca934a502ea301bb80
-fetch "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
-  https://zig.linus.dev/zig/zig-x86_64-linux-0.17.1.tar.xz" \
-  zig.tar.xz 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
 unzip -q "$tools/groovy.zip" -d "$tools"
 tar -xzf "$tools/scala.tar.gz" -C "$tools"
-tar -xJf "$tools/zig.tar.xz" -C "$tools"
 echo "GROOVY_HOME=$tools/groovy-4.0.24" >> "$GITHUB_ENV"
 {
   echo "$tools/dart-sdk/bin"
   echo "$tools/julia-1.11.2/bin"
   echo "$tools/scala3-3.3.4/bin"
   echo "$tools/groovy-4.0.24/bin"
-  echo "$tools/zig-x86_64-linux-0.17.1"
 } >> "$GITHUB_PATH"
+if [[ ${1:-} == --rosetta-only ]]; then
+  exit 0
+fi
+fetch "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+  https://zig.linus.dev/zig/zig-x86_64-linux-0.17.1.tar.xz" \
+  zig.tar.xz 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+tar -xJf "$tools/zig.tar.xz" -C "$tools"
+echo "$tools/zig-x86_64-linux-0.17.1" >> "$GITHUB_PATH"

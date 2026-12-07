@@ -94,6 +94,12 @@ describe('native translation setup scripts', () => {
     expect(
       step(crossLanguage, 'Install Dart and Julia for native comparisons')
     ).toContain('bash scripts/install-native-archives.sh --file-io-only');
+    expect(
+      step(
+        crossLanguage,
+        'Install Dart, Julia, Scala and Groovy for Rosetta Code'
+      )
+    ).toContain('bash scripts/install-native-archives.sh --rosetta-only');
     const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(
       'CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}'
@@ -105,7 +111,9 @@ describe('native translation setup scripts', () => {
       'run: bash scripts/smoke-test-docker-image.sh "$IMAGE"'
     );
   });
+});
 
+describe('native runtime archives', () => {
   it('pins a SHA-256 sum for every archive it downloads', () => {
     const script = readFileSync('scripts/install-native-archives.sh', 'utf8');
     const fetches = script.match(/^fetch /gm) ?? [];
@@ -152,6 +160,31 @@ describe('native translation setup scripts', () => {
   );
 
   itUnless(sandboxed, noPosixShell)(
+    'installs Scala and Groovy for Rosetta Code with Dart and Julia',
+    () => {
+      const result = runWithStubs(
+        'scripts/install-native-archives.sh',
+        {
+          curl: 'echo "curl $*" >> "$CALLS"; for last; do :; done; touch "$last"',
+          sha256sum: 'cat >/dev/null',
+          unzip: 'echo "unzip $*" >> "$CALLS"',
+          tar: 'echo "tar $*" >> "$CALLS"',
+        },
+        { args: ['--rosetta-only'] }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls.match(/^curl /gm)?.length).toBe(4);
+      expect(result.githubPath).toContain('/dart-sdk/bin');
+      expect(result.githubPath).toContain('/julia-1.11.2/bin');
+      expect(result.githubPath).toContain('/scala3-3.3.4/bin');
+      expect(result.githubPath).toContain('/groovy-4.0.24/bin');
+      expect(result.githubEnv).toContain('GROOVY_HOME=');
+    }
+  );
+});
+
+describe('proof assistant setup', () => {
+  itUnless(sandboxed, noPosixShell)(
     'reuses cached provers without downloading them',
     () => {
       const version = 'echo "$0 --version" >> "$CALLS"';
@@ -185,7 +218,9 @@ describe('native translation setup scripts', () => {
       expect(result.githubPath).toBe('');
     }
   );
+});
 
+describe('Docker image smoke test', () => {
   const dockerStub = [
     'echo "docker $*" >> "$CALLS"',
     'case "$1 $2" in',
