@@ -60,7 +60,7 @@ for executable translations and expected output.
 
 ## File bytes
 
-JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, Java, Rust, Dart, Julia,
+JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,
 R, Nim, and D implement `read-file-bytes(path)` and
 `write-file-bytes(path, contents)`. A read returns the complete file as an
 array of integers from 0 to 255. A write validates that same range, then

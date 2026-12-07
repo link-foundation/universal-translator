@@ -36,6 +36,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
+import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import { jvmClassEntryPoint } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
@@ -944,8 +945,11 @@ function nativeSourceFile(target, runner) {
 function runContractSource(runner, source, base, file, execution) {
   const importsDLibrary =
     base === 'd' && /^\s*import\s+common_library\s*;/mu.test(source);
+  const usesCsharpLibrary =
+    base === 'csharp' && source.includes(csharpFileBytesPrefix);
   if (
     importsDLibrary ||
+    usesCsharpLibrary ||
     (base === 'java' &&
       /\bCommonLibrary\.(?:read|write)FileBytes\s*\(/u.test(source) &&
       !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))

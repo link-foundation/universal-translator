@@ -80,6 +80,8 @@
     "python@3.12": "from common_library import read_file_bytes, write_file_bytes\n\ninput_path = 'input.txt'\noutput_path = 'output.txt'\nwrite_file_bytes(output_path, read_file_bytes(input_path))\n",
     "python@3.13": "from common_library import read_file_bytes, write_file_bytes\n\ndestination = 'output.txt'\noctets = read_file_bytes('input.txt')\nwrite_file_bytes(destination, octets)\n",
     "cpp": "#include \"common_library.hpp\"\n#include <vector>\n\nint main() {\n    const std::vector<int> data = read_file_bytes(\"input.txt\");\n    write_file_bytes(\"output.txt\", data);\n}\n",
+    "csharp": "class CopyProgram\n{\n    static void Main()\n    {\n        int[] octets = global::UniversalTranslator.CommonLibrary.FileBytes.ReadFileBytes(\"input.txt\");\n        global::UniversalTranslator.CommonLibrary.FileBytes.WriteFileBytes(\"output.txt\", octets);\n    }\n}\n",
+    "csharp@5": "class CopyProgram\n{\n    static void Main()\n    {\n        string destination = \"output.txt\";\n        global::UniversalTranslator.CommonLibrary.FileBytes.WriteFileBytes(destination, global::UniversalTranslator.CommonLibrary.FileBytes.ReadFileBytes(\"input.txt\"));\n    }\n}\n",
     "nim": "import common_library\n\nlet destination = \"output.txt\"\nlet octets = readFileBytes(\"input.txt\")\nwriteFileBytes(destination, octets)\n",
     "d": "import common_library;\n\nvoid main() {\n    auto octets = readFileBytes(\"input.txt\");\n    writeFileBytes(\"output.txt\", octets);\n}\n",
     "dart": "import 'common_library.dart';\n\nvoid main() {\n  final octets = readFileBytes('input.txt');\n  writeFileBytes('output.txt', octets);\n}\n",

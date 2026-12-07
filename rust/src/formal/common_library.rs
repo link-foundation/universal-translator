@@ -343,7 +343,7 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
         {
             return current.with("type", contract.result.as_str());
         }
-        if imported && current.is("Call") {
+        if (imported || id == "csharp") && current.is("Call") {
             let callee = current.str("callee").unwrap_or_default();
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
@@ -358,7 +358,8 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             {
                 return io;
             }
-            if !own_functions.contains(callee)
+            if imported
+                && !own_functions.contains(callee)
                 && let Some(spec) = OPERATIONS.get(&operation)
             {
                 let arguments = current.node_list("arguments");
@@ -530,7 +531,16 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             return current.with("emptyCollection", true);
         }
         match operation(&current) {
-            Some(spelling) => current.with("callee", format!("{prefix}{spelling}")),
+            Some(spelling) => {
+                let prefix = if settings.to == "csharp"
+                    && matches!(current.kind.as_str(), "ReadFileBytes" | "WriteFileBytes")
+                {
+                    super::io::CSHARP_FILE_BYTES_PREFIX
+                } else {
+                    prefix
+                };
+                current.with("callee", format!("{prefix}{spelling}"))
+            }
             None => current,
         }
     });

@@ -20,6 +20,9 @@ const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 
+export const csharpFileBytesPrefix =
+  'global::UniversalTranslator.CommonLibrary.FileBytes.';
+
 export function supportsIo(target) {
   const { id, version } = splitVersion(target);
   return (
@@ -40,6 +43,7 @@ export function supportsFileBytes(target) {
       'java',
       'php',
       'cpp',
+      'csharp',
       'nim',
       'd',
       'dart',
@@ -121,6 +125,12 @@ function importsOperation(program, language, callee) {
 }
 
 function importedOperation(program, id, callee, callLoadedLibrary) {
+  if (id === 'csharp') {
+    return (
+      callee === `${csharpFileBytesPrefix}ReadFileBytes` ||
+      callee === `${csharpFileBytesPrefix}WriteFileBytes`
+    );
+  }
   if (callLoadedLibrary && id === 'lua') {
     return /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
       callee

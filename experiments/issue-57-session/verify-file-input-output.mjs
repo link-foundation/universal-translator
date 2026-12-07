@@ -35,10 +35,13 @@ const byteTargets = [
   'php',
   'php@5',
   'cpp',
+  'csharp',
+  'csharp@5',
   'nim',
   'd',
   'dart',
   'julia',
+  'r',
   'ruby',
   'wat',
 ];

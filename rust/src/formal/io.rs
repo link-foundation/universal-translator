@@ -9,6 +9,9 @@ use crate::meta::callables::function_signature;
 use crate::meta::io::OPERATIONS;
 use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
 
+pub(crate) const CSHARP_FILE_BYTES_PREFIX: &str =
+    "global::UniversalTranslator.CommonLibrary.FileBytes.";
+
 pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
     (super::machine_io::supports(id)
@@ -32,6 +35,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
             | "java"
             | "php"
             | "cpp"
+            | "csharp"
             | "nim"
             | "d"
             | "dart"
@@ -133,6 +137,10 @@ pub(crate) fn recognize(
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
+        ("csharp", _) => matches!(
+            callee.strip_prefix(CSHARP_FILE_BYTES_PREFIX),
+            Some("ReadFileBytes" | "WriteFileBytes")
+        ),
         ("lua", true) => matches!(
             callee,
             "common_library.read_line"

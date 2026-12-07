@@ -12,7 +12,7 @@ import { partsToValue } from './rules.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
-import { libraryArguments, recognizeIo } from './io.js';
+import { csharpFileBytesPrefix, libraryArguments, recognizeIo } from './io.js';
 import { splitVersion } from './versions.js';
 import {
   combineOrigins,
@@ -260,7 +260,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
   const recognized = rewrite(program, (current) => {
     const collection = imported && recognizeCollection(current, mayRead);
     const io =
-      imported &&
+      (imported || id === 'csharp') &&
       mayRead(current) &&
       recognizeIo(
         current,
@@ -404,7 +404,12 @@ export function spellCommonLibrary(program, { to }) {
     }
     const spelling = spellName(operation, convention);
     used.add(spelling);
-    return { ...current, callee: `${access.prefix ?? ''}${spelling}` };
+    const prefix =
+      to === 'csharp' &&
+      (current.kind === 'ReadFileBytes' || current.kind === 'WriteFileBytes')
+        ? csharpFileBytesPrefix
+        : (access.prefix ?? '');
+    return { ...current, callee: `${prefix}${spelling}` };
   });
   return used.size
     ? { ...spelled, libraryImports: access.imports?.([...used]) ?? [] }

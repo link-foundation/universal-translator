@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import {
   javascriptEngine,
   rustEngine,
@@ -38,6 +39,8 @@ for (const engine of engines) {
     'php',
     'php@5',
     'cpp',
+    'csharp',
+    'csharp@5',
     'nim',
     'd',
     'dart',
@@ -132,6 +135,34 @@ const { stdout, files } = observeProgram(invalidCppWrite, 'cpp', {
 assert.equal(stdout, 'invalid byte\n');
 assert.deepEqual(files, [['output.bin', Buffer.from([255, 0])]]);
 console.log('PASS cpp rejected invalid bytes before writing');
+
+const invalidCsharpWrite = `class Program
+{
+    static void Main()
+    {
+        foreach (int invalid in new int[] { -1, 256 })
+        {
+            try
+            {
+                ${csharpFileBytesPrefix}WriteFileBytes("output.bin", new int[] { 0, invalid });
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                CommonLibrary.PrintLine("invalid byte");
+            }
+        }
+    }
+}
+`;
+for (const target of ['csharp', 'csharp@5']) {
+  const { stdout, files } = observeProgram(invalidCsharpWrite, target, {
+    files: { 'output.bin': Buffer.from([255, 0]) },
+    written: ['output.bin'],
+  });
+  assert.equal(stdout, 'invalid byte\ninvalid byte\n');
+  assert.deepEqual(files, [['output.bin', Buffer.from([255, 0])]]);
+  console.log(`PASS ${target} rejected invalid bytes before writing`);
+}
 
 const invalidNimWrite = `import common_library
 
