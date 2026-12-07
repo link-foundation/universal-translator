@@ -44,7 +44,12 @@ def main():
     for case in fixtures:
         source = case['source']
         try:
-            actual = payloads(parse_sql(source))
+            parsed = parse_sql(source)
+            actual = payloads(parsed)
+            if case.get('implicitResult'):
+                function, = parsed
+                assert isinstance(function.stmt, ast.CreateFunctionStmt)
+                assert function.stmt.returnType is None
             if case.get('proceduralReturn'):
                 function, = parse_plpgsql(source)
                 block = function['PLpgSQL_function']['action']['PLpgSQL_stmt_block']

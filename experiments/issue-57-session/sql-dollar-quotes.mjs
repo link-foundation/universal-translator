@@ -11,11 +11,13 @@ import {
   renderTreeSitterNative,
 } from '../../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
 
-const [treeSitterJson, baselineLinks] = process.argv.slice(2);
+const [treeSitterJson, baselineLinks, baselineFeature = 'bare-return'] =
+  process.argv.slice(2);
 assert(
   treeSitterJson,
-  'Usage: node sql-dollar-quotes.mjs <grammar.json> [baseline.lino]'
+  'Usage: node sql-dollar-quotes.mjs <grammar.json> [baseline.lino [bare-return|implicit-result]]'
 );
+assert(['bare-return', 'implicit-result'].includes(baselineFeature));
 const source = readFileSync(treeSitterJson, 'utf8');
 const workspace = createGrammarWorkspace();
 const original = importTreeSitterNative(source);
@@ -84,7 +86,11 @@ for (const fixture of fixtures) {
   if (contents?.length > 0) {
     assert.equal(before.ok, false, feature);
   }
-  if (baselineLinks && fixture.proceduralReturn === 'bare' && contents) {
+  const baselineGap =
+    baselineFeature === 'implicit-result'
+      ? fixture.implicitResult
+      : fixture.proceduralReturn === 'bare';
+  if (baselineLinks && baselineGap && contents) {
     assert.equal(baseline, false, feature);
   }
 }

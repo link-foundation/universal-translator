@@ -26,6 +26,8 @@ const boundaryToken = `(alias unnamed_token (immediateToken (ref ${bodyBoundary}
 const blockStatement = '(seq (ref _function_body_statement) (literal %3B))';
 const proceduralStatement =
   '(seq (choice unordered (ref _function_body_statement) (ref keyword_return)) (literal %3B))';
+const functionResult =
+  '(ref keyword_returns) (choice unordered (ref _type) (seq (ref keyword_setof) (ref _type)) (seq (ref keyword_table) (ref column_definitions)) (ref keyword_trigger))';
 const boundaryOperations = [
   'mark',
   '(set sql_body_length (length (variable sql_body_tag)))',
@@ -74,6 +76,18 @@ export function importSqlTreeSitterGrammar(source) {
     },
   });
   const identifier = native.rules.find(({ name }) => name === '_identifier');
+  const createFunction = native.rules.find(
+    ({ name }) => name === 'create_function'
+  );
+  if (!createFunction?.body.includes(functionResult)) {
+    throw new Error('The pinned SQL CREATE FUNCTION result clause changed');
+  }
+  // PostgreSQL derives a result type from OUT or INOUT parameters during DDL
+  // validation. The grammar accepts an omitted result clause at parse time.
+  createFunction.body = createFunction.body.replace(
+    functionResult,
+    `(optional (seq ${functionResult}))`
+  );
   const bodyRules = native.rules.filter(
     ({ name }) => name === 'function_body' || name === 'procedure_body'
   );

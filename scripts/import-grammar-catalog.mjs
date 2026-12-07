@@ -188,6 +188,10 @@ async function prepareGrammar(entry, inputs, directory, result) {
         rule: '_function_return',
         issue: 'https://github.com/derekstride/tree-sitter-sql/issues/436',
       },
+      {
+        rule: 'create_function',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/437',
+      },
     ];
     return { ...entry, format: 'links', source: native.links };
   }

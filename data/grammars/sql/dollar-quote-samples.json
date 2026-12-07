@@ -154,6 +154,40 @@
     "contents": []
   },
   {
+    "feature": "an OUT parameter can supply the function result type",
+    "source": "CREATE FUNCTION f(OUT n int) LANGUAGE SQL RETURN 42;",
+    "contents": [],
+    "stock": false,
+    "implicitResult": true
+  },
+  {
+    "feature": "multiple output parameters can supply the function result type",
+    "source": "CREATE FUNCTION f(IN x int, OUT n int, OUT t text) LANGUAGE SQL BEGIN ATOMIC SELECT x, 'text'; END;",
+    "contents": [],
+    "stock": false,
+    "implicitResult": true
+  },
+  {
+    "feature": "a PL/pgSQL INOUT parameter can supply the function result type",
+    "source": "CREATE FUNCTION f(INOUT n int) LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "implicitResult": true,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "raw parsing leaves a missing result type for PostgreSQL DDL validation",
+    "source": "CREATE FUNCTION f(x int) LANGUAGE SQL RETURN x;",
+    "contents": [],
+    "stock": false,
+    "implicitResult": true
+  },
+  {
+    "feature": "an explicit RETURNS clause needs a type",
+    "source": "CREATE FUNCTION f(OUT n int) RETURNS LANGUAGE SQL RETURN 42;",
+    "contents": null
+  },
+  {
     "feature": "a standard SQL atomic block needs a return expression",
     "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL BEGIN ATOMIC RETURN; END;",
     "contents": null
