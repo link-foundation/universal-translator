@@ -640,6 +640,7 @@ jobs:
       - name: Run every translation with its native toolchain
         env:
           LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
@@ -649,6 +650,7 @@ jobs:
         if: matrix.target-group == 'other'
         env:
           LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           bun scripts/check-rosetta.mjs probe 19 cil,gml,lean,lua,rocq
           bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
@@ -659,6 +661,7 @@ jobs:
         if: matrix.target-group == 'other'
         env:
           LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native examples and experiments" \
             bash -e -c '
@@ -781,6 +784,7 @@ jobs:
 
       - name: Require this Rosetta Code shard to translate and run
         env:
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
           ROSETTA_SHARD: ${{ matrix.shard }}
         run: |
           chmod +x target/debug/universal-translator

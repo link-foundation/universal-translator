@@ -199,6 +199,7 @@ const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
 const rocq = process.env.ROCQ || 'rocq';
+const ogm = process.env.OGM || 'ogm';
 const ocamlfind = process.env.OCAMLFIND || 'ocamlfind';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
@@ -813,8 +814,8 @@ const pythonEdition = (version) =>
 const observationRunners = {
   // OpenGML's headless script profile writes directly to stdout.
   gml: {
-    tool: 'ogm',
-    run: (file, _library, execution) => execute('ogm', [file], execution),
+    tool: ogm,
+    run: (file, _library, execution) => execute(ogm, [file], execution),
   },
   'javascript@es5': editionRunner(
     'node-es5',

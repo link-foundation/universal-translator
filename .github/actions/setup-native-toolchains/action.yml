@@ -56,11 +56,6 @@ runs:
         path: ${{ runner.temp }}/opengml-bin
         key: ${{ steps.opengml-cache.outputs.cache-primary-key }}
 
-    - name: Add OpenGML to PATH
-      if: env.INSTALL_OPENGML != 'false'
-      shell: bash
-      run: echo "$RUNNER_TEMP/opengml-bin" >> "$GITHUB_PATH"
-
     # Saved right after the install, so a cold build is kept even when a
     # later step fails.
     - name: Restore Lean and Rocq
