@@ -38,5 +38,7 @@ export {
   readFile,
   readFileLines,
   writeFile,
+  readFileBytes,
+  writeFileBytes,
   processArguments,
 } from './common-library.mjs';

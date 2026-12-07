@@ -102,6 +102,17 @@ def write_file(path, contents):
         file.write(contents.encode("utf-8"))
 
 
+def read_file_bytes(path):
+    with open(path, "rb") as file:
+        return list(file.read())
+
+
+def write_file_bytes(path, contents):
+    data = bytes(contents)
+    with open(path, "wb") as file:
+        file.write(data)
+
+
 def process_arguments(include_program):
     return sys.argv[:] if include_program else sys.argv[1:]
 

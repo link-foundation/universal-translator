@@ -1095,6 +1095,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .collect(),
             ),
             (
+                "writer-file-bytes",
+                missing(crate::formal::io::supports_file_bytes)
+                    .into_iter()
+                    .chain(["javascript@es5", "python@2"])
+                    .collect(),
+            ),
+            (
                 "writer-process-arguments",
                 all.iter()
                     .copied()

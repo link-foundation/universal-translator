@@ -27,6 +27,15 @@ export function supportsIo(target) {
   );
 }
 
+export function supportsFileBytes(target) {
+  const { id, version } = splitVersion(target);
+  return (
+    ['javascript', 'typescript', 'python', 'rust'].includes(id) &&
+    version !== 'es5' &&
+    version !== '2'
+  );
+}
+
 export function supportsProcessArguments(target) {
   return argumentTargets.has(splitVersion(target).id);
 }

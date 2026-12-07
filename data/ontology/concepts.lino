@@ -232,6 +232,14 @@ ontology:
     is: library-member
     means: WriteFile
     binding: common-call write-file
+  library-read-file-bytes:
+    is: library-member
+    means: ReadFileBytes
+    binding: common-call read-file-bytes
+  library-write-file-bytes:
+    is: library-member
+    means: WriteFileBytes
+    binding: common-call write-file-bytes
   library-process-arguments:
     is: library-member
     means: ProcessArguments
@@ -1197,6 +1205,16 @@ ontology:
     signatureParameters: text text
     yields: nothing
     gloss: 'create or replace the file at the first given path with the second given text encoded as UTF-8'
+  ReadFileBytes:
+    is: IOOperation
+    signatureParameters: text
+    yields: array
+    gloss: 'read every byte of the file at the given path, in order, as integers from zero through 255'
+  WriteFileBytes:
+    is: IOOperation
+    signatureParameters: text array
+    yields: nothing
+    gloss: 'create or replace the file at the first given path with the byte values of the given array in order; each value must be an integer from zero through 255'
   SetLiteral:
     is: expression
     carries: elements order
@@ -1424,6 +1442,9 @@ ontology:
   file-io:
     is: capability
     means: ReadFile ReadFileLines WriteFile
+  file-bytes:
+    is: capability
+    means: ReadFileBytes WriteFileBytes
   query:
     is: capability
     means: Query

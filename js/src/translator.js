@@ -1,4 +1,5 @@
 import {
+  supportsFileBytes,
   supportsIo,
   supportsProcessArguments,
   supportsSystemLibrary,
@@ -239,6 +240,7 @@ defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)
 );
+defineSupportGroup('writer-file-bytes', (target) => !supportsFileBytes(target));
 defineSupportGroup(
   'writer-process-arguments',
   (target) => !isNaturalLanguage(target) && !supportsProcessArguments(target)

@@ -19,6 +19,12 @@ pub(crate) fn supports(target: &str) -> bool {
         && !matches!(version, Some("es5" | "2"))
 }
 
+pub(crate) fn supports_file_bytes(target: &str) -> bool {
+    let (id, version) = split_version(target);
+    matches!(id, "javascript" | "typescript" | "python" | "rust")
+        && !matches!(version, Some("es5" | "2"))
+}
+
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
     id == "objc" || (id != "lua" && supports(id))

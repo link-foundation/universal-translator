@@ -58,6 +58,14 @@ element type when creating a collection, as in `mapCreate<number>()`.
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.
 
+## File bytes
+
+JavaScript, TypeScript, Python 3 and Rust implement `read-file-bytes(path)`
+and `write-file-bytes(path, contents)`. A read returns the complete file
+as an array of integers from 0 to 255. A write validates that same range,
+then creates or replaces the file. The operations preserve zero bytes and
+byte sequences that cannot be decoded as UTF-8. [Copy example](../examples/programs/library/copy-file-bytes.js)
+
 ## Threads and TCP sockets
 
 Python 3 and Rust implement the following operations. Both languages spell

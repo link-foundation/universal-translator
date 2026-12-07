@@ -3,10 +3,12 @@ import { textOperation } from '../meta/text-operations.js';
 import { node } from '../meta/tree.js';
 
 const operations = new Map(
-  [...ioOperations].map(([kind, spec]) => [
-    spec.name.replaceAll('-', '_'),
-    { kind, parameters: spec.parameters.length },
-  ])
+  [...ioOperations]
+    .filter(([, spec]) => spec.machine !== false)
+    .map(([kind, spec]) => [
+      spec.name.replaceAll('-', '_'),
+      { kind, parameters: spec.parameters.length },
+    ])
 );
 operations.set('process_arguments', {
   kind: 'ProcessArguments',

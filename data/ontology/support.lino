@@ -125,6 +125,8 @@ support:
     writer-io: 'The target has no runtime binding for reading standard input'
   file-io:
     writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
+  file-bytes:
+    writer-file-bytes: 'The target has no runtime bindings for reading and writing files as bytes'
   process-arguments:
     writer-process-arguments: 'The target has no writer for a text array of command-line arguments'
   real-number:
