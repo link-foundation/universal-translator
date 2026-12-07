@@ -97,6 +97,14 @@ tested on the current upstream revision and the Java target.
 [Upstream ANTLR report](https://github.com/antlr/grammars-v4/issues/5279) ·
 [Before and after evidence](data/2026-12-06-continuation/wat-comment-lexing.log.gz)
 
+The hosted WAT inventory log confirms all 1,792 live entries on line 253 and
+reports 1,792 incomplete contracts across 123 targets on line 240. The Bun job
+found two additional failures on lines 1361 and 2668. The generated parity
+inventory still had the previous catalog checksum and omitted the three new WAT
+files. Regenerating the inventory records the WAT and Go artifacts. Both targeted
+synchronization suites pass all 17 tests under Node and Bun.
+[Hosted inventory log](data/2026-12-06-continuation/job-146347748662.log.gz) · [Hosted Bun failure excerpts](data/2026-12-06-continuation/job-146351731786-failures.log.gz)
+
 ## Root causes and reproductions
 
 The December 6 recovery restores the Unicode and text-repetition work with
