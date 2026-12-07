@@ -28,6 +28,26 @@ fn check(translation: Option<&str>, to: &str) -> universal_translator::Equivalen
 }
 
 #[test]
+fn reads_back_the_generated_carrier_of_a_thrown_text_literal() {
+    let translator = Translator::new();
+    let source = ("int main() { throw \"failure\"; }", "cpp");
+    for to in ["javascript", "python"] {
+        let result =
+            check_equivalence(&translator, source, (None, to), Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let different_tag = result.translation.replace("\"text\"", "\"integer\"");
+        let different = check_equivalence(
+            &translator,
+            source,
+            (Some(&different_tag), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(!different.equivalent);
+    }
+}
+
+#[test]
 fn compares_binary_inputs_with_their_own_decoded_programs() {
     let translator = Translator::new();
     let fixtures: [(&[u8], &str); 2] = [

@@ -5,7 +5,7 @@ use super::{c_exceptions::CExceptionTarget, names::declared_names};
 use crate::meta::{GrammarError, Node, walk};
 use std::collections::HashSet;
 
-const MARKER: &str = "universal-translator:throw";
+pub(super) const MARKER: &str = "universal-translator:throw";
 
 #[derive(Default)]
 pub(crate) struct ExceptionState {

@@ -357,6 +357,7 @@ impl<'a> WatFunction<'a> {
                     .to_vec()
             }
             Instruction::Return | Instruction::ReturnNothing => vec!["return".into()],
+            Instruction::Trap => vec!["unreachable".into()],
             Instruction::PrintText(text) => {
                 self.literal_text(text, "print_text");
                 Vec::new()
@@ -417,7 +418,7 @@ impl<'a> WatFunction<'a> {
         }
         if matches!(
             instruction,
-            Instruction::Return | Instruction::ReturnNothing
+            Instruction::Return | Instruction::ReturnNothing | Instruction::Trap
         ) {
             self.terminated = true;
         }

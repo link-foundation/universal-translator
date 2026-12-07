@@ -1,5 +1,6 @@
 // Exception bodies and handlers retain their control-flow boundaries.
 import { node } from '../meta/tree.js';
+import { exceptionMarker } from './exception-handlers.js';
 import { SyntaxError } from './lexer.js';
 import { sourceType } from './type-metadata.js';
 
@@ -24,6 +25,29 @@ function cppIntLiteral(tokens) {
   );
 }
 
+function textExceptionPayload(value, language) {
+  const contents =
+    language === 'python' &&
+    value?.kind === 'Call' &&
+    value.callee === 'BaseException'
+      ? value.arguments
+      : ['javascript', 'typescript'].includes(language) &&
+          value?.kind === 'ArrayLiteral'
+        ? value.elements
+        : [];
+  const [marker, tag, payload] = contents;
+  if (
+    contents.length === 3 &&
+    marker.kind === 'Text' &&
+    marker.value === exceptionMarker &&
+    tag.kind === 'Text' &&
+    tag.value === 'text' &&
+    payload.kind === 'Text'
+  ) {
+    return payload;
+  }
+}
+
 export const withExceptionParser = (Base) =>
   class extends Base {
     statement() {
@@ -46,9 +70,11 @@ export const withExceptionParser = (Base) =>
               ? 'int'
               : undefined;
           this.endStatement();
+          const payload = textExceptionPayload(value, this.syntax.id);
           return node('Throw', {
-            value,
-            mode: this.syntax.id === 'python' ? 'exception' : 'value',
+            value: payload ?? value,
+            mode:
+              this.syntax.id === 'python' && !payload ? 'exception' : 'value',
             ...(cppType && { cppType }),
           });
         }

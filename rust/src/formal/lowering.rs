@@ -50,6 +50,7 @@ pub enum Instruction {
     Call(String, usize),
     Return,
     ReturnNothing,
+    Trap,
     PrintInteger,
     PrintReal,
     PrintText(String),

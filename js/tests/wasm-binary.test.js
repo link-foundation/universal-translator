@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -194,6 +195,47 @@ describe('WebAssembly binary integer widths', () => {
       () => readWasmBinary(invalid),
       /expected i32 integer operands/
     );
+  });
+});
+
+describe('WebAssembly linear memory', () => {
+  const memory = [5, 3, 1, 0, 1];
+  const invalidAccesses = [
+    [0x41, 0x7f, 0x28, 2, 0, 0x1a],
+    [0x41, 0xfd, 0xff, 3, 0x28, 2, 0, 0x1a],
+    [0x41, 4, 0x28, 2, 0xfc, 0xff, 0xff, 0xff, 0x0f, 0x1a],
+    [0x41, 0xfd, 0xff, 3, 0x41, 2, 0x36, 2, 0],
+  ];
+
+  it('traps on out-of-bounds loads and stores, including unsigned overflow', async () => {
+    const translator = createTranslator();
+    for (const access of invalidAccesses) {
+      const source = moduleWithBody([0, ...access, 0x0b], memory);
+      assert.equal(globalThis.WebAssembly.validate(source), true);
+      await assert.rejects(runWasm(source), {
+        name: 'RuntimeError',
+        message: /out of bounds/iu,
+      });
+      const translated = translator.translateWasm(source, 'javascript');
+      const result = spawnSync(process.execPath, ['-'], {
+        input: translated,
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Machine trap/u);
+      assert.equal(result.stdout, '');
+    }
+  });
+
+  it('rejects invalid memarg alignment and non-i32 address operands', () => {
+    for (const [body, message] of [
+      [[0x41, 0, 0x28, 3, 0, 0x1a], 'invalid alignment'],
+      [[0x42, 0, 0x28, 2, 0, 0x1a], 'expected i32 integer operands'],
+    ]) {
+      expect(() =>
+        readWasmBinary(moduleWithBody([0, ...body, 0x0b], memory))
+      ).toThrow(message);
+    }
   });
 });
 

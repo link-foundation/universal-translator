@@ -290,6 +290,12 @@ class BlockLifting {
       pop: () => this.add({ kind: 'Evaluate', expression: this.pop() }),
       return: () => this.add({ kind: 'Return', value: this.pop() }),
       'return-nothing': () => this.add({ kind: 'Return' }),
+      trap: () =>
+        this.add({
+          kind: 'Throw',
+          mode: 'value',
+          value: { kind: 'Text', value: 'Machine trap' },
+        }),
       'print-integer': () => this.prints.push(this.pop()),
       'print-text-value': () => this.prints.push(this.pop()),
       'print-real': () => this.prints.push({ ...this.pop(), type: 'real' }),

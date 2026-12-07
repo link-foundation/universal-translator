@@ -37,6 +37,24 @@ const check = (translation, to = 'python') =>
   });
 
 describe('Equivalence of a translation', () => {
+  it('reads back the generated carrier of a thrown text literal', () => {
+    for (const to of ['javascript', 'python']) {
+      const request = {
+        source: 'int main() { throw "failure"; }',
+        from: 'cpp',
+        to,
+      };
+      const result = checkEquivalence(translator, request);
+      expect(result.equivalent).toBe(true);
+      expect(
+        checkEquivalence(translator, {
+          ...request,
+          translation: result.translation.replace('"text"', '"integer"'),
+        }).equivalent
+      ).toBe(false);
+    }
+  });
+
   for (const [file, from] of [
     ['wasm-stack.wasm', 'wasm'],
     ['StackArithmetic.class', 'jvm-class'],

@@ -384,6 +384,11 @@ impl BlockLifting {
                 self.add(Node::new("Return").with("value", value));
             }
             Instruction::ReturnNothing => self.add(Node::new("Return")),
+            Instruction::Trap => self.add(
+                Node::new("Throw")
+                    .with("mode", "value")
+                    .with("value", Node::new("Text").with("value", "Machine trap")),
+            ),
             Instruction::PrintInteger | Instruction::PrintReal | Instruction::PrintTextValue => {
                 let mut value = self.pop()?;
                 if matches!(instruction, Instruction::PrintReal) {
@@ -978,6 +983,7 @@ fn operation_name(instruction: &Instruction) -> &'static str {
         Instruction::Call(..) => "call",
         Instruction::Return => "return",
         Instruction::ReturnNothing => "return-nothing",
+        Instruction::Trap => "trap",
         Instruction::PrintInteger => "print-integer",
         Instruction::PrintText(_) => "print-text",
         Instruction::PrintTextValue => "print-text-value",

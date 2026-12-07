@@ -275,6 +275,7 @@ class WatFunction {
         this.compareJump(relation, name, when),
       return: () => this.add('return'),
       'return-nothing': () => this.add('return'),
+      trap: () => this.add('unreachable'),
       'print-text': ([text]) => this.literalText(text, 'print_text'),
       'text-value': ([text]) => this.literalText(text, 'ut.text_value'),
     };
@@ -296,7 +297,7 @@ class WatFunction {
     } else {
       this.change(stackEffect[operation] ?? 0);
     }
-    if (['return', 'return-nothing'].includes(operation)) {
+    if (['return', 'return-nothing', 'trap'].includes(operation)) {
       this.terminated = true;
     }
   }

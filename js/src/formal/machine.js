@@ -209,6 +209,7 @@ function nasmProcedure(item, texts) {
       ...(item.calls.get(name) ? ['push rax'] : []),
     ],
     return: () => ['pop rax', 'leave', 'ret'],
+    trap: () => ['ud2'],
     'return-nothing': () =>
       item.name === 'main'
         ? ['xor eax, eax', 'leave', 'ret']
@@ -463,6 +464,7 @@ function cilMethod(item, signatures, initializeArguments) {
     'compare-jump': (relation, label) => [`${cilJumps[relation]} ${label}`],
     call: (callee) => [`call ${signatures.get(callee)}`],
     return: () => ['ret'],
+    trap: () => ['ldnull', 'throw'],
     'return-nothing': () => ['ret'],
     'print-integer': () => [
       'call void [System.Console]System.Console::Write(int64)',
@@ -649,6 +651,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
     ],
     call: (callee) => [`invokestatic Program/${descriptors.get(callee)}`],
     return: () => [item.returnType === 'real' ? 'dreturn' : 'lreturn'],
+    trap: () => ['aconst_null', 'athrow'],
     'return-nothing': () => ['return'],
     'print-integer': () => [
       `getstatic ${printStream}`,

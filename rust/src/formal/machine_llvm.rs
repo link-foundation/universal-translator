@@ -336,6 +336,10 @@ impl<'a> LlvmFunction<'a> {
             }
             Instruction::PrintTextValue => self.host_call("print_text_value", None),
             Instruction::HostIo(operation) => self.host_call(operation.name(), None),
+            Instruction::Trap => {
+                self.emit("call void @llvm.trap()", false);
+                self.emit("unreachable", true);
+            }
             Instruction::Comment(text) => {
                 self.lines
                     .extend(comments(";", std::slice::from_ref(text), "  "));
@@ -599,6 +603,9 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         lines.push(String::new());
     }
     lines.push("declare i32 @printf(ptr, ...)".into());
+    if uses(program, &Instruction::Trap) {
+        lines.push("declare void @llvm.trap()".into());
+    }
     lines.extend(host.into_iter().map(|name| {
         let (result, types) = host_signature(name);
         format!("declare {result} @{}({})", symbol(name), types.join(", "))

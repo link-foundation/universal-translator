@@ -146,6 +146,7 @@ fn gas_function(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::Trap => body.push("ud2".into()),
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 body.extend(NativeAbi::Gas.emit(instruction, texts));
             }
@@ -451,6 +452,7 @@ fn arm_function(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
+            Instruction::Trap => body.push("brk #0".into()),
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 body.extend(NativeAbi::Arm64.emit(instruction, texts));
             }

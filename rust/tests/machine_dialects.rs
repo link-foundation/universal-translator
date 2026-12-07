@@ -28,6 +28,8 @@ const WASM_STRUCTURED_CONTROL: &[u8] =
 const WASM_I32_ADD: &[u8] = include_bytes!("../../examples/programs/binary/wasm-i32-add.wasm");
 const WASM_I32_COMPARISONS: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-i32-comparisons.wasm");
+const WASM_I32_MEMORY: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-i32-memory.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -315,6 +317,50 @@ fn lifts_webassembly_i32_comparisons_as_numeric_results() {
     invalid[offset] = 0x42;
     let error = read_wasm_binary(&invalid).unwrap_err().to_string();
     assert!(error.contains("expected i32 integer operands"), "{error}");
+}
+
+#[test]
+fn lifts_fixed_webassembly_word_memory_with_byte_initialization_and_traps() {
+    let machine = read_wasm_binary(WASM_I32_MEMORY).unwrap();
+    assert_eq!(
+        machine.main.code[..4],
+        [
+            Instruction::Push(65536.0),
+            Instruction::Push(0.0),
+            Instruction::NewArray,
+            Instruction::Store(0),
+        ]
+    );
+    assert_eq!(machine.main.slot_types[0], "array");
+    let guard = &machine.functions[0];
+    assert_eq!(guard.name, "wasm_memory_address");
+    assert_eq!(
+        guard
+            .code
+            .iter()
+            .filter(|op| **op == Instruction::Trap)
+            .count(),
+        3
+    );
+    assert!(
+        machine.functions[1]
+            .code
+            .contains(&Instruction::LoadElement)
+    );
+    assert!(
+        machine.functions[2]
+            .code
+            .contains(&Instruction::StoreElement)
+    );
+
+    let mut invalid = WASM_I32_MEMORY.to_vec();
+    let at = invalid
+        .windows(3)
+        .position(|code| code == [0x28, 2, 0])
+        .unwrap();
+    invalid[at + 1] = 3;
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("invalid alignment"), "{error}");
 }
 
 #[test]

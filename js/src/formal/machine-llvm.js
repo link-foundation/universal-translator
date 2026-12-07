@@ -289,6 +289,10 @@ class LlvmFunction {
         ),
       'return-nothing': () =>
         this.emit(this.item.name === 'main' ? 'ret i32 0' : 'ret void', true),
+      trap: () => {
+        this.emit('call void @llvm.trap()');
+        this.emit('unreachable', true);
+      },
       'print-real': () =>
         this.emit(`call void @ut_print_real(double ${this.pop()})`),
       'print-integer': () =>
@@ -435,6 +439,9 @@ export function writeLlvm(program) {
   const integerArrays = allFunctions(program).some((item) =>
     item.code.some(([operation, real]) => operation === 'new-array' && !real)
   );
+  const traps = allFunctions(program).some((item) =>
+    item.code.some(([operation]) => operation === 'trap')
+  );
   const constant = (name, text) =>
     `@${name} = private unnamed_addr constant ${llvmText(text)}`;
   return renderMachine(
@@ -442,6 +449,7 @@ export function writeLlvm(program) {
       ...comments(';', program.comments),
       ...(program.comments.length ? [''] : []),
       'declare i32 @printf(ptr, ...)',
+      ...(traps ? ['declare void @llvm.trap()'] : []),
       ...host.map((name) => {
         const [result, types] = hostSignature(name);
         return `declare ${result} @${machineHostSymbol(name)}(${types.join(', ')})`;

@@ -222,6 +222,7 @@ fn nasm_procedure(
             Instruction::Return => {
                 body.extend(["pop rax", "leave", "ret"].map(String::from));
             }
+            Instruction::Trap => body.push("ud2".into()),
             Instruction::ReturnNothing => {
                 if item.name == "main" {
                     body.push("xor eax, eax".into());
@@ -515,6 +516,7 @@ fn cil_method(
             ]),
             Instruction::PrintTextValue => body.push(ManagedAbi::Cil.call("print_text_value")),
             Instruction::HostIo(operation) => body.push(ManagedAbi::Cil.call(operation.name())),
+            Instruction::Trap => body.extend(["ldnull", "throw"].map(String::from)),
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }
@@ -824,6 +826,7 @@ fn jvm_method(
             ]),
             Instruction::PrintTextValue => body.push(ManagedAbi::Jvm.call("print_text_value")),
             Instruction::HostIo(operation) => body.push(ManagedAbi::Jvm.call(operation.name())),
+            Instruction::Trap => body.extend(["aconst_null", "athrow"].map(String::from)),
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }

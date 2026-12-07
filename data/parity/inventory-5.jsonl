@@ -1,3 +1,4 @@
+{"id":"rule-set:data/grammars/rust/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/mapping.lino","sha256":"503731b6e5060bd47405cd961f37ada8815ea03c3dbbca7518125dcadea04500"}]}}
 {"id":"rule-set:data/grammars/rust/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/node-types.lino","sha256":"d63d732deb63e3d6ea5efc7027100789490ea89b85c2f1b457ad1792d4966eaf"}]}}
 {"id":"rule-set:data/grammars/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sources.json","sha256":"c5358447c945cbc7ec59a9d11fdbad2753608edfc137899324a4ce97bd52e9d9"}]}}
 {"id":"rule-set:data/grammars/sql/dollar-quote-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/dollar-quote-samples.json","sha256":"ae750dc775dcf800a36b39d5cd1f0676eb82971bb7ecc18dab407eac00475c45"}]}}

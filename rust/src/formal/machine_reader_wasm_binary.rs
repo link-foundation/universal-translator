@@ -11,6 +11,10 @@ use super::machine_reader_shared::{
 };
 use crate::meta::GrammarError;
 
+#[path = "machine_reader_wasm_memory.rs"]
+mod memory_operations;
+use memory_operations::{WordMemory, mark_array};
+
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
 const MAX_CONTROL_DEPTH: usize = 64;
@@ -998,7 +1002,12 @@ fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<Vec<Option<Valu
     Ok(locals)
 }
 
-fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<Procedure> {
+fn read_body(
+    mut reader: Reader<'_>,
+    index: usize,
+    calls: &Calls<'_>,
+    memory_procedures: &mut Vec<Procedure>,
+) -> Result<Procedure> {
     let name = &calls.names[index];
     let Signature {
         params, results, ..
@@ -1017,6 +1026,7 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
         locals,
     };
     let mut control = StructuredControl::default();
+    let mut memory = None;
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
         match opcode {
@@ -1055,16 +1065,41 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
             } else {
                 Instruction::Return
             });
-            return Ok(procedure(
+            let mut initializers: Vec<_> = values.initializers(params).collect();
+            let memory_slot = memory.as_ref().map(|memory: &WordMemory| memory.slot);
+            if let Some(memory) = memory {
+                initializers.extend(memory.initializers(calls));
+                memory_procedures.extend(memory.helpers());
+            }
+            initializers.extend(code);
+            let mut body = procedure(
                 name.clone(),
                 params,
                 slot_names,
                 results != 0,
                 Vec::new(),
-                values.initializers(params).chain(code).collect(),
-            ));
+                initializers,
+            );
+            if let Some(slot) = memory_slot {
+                mark_array(&mut body, slot);
+            }
+            return Ok(body);
         }
-        let mut operation = read_operation(&mut reader, opcode, &mut values, calls)?;
+        let mut operation = if matches!(opcode, 0x28 | 0x36) {
+            let memory = match &mut memory {
+                Some(memory) => memory,
+                None => memory.insert(WordMemory::new(
+                    &reader,
+                    name,
+                    calls,
+                    &mut slot_names,
+                    &mut used,
+                )?),
+            };
+            memory.operation(&mut reader, opcode, calls, &mut code)?
+        } else {
+            read_operation(&mut reader, opcode, &mut values, calls)?
+        };
         values.apply(&reader, &operation, control.is_nested())?;
         if opcode == 0x22
             && let Instruction::Store(slot) = operation.instruction
@@ -1166,10 +1201,11 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     if names.len() != bodies.len() {
         return Err(reader.error("function and code counts differ"));
     }
+    let mut memory_procedures = Vec::new();
     let mut procedures = bodies
         .into_iter()
         .enumerate()
-        .map(|(index, body)| read_body(body, index, &calls))
+        .map(|(index, body)| read_body(body, index, &calls, &mut memory_procedures))
         .collect::<Result<Vec<_>>>()?;
     procedures.extend(
         calls
@@ -1179,5 +1215,6 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
             .into_iter()
             .map(|(_, procedure)| procedure),
     );
+    procedures.extend(memory_procedures);
     program(Vec::new(), procedures)
 }

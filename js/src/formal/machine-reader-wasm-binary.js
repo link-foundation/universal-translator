@@ -6,6 +6,7 @@ import {
   wasmMemoryText,
   wasmPageBytes,
 } from './machine-reader-shared.js';
+import { WasmMemoryAccess } from './machine-reader-wasm-memory.js';
 
 const maxItems = 256;
 const maxInstructions = 512;
@@ -443,7 +444,7 @@ function readCall(reader, callable) {
   return [instruction, target.params, result, target.expects];
 }
 
-function readOperation(reader, opcode, values, context) {
+function readOperation(reader, opcode, values, context, memoryAccess) {
   const { callable, memory, globals } = context;
   if (opcode === 0x41) {
     const value = reader.leb(32, true);
@@ -475,6 +476,9 @@ function readOperation(reader, opcode, values, context) {
   }
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
+  }
+  if (opcode === 0x28 || opcode === 0x36) {
+    return memoryAccess.operation(reader, opcode, i32Value);
   }
   return readArithmeticOperation(reader, opcode, context);
 }
@@ -822,11 +826,17 @@ function readBody(reader, type, context) {
   const code = [];
   const values = new BodyValues(locals);
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
+  const memoryAccess = new WasmMemoryAccess(
+    context.memory,
+    name === 'main' && !context.callable.some(isStaticText),
+    newSlot,
+    (base) => freshName(base, context.usedFunctions)
+  );
   const control = new StructuredControl(reader, values, code, newSlot);
   const append = (operation, step) => {
     values.apply(reader, operation, control.frames.length !== 0);
-    const [instruction, , produced] = operation;
-    code.push(instruction);
+    const [instruction, , produced, , prefix = []] = operation;
+    code.push(...prefix, instruction);
     if (instruction[0] === 'host-io' && instruction[1] === 'write_file') {
       // Emit the effect here. The native host returns the numeric constant zero.
       code.push(['pop']);
@@ -864,16 +874,28 @@ function readBody(reader, type, context) {
         throw reader.error('unexpected values on the function stack');
       }
       code.push([results ? 'return' : 'return-nothing']);
+      context.memoryProcedures.push(...memoryAccess.helpers());
       return {
         name,
         parameterCount: params,
         slotNames,
+        slotTypes: memoryAccess.slotTypes(),
         returns: !!results,
         comments: [],
-        code: [...values.initializers(params), ...code],
+        code: [
+          ...values.initializers(params),
+          ...memoryAccess.initializers(),
+          ...code,
+        ],
       };
     }
-    const operation = readOperation(reader, opcode, values, context);
+    const operation = readOperation(
+      reader,
+      opcode,
+      values,
+      context,
+      memoryAccess
+    );
     append(operation, step);
     if (opcode === 0x22) {
       // local.tee writes the local and keeps that value on the operand stack.
@@ -925,6 +947,7 @@ export function readWasmBinary(source) {
     memory,
     globals: readVector(parts.get(6), readGlobal),
     i32Procedures: new Map(),
+    memoryProcedures: [],
     usedFunctions: new Set(functionNames),
   };
   const bodies = readVector(parts.get(10), (item) => item.slice());
@@ -934,6 +957,9 @@ export function readWasmBinary(source) {
   const procedures = bodies.map((body, index) =>
     readBody(body, named[index], context)
   );
-  procedures.push(...context.i32Procedures.values());
+  procedures.push(
+    ...context.i32Procedures.values(),
+    ...context.memoryProcedures
+  );
   return program([], procedures);
 }

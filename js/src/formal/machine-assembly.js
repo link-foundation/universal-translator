@@ -189,6 +189,7 @@ function gasFunction(item, texts) {
       ...(item.calls.get(name) ? ['pushq %rax'] : []),
     ],
     return: () => ['popq %rax', 'leave', 'ret'],
+    trap: () => ['ud2'],
     'return-nothing': () =>
       item.name === 'main'
         ? ['xorl %eax, %eax', 'leave', 'ret']
@@ -414,6 +415,7 @@ function armFunction(item, texts) {
       ...(item.calls.get(name) ? [armPush] : []),
     ],
     return: () => [armPop('x0'), ...epilogue],
+    trap: () => ['brk #0'],
     'return-nothing': () =>
       item.name === 'main' ? ['mov x0, #0', ...epilogue] : epilogue,
     'print-integer': () => [armPop('x0'), 'bl print_integer'],
