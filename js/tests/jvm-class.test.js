@@ -305,3 +305,31 @@ describe('JVM signed integer arithmetic', () => {
     }
   });
 });
+
+describe('JVM array bounds', () => {
+  it('checks loop-carried array indices before loading or storing', () => {
+    const bytes = readFileSync(
+      new URL(
+        '../../examples/programs/binary/ArrayBounds.class',
+        import.meta.url
+      )
+    );
+    const { main, functions } = readJvmClass(bytes);
+    expect(
+      main.code.filter(
+        ([op, name, arity]) =>
+          op === 'call' && name === 'jvm_array_index' && arity === 2
+      ).length
+    ).toBe(2);
+    const bounds = functions.find(({ name }) => name === 'jvm_array_index');
+    expect(bounds.code.filter(([kind]) => kind === 'trap').length).toBe(2);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(bytes);
+    for (const language of ['javascript', 'python']) {
+      const source = translator.translateJvmClass(bytes, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+});

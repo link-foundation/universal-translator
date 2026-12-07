@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -28,6 +28,11 @@ if (process.env.JVM_RUST_TRANSLATOR) {
 }
 
 const targets = ['javascript', 'python', 'c', 'wat'];
+const arrayBounds = join(fixtures, 'ArrayBounds.class');
+const boundsTargets = [
+  ['javascript', javascriptRuntime, javascriptStdinArgs()],
+  ['python', process.env.PYTHON || 'python3', ['-']],
+];
 const execute = (binary, args, input) =>
   execFileSync(binary, args, {
     input,
@@ -58,6 +63,53 @@ function runTranslated(target, translated, directory) {
   return runWat(file);
 }
 
+function expectTrap(binary, args, expected, input) {
+  const result = spawnSync(binary, args, { input, encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, expected);
+}
+
+function verifyArrayBounds(directory) {
+  const file = join(directory, 'ArrayBounds.class');
+  const original = readFileSync(arrayBounds);
+  const initializers = original.indexOf(
+    Buffer.from([0x06, 0xbc, 0x0a, 0x4c, 0x04, 0x3d, 0x04, 0x3e])
+  );
+  assert.ok(initializers > 0);
+  for (const [operation, offset, opcode] of [
+    ['negative store index', 4, 0x02],
+    ['upper load index', 6, 0x06],
+  ]) {
+    const bytes = Buffer.from(original);
+    bytes[initializers + offset] = opcode;
+    writeFileSync(file, bytes);
+    expectTrap(
+      'java',
+      ['-cp', directory, 'ArrayBounds'],
+      /ArrayIndexOutOfBoundsException/u
+    );
+    for (const [engine, translator, prefix] of translators) {
+      for (const [target, runner, args] of boundsTargets) {
+        const translated = execute(translator, [
+          ...prefix,
+          'translate',
+          'jvm-class',
+          target,
+          file,
+          '--all-or-nothing',
+        ]);
+        expectTrap(runner, args, /Machine trap/u, translated);
+        console.log(
+          `PASS ${operation} traps in JVM and ${target} using ${engine}`
+        );
+      }
+    }
+  }
+}
+
 const temp = mkdtempSync(join(tmpdir(), 'universal-translator-jvm-'));
 try {
   const releases =
@@ -72,6 +124,7 @@ try {
       join(fixtures, 'IntegerWrap.class'),
       '-2147483648\n2147483647\n-2147483647\n0\n-2\n6\n',
     ],
+    ['committed Java 8', arrayBounds, '7\n', ['javascript', 'python']],
   ];
   for (const release of releases) {
     assert.match(release, /^(?:[89]|1[0-9]|2[01])$/u);
@@ -94,13 +147,18 @@ try {
       arithmetic,
     ]);
   }
-  for (const [edition, classFile, expected] of classFiles) {
+  for (const [
+    edition,
+    classFile,
+    expected,
+    observedTargets = targets,
+  ] of classFiles) {
     const name = basename(classFile, '.class');
     const reference = java(dirname(classFile), name);
     assert.equal(reference, expected);
     const bytes = readFileSync(classFile);
     for (const [engine, translator, prefix] of translators) {
-      for (const target of targets) {
+      for (const target of observedTargets) {
         const args = [
           ...prefix,
           'translate',
@@ -117,6 +175,7 @@ try {
       }
     }
   }
+  verifyArrayBounds(temp);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

@@ -5,6 +5,10 @@ import {
   program,
 } from './machine-reader-shared.js';
 import {
+  jvmArrayIndex,
+  jvmArrayIndexProcedure,
+} from './machine-reader-jvm-arrays.js';
+import {
   isJvmIntegerBranch,
   jvmLoops,
   liftJvmLoop,
@@ -680,7 +684,9 @@ class MainBody {
         'array element opcode does not match the primitive type'
       );
     }
-    if (index === undefined || index < 0n || index >= array.length) {
+    if (index === undefined) {
+      this.checkArrayIndex(array.length, write);
+    } else if (index < 0n || index >= array.length) {
       throw this.reader.error('array index is outside the supported bounds');
     }
     if (!write) {
@@ -693,6 +699,19 @@ class MainBody {
       return;
     }
     this.storeArrayElement(array, index, boolean, value);
+  }
+
+  checkArrayIndex(length, write) {
+    this.usesArrayIndex = true;
+    const temporary = this.slotNames.length;
+    if (write) {
+      this.slotNames.push(`jvm_array_write${temporary}`);
+      this.code.push(['store', temporary]);
+    }
+    this.code.push(['push', Number(length)], ['call', jvmArrayIndex, 2]);
+    if (write) {
+      this.code.push(['load', temporary]);
+    }
   }
 
   storeArrayElement(array, index, boolean, value) {
@@ -708,12 +727,16 @@ class MainBody {
       );
     }
     const stored = value === undefined || !boolean ? value : value & 1n;
-    array.elements.set(index, this.branchDepth ? undefined : stored);
+    if (index === undefined) {
+      array.unknownElements = true;
+    } else {
+      array.elements.set(index, this.branchDepth ? undefined : stored);
+    }
     this.code.push(['store-element']);
   }
 
   knownElement(array, index) {
-    if (array.unknownElements) {
+    if (index === undefined || array.unknownElements) {
       return undefined;
     }
     return array.elements.has(index) ? array.elements.get(index) : 0n;
@@ -874,6 +897,9 @@ class MainBody {
     }
     if (this.usesI32Subtract) {
       procedures.push(i32SubtractProcedure(subtractHelper, addHelper));
+    }
+    if (this.usesArrayIndex) {
+      procedures.push(jvmArrayIndexProcedure());
     }
     return procedures;
   }

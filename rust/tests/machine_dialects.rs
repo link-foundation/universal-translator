@@ -684,6 +684,43 @@ fn lifts_wrapping_jvm_integer_addition_and_subtraction() {
 }
 
 #[test]
+fn lifts_dynamic_jvm_array_indices_with_bounds_checks() {
+    let bytes = include_bytes!("../../examples/programs/binary/ArrayBounds.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|op| matches!(op, Instruction::Call(name, 2) if name == "jvm_array_index"))
+            .count(),
+        2
+    );
+    let bounds = machine
+        .functions
+        .iter()
+        .find(|function| function.name == "jvm_array_index")
+        .unwrap();
+    assert_eq!(
+        bounds
+            .code
+            .iter()
+            .filter(|op| matches!(op, Instruction::Trap))
+            .count(),
+        2
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(bytes).unwrap();
+    for language in ["javascript", "python"] {
+        let text = translator
+            .translate_jvm_class(bytes, language, Options::default())
+            .unwrap();
+        let read_back = translator.to_meta(&text, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+}
+
+#[test]
 fn rejects_unsupported_primitive_array_types_and_invalid_operands() {
     let allocation = &[0x07, 0xbc, 0x0a, 0x4c][..];
     for (original, replacement, message) in [

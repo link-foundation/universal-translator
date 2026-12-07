@@ -5,6 +5,8 @@ use super::machine_reader_shared::{i32_add_procedure, i32_subtract_procedure};
 use crate::meta::GrammarError;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "machine_reader_jvm_arrays.rs"]
+mod arrays;
 #[path = "machine_reader_jvm_flow.rs"]
 mod flow;
 
@@ -564,6 +566,7 @@ struct MainBody<'source, 'pool> {
     frames: StackMaps<'pool>,
     uses_i32_add: bool,
     uses_i32_subtract: bool,
+    uses_array_index: bool,
     branch_depth: usize,
     branch_locals: BTreeSet<usize>,
     loops: BTreeMap<usize, flow::Loop>,
@@ -767,20 +770,22 @@ impl<'pool> MainBody<'_, 'pool> {
         } else {
             None
         };
-        let index = self.number(Kind::Int)?.ok_or_else(|| {
-            self.reader
-                .error("array index is outside the supported bounds")
-        })?;
+        let index = self.number(Kind::Int)?;
         let (id, _) = self.pop_array()?;
-        let array = &mut self.arrays[id];
+        let array = &self.arrays[id];
         self.reader.expect(
             array.descriptor == if boolean { "[Z" } else { "[I" },
             "array element opcode does not match the primitive type",
         )?;
-        self.reader.expect(
-            (0..array.length).contains(&index),
-            "array index is outside the supported bounds",
-        )?;
+        if let Some(index) = index {
+            self.reader.expect(
+                (0..array.length).contains(&index),
+                "array index is outside the supported bounds",
+            )?;
+        } else {
+            self.check_array_index(array.length, write);
+        }
+        let array = &mut self.arrays[id];
         if let Some(value) = value {
             if boolean && !matches!(value, Some(0 | 1)) {
                 // bastore keeps the low bit, including for a negative input.
@@ -794,16 +799,18 @@ impl<'pool> MainBody<'_, 'pool> {
                 ]);
             }
             let stored = value.map(|value| if boolean { value & 1 } else { value });
-            array
-                .elements
-                .insert(index, if self.branch_depth == 0 { stored } else { None });
+            if let Some(index) = index {
+                array
+                    .elements
+                    .insert(index, if self.branch_depth == 0 { stored } else { None });
+            } else {
+                array.unknown_elements = true;
+            }
             self.code.push(Instruction::StoreElement);
         } else {
-            let value = if array.unknown_elements {
-                None
-            } else {
-                array.elements.get(&index).copied().unwrap_or(Some(0))
-            };
+            let value = index
+                .filter(|_| !array.unknown_elements)
+                .and_then(|index| array.elements.get(&index).copied().unwrap_or(Some(0)));
             self.push_integer(Kind::Int, value, Instruction::LoadElement, true)?;
         }
         Ok(())
@@ -1176,6 +1183,9 @@ impl<'pool> MainBody<'_, 'pool> {
                 ADD_HELPER.into(),
             ));
         }
+        if self.uses_array_index {
+            functions.push(arrays::array_index_procedure());
+        }
         Ok(LoweredProgram {
             comments: Vec::new(),
             functions,
@@ -1271,6 +1281,7 @@ fn read_method_code(
                 frames,
                 uses_i32_add: false,
                 uses_i32_subtract: false,
+                uses_array_index: false,
                 branch_depth: 0,
                 branch_locals: BTreeSet::new(),
                 loops,

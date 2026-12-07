@@ -1,3 +1,4 @@
+{"id":"rule-set:data/grammars/rust/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/coverage.lino","sha256":"4bdfeeadb09c0de1c48907042570a61cf1162865c9463abe816691d0e976de82"}]}}
 {"id":"rule-set:data/grammars/rust/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/grammar.lino","sha256":"2ed32891ac2c9d4bc0288213773dae859aa13505dd0ab40b2a3d095e74f5ddfe"}]}}
 {"id":"rule-set:data/grammars/rust/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/mapping.lino","sha256":"503731b6e5060bd47405cd961f37ada8815ea03c3dbbca7518125dcadea04500"}]}}
 {"id":"rule-set:data/grammars/rust/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/node-types.lino","sha256":"d63d732deb63e3d6ea5efc7027100789490ea89b85c2f1b457ad1792d4966eaf"}]}}
