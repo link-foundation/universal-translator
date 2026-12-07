@@ -30,6 +30,7 @@
     "python@3.13": "name = \"world\"\nprint(f\"Hello {name}!\")\n",
     "python@3.5": "name = \"world\"\nprint(\"Hello \" + name + \"!\")\n",
     "r": "cat(\"Hello world!\\n\")\n",
+    "rocq": "From Stdlib Require Import String.\nOpen Scope string_scope.\nEval compute in \"Hello world!\n\".\n",
     "ruby": "puts \"Hello world!\"\n",
     "rust": "fn main() {\n    println!(\"Hello world!\");\n}\n",
     "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {\n        val name = \"world\"\n        println(\"Hello \" + name + \"!\")\n    }\n}\n",

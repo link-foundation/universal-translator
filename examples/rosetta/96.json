@@ -30,6 +30,7 @@
     "python@3.13": "",
     "python@3.5": "",
     "r": "# No statements.\n",
+    "rocq": "From Stdlib Require Import String.\nOpen Scope string_scope.\nEval compute in \"\".\n",
     "ruby": "# No statements.\n",
     "rust": "fn main() {}\n",
     "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {}\n}\n",

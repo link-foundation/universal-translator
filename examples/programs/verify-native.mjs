@@ -249,15 +249,17 @@ export function available(command) {
   return spawnSync('sh', ['-c', `command -v "${command}"`]).status === 0;
 }
 
-// The string that `Eval vm_compute in run main.` prints, with its doubled
-// quotes undone.
+// Textual evaluation results, in order, with their doubled quotes undone.
 function rocqOutput(printed) {
-  const start = printed.indexOf('= "');
-  const end = printed.lastIndexOf('"\n');
-  if (start < 0 || end < start) {
+  const results = [
+    ...printed.matchAll(
+      /^[ \t]*=[ \t]*(?:\r?\n[ \t]*)?"((?:[^"]|"")*)"[ \t]*\r?\n[ \t]*:[ \t]*(?:String\.)?string[ \t]*\r?$/gm
+    ),
+  ];
+  if (!results.length) {
     throw new Error(`Rocq printed no output string:\n${printed}`);
   }
-  return printed.slice(start + 3, end).replace(/""/g, '"');
+  return results.map(([, value]) => value.replace(/""/g, '"')).join('');
 }
 
 // The installed .NET is asked for its version once per worker.

@@ -92,6 +92,7 @@ fn read_quoted(
     line: usize,
     doubled: bool,
     triple: bool,
+    multiline: bool,
 ) -> Result<(String, usize), GrammarError> {
     let width = if triple { 3 } else { 1 };
     let mut index = start + width;
@@ -110,7 +111,7 @@ fn read_quoted(
             raw.extend(&source[index..(index + 2).min(source.len())]);
             index += 2;
         } else {
-            if source[index] == '\n' && quote != '`' && !triple {
+            if source[index] == '\n' && !multiline {
                 return Err(GrammarError::syntax("Unterminated text literal", line));
             }
             raw.push(source[index]);
@@ -818,7 +819,16 @@ impl<'a> Lexer<'a> {
                 .source
                 .get(start..start + 3)
                 .is_some_and(|part| part.iter().all(|c| *c == quote));
-        let (raw, end) = read_quoted(&self.source, start, quote, self.line, doubled, triple)?;
+        let multiline = triple || quote == '`' || self.syntax.id == "rocq";
+        let (raw, end) = read_quoted(
+            &self.source,
+            start,
+            quote,
+            self.line,
+            doubled,
+            triple,
+            multiline,
+        )?;
         let style = interpolation_style(self.syntax, quote, prefix);
         let kind = if self.syntax.id == "sql" && quote == '"' {
             TokenType::Name

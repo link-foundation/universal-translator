@@ -24,7 +24,7 @@ use crate::formal::numbers::{is_real, real_value, with_real_operands};
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{
     GrammarError, Node, Value, binary, block, callables::function_signature, later_calls, name,
-    rewrite, walk,
+    rewrite, text, walk,
 };
 
 pub(crate) struct Rocq;
@@ -59,6 +59,22 @@ pub(crate) fn comparison(operator: &str) -> Option<&'static str> {
 
 fn empty() -> Node {
     Node::new("Statements").with("statements", Vec::<Node>::new())
+}
+
+fn literal_output(p: &mut Parser) -> Parsed {
+    p.next()?; // Eval
+    p.next()?; // compute or vm_compute
+    p.expect("in")?;
+    let output = atom(p)?;
+    p.expect(".")?;
+    let value = output.str("value").unwrap_or_default();
+    if value.is_empty() {
+        return Ok(empty());
+    }
+    let without_newline = value.strip_suffix('\n');
+    Ok(Node::new("Print")
+        .with("value", text(without_newline.unwrap_or(value)))
+        .with("newline", without_newline.is_some()))
 }
 
 /// The meta type of a Rocq type spelling.
@@ -572,7 +588,15 @@ impl ParserDialect for Rocq {
         if p.is("Fixpoint") || p.is("with") || p.is("Definition") {
             return definition(p);
         }
-        // Eval and Set only run and print the program.
+        if p.is("Eval")
+            && (p.is_at("compute", 1) || p.is_at("vm_compute", 1))
+            && p.is_at("in", 2)
+            && p.kind(3) == TokenType::Text
+            && p.is_at(".", 4)
+        {
+            return literal_output(p);
+        }
+        // The generated Eval command displays output from the main action.
         skip_command(p)?;
         Ok(empty())
     }

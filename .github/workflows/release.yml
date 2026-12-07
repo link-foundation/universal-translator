@@ -642,8 +642,9 @@ jobs:
         env:
           LUA: lua5.4
         run: |
-          bun scripts/check-rosetta.mjs probe 19 cil,lean,lua
-          bun scripts/check-rosetta.mjs probe 96 cil,lean,lua
+          bun scripts/check-rosetta.mjs probe 19 cil,lean,lua,rocq
+          bun scripts/check-rosetta.mjs probe 96 cil,lean,lua,rocq
+          bun experiments/issue-57-session/rocq-literal-output.mjs
 
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'

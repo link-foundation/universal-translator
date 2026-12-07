@@ -17,7 +17,14 @@ import { rocqReals } from '../rocq-runtime.js';
 import { mappedLine } from '../../translation/emission-map.js';
 import { functionSignature } from '../../meta/callables.js';
 import { ioOperations } from '../../meta/io.js';
-import { laterCalls, name, node, rewrite, walk } from '../../meta/tree.js';
+import {
+  laterCalls,
+  name,
+  node,
+  rewrite,
+  text,
+  walk,
+} from '../../meta/tree.js';
 import {
   blankNode,
   commentNode,
@@ -556,9 +563,34 @@ const parser = (Base) =>
       if (this.is('Fixpoint') || this.is('with') || this.is('Definition')) {
         return this.definition();
       }
-      // Eval and Set only run and print the program.
+      if (
+        this.is('Eval') &&
+        (this.is('compute', 1) || this.is('vm_compute', 1)) &&
+        this.is('in', 2) &&
+        this.peek(3).type === 'text' &&
+        this.is('.', 4)
+      ) {
+        return this.literalOutput();
+      }
+      // The generated Eval command displays output from the main action.
       this.skipCommand();
       return node('Statements', { statements: [] });
+    }
+
+    literalOutput() {
+      this.next(); // Eval
+      this.next(); // compute or vm_compute
+      this.expect('in');
+      const { value } = this.atom();
+      this.expect('.');
+      if (value === '') {
+        return node('Statements', { statements: [] });
+      }
+      const newline = value.endsWith('\n');
+      return node('Print', {
+        value: text(newline ? value.slice(0, -1) : value),
+        newline,
+      });
     }
 
     // The words of a command up to the full stop that ends it.

@@ -54,6 +54,27 @@ it('reads independent Lean unit actions outside do syntax', () => {
   );
 });
 
+it('preserves independent Rocq literal evaluation as exact output', () => {
+  const engine = javascriptEngine();
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/RocqLiteralOutput.v',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const translated = engine.translate(source, 'rocq', 'javascript');
+  expect(observeProgram(translated, 'javascript', {}).stdout).toBe(
+    'He said "café". C:\\my folder\\new.\n\nwithout newline'
+  );
+  for (const test of [greeting, empty]) {
+    engine.assertMeaning(
+      test.source,
+      engine.translate(test.sources.rocq, 'rocq', 'javascript')
+    );
+  }
+});
+
 const page = (pageid, revid) => ({
   pageid,
   ns: 0,

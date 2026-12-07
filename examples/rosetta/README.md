@@ -146,6 +146,18 @@ LUA=lua5.4 bun scripts/check-rosetta.mjs probe 96 cil,lean,lua
 Set `ILASM` and `LEAN` if their executables are outside `PATH`. Append the
 path to a built Rust translator to include both engines.
 
+## Independent Rocq fixtures
+
+Rocq evaluates a literal string for each task. The greeting includes its line ending in the literal. The empty program evaluates an empty string. A second fixture checks doubled quotes, backslashes, UTF-8, multiple evaluations and a result without a final newline.
+
+```sh
+node experiments/issue-57-session/rocq-literal-output.mjs
+node scripts/check-rosetta.mjs probe 19 rocq
+node scripts/check-rosetta.mjs probe 96 rocq
+```
+
+Append the path to the built Rust translator to include both engines.
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

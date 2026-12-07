@@ -463,6 +463,17 @@ fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
 }
 
 #[test]
+fn preserves_independent_rocq_literal_evaluation_as_exact_output() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/RocqLiteralOutput.v");
+    let expected = r#"console.log("He said \"café\". C:\\my folder\\new.\n");
+process.stdout.write("without newline");"#;
+    let actual = translator.to_meta(source, "rocq").unwrap();
+    let expected = translator.to_meta(expected, "javascript").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None);
+}
+
+#[test]
 fn reads_lean_unit_actions_outside_do_syntax() {
     let translator = Translator::new();
     for (action, line) in [

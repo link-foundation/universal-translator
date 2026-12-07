@@ -95,8 +95,7 @@ function readQuoted(
   start,
   quote,
   line,
-  doubled = false,
-  triple = false
+  { doubled, triple, multiline }
 ) {
   const delimiter = triple ? quote.repeat(3) : quote;
   let index = start + delimiter.length;
@@ -112,7 +111,7 @@ function readQuoted(
       raw += source.slice(index, index + 2);
       index += 2;
     } else {
-      if (source[index] === '\n' && quote !== '`' && !triple) {
+      if (source[index] === '\n' && !multiline) {
         throw new SyntaxError('Unterminated text literal', line);
       }
       raw += source[index];
@@ -555,15 +554,14 @@ class Lexer {
     const start = prefixed ? this.index + prefixed.length : this.index;
     const quote = this.source[start];
     const doubled = Boolean(this.syntax.doubledQuotes);
-    const { raw, end } = readQuoted(
-      this.source,
-      start,
-      quote,
-      this.line,
-      doubled,
+    const triple =
       this.syntax.id === 'python' &&
-        this.source.startsWith(quote.repeat(3), start)
-    );
+      this.source.startsWith(quote.repeat(3), start);
+    const { raw, end } = readQuoted(this.source, start, quote, this.line, {
+      doubled,
+      triple,
+      multiline: triple || quote === '`' || this.syntax.id === 'rocq',
+    });
     const style = interpolationStyle(this.syntax, quote, prefixed);
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote === '"';
