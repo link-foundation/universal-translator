@@ -65,7 +65,7 @@ it('joins nested javac branches at the same forward exit', () => {
   const machine = readJvmClass(source);
   expect(
     machine.main.code.filter(
-      ([kind, name]) => kind === 'call' && name === 'jvm_i32_remainder'
+      ([kind, name]) => kind === 'arithmetic' && name === 'remainder'
     ).length
   ).toBe(3);
   const translator = createTranslator();
@@ -481,6 +481,11 @@ describe('JVM pre-tested loops', () => {
 });
 
 describe('JVM signed integer arithmetic', () => {
+  it('writes a signed division with a safe constant divisor to C', () => {
+    const translator = createTranslator();
+    assert.doesNotThrow(() => translator.translateJvmClass(fixture, 'c'));
+  });
+
   for (const [fixtureName, expected, status] of [
     [
       'IntegerQuotients',

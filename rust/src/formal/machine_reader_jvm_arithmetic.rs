@@ -36,15 +36,6 @@ impl MainBody<'_, '_, '_> {
                 .reader
                 .error("division by zero is outside the supported subset"));
         }
-        let name = if divide {
-            self.uses_i32_add = true;
-            self.uses_i32_subtract = true;
-            self.uses_i32_divide = true;
-            DIVIDE_HELPER
-        } else {
-            self.uses_i32_remainder = true;
-            REMAINDER_HELPER
-        };
         let value = left
             .zip(right.filter(|right| *right != 0))
             .map(|(left, right)| {
@@ -55,6 +46,27 @@ impl MainBody<'_, '_, '_> {
                     left.wrapping_rem(right)
                 })
             });
+        if right.is_some_and(|right| {
+            right != 0 && (right != -1 || left.is_some_and(|left| left != i64::from(i32::MIN)))
+        }) {
+            // A known safe divisor needs no trap or overflow handler.
+            let operator = if divide { "divide" } else { "remainder" };
+            self.push_integer(Kind::Int, value, Instruction::Arithmetic(operator), false)?;
+            // ECMAScript can produce negative zero for a negative dividend.
+            self.code
+                .extend([Instruction::Push(0.0), Instruction::Arithmetic("add")]);
+            self.materialize(None);
+            return Ok(());
+        }
+        let name = if divide {
+            self.uses_i32_add = true;
+            self.uses_i32_subtract = true;
+            self.uses_i32_divide = true;
+            DIVIDE_HELPER
+        } else {
+            self.uses_i32_remainder = true;
+            REMAINDER_HELPER
+        };
         self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
     }
 }

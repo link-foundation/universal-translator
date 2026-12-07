@@ -735,6 +735,21 @@ class MethodBody {
       left === undefined || right === undefined || right === 0n
         ? undefined
         : BigInt.asIntN(32, calculate(left, right));
+    if (
+      right !== undefined &&
+      right !== 0n &&
+      (right !== -1n || (left !== undefined && left !== -2147483648n))
+    ) {
+      // A known safe divisor needs no trap or overflow handler.
+      this.pushInteger('int', value, [
+        'arithmetic',
+        divide ? 'divide' : 'remainder',
+      ]);
+      // ECMAScript can produce negative zero for a negative dividend.
+      this.code.push(['push', 0], ['arithmetic', 'add']);
+      this.materialize();
+      return;
+    }
     let helper = remainderHelper;
     if (divide) {
       this.usesI32Add = true;

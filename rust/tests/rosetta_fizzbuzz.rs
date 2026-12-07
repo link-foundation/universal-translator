@@ -15,9 +15,7 @@ fn nested_java_branches_share_one_forward_join() {
             .main
             .code
             .iter()
-            .filter(|instruction| {
-                matches!(instruction, Instruction::Call(helper, 2) if helper == "jvm_i32_remainder")
-            })
+            .filter(|instruction| { matches!(instruction, Instruction::Arithmetic("remainder")) })
             .count(),
         3
     );
