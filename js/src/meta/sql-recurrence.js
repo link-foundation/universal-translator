@@ -604,15 +604,33 @@ function recoveredPlan(function_, inputs, fail) {
 const executable = (statements) =>
   statements?.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank');
 
-function scalarLoop(program) {
+function printedLoopPlans(program, fail) {
   if (program.functions?.length) {
     return undefined;
   }
   const statements = executable(closedMain(program));
-  if (statements?.length !== 2) {
+  if (!statements?.length || statements.length % 2 !== 0) {
     return undefined;
   }
-  const [initial, loop] = statements;
+  const plans = [];
+  for (let index = 0; index < statements.length; index += 2) {
+    const plan = printedLoopPlan(
+      statements[index],
+      statements[index + 1],
+      plans.length,
+      fail
+    );
+    if (!plan) {
+      return undefined;
+    }
+    validateTransitions(plan, fail, true);
+    plans.push(plan);
+  }
+  return plans;
+}
+
+// Each query has its own initialized scalar and an independent output ordinal.
+function printedLoopPlan(initial, loop, index, fail) {
   if (
     initial.kind !== 'Declaration' ||
     initial.type !== 'integer' ||
@@ -621,16 +639,6 @@ function scalarLoop(program) {
   ) {
     return undefined;
   }
-  return { initial, loop };
-}
-
-// The SQL ordinal increases on every transition, independently of the scalar.
-function printedLoopPlan(program, fail) {
-  const scalar = scalarLoop(program);
-  if (!scalar) {
-    return undefined;
-  }
-  const { initial, loop } = scalar;
   const body = executable(loop.body?.statements);
   if (body?.length !== 2) {
     return undefined;
@@ -645,7 +653,7 @@ function printedLoopPlan(program, fail) {
   ) {
     return undefined;
   }
-  const binding = stateBinding(0);
+  const binding = stateBinding(index);
   const variables = new Map([[initial.name, binding]]);
   return {
     ordered: true,
@@ -657,18 +665,14 @@ function printedLoopPlan(program, fail) {
   };
 }
 
-export function planSqliteRecurrence(program) {
+export function planSqliteRecurrences(program) {
   const fail = (message) => {
     throw new UnsupportedRecurrence(message);
   };
   try {
     const inputs = recurrenceInputs(program, fail);
     if (!inputs) {
-      const plan = printedLoopPlan(program, fail);
-      if (plan) {
-        validateTransitions(plan, fail, true);
-      }
-      return plan;
+      return printedLoopPlans(program, fail);
     }
     const { function_, rows } = inputs;
     const recurrence = recoveredPlan(function_, rows, fail);
@@ -676,7 +680,7 @@ export function planSqliteRecurrence(program) {
     if (plan) {
       validateTransitions(plan, fail, !recurrence);
     }
-    return plan;
+    return plan && [plan];
   } catch (error) {
     if (!(error instanceof UnsupportedRecurrence)) {
       throw error;
@@ -775,12 +779,12 @@ export function planSqliteCountedOutput(program) {
 }
 
 export function normalizeSqliteRecurrence(program) {
-  const plan = planSqliteRecurrence(program);
-  if (!plan) {
+  const plans = planSqliteRecurrences(program);
+  if (!plans) {
     return program;
   }
-  const lifted = liftRecursion(plan).statements;
-  const functions = plan.ordered ? [] : lifted.splice(0, 1);
+  const lifted = plans.flatMap((plan) => liftRecursion(plan).statements);
+  const functions = plans[0].ordered ? [] : lifted.splice(0, 1);
   return {
     ...program,
     functions,

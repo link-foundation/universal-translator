@@ -97,3 +97,5 @@ Read and write MATLAB/Octave colon loops with explicit signed 32-bit integer str
 Read and write R loops over qualified `base::seq.int` with signed literal integer controls, including empty ranges.
 
 Read Jasmin integer output that loads its argument directly from a local variable, and verify six independent machine-language sources for the stepped-loop task.
+
+Read and write consecutive SQLite scalar recurrences in script order, with independent bindings and integer safety checks for each query.

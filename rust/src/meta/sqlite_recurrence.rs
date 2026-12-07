@@ -723,9 +723,7 @@ fn closed_main(program: &Node) -> Option<&Node> {
     Some(main)
 }
 
-fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
-    let main = closed_main(program)?;
-    let [initial, loop_] = executable_statements(main).try_into().ok()?;
+fn printed_loop_plan(initial: &Node, loop_: &Node, index: usize, fail: Diagnostic) -> Option<Plan> {
     if !initial.is("Declaration") || initial.str("type") != Some("integer") || !loop_.is("While") {
         return None;
     }
@@ -738,7 +736,7 @@ fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
         return None;
     }
     let variable = initial.str("name")?;
-    let binding = state_binding(0);
+    let binding = state_binding(index);
     let variables = BTreeMap::from([(variable, binding.as_str())]);
     let guard = condition(loop_.node("condition")?, &variables, fail, false).ok()?;
     let result = integer_expression(output.node("value")?, &variables, fail, false).ok()?;
@@ -810,18 +808,30 @@ fn executable_statements(body: &Node) -> Vec<&Node> {
         .collect()
 }
 
-pub(crate) fn plan(program: &Node) -> Option<Plan> {
+pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
     let fail = |message: &str| GrammarError::new(message.to_owned());
-    let (plan, require_positive_zero) = if let Some((function, rows)) = recurrence_inputs(program) {
-        match recover_plan(function, &rows, &fail) {
+    if let Some((function, rows)) = recurrence_inputs(program) {
+        let (plan, require_positive_zero) = match recover_plan(function, &rows, &fail) {
             Some(plan) => (plan, false),
             None => (control_plan(function, rows, &fail)?, true),
-        }
-    } else {
-        (printed_loop_plan(program, &fail)?, true)
-    };
-    validate_transitions(&plan, &fail, require_positive_zero).ok()?;
-    Some(plan)
+        };
+        validate_transitions(&plan, &fail, require_positive_zero).ok()?;
+        return Some(vec![plan]);
+    }
+
+    let statements = executable_statements(closed_main(program)?);
+    if statements.is_empty() || !statements.len().is_multiple_of(2) {
+        return None;
+    }
+    statements
+        .chunks_exact(2)
+        .enumerate()
+        .map(|(index, pair)| {
+            let plan = printed_loop_plan(pair[0], pair[1], index, &fail)?;
+            validate_transitions(&plan, &fail, true).ok()?;
+            Some(plan)
+        })
+        .collect()
 }
 
 pub(crate) fn sql_binding(binding: &str) -> String {
@@ -829,11 +839,13 @@ pub(crate) fn sql_binding(binding: &str) -> String {
 }
 
 pub(crate) fn normalize(program: Node) -> Node {
-    let Some(plan) = plan(&program) else {
+    let Some(plans) = plans(&program) else {
         return program;
     };
-    let ordered = plan.ordered;
-    let mut lifted = lift_recursion(plan).node_list("statements").into_iter();
+    let ordered = plans[0].ordered;
+    let mut lifted = plans
+        .into_iter()
+        .flat_map(|plan| lift_recursion(plan).node_list("statements"));
     let functions: Vec<_> = if ordered {
         Vec::new()
     } else {

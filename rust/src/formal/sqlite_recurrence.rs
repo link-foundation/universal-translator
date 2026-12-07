@@ -372,6 +372,9 @@ fn counted_output(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Par
     ))
 }
 
+#[derive(Default)]
+struct ScalarQueries(usize);
+
 pub(super) fn read(parser: &mut Parser) -> Parsed {
     let line = parser.current().line;
     let fail = |message: &str| {
@@ -394,8 +397,16 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     if ordered && (rows.len() != 1 || rows[0].0 != 0) {
         return Err(fail("expected one ordered seed with row key zero"));
     }
+    let offset = if ordered {
+        let index = &mut parser.state::<ScalarQueries>().0;
+        let offset = *index;
+        *index += 1;
+        offset
+    } else {
+        0
+    };
     let bindings = (0..state.columns.len() - 1)
-        .map(state_binding)
+        .map(|index| state_binding(offset + index))
         .collect::<Vec<_>>();
     let columns = state.columns[1..]
         .iter()

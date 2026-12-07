@@ -237,6 +237,49 @@ describe('SQLite output from each scalar loop iteration', () => {
     }
   });
 
+  it('keeps sequential recurrences isolated and in script order', () => {
+    const independent = readFileSync(
+      new URL(
+        '../../examples/rosetta/loops-for-step/progression.sql',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const [first, second] = independent.trim().split(/;\s+/u);
+    const stepped = `let term = -4;
+      while (term <= 7) {
+        console.log(term);
+        term = term + 3;
+      }
+      let multiple = 0;
+      while (multiple <= 10) {
+        console.log(multiple);
+        multiple = multiple + 5;
+      }`;
+    const compare = (translation) =>
+      checkEquivalence(translator, {
+        source: stepped,
+        from: 'javascript',
+        to: 'sql',
+        translation,
+      });
+    for (const translation of [undefined, independent]) {
+      const result = compare(translation);
+      assert.ok(result.equivalent, JSON.stringify(result.differences));
+      assert.equal(result.translation.match(/WITH RECURSIVE/gu).length, 2);
+    }
+    assert.equal(compare(`${second}\n${first};`).equivalent, false);
+    assert.throws(
+      () =>
+        translator.translate(
+          stepped.replace('let multiple = 0;', 'let multiple = term;'),
+          'javascript',
+          'sql'
+        ),
+      /non-query-program/u
+    );
+  });
+
   it('requires a deterministic ordinal, guarded output and portable arithmetic', () => {
     for (const [before, after, reason] of [
       ['(0, 1024)', '(0, 1024), (1, 16)', /one ordered seed/u],

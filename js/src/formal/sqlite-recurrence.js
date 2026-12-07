@@ -332,7 +332,7 @@ const countingLoop = (variable, start, end, statements) =>
     body: block(statements),
   });
 
-export function readSqliteRecurrence(parser) {
+export function readSqliteRecurrence(parser, nextScalarIndex) {
   const { line } = parser.expect('with');
   const fail = (message) => {
     throw new SyntaxError(
@@ -350,15 +350,16 @@ export function readSqliteRecurrence(parser) {
   const state = cte(parser, fail);
   const recursive = recursion(parser, seed, state, fail);
   const terminal = terminalRow(parser, state, fail);
-  const entries = state.columns
-    .slice(1)
-    .map((column, index) => [column, stateBinding(index)]);
-  const columns = new Map(entries);
-  const bindings = entries.map(([, binding]) => binding);
   const { ordered } = recursive;
   if (ordered && (rows.length !== 1 || rows[0].key !== 0)) {
     fail('expected one ordered seed with row key zero');
   }
+  const offset = ordered ? nextScalarIndex() : 0;
+  const entries = state.columns
+    .slice(1)
+    .map((column, index) => [column, stateBinding(offset + index)]);
+  const columns = new Map(entries);
+  const bindings = entries.map(([, binding]) => binding);
   const next = recursive.next.map((item) =>
     integerExpression(item, columns, fail)
   );

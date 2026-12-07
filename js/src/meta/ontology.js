@@ -19,7 +19,7 @@ import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
 import {
   planSqliteCountedOutput,
-  planSqliteRecurrence,
+  planSqliteRecurrences,
 } from './sql-recurrence.js';
 
 const sourceOf = (file) => {
@@ -781,7 +781,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
     target === 'sql' &&
     !route.ways?.length &&
     present.has('non-query-program') &&
-    (planSqliteRecurrence(meta) || planSqliteCountedOutput(meta));
+    (planSqliteRecurrences(meta) || planSqliteCountedOutput(meta));
   for (const term of present) {
     if (
       sqliteRecurrence &&

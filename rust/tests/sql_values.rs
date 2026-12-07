@@ -6,6 +6,45 @@ use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
 #[test]
+fn sqlite_scalar_recurrences_keep_independent_state_and_script_order() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-for-step/progression.sql");
+    let source = "let term = -4;
+        while (term <= 7) {
+            console.log(term);
+            term = term + 3;
+        }
+        let multiple = 0;
+        while (multiple <= 10) {
+            console.log(multiple);
+            multiple = multiple + 5;
+        }";
+    let compare = |translation| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    for translation in [None, Some(sql)] {
+        let result = compare(translation);
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert_eq!(result.translation.matches("WITH RECURSIVE").count(), 2);
+    }
+    let (first, second) = sql.split_once(';').unwrap();
+    let reversed = format!("{second}\n{first};");
+    assert!(!compare(Some(&reversed)).equivalent);
+    let linked = source.replace("let multiple = 0;", "let multiple = term;");
+    assert!(
+        translator
+            .translate(&linked, "javascript", "sql", Mode::Literal)
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_counted_output_preserves_nested_loops_and_complete_rows() {
     let translator = Translator::new();
     let sql = include_str!("../../examples/rosetta/loops-for/triangle.sql");

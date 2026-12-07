@@ -9,7 +9,7 @@ import {
 } from '../../meta/sql-values.js';
 import {
   planSqliteCountedOutput,
-  planSqliteRecurrence,
+  planSqliteRecurrences,
 } from '../../meta/sql-recurrence.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
@@ -398,6 +398,8 @@ function scriptProjection(projection) {
 
 const parser = (Base) =>
   class SqlParser extends Base {
+    scalarQueries = 0;
+
     program() {
       const program = super.program();
       if (program.items.filter((item) => item.kind === 'Function').length > 1) {
@@ -455,7 +457,7 @@ const parser = (Base) =>
         return super.item();
       }
       if (this.is('with')) {
-        return readSqliteRecurrence(this);
+        return readSqliteRecurrence(this, () => this.scalarQueries++);
       }
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();
@@ -578,9 +580,11 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
-      const recurrence = planSqliteRecurrence(program);
-      if (recurrence) {
-        this.lines.push(writeSqliteRecurrence(recurrence));
+      const recurrences = planSqliteRecurrences(program);
+      if (recurrences) {
+        for (const recurrence of recurrences) {
+          this.lines.push(writeSqliteRecurrence(recurrence));
+        }
       } else {
         const countedOutput = planSqliteCountedOutput(program);
         if (countedOutput) {

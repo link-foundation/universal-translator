@@ -341,3 +341,9 @@ Visual Basic and Zig bring the stepped-loop contract to 121 of 123 textual
 targets and both binaries. Both engines verified the independent sources in
 their native runtimes. SQLite and Swift 1 remain.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/conventional-stepped-loops.log.gz)
+
+Consecutive closed SQLite recurrences bring the pinned stepped-loop contract
+to 122 textual targets and both binary formats. Both engines verify
+query-local state, script order and native output. Swift 1 still needs native
+verification.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-sequence.log.gz)
