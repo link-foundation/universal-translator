@@ -24,6 +24,7 @@ natural:
       else: (literal: 'If not, do these steps')
       while: (sequence: (literal: 'While ') (capture: condition) (literal: ', do these steps again'))
       for: (sequence: (literal: 'For each ') (capture: variable) (literal: ' from ') (capture: start) (literal: ' to ') (capture: last) (literal: ', do these steps'))
+      for-stepped: (sequence: (literal: 'For each ') (capture: variable) (literal: ' from ') (literal: '“range” (') (capture: start) (literal: ') (') (capture: end) (literal: ') (') (capture: step) (literal: '), do these steps'))
       for-each: (sequence: (literal: 'For each ') (capture: variable) (literal: ' in ') (capture: array) (literal: ', do these steps'))
       join: (sequence: (capture: left) (literal: ' then ') (capture: right))
       equal: (choice: (sequence: (capture: left) (literal: ' equals ') (capture: right)) (sequence: (capture: left) (literal: ' = ') (capture: right)) (sequence: (capture: left) (literal: ' == ') (capture: right)))

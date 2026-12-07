@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import task from '../../examples/rosetta/564.json' with { type: 'json' };
-import { createTranslator } from '../../js/src/index.js';
+import {
+  checkDescription,
+  checkText,
+  createTranslator,
+  naturalLanguage,
+  naturalLanguageIds,
+} from '../../js/src/index.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 
 const translator = createTranslator();
 const python = process.env.PYTHON ?? 'python';
+const profiles = process.argv.includes('--natural')
+  ? naturalLanguageIds().filter(
+      (id) => naturalLanguage(id).templates['for-stepped']?.length
+    )
+  : [];
+
+for (const profile of profiles) {
+  assert.deepEqual(checkDescription(profile), [], profile);
+}
 
 function observe(source) {
   const result = spawnSync(python, ['-'], { input: source, encoding: 'utf8' });
@@ -75,4 +90,24 @@ for (const { name, source, stdout, error = '' } of cases) {
     name
   );
   console.log(JSON.stringify({ case: name, readBack: true, ...expected }));
+  for (const profile of profiles) {
+    const text = translator.fromMeta(meta, profile);
+    assert.deepEqual(checkText(text, profile), [], profile);
+    const readBack = translator.toMeta(text, profile);
+    assert.equal(meaningDifference(meta, readBack), undefined, profile);
+    assert.deepEqual(
+      observe(translator.fromMeta(readBack, 'python')),
+      expected,
+      profile
+    );
+  }
+}
+
+if (profiles.length) {
+  console.log(
+    JSON.stringify({
+      profiles,
+      nativeRoundTrips: profiles.length * cases.length,
+    })
+  );
 }

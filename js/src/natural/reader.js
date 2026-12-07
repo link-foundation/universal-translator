@@ -456,7 +456,15 @@ const statementKeys = [
   'nothing',
   'evaluate',
 ];
-const blockKeys = ['else-if', 'else', 'if', 'while', 'for', 'for-each'];
+const blockKeys = [
+  'else-if',
+  'else',
+  'if',
+  'while',
+  'for-stepped',
+  'for',
+  'for-each',
+];
 const functionKeys = ['function', 'function-without-parameters'];
 
 function questionStatement(key, slots) {
@@ -654,14 +662,20 @@ class ProgramReader {
         body,
       });
     }
-    if (key === 'for') {
+    if (key === 'for' || key === 'for-stepped') {
       return node('CountingLoop', {
         variable: slots.variable,
         start: slots.start,
-        end: add(slots.last, number(1)),
+        ...(key === 'for-stepped'
+          ? { end: slots.end, step: slots.step }
+          : { end: add(slots.last, number(1)) }),
         body,
       });
     }
+    return this.otherwise(line, statements, body, sentence);
+  }
+
+  otherwise(line, statements, body, { key, slots }) {
     // "Otherwise" continues the innermost open conditional before it.
     let open = statements.at(-1);
     if (open?.kind !== 'If') {

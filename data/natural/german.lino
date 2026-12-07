@@ -52,6 +52,7 @@ natural:
       else: (literal: 'Sonst tue dies')
       while: (sequence: (literal: 'Solange ') (capture: condition) (literal: ', wiederhole dies'))
       for: (sequence: (literal: 'Für jedes ') (capture: variable) (literal: ' von ') (capture: start) (literal: ' bis ') (capture: last) (literal: ' wiederhole dies'))
+      for-stepped: (sequence: (literal: 'Für jedes ') (capture: variable) (literal: ' von ') (capture: start) (literal: ' bis ausschließlich ') (capture: end) (literal: ' in Schritten von ') (capture: step) (literal: ' wiederhole dies'))
       call: (sequence: (capture: callee) (literal: ' von (') (capture: arguments) (literal: ')'))
       call-without-arguments: (sequence: (capture: callee) (literal: ' ohne Argumente'))
       join: (sequence: (capture: left) (literal: ' gefolgt von ') (capture: right))

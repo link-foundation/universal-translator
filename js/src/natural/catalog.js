@@ -38,10 +38,10 @@ export const optionalTemplateKeys = [...productionSchema]
 // what they say.
 const everydayTemplateKeys = ['increase', 'decrease'];
 
-// Reflection words only introduce complete phrases; they do not prevent a
-// program from using an ordinary name such as "source" or "information".
+// These words introduce complete phrases and can also appear in program names.
 const contextualTemplate = (key) =>
-  key === 'documentation' || /^(question|answer)-/u.test(key);
+  ['documentation', 'for-stepped'].includes(key) ||
+  /^(question|answer)-/u.test(key);
 
 // Restricted standards can invoke the same operations without adding words to
 // their vocabulary. Quoted operation names are technical data, like program

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import { naturalLanguage, naturalLanguageIds } from '../src/natural/catalog.js';
 import doors from '../../examples/rosetta/564.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
@@ -174,6 +175,29 @@ for (let number of numbers) {
 });
 
 describe('Python stepped range', () => {
+  it('keeps the exclusive bounds and the step in controlled-language loops', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    const profiles = naturalLanguageIds().filter(
+      (id) => naturalLanguage(id).templates['for-stepped']?.length
+    );
+    expect(profiles).toContain('english');
+    expect(profiles).toContain('minimal-french');
+    for (const profile of profiles) {
+      const written = translator.fromMeta(meta, profile);
+      expect(meaningDifference(meta, translator.toMeta(written, profile))).toBe(
+        undefined
+      );
+    }
+    const signed = translator.translate(
+      'for index in range(7, 0, -2):\n    print(index)\n',
+      'python',
+      'english'
+    );
+    expect(signed).toContain(
+      'For each index from 7 to 0 exclusive in steps of -2, repeat this:'
+    );
+  });
+
   it('keeps the signed step in Python range loops and preserves it on read-back', () => {
     const source =
       'values = [0] * 6\nfor index in range(0, 6, 2,):\n    values[index] = 4\n' +

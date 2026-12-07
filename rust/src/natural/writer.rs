@@ -619,15 +619,21 @@ impl Writer<'_> {
                 self.block(statement.node("body"), depth + 1)
             }
             "CountingLoop" => {
-                // Natural languages count up to the last value, not past it.
-                let end = child(statement, "end")?.clone();
-                let last = subtract(end, number(1.0));
-                let slots = Slots::from([
+                let end = child(statement, "end")?;
+                let mut slots = Slots::from([
                     ("variable", self.name(statement.str("variable"))),
                     ("start", self.expression(statement.node("start"))?),
-                    ("last", self.expression(Some(&last))?),
                 ]);
-                self.sentence(depth, "for", &slots, true)?;
+                let key = if let Some(step) = statement.node("step") {
+                    slots.insert("end", self.expression(Some(end))?);
+                    slots.insert("step", self.expression(Some(step))?);
+                    "for-stepped"
+                } else {
+                    let last = subtract(end.clone(), number(1.0));
+                    slots.insert("last", self.expression(Some(&last))?);
+                    "for"
+                };
+                self.sentence(depth, key, &slots, true)?;
                 self.block(statement.node("body"), depth + 1)
             }
             "ForEach" => {

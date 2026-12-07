@@ -21,10 +21,6 @@ defineSupportGroup('writer-without-query', (target) => {
   );
 });
 defineSupportGroup('writer-query-es5', ['javascript@es5']);
-defineSupportGroup(
-  'writer-without-stepped-range',
-  (target) => baseId(target) !== 'python'
-);
 defineSupportGroup('writer-eager-query', (target) =>
   ['javascript', 'typescript'].includes(baseId(target))
 );

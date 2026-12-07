@@ -232,6 +232,10 @@ natural-syntax:
       means: CountingLoop
       required: yes
       captures: (variable: word) (start: expression) (last: expression)
+    for-stepped:
+      means: CountingLoop
+      required: no
+      captures: (variable: word) (start: expression) (end: expression) (step: expression)
     for-each:
       means: ForEach
       required: no

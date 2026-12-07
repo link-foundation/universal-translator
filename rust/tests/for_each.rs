@@ -5,6 +5,7 @@
 
 use universal_translator::Mode;
 use universal_translator::meta::{Node, walk};
+use universal_translator::natural::{natural_language, natural_language_ids};
 use universal_translator::translator::{Translator, language_ids, meaning_difference};
 
 const SOURCE: &str = "const numbers = [3, 4, 5];
@@ -130,6 +131,41 @@ fn reads_the_variable_stride_in_the_independent_python_100_doors_program() {
         .from_meta(&meta, "python", Mode::ContextDependent)
         .unwrap();
     assert!(written.contains("range(stride, 101, stride)"));
+}
+
+#[test]
+fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
+        .unwrap();
+    let profiles: Vec<_> = natural_language_ids()
+        .into_iter()
+        .filter(|id| {
+            natural_language(id)
+                .unwrap()
+                .templates
+                .get("for-stepped")
+                .is_some_and(|templates| !templates.is_empty())
+        })
+        .collect();
+    assert!(profiles.contains(&"english"));
+    assert!(profiles.contains(&"minimal-french"));
+    for profile in profiles {
+        let written = translator
+            .from_meta(&meta, profile, Mode::ContextDependent)
+            .unwrap_or_else(|error| panic!("{profile}: {error}"));
+        let back = translator.to_meta(&written, profile).unwrap();
+        assert!(meaning_difference(&meta, &back).is_none(), "{profile}");
+    }
+    let signed = translate(
+        "for index in range(7, 0, -2):\n    print(index)\n",
+        "python",
+        "english",
+    );
+    assert!(signed.contains("For each index from 7 to 0 exclusive in steps of -2, repeat this:"));
 }
 
 #[test]

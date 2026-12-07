@@ -726,7 +726,9 @@ fn reflection_templates(
 }
 
 fn contextual_template(key: &str) -> bool {
-    key == "documentation" || key.starts_with("question-") || key.starts_with("answer-")
+    matches!(key, "documentation" | "for-stepped")
+        || key.starts_with("question-")
+        || key.starts_with("answer-")
 }
 
 /// Templates become token lists once, with slot tokens for the holes.

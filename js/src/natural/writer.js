@@ -504,6 +504,18 @@ class Writer {
         },
         true
       );
+    } else if (statement.step) {
+      this.sentence(
+        depth,
+        'for-stepped',
+        {
+          variable: [word(writeName(statement.variable, this.language))],
+          start: this.expression(statement.start),
+          end: this.expression(statement.end),
+          step: this.expression(statement.step),
+        },
+        true
+      );
     } else {
       // Natural languages count up to the last value, not past it.
       this.sentence(

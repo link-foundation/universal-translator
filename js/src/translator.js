@@ -225,6 +225,11 @@ function checkTarget(to, mode, commonLibrary) {
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
 defineSupportGroup('writer-natural', isNaturalLanguage);
+defineSupportGroup('writer-without-stepped-range', (target) =>
+  isNaturalLanguage(target)
+    ? !naturalLanguage(target).templates['for-stepped']?.length
+    : splitVersion(target).id !== 'python'
+);
 defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)

@@ -26,6 +26,7 @@ natural:
       else: (literal: 'Wenn nicht, tue dies')
       while: (sequence: (literal: 'Solange ') (capture: condition) (literal: ', tue dies viele Male'))
       for: (sequence: (literal: 'Für alle ') (capture: variable) (literal: ' von ') (capture: start) (literal: ' bis ') (capture: last) (literal: ', tue dies'))
+      for-stepped: (sequence: (literal: 'Für alle ') (capture: variable) (literal: ' von ') (literal: '„range“ (') (capture: start) (literal: ') (') (capture: end) (literal: ') (') (capture: step) (literal: '), tue dies'))
       call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
       join: (sequence: (capture: left) (literal: ' dann ') (capture: right))
       negate: (sequence: (literal: 'das Gegenteil von ') (capture: operand))

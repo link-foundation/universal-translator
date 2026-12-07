@@ -44,7 +44,15 @@ const STATEMENT_KEYS: [&str; 18] = [
     "nothing",
     "evaluate",
 ];
-const BLOCK_KEYS: [&str; 6] = ["else-if", "else", "if", "while", "for", "for-each"];
+const BLOCK_KEYS: [&str; 7] = [
+    "else-if",
+    "else",
+    "if",
+    "while",
+    "for-stepped",
+    "for",
+    "for-each",
+];
 const FUNCTION_KEYS: [&str; 2] = ["function", "function-without-parameters"];
 
 static NAME_START: LazyLock<Regex> =
@@ -983,13 +991,19 @@ impl ProgramReader<'_> {
                         .with("body", body),
                 ));
             }
-            "for" => {
-                let last = expression_slot(&mut slots, "last").unwrap_or_else(|| number(0.0));
+            "for" | "for-stepped" => {
+                let end = if key == "for-stepped" {
+                    expression_slot(&mut slots, "end")
+                } else {
+                    let last = expression_slot(&mut slots, "last").unwrap_or_else(|| number(0.0));
+                    Some(add(last, number(1.0)))
+                };
                 return Ok(Some(
                     Node::new("CountingLoop")
                         .with("variable", name_slot(&mut slots, "variable"))
                         .with_opt("start", expression_slot(&mut slots, "start"))
-                        .with("end", add(last, number(1.0)))
+                        .with_opt("end", end)
+                        .with_opt("step", expression_slot(&mut slots, "step"))
                         .with("body", body),
                 ));
             }
