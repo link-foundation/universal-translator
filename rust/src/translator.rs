@@ -1100,7 +1100,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     natural::is_natural_language(id) || crate::formal::io::supports_file_bytes(id)
                 })
                 .into_iter()
-                .chain(["javascript@es5", "python@2"])
+                .chain(["javascript@es5"])
                 .collect(),
             ),
             (

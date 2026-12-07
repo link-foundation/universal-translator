@@ -33,7 +33,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
             | "php"
             | "cpp"
             | "wat"
-    ) && !matches!(version, Some("es5" | "2"))
+    ) && version != Some("es5")
 }
 
 pub(crate) fn supports_arguments(target: &str) -> bool {

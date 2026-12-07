@@ -41,9 +41,7 @@ export function supportsFileBytes(target) {
       'php',
       'cpp',
       'wat',
-    ].includes(id) &&
-    version !== 'es5' &&
-    version !== '2'
+    ].includes(id) && version !== 'es5'
   );
 }
 

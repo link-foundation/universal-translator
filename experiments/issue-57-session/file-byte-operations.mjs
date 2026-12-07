@@ -24,6 +24,7 @@ for (const engine of engines) {
     'javascript',
     'typescript',
     'python',
+    'python@2',
     'rust',
     'lua',
     'lua@5.1',
@@ -49,12 +50,26 @@ for (const engine of engines) {
     }
     console.log(`PASS ${engine.name} byte file operations to ${target}`);
   }
-  for (const target of ['javascript@es5', 'python@2']) {
-    assert.throws(
-      () => engine.translate(source, 'javascript', target),
-      /file-bytes/u
-    );
-  }
+  assert.throws(
+    () => engine.translate(source, 'javascript', 'javascript@es5'),
+    /file-bytes/u
+  );
+}
+
+for (const target of ['python', 'python@2']) {
+  const invalidPythonWrite = `from common_library import write_file_bytes
+try:
+    write_file_bytes("output.bin", [0, 256])
+except ValueError:
+    print("invalid byte")
+`;
+  const { stdout, files } = observeProgram(invalidPythonWrite, target, {
+    files: { 'output.bin': Buffer.from([255, 0]) },
+    written: ['output.bin'],
+  });
+  assert.equal(stdout, 'invalid byte\n');
+  assert.deepEqual(files, [['output.bin', Buffer.from([255, 0])]]);
+  console.log(`PASS ${target} rejected invalid bytes before writing`);
 }
 
 for (const target of ['php', 'php@5']) {

@@ -3,7 +3,6 @@
 import socket
 import sys
 from collections import deque
-from concurrent.futures import Future
 from threading import Thread
 
 
@@ -104,11 +103,11 @@ def write_file(path, contents):
 
 def read_file_bytes(path):
     with open(path, "rb") as file:
-        return list(file.read())
+        return list(bytearray(file.read()))
 
 
 def write_file_bytes(path, contents):
-    data = bytes(contents)
+    data = bytearray(contents)
     with open(path, "wb") as file:
         file.write(data)
 
@@ -118,6 +117,8 @@ def process_arguments(include_program):
 
 
 def thread_start(worker):
+    from concurrent.futures import Future
+
     result = Future()
 
     def run():
