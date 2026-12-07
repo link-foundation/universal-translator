@@ -53,6 +53,7 @@ describe('public translation API', () => {
       'queuePeek',
       'queueSize',
       'readFile',
+      'readFileBytes',
       'readFileLines',
       'readLine',
       'stackCreate',
@@ -61,6 +62,7 @@ describe('public translation API', () => {
       'stackPush',
       'stackSize',
       'writeFile',
+      'writeFileBytes',
       'writeInteger',
       'writeText',
     ]);
