@@ -653,6 +653,7 @@ jobs:
               bun experiments/issue-16-c-stdio.mjs
               bun experiments/issue-16-rust-print.mjs
               bun experiments/issue-16-wasm-binary.mjs
+              bun experiments/issue-57-session/string-length-binaries.mjs
               bun experiments/issue-57-session/repeat-a-string-binaries.mjs
               bun experiments/issue-57-session/java-string-builders.mjs
               bun experiments/issue-16-jvm-class.mjs

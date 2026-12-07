@@ -35,6 +35,25 @@ fn guard_address(name: String, size: u64, width: usize) -> Procedure {
     memory_procedure(name, 2, &["base", "offset"], true, code)
 }
 
+fn load_byte(name: String, address: &str) -> Procedure {
+    use Instruction::{Call, ElementIndex, Load, LoadElement, Return};
+    memory_procedure(
+        name,
+        3,
+        &["base", "offset", "memory"],
+        true,
+        vec![
+            Load(2),
+            Load(0),
+            Load(1),
+            Call(address.into(), 2),
+            ElementIndex,
+            LoadElement,
+            Return,
+        ],
+    )
+}
+
 fn load_real(name: String, address: &str) -> Procedure {
     use Instruction::{Call, Load, Return};
     let mut helper = memory_procedure(
@@ -317,11 +336,13 @@ pub(super) struct WordMemory {
     size: u64,
     address: Option<Procedure>,
     real_address: Option<Procedure>,
+    byte_address: Option<Procedure>,
     load: Option<Procedure>,
     store: Option<Procedure>,
     copy: Option<Procedure>,
     real_load: Option<Procedure>,
     real_store: Option<Procedure>,
+    byte_load: Option<Procedure>,
 }
 
 pub(super) fn read_copy_immediates(reader: &mut Reader<'_>) -> Result<()> {
@@ -378,11 +399,13 @@ impl WordMemory {
             size,
             address: None,
             real_address: None,
+            byte_address: None,
             load: None,
             store: None,
             copy: None,
             real_load: None,
             real_store: None,
+            byte_load: None,
         })
     }
 
@@ -395,6 +418,9 @@ impl WordMemory {
     ) -> Result<Operation> {
         if matches!(opcode, 0x2b | 0x39) {
             return self.real_operation(reader, opcode, calls, code);
+        }
+        if opcode == 0x2d {
+            return self.byte_operation(reader, calls, code);
         }
         if opcode == 0xfc {
             let helper = self.copy.get_or_insert_with(|| {
@@ -448,6 +474,37 @@ impl WordMemory {
         })
     }
 
+    fn byte_operation(
+        &mut self,
+        reader: &mut Reader<'_>,
+        calls: &Calls<'_>,
+        code: &mut Vec<Instruction>,
+    ) -> Result<Operation> {
+        if reader.uint()? != 0 {
+            return Err(reader.error("invalid alignment for an i32.load8_u memory access"));
+        }
+        let offset = reader.uint()?;
+        let used = &mut calls.numeric_helpers.borrow_mut().used_names;
+        let address = self.byte_address.get_or_insert_with(|| {
+            let name = fresh_name("wasm_memory_address_byte".into(), used);
+            guard_address(name, self.size, 1)
+        });
+        let helper = self.byte_load.get_or_insert_with(|| {
+            let name = fresh_name("wasm_memory_load_byte".into(), used);
+            load_byte(name, &address.name)
+        });
+        code.extend([
+            Instruction::Push(offset as f64),
+            Instruction::Load(self.slot),
+        ]);
+        Ok(Operation {
+            instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
+            consumed: 1,
+            result: Some(Integer32),
+            expects: Some(Operands::Uniform(Integer32)),
+        })
+    }
+
     fn real_operation(
         &mut self,
         reader: &mut Reader<'_>,
@@ -492,11 +549,13 @@ impl WordMemory {
         [
             self.address,
             self.real_address,
+            self.byte_address,
             self.load,
             self.store,
             self.copy,
             self.real_load,
             self.real_store,
+            self.byte_load,
         ]
         .into_iter()
         .flatten()

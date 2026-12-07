@@ -95,6 +95,18 @@ function atByte(memory, address, byte) {
   ];
 }
 
+function loadByte(name, address) {
+  return procedure(name, ['base', 'offset', 'memory'], [], true, [
+    ['load', 2],
+    ['load', 0],
+    ['load', 1],
+    ['call', address, 2],
+    ['element-index'],
+    ['load-element'],
+    ['return'],
+  ]);
+}
+
 function loadWord(name, address) {
   const code = [
     ['load', 0],
@@ -318,6 +330,9 @@ export class WasmMemoryAccess {
     if (opcode === 0x2b || opcode === 0x39) {
       return this.realOperation(reader, opcode, integerKind, realKind);
     }
+    if (opcode === 0x2d) {
+      return this.byteLoad(reader, integerKind);
+    }
     if (reader.uint() > 2) {
       throw reader.error('invalid alignment for an i32 memory access');
     }
@@ -342,6 +357,36 @@ export class WasmMemoryAccess {
       loading ? 1 : 2,
       loading ? integerKind : undefined,
       integerKind,
+      [
+        ['push', offset],
+        ['load', this.slot],
+      ],
+    ];
+  }
+
+  byteLoad(reader, kind) {
+    if (reader.uint() !== 0) {
+      throw reader.error('invalid alignment for an i32.load8_u memory access');
+    }
+    const offset = reader.uint();
+    let helper = this.procedures.get(0x2d);
+    if (!helper) {
+      this.byteAddress = guardAddress(
+        this.freshFunction('wasm_memory_address_byte'),
+        this.memory.size,
+        1
+      );
+      helper = loadByte(
+        this.freshFunction('wasm_memory_load_byte'),
+        this.byteAddress.name
+      );
+      this.procedures.set(0x2d, helper);
+    }
+    return [
+      ['call', helper.name, helper.parameterCount],
+      1,
+      kind,
+      kind,
       [
         ['push', offset],
         ['load', this.slot],
@@ -448,11 +493,13 @@ export class WasmMemoryAccess {
       : [
           this.checkAddress,
           this.realAddress,
+          this.byteAddress,
           this.procedures.get(0x28),
           this.procedures.get(0x36),
           this.procedures.get(0xfc),
           this.procedures.get(0x2b),
           this.procedures.get(0x39),
+          this.procedures.get(0x2d),
         ].filter(Boolean);
   }
 }

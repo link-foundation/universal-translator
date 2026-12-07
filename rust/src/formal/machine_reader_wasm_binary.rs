@@ -1276,7 +1276,7 @@ fn read_body(
             }
             return Ok(body);
         }
-        let mut operation = if matches!(opcode, 0x28 | 0x2b | 0x36 | 0x39 | 0xfc) {
+        let mut operation = if matches!(opcode, 0x28 | 0x2b | 0x2d | 0x36 | 0x39 | 0xfc) {
             if opcode == 0xfc {
                 read_copy_immediates(&mut reader)?;
             }

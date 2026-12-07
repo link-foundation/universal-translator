@@ -618,6 +618,8 @@ describe('WebAssembly linear memory', () => {
     [0x41, 0xfd, 0xff, 3, 0x28, 2, 0, 0x1a],
     [0x41, 4, 0x28, 2, 0xfc, 0xff, 0xff, 0xff, 0x0f, 0x1a],
     [0x41, 0xfd, 0xff, 3, 0x41, 2, 0x36, 2, 0],
+    [0x41, 0xff, 0xff, 3, 0x2d, 0, 1, 0x1a],
+    [0x41, 0x7f, 0x2d, 0, 0, 0x1a],
     [0x41, 0, 0x41, 0, 0x41, 0x7f, ...copy],
     [0x41, 0, 0x41, 0, 0x41, 0x81, 0x80, 4, ...copy],
     [0x41, 0x81, 0x80, 4, 0x41, 0, 0x41, 0, ...copy],
@@ -648,6 +650,8 @@ describe('WebAssembly linear memory', () => {
     for (const [body, message] of [
       [[0x41, 0, 0x28, 3, 0, 0x1a], 'invalid alignment'],
       [[0x42, 0, 0x28, 2, 0, 0x1a], 'expected i32 integer operands'],
+      [[0x41, 0, 0x2d, 1, 0, 0x1a], 'invalid alignment'],
+      [[0x42, 0, 0x2d, 0, 0, 0x1a], 'expected i32 integer operands'],
       [[0x41, 0, 0x41, 0, 0x42, 0, ...copy], 'expected i32 integer operands'],
       [[0x41, 0, 0x41, 0, 0x41, 0, 0xfc, 10, 0, 1], 'memory index 0'],
     ]) {
@@ -655,6 +659,43 @@ describe('WebAssembly linear memory', () => {
         readWasmBinary(moduleWithBody([0, ...body, 0x0b], memory))
       ).toThrow(message);
     }
+  });
+
+  it('loads the unsigned final byte with a nonzero immediate offset', async () => {
+    const lastWord = [0x41, 0xfc, 0xff, 3]; // i32.const 65532
+    const source = moduleWithBody(
+      [
+        0,
+        ...lastWord,
+        0x41,
+        0x7f,
+        0x36,
+        2,
+        0, // word store of -1
+        ...lastWord,
+        0x2d,
+        0,
+        3, // i32.load8_u offset=3
+        0x41,
+        0xff,
+        1,
+        0x47,
+        0x04,
+        0x40,
+        0x41,
+        0x7f,
+        0x2d,
+        0,
+        0,
+        0x1a,
+        0x0b, // trap if the result differs from 255
+        0x0b,
+      ],
+      memory
+    );
+    assert.equal(await runWasm(source), '');
+    const translation = createTranslator().translateWasm(source, 'javascript');
+    assert.equal(observeProgram(translation, 'javascript', {}).stdout, '');
   });
 
   it('copies overlapping ranges in both directions and accepts a zero-length copy at the end', async () => {

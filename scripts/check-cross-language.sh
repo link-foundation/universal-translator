@@ -12,6 +12,7 @@ bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/univer
 bash experiments/issue-57-session/probe-core-rosetta.sh target/debug/universal-translator
 LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator
 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator controlled
+bun experiments/issue-57-session/string-length-binaries.mjs target/debug/universal-translator
 bun experiments/issue-57-session/repeat-a-string-binaries.mjs target/debug/universal-translator
 bun experiments/issue-57-session/java-string-builders.mjs target/debug/universal-translator
 bun experiments/issue-57-session/file-byte-operations.mjs target/debug/universal-translator
