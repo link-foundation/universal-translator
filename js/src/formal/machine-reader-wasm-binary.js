@@ -443,12 +443,8 @@ function readCall(reader, callable) {
   return [instruction, target.params, result, target.expects];
 }
 
-function readOperation(
-  reader,
-  opcode,
-  values,
-  { callable, memory, globals, i32Add }
-) {
+function readOperation(reader, opcode, values, context) {
+  const { callable, memory, globals } = context;
   if (opcode === 0x41) {
     const value = reader.leb(32, true);
     return (
@@ -480,14 +476,87 @@ function readOperation(
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
   }
-  if (opcode === 0x6a) {
-    i32Add.used = true;
-    return [['call', i32Add.name, 2], 2, i32Value, i32Value];
+  return readArithmeticOperation(reader, opcode, context);
+}
+
+function readArithmeticOperation(
+  reader,
+  opcode,
+  { i32Procedures, usedFunctions }
+) {
+  if (opcode === 0x6a || i32Comparisons.has(opcode)) {
+    let helper = i32Procedures.get(opcode);
+    if (!helper) {
+      helper =
+        opcode === 0x6a
+          ? i32AddProcedure(freshName('wasm_i32_add', usedFunctions))
+          : i32ComparisonProcedure(i32Comparisons.get(opcode), usedFunctions);
+      i32Procedures.set(opcode, helper);
+    }
+    const { name, parameterCount } = helper;
+    return [['call', name, parameterCount], parameterCount, i32Value, i32Value];
   }
   if (arithmetic.has(opcode)) {
     return [['arithmetic', arithmetic.get(opcode)], 2, integerValue];
   }
   throw reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
+}
+
+// Comparison jumps take the inverse of the predicate that returns one.
+const i32Comparisons = new Map([
+  [0x45, ['eqz', 'notEqual']],
+  [0x46, ['eq', 'notEqual']],
+  [0x47, ['ne', 'equal']],
+  [0x48, ['lt_s', 'greaterOrEqual']],
+  [0x49, ['lt_u', 'greaterOrEqual', false]],
+  [0x4a, ['gt_s', 'lessOrEqual']],
+  [0x4b, ['gt_u', 'lessOrEqual', true]],
+  [0x4c, ['le_s', 'greater']],
+  [0x4d, ['le_u', 'greater', false]],
+  [0x4e, ['ge_s', 'less']],
+  [0x4f, ['ge_u', 'less', true]],
+]);
+
+function finishComparison(code, label, result) {
+  code.push(
+    ['push', Number(result)],
+    ['return'],
+    ['jump', `${label}_done`],
+    ['label', label],
+    ['label', `${label}_done`]
+  );
+}
+
+function i32ComparisonProcedure([suffix, inverse, unsignedCrossSign], used) {
+  const name = freshName(`wasm_i32_${suffix}`, used);
+  const unary = suffix === 'eqz';
+  const code = [];
+  if (unsignedCrossSign !== undefined) {
+    // Same-sign operands have the same ordering as signed i32. Across signs,
+    // a negative operand represents an unsigned value at least 2^31.
+    for (const [label, first, second, result] of [
+      ['negative_first', 'greaterOrEqual', 'less', unsignedCrossSign],
+      ['negative_second', 'less', 'greaterOrEqual', !unsignedCrossSign],
+    ]) {
+      code.push(
+        ['load', 0],
+        ['push', 0],
+        ['compare-jump', first, label],
+        ['load', 1],
+        ['push', 0],
+        ['compare-jump', second, label]
+      );
+      finishComparison(code, label, result);
+    }
+  }
+  code.push(['load', 0], unary ? ['push', 0] : ['load', 1], [
+    'compare-jump',
+    inverse,
+    'compare_false',
+  ]);
+  finishComparison(code, 'compare_false', true);
+  code.push(['push', 0], ['return']);
+  return i32Procedure(name, unary ? ['first'] : ['first', 'second'], code);
 }
 
 // Test for each wrap without computing a signed sum outside the i32 range.
@@ -531,10 +600,14 @@ function i32AddProcedure(name) {
     );
   }
   code.push(['load', 0], ['load', 1], ['arithmetic', 'add'], ['return']);
+  return i32Procedure(name, ['first', 'second'], code);
+}
+
+function i32Procedure(name, slotNames, code) {
   return {
     name,
-    parameterCount: 2,
-    slotNames: ['first', 'second'],
+    parameterCount: slotNames.length,
+    slotNames,
     returns: true,
     comments: [],
     code,
@@ -846,16 +919,13 @@ export function readWasmBinary(source) {
   };
   const named = exportNames(parts.get(7), imports, functions, memory);
   const functionNames = named.map(({ name }) => name);
-  const i32Add = {
-    name: freshName('wasm_i32_add', new Set(functionNames)),
-    used: false,
-  };
   const context = {
     callable: [...imports, ...named],
     functionNames,
     memory,
     globals: readVector(parts.get(6), readGlobal),
-    i32Add,
+    i32Procedures: new Map(),
+    usedFunctions: new Set(functionNames),
   };
   const bodies = readVector(parts.get(10), (item) => item.slice());
   if (named.length !== bodies.length) {
@@ -864,8 +934,6 @@ export function readWasmBinary(source) {
   const procedures = bodies.map((body, index) =>
     readBody(body, named[index], context)
   );
-  if (i32Add.used) {
-    procedures.push(i32AddProcedure(i32Add.name));
-  }
+  procedures.push(...context.i32Procedures.values());
   return program([], procedures);
 }

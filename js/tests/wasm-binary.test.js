@@ -29,6 +29,12 @@ const structuredControl = readFileSync(
 const i32Add = readFileSync(
   new URL('../../examples/programs/binary/wasm-i32-add.wasm', import.meta.url)
 );
+const i32Comparisons = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-i32-comparisons.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -100,6 +106,24 @@ describe('WebAssembly binary text handles', () => {
 });
 
 describe('WebAssembly binary integer widths', () => {
+  it('uses numeric comparison results and rejects a different operand width', () => {
+    const { main, functions } = readWasmBinary(i32Comparisons);
+    expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([
+      1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    ]);
+    expect(main.code.slice(0, 5)).toEqual([
+      ['push', 0],
+      ['call', 'wasm_i32_eqz', 1],
+      ['store', 0],
+      ['load', 0],
+      ['print-integer'],
+    ]);
+    const body = [0, 0x42, 0, 0x45, 0x1a, 0x0b];
+    expect(() => readWasmBinary(moduleWithBody(body))).toThrow(
+      'expected i32 integer operands'
+    );
+  });
+
   it('lifts both widths of integer output alongside static text', async () => {
     expect(await runWasm(integerWidths)).toBe(
       '0\n-2147483648\n2147483647\n1099511627776\n1099511627776\n17\n-17\ntext\n'

@@ -26,6 +26,8 @@ const WASM_INTEGER_WIDTHS: &[u8] =
 const WASM_STRUCTURED_CONTROL: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-structured-control.wasm");
 const WASM_I32_ADD: &[u8] = include_bytes!("../../examples/programs/binary/wasm-i32-add.wasm");
+const WASM_I32_COMPARISONS: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-i32-comparisons.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -282,6 +284,37 @@ fn lifts_webassembly_i32_add_with_a_collision_free_helper() {
             .count(),
         6
     );
+}
+
+#[test]
+fn lifts_webassembly_i32_comparisons_as_numeric_results() {
+    let machine = read_wasm_binary(WASM_I32_COMPARISONS).unwrap();
+    assert_eq!(
+        machine
+            .functions
+            .iter()
+            .map(|helper| helper.parameter_count)
+            .collect::<Vec<_>>(),
+        [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+    );
+    assert_eq!(
+        machine.main.code[..5],
+        [
+            Instruction::Push(0.0),
+            Instruction::Call("wasm_i32_eqz".into(), 1),
+            Instruction::Store(0),
+            Instruction::Load(0),
+            Instruction::PrintInteger,
+        ]
+    );
+    let mut invalid = WASM_I32_COMPARISONS.to_vec();
+    let offset = invalid
+        .windows(3)
+        .position(|code| code == [0x41, 0, 0x45])
+        .unwrap();
+    invalid[offset] = 0x42;
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("expected i32 integer operands"), "{error}");
 }
 
 #[test]

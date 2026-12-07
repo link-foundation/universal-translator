@@ -1,6 +1,6 @@
 //! Reader for a bounded integer, control flow and static text WebAssembly subset.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
@@ -477,8 +477,38 @@ struct Calls<'a> {
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
     globals: &'a [Option<i128>],
-    i32_add: &'a str,
-    uses_i32_add: Cell<bool>,
+    i32_helpers: RefCell<I32Helpers>,
+}
+
+struct I32Helpers {
+    used_names: HashSet<String>,
+    procedures: Vec<(u8, Procedure)>,
+}
+
+impl I32Helpers {
+    fn operation(&mut self, opcode: u8) -> Operation {
+        let helper = if let Some((_, helper)) = self
+            .procedures
+            .iter()
+            .find(|(existing, _)| *existing == opcode)
+        {
+            helper
+        } else {
+            let helper = if opcode == 0x6a {
+                i32_add_procedure(fresh_name("wasm_i32_add".into(), &mut self.used_names))
+            } else {
+                i32_comparison_procedure(opcode, &mut self.used_names)
+            };
+            self.procedures.push((opcode, helper));
+            &self.procedures.last().expect("helper was just inserted").1
+        };
+        Operation {
+            instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
+            consumed: helper.parameter_count,
+            result: Some(Integer32),
+            expects: Some(Integer32),
+        }
+    }
 }
 
 impl Calls<'_> {
@@ -623,15 +653,7 @@ fn read_operation(
             result: None,
             expects: None,
         }),
-        0x6a => {
-            calls.uses_i32_add.set(true);
-            Ok(Operation {
-                instruction: Instruction::Call(calls.i32_add.into(), 2),
-                consumed: 2,
-                result: Some(Integer32),
-                expects: Some(Integer32),
-            })
-        }
+        0x45..=0x4f | 0x6a => Ok(calls.i32_helpers.borrow_mut().operation(opcode)),
         _ => {
             let operator = match opcode {
                 0x7c => "add",
@@ -648,6 +670,66 @@ fn read_operation(
             ))
         }
     }
+}
+
+fn finish_comparison(code: &mut Vec<Instruction>, label: String, result: bool) {
+    use Instruction::{Jump, Label, Push, Return};
+    let done = format!("{label}_done");
+    code.extend([
+        Push(f64::from(u8::from(result))),
+        Return,
+        Jump(done.clone()),
+        Label(label),
+        Label(done),
+    ]);
+}
+
+fn i32_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure {
+    use Instruction::{CompareJump, Load, Push, Return};
+    // Comparison jumps take the inverse of the predicate that returns one.
+    let (suffix, inverse, unsigned_cross_sign) = match opcode {
+        0x45 => ("eqz", "notEqual", None),
+        0x46 => ("eq", "notEqual", None),
+        0x47 => ("ne", "equal", None),
+        0x48 => ("lt_s", "greaterOrEqual", None),
+        0x49 => ("lt_u", "greaterOrEqual", Some(false)),
+        0x4a => ("gt_s", "lessOrEqual", None),
+        0x4b => ("gt_u", "lessOrEqual", Some(true)),
+        0x4c => ("le_s", "greater", None),
+        0x4d => ("le_u", "greater", Some(false)),
+        0x4e => ("ge_s", "less", None),
+        0x4f => ("ge_u", "less", Some(true)),
+        _ => unreachable!("opcode must be an i32 comparison"),
+    };
+    let unary = opcode == 0x45;
+    let name = fresh_name(format!("wasm_i32_{suffix}"), used);
+    let mut code = Vec::new();
+    if let Some(cross_sign) = unsigned_cross_sign {
+        // Same-sign operands have the same ordering as signed i32. Across signs,
+        // a negative operand represents an unsigned value at least 2^31.
+        for (label, first, second, result) in [
+            ("negative_first", "greaterOrEqual", "less", cross_sign),
+            ("negative_second", "less", "greaterOrEqual", !cross_sign),
+        ] {
+            code.extend([
+                Load(0),
+                Push(0.0),
+                CompareJump(first, label.into()),
+                Load(1),
+                Push(0.0),
+                CompareJump(second, label.into()),
+            ]);
+            finish_comparison(&mut code, label.into(), result);
+        }
+    }
+    code.extend([
+        Load(0),
+        if unary { Push(0.0) } else { Load(1) },
+        CompareJump(inverse, "compare_false".into()),
+    ]);
+    finish_comparison(&mut code, "compare_false".into(), true);
+    code.extend([Push(0.0), Return]);
+    i32_procedure(name, if unary { 1 } else { 2 }, code)
 }
 
 // Test for each wrap without computing a signed sum outside the i32 range.
@@ -685,10 +767,17 @@ fn i32_add_procedure(name: String) -> Procedure {
         ]);
     }
     code.extend([Load(0), Load(1), Arithmetic("add"), Return]);
+    i32_procedure(name, 2, code)
+}
+
+fn i32_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Procedure {
     procedure(
         name,
-        2,
-        vec!["first".into(), "second".into()],
+        parameters,
+        ["first", "second"][..parameters]
+            .iter()
+            .map(|name| String::from(*name))
+            .collect(),
         true,
         Vec::new(),
         code,
@@ -1061,7 +1150,6 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         signatures.len(),
         &mut memory,
     )?;
-    let i32_add = fresh_name("wasm_i32_add".into(), &mut names.iter().cloned().collect());
     let globals = read_vector(parts[6].take(), read_global)?;
     let calls = Calls {
         imports: &imports,
@@ -1069,8 +1157,10 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         names: &names,
         memory: &memory,
         globals: &globals,
-        i32_add: &i32_add,
-        uses_i32_add: Cell::new(false),
+        i32_helpers: RefCell::new(I32Helpers {
+            used_names: names.iter().cloned().collect(),
+            procedures: Vec::new(),
+        }),
     };
     let bodies = read_vector(parts[10].take(), Reader::slice)?;
     if names.len() != bodies.len() {
@@ -1081,8 +1171,13 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         .enumerate()
         .map(|(index, body)| read_body(body, index, &calls))
         .collect::<Result<Vec<_>>>()?;
-    if calls.uses_i32_add.get() {
-        procedures.push(i32_add_procedure(i32_add));
-    }
+    procedures.extend(
+        calls
+            .i32_helpers
+            .into_inner()
+            .procedures
+            .into_iter()
+            .map(|(_, procedure)| procedure),
+    );
     program(Vec::new(), procedures)
 }
