@@ -69,6 +69,13 @@ const binary = (operator, left, right) => ({
   right,
 });
 
+function negateNumber(value, real) {
+  if (real) {
+    return { kind: 'Number', value: -value, type: 'real' };
+  }
+  return { kind: 'Number', value: value === 0 ? 0 : -value };
+}
+
 function negate(condition) {
   if (
     condition.kind === 'Binary' &&
@@ -663,8 +670,8 @@ class FunctionLifting {
       case 'real-negate': {
         const operand = pop();
         const real = operation === 'real-negate' || operand.type === 'real';
-        if (real && operand.kind === 'Number') {
-          stack.push({ kind: 'Number', value: -operand.value, type: 'real' });
+        if (operand.kind === 'Number') {
+          stack.push(negateNumber(operand.value, real));
           return;
         }
         stack.push({

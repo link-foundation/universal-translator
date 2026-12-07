@@ -6,7 +6,7 @@ use super::machine_reader_i32 as i32_operations;
 use super::machine_reader_shared::{
     i32_add_procedure, i32_subtract_procedure, signed_remainder_procedure,
 };
-use crate::meta::GrammarError;
+use crate::meta::{GrammarError, MAX_SAFE_INTEGER};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "machine_reader_jvm_arithmetic.rs"]
@@ -492,8 +492,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         instruction: Instruction,
         materialize: bool,
     ) -> Result<()> {
+        let range = if kind == Kind::Long {
+            -(MAX_SAFE_INTEGER as i64)..=MAX_SAFE_INTEGER as i64
+        } else {
+            i64::from(i32::MIN)..=i64::from(i32::MAX)
+        };
         self.reader.expect(
-            value.is_none_or(|value| (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&value)),
+            value.is_none_or(|value| range.contains(&value)),
             "integer result exceeds the portable signed range",
         )?;
         self.push(Value::Number(kind, value))?;
@@ -724,7 +729,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         let (name, value) = match opcode & !1 {
             0x60 => ("add", left + right),
             0x64 => ("subtract", left - right),
-            0x68 => ("multiply", left * right),
+            0x68 => (
+                "multiply",
+                left.checked_mul(right).ok_or_else(|| {
+                    self.reader
+                        .error("integer result exceeds the portable signed range")
+                })?,
+            ),
             0x6c if right != 0 => ("divide", left / right),
             0x70 if right != 0 => ("remainder", left % right),
             _ => {

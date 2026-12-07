@@ -167,6 +167,48 @@ it('lifts Jasmin long output with a version 46 header', () => {
   );
 });
 
+it('preserves known JVM long arithmetic within the portable integer range', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/JasminSafeLongOperations.class',
+      import.meta.url
+    )
+  );
+  const translator = createTranslator();
+  const javascript = translator.translateJvmClass(source, 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMetaJvmClass(source),
+      translator.toMeta(javascript, 'javascript')
+    )
+  ).toBe(undefined);
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: javascript,
+      encoding: 'utf8',
+    })
+  ).toBe(
+    '9007199254740991\n-9007199254740991\n9000000000000000\n-3002399751580330\n-1\n'
+  );
+
+  const longConstant = (value) => {
+    const bytes = Buffer.alloc(9);
+    bytes[0] = 5;
+    bytes.writeBigInt64BE(value, 1);
+    return bytes;
+  };
+  for (const value of [9007199254740990n, 3000000n]) {
+    const tooLarge = replaceBytes(
+      longConstant(value),
+      longConstant(9007199254740991n),
+      source
+    );
+    expect(() => readJvmClass(tooLarge)).toThrow(
+      'integer result exceeds the portable signed range'
+    );
+  }
+});
+
 it('preserves long comparisons used directly by JVM branches', () => {
   const source = readFileSync(
     new URL(
@@ -358,7 +400,7 @@ describe('JVM class files', () => {
       [
         replaceBytes(
           [5, 0, 0, 0, 0, 0, 0, 0, 17],
-          [5, 0, 0, 0, 0, 0x80, 0, 0, 0]
+          [5, 0, 0x20, 0, 0, 0, 0, 0, 0]
         ),
         /exceeds the portable signed range/u,
       ],

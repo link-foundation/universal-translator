@@ -890,6 +890,38 @@ fn lifts_jasmin_long_output_from_a_version_46_class() {
 }
 
 #[test]
+fn lifts_known_jvm_long_arithmetic_within_the_portable_integer_range() {
+    let source = include_bytes!("../../examples/programs/binary/JasminSafeLongOperations.class");
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(source).unwrap();
+    let python = translator
+        .translate_jvm_class(source, "python", Options::default())
+        .unwrap();
+    let read_back = translator.to_meta(&python, "python").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+    assert!(python.contains("9007199254740990 + 1"));
+    assert!(python.contains("3000000 * 3000000000"));
+
+    let long_constant = |value: i64| {
+        let mut bytes = [5; 9];
+        bytes[1..].copy_from_slice(&value.to_be_bytes());
+        bytes
+    };
+    for value in [9_007_199_254_740_990, 3_000_000] {
+        let input = replace_jvm_bytes(
+            source,
+            &long_constant(value),
+            &long_constant(9_007_199_254_740_991),
+        );
+        let error = read_jvm_class(&input).unwrap_err().to_string();
+        assert!(
+            error.contains("integer result exceeds the portable signed range"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn lifts_long_comparisons_used_directly_by_jvm_branches() {
     let source = include_bytes!("../../examples/programs/binary/LongBranches.class");
     let machine = read_jvm_class(source).unwrap();
@@ -1363,7 +1395,7 @@ fn rejects_unsupported_and_malformed_jvm_classes() {
         (
             replace_bytes(
                 &[5, 0, 0, 0, 0, 0, 0, 0, 17],
-                &[5, 0, 0, 0, 0, 0x80, 0, 0, 0],
+                &[5, 0, 0x20, 0, 0, 0, 0, 0, 0],
             ),
             "exceeds the portable signed range",
         ),

@@ -771,11 +771,12 @@ impl<'a> FunctionLifting<'a> {
                 let operand = pop(stack)?;
                 let real = matches!(instruction, Instruction::RealNegate)
                     || operand.str("type") == Some("real");
-                let literal = real
+                let literal = operand
+                    .is("Number")
                     .then(|| operand.number("value"))
-                    .flatten()
-                    .filter(|_| operand.kind == "Number");
+                    .flatten();
                 let expression = match literal {
+                    Some(value) if !real && value == 0.0 => number(0.0),
                     Some(value) => number(-value),
                     None => Node::new("Unary")
                         .with("operator", "negate")

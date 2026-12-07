@@ -332,7 +332,10 @@ class MethodBody {
   }
 
   pushInteger(type, value, instruction, materialize = false) {
-    if (value < -2147483648n || value > 2147483647n) {
+    const maximum =
+      type === 'long' ? BigInt(Number.MAX_SAFE_INTEGER) : 2147483647n;
+    const minimum = type === 'long' ? -maximum : -2147483648n;
+    if (value < minimum || value > maximum) {
       throw this.reader.error(
         'integer result exceeds the portable signed range'
       );
