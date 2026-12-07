@@ -176,7 +176,9 @@ node experiments/issue-57-session/100-doors-array-initializers.mjs
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
-The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader stops at the `i32` host print signature at byte 15. The JVM reader accepts the stack maps and primitive array allocation, then stops at `if_icmpgt` at byte 345. The independent Python input now reads into the stepped-range ontology and runs as generated JavaScript and TypeScript. Run `node experiments/issue-57-session/ecmascript-stepped-range.mjs` to check the native output and recursive read-back.
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader accepts the `i32` host print signature and locals, then stops at `loop` at byte 132. The JVM reader accepts the stack maps and primitive array allocation, then stops at `if_icmpgt` at byte 345. The independent Python input now reads into the stepped-range ontology and runs as generated JavaScript and TypeScript. Run `node experiments/issue-57-session/ecmascript-stepped-range.mjs` to check the native output and recursive read-back.
+
+Run `node experiments/issue-16-wasm-binary.mjs` to assemble and verify the separate [integer widths fixture](../programs/binary/wasm-integer-widths.wat) in WebAssembly, JavaScript and Python. It exercises typed locals and both widths of the integer print host import. Set `WASM_RUST_TRANSLATOR` to the built Rust translator to include both engines.
 
 An independent Java program exercises the JVM reader's straight-line primitive arrays, including zero initialization, aliasing, writes, reads and length. Rebuild its class with `javac --release 8 -g:none -d examples/programs/binary examples/programs/binary/PrimitiveArrays.java` and run `node experiments/issue-57-session/jvm-primitive-arrays.mjs`. Pass the built Rust translator as an argument to run both engines. [Java fixture](../programs/binary/PrimitiveArrays.java)
 
