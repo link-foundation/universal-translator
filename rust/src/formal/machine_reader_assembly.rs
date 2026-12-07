@@ -18,6 +18,10 @@ use crate::emission_map::cloned_source_lines;
 use crate::meta::GrammarError;
 
 const GAS_ARGUMENTS: [&str; 6] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"];
+const ARM_SAVE_FRAME: &str = "stp x29, x30, [sp, #-16]!";
+const ARM_SET_FRAME: &str = "mov x29, sp";
+const ARM_RESTORE_FRAME: &str = "ldp x29, x30, [sp], #16";
+const ARM_ZERO_STATUS: &str = r"^mov [wx]0, #0$";
 
 fn gas_relation(jump: &str) -> Option<&'static str> {
     Some(match jump {
@@ -71,7 +75,7 @@ fn arm_epilogue() -> Vec<String> {
     vec![
         exact("mov sp, x29"),
         r"^add sp, sp, #\d+$".into(),
-        exact("ldp x29, x30, [sp], #16"),
+        exact(ARM_RESTORE_FRAME),
         exact("ret"),
     ]
 }
@@ -271,17 +275,28 @@ fn label_rule<'a>(
 // x86-64 in GNU as, AT&T syntax
 // ---------------------------------------------------------------------------
 
-fn gas_puts_texts(lines: &[String]) -> HashMap<String, String> {
+fn read_only_strings(lines: &[String], comment: &str) -> HashMap<String, String> {
+    let label = pattern_regex(r"^([$.A-Za-z_][$.A-Za-z0-9_]*):$");
     let declaration = pattern_regex(
-        r#"^([$.A-Za-z_][$.A-Za-z0-9_]*): \.asciz "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$"#,
+        r#"^(?:([$.A-Za-z_][$.A-Za-z0-9_]*): )?\.(?:asciz|string) "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$"#,
     );
     let mut texts = HashMap::new();
     let mut reading = false;
+    let mut pending = None;
     for line in lines {
         if line == ".section .rodata" {
             reading = true;
-        } else if reading && !line.is_empty() && !line.starts_with('#') {
+            pending = None;
+        } else if reading && !line.is_empty() && !line.starts_with(comment) {
             let Some(found) = declaration.captures(line) else {
+                pending = label
+                    .captures(line)
+                    .and_then(|found| found.get(1))
+                    .map(|symbol| symbol.as_str());
+                reading = pending.is_some();
+                continue;
+            };
+            let Some(symbol) = found.get(1).map(|name| name.as_str()).or(pending.take()) else {
                 reading = false;
                 continue;
             };
@@ -291,7 +306,7 @@ fn gas_puts_texts(lines: &[String]) -> HashMap<String, String> {
                 .position(|&byte| byte == 0)
                 .unwrap_or(bytes.len());
             if let Ok(text) = std::str::from_utf8(&bytes[..nul]) {
-                texts.insert(group(&found, 1).to_owned(), text.to_owned());
+                texts.insert(symbol.to_owned(), text.to_owned());
             }
         }
     }
@@ -583,7 +598,7 @@ pub fn read_gas(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "#", r"^\.globl main$");
     let texts = assembly_texts(&rest);
-    let puts_texts = gas_puts_texts(&lines);
+    let puts_texts = read_only_strings(&lines, "#");
     let items = assembly_functions(&rest, "#", "gas")?
         .into_iter()
         .map(|item| read_gas_function(item, &texts, &puts_texts))
@@ -796,9 +811,71 @@ fn arm_rules<'a>(
     rules
 }
 
+fn read_arm64_main(
+    body: &[String],
+    framed: bool,
+    puts_texts: &HashMap<String, String>,
+) -> Result<Vec<Option<Instruction>>> {
+    let mut return_patterns = vec![ARM_ZERO_STATUS.to_owned()];
+    if framed {
+        return_patterns.push(exact(ARM_RESTORE_FRAME));
+    }
+    return_patterns.push(exact("ret"));
+    let instructions = &body[if framed { 2 } else { 0 }..];
+    let code = read_instructions(
+        instructions,
+        &[
+            fixed(&return_patterns, vec![Instruction::ReturnNothing]),
+            rule(&[r"^// ?(.*)$"], |m| {
+                Ok(Some(vec![Some(Instruction::Comment(
+                    group(&m[0], 1).into(),
+                ))]))
+            }),
+            rule(
+                &[
+                    r"^adrp x0, ([.A-Za-z_$][.A-Za-z0-9_$]*)$".to_owned(),
+                    r"^add x0, x0, :lo12:([.A-Za-z_$][.A-Za-z0-9_$]*)$".to_owned(),
+                    exact("bl puts"),
+                ],
+                |m| {
+                    let page = group(&m[0], 1);
+                    let text = puts_texts
+                        .get(page)
+                        .filter(|_| framed && page == group(&m[1], 1))
+                        .ok_or_else(|| {
+                            read_error(
+                                "arm64",
+                                group(&m[0], 0),
+                                "puts requires a saved frame and matching read-only UTF-8 address",
+                            )
+                        })?;
+                    Ok(Some(vec![
+                        Some(Instruction::PrintText(text.clone())),
+                        Some(Instruction::PrintNewline),
+                    ]))
+                },
+            ),
+        ],
+        "arm64",
+    )?;
+    let last = body.last().map_or("", String::as_str);
+    if code.last() != Some(&Some(Instruction::ReturnNothing)) {
+        return Err(read_error("arm64", last, "expected a zero-status return"));
+    }
+    if code[..code.len() - 1].contains(&Some(Instruction::ReturnNothing)) {
+        return Err(read_error(
+            "arm64",
+            last,
+            "multiple returns in a straight-line main",
+        ));
+    }
+    Ok(code)
+}
+
 fn read_arm64_function(
     item: AssemblyFunction,
     texts: &HashMap<String, String>,
+    puts_texts: &HashMap<String, String>,
 ) -> Result<Procedure> {
     let AssemblyFunction {
         name,
@@ -806,11 +883,31 @@ fn read_arm64_function(
         body,
     } = item;
     let (symbols, slots, first) = read_slots(&name, &body, "arm64")?;
+    let framed = body.first().is_some_and(|line| line == ARM_SAVE_FRAME)
+        && body.get(1).is_some_and(|line| line == ARM_SET_FRAME);
+    if name == "main"
+        && (framed
+            || body
+                .first()
+                .is_some_and(|line| pattern_regex(ARM_ZERO_STATUS).is_match(line)))
+    {
+        return finish_function(Finished {
+            name: &name,
+            comments,
+            symbols,
+            parameter_count: 0,
+            raw: read_arm64_main(&body, framed, puts_texts)?,
+            return_type: String::new(),
+            types: Vec::new(),
+            target: "arm64",
+            marker: "",
+        });
+    }
     let mut index = first;
     for pattern in [
-        exact("stp x29, x30, [sp, #-16]!"),
+        exact(ARM_SAVE_FRAME),
         r"^sub sp, sp, #\d+$".to_owned(),
-        exact("mov x29, sp"),
+        exact(ARM_SET_FRAME),
     ] {
         let found = body.get(index).map_or("", String::as_str);
         if !pattern_regex(&pattern).is_match(found) {
@@ -852,9 +949,16 @@ pub fn read_arm64(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.global main$");
     let texts = assembly_texts(&rest);
+    let puts_definition =
+        pattern_regex(r"^(?:puts\s*[:=]|\.(?:set|equ|equiv|eqv|weakref|comm|lcomm)\s+puts\s*,)");
+    let puts_texts = if lines.iter().any(|line| puts_definition.is_match(line)) {
+        HashMap::new()
+    } else {
+        read_only_strings(&lines, "//")
+    };
     let items = assembly_functions(&rest, "//", "arm64")?
         .into_iter()
-        .map(|item| read_arm64_function(item, &texts))
+        .map(|item| read_arm64_function(item, &texts, &puts_texts))
         .collect::<Result<Vec<_>>>()?;
     program(comments, items)
 }

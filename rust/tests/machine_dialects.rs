@@ -596,6 +596,43 @@ fn lifts_an_independent_gnu_assembly_puts_call_from_read_only_utf8_data() {
 }
 
 #[test]
+fn lifts_native_framed_arm64_puts_calls_and_a_leaf_main() {
+    let hello = include_str!("../../examples/rosetta/hello-world/hello.arm64");
+    let leaf = include_str!("../../examples/rosetta/empty/empty.arm64");
+    let puts = include_str!("../../experiments/issue-57-session/arm64-puts.arm64");
+    assert_eq!(
+        read_arm64(leaf).unwrap().main.code,
+        [Instruction::ReturnNothing]
+    );
+    assert_eq!(
+        translate(hello, "arm64", "javascript"),
+        "console.log(\"Hello world!\");\n"
+    );
+    assert_eq!(
+        translate(puts, "arm64", "javascript"),
+        "console.log(\"café 🌍\");\nconsole.log(\"again\");\n"
+    );
+    for (needle, replacement) in [
+        (":lo12:greeting", ":lo12:suffix"),
+        (".section .rodata", ".data"),
+        (r"\303\251", r"\377"),
+        (".text", ".text\n.set puts, main"),
+        ("ldp x29, x30, [sp], #16", ""),
+        ("mov w0, #0", "mov w0, #1"),
+        (
+            "    ret\n",
+            "    ret\n    mov w0, #0\n    ldp x29, x30, [sp], #16\n    ret\n",
+        ),
+    ] {
+        let error = read_arm64(&puts.replacen(needle, replacement, 1)).unwrap_err();
+        assert!(
+            error.to_string().contains("Cannot read arm64 line"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn lifts_a_macro_free_nasm_entry_point_and_direct_puts_calls() {
     let hello = include_str!("../../examples/rosetta/hello-world/hello.asm");
     let puts = include_str!("../../experiments/issue-57-session/nasm-puts-unicode.asm");

@@ -2,6 +2,7 @@
   "revision": 418848,
   "source": "",
   "sources": {
+    "arm64": "    .text\n    .global main\n    .type main, %function\nmain:\n    mov w0, #0\n    ret\n    .size main, .-main\n\n    .section .note.GNU-stack,\"\",%progbits\n",
     "bash": "# No statements.\n",
     "c": "int main(void) {}\n",
     "cpp": "int main() {}\n",

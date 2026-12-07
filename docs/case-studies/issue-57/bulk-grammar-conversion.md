@@ -524,6 +524,23 @@ readers passes nine cases. The greeting and empty task contracts still lack
 91 and 90 non-reference sources, respectively. All 1,792 contracts remain
 incomplete across the full target list. [Native regression](../../../experiments/issue-57-session/jasmin-println.mjs) · [Local evidence](data/2026-12-06-continuation/jasmin-println.log.gz)
 
+### Independent AArch64 assembly programs
+
+Clang assembled the greeting, empty program and a two-line UTF-8 test. All
+three ran under QEMU. The previous AArch64 readers required a stack allocation
+after saving the frame pointer and link register. They also rejected a leaf
+entry point without a frame. Both readers now recognize these entry points and
+lift the standard libc `puts` call when `adrp` and `:lo12:` name the same
+read-only UTF-8 string. They reject mismatched relocations, writable storage
+and an incomplete return sequence. [Arm calling convention](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst#the-frame-pointer) · [Arm ELF relocations](https://github.com/ARM-software/abi-aa/blob/main/aaelf64/aaelf64.rst#relocation)
+
+The JavaScript engine passes native execution and ontology read-back under Node
+and Bun for all three inputs. Both runtimes pass 163 focused tests. An isolated
+build of the production Rust assembly reader passes its valid and invalid
+input cases. The full hosted inventory check on the preceding Jasmin commit
+verified all 1,792 live task entries and found all 1,792 contracts incomplete.
+[Fixture recipes](../../../examples/rosetta/README.md#independent-aarch64-assembly-fixtures) · [Local evidence](data/2026-12-06-continuation/arm64-puts.log.gz) · [Hosted inventory evidence](data/2026-12-06-continuation/job-146327282196.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

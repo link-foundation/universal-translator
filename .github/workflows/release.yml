@@ -509,7 +509,8 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
 
       - name: Extract the pinned Rosetta Code runtimes
         run: |
@@ -529,9 +530,10 @@ jobs:
           bun experiments/issue-57-session/100-doors-array-initializers.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 96 gas,jvm,llvm,nasm,wat target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 gas,jvm,llvm,nasm,wat target/debug/universal-translator
+          bun scripts/check-rosetta.mjs probe 19 arm64,gas,jvm,llvm,nasm,wat target/debug/universal-translator
+          bun experiments/issue-57-session/arm64-puts.mjs target/debug/universal-translator
           bun experiments/issue-57-session/nasm-puts.mjs target/debug/universal-translator
           bun experiments/issue-57-session/jasmin-println.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@2 target/debug/universal-translator
@@ -672,7 +674,7 @@ jobs:
           if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
             targets=kotlin,csharp,vb
           else
-            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,gas,jvm,llvm,nasm,wat
+            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,arm64,gas,jvm,llvm,nasm,wat
           fi
           bun scripts/check-rosetta.mjs probe 19 "$targets"
           bun scripts/check-rosetta.mjs probe 96 "$targets"

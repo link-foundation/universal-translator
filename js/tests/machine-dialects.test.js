@@ -375,6 +375,49 @@ describe('reading independent machine programs', () => {
   });
 });
 
+it('lifts native framed AArch64 puts calls and a leaf main', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/hello.arm64', import.meta.url),
+    'utf8'
+  );
+  const leaf = readFileSync(
+    new URL('../../examples/rosetta/empty/empty.arm64', import.meta.url),
+    'utf8'
+  );
+  const puts = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/arm64-puts.arm64',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.arm64);
+  expect(leaf).toBe(empty.sources.arm64);
+  expect(readArm64(leaf).main.code).toEqual([['return-nothing']]);
+  expect(translator.translate(hello, 'arm64', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  expect(translator.translate(puts, 'arm64', 'javascript')).toBe(
+    'console.log("café 🌍");\nconsole.log("again");\n'
+  );
+  for (const [needle, replacement] of [
+    [':lo12:greeting', ':lo12:suffix'],
+    ['.section .rodata', '.data'],
+    ['\\303\\251', '\\377'],
+    ['.text', '.text\n.set puts, main'],
+    ['ldp x29, x30, [sp], #16', ''],
+    ['mov w0, #0', 'mov w0, #1'],
+    [
+      '    ret\n',
+      '    ret\n    mov w0, #0\n    ldp x29, x30, [sp], #16\n    ret\n',
+    ],
+  ]) {
+    expect(() => readArm64(puts.replace(needle, replacement))).toThrow(
+      'Cannot read arm64 line'
+    );
+  }
+});
+
 it('lifts a macro-free NASM entry point and direct puts calls', () => {
   const hello = readFileSync(
     new URL('../../examples/rosetta/hello-world/hello.asm', import.meta.url),

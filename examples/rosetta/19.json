@@ -2,6 +2,7 @@
   "revision": 420471,
   "source": "console.log('Hello world!');\n",
   "sources": {
+    "arm64": "    .section .rodata\ngreeting: .asciz \"Hello world!\"\n\n    .text\n    .global main\n    .type main, %function\nmain:\n    stp x29, x30, [sp, #-16]!\n    mov x29, sp\n    adrp x0, greeting\n    add x0, x0, :lo12:greeting\n    bl puts\n    mov w0, #0\n    ldp x29, x30, [sp], #16\n    ret\n    .size main, .-main\n\n    .section .note.GNU-stack,\"\",%progbits\n",
     "bash": "echo \"Hello world!\"\n",
     "c": "#include <stdio.h>\n\nint main(void) {\n    puts(\"Hello world!\");\n    return 0;\n}\n",
     "cpp": "#include <iostream>\n\nint main() {\n    std::cout << \"Hello world!\" << std::endl;\n}\n",

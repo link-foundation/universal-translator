@@ -75,6 +75,24 @@ node scripts/check-rosetta.mjs probe 96 nasm
 
 Pass the built Rust translator as the last argument to verify both engines.
 
+## Independent AArch64 assembly fixtures
+
+The greeting uses the AArch64 frame record to preserve the link register across
+calls to libc `puts`. It loads a read-only string with matching `adrp` and
+`:lo12:` relocations. The empty program returns zero as a leaf function. The
+separate experiment exercises two strings, including UTF-8 bytes followed by a
+NUL and a suffix that `puts` must omit. [Greeting source](hello-world/hello.arm64) · [Empty source](empty/empty.arm64)
+
+```sh
+node experiments/issue-57-session/arm64-puts.mjs
+node scripts/check-rosetta.mjs probe 19 arm64
+node scripts/check-rosetta.mjs probe 96 arm64
+```
+
+On other architectures the runner uses `aarch64-linux-gnu-gcc` and
+`qemu-aarch64`. Set `ARM64_CC` and `ARM64_RUN` for alternative tools. Pass
+the built Rust translator as the last argument to verify both engines.
+
 ## Independent Jasmin fixtures
 
 Jasmin assembles the greeting and empty classes under the `examples` package.
