@@ -54,7 +54,7 @@ export const printers = {
   },
   cpp: (emitter, { parts, newline }) => {
     emitter.uses.add('iostream');
-    return `std::cout << ${parts.map((part) => emitter.expression(part, 6)).join(' << ')}${newline ? ' << std::endl' : ''};`;
+    return `std::cout << ${parts.map((part) => emitter.printed(part, 6)).join(' << ')}${newline ? ' << std::endl' : ''};`;
   },
   go: (emitter, { parts, lineParts, newline, single }) => {
     emitter.uses.add('fmt');

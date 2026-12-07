@@ -282,7 +282,7 @@ impl Emitter {
                 self.uses.insert("iostream");
                 let pieces = parts
                     .iter()
-                    .map(|part| self.expression_in(part, 6.0))
+                    .map(|part| super::real_printing::printed(self, part, 6.0))
                     .collect::<Result<Vec<_>>>()?;
                 format!(
                     "std::cout << {}{};",

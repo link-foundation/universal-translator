@@ -33,7 +33,7 @@ import {
   recognizeNativeText,
 } from './text-building.js';
 import { recognizeSteppedRanges } from './stepped-range.js';
-import { recognizeRealPrinting } from './real-printing.js';
+import { recognizeRealPrinting as unwrapRealPrinting } from './real-printing.js';
 import { lowerTextRepetition } from './text-repetition.js';
 import { lowerJavaStringBuilders } from './java-string-builders.js';
 import { lowerJavaNio } from './java-nio.js';
@@ -502,6 +502,16 @@ export function recognizePrint(program, { from } = {}) {
     }
     return current;
   });
+}
+
+function recognizeRealPrinting(program, settings) {
+  // Recognize C++ streams as output before unwrapping their real arguments.
+  const parsed =
+    program.realPrintingBindings?.length &&
+    languageSyntax(settings.from).id === 'cpp'
+      ? recognizePrint(program, settings)
+      : program;
+  return unwrapRealPrinting(parsed, settings);
 }
 
 // `str(total)` printed or joined to a text converts only what printing and

@@ -20,3 +20,5 @@ bun scripts/check-rosetta.mjs probe 5330 \
   javascript,c,go,java,lua,python,ruby,rust,typescript,wat "$translator"
 bun scripts/check-rosetta.mjs probe 8088 \
   javascript,c,go,java,lua,python,ruby,rust,typescript,wat "$translator"
+bun scripts/check-rosetta.mjs probe 780 \
+  javascript,cpp,go,java,lua,python,ruby,rust,typescript,wat "$translator"

@@ -715,6 +715,10 @@ pub fn drop_empty_statements(program: Node, settings: &Settings) -> Node {
 
 pub fn recognize_print(program: Node, settings: &Settings) -> Node {
     let syntax = language_syntax(&settings.from).ok();
+    recognize_output(program, syntax.as_ref())
+}
+
+pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
     rewrite(program, |current| {
         if !current.is("Evaluate") {
             return current;
@@ -723,7 +727,7 @@ pub fn recognize_print(program: Node, settings: &Settings) -> Node {
             return current;
         };
         if expression.is("Call") {
-            return print_from_call(expression, syntax.as_ref()).unwrap_or(current);
+            return print_from_call(expression, syntax).unwrap_or(current);
         }
         if expression.is("Binary") && expression.str("operator") == Some("stream") {
             let mut values = stream_parts(expression);

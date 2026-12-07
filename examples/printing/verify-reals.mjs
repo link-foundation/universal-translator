@@ -28,6 +28,7 @@ import { available, extensions, runners } from '../programs/verify-native.mjs';
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), 'reals');
 const operations = join(dirname(folder), 'real-machine-operators.js');
+const binary64Edges = join(dirname(folder), 'real-binary64-edges.js');
 export const realPrintingTargets = ['fortran', 'pascal', 'ada', 'lean'];
 
 // Every program of reals/ in every target: the path of the committed
@@ -84,6 +85,17 @@ function main(options) {
     const cases = [
       ...translations,
       ...expectedRealTranslations(additionalTargets),
+      ...expectedRealTranslations(['cpp']),
+      {
+        task: basename(binary64Edges, '.js'),
+        target: 'cpp',
+        program: binary64Edges,
+        text: translator.translate(
+          readFileSync(binary64Edges, 'utf8'),
+          'javascript',
+          'cpp'
+        ),
+      },
       ...additionalTargets.map((target) => ({
         task: basename(operations, '.js'),
         target,

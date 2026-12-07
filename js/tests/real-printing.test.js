@@ -221,3 +221,27 @@ describe('the routine of a printed real, read back', () => {
     }
   });
 });
+
+describe('C++ real output', () => {
+  it('round-trips reals in streams and leaves whole numbers alone', () => {
+    const source =
+      'const ratio = 17.828125;\nconst count = 3;\nconsole.log(`ratio ${ratio} of ${count}`);\n';
+    const written = write(source, 'cpp');
+    expect(written).toContain(
+      'std::cout << "ratio " << ut_real_text(ratio) << " of " << count << std::endl;'
+    );
+    expect(read(written, 'cpp')).toEqual(read(source, 'javascript'));
+    expect(translator.translate(written, 'cpp', 'cpp')).toEqual(written);
+    expect(write('console.log(3);\n', 'cpp')).not.toContain('ut_real_text');
+  });
+
+  it('reserves the generated routine for standard output', () => {
+    const written = write(program, 'cpp');
+    expect(written).toContain('std::cout << ut_real_text(ratio)');
+    expect(() =>
+      read(written.replace('std::cout <<', 'sink <<'), 'cpp')
+    ).toThrow(
+      'Real printing routine is redefined or used outside a printed text'
+    );
+  });
+});

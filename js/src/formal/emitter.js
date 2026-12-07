@@ -208,6 +208,8 @@ const importsAfterLibrary = [
   ['stdbool', '#include <stdbool.h>'],
   ['stdio', '#include <stdio.h>'],
   ['iostream', '#include <iostream>'],
+  ['charconv', '#include <charconv>'],
+  ['cmath', '#include <cmath>'],
   ['string', '#include <string>'],
   ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],

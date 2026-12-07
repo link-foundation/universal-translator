@@ -15,11 +15,13 @@ const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
     ("std.conv", "import std.conv;"),
     ("dart:io", "import 'dart:io';"),
 ];
-const IMPORTS_AFTER_LIBRARY: [(&str, &str); 7] = [
+const IMPORTS_AFTER_LIBRARY: [(&str, &str); 9] = [
     ("objc", super::dialects::OBJC_RUNTIME_HEADER),
     ("stdbool", "#include <stdbool.h>"),
     ("stdio", "#include <stdio.h>"),
     ("iostream", "#include <iostream>"),
+    ("charconv", "#include <charconv>"),
+    ("cmath", "#include <cmath>"),
     ("string", "#include <string>"),
     ("functional", "#include <functional>"),
     ("fmt", "import \"fmt\""),

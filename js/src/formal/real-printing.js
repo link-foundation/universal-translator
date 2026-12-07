@@ -14,6 +14,7 @@ const names = {
   pascal: 'RealText',
   ada: 'Real_Text',
   lean: 'realText',
+  cpp: 'ut_real_text',
 };
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
@@ -177,6 +178,11 @@ export const withRealPrinting = (Base) =>
         return this.expression(part, parent);
       }
       this.uses.add('real-printing');
+      if (this.id === 'cpp') {
+        this.uses.add('charconv');
+        this.uses.add('cmath');
+        this.uses.add('string');
+      }
       const name = this.realPrinter ?? names[this.id];
       if (this.id === 'lean') {
         return this.application(name, [part], parent);
@@ -196,10 +202,10 @@ export const withRealPrinting = (Base) =>
         .split('\n');
     }
 
-    // Pascal and Lean define a routine before the functions that call it.
+    // These targets define a routine before the functions that call it.
     prelude(program) {
       const lines = super.prelude(program);
-      if (['pascal', 'lean'].includes(this.id)) {
+      if (['pascal', 'lean', 'cpp'].includes(this.id)) {
         const routine = this.realPrinterLines();
         if (routine.length) {
           lines.push(...routine, '');

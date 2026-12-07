@@ -22,6 +22,7 @@ fn base_name(id: &str) -> Option<&'static str> {
         "pascal" => Some("RealText"),
         "ada" => Some("Real_Text"),
         "lean" => Some("realText"),
+        "cpp" => Some("ut_real_text"),
         _ => None,
     }
 }
@@ -143,6 +144,12 @@ fn spelling(syntax: &Syntax, name: &str) -> String {
 /// `print *, real_text(ratio)` prints the real `ratio`: the routine is how the
 /// target spells the print, so the meta program holds the value alone.
 fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
+    // Recognize C++ streams as output before unwrapping their real arguments.
+    let program = if syntax.id == "cpp" {
+        super::rules::recognize_output(program, Some(syntax))
+    } else {
+        program
+    };
     let bindings: HashSet<String> = bindings.iter().map(|name| spelling(syntax, name)).collect();
     let wraps = |value: &Node| {
         value.is("Call")
@@ -271,6 +278,9 @@ pub(crate) fn printed(e: &mut Emitter, part: &Node, parent: f64) -> Result<Strin
         return e.expression_in(part, parent);
     };
     e.uses.insert("real-printing");
+    if e.id() == "cpp" {
+        e.uses.extend(["charconv", "cmath", "string"]);
+    }
     if e.id() == "lean" {
         let written = format!("{name} {}", e.expression_in(part, 8.0)?);
         return Ok(if parent > 6.0 {
@@ -303,9 +313,9 @@ pub(crate) fn routine_lines(e: &Emitter) -> Vec<String> {
         .collect()
 }
 
-/// Pascal and Lean define a routine before the functions that call it.
+/// These targets define a routine before the functions that call it.
 pub(crate) fn prelude(e: &Emitter, lines: &mut Vec<String>) {
-    if !matches!(e.id(), "pascal" | "lean") {
+    if !matches!(e.id(), "pascal" | "lean" | "cpp") {
         return;
     }
     let routine = routine_lines(e);
