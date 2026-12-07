@@ -1,5 +1,6 @@
 {
   "javascript": {
+    "TextUtf8Length": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(text) {\n    var count = 0;\n    for (var index = 0; index < text.length; index++) {\n        var unit = text.charCodeAt(index);\n        var next = text.charCodeAt(index + 1);\n        if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {\n            count += 4;\n            index++;\n        } else {\n            count += unit <= 0x7F ? 1 : unit <= 0x7FF ? 2 : 3;\n        }\n    }\n    return count;\n}\n/* eslint-enable no-var */",
     "DecodeFloat64LE": "function @NAME@(bytes, start) {\n    if (!Number.isInteger(start) || start < 0 || start > bytes.length - 8) {\n        throw new RangeError(\"binary64 read is outside the byte array\");\n    }\n    const octets = Uint8Array.from(bytes.slice(start, start + 8));\n    return new DataView(octets.buffer).getFloat64(0, true);\n}",
     "EncodeFloat64LE": "function @NAME@(value) {\n    if (Number.isNaN(value)) {\n        throw new RangeError(\"binary64 NaN payload preservation is unsupported\");\n    }\n    const octets = new Uint8Array(8);\n    new DataView(octets.buffer).setFloat64(0, value, true);\n    return Array.from(octets);\n}",
     "TextDecodeUtf8": "function @NAME@(bytes, start, length) {\n    if (!Number.isInteger(start) || !Number.isInteger(length) || start < 0 || length < 0 || start > bytes.length - length) {\n        throw new RangeError(\"UTF-8 slice is outside the byte array\");\n    }\n    return new TextDecoder(\"utf-8\", { ignoreBOM: true }).decode(Uint8Array.from(bytes.slice(start, start + length)));\n}",
@@ -11,6 +12,7 @@
     "TextCompare": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(left, right) {\n    var a = left.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    var b = right.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    function scalar(character) {\n        var high = character.charCodeAt(0);\n        return character.length === 1 ? high\n            : (high - 0xD800) * 0x400 + character.charCodeAt(1) - 0xDC00 + 0x10000;\n    }\n    for (var index = 0; index < Math.min(a.length, b.length); index++) {\n        var order = scalar(a[index]) - scalar(b[index]);\n        if (order !== 0) {\n            return order < 0 ? -1 : 1;\n        }\n    }\n    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;\n}\n/* eslint-enable no-var */"
   },
   "python": {
+    "TextUtf8Length": "def @NAME@(text):\n    return len(text.encode(\"utf-8\"))",
     "DecodeFloat64LE": "def @NAME@(octets, start):\n    import struct\n    if not isinstance(start, int) or start < 0 or start > len(octets) - 8:\n        raise IndexError(\"binary64 read is outside the byte array\")\n    return struct.unpack(\"<d\", bytes(octets[start:start + 8]))[0]",
     "EncodeFloat64LE": "def @NAME@(value):\n    import struct\n    if value != value:\n        raise ValueError(\"binary64 NaN payload preservation is unsupported\")\n    return list(struct.pack(\"<d\", value))",
     "TextDecodeUtf8": "def @NAME@(octets, start, length):\n    if start < 0 or length < 0 or start > len(octets) - length:\n        raise ValueError(\"UTF-8 slice is outside the byte array\")\n    return bytes(octets[start:start + length]).decode(\"utf-8\", errors=\"replace\")",
@@ -22,6 +24,7 @@
     "TextCompare": "def @NAME@(left, right):\n    return (left > right) - (left < right)"
   },
   "ruby": {
+    "TextUtf8Length": "def @NAME@(text)\n    text.encode(\"UTF-8\").bytesize\nend",
     "TextUtf16Length": "def @NAME@(text)\n    text.encode(\"UTF-16LE\").bytesize / 2\nend",
     "TextLength": "def @NAME@(text)\n    text.length\nend",
     "TextItem": "def @NAME@(text, index)\n    index < 0 ? \"\" : (text[index] || \"\")\nend",
@@ -30,6 +33,7 @@
     "TextCompare": "def @NAME@(left, right)\n    left <=> right\nend"
   },
   "rust": {
+    "TextUtf8Length": "fn @NAME@(text: &str) -> i64 {\n    text.len() as i64\n}",
     "TextUtf16Length": "fn @NAME@(text: &str) -> i64 {\n    text.encode_utf16().count() as i64\n}",
     "TextLength": "fn @NAME@(text: &str) -> i64 {\n    text.chars().count() as i64\n}",
     "TextItem": "fn @NAME@(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}",
@@ -38,6 +42,7 @@
     "TextCompare": "fn @NAME@(left: &str, right: &str) -> i64 {\n    match left.cmp(right) {\n        std::cmp::Ordering::Less => -1,\n        std::cmp::Ordering::Equal => 0,\n        std::cmp::Ordering::Greater => 1,\n    }\n}"
   },
   "go": {
+    "TextUtf8Length": "func @NAME@(text string) int {\n    return len(text)\n}",
     "TextUtf16Length": "func @NAME@(text string) int {\n    count := 0\n    for _, value := range text {\n        count++\n        if value > 0xFFFF {\n            count++\n        }\n    }\n    return count\n}",
     "TextLength": "func @NAME@(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}",
     "TextItem": "func @NAME@(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}",
@@ -46,12 +51,14 @@
     "TextCompare": "func @NAME@(left string, right string) int {\n    if left < right {\n        return -1\n    }\n    if left > right {\n        return 1\n    }\n    return 0\n}"
   },
   "c": {
+    "TextUtf8Length": "static int @NAME@(const char *text) {\n    int length = 0;\n    while (*text++) ++length;\n    return length;\n}",
     "TextLength": "static int @NAME@(const char *text) {\n    int length = 0;\n    for (const unsigned char *p = (const unsigned char *)text; *p; ++p) {\n        if ((*p & 0xC0) != 0x80) ++length;\n    }\n    return length;\n}",
     "TextCompare": "static int @NAME@(const char *left, const char *right) {\n    const unsigned char *a = (const unsigned char *)left;\n    const unsigned char *b = (const unsigned char *)right;\n    while (*a && *a == *b) {\n        ++a;\n        ++b;\n    }\n    return (*a > *b) - (*a < *b);\n}",
     "TextItem": "static const char *@NAME@(const char *text, int index) {\n    if (index < 0) return \"\";\n    const unsigned char *first = (const unsigned char *)text;\n    while (*first) {\n        const unsigned char *last = first + 1;\n        while ((*last & 0xC0) == 0x80) ++last;\n        if (index-- == 0) return @TEXT@(\"%.*s\", (int)(last - first), (const char *)first);\n        first = last;\n    }\n    return \"\";\n}",
     "TextSlice": "static const char *@NAME@(const char *text, int start, int end) {\n    if (start < 0) start = 0;\n    if (end <= start) return \"\";\n    const unsigned char *first = (const unsigned char *)text;\n    while (*first && start > 0) {\n        --start;\n        --end;\n        ++first;\n        while ((*first & 0xC0) == 0x80) ++first;\n    }\n    const unsigned char *last = first;\n    while (*last && end > 0) {\n        --end;\n        ++last;\n        while ((*last & 0xC0) == 0x80) ++last;\n    }\n    if (last == first) return \"\";\n    if ((size_t)(last - first) > INT_MAX) abort();\n    return @TEXT@(\"%.*s\", (int)(last - first), (const char *)first);\n}"
   },
   "cpp": {
+    "TextUtf8Length": "static int @NAME@(const std::string& text) {\n    return static_cast<int>(text.size());\n}",
     "TextUtf16Length": "static int @NAME@(const std::string& text) {\n    int count = 0;\n    for (unsigned char byte : text) {\n        if ((byte & 0xC0) != 0x80) count += (byte >= 0xF0) ? 2 : 1;\n    }\n    return count;\n}",
     "TextLength": "static int @NAME@(const std::string& text) {\n    int length = 0;\n    for (unsigned char byte : text) {\n        if ((byte & 0xC0) != 0x80) ++length;\n    }\n    return length;\n}",
     "TextSlice": "static std::string @NAME@(const std::string& text, int start, int end) {\n    if (start < 0) start = 0;\n    if (end <= start) return \"\";\n    int index = 0;\n    auto begin = text.size(), finish = text.size();\n    for (std::size_t offset = 0; offset < text.size(); ++offset) {\n        if ((static_cast<unsigned char>(text[offset]) & 0xC0) == 0x80) continue;\n        if (index == start) begin = offset;\n        if (index == end) {\n            finish = offset;\n            break;\n        }\n        ++index;\n    }\n    return text.substr(begin, finish - begin);\n}",
@@ -60,6 +67,7 @@
     "TextCompare": "static int @NAME@(const std::string& left, const std::string& right) {\n    const int order = left.compare(right);\n    return (order > 0) - (order < 0);\n}"
   },
   "java": {
+    "TextUtf8Length": "static int @NAME@(String text) {\n    try {\n        return text.getBytes(\"UTF-8\").length;\n    } catch (java.io.UnsupportedEncodingException error) {\n        throw new RuntimeException(error);\n    }\n}",
     "TextUtf16Length": "static int @NAME@(String text) {\n    return text.length();\n}",
     "TextLength": "static int @NAME@(String text) {\n    return text.codePointCount(0, text.length());\n}",
     "TextItem": "static String @NAME@(String text, int index) {\n    if (index < 0 || index >= text.codePointCount(0, text.length())) return \"\";\n    return new String(Character.toChars(text.codePointAt(text.offsetByCodePoints(0, index))));\n}",
@@ -68,6 +76,7 @@
     "TextCompare": "static int @NAME@(String left, String right) {\n    java.util.PrimitiveIterator.OfInt a = left.codePoints().iterator();\n    java.util.PrimitiveIterator.OfInt b = right.codePoints().iterator();\n    while (a.hasNext() && b.hasNext()) {\n        int order = Integer.compare(a.nextInt(), b.nextInt());\n        if (order != 0) return order;\n    }\n    return Boolean.compare(a.hasNext(), b.hasNext());\n}"
   },
   "swift": {
+    "TextUtf8Length": "func @NAME@(_ text: String) -> Int {\n    return text.utf8.count\n}",
     "TextUtf16Length": "func @NAME@(_ text: String) -> Int {\n    return text.utf16.count\n}",
     "TextLength": "func @NAME@(_ text: String) -> Int {\n    return text.unicodeScalars.count\n}",
     "TextItem": "func @NAME@(_ text: String, _ index: Int) -> String {\n    return index < 0 ? \"\" : (text.unicodeScalars.dropFirst(index).first.map { String($0) } ?? \"\")\n}",
@@ -76,6 +85,7 @@
     "TextCompare": "func @NAME@(_ left: String, _ right: String) -> Int {\n    if left.unicodeScalars.lexicographicallyPrecedes(right.unicodeScalars) { return -1 }\n    if right.unicodeScalars.lexicographicallyPrecedes(left.unicodeScalars) { return 1 }\n    return 0\n}"
   },
   "php": {
+    "TextUtf8Length": "function @NAME@($text) {\n    return strlen($text);\n}",
     "TextLength": "function @NAME@($text) {\n    return count(preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY));\n}",
     "TextItem": "function @NAME@($text, $index) {\n    $characters = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);\n    return isset($characters[$index]) ? $characters[$index] : \"\";\n}",
     "TextSlice": "function @NAME@($text, $start, $end) {\n    $start = max(0, $start);\n    return implode('', array_slice(preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY), $start, max(0, $end - $start)));\n}",
@@ -83,6 +93,7 @@
     "TextCompare": "function @NAME@($left, $right) {\n    $order = strcmp($left, $right);\n    return ($order > 0) - ($order < 0);\n}"
   },
   "kotlin": {
+    "TextUtf8Length": "fun @NAME@(text: String): Int = text.toByteArray(Charsets.UTF_8).size",
     "TextUtf16Length": "fun @NAME@(text: String): Int {\n    return text.length\n}",
     "TextLength": "fun @NAME@(text: String): Int = text.codePointCount(0, text.length)",
     "TextItem": "fun @NAME@(text: String, index: Int): String {\n    if (index < 0 || index >= text.codePointCount(0, text.length)) return \"\"\n    return String(Character.toChars(text.codePointAt(text.offsetByCodePoints(0, index))))\n}",
@@ -91,6 +102,7 @@
     "TextCompare": "fun @NAME@(left: String, right: String): Int {\n    val a = left.codePoints().iterator()\n    val b = right.codePoints().iterator()\n    while (a.hasNext() && b.hasNext()) {\n        val order = a.nextInt().compareTo(b.nextInt())\n        if (order != 0) return order\n    }\n    return a.hasNext().compareTo(b.hasNext())\n}"
   },
   "csharp": {
+    "TextUtf8Length": "static int @NAME@(string text) {\n    return System.Text.Encoding.UTF8.GetByteCount(text);\n}",
     "TextUtf16Length": "static int @NAME@(string text) {\n    return text.Length;\n}",
     "TextLength": "static int @NAME@(string text) {\n    int length = 0;\n    foreach (char unit in text) {\n        if (!char.IsLowSurrogate(unit)) ++length;\n    }\n    return length;\n}",
     "TextItem": "static string @NAME@(string text, int index) {\n    if (index < 0) return \"\";\n    for (int offset = 0; offset < text.Length;) {\n        int width = char.IsHighSurrogate(text[offset]) ? 2 : 1;\n        if (index-- == 0) return text.Substring(offset, width);\n        offset += width;\n    }\n    return \"\";\n}",
@@ -99,6 +111,7 @@
     "TextCompare": "static int @NAME@(string left, string right) {\n    int a = 0, b = 0;\n    while (a < left.Length && b < right.Length) {\n        int order = char.ConvertToUtf32(left, a).CompareTo(char.ConvertToUtf32(right, b));\n        if (order != 0) return order;\n        a += char.IsHighSurrogate(left[a]) ? 2 : 1;\n        b += char.IsHighSurrogate(right[b]) ? 2 : 1;\n    }\n    return (a < left.Length).CompareTo(b < right.Length);\n}"
   },
   "lua": {
+    "TextUtf8Length": "local function @NAME@(text)\n    return #text\nend",
     "TextLength": "local function @NAME@(text)\n    local _, continuation = text:gsub(\"[\\128-\\191]\", \"\")\n    return #text - continuation\nend",
     "TextItem": "local function @NAME@(text, index)\n    if index < 0 then return \"\" end\n    for value in text:gmatch(\"[^\\128-\\191][\\128-\\191]*\") do\n        if index == 0 then return value end\n        index = index - 1\n    end\n    return \"\"\nend",
     "TextSlice": "local function @NAME@(text, start, finish)\n    start = math.max(0, start)\n    if finish <= start then return \"\" end\n    local values, index = {}, 0\n    for value in text:gmatch(\"[^\\128-\\191][\\128-\\191]*\") do\n        if index == finish then break end\n        if index >= start then values[#values + 1] = value end\n        index = index + 1\n    end\n    return table.concat(values)\nend",
@@ -106,6 +119,7 @@
     "TextCompare": "local function @NAME@(left, right)\n    for index = 1, math.min(#left, #right) do\n        local a, b = left:byte(index), right:byte(index)\n        if a < b then return -1 end\n        if a > b then return 1 end\n    end\n    if #left < #right then return -1 end\n    if #left > #right then return 1 end\n    return 0\nend"
   },
   "r": {
+    "TextUtf8Length": "@NAME@ <- function(text) {\n    nchar(enc2utf8(text), type = \"bytes\")\n}",
     "TextLength": "@NAME@ <- function(text) {\n    length(utf8ToInt(enc2utf8(text)))\n}",
     "TextItem": "@NAME@ <- function(text, index) {\n    values <- utf8ToInt(enc2utf8(text))\n    if (index < 0 || index >= length(values)) return(\"\")\n    intToUtf8(values[[index + 1L]])\n}",
     "TextSlice": "@NAME@ <- function(text, start, end) {\n    values <- utf8ToInt(enc2utf8(text))\n    first <- max(0L, start)\n    last <- min(length(values), end)\n    if (last <= first) return(\"\")\n    intToUtf8(values[seq.int(first + 1L, last)])\n}",
@@ -113,12 +127,14 @@
     "TextCompare": "@NAME@ <- function(left, right) {\n    a <- utf8ToInt(enc2utf8(left))\n    b <- utf8ToInt(enc2utf8(right))\n    for (index in seq_len(min(length(a), length(b)))) {\n        if (a[[index]] < b[[index]]) return(-1L)\n        if (a[[index]] > b[[index]]) return(1L)\n    }\n    sign(length(a) - length(b))\n}"
   },
   "perl": {
+    "TextUtf8Length": "use utf8;\nuse Encode ();\nsub @NAME@ {\n    return length(Encode::encode(\"UTF-8\", $_[0]));\n}",
     "TextLength": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    return length($_[0]);\n}",
     "TextItem": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    my ($text, $index) = @_;\n    return '' if $index < 0 || $index >= length($text);\n    return substr($text, $index, 1);\n}",
     "TextSlice": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    my ($text, $start, $end) = @_;\n    $start = 0 if $start < 0;\n    return '' if $end <= $start || $start >= length($text);\n    return substr($text, $start, $end - $start);\n}",
     "TextCompare": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    return $_[0] cmp $_[1];\n}"
   },
   "dart": {
+    "TextUtf8Length": "int @NAME@(String text) {\n    var length = 0;\n    for (final scalar in text.runes) {\n        length += scalar <= 0x7F ? 1 : scalar <= 0x7FF ? 2 : scalar <= 0xFFFF ? 3 : 4;\n    }\n    return length;\n}",
     "TextUtf16Length": "int @NAME@(String text) {\n    return text.length;\n}",
     "TextLength": "int @NAME@(String text) => text.runes.length;",
     "TextItem": "String @NAME@(String text, int index) {\n    if (index < 0) return '';\n    final tail = text.runes.skip(index);\n    return tail.isEmpty ? '' : String.fromCharCode(tail.first);\n}",
@@ -127,6 +143,7 @@
     "TextCompare": "int @NAME@(String left, String right) {\n    final a = left.runes.iterator;\n    final b = right.runes.iterator;\n    while (true) {\n        final hasA = a.moveNext();\n        final hasB = b.moveNext();\n        if (!hasA || !hasB) return hasA == hasB ? 0 : hasA ? 1 : -1;\n        final order = a.current.compareTo(b.current);\n        if (order != 0) return order;\n    }\n}"
   },
   "typescript": {
+    "TextUtf8Length": "// prettier-ignore\nfunction @NAME@(text: string): number {\n    let count = 0;\n    for (let index = 0; index < text.length; index++) {\n        const unit = text.charCodeAt(index);\n        const next = text.charCodeAt(index + 1);\n        if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {\n            count += 4;\n            index++;\n        } else {\n            count += unit <= 0x7F ? 1 : unit <= 0x7FF ? 2 : 3;\n        }\n    }\n    return count;\n}",
     "DecodeFloat64LE": "function @NAME@(bytes: number[], start: number): number {\n    if (!Number.isInteger(start) || start < 0 || start > bytes.length - 8) {\n        throw new RangeError(\"binary64 read is outside the byte array\");\n    }\n    const octets = Uint8Array.from(bytes.slice(start, start + 8));\n    return new DataView(octets.buffer).getFloat64(0, true);\n}",
     "EncodeFloat64LE": "function @NAME@(value: number): number[] {\n    if (Number.isNaN(value)) {\n        throw new RangeError(\"binary64 NaN payload preservation is unsupported\");\n    }\n    const octets = new Uint8Array(8);\n    new DataView(octets.buffer).setFloat64(0, value, true);\n    return Array.from(octets);\n}",
     "TextDecodeUtf8": "function @NAME@(bytes: number[], start: number, length: number): string {\n    if (!Number.isInteger(start) || !Number.isInteger(length) || start < 0 || length < 0 || start > bytes.length - length) {\n        throw new RangeError(\"UTF-8 slice is outside the byte array\");\n    }\n    return new TextDecoder(\"utf-8\", { ignoreBOM: true }).decode(Uint8Array.from(bytes.slice(start, start + length)));\n}",

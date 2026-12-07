@@ -12,12 +12,14 @@ use std::rc::Rc;
 use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
 use super::tree::{Node, Value, walk};
+use crate::formal::versions::split_version;
 
 #[derive(Clone, Default)]
 struct Scope {
     types: HashMap<String, String>,
     native_byte_text: bool,
     member_language: Option<Rc<str>>,
+    ecma_source_bindings: Rc<HashSet<String>>,
     // Child scopes share the sort of a collection from the enclosing scope.
     elements: HashMap<String, Rc<OnceCell<String>>>,
 }
@@ -152,7 +154,10 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             let is_real = |value: &Option<String>| value.as_deref() == Some("real");
             let repeat_count =
                 |value: &Option<String>| matches!(value.as_deref(), Some("integer" | "boolean"));
-            let repetition = scope.member_language.as_deref() == Some("python")
+            let repetition = scope
+                .member_language
+                .as_deref()
+                .is_some_and(|language| split_version(language).0 == "python")
                 && operator == "multiply"
                 && ((is_text(&left) && repeat_count(&right))
                     || (is_text(&right) && repeat_count(&left)));
@@ -368,6 +373,7 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
                     .or_else(|| expression_type(value, scope, signatures))
             },
             |word| scope.get(word).is_some() || signatures.contains_key(word),
+            &scope.ecma_source_bindings,
         )
     {
         resolved.origin = expression.origin;
@@ -985,6 +991,10 @@ pub fn infer_types(mut program: Node) -> Node {
         .collect();
     main_scope.native_byte_text = native_byte_text;
     main_scope.member_language = member_language.clone();
+    main_scope.ecma_source_bindings = Rc::new(super::library_members::ecma_source_bindings(
+        &program,
+        member_language.as_deref(),
+    ));
     let mut current = program.clone();
     // Revisit source declarations so a provisional type does not become declared.
     for _ in 0..4 {
@@ -1009,6 +1019,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 .collect();
             scope.native_byte_text = native_byte_text;
             scope.member_language = member_language.clone();
+            scope.ecma_source_bindings = Rc::clone(&main_scope.ecma_source_bindings);
             let mut returns = Vec::new();
             let body = item
                 .node("body")

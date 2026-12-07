@@ -555,7 +555,7 @@ impl Translator {
         self.report("parsed", &source_tree);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
-        let meta = meta.with("memberLanguage", split_version(from).0);
+        let meta = meta.with("memberLanguage", from);
         let typed = apply_rules(self.infer_formal(meta, from), &self.meaning, &settings);
         self.report("typed", &typed);
         Ok(typed)

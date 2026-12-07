@@ -10,11 +10,13 @@ import { splitVersion } from './versions.js';
 
 const marker = 'Universal Translator Unicode scalar operation:';
 const utf16Marker = 'Universal Translator UTF-16 operation:';
+const utf8Marker = 'Universal Translator UTF-8 operation:';
 const binary64Marker = 'Universal Translator binary64 operation:';
-const markers = [marker, utf16Marker, binary64Marker];
+const markers = [marker, utf16Marker, utf8Marker, binary64Marker];
 const markerFor = (kind) =>
   ({
     TextUtf16Length: utf16Marker,
+    TextUtf8Length: utf8Marker,
     DecodeFloat64LE: binary64Marker,
     EncodeFloat64LE: binary64Marker,
   })[kind] ?? marker;

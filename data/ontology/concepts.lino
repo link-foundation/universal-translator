@@ -102,6 +102,11 @@ ontology:
     binding: property length javascript typescript kotlin dart
     binding: property Length csharp vb
     binding: method length java
+  library-utf8-length:
+    is: library-member
+    means: TextUtf8Length
+    binding: method len rust
+    binding: call len go
   library-print-line:
     is: library-member
     means: Print
@@ -1118,6 +1123,13 @@ ontology:
     type: integer
     yields: integer
     gloss: 'the number of UTF-16 code units in a text'
+  TextUtf8Length:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the number of bytes in the UTF-8 encoding of a text'
   TextLength:
     is: expression
     carries: arguments type
@@ -1539,6 +1551,9 @@ ontology:
   text-utf16-length:
     is: capability
     means: TextUtf16Length
+  text-utf8-length:
+    is: capability
+    means: TextUtf8Length
   absolute-value:
     is: capability
     means: AbsoluteValue

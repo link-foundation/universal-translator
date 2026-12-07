@@ -50,6 +50,16 @@ java -cp .cache/rosetta-hello-world Main
 bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
 ```
 
+## String length
+
+The contract uses UTF-8 for the byte count. It prints the Unicode code point count followed by the UTF-8 byte count for `møøse`, seven non-BMP letters, a decomposed name with combining characters, and the empty string. The focused check runs the independently authored sources where available and observes generated programs and recursive read-back in both engines.
+
+```sh
+LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator
+```
+
+Pass comma-separated targets after the Rust executable to run a subset. The task inventory also requires independent programs for the remaining identifiers and both binary formats. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420285)
+
 ## Factorial
 
 The reference recurses and the standalone Java and WebAssembly programs use

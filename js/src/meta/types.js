@@ -1,5 +1,9 @@
 import { runtimeOperation, runtimeOperations } from './runtime-operations.js';
-import { resolveLibraryExpression } from './library-members.js';
+import {
+  ecmaSourceBindings,
+  resolveLibraryExpression,
+} from './library-members.js';
+import { splitVersion } from '../formal/versions.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
@@ -51,7 +55,8 @@ const fixedTypes = new Map([
 
 function pythonTextProduct(operator, left, right, language) {
   return (
-    language === 'python' &&
+    language &&
+    splitVersion(language).id === 'python' &&
     operator === 'multiply' &&
     ((left === 'text' && ['integer', 'boolean'].includes(right)) ||
       (right === 'text' && ['integer', 'boolean'].includes(left)))
@@ -224,7 +229,8 @@ function annotate(expression, scope, signatures) {
       current,
       signatures.memberLanguage,
       (value) => value.type ?? expressionType(value, scope, signatures),
-      (word) => scope.has(word) || signatures.has(word)
+      (word) => scope.has(word) || signatures.has(word),
+      signatures.ecmaSourceBindings
     ),
     current
   );
@@ -535,6 +541,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
   );
   signatures.nativeByteText = nativeByteText;
   signatures.memberLanguage = memberLanguage;
+  signatures.ecmaSourceBindings = ecmaSourceBindings(program, memberLanguage);
   // The variables of each function that are given a real.
   const promoted = new Map();
   const reals = (owner, body) => {

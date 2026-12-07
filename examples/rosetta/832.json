@@ -1,0 +1,21 @@
+{
+  "revision": 420285,
+  "source": "function showLengths(text) {\n  console.log(Array.from(text).length);\n  console.log(new TextEncoder().encode(text).length);\n}\n\nshowLengths(\"møøse\");\nshowLengths(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\nshowLengths(\"J̲o̲s̲é̲\");\nshowLengths(\"\");\n",
+  "sources": {
+    "typescript": "function displaySize(value: string): void {\n  const octets = new TextEncoder().encode(value).length;\n  console.log(Array.from(value).length);\n  console.log(octets);\n}\n\ndisplaySize(\"møøse\");\ndisplaySize(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\ndisplaySize(\"J̲o̲s̲é̲\");\ndisplaySize(\"\");\n",
+    "python": "def show_lengths(text):\n    print(len(text))\n    print(len(text.encode(\"utf-8\")))\n\nshow_lengths(\"møøse\")\nshow_lengths(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nshow_lengths(\"J̲o̲s̲é̲\")\nshow_lengths(\"\")\n",
+    "python@3.5": "def test_size(word):\n    print(len(word))\n    print(len(word.encode('UTF8')))\n\ntest_size('møøse')\ntest_size('𝔘𝔫𝔦𝔠𝔬𝔡𝔢')\ntest_size('J̲o̲s̲é̲')\ntest_size('')\n",
+    "python@3.12": "def describe_size(sample):\n    print(len(sample))\n    print(len(sample.encode(\"utf8\")))\n\ndescribe_size(\"møøse\")\ndescribe_size(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\ndescribe_size(\"J̲o̲s̲é̲\")\ndescribe_size(\"\")\n",
+    "python@3.13": "def display_lengths(value):\n    print(len(value))\n    print(len(value.encode('UTF-8')))\n\ndisplay_lengths('møøse')\ndisplay_lengths('𝔘𝔫𝔦𝔠𝔬𝔡𝔢')\ndisplay_lengths('J̲o̲s̲é̲')\ndisplay_lengths('')\n",
+    "ruby": "def show_sizes(input)\n  puts input.size\n  puts input.encode(\"UTF-8\").bytesize\nend\n\nshow_sizes(\"møøse\")\nshow_sizes(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nshow_sizes(\"J̲o̲s̲é̲\")\nshow_sizes(\"\")\n",
+    "rust": "fn report(input: &str) {\n    println!(\"{}\", input.chars().count());\n    println!(\"{}\", input.len());\n}\n\nfn main() {\n    report(\"møøse\");\n    report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\n    report(\"J̲o̲s̲é̲\");\n    report(\"\");\n}\n",
+    "english": "Write scalar-length of (“møøse”) and end the line.\nWrite utf8-length of (“møøse”) and end the line.\nWrite scalar-length of (“𝔘𝔫𝔦𝔠𝔬𝔡𝔢”) and end the line.\nWrite utf8-length of (“𝔘𝔫𝔦𝔠𝔬𝔡𝔢”) and end the line.\nWrite scalar-length of (“J̲o̲s̲é̲”) and end the line.\nWrite utf8-length of (“J̲o̲s̲é̲”) and end the line.\nWrite scalar-length of (“”) and end the line.\nWrite utf8-length of (“”) and end the line.\n",
+    "french": "Écrire scalar-length de («møøse») et finir la ligne.\nÉcrire utf8-length de («møøse») et finir la ligne.\nÉcrire scalar-length de («𝔘𝔫𝔦𝔠𝔬𝔡𝔢») et finir la ligne.\nÉcrire utf8-length de («𝔘𝔫𝔦𝔠𝔬𝔡𝔢») et finir la ligne.\nÉcrire scalar-length de («J̲o̲s̲é̲») et finir la ligne.\nÉcrire utf8-length de («J̲o̲s̲é̲») et finir la ligne.\nÉcrire scalar-length de («») et finir la ligne.\nÉcrire utf8-length de («») et finir la ligne.\n",
+    "chinese": "输出 scalar-length (“møøse”) 并 换行。\n输出 utf8-length (“møøse”) 并 换行。\n输出 scalar-length (“𝔘𝔫𝔦𝔠𝔬𝔡𝔢”) 并 换行。\n输出 utf8-length (“𝔘𝔫𝔦𝔠𝔬𝔡𝔢”) 并 换行。\n输出 scalar-length (“J̲o̲s̲é̲”) 并 换行。\n输出 utf8-length (“J̲o̲s̲é̲”) 并 换行。\n输出 scalar-length (“”) 并 换行。\n输出 utf8-length (“”) 并 换行。\n"
+  },
+  "runs": [
+    {
+      "stdout": "5\n7\n7\n28\n9\n14\n0\n0\n"
+    }
+  ]
+}

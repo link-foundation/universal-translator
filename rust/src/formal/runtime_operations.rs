@@ -10,12 +10,14 @@ use crate::meta::{GrammarError, Node, number, rewrite, walk};
 
 const MARKER: &str = "Universal Translator Unicode scalar operation:";
 const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
+const UTF8_MARKER: &str = "Universal Translator UTF-8 operation:";
 const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
-const MARKERS: [&str; 3] = [MARKER, UTF16_MARKER, BINARY64_MARKER];
+const MARKERS: [&str; 4] = [MARKER, UTF16_MARKER, UTF8_MARKER, BINARY64_MARKER];
 
 fn marker_for(kind: &str) -> &'static str {
     match kind {
         "TextUtf16Length" => UTF16_MARKER,
+        "TextUtf8Length" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
         _ => MARKER,
     }

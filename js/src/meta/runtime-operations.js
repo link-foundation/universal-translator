@@ -39,6 +39,13 @@ export const runtimeOperations = {
     1,
     'integer'
   ),
+  TextUtf8Length: define(
+    'text-utf8-length',
+    'utf8-length',
+    'ut_utf8_length',
+    1,
+    'integer'
+  ),
   TextLength: define(
     'text-length',
     'scalar-length',

@@ -1,9 +1,14 @@
+use std::collections::HashSet;
+
 use super::ontology::library_spellings;
 use super::{Node, name};
+use crate::formal::names::{declared_names, neutral_name};
+use crate::formal::versions::split_version;
 
 const ABS: &str = "library-absolute-value";
 const SCALAR_LENGTH: &str = "library-scalar-length";
 const UTF16_LENGTH: &str = "library-utf16-length";
+const UTF8_LENGTH: &str = "library-utf8-length";
 const ARRAY_LENGTH: &str = "library-array-length";
 
 fn has_spelling(term: &str, form: &str, word: &str, language: &str) -> bool {
@@ -12,6 +17,7 @@ fn has_spelling(term: &str, form: &str, word: &str, language: &str) -> bool {
 
 pub(crate) fn overloaded_length(form: &str, word: &str, language: &str) -> bool {
     has_spelling(UTF16_LENGTH, form, word, language)
+        || has_spelling(UTF8_LENGTH, form, word, language)
         || has_spelling(SCALAR_LENGTH, form, word, language)
 }
 
@@ -45,6 +51,26 @@ pub(crate) fn absolute_value_spelling(
         .map(|word| format!(".{word}"))
 }
 
+fn method_call<'a>(current: &'a Node, method: &str) -> Option<(Node, Vec<&'a Node>)> {
+    if !current.is("Call") {
+        return None;
+    }
+    let (receiver, member) = current.str("callee")?.rsplit_once('.')?;
+    if member != method {
+        return None;
+    }
+    let mut args = current.nodes("arguments");
+    let receiver = if receiver.is_empty() {
+        if args.is_empty() {
+            return None;
+        }
+        args.remove(0).clone()
+    } else {
+        name(receiver)
+    };
+    Some((receiver, args))
+}
+
 fn member_access(current: &Node) -> Option<(&'static str, &str, Node)> {
     if current.is("Method") {
         return Some((
@@ -72,8 +98,73 @@ fn member_access(current: &Node) -> Option<(&'static str, &str, Node)> {
     })
 }
 
-fn text_length(kind: &str, args: Vec<Node>) -> Option<Node> {
-    super::runtime_operations::operation(kind)?.expression(args)
+fn text_length(kind: &str, text: Node, spelling: &str) -> Option<Node> {
+    super::runtime_operations::operation(kind)?
+        .expression(vec![text.with("type", "text")])
+        .map(|value| value.with("sourceMember", spelling))
+}
+
+fn is_utf8_encoding(value: &Node) -> bool {
+    value.is("Text")
+        && value.str("value").is_some_and(|codec| {
+            codec.eq_ignore_ascii_case("utf8") || codec.eq_ignore_ascii_case("utf-8")
+        })
+}
+
+pub(super) fn ecma_source_bindings(program: &Node, language: Option<&str>) -> HashSet<String> {
+    if !language
+        .is_some_and(|language| matches!(split_version(language).0, "javascript" | "typescript"))
+    {
+        return HashSet::new();
+    }
+    let mut bindings = declared_names(program);
+    for line in program.texts("imports") {
+        if let Some((clause, _)) = line
+            .strip_prefix("import ")
+            .and_then(|line| line.split_once(" from "))
+        {
+            for binding in clause.split(['{', '}', ',']) {
+                let binding = binding.trim();
+                let local = binding
+                    .rsplit_once(" as ")
+                    .map_or(binding, |(_, local)| local);
+                if !local.is_empty() {
+                    bindings.insert(neutral_name(local));
+                }
+            }
+        }
+    }
+    bindings
+}
+
+fn ecma_encoded_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source_bindings: &HashSet<String>,
+) -> Option<Node> {
+    if receiver.is("Call")
+        && receiver.str("callee") == Some("Array.from")
+        && !source_bindings.contains("array")
+        && let [text] = receiver.nodes("arguments").as_slice()
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length("TextLength", (*text).clone(), "Array.from().length");
+    }
+    let (encoder, args) = method_call(receiver, "encode")?;
+    if encoder.is("Call")
+        && encoder.str("callee") == Some("new TextEncoder")
+        && encoder.nodes("arguments").is_empty()
+        && !source_bindings.contains("text-encoder")
+        && let [text] = args.as_slice()
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length(
+            "TextUtf8Length",
+            (*text).clone(),
+            "new TextEncoder().encode().length",
+        );
+    }
+    None
 }
 
 pub(super) fn resolve_expression(
@@ -81,6 +172,7 @@ pub(super) fn resolve_expression(
     language: &str,
     type_of: impl Fn(&Node) -> Option<String>,
     shadowed: impl Fn(&str) -> bool,
+    source_bindings: &HashSet<String>,
 ) -> Option<Node> {
     if language.is_empty()
         || !matches!(current.kind.as_str(), "Name" | "Call" | "Method")
@@ -90,8 +182,34 @@ pub(super) fn resolve_expression(
     {
         return None;
     }
+    let (language, version) = split_version(language);
     let numeric = |value: &Node| matches!(type_of(value).as_deref(), Some("integer" | "real"));
     if let Some((form, member, mut receiver)) = member_access(current) {
+        if language == "rust"
+            && form == "method"
+            && member == "count"
+            && let Some((text, args)) = method_call(&receiver, "chars")
+            && args.is_empty()
+            && type_of(&text).as_deref() == Some("text")
+        {
+            return text_length("TextLength", text, ".chars().count()");
+        }
+        if matches!(language, "javascript" | "typescript")
+            && form == "property"
+            && member == "length"
+            && let Some(length) = ecma_encoded_length(&receiver, &type_of, source_bindings)
+        {
+            return Some(length);
+        }
+        if language == "ruby"
+            && member == "bytesize"
+            && let Some((text, args)) = method_call(&receiver, "encode")
+            && let [encoding] = args.as_slice()
+            && is_utf8_encoding(encoding)
+            && type_of(&text).as_deref() == Some("text")
+        {
+            return text_length("TextUtf8Length", text, ".encode(UTF-8).bytesize");
+        }
         let kind = type_of(&receiver);
         let spelling = || {
             current
@@ -103,14 +221,14 @@ pub(super) fn resolve_expression(
         };
         let spelling = spelling();
         if kind.as_deref() == Some("text") {
-            receiver.set("type", "text");
-            if has_spelling(UTF16_LENGTH, form, member, language) {
-                return text_length("TextUtf16Length", vec![receiver])
-                    .map(|value| value.with("sourceMember", spelling));
-            }
-            if has_spelling(SCALAR_LENGTH, form, member, language) {
-                return text_length("TextLength", vec![receiver])
-                    .map(|value| value.with("sourceMember", spelling));
+            for (term, operation) in [
+                (UTF16_LENGTH, "TextUtf16Length"),
+                (SCALAR_LENGTH, "TextLength"),
+                (UTF8_LENGTH, "TextUtf8Length"),
+            ] {
+                if has_spelling(term, form, member, language) {
+                    return text_length(operation, receiver, &spelling);
+                }
             }
         }
         if receiver.is("Name")
@@ -144,13 +262,27 @@ pub(super) fn resolve_expression(
         return Some(current.clone().with("unresolvedMember", callee));
     }
     let scalar = has_spelling(SCALAR_LENGTH, "call", callee, language);
+    let utf8 = has_spelling(UTF8_LENGTH, "call", callee, language);
     let array = has_spelling(ARRAY_LENGTH, "call", callee, language);
-    if scalar || array {
+    if scalar || utf8 || array {
         if let [value] = args.as_slice() {
+            if language == "python"
+                && version != Some("2")
+                && callee == "len"
+                && let Some((text, args)) = method_call(value, "encode")
+                && let [encoding] = args.as_slice()
+                && is_utf8_encoding(encoding)
+                && type_of(&text).as_deref() == Some("text")
+            {
+                return text_length("TextUtf8Length", text, "len(text.encode(UTF-8))");
+            }
             match type_of(value).as_deref() {
-                Some("text") if scalar => {
-                    return text_length("TextLength", vec![(*value).clone()])
-                        .map(|value| value.with("sourceMember", callee));
+                Some("text") if scalar || utf8 => {
+                    return text_length(
+                        if utf8 { "TextUtf8Length" } else { "TextLength" },
+                        (*value).clone(),
+                        callee,
+                    );
                 }
                 Some(kind) if array && value.is("Name") && kind.starts_with("array") => {
                     return Some(Node::new("Length").with("array", (*value).clone()));

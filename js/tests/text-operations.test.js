@@ -98,6 +98,59 @@ describe('Unicode scalar text operations', () => {
     );
   });
 
+  it('distinguishes UTF-8 bytes, UTF-16 code units, and Unicode scalars', () => {
+    const source = `
+const text = "mø𝔘é\\0\\u007f\\u0080\\u07ff\\u0800";
+console.log(Array.from(text).length);
+console.log(text.length);
+console.log(new TextEncoder().encode(text).length);
+`;
+    const expected = '10\n11\n19\n';
+    expect(native(source)).toBe(expected);
+    const terms = termsOf(translator.toMeta(source, 'javascript'));
+    for (const kind of ['TextLength', 'TextUtf16Length', 'TextUtf8Length']) {
+      expect(terms.has(kind)).toBe(true);
+    }
+    const python = translator.translate(source, 'javascript', 'python');
+    const written = translator.translate(python, 'python', 'javascript@es5');
+    expect(native(written)).toBe(expected);
+    expect(
+      termsOf(translator.toMeta(written, 'javascript@es5')).has(
+        'TextUtf8Length'
+      )
+    ).toBe(true);
+  });
+
+  it('requires an explicit UTF-8 encoding and a standard encoder', () => {
+    const python = 'text = "møøse"\nprint(len(text.encode("UTF-8")))\n';
+    expect(
+      termsOf(translator.toMeta(python, 'python@3.5')).has('TextUtf8Length')
+    ).toBe(true);
+    expect(
+      termsOf(translator.toMeta(python, 'python@2')).has('TextUtf8Length')
+    ).toBe(false);
+    expect(
+      termsOf(
+        translator.toMeta(python.replace('UTF-8', 'UTF-16'), 'python')
+      ).has('TextUtf8Length')
+    ).toBe(false);
+    const shadowed =
+      'const TextEncoder = customEncoder; console.log(new TextEncoder().encode("møøse").length);';
+    expect(
+      termsOf(translator.toMeta(shadowed, 'javascript')).has('TextUtf8Length')
+    ).toBe(false);
+    const imported =
+      'import { CustomEncoder as TextEncoder } from "./encoder.js"; console.log(new TextEncoder().encode("møøse").length);';
+    expect(
+      termsOf(translator.toMeta(imported, 'javascript')).has('TextUtf8Length')
+    ).toBe(false);
+    const go =
+      'package main\nimport "fmt"\nfunc main(){word := "møøse"; items := []int{1, 2}; fmt.Println(len(word)); fmt.Println(len(items))}';
+    const terms = termsOf(translator.toMeta(go, 'go'));
+    expect(terms.has('TextUtf8Length')).toBe(true);
+    expect(terms.has('Length')).toBe(true);
+  });
+
   it('refuses unsupported targets with specific operation reasons', () => {
     expect(() =>
       translator.translate(read('string-length'), 'javascript', 'nasm')

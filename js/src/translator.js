@@ -666,7 +666,7 @@ function typeFormal(infer, meaning, program, from, reading = false) {
   const input = usesNativeByteText(language)
     ? { ...program, nativeByteText: true }
     : program;
-  const source = reading ? { ...input, memberLanguage: language } : input;
+  const source = reading ? { ...input, memberLanguage: from } : input;
   return applyRules(infer(source), meaning, { from });
 }
 
