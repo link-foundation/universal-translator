@@ -9,16 +9,18 @@ if (process.argv[2]) {
 }
 
 for (const run of task.runs) {
-  for (const fixture of task.binaries.wasm) {
-    const bytes = Buffer.from(fixture, 'base64');
-    assert.equal(observeProgram(bytes, 'wasm', run).stdout, run.stdout);
-    console.log('PASS native WebAssembly repeated string');
-    for (const engine of engines) {
-      for (const target of ['javascript', 'python', 'typescript']) {
-        const output = engine.binary(bytes, 'wasm', target);
-        engine.assertMeaning(bytes, output, 'wasm', target);
-        assert.equal(observeProgram(output, target, run).stdout, run.stdout);
-        console.log(`PASS ${engine.name} WebAssembly to ${target}`);
+  for (const format of ['wasm', 'jvm-class']) {
+    for (const fixture of task.binaries[format]) {
+      const bytes = Buffer.from(fixture, 'base64');
+      assert.equal(observeProgram(bytes, format, run).stdout, run.stdout);
+      console.log(`PASS native ${format} repeated string`);
+      for (const engine of engines) {
+        for (const target of ['javascript', 'python', 'typescript']) {
+          const output = engine.binary(bytes, format, target);
+          engine.assertMeaning(bytes, output, format, target);
+          assert.equal(observeProgram(output, target, run).stdout, run.stdout);
+          console.log(`PASS ${engine.name} ${format} to ${target}`);
+        }
       }
     }
   }

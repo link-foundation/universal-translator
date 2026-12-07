@@ -14,8 +14,20 @@ import {
   liftJvmLoop,
 } from './machine-reader-jvm-flow.js';
 
+import {
+  attributes,
+  className,
+  constant,
+  debugAttribute,
+  member,
+  Reader,
+  readPool,
+  text,
+} from './machine-reader-jvm-pool.js';
+
+export { jvmClassEntryPoint } from './machine-reader-jvm-pool.js';
+
 const maxBytes = 4 * 1024 * 1024;
-const maxConstants = 4096;
 const maxInstructions = 512;
 const maxBranchDepth = 32;
 const argumentsClass = 'class:[Ljava/lang/String;';
@@ -36,266 +48,9 @@ const printTypes = new Map([
 ]);
 const padding = Symbol('second long local slot');
 const stdout = { type: 'stdout', width: 1 };
+const stringBuilder = 'java/lang/StringBuilder';
 const addHelper = 'jvm_i32_add';
 const subtractHelper = 'jvm_i32_subtract';
-const supportedAttributes = {
-  class: new Set(['SourceFile']),
-  code: new Set(['LineNumberTable', 'LocalVariableTable']),
-};
-
-class Reader {
-  constructor(source, offset = 0, end = source.length) {
-    this.source = source;
-    this.offset = offset;
-    this.end = end;
-    this.view = new DataView(
-      source.buffer,
-      source.byteOffset,
-      source.byteLength
-    );
-  }
-
-  error(message) {
-    return new Error(
-      `Cannot read JVM class at byte ${this.offset}: ${message}`
-    );
-  }
-
-  take(length) {
-    const offset = this.offset;
-    if (length > this.end - offset) {
-      throw this.error('truncated field');
-    }
-    this.offset += length;
-    return offset;
-  }
-
-  u1() {
-    return this.view.getUint8(this.take(1));
-  }
-
-  u2() {
-    return this.view.getUint16(this.take(2));
-  }
-
-  u4() {
-    return this.view.getUint32(this.take(4));
-  }
-
-  field(length) {
-    const start = this.take(length);
-    return new Reader(this.source, start, start + length);
-  }
-
-  expect(actual, expected, message) {
-    if (actual !== expected) {
-      throw this.error(message);
-    }
-  }
-
-  finish() {
-    this.expect(
-      this.offset,
-      this.end,
-      'unexpected bytes after the declared contents'
-    );
-  }
-}
-
-function modifiedUtf8(reader) {
-  const bytes = reader.field(reader.u2());
-  const decoded = [];
-  while (bytes.offset < bytes.end) {
-    const first = bytes.u1();
-    if (first >= 1 && first <= 0x7f) {
-      decoded.push(String.fromCharCode(first));
-      continue;
-    }
-    const second = bytes.u1();
-    if ((second & 0xc0) !== 0x80) {
-      throw bytes.error('invalid modified UTF-8');
-    }
-    if ((first & 0xe0) === 0xc0) {
-      const code = ((first & 0x1f) << 6) | (second & 0x3f);
-      if (code === 0 || code >= 0x80) {
-        decoded.push(String.fromCharCode(code));
-        continue;
-      }
-    } else if ((first & 0xf0) === 0xe0) {
-      const third = bytes.u1();
-      const code =
-        ((first & 0x0f) << 12) | ((second & 0x3f) << 6) | (third & 0x3f);
-      if ((third & 0xc0) === 0x80 && code >= 0x800) {
-        decoded.push(String.fromCharCode(code));
-        continue;
-      }
-    }
-    throw bytes.error('invalid modified UTF-8');
-  }
-  const text = decoded.join('');
-  if (/[\uD800-\uDFFF]/u.test(text)) {
-    throw bytes.error('unpaired UTF-16 surrogate');
-  }
-  return text;
-}
-
-function readPool(reader) {
-  const count = reader.u2();
-  if (!count || count > maxConstants) {
-    throw reader.error('unsupported constant pool length');
-  }
-  const pool = Array(count);
-  for (let index = 1; index < count; index += 1) {
-    const tag = reader.u1();
-    switch (tag) {
-      case 1:
-        pool[index] = [tag, modifiedUtf8(reader)];
-        break;
-      case 3:
-        pool[index] = [tag, BigInt.asIntN(32, BigInt(reader.u4()))];
-        break;
-      case 5: {
-        const bits = (BigInt(reader.u4()) << 32n) | BigInt(reader.u4());
-        pool[index] = [tag, BigInt.asIntN(64, bits)];
-        index += 1;
-        if (index >= count) {
-          throw reader.error('missing second constant pool entry for long');
-        }
-        break;
-      }
-      case 7:
-      case 8:
-        pool[index] = [tag, reader.u2()];
-        break;
-      case 9:
-      case 10:
-      case 12:
-        pool[index] = [tag, reader.u2(), reader.u2()];
-        break;
-      default:
-        throw reader.error(`unsupported constant pool tag ${tag}`);
-    }
-  }
-  return pool;
-}
-
-const constant = (reader, pool, index, ...tags) => {
-  const entry = pool[index];
-  if (!entry || !tags.includes(entry[0])) {
-    throw reader.error(`invalid constant pool reference ${index}`);
-  }
-  return entry;
-};
-const text = (reader, pool, index) => constant(reader, pool, index, 1)[1];
-const className = (reader, pool, index) =>
-  text(reader, pool, constant(reader, pool, index, 7)[1]);
-
-// The native launcher needs only this_class and accepts code outside the
-// translator's instruction subset, so skip the values of other constants.
-const nativeConstantWidths = new Map([
-  [3, 4], // Integer
-  [4, 4], // Float
-  [5, 8], // Long
-  [6, 8], // Double
-  [8, 2], // String
-  [9, 4], // Fieldref
-  [10, 4], // Methodref
-  [11, 4], // InterfaceMethodref
-  [12, 4], // NameAndType
-  [15, 3], // MethodHandle
-  [16, 2], // MethodType
-  [17, 4], // Dynamic
-  [18, 4], // InvokeDynamic
-  [19, 2], // Module
-  [20, 2], // Package
-]);
-
-function nativeNamePool(reader) {
-  const count = reader.u2();
-  const pool = Array(count);
-  for (let index = 1; index < count; index += 1) {
-    const tag = reader.u1();
-    if (tag === 1) {
-      pool[index] = [tag, reader.offset];
-      reader.take(reader.u2());
-    } else if (tag === 7) {
-      pool[index] = [tag, reader.u2()];
-    } else {
-      const width = nativeConstantWidths.get(tag);
-      if (!width) {
-        throw reader.error(`unknown constant pool tag ${tag}`);
-      }
-      reader.take(width);
-      if (width === 8) {
-        index += 1;
-        if (index >= count) {
-          throw reader.error('missing second constant pool entry');
-        }
-      }
-    }
-  }
-  return pool;
-}
-
-export function jvmClassEntryPoint(source) {
-  const reader = new Reader(source);
-  reader.expect(reader.u4(), 0xcafebabe, 'invalid class file signature');
-  reader.take(4); // minor_version and major_version
-  const pool = nativeNamePool(reader);
-  reader.take(2); // access_flags
-  const [, nameIndex] = constant(reader, pool, reader.u2(), 7);
-  const [, offset] = constant(reader, pool, nameIndex, 1);
-  const name = modifiedUtf8(new Reader(source, offset));
-  const segments = name.split('/');
-  if (
-    /^[-@]/u.test(name) ||
-    segments.some((part) => !part || /[.[;"*:<>?\\|\p{Cc}]/u.test(part))
-  ) {
-    throw reader.error('invalid native class name');
-  }
-  return segments;
-}
-
-function member(reader, pool, tag) {
-  const [, owner, nameAndType] = constant(reader, pool, reader.u2(), tag);
-  const [, name, descriptor] = constant(reader, pool, nameAndType, 12);
-  return [
-    className(reader, pool, owner),
-    text(reader, pool, name),
-    text(reader, pool, descriptor),
-  ];
-}
-
-function attributes(reader, pool, read) {
-  const count = reader.u2();
-  if (count > 16) {
-    throw reader.error('too many attributes');
-  }
-  const seen = new Set();
-  for (let index = 0; index < count; index += 1) {
-    const name = text(reader, pool, reader.u2());
-    const body = reader.field(reader.u4());
-    if (seen.has(name)) {
-      throw body.error(`duplicate attribute ${name}`);
-    }
-    seen.add(name);
-    read(body, name);
-    body.finish();
-  }
-}
-
-function debugAttribute(body, name, pool, location) {
-  if (!supportedAttributes[location].has(name)) {
-    throw body.error(`unsupported ${location} attribute ${name}`);
-  }
-  if (name === 'SourceFile') {
-    text(body, pool, body.u2());
-    return;
-  }
-  const count = body.u2();
-  const entrySize = name === 'LineNumberTable' ? 4 : 10;
-  body.take(count * entrySize);
-}
 
 function verificationType(body, pool, code) {
   const tag = body.u1();
@@ -312,7 +67,7 @@ function verificationType(body, pool, code) {
         'uninitialized verification type must name a new instruction'
       );
     }
-    return 'uninitialized';
+    return `uninitialized:${offset}`;
   }
   throw body.error(`invalid verification type tag ${tag}`);
 }
@@ -432,6 +187,10 @@ function verificationKind(value) {
       return 'class:java/lang/String';
     case 'array':
       return `class:${value.array.descriptor}`;
+    case 'builder':
+      return value.initialized
+        ? `class:${stringBuilder}`
+        : `uninitialized:${value.offset}`;
     default:
       return value?.type ?? 'top';
   }
@@ -666,13 +425,21 @@ class MethodBody {
     const previous = this.locals[slot];
     if (type === 'reference') {
       type = (write ? this.stack.at(-1) : previous)?.type;
-      if (type !== 'array' && type !== 'text') {
+      if (!['array', 'builder', 'text'].includes(type)) {
         throw this.reader.error('unsupported reference local');
       }
     }
     this.validateLocal(slot, type, previous);
     if (type === 'array') {
       this.arrayLocal(slot, previous, write);
+      return;
+    }
+    if (type === 'builder') {
+      if (write) {
+        this.locals[slot] = this.pop('builder');
+      } else {
+        this.push(previous);
+      }
       return;
     }
     const mapped = this.slots[slot];
@@ -919,8 +686,16 @@ class MethodBody {
     );
   }
 
-  output() {
+  virtualCall() {
     const [owner, name, descriptor] = member(this.reader, this.pool, 10);
+    if (owner === stringBuilder) {
+      this.builderCall(name, descriptor);
+    } else {
+      this.output(owner, name, descriptor);
+    }
+  }
+
+  output(owner, name, descriptor) {
     const type = printTypes.get(descriptor);
     if (
       owner !== 'java/io/PrintStream' ||
@@ -940,6 +715,70 @@ class MethodBody {
     }
     if (name === 'println') {
       this.code.push(['print-newline']);
+    }
+  }
+
+  newBuilder() {
+    const offset = this.reader.offset - 1;
+    const owner = className(this.reader, this.pool, this.reader.u2());
+    if (owner !== stringBuilder || this.branchDepth) {
+      throw this.reader.error(`unsupported object allocation ${owner}`);
+    }
+    const slot = this.textSlot('jvm_builder');
+    const builder = { type: 'builder', width: 1, slot, offset };
+    this.pendingBuilder = builder;
+    this.push(builder);
+  }
+
+  initializeBuilder() {
+    const [owner, name, descriptor] = member(this.reader, this.pool, 10);
+    const builder = this.pop('builder');
+    if (
+      owner !== stringBuilder ||
+      name !== '<init>' ||
+      descriptor !== '()V' ||
+      builder !== this.pendingBuilder
+    ) {
+      throw this.reader.error('unsupported StringBuilder constructor');
+    }
+    builder.initialized = true;
+    this.pendingBuilder = undefined;
+    this.code.push(['text-value', ''], ['store', builder.slot]);
+  }
+
+  textSlot(prefix) {
+    const slot = this.slotNames.length;
+    this.slotNames.push(`${prefix}${slot}`);
+    this.slotTypes[slot] = 'text';
+    return slot;
+  }
+
+  builderCall(name, descriptor) {
+    if (
+      name === 'append' &&
+      descriptor === `(Ljava/lang/String;)L${stringBuilder};`
+    ) {
+      this.pop('text');
+      const builder = this.pop('builder');
+      // The argument has already been evaluated. The builder may have changed.
+      const argument = this.textSlot('jvm_append_argument');
+      this.code.push(
+        ['store', argument],
+        ['load', builder.slot],
+        ['load', argument],
+        ['host-io', 'join_text'],
+        ['store', builder.slot]
+      );
+      this.push(builder);
+    } else if (name === 'toString' && descriptor === '()Ljava/lang/String;') {
+      const { slot } = this.pop('builder');
+      this.push({ type: 'text', width: 1 });
+      this.code.push(['load', slot]);
+      this.materialize('text');
+    } else {
+      throw this.reader.error(
+        `unsupported virtual method ${stringBuilder}.${name}${descriptor}`
+      );
     }
   }
 
@@ -1087,15 +926,50 @@ class MethodBody {
       this.integerInstruction(opcode);
     } else if (arrayOpcodes.has(opcode)) {
       this.arrayInstruction(opcode);
-    } else if (opcode === 0xb2) {
-      this.loadStdout();
-    } else if (opcode === 0xb6) {
-      this.output();
-    } else if (opcode === 0xb8) {
-      this.invokeStatic();
     } else {
-      throw this.reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
+      this.referenceInstruction(opcode);
     }
+  }
+
+  referenceInstruction(opcode) {
+    switch (opcode) {
+      case 0x57:
+        this.pop('builder');
+        break;
+      case 0x59: {
+        const builder = this.pop('builder');
+        this.push(builder);
+        this.push(builder);
+        break;
+      }
+      case 0xb2:
+        this.loadStdout();
+        break;
+      case 0xb6:
+        this.virtualCall();
+        break;
+      case 0xb7:
+        this.initializeBuilder();
+        break;
+      case 0xb8:
+        this.invokeStatic();
+        break;
+      case 0xbb:
+        this.newBuilder();
+        break;
+      default:
+        throw this.reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
+    }
+  }
+
+  nextOpcode() {
+    const opcode = this.reader.u1();
+    if (this.pendingBuilder && opcode !== 0x59 && opcode !== 0xb7) {
+      throw this.reader.error(
+        'new StringBuilder requires immediate construction'
+      );
+    }
+    return opcode;
   }
 
   forwardTarget(position, limit) {
@@ -1231,7 +1105,7 @@ class MethodBody {
         liftJvmLoop(this, loop, end);
         continue;
       }
-      const opcode = reader.u1();
+      const opcode = this.nextOpcode();
       if (opcode >= 0xac && opcode <= 0xb1 && !this.branchDepth) {
         this.returnInstruction(opcode);
         return;

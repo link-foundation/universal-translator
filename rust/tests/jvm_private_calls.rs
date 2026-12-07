@@ -2,6 +2,18 @@ use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader_jvm_class::read_jvm_class;
 
 const PRIVATE_CALLS: &[u8] = include_bytes!("../../examples/programs/binary/PrivateCalls.class");
+const STRING_BUILDERS: &[u8] =
+    include_bytes!("../../examples/programs/binary/StringBuilders.class");
+
+fn altered_bytes(source: &[u8], original: &[u8], offset: usize, byte: u8) -> Vec<u8> {
+    let start = source
+        .windows(original.len())
+        .position(|bytes| bytes == original)
+        .unwrap();
+    let mut altered = source.to_vec();
+    altered[start + offset] = byte;
+    altered
+}
 
 #[test]
 fn lifts_typed_private_calls_and_preserves_overloads() {
@@ -42,12 +54,49 @@ fn rejects_calls_and_returns_inconsistent_with_their_descriptors() {
             "expected int on the instruction stack",
         ),
     ] {
-        let start = PRIVATE_CALLS
-            .windows(original.len())
-            .position(|bytes| bytes == original)
-            .unwrap();
-        let mut altered = PRIVATE_CALLS.to_vec();
-        altered[start + original.len() - 1] = opcode;
+        let altered = altered_bytes(PRIVATE_CALLS, original, original.len() - 1, opcode);
+        let error = read_jvm_class(&altered).unwrap_err().to_string();
+        assert!(error.contains(expected), "{error}");
+    }
+}
+
+#[test]
+fn lifts_distinct_builders_and_join_operations() {
+    let machine = read_jvm_class(STRING_BUILDERS).unwrap();
+    assert_eq!(
+        machine
+            .main
+            .slot_names
+            .iter()
+            .filter(|slot| slot.starts_with("jvm_builder"))
+            .count(),
+        2
+    );
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|instruction| matches!(instruction, Instruction::HostIo(_)))
+            .count(),
+        5
+    );
+}
+
+#[test]
+fn rejects_invalid_builder_construction_and_invocation() {
+    let allocation = &[0xbb, 0, 7, 0x59, 0xb7, 0, 9];
+    for (pattern, offset, byte, expected) in [
+        (&allocation[..], 2, 2, "unsupported object allocation"),
+        (allocation, 3, 0x57, "requires immediate construction"),
+        (
+            &[0x2b, 0xb6, 0, 16],
+            3,
+            28,
+            "expected text on the instruction stack",
+        ),
+    ] {
+        let altered = altered_bytes(STRING_BUILDERS, pattern, offset, byte);
         let error = read_jvm_class(&altered).unwrap_err().to_string();
         assert!(error.contains(expected), "{error}");
     }

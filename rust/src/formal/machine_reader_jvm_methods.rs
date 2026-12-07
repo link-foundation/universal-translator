@@ -218,6 +218,7 @@ fn read_code<'source, 'pool>(
         stack_limit,
         locals,
         arrays: Vec::new(),
+        pending_builder: None,
         slot_names: (0..slot_count)
             .map(|slot| format!("jvm_local{slot}"))
             .collect(),

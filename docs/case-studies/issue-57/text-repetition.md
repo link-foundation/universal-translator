@@ -43,11 +43,12 @@ requires independent sources for every target, binary fixtures, all editions
 and task-specific observations.
 [Hosted checks](https://github.com/link-foundation/universal-translator/actions/runs/47704128150)
 
-The [task contract](../../../examples/rosetta/2710.json) pins the JavaScript and
-Python sources and includes independently built WebAssembly and JVM programs
-that construct and print the repeated text. Their original bytes pass native
-execution. The binary readers still reject the WebAssembly global section
-and the additional JVM method. [Build commands and focused probe](../../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)
+The task contract pins the JavaScript and Python sources and includes
+independently built WebAssembly and JVM programs that construct and print the
+repeated text. The initial readers rejected the WebAssembly global section and
+the additional JVM method. Both originals now match generated JavaScript,
+Python and TypeScript in Node and Bun. The generated programs also pass
+recursive read-back for both binary formats. [Task contract](../../../examples/rosetta/2710.json) · [Build commands and focused probe](../../../examples/rosetta/README.md#repeat-a-string-binary-fixtures)
 
 The Java probe originally stopped at `while (count-- > 0)`. The Java writer
 already emitted the shared `Update` concept, but the Java parser recognized

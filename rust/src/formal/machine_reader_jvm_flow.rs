@@ -14,7 +14,7 @@ pub(super) struct Loop {
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
     match bytes[position] {
         0x10 | 0x12 | 0x15 | 0x16 | 0x19 | 0x36 | 0x37 | 0x3a | 0xbc => 2,
-        0x11 | 0x13 | 0x14 | 0x84 | 0x99..=0xa4 | 0xa7 | 0xb2 | 0xb6 | 0xb8 => 3,
+        0x11 | 0x13 | 0x14 | 0x84 | 0x99..=0xa4 | 0xa7 | 0xb2 | 0xb6..=0xb8 | 0xbb => 3,
         0xc4 if bytes.get(position + 1) == Some(&0x84) => 6,
         _ => 1,
     }
@@ -179,6 +179,13 @@ impl MainBody<'_, '_, '_> {
                 .zip(&self.locals)
                 .all(|(before, after)| !matches!(before, Local::Array(_)) || before == after),
             "loop reassigns an array local across the backedge",
+        )?;
+        self.reader.expect(
+            entry
+                .iter()
+                .zip(&self.locals)
+                .all(|(before, after)| !matches!(before, Local::Builder(_)) || before == after),
+            "loop reassigns a StringBuilder local across the backedge",
         )?;
         self.locals = entry;
         self.code.extend([

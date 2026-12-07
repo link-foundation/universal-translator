@@ -11,6 +11,8 @@ mod arrays;
 mod flow;
 #[path = "machine_reader_jvm_methods.rs"]
 mod methods;
+#[path = "machine_reader_jvm_text.rs"]
+mod text;
 use methods::{Method, read_methods};
 
 const MAX_BYTES: usize = 4 * 1024 * 1024;
@@ -272,7 +274,7 @@ enum Verification<'pool> {
     Null,
     UninitializedThis,
     Object(&'pool str),
-    Uninitialized,
+    Uninitialized(usize),
 }
 
 impl Verification<'_> {
@@ -308,7 +310,7 @@ fn verification_type<'pool>(
                 offset < code.end && code.source[offset] == 0xbb,
                 "uninitialized verification type must name a new instruction",
             )?;
-            Verification::Uninitialized
+            Verification::Uninitialized(offset)
         }
         tag => return Err(body.error(format!("invalid verification type tag {tag}"))),
     })
@@ -461,6 +463,7 @@ enum Kind {
     Int,
     Long,
     Array,
+    Builder,
     Text,
     Stdout,
 }
@@ -471,6 +474,7 @@ impl Kind {
             Self::Int => "int",
             Self::Long => "long",
             Self::Array => "array",
+            Self::Builder => "StringBuilder",
             Self::Text => "text",
             Self::Stdout => "stdout",
         }
@@ -487,6 +491,7 @@ impl Kind {
             Self::Text => Verification::Object("java/lang/String"),
             Self::Stdout => Verification::Object("java/io/PrintStream"),
             Self::Array => Verification::Top,
+            Self::Builder => Verification::Object(text::STRING_BUILDER),
         }
     }
 }
@@ -503,6 +508,7 @@ struct PrimitiveArray {
 enum Value<'a> {
     Number(Kind, Option<i64>),
     Array { id: usize, load: usize },
+    Builder(usize),
     Text(Option<&'a str>),
     Stdout,
 }
@@ -512,6 +518,7 @@ impl Value<'_> {
         match self {
             Self::Number(kind, _) => kind,
             Self::Array { .. } => Kind::Array,
+            Self::Builder(_) => Kind::Builder,
             Self::Text(_) => Kind::Text,
             Self::Stdout => Kind::Stdout,
         }
@@ -525,6 +532,7 @@ enum Local {
     Arguments,
     Integer(Kind, Option<i64>),
     Array(usize),
+    Builder(usize),
     Text,
 }
 
@@ -567,6 +575,7 @@ struct MainBody<'source, 'pool, 'methods> {
     stack_limit: usize,
     locals: Vec<Local>,
     arrays: Vec<PrimitiveArray>,
+    pending_builder: Option<(usize, usize)>,
     slot_names: Vec<String>,
     slot_types: Vec<String>,
     slots: Vec<usize>,
@@ -693,6 +702,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             kind = match (write, previous, self.stack.last()) {
                 (true, _, Some(Value::Text(_))) | (false, Local::Text, _) => Kind::Text,
                 (true, _, Some(Value::Array { .. })) | (false, Local::Array(_), _) => Kind::Array,
+                (true, _, Some(Value::Builder(_))) | (false, Local::Builder(_), _) => Kind::Builder,
                 _ => return Err(self.reader.error("unsupported reference local")),
             };
         }
@@ -700,6 +710,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             || matches!(previous, Local::Reserved | Local::Arguments)
             || matches!(previous, Local::Integer(other, _) if other != kind)
             || (matches!(previous, Local::Array(_)) && kind != Kind::Array)
+            || (matches!(previous, Local::Builder(_)) && kind != Kind::Builder)
             || (previous == Local::Text && kind != Kind::Text)
             || (kind == Kind::Long
                 && !matches!(
@@ -711,6 +722,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         }
         if kind == Kind::Array {
             return self.array_local(slot, previous, write);
+        }
+        if kind == Kind::Builder {
+            return self.builder_local(slot, previous, write);
         }
         let mapped = self.slots[slot];
         if write {
@@ -956,8 +970,15 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
     }
 
-    fn output(&mut self) -> Result<()> {
+    fn virtual_call(&mut self) -> Result<()> {
         let (owner, name, descriptor) = self.pool.member(&mut self.reader, 10)?;
+        if owner == text::STRING_BUILDER {
+            return self.builder_call(name, descriptor);
+        }
+        self.output(owner, name, descriptor)
+    }
+
+    fn output(&mut self, owner: &str, name: &str, descriptor: &str) -> Result<()> {
         let invalid = || {
             self.reader.error(format!(
                 "unsupported virtual method {owner}.{name}{descriptor}"
@@ -1043,6 +1064,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             &frame.stack,
             self.stack.iter().map(|value| match value {
                 Value::Array { id, .. } => Verification::Object(self.arrays[*id].descriptor),
+                Value::Builder(slot) => text::builder_verification(*slot, self.pending_builder),
                 value => value.kind().verification(),
             }),
             "operand stack",
@@ -1060,6 +1082,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 let actual = match self.locals[slot] {
                     Local::Integer(kind, _) => kind.verification(),
                     Local::Array(id) => Verification::Object(self.arrays[id].descriptor),
+                    Local::Builder(slot) => text::builder_verification(slot, self.pending_builder),
                     Local::Arguments => Verification::Object(ARGUMENTS_CLASS),
                     Local::Text => Kind::Text.verification(),
                     _ => Verification::Top,
@@ -1099,8 +1122,18 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 }
                 self.push(Value::Stdout)?;
             }
-            0xb6 => self.output()?,
+            0x57 => {
+                self.pop(Kind::Builder)?;
+            }
+            0x59 => {
+                let builder = self.pop(Kind::Builder)?;
+                self.push(builder)?;
+                self.push(builder)?;
+            }
+            0xb6 => self.virtual_call()?,
+            0xb7 => self.initialize_builder()?,
             0xb8 => self.invoke_static()?,
+            0xbb => self.new_builder()?,
             0xc4 => self.wide()?,
             0xbc => self.new_array()?,
             0xbe => {
@@ -1227,6 +1260,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 }
             }
             let opcode = self.reader.u1()?;
+            self.reader.expect(
+                self.pending_builder.is_none() || matches!(opcode, 0x59 | 0xb7),
+                "new StringBuilder requires immediate construction",
+            )?;
             match opcode {
                 0xac..=0xb1 if self.branch_depth == 0 => {
                     self.return_value(opcode)?;

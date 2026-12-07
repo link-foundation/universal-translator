@@ -7,7 +7,9 @@ function instructionSize(bytes, position) {
     return 2;
   }
   if (
-    [0x11, 0x13, 0x14, 0x84, 0xa7, 0xb2, 0xb6, 0xb8].includes(opcode) ||
+    [0x11, 0x13, 0x14, 0x84, 0xa7, 0xb2, 0xb6, 0xb7, 0xb8, 0xbb].includes(
+      opcode
+    ) ||
     isJvmIntegerBranch(opcode)
   ) {
     return 3;
@@ -105,6 +107,15 @@ export function liftJvmLoop(
     )
   ) {
     throw reader.error('loop reassigns an array local across the backedge');
+  }
+  if (
+    entry.some(
+      (local, slot) => local?.type === 'builder' && local !== body.locals[slot]
+    )
+  ) {
+    throw reader.error(
+      'loop reassigns a StringBuilder local across the backedge'
+    );
   }
   body.locals = entry;
   code.push(['jump', again], ['label', stop], ['push', 0], ['store', guard]);

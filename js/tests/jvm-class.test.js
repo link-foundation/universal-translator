@@ -33,6 +33,12 @@ const localIncrement = readFileSync(
 const privateCalls = readFileSync(
   new URL('../../examples/programs/binary/PrivateCalls.class', import.meta.url)
 );
+const stringBuilders = readFileSync(
+  new URL(
+    '../../examples/programs/binary/StringBuilders.class',
+    import.meta.url
+  )
+);
 // The final method attribute contains 35 frame bytes before the class attributes.
 const frameTable = stackFrames.length - 2 - 35;
 
@@ -218,6 +224,34 @@ describe('JVM private static methods', () => {
     expect(() => readJvmClass(wrongArgument)).toThrow(
       'expected int on the instruction stack'
     );
+  });
+});
+
+describe('JVM text builders', () => {
+  it('lifts independent objects, aliases, nested appends and text snapshots', () => {
+    const { main } = readJvmClass(stringBuilders);
+    expect(main.code.filter(([kind]) => kind === 'host-io')).toEqual(
+      Array.from({ length: 5 }, () => ['host-io', 'join_text'])
+    );
+    expect(
+      main.slotNames.filter((name) => name.startsWith('jvm_builder')).length
+    ).toBe(2);
+  });
+
+  it('rejects invalid object classes, incomplete construction and mismatched calls', () => {
+    const allocation = [0xbb, 0, 7, 0x59, 0xb7, 0, 9];
+    for (const [original, replacement, message] of [
+      [allocation, [0xbb, 0, 2], 'unsupported object allocation'],
+      [allocation, [0xbb, 0, 7, 0x57], 'requires immediate construction'],
+      [
+        [0x2b, 0xb6, 0, 16],
+        [0x2b, 0xb6, 0, 28],
+        'expected text on the instruction stack',
+      ],
+    ]) {
+      const source = replaceBytes(original, replacement, stringBuilders);
+      expect(() => readJvmClass(source)).toThrow(message);
+    }
   });
 });
 
