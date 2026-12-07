@@ -271,10 +271,22 @@ impl Parser {
                 },
             )));
         }
-        // JavaScript: new Array(n), filled later.
-        if word == "new" && named && self.is_at("(", 2) {
-            self.position += 1;
-            return Ok(Some(name(format!("new {}", self.next_value()?))));
+        // A Java constructor can use a fully qualified class name.
+        if word == "new" && named {
+            let mut next = 2;
+            if self.syntax.id == "java" {
+                while self.is_at(".", next) && self.kind(next + 1) == TokenType::Name {
+                    next += 2;
+                }
+            }
+            if self.is_at("(", next) {
+                self.position += 1;
+                let mut class = self.next_value()?;
+                for _ in 2..next {
+                    class.push_str(&self.next_value()?);
+                }
+                return Ok(Some(name(format!("new {class}"))));
+            }
         }
         // Rust: vec![a, b] and vec![v; n].
         if word == "vec!" && self.is_at("[", 1) {

@@ -110,8 +110,11 @@ All five adapters pass two pinned tasks with the JavaScript engine. CI runs
 the Hello world/Text probes for Python 3.12 and Lua 5.1 with both engines.
 The ES5, PHP 5, C# 5 and Scala 2.9 adapters also pass both tasks with the
 JavaScript engine. C# 5 additionally tests stdin, arguments and language-version
-enforcement in the native compiler. Java 1.4 and Swift 1 still need adapters,
-and the full native matrix is incomplete.
+enforcement in the native compiler. The Java 1.4 adapter runs _Hello
+world/Text_, _Empty program_ and _String length_ natively with both engines.
+Its probe checks VM properties, class-file version, Java 5 syntax rejection,
+I/O and supplementary Unicode. Swift 1 still needs native evidence, and
+the full native matrix is incomplete.
 
 The focused and complete CI checks use the same pinned runtime installer.
 The installer provides the Python 2.7, 3.5 and 3.13 binaries and standard

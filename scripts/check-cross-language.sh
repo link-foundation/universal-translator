@@ -13,6 +13,7 @@ bash experiments/issue-57-session/probe-core-rosetta.sh target/debug/universal-t
 LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator
 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator controlled
 bun experiments/issue-57-session/string-length-binaries.mjs target/debug/universal-translator
+bun experiments/issue-57-session/java-14-native.mjs target/debug/universal-translator
 bun experiments/issue-57-session/repeat-a-string-binaries.mjs target/debug/universal-translator
 bun experiments/issue-57-session/java-string-builders.mjs target/debug/universal-translator
 bun experiments/issue-57-session/file-byte-operations.mjs target/debug/universal-translator

@@ -42,10 +42,10 @@ fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
 }
 
 fn runtime_target(syntax: &Syntax) -> &'static str {
-    if syntax.id == "python" && syntax.version == Some("2") {
-        "python@2"
-    } else {
-        syntax.id
+    match (syntax.id, syntax.version) {
+        ("java", Some("1.4")) => "java@1.4",
+        ("python", Some("2")) => "python@2",
+        _ => syntax.id,
     }
 }
 

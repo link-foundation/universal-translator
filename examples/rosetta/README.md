@@ -72,6 +72,8 @@ Use the `controlled` selection to check all 71 controlled language profiles. Reb
 
 Use the `sql` selection with SQLite 3.41 or later. The independent script counts text scalars and divides the hexadecimal length by two for the byte count. The native boundary probe also checks consecutive NUL bytes within a string. [SQLite source](string-length/length.sql)
 
+Use `java@1.4` with the archived Java 1.4 tools from the [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh). The independent source counts scalar starts by mapping UTF-8 bytes to Latin-1 code units and removing continuation bytes. The native probes check the VM specification version, class-file major version 48, rejection of Java 5 syntax, and text input and output. [Java 1.4 source](string-length/java-1.4/Main.java) · [Native probe](../../experiments/issue-57-session/java-14-native.mjs)
+
 The machine probe exercises Unicode scalar, UTF-8 byte and UTF-16 code unit lengths natively in NASM, GNU assembly, AArch64, LLVM, CIL, JVM and WAT. The independent WAT source uses the text-handle host functions and stores the byte count before printing the scalar count. [WAT source](string-length/host-length.wat)
 
 ```sh

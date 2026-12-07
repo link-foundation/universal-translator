@@ -214,6 +214,12 @@ describe('Standard library text length views', () => {
     ['julia', 'length.jl', ['ncodeunits', 'sizeof'], 'TextUtf8Length'],
     ['csharp', 'Length.cs', [' / 4', ' / 4.0'], 'TextLength'],
     ['csharp@5', 'Length.cs', ['UTF8', 'Unicode'], 'TextUtf8Length'],
+    [
+      'java@1.4',
+      'java-1.4/Main.java',
+      [String.raw`\\xBF`, String.raw`\\xBE`],
+      'TextLength',
+    ],
     ['vb', 'Length.vb', [' \\ 4', ' / 4'], 'TextLength'],
     [
       'scala',

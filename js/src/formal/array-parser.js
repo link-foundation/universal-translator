@@ -114,10 +114,22 @@ const withArrayConstructors = (Base) =>
               : number(0),
         });
       }
-      // JavaScript: new Array(n), filled later.
-      if (this.peek(1).type === 'name' && this.is('(', 2)) {
-        this.next();
-        return name(`new ${this.next().value}`);
+      // A Java constructor can use a fully qualified class name.
+      if (this.peek(1).type === 'name') {
+        let next = 2;
+        if (this.syntax.id === 'java') {
+          while (this.is('.', next) && this.peek(next + 1).type === 'name') {
+            next += 2;
+          }
+        }
+        if (this.is('(', next)) {
+          this.next();
+          let className = this.next().value;
+          for (let part = 2; part < next; part += 2) {
+            className += this.next().value + this.next().value;
+          }
+          return name(`new ${className}`);
+        }
       }
       return undefined;
     }

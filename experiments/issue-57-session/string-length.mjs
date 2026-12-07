@@ -25,6 +25,7 @@ const defaultTargets = [
   'fortran',
   'go',
   'java',
+  'java@1.4',
   'julia',
   'lua',
   'lua@5.1',
@@ -73,6 +74,21 @@ for (const target of targets) {
     if (independent) {
       verifySource(task, target, engine);
       console.log(`PASS ${engine.name} independent ${target} string length`);
+    }
+  }
+  if (target === 'java@1.4') {
+    const sample = JSON.stringify('\uFEFF\0\0\0\u007F\u0080\u0800😀 ');
+    const source = independent.replace('report("");', `report(${sample});`);
+    const javascript = task.source.replace(
+      'showLengths("");',
+      `showLengths(${sample});`
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n9\n17\n' }];
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { [target]: source }, runs }, target, engine);
+      console.log(`PASS ${engine.name} ${target} Unicode encoding boundaries`);
     }
   }
   if (target === 'ada') {

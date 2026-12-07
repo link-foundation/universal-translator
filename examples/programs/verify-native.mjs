@@ -863,6 +863,17 @@ const observationRunners = {
     extension: '.cs',
     run: (file, library, execution) => dotnet(file, library, execution, '5'),
   },
+  'java@1.4': editionRunner(
+    'java-1.4',
+    '.java',
+    ['-version'],
+    /Engine: Interpreter +Version: 1\.1\.8 +Java Version: 1\.4\b/u,
+    (tool, file, execution) => {
+      const directory = dirname(file);
+      run('javac-1.4', ['-d', directory, file]);
+      return execute(tool, ['-classpath', directory, 'Main'], execution);
+    }
+  ),
   'scala@2.9': editionRunner(
     'scalac-2.9',
     '.scala',
@@ -945,8 +956,9 @@ const adjacentLibraryModules = new Set([
 ]);
 
 function nativeSourceFile(target, runner) {
+  const [base] = target.split('@');
   return (
-    { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
+    { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[base] ??
     `program${runner.extension ?? extensions[target]}`
   );
 }

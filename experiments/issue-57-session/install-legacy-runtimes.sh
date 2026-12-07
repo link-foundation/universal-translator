@@ -3,7 +3,7 @@
 set -euo pipefail
 
 runtime_dir=$(mkdir -p "${1:?Usage: install-legacy-runtimes.sh DIRECTORY}" && cd "$1" && pwd)
-mkdir -p "$runtime_dir/bin" "$runtime_dir/php5" "$runtime_dir/scala29"
+mkdir -p "$runtime_dir/bin" "$runtime_dir/php5" "$runtime_dir/scala29" "$runtime_dir/java14"
 downloads=$(mktemp -d)
 trap 'rm -rf "$downloads"' EXIT
 
@@ -64,6 +64,39 @@ exec "$java7" -Dscala.usejavacp=true -Xmx200m -cp "$classpath" scala.tools.nsc.M
 SCALA
 cp "$runtime_dir/bin/scalac-2.9" "$runtime_dir/bin/scala-2.9"
 chmod +x "$runtime_dir/bin/scalac-2.9" "$runtime_dir/bin/scala-2.9"
+
+# These hashes are listed in the Debian Lenny amd64 Packages index.
+while read -r checksum package; do
+  download "https://archive.debian.org/debian/pool/main/$package" "$checksum" "$downloads/java14.deb"
+  dpkg-deb -x "$downloads/java14.deb" "$runtime_dir/java14"
+done <<'PACKAGES'
+266c81b74cb2ff6fc2eedfb491386489f61a18c493548a41c0d243b7c619b826 k/kaffe/kaffe-common_1.1.8-5.2_all.deb
+366966a3e581e127b040dfc517aa429a09180572bbe37984967304e2b77756c7 k/kaffe/kaffe-pthreads_1.1.8-5.2_amd64.deb
+c8446f2ca011b50fe950219050e7392d44545349062f92ef7040497ed741a1c2 e/ecj/libecj-java_3.3.0+0728-9_all.deb
+PACKAGES
+
+cat > "$runtime_dir/bin/java-1.4" <<'JAVA'
+#!/usr/bin/env bash
+prefix=$(cd "$(dirname "$0")/../java14/usr" && pwd) || exit 1
+kaffe="$prefix/lib/kaffe/pthreads"
+export KAFFEHOME="$kaffe/jre"
+export LD_LIBRARY_PATH="$KAFFEHOME/lib/x86_64:$kaffe/lib"
+export KAFFELIBRARYPATH="$LD_LIBRARY_PATH"
+export BOOTCLASSPATH="$KAFFEHOME/lib/kaffe-vminterface.jar:$KAFFEHOME/lib/glibj.zip:$KAFFEHOME/lib/kaffe-zlib.jar"
+vm="$KAFFEHOME/bin/kaffe-bin"
+ulimit -c 0
+if [[ ${0##*/} == javac-1.4 ]]; then
+  exec "$vm" -Xmx128m -classpath "$prefix/share/java/ecj.jar" \
+    org.eclipse.jdt.internal.compiler.batch.Main -1.4 -target 1.4 -encoding UTF-8 \
+    -bootclasspath "$KAFFEHOME/lib/glibj.zip" "$@"
+fi
+if [[ ${1:-} == -version ]]; then
+  exec "$vm" "$@" 2>&1
+fi
+exec "$vm" -Xmx128m -Dfile.encoding=UTF-8 "$@"
+JAVA
+cp "$runtime_dir/bin/java-1.4" "$runtime_dir/bin/javac-1.4"
+chmod +x "$runtime_dir/bin/java-1.4" "$runtime_dir/bin/javac-1.4"
 
 while read -r edition checksum url; do
   prefix="$runtime_dir/python-$edition"

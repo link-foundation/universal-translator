@@ -287,6 +287,38 @@ function jvmEncodedLength(receiver, typeOf) {
   return undefined;
 }
 
+// Decoding UTF-8 bytes as Latin-1 gives one code unit per byte.
+// Removing continuation bytes leaves exactly one code unit per scalar.
+function javaScalarLength(receiver, typeOf, { imports }, shadowed) {
+  const [decoded, pattern, replacement, ...extra] = methodCall(
+    receiver,
+    'replaceAll'
+  );
+  if (
+    !isCall(decoded, 'new java.lang.String', 2) ||
+    !isText(pattern, String.raw`[\x80-\xBF]`) ||
+    !isText(replacement, '') ||
+    extra.length ||
+    imports.size ||
+    shadowed('java')
+  ) {
+    return undefined;
+  }
+  const [bytes, charset] = decoded.arguments;
+  const [sample, encoding, ...arguments_] = methodCall(bytes, 'getBytes');
+  return isText(charset, 'ISO-8859-1') &&
+    sample &&
+    utf8Encoding(encoding) &&
+    !arguments_.length &&
+    typeOf(sample) === 'text'
+    ? textLengthOperation(
+        'TextLength',
+        sample,
+        '.replaceAll(continuation bytes).length()'
+      )
+    : undefined;
+}
+
 function textBeforeView(receiver, suffix, typeOf) {
   if (receiver.kind === 'Name' && receiver.name.endsWith(suffix)) {
     const text = name(receiver.name.slice(0, -suffix.length));
@@ -416,7 +448,10 @@ const compoundTextLengths = {
   cpp: { 'method:size': cppDecodedLength },
   dart: { 'property:length': dartTextLength },
   groovy: { 'property:length': jvmEncodedLength },
-  java: { 'property:length': jvmEncodedLength },
+  java: {
+    'method:length': javaScalarLength,
+    'property:length': jvmEncodedLength,
+  },
   javascript: { 'property:length': ecmaEncodedLength },
   kotlin: { 'property:size': kotlinEncodedLength },
   ruby: {

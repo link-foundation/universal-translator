@@ -53,8 +53,10 @@ function runtime(target) {
   return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
 }
 
-const runtimeTarget = ({ id, version }) =>
-  id === 'python' && version === '2' ? 'python@2' : id;
+const runtimeTarget = ({ id, version }) => {
+  const edition = `${id}@${version}`;
+  return Object.hasOwn(runtimes, edition) ? edition : id;
+};
 
 export function supportsRuntimeOperation(kind, target) {
   if (machineTargetIds.includes(target)) {

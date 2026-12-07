@@ -295,6 +295,47 @@ fn whole_code_point_count(
     None
 }
 
+// Decoding UTF-8 bytes as Latin-1 gives one code unit per byte.
+// Removing continuation bytes leaves exactly one code unit per scalar.
+fn java_scalar_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let (decoded, args) = method_call(receiver, "replaceAll")?;
+    let [pattern, replacement] = args.as_slice() else {
+        return None;
+    };
+    if !source.imports.is_empty()
+        || shadowed("java")
+        || !is_text(pattern, r"[\x80-\xBF]")
+        || !is_text(replacement, "")
+        || !is_call(&decoded, "new java.lang.String")
+    {
+        return None;
+    }
+    let arguments = decoded.nodes("arguments");
+    let [bytes, charset] = arguments.as_slice() else {
+        return None;
+    };
+    let (sample, args) = method_call(bytes, "getBytes")?;
+    let [encoding] = args.as_slice() else {
+        return None;
+    };
+    if is_text(charset, "ISO-8859-1")
+        && is_utf8_encoding(encoding)
+        && type_of(&sample).as_deref() == Some("text")
+    {
+        return text_length(
+            "TextLength",
+            sample,
+            ".replaceAll(continuation bytes).length()",
+        );
+    }
+    None
+}
+
 fn text_before_view(
     receiver: &Node,
     suffix: &str,
@@ -940,6 +981,13 @@ pub(super) fn resolve_expression(
         return Some(count);
     }
     if let Some((form, member, mut receiver)) = member_access(current) {
+        if language == "java"
+            && form == "method"
+            && member == "length"
+            && let Some(length) = java_scalar_length(&receiver, &type_of, source, &shadowed)
+        {
+            return Some(length);
+        }
         if language == "cpp"
             && form == "method"
             && member == "size"
