@@ -908,6 +908,7 @@ impl Declarer {
             "CountingLoop" => {
                 self.read_field(&statement, "start");
                 self.read_field(&statement, "end");
+                self.read_field(&statement, "step");
                 if let Some(variable) = statement.str("variable") {
                     self.scope.insert(variable.to_owned());
                 }

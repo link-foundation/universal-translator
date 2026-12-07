@@ -354,6 +354,8 @@ ontology:
     gloss: 'a property of a value or node'
   nonempty:
     is: shape
+  explicit-step:
+    is: shape
     gloss: 'a list with at least one entry'
   library-binding:
     is: shape
@@ -827,12 +829,13 @@ ontology:
     update: statement
   CountingLoop:
     is: statement
-    carries: variable start end body
+    carries: variable start end step body
     variable: word
     start: expression
     end: expression
+    step: expression
     body: block
-    gloss: 'the end is exclusive'
+    gloss: 'the end is exclusive, and the optional step defaults to one'
   ForEach:
     is: statement
     carries: variable array body type
@@ -1417,6 +1420,10 @@ ontology:
   query:
     is: capability
     means: Query
+  stepped-range:
+    is: capability
+    means: CountingLoop
+    with: step explicit-step
   deferred-query:
     is: capability
     means: Query

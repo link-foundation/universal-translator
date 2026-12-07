@@ -172,3 +172,38 @@ for (let number of numbers) {
     ).toBeUndefined();
   });
 });
+
+describe('Python stepped range', () => {
+  it('keeps the signed step in Python range loops and preserves it on read-back', () => {
+    const source =
+      'values = [0] * 6\nfor index in range(0, 6, 2,):\n    values[index] = 4\n' +
+      'for index in range(5, 0, -2):\n    print(values[index])\n';
+    const meta = translator.toMeta(source, 'python');
+    const loops = meta.main.statements.filter(
+      ({ kind }) => kind === 'CountingLoop'
+    );
+    expect(loops.map(({ step }) => step.value)).toEqual([2, -2]);
+    const written = translator.fromMeta(meta, 'python');
+    expect(written).toContain('range(0, 6, 2)');
+    expect(written).toContain('range(5, 0, -2)');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'python'))
+    ).toBeUndefined();
+    expect(() => translator.fromMeta(meta, 'go')).toThrow(
+      'does not support stepped-range'
+    );
+  });
+
+  it('reads the variable stride in the independent Python 100 doors program', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    const nestedLoop = meta.main.statements[1].body.statements[0];
+    expect(nestedLoop.step).toEqual({
+      kind: 'Name',
+      name: 'stride',
+      type: 'integer',
+    });
+    expect(translator.fromMeta(meta, 'python')).toContain(
+      'range(stride, 101, stride)'
+    );
+  });
+});

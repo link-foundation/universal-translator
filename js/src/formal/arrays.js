@@ -481,6 +481,7 @@ export function recognizeArrays(program, { from } = {}) {
 function isFillLoop(loop) {
   return (
     loop?.kind === 'CountingLoop' &&
+    !loop.step &&
     isNumber(loop.start, 0) &&
     loop.body.statements.length === 1
   );

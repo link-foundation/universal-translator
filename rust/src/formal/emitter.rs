@@ -1093,7 +1093,10 @@ impl Emitter {
             "go" => format!("for {identifier} := {from}; {identifier} < {to}; {identifier}++"),
             "python" => {
                 let limit = self.expression(end)?;
-                if start.is_number(0.0) {
+                if let Some(step) = statement.node("step") {
+                    let step = self.expression(step)?;
+                    format!("for {identifier} in range({from}, {limit}, {step})")
+                } else if start.is_number(0.0) {
                     format!("for {identifier} in range({limit})")
                 } else {
                     format!("for {identifier} in range({from}, {limit})")

@@ -80,6 +80,8 @@ support:
   query:
     writer-query-es5: 'Query emission requires ECMAScript 2015 arrow functions'
     writer-without-query: 'This target has no writer for selection queries'
+  stepped-range:
+    writer-without-stepped-range: 'This target needs a lowering for captured bounds and signed steps'
   deferred-query:
     writer-sql: 'SQL selection execution cannot preserve a deferred iterator'
     writer-eager-query: 'Deferred query emission requires a lazy iterator'

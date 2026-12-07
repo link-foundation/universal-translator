@@ -935,7 +935,7 @@ class BaseEmitter {
   }
 
   countingLoop(loop) {
-    const { variable: identifier, start, end, body } = loop;
+    const { variable: identifier, start, end, step, body } = loop;
     if (this.id === 'r' && !isLiteralRange(start, end)) {
       return this.countingWhile(loop);
     }
@@ -953,9 +953,11 @@ class BaseEmitter {
       php: `for (${target} = ${from}; ${target} < ${to}; ${target}++)`,
       go: `for ${identifier} := ${from}; ${identifier} < ${to}; ${identifier}++`,
       python:
-        start.kind === 'Number' && start.value === 0
-          ? `for ${identifier} in range(${this.expression(end)})`
-          : `for ${identifier} in range(${from}, ${this.expression(end)})`,
+        step !== undefined
+          ? `for ${identifier} in range(${from}, ${this.expression(end)}, ${this.expression(step)})`
+          : start.kind === 'Number' && start.value === 0
+            ? `for ${identifier} in range(${this.expression(end)})`
+            : `for ${identifier} in range(${from}, ${this.expression(end)})`,
       ruby: `for ${identifier} in ${from}...${to}`,
       lua: `for ${identifier} = ${from}, ${this.expression(add(end, number(-1)))} do`,
       rust: `for ${identifier} in ${from}..${to}`,

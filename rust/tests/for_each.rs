@@ -84,6 +84,55 @@ fn reads_a_range_loop_as_a_counting_loop() {
 }
 
 #[test]
+fn keeps_the_signed_step_in_python_ranges_and_preserves_it_on_read_back() {
+    let translator = Translator::new();
+    let source = concat!(
+        "values = [0] * 6\nfor index in range(0, 6, 2,):\n    values[index] = 4\n",
+        "for index in range(5, 0, -2):\n    print(values[index])\n"
+    );
+    let meta = translator.to_meta(source, "python").unwrap();
+    let steps: Vec<_> = meta
+        .node("main")
+        .unwrap()
+        .nodes("statements")
+        .into_iter()
+        .filter(|node| node.is("CountingLoop"))
+        .map(|node| node.node("step").unwrap().number("value").unwrap())
+        .collect();
+    assert_eq!(steps, [2.0, -2.0]);
+    let written = translator
+        .from_meta(&meta, "python", Mode::ContextDependent)
+        .unwrap();
+    assert!(written.contains("range(0, 6, 2)"));
+    assert!(written.contains("range(5, 0, -2)"));
+    let read_back = translator.to_meta(&written, "python").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+    let error = translator
+        .from_meta(&meta, "go", Mode::ContextDependent)
+        .unwrap_err();
+    assert!(error.to_string().contains("does not support stepped-range"));
+}
+
+#[test]
+fn reads_the_variable_stride_in_the_independent_python_100_doors_program() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
+        .unwrap();
+    let main = meta.node("main").unwrap().nodes("statements");
+    let stride_loop = main[1].node("body").unwrap().nodes("statements");
+    let step = stride_loop[0].node("step").unwrap();
+    assert!(step.is_name("stride"));
+    assert_eq!(step.str("type"), Some("integer"));
+    let written = translator
+        .from_meta(&meta, "python", Mode::ContextDependent)
+        .unwrap();
+    assert!(written.contains("range(stride, 101, stride)"));
+}
+
+#[test]
 fn reads_python_for_in_over_an_array() {
     let translator = Translator::new();
     let meta = translator

@@ -440,6 +440,7 @@ const statementTypers = {
       ...statement,
       start: context.typed(statement.start),
       end: context.typed(statement.end),
+      ...(statement.step && { step: context.typed(statement.step) }),
       body: typeBlock(
         statement.body,
         inner,

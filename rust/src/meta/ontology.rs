@@ -612,6 +612,7 @@ fn has_shape(shape: &str, held: Option<&Value>, declared: &BTreeSet<String>) -> 
         ("nonempty", Some(Value::List(parts))) => !parts.is_empty(),
         ("deferred", Some(Value::Bool(eager))) => !eager,
         ("enabled", Some(Value::Bool(enabled))) => *enabled,
+        ("explicit-step", Some(Value::Node(_))) => true,
         ("invalid-c-entry-signature", Some(Value::List(parts))) => match parts.as_slice() {
             [] => false,
             [Value::Node(count), Value::Node(vector)] => {

@@ -1011,6 +1011,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 }),
             ),
             ("writer-query-es5", vec!["javascript@es5"]),
+            ("writer-without-stepped-range", missing(|id| id == "python")),
             ("writer-eager-query", vec!["javascript", "typescript"]),
             (
                 "writer-without-native-entry",

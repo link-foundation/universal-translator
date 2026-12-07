@@ -672,6 +672,7 @@ impl Context<'_> {
                 }
                 self.typed(&mut statement, "start", scope);
                 self.typed(&mut statement, "end", scope);
+                self.typed(&mut statement, "step", scope);
                 self.block_field(&mut statement, "body", &inner);
                 statement
             }
@@ -711,7 +712,7 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "Program" => &["functions", "main"],
         "Function" => &["parameters", "body"],
         "If" => &["condition", "then", "otherwise"],
-        "CountingLoop" => &["start", "end", "body"],
+        "CountingLoop" => &["start", "end", "step", "body"],
         "ForEach" => &["array", "body"],
         "Declaration" | "Assignment" | "Return" | "Print" => &["value"],
         "Evaluate" => &["expression"],

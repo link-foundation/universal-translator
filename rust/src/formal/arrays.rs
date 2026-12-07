@@ -497,6 +497,7 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     if !declaration.is("Declaration")
         || !(empty || zero)
         || !loop_.is("CountingLoop")
+        || loop_.node("step").is_some()
         || !loop_
             .node("start")
             .is_some_and(|start| start.is_number(0.0))

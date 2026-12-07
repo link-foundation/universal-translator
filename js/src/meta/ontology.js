@@ -447,6 +447,7 @@ const shapes = {
       ({ kind, text }) => kind === 'Import' && /^using\s/u.test(text)
     ),
   enabled: (value) => value === true,
+  'explicit-step': (value) => typeof value?.kind === 'string',
   'file-scope-reference': hasFileScopeReferences,
   'library-binding': (word) => members().has(word),
   'contains-nul': (value) => typeof value === 'string' && value.includes('\0'),

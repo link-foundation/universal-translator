@@ -593,7 +593,7 @@ export function declareOnFirstAssignment(program) {
         return { ...statement, body: visitBlock(statement.body) };
       }
       if (statement.kind === 'CountingLoop') {
-        addReadNames([statement.start, statement.end], read);
+        addReadNames([statement.start, statement.end, statement.step], read);
         scope.add(statement.variable);
         return { ...statement, body: visitBlock(statement.body) };
       }

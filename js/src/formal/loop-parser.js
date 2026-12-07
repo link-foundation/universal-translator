@@ -338,6 +338,20 @@ const withRanges = (Base) =>
         this.next();
         this.expect('(');
         const first = this.expression();
+        if (this.syntax.id === 'python') {
+          const rest = [];
+          while (rest.length < 2 && this.accept(',') && !this.is(')')) {
+            rest.push(this.expression());
+          }
+          if (rest.length === 2) {
+            this.accept(',');
+          }
+          this.expect(')');
+          const [end, step] = rest;
+          return end
+            ? { start: first, end, ...(step && { step }) }
+            : { start: number(0), end: first };
+        }
         const second = this.accept(',') ? this.expression() : undefined;
         this.expect(')');
         return second

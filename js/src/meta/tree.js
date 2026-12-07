@@ -17,7 +17,7 @@
 //   ExpressionSequence { steps, value }     evaluates steps, then yields value
 //   If             { condition, then, otherwise }
 //   While          { condition, body }
-//   CountingLoop   { variable, start, end (exclusive), body }
+//   CountingLoop   { variable, start, end (exclusive), step (optional), body }
 //   ForEach        { variable, array, body }   the body runs once for each
 //                  element of the array, with the variable holding it
 //   Return         { value }

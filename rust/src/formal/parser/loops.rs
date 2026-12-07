@@ -21,6 +21,7 @@ pub(super) fn step_operator(symbol: &str) -> Option<&'static str> {
 struct Range {
     start: Node,
     end: Node,
+    step: Option<Node>,
 }
 
 /// What a loop runs over: a counting range or the elements of an array.
@@ -168,6 +169,7 @@ impl Parser {
         let range = Range {
             start,
             end: add(last, number(1.0)),
+            step: None,
         };
         Ok(counting_node(variable, range, body))
     }
@@ -329,6 +331,29 @@ impl Parser {
         if self.accept("range") {
             self.expect("(")?;
             let first = self.expression()?;
+            if self.syntax.id == "python" {
+                let mut rest = Vec::with_capacity(2);
+                while rest.len() < 2 && self.accept(",") && !self.is(")") {
+                    rest.push(self.expression()?);
+                }
+                if rest.len() == 2 {
+                    self.accept(",");
+                }
+                self.expect(")")?;
+                let mut rest = rest.into_iter();
+                return Ok(Over::Range(match rest.next() {
+                    Some(end) => Range {
+                        start: first,
+                        end,
+                        step: rest.next(),
+                    },
+                    None => Range {
+                        start: number(0.0),
+                        end: first,
+                        step: None,
+                    },
+                }));
+            }
             let second = if self.accept(",") {
                 Some(self.expression()?)
             } else {
@@ -336,10 +361,15 @@ impl Parser {
             };
             self.expect(")")?;
             return Ok(Over::Range(match second {
-                Some(end) => Range { start: first, end },
+                Some(end) => Range {
+                    start: first,
+                    end,
+                    step: None,
+                },
                 None => Range {
                     start: number(0.0),
                     end: first,
+                    step: None,
                 },
             }));
         }
@@ -364,7 +394,11 @@ impl Parser {
                 ));
             }
         };
-        Ok(Over::Range(Range { start, end }))
+        Ok(Over::Range(Range {
+            start,
+            end,
+            step: None,
+        }))
     }
 }
 
@@ -380,6 +414,7 @@ fn counting_node(variable: String, range: Range, body: Node) -> Node {
         .with("variable", variable)
         .with("start", range.start)
         .with("end", range.end)
+        .with_opt("step", range.step)
         .with("body", body)
 }
 
