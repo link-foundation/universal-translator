@@ -20,6 +20,28 @@ fn example(task: &str) -> String {
 }
 
 #[test]
+fn distinguishes_kotlin_and_dart_writes_from_line_output() {
+    let translator = Translator::new();
+    let expected = "process.stdout.write(\"*\");\nconsole.log(\"\");\n";
+    for (language, source) in [
+        ("kotlin", "fun main() {\n  print(\"*\")\n  println()\n}\n"),
+        (
+            "dart",
+            "import \"dart:io\";\nvoid main() {\n  stdout.write(\"*\");\n  stdout.writeln();\n}\n",
+        ),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, language),
+            (Some(expected), "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{language}: {:?}", result.differences);
+    }
+}
+
+#[test]
 fn preserves_both_gamemaker_remainder_spellings_at_native_precedence() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/gml-remainder.gml");

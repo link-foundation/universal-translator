@@ -326,7 +326,7 @@ export const languages = {
     declarations: ['var', 'val'],
     functionKeyword: 'fun',
     operators: braceOperators,
-    print: { line: 'println' },
+    printCalls: { line: ['println'], text: ['print'] },
     entryPoint: 'main-function',
     typed: 'annotation',
     types: {
@@ -402,7 +402,7 @@ export const languages = {
     declarations: ['var', 'final'],
     symbols: ['~/'],
     operators: { ...braceOperators, integerDivide: '~/' },
-    printCalls: { line: ['print'], text: ['stdout.write'] },
+    printCalls: { line: ['print', 'stdout.writeln'], text: ['stdout.write'] },
     entryPoint: 'main-function',
     typed: 'prefix',
     types: { ...integerTypes, text: 'String' },

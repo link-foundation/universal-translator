@@ -705,7 +705,11 @@ pub static LANGUAGES: [Syntax; 32] = [
         escape_sigils: &["$"],
         declarations: &["var", "val"],
         function_keyword: Some("fun"),
-        print_line: "println",
+        print_calls: Some(PrintCalls {
+            line: &["println"],
+            text: &["print"],
+            adjacent: false,
+        }),
         entry_point: EntryPoint::MainFunction,
         typed: Typed::Annotation,
         types: Some(Types {
@@ -797,7 +801,7 @@ pub static LANGUAGES: [Syntax; 32] = [
             ..BRACE_OPERATORS
         },
         print_calls: Some(PrintCalls {
-            line: &["print"],
+            line: &["print", "stdout.writeln"],
             text: &["stdout.write"],
             adjacent: false,
         }),

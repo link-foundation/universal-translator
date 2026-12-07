@@ -67,3 +67,5 @@ Read signed WebAssembly `i32`-to-`i64` widening in both binary translators and v
 Preserve the scalar state returned by a Rocq loop action in both translators. Verify the Loops/While fixture with the Rocq runtime and both engines.
 
 Read and write closed scalar loops with ordered SQLite output before each state transition in both translators. Verify integer division and the Loops/While contract using native SQLite.
+
+Preserve Kotlin writes without a line break and recognize Dart `stdout.writeln` as line output in both translators.

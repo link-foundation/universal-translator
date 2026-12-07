@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
+import { checkEquivalence } from '../src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
 
 // Rules that the Rosetta Code tasks in examples/programs rely on.
@@ -6,6 +7,23 @@ const translator = createGrammarTranslator();
 const to = (code, target) => translator.translate(code, 'javascript', target);
 
 describe('Rosetta Code translation rules', () => {
+  const outputPrograms = {
+    kotlin: 'fun main() {\n  print("*")\n  println()\n}\n',
+    dart: 'import "dart:io";\nvoid main() {\n  stdout.write("*");\n  stdout.writeln();\n}\n',
+  };
+  for (const [language, program] of Object.entries(outputPrograms)) {
+    it(`distinguishes ${language} writes from line output`, () => {
+      const { equivalent, differences } = checkEquivalence(translator, {
+        source: program,
+        from: language,
+        to: 'javascript',
+        translation: 'process.stdout.write("*");\nconsole.log("");\n',
+      });
+      expect(differences).toEqual([]);
+      expect(equivalent).toBe(true);
+    });
+  }
+
   it('renames identifiers that are reserved in the target language', () => {
     const r = to('let next = 1;\nconsole.log(next);\n', 'r');
     expect(r).toContain('next_ <- 1L');
