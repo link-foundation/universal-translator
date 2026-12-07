@@ -241,6 +241,16 @@ node scripts/check-rosetta.mjs probe 19 sql
 node experiments/issue-57-session/sqlite-literal-output.mjs
 ```
 
+The GameMaker greeting calls `show_debug_message` in a standalone script. Install the pinned Linux OpenGML command-line runner with SCons, a C++ compiler, pkg-config and libffi development files. The regression checks exact UTF-8 output and unsuccessful exit on an interpreter error with piped input.
+
+```sh
+bash scripts/install-opengml.sh .cache/rosetta-opengml
+export PATH="$PWD/.cache/rosetta-opengml:$PATH"
+node scripts/check-rosetta.mjs probe 19 gml
+node scripts/check-rosetta.mjs probe 96 gml
+node experiments/issue-57-session/opengml-headless.mjs
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

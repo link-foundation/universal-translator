@@ -18,6 +18,9 @@ packages=(lua5.4 lua5.3 lua5.1 python3.12 nasm php-cli ruby jasmin-sable perl r-
 # qemu run the ARM64 one, lli runs LLVM IR and wabt assembles
 # WebAssembly text.
 packages+=(gcc gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user llvm wabt)
+if [ "${INSTALL_OPENGML:-true}" != false ]; then
+  packages+=(g++ libffi-dev patch pkg-config scons)
+fi
 sudo apt-get "${apt_options[@]}" update --error-on=any
 sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"
 # ILAsm ships as a NuGet package for each runtime identifier.

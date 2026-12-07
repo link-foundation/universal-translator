@@ -12,6 +12,7 @@
     "fortran": "program greeting\n    print \"(A)\", \"Hello world!\"\nend program greeting\n",
     "gas": "    .section .rodata\ngreeting: .asciz \"Hello world!\"\n\n    .text\n    .globl main\n    .type main, @function\nmain:\n    pushq %rbp\n    movq %rsp, %rbp\n    leaq greeting(%rip), %rdi\n    call puts@PLT\n    xorl %eax, %eax\n    leave\n    ret\n    .size main, .-main\n\n    .section .note.GNU-stack,\"\",@progbits\n",
     "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(\"Hello world!\")\n}\n",
+    "gml": "show_debug_message(\"Hello world!\");\n",
     "java": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello world!\");\n    }\n}\n",
     "javascript@es5": "var name = 'world';\nconsole.log('Hello ' + name + '!');\n",
     "kotlin": "fun main() {\n    println(\"Hello world!\")\n}\n",

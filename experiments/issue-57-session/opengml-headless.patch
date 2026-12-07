@@ -1,0 +1,22 @@
+--- a/SConstruct
++++ b/SConstruct
+@@ -241 +241 @@
+-    CCFLAGS=['-O2' if not msvc else "/O2"]
++    CCFLAGS=['-O0' if not msvc else "/O2"]
+@@ -717 +717 @@
+-env.Decider(decide_if_changed)
++env.Decider("timestamp-match")
+--- a/src/main/main.cpp
++++ b/src/main/main.cpp
+@@ -81 +81 @@
+-    version=!is_terminal(),
++    version=(argn <= 1) && !is_terminal(),
+@@ -628,0 +629 @@
++                  return 1;
+@@ -652,0 +654 @@
++    int status = 1;
+@@ -655 +657 @@
+-        umain(argc, argv);
++        status = umain(argc, argv);
+@@ -664,0 +667 @@
++    return status;

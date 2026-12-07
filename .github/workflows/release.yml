@@ -635,8 +635,8 @@ jobs:
         uses: ./.github/actions/setup-native-toolchains
         env:
           CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
-      # The program matrices each have their own budget. Keep the focused
-      # checks separate so a slow matrix does not spend their runtime budget.
+          INSTALL_OPENGML: ${{ matrix.target-group == 'other' }}
+      # Each matrix and the focused probes have their own runtime budget.
       - name: Run every translation with its native toolchain
         env:
           LUA: lua5.4
@@ -650,9 +650,10 @@ jobs:
         env:
           LUA: lua5.4
         run: |
-          bun scripts/check-rosetta.mjs probe 19 cil,lean,lua,rocq
-          bun scripts/check-rosetta.mjs probe 96 cil,lean,lua,rocq
+          bun scripts/check-rosetta.mjs probe 19 cil,gml,lean,lua,rocq
+          bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
           bun experiments/issue-57-session/rocq-literal-output.mjs
+          bun experiments/issue-57-session/opengml-headless.mjs
 
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'

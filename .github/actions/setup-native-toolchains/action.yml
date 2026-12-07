@@ -36,6 +36,31 @@ runs:
       shell: bash
       run: bash scripts/run-with-budget-warning.sh 540 "Native archive installation" bash scripts/install-native-archives.sh
 
+    - name: Restore OpenGML
+      if: env.INSTALL_OPENGML != 'false'
+      id: opengml-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/opengml-bin
+        key: native-opengml-noble-${{ runner.arch }}-${{ hashFiles('scripts/install-opengml.sh', 'experiments/issue-57-session/opengml-headless.patch') }}
+
+    - name: Build OpenGML command-line runner
+      if: env.INSTALL_OPENGML != 'false' && steps.opengml-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/install-opengml.sh "$RUNNER_TEMP/opengml-bin"
+
+    - name: Save OpenGML
+      if: env.INSTALL_OPENGML != 'false' && steps.opengml-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/opengml-bin
+        key: ${{ steps.opengml-cache.outputs.cache-primary-key }}
+
+    - name: Add OpenGML to PATH
+      if: env.INSTALL_OPENGML != 'false'
+      shell: bash
+      run: echo "$RUNNER_TEMP/opengml-bin" >> "$GITHUB_PATH"
+
     # Saved right after the install, so a cold build is kept even when a
     # later step fails.
     - name: Restore Lean and Rocq

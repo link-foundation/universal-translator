@@ -810,7 +810,12 @@ const pythonEdition = (version) =>
     (tool, file, execution) => execute(tool, [file], execution)
   );
 
-const editionRunners = {
+const observationRunners = {
+  // OpenGML's headless script profile writes directly to stdout.
+  gml: {
+    tool: 'ogm',
+    run: (file, _library, execution) => execute('ogm', [file], execution),
+  },
   'javascript@es5': editionRunner(
     'node-es5',
     '.js',
@@ -930,7 +935,7 @@ function runContractSource(runner, source, base, file, execution) {
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
   const binary = binaryRunners[target];
-  const runner = binary ?? editionRunners[target] ?? runners[target];
+  const runner = binary ?? observationRunners[target] ?? runners[target];
   if (!runner || runner.unavailable || !available(runner.tool)) {
     throw new Error(
       runner?.unavailable ?? `No available native runner for ${target}`
