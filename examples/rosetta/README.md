@@ -228,7 +228,7 @@ Both binaries, the Python source and the Java source print the expected lines na
 
 ## File input/output
 
-The contract reads `input.txt` into an intermediate variable and writes the same contents to `output.txt`. Its two runs check byte-for-byte copying of UTF-8 data with a BOM, CRLF, a blank line and a NUL over existing content, and creation of an empty file. The native runners resolve the JavaScript, TypeScript, Python, Ruby, Rust and Lua common-library modules beside the source, with input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly source](file-input-output/copy.c) · [JVM source](file-input-output/Main.java)
+The contract reads `input.txt` as bytes and writes the same contents to `output.txt`. Its two runs check byte-for-byte copying of UTF-8 data with a BOM, CRLF, a blank line and a NUL over existing content, and creation of an empty file. Java has an independent source program using `Files.readAllBytes` and `Files.write`. The native runners resolve common-library modules beside the source and keep input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly source](file-input-output/copy.c) · [Java and JVM source](file-input-output/Main.java)
 
 ```sh
 mkdir -p .cache/rosetta-file-io

@@ -1,13 +1,14 @@
 {
   "revision": 420389,
-  "source": "import { readFile, writeFile } from \"./common-library.mjs\";\n\nconst contents = readFile(\"input.txt\");\nwriteFile(\"output.txt\", contents);\n",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nconst contents = readFileBytes(\"input.txt\");\nwriteFileBytes(\"output.txt\", contents);\n",
   "sources": {
-    "typescript": "import { readFile, writeFile } from \"./common-library.ts\";\n\nconst backup: string = readFile(\"input.txt\");\nwriteFile(\"output.txt\", backup);\n",
-    "python": "from common_library import read_file, write_file\n\nbuffer = read_file(\"input.txt\")\nwrite_file(\"output.txt\", buffer)\n",
-    "ruby": "require_relative \"common_library\"\n\npayload = read_file(\"input.txt\")\nwrite_file(\"output.txt\", payload)\n",
-    "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\nfn main() {\n    let input = read_file(\"input.txt\");\n    write_file(\"output.txt\", &input);\n}\n",
-    "lua": "local common_library = require(\"common_library\")\n\nlocal backup = common_library.read_file(\"input.txt\")\ncommon_library.write_file(\"output.txt\", backup)\n",
-    "lua@5.1": "local common_library = require('common_library')\n\nlocal path = 'input.txt'\nlocal content = common_library.read_file(path)\ncommon_library.write_file('output.txt', content)\n"
+    "typescript": "import { readFileBytes, writeFileBytes } from \"./common-library.ts\";\n\nconst backup = readFileBytes(\"input.txt\");\nwriteFileBytes(\"output.txt\", backup);\n",
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\nbuffer = read_file_bytes(\"input.txt\")\nwrite_file_bytes(\"output.txt\", buffer)\n",
+    "ruby": "require_relative \"common_library\"\n\npayload = read_file_bytes(\"input.txt\")\nwrite_file_bytes(\"output.txt\", payload)\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn main() {\n    let input = read_file_bytes(\"input.txt\");\n    write_file_bytes(\"output.txt\", &input);\n}\n",
+    "lua": "local common_library = require(\"common_library\")\n\nlocal backup = common_library.read_file_bytes(\"input.txt\")\ncommon_library.write_file_bytes(\"output.txt\", backup)\n",
+    "lua@5.1": "local common_library = require('common_library')\n\nlocal path = 'input.txt'\nlocal content = common_library.read_file_bytes(path)\ncommon_library.write_file_bytes('output.txt', content)\n",
+    "java": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Paths;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        byte[] contents = Files.readAllBytes(Paths.get(\"input.txt\"));\n        Files.write(Paths.get(\"output.txt\"), contents);\n    }\n}\n"
   },
   "runs": [
     {
