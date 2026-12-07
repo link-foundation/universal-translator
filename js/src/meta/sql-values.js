@@ -88,10 +88,56 @@ export function sqlPrintedLength(statement) {
     : undefined;
 }
 
+function safeInteger(value) {
+  return Number.isSafeInteger(value) && !Object.is(value, -0)
+    ? value
+    : undefined;
+}
+
+// Prove that SQLite integer arithmetic and binary64 arithmetic agree at
+// every step. Emit the original expression, keeping its recursive meaning.
+function portableIntegerResult(expression) {
+  if (expression?.kind === 'Number' && expression.type !== 'real') {
+    return safeInteger(expression.value);
+  }
+  if (expression?.kind === 'Unary' && expression.operator === 'negate') {
+    return safeInteger(-portableIntegerResult(expression.operand));
+  }
+  if (expression?.kind !== 'Binary') {
+    return undefined;
+  }
+  const left = portableIntegerResult(expression.left);
+  const right = portableIntegerResult(expression.right);
+  if (left === undefined || right === undefined) {
+    return undefined;
+  }
+  switch (expression.operator) {
+    case 'add':
+      return safeInteger(left + right);
+    case 'subtract':
+      return safeInteger(left - right);
+    case 'multiply':
+      return safeInteger(left * right);
+    case 'remainder':
+      return safeInteger(left % right);
+    default:
+      return undefined;
+  }
+}
+
+export function sqlPrintedInteger({ kind, value, newline }) {
+  return kind === 'Print' &&
+    newline === true &&
+    portableIntegerResult(value) !== undefined
+    ? value
+    : undefined;
+}
+
 export function isSqlOutput(statement) {
   return (
     sqlPrintedLiteral(statement) !== undefined ||
-    sqlPrintedLength(statement) !== undefined
+    sqlPrintedLength(statement) !== undefined ||
+    sqlPrintedInteger(statement) !== undefined
   );
 }
 

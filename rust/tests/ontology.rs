@@ -84,7 +84,11 @@ console.log("");"#;
         None
     );
     for sql in [
-        "SELECT 1;",
+        "SELECT 1.0;",
+        "SELECT 9007199254740992;",
+        "SELECT 9007199254740991 + 1 - 1;",
+        "SELECT 1 % 0;",
+        "SELECT 3 / 2;",
         "SELECT 'left', 'right';",
         "SELECT 'text' WHERE 0;",
         "SELECT 'a\u{1b}b';",
@@ -96,7 +100,11 @@ console.log("");"#;
         r#"process.stdout.write("text");"#,
         r#"console.log("a\x00b");"#,
         r#"console.log("a\rb");"#,
-        "console.log(1);",
+        "console.log(1.5);",
+        "console.log(-0);",
+        "console.log(-4 % 2);",
+        "console.log(-1 * 0);",
+        "console.log(9007199254740991 + 1 - 1);",
     ] {
         assert!(
             translator
@@ -248,7 +256,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
     let unresolved_record = format!("{point}\nconsole.log(Point);");
     for (source, from, to, concept) in [
         (
-            "// Print in JavaScript.\nconsole.log(1);",
+            "// Print in JavaScript.\nconsole.log(1.5);",
             "javascript",
             "sql",
             "non-query-program",

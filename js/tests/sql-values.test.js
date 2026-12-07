@@ -45,11 +45,30 @@ describe('SQLite script output', () => {
     assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
   });
 
-  it('retains relational queries and declines output beyond literal lines', () => {
+  it('round trips safe integer output without folding its arithmetic', () => {
+    const source =
+      'console.log(9007199254740991); console.log(-7 % 4); ' +
+      'console.log((3 + 2) * (8 - 1)); console.log(-(9 - 3)); ' +
+      'console.log(5 - (2 - 1)); console.log(0);';
+    const sql =
+      'SELECT 9007199254740991; SELECT -7 % 4; SELECT (3 + 2) * (8 - 1); ' +
+      'SELECT -(9 - 3); SELECT 5 - (2 - 1); SELECT -0;';
+    const expected = translator.toMeta(source, 'javascript');
+    assert.ok(sameMeaning(expected, translator.toMeta(sql, 'sql')));
+    const written = translator.translate(source, 'javascript', 'sql');
+    assert.match(written, /-7 % 4/u);
+    assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
+  });
+
+  it('retains relational queries and declines unproven script output', () => {
     const query = translator.toMeta("SELECT 'text' FROM people;", 'sql');
     assert.equal(query.main.statements[0].expression.kind, 'Query');
     for (const sql of [
-      'SELECT 1;',
+      'SELECT 1.0;',
+      'SELECT 9007199254740992;',
+      'SELECT 9007199254740991 + 1 - 1;',
+      'SELECT 1 % 0;',
+      'SELECT 3 / 2;',
       "SELECT 'left', 'right';",
       "SELECT 'text' WHERE 0;",
       "SELECT 'a\x1bb';",
@@ -61,7 +80,11 @@ describe('SQLite script output', () => {
       'process.stdout.write("text");',
       'console.log("a\\x00b");',
       'console.log("a\\rb");',
-      'console.log(1);',
+      'console.log(1.5);',
+      'console.log(-0);',
+      'console.log(-4 % 2);',
+      'console.log(-1 * 0);',
+      'console.log(9007199254740991 + 1 - 1);',
     ]) {
       assert.throws(
         () => translator.translate(javascript, 'javascript', 'sql'),

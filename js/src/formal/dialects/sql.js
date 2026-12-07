@@ -1,6 +1,8 @@
-// SQL selects relations and SQLite scripts can render text and text lengths.
+// SQL selects relations and SQLite scripts can render portable scalar output.
 import {
+  isSqlOutput,
   isSqlText,
+  sqlPrintedInteger,
   sqlPrintedLength,
   sqlPrintedLiteral,
 } from '../../meta/sql-values.js';
@@ -366,6 +368,24 @@ function sqlValueText(emitter, expression, binary) {
   return undefined;
 }
 
+function scriptProjection(projection) {
+  if (projection.kind === 'Text') {
+    return projection;
+  }
+  return (
+    lengthProjection(projection) ??
+    rewrite(projection, (part) => {
+      if (part.kind === 'Number' && part.type !== 'real' && part.value === 0) {
+        return { ...part, value: 0 };
+      }
+      if (part.kind === 'SqlBinary' || part.kind === 'SqlUnary') {
+        return { ...part, kind: part.kind.slice(3) };
+      }
+      return part;
+    })
+  );
+}
+
 const parser = (Base) =>
   class SqlParser extends Base {
     program() {
@@ -421,22 +441,12 @@ const parser = (Base) =>
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();
       if (projection && !this.is('from')) {
-        const value =
-          projection.kind === 'Text'
-            ? projection
-            : lengthProjection(projection);
-        if (!value) {
+        const output = node('Print', {
+          value: scriptProjection(projection),
+          newline: true,
+        });
+        if (!isSqlOutput(output)) {
           throw new SyntaxError('Unsupported standalone SQL projection', line);
-        }
-        const output = node('Print', { value, newline: true });
-        if (
-          sqlPrintedLiteral(output) === undefined &&
-          sqlPrintedLength(output) === undefined
-        ) {
-          throw new SyntaxError(
-            'SQLite cannot render this literal unchanged',
-            line
-          );
         }
         this.endStatement();
         return output;
@@ -495,9 +505,18 @@ const emitter = (Base) =>
       if (length) {
         return `SELECT ${writeTextLength(this, length)};`;
       }
+      const integer = sqlPrintedInteger(statement);
+      if (integer) {
+        const expression = rewrite(integer, (part) =>
+          part.kind === 'Binary' || part.kind === 'Unary'
+            ? { ...part, kind: `Sql${part.kind}` }
+            : part
+        );
+        return `SELECT ${this.expression(expression)};`;
+      }
       const literal = sqlPrintedLiteral(statement);
       if (literal === undefined) {
-        throw new Error('SQL output requires a printable literal text line');
+        throw new Error('Unsupported SQLite script output');
       }
       return `SELECT ${this.quote(literal)};`;
     }

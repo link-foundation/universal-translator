@@ -6,6 +6,8 @@ Read JavaScript and TypeScript `for` statements with an unbraced body in both tr
 
 Read Java prefix and postfix numeric updates in both translators, including updates in loop conditions.
 
+Read and write safe integer and arithmetic output in standalone SQLite scripts with both translators.
+
 Lower Python text repetition to the shared ontology and check WebAssembly and JVM translations against the decoded source program. Import pinned external grammar productions to native Links and report scanner and semantic lowering gaps.
 
 Read WebAssembly binaries with a private, unused 32-bit function table in both translators.

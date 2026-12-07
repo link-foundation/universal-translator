@@ -1,4 +1,5 @@
 //! Nullable SQL operations remain distinct from host-language operations.
+use super::tree::MAX_SAFE_INTEGER;
 use super::{Node, Value, walk};
 use std::collections::BTreeMap;
 
@@ -80,8 +81,49 @@ pub(crate) fn printed_length(statement: &Node) -> Option<(&str, &str)> {
         .flatten()
 }
 
+fn safe_integer(value: f64) -> Option<f64> {
+    (value.abs() <= MAX_SAFE_INTEGER
+        && value.fract() == 0.0
+        && !(value == 0.0 && value.is_sign_negative()))
+    .then_some(value)
+}
+
+// Prove that SQLite integer arithmetic and binary64 arithmetic agree at
+// every step. Emit the original expression, keeping its recursive meaning.
+fn portable_integer_result(expression: &Node) -> Option<f64> {
+    if expression.is("Number") && expression.str("type") != Some("real") {
+        return safe_integer(expression.number("value")?);
+    }
+    let operator = expression.str("operator")?;
+    if expression.is("Unary") && operator == "negate" {
+        return safe_integer(-portable_integer_result(expression.node("operand")?)?);
+    }
+    if !expression.is("Binary") {
+        return None;
+    }
+    let left = portable_integer_result(expression.node("left")?)?;
+    let right = portable_integer_result(expression.node("right")?)?;
+    safe_integer(match operator {
+        "add" => left + right,
+        "subtract" => left - right,
+        "multiply" => left * right,
+        "remainder" => left % right,
+        _ => return None,
+    })
+}
+
+pub(crate) fn printed_integer(statement: &Node) -> Option<&Node> {
+    if !statement.is("Print") || statement.flag("newline") != Some(true) {
+        return None;
+    }
+    let value = statement.node("value")?;
+    portable_integer_result(value).map(|_| value)
+}
+
 pub(crate) fn is_output(statement: &Node) -> bool {
-    printed_literal(statement).is_some() || printed_length(statement).is_some()
+    printed_literal(statement).is_some()
+        || printed_length(statement).is_some()
+        || printed_integer(statement).is_some()
 }
 
 fn inline_output(statement: &Node, bindings: &BTreeMap<&str, &Node>) -> Option<Node> {

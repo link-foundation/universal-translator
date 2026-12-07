@@ -197,3 +197,9 @@ recursive fixpoint with lazy branches. A recursive SQLite query produces the
 expected results natively. The existing SQL reader accepts SELECT statements
 and has no recursive WITH lowering. Swift 1 needs a runnable Xcode 6 toolchain.
 [Native evidence](../../docs/case-studies/issue-57/data/2026-12-06-continuation/gcd-native-gml-rocq.log.gz)
+
+Both engines read and write standalone SQLite integer output with safe
+intermediate values, preserving expression trees. The native regression covers
+signed remainder, grouping, zero and the highest safe integer. Recursive
+queries still need a separate lowering for the GCD contract.
+[SQLite integer experiment](sqlite-integer-output.mjs)

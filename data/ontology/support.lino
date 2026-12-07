@@ -76,7 +76,7 @@ support:
   typescript-type-projection:
     rust: 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-query-program:
-    writer-sql: 'SQL requires top-level selection queries or printable text and literal text length lines in a SQLite script'
+    writer-sql: 'SQL requires top-level selection queries or printable text, literal text lengths and portable integer expressions in a SQLite script'
   query:
     writer-query-es5: 'Query emission requires ECMAScript 2015 arrow functions'
     writer-without-query: 'This target has no writer for selection queries'

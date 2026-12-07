@@ -6,6 +6,28 @@ use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
 #[test]
+fn sqlite_round_trips_safe_integer_output_without_folding_arithmetic() {
+    let translator = Translator::new();
+    let source = "console.log(9007199254740991); console.log(-7 % 4); \
+        console.log((3 + 2) * (8 - 1)); console.log(-(9 - 3)); \
+        console.log(5 - (2 - 1)); console.log(0);";
+    let sql = include_str!("../../experiments/issue-57-session/sqlite-integer-output.sql");
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(sql, "sql").unwrap()
+    ));
+    let written = translator
+        .translate(source, "javascript", "sql", Mode::Literal)
+        .unwrap();
+    assert!(written.contains("-7 % 4"), "{written}");
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(&written, "sql").unwrap()
+    ));
+}
+
+#[test]
 fn sqlite_specializes_text_output_without_changing_the_length_units() {
     let translator = Translator::new();
     let source = r#"function report(sample) {

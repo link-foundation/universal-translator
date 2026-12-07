@@ -1,15 +1,36 @@
 //! SQL selection clauses preserve scoped row expressions.
-//! SQLite scripts can render text and text lengths.
+//! SQLite scripts can render portable scalar output.
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
-use crate::meta::sql_values::{is_output, printed_length, printed_literal, text_value};
+use crate::meta::sql_values::{
+    is_output, printed_integer, printed_length, printed_literal, text_value,
+};
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 pub(super) struct Sql;
+
+fn script_projection(projection: Node) -> Node {
+    if projection.is("Text") {
+        return projection;
+    }
+    if let Some(length) = length_projection(&projection) {
+        return length;
+    }
+    rewrite(projection, |mut part| {
+        match part.kind.as_str() {
+            "Number" if part.str("type") != Some("real") && part.number("value") == Some(0.0) => {
+                return part.with("value", 0.0);
+            }
+            "SqlBinary" | "SqlUnary" => part.kind = part.kind[3..].into(),
+            _ => {}
+        }
+        part
+    })
+}
 
 // In SQLite, NOT binds below comparisons, BETWEEN and IN and above AND,
 // including when it begins the right operand of another operation.
@@ -394,21 +415,14 @@ impl ParserDialect for Sql {
             Some(projection_list(p)?)
         };
         if !p.is("from")
-            && let Some(projection) = projection.as_ref()
+            && let Some(projection) = projection
         {
-            let value = if projection.is("Text") {
-                projection.clone()
-            } else {
-                length_projection(projection).ok_or_else(|| {
-                    GrammarError::syntax("Unsupported standalone SQL projection", line)
-                })?
-            };
             let output = Node::new("Print")
-                .with("value", value)
+                .with("value", script_projection(projection))
                 .with("newline", true);
             if !is_output(&output) {
                 return Err(GrammarError::syntax(
-                    "SQLite cannot render this literal unchanged",
+                    "Unsupported standalone SQL projection",
                     line,
                 ));
             }
@@ -492,9 +506,17 @@ impl EmitterDialect for Sql {
             let expression = write_text_length(value, kind, |value| self.quote(e, value));
             return Ok(format!("SELECT {expression};"));
         }
-        let literal = printed_literal(statement).ok_or_else(|| {
-            GrammarError::new("SQL output requires a printable literal text line")
-        })?;
+        if let Some(integer) = printed_integer(statement) {
+            let expression = rewrite(integer.clone(), |mut part| {
+                if matches!(part.kind.as_str(), "Binary" | "Unary") {
+                    part.kind.insert_str(0, "Sql");
+                }
+                part
+            });
+            return Ok(format!("SELECT {};", e.expression(&expression)?));
+        }
+        let literal = printed_literal(statement)
+            .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
         Ok(format!("SELECT {};", self.quote(e, literal)))
     }
 
