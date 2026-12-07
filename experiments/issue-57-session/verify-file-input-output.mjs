@@ -53,6 +53,17 @@ for (const [format, binaries] of Object.entries(test.binaries)) {
 const jvmFileBytes = await readFile(
   new URL('../../examples/programs/binary/JvmFileBytes.class', import.meta.url)
 );
+const javaFileBytes = await readFile(
+  new URL('../../examples/programs/binary/JvmFileBytes.java', import.meta.url),
+  'utf8'
+);
+const javaRosetta = await readFile(
+  new URL(
+    '../../examples/rosetta/file-input-output/Main.java',
+    import.meta.url
+  ),
+  'utf8'
+);
 const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
 const alternate = Buffer.from([0xff, 0x00, 0x80]);
 const jvmRuns = [
@@ -74,15 +85,24 @@ const jvmRuns = [
     'snapshot.bin': replacement,
   },
 }));
-assertBehavior(observeProgram, jvmFileBytes, 'jvm-class', jvmRuns);
-for (const engine of engines) {
-  for (const target of ['javascript', 'typescript', 'python', 'rust']) {
-    const output = engine.binary(jvmFileBytes, 'jvm-class', target);
-    engine.assertMeaning(jvmFileBytes, output, 'jvm-class', target);
-    assertBehavior(observeProgram, output, target, jvmRuns);
-    console.log(
-      `Verified JVM file bytes and ordered I/O to ${target} with ${engine.name}`
-    );
+for (const [label, source, from, runs] of [
+  ['pinned Java source', javaRosetta, 'java', test.runs],
+  ['independent JVM file bytes', jvmFileBytes, 'jvm-class', jvmRuns],
+  ['independent Java file bytes', javaFileBytes, 'java', jvmRuns],
+]) {
+  assertBehavior(observeProgram, source, from, runs);
+  for (const engine of engines) {
+    for (const target of ['javascript', 'typescript', 'python', 'rust']) {
+      const output =
+        from === 'java'
+          ? engine.translate(source, from, target)
+          : engine.binary(source, from, target);
+      engine.assertMeaning(source, output, from, target);
+      assertBehavior(observeProgram, output, target, runs);
+      console.log(
+        `Verified ${label} and ordered I/O to ${target} with ${engine.name}`
+      );
+    }
   }
 }
 

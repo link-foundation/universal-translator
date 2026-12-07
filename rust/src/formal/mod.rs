@@ -19,6 +19,7 @@ mod exceptions;
 pub mod for_each;
 pub mod interpolation;
 pub(crate) mod io;
+mod java_nio;
 mod java_string_builders;
 pub mod languages;
 pub mod lexer;

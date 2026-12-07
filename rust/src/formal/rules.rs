@@ -55,6 +55,9 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("lowerJavaStringBuilders", |program, settings| {
             super::java_string_builders::lower(program, &settings.from)
         }),
+        rule("lowerJavaNio", |program, settings| {
+            super::java_nio::lower(program, &settings.from)
+        }),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))
         }),

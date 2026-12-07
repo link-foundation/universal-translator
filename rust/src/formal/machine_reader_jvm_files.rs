@@ -1,6 +1,6 @@
 //! JVM default NIO file operations with byte-preserving contents.
 
-use super::super::machine_io::HostIo;
+use super::super::{java_nio::portable_path, machine_io::HostIo};
 use super::{Instruction, Kind, Local, MainBody, Result, Value};
 
 const PATH: &str = "java/nio/file/Path";
@@ -113,7 +113,7 @@ impl MainBody<'_, '_, '_> {
                 let value = self.pop(Kind::Text)?;
                 // Keep the host path equivalent to the default Java filesystem path.
                 self.reader.expect(
-                    matches!(value, Value::Text(Some(path)) if !path.is_empty() && !path.contains(['\\', '\0']) && !path.contains("//") && !path.ends_with('/')),
+                    matches!(value, Value::Text(Some(path)) if portable_path(path)),
                     "expected a portable literal JVM file path",
                 )?;
                 self.capture_file_value(PATH, "text")?;

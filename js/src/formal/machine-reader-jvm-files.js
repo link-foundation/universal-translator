@@ -1,3 +1,4 @@
+import { portableJavaPath } from './java-nio.js';
 import { className } from './machine-reader-jvm-pool.js';
 
 const pathType = 'java/nio/file/Path';
@@ -79,13 +80,7 @@ export function invokeJvmFileMethod(body, owner, name, descriptor) {
     popReference(body, stringArray);
     const { value } = body.pop('text');
     // Keep the host path equivalent to the default Java filesystem path.
-    if (
-      !value ||
-      value.includes('\\') ||
-      value.includes('\0') ||
-      value.includes('//') ||
-      value.endsWith('/')
-    ) {
+    if (!portableJavaPath(value)) {
       throw body.reader.error('expected a portable literal JVM file path');
     }
     capture(body, pathType, 'text');
