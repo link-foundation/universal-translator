@@ -463,6 +463,8 @@ const JVM_PRIMITIVE_ARRAYS: &[u8] =
     include_bytes!("../../examples/programs/binary/PrimitiveArrays.class");
 const JVM_LOCAL_INCREMENT: &[u8] =
     include_bytes!("../../examples/programs/binary/LocalIncrement.class");
+const JVM_INTEGER_BRANCHES: &[u8] =
+    include_bytes!("../../examples/programs/binary/IntegerBranches.class");
 // The final method attribute contains 35 frame bytes before the class attributes.
 const JVM_FRAME_TABLE: usize = JVM_STACK_FRAMES.len() - 2 - 35;
 
@@ -577,6 +579,52 @@ fn rejects_invalid_jvm_increment_locals_and_unsupported_wide_instructions() {
         (wide, &[0xc4, 0x84, 1, 1][..], "initialized int local"),
     ] {
         let source = replace_jvm_bytes(JVM_LOCAL_INCREMENT, original, replacement);
+        let error = read_jvm_class(&source).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
+fn lifts_jvm_forward_integer_branches_and_joins_initialized_locals() {
+    let machine = read_jvm_class(JVM_INTEGER_BRANCHES).unwrap();
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|op| matches!(op, Instruction::CompareJump(..)))
+            .count(),
+        4
+    );
+    assert_eq!(
+        machine.main.code[0..2],
+        [Instruction::Push(0.0), Instruction::Store(2)]
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(JVM_INTEGER_BRANCHES).unwrap();
+    for language in ["javascript", "python"] {
+        let text = translator
+            .translate_jvm_class(JVM_INTEGER_BRANCHES, language, Options::default())
+            .unwrap();
+        let read_back = translator.to_meta(&text, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+}
+
+#[test]
+fn rejects_invalid_jvm_forward_branch_targets() {
+    for (bytes, message) in [
+        ([0x9b, 0, 9], "branch target has no stack map frame"),
+        (
+            [0x9b, 0xff, 0xff],
+            "branch outside the enclosing forward region",
+        ),
+        (
+            [0x9b, 0x7f, 0xff],
+            "branch outside the enclosing forward region",
+        ),
+    ] {
+        let source = replace_jvm_bytes(JVM_INTEGER_BRANCHES, &[0x9b, 0, 8], &bytes);
         let error = read_jvm_class(&source).unwrap_err().to_string();
         assert!(error.contains(message), "{error}");
     }

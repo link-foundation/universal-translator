@@ -1,13 +1,14 @@
-//! Java class files, JVMS §4, with a straight-line subset of §6 instructions.
+//! Java class files, JVMS §4, with a subset of §6 instructions.
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_reader_shared::i32_add_procedure;
 use crate::meta::GrammarError;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CONSTANTS: usize = 4096;
 const MAX_INSTRUCTIONS: usize = 512;
+const MAX_BRANCH_DEPTH: usize = 32;
 const PRINT_STREAM: &str = "Ljava/io/PrintStream;";
 const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
 const INCREMENT_HELPER: &str = "jvm_i32_add";
@@ -329,6 +330,10 @@ struct StackMaps<'pool> {
 }
 
 impl<'pool> StackMaps<'pool> {
+    fn has_frame(&self, offset: usize) -> bool {
+        self.frames.iter().any(|frame| frame.offset == offset)
+    }
+
     fn read(
         body: &mut Reader<'_>,
         pool: &'pool Pool,
@@ -479,12 +484,12 @@ struct PrimitiveArray {
     descriptor: &'static str,
     length: i64,
     slot: usize,
-    elements: BTreeMap<i64, i64>,
+    elements: BTreeMap<i64, Option<i64>>,
 }
 
 #[derive(Clone, Copy)]
 enum Value<'a> {
-    Number(Kind, i64),
+    Number(Kind, Option<i64>),
     Array { id: usize, load: usize },
     Text(&'a str),
     Stdout,
@@ -501,12 +506,24 @@ impl Value<'_> {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Local {
     Empty,
     Reserved,
-    Integer(Kind, i64),
+    Integer(Kind, Option<i64>),
     Array(usize),
+}
+
+impl Local {
+    fn merge(self, other: Self) -> Self {
+        match (self, other) {
+            (left, right) if left == right => left,
+            (Self::Integer(left, _), Self::Integer(right, _)) if left == right => {
+                Self::Integer(left, None)
+            }
+            _ => Self::Empty,
+        }
+    }
 }
 
 fn local_operation(reader: &mut Reader<'_>, opcode: u8) -> Result<Option<(usize, Kind, bool)>> {
@@ -540,6 +557,9 @@ struct MainBody<'source, 'pool> {
     code: Vec<Instruction>,
     frames: StackMaps<'pool>,
     uses_increment: bool,
+    steps: usize,
+    branch_depth: usize,
+    branch_locals: BTreeSet<usize>,
 }
 
 impl<'pool> MainBody<'_, 'pool> {
@@ -566,7 +586,7 @@ impl<'pool> MainBody<'_, 'pool> {
         Ok(value)
     }
 
-    fn number(&mut self, kind: Kind) -> Result<i64> {
+    fn number(&mut self, kind: Kind) -> Result<Option<i64>> {
         match self.pop(kind)? {
             Value::Number(_, value) => Ok(value),
             _ => Err(self.reader.error("expected an integer")),
@@ -576,12 +596,12 @@ impl<'pool> MainBody<'_, 'pool> {
     fn push_integer(
         &mut self,
         kind: Kind,
-        value: i64,
+        value: Option<i64>,
         instruction: Instruction,
         materialize: bool,
     ) -> Result<()> {
         self.reader.expect(
-            (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&value),
+            value.is_none_or(|value| (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&value)),
             "integer result exceeds the portable signed range",
         )?;
         self.push(Value::Number(kind, value))?;
@@ -610,7 +630,7 @@ impl<'pool> MainBody<'_, 'pool> {
         let Some(Local::Integer(Kind::Int, value)) = self.locals.get_mut(slot) else {
             return Err(self.reader.error("iinc requires an initialized int local"));
         };
-        *value = i64::from((*value as i32).wrapping_add(amount));
+        *value = value.map(|value| i64::from((value as i32).wrapping_add(amount)));
         self.uses_increment = true;
         self.code.extend([
             Instruction::Load(slot),
@@ -649,6 +669,9 @@ impl<'pool> MainBody<'_, 'pool> {
             return self.array_local(slot, previous, write);
         }
         if write {
+            if self.branch_depth > 0 && previous == Local::Empty {
+                self.branch_locals.insert(slot);
+            }
             let value = self.number(kind)?;
             self.locals[slot] = Local::Integer(kind, value);
             if kind == Kind::Long {
@@ -704,11 +727,13 @@ impl<'pool> MainBody<'_, 'pool> {
                     .error(format!("unsupported primitive array type {tag}")));
             }
         };
-        let length = self.number(Kind::Int)?;
-        self.reader.expect(
-            length >= 0,
-            "negative array length is outside the supported subset",
-        )?;
+        let length = self
+            .number(Kind::Int)?
+            .filter(|length| *length >= 0)
+            .ok_or_else(|| {
+                self.reader
+                    .error("variable or negative array length is outside the supported subset")
+            })?;
         let slot = self.slot_names.len();
         let id = self.arrays.len();
         self.arrays.push(PrimitiveArray {
@@ -734,7 +759,10 @@ impl<'pool> MainBody<'_, 'pool> {
         } else {
             None
         };
-        let index = self.number(Kind::Int)?;
+        let index = self.number(Kind::Int)?.ok_or_else(|| {
+            self.reader
+                .error("array index is outside the supported bounds")
+        })?;
         let (id, _) = self.pop_array()?;
         let array = &mut self.arrays[id];
         self.reader.expect(
@@ -746,7 +774,7 @@ impl<'pool> MainBody<'_, 'pool> {
             "array index is outside the supported bounds",
         )?;
         if let Some(value) = value {
-            if boolean && !matches!(value, 0 | 1) {
+            if boolean && !matches!(value, Some(0 | 1)) {
                 // bastore keeps the low bit, including for a negative input.
                 self.code.extend([
                     Instruction::Push(2.0),
@@ -757,12 +785,13 @@ impl<'pool> MainBody<'_, 'pool> {
                     Instruction::Arithmetic("remainder"),
                 ]);
             }
+            let stored = value.map(|value| if boolean { value & 1 } else { value });
             array
                 .elements
-                .insert(index, if boolean { value & 1 } else { value });
+                .insert(index, if self.branch_depth == 0 { stored } else { None });
             self.code.push(Instruction::StoreElement);
         } else {
-            let value = array.elements.get(&index).copied().unwrap_or_default();
+            let value = array.elements.get(&index).copied().unwrap_or(Some(0));
             self.push_integer(Kind::Int, value, Instruction::LoadElement, true)?;
         }
         Ok(())
@@ -798,7 +827,7 @@ impl<'pool> MainBody<'_, 'pool> {
             }
             _ => return Err(self.reader.error("unknown literal instruction")),
         };
-        self.push_integer(kind, value, Instruction::Push(value as f64), false)
+        self.push_integer(kind, Some(value), Instruction::Push(value as f64), false)
     }
 
     fn arithmetic(&mut self, opcode: u8) -> Result<()> {
@@ -807,11 +836,17 @@ impl<'pool> MainBody<'_, 'pool> {
         } else {
             Kind::Long
         };
-        let right = self.number(kind)?;
+        let right = self.number(kind)?.ok_or_else(|| {
+            self.reader
+                .error("arithmetic with variable integers is unsupported")
+        })?;
         if matches!(opcode, 0x74 | 0x75) {
-            return self.push_integer(kind, -right, Instruction::Negate, true);
+            return self.push_integer(kind, Some(-right), Instruction::Negate, true);
         }
-        let left = self.number(kind)?;
+        let left = self.number(kind)?.ok_or_else(|| {
+            self.reader
+                .error("arithmetic with variable integers is unsupported")
+        })?;
         let (name, value) = match opcode & !1 {
             0x60 => ("add", left + right),
             0x64 => ("subtract", left - right),
@@ -824,7 +859,7 @@ impl<'pool> MainBody<'_, 'pool> {
                     .error("division by zero is outside the supported subset"));
             }
         };
-        self.push_integer(kind, value, Instruction::Arithmetic(name), true)
+        self.push_integer(kind, Some(value), Instruction::Arithmetic(name), true)
     }
 
     fn output(&mut self) -> Result<()> {
@@ -901,90 +936,188 @@ impl<'pool> MainBody<'_, 'pool> {
         Ok(())
     }
 
-    fn read(mut self) -> Result<LoweredProgram> {
-        for _ in 0..MAX_INSTRUCTIONS {
-            self.validate_frame()?;
-            let opcode = self.reader.u1()?;
-            if let Some(local) = local_operation(&mut self.reader, opcode)? {
-                self.local(local)?;
-                continue;
+    fn instruction(&mut self, opcode: u8) -> Result<()> {
+        if let Some(local) = local_operation(&mut self.reader, opcode)? {
+            return self.local(local);
+        }
+        match opcode {
+            0x02..=0x0a | 0x10..=0x14 => self.literal(opcode)?,
+            0x2e | 0x33 | 0x4f | 0x54 => self.array_element(opcode)?,
+            0x60..=0x61 | 0x64..=0x65 | 0x68..=0x69 | 0x6c..=0x6d | 0x70..=0x71 | 0x74..=0x75 => {
+                self.arithmetic(opcode)?
             }
-            match opcode {
-                0x02..=0x0a | 0x10..=0x14 => self.literal(opcode)?,
-                0x2e | 0x33 | 0x4f | 0x54 => self.array_element(opcode)?,
-                0x60..=0x61
-                | 0x64..=0x65
-                | 0x68..=0x69
-                | 0x6c..=0x6d
-                | 0x70..=0x71
-                | 0x74..=0x75 => self.arithmetic(opcode)?,
-                0x84 => self.increment(false)?,
-                0x85 => {
-                    let value = self.number(Kind::Int)?;
-                    self.push(Value::Number(Kind::Long, value))?;
-                }
-                0xb2 => {
-                    let field = self.pool.member(&mut self.reader, 9)?;
-                    if field != ("java/lang/System", "out", PRINT_STREAM) {
-                        return Err(self
-                            .reader
-                            .error(format!("unsupported static field {}.{}", field.0, field.1)));
-                    }
-                    self.push(Value::Stdout)?;
-                }
-                0xb6 => self.output()?,
-                0xc4 => self.wide()?,
-                0xbc => self.new_array()?,
-                0xbe => {
-                    let (id, _) = self.pop_array()?;
-                    self.push_integer(
-                        Kind::Int,
-                        self.arrays[id].length,
-                        Instruction::ArrayLength,
-                        true,
-                    )?;
-                }
-                0xb1 => {
-                    self.frames.finish(&self.reader)?;
-                    self.reader.finish()?;
-                    self.reader.expect(
-                        self.stack.is_empty(),
-                        "unexpected values on the instruction stack at return",
-                    )?;
-                    self.code.push(Instruction::ReturnNothing);
-                    let main = Procedure {
-                        name: "main".into(),
-                        parameter_count: 0,
-                        slot_count: self.slot_names.len(),
-                        slot_arrays: vec![false; self.slot_names.len()],
-                        slot_types: Vec::new(),
-                        return_type: String::new(),
-                        slot_names: self.slot_names,
-                        returns: false,
-                        max_depth: self.stack_limit as i64,
-                        comments: Vec::new(),
-                        code: self.code,
-                    };
-                    return Ok(LoweredProgram {
-                        comments: Vec::new(),
-                        functions: if self.uses_increment {
-                            vec![i32_add_procedure(INCREMENT_HELPER.into())]
-                        } else {
-                            Vec::new()
-                        },
-                        main,
-                    });
-                }
-                _ => {
+            0x84 => self.increment(false)?,
+            0x85 => {
+                let value = self.number(Kind::Int)?;
+                self.push(Value::Number(Kind::Long, value))?;
+            }
+            0xb2 => {
+                let field = self.pool.member(&mut self.reader, 9)?;
+                if field != ("java/lang/System", "out", PRINT_STREAM) {
                     return Err(self
                         .reader
-                        .error(format!("unsupported opcode 0x{opcode:x}")));
+                        .error(format!("unsupported static field {}.{}", field.0, field.1)));
                 }
+                self.push(Value::Stdout)?;
+            }
+            0xb6 => self.output()?,
+            0xc4 => self.wide()?,
+            0xbc => self.new_array()?,
+            0xbe => {
+                let (id, _) = self.pop_array()?;
+                self.push_integer(
+                    Kind::Int,
+                    Some(self.arrays[id].length),
+                    Instruction::ArrayLength,
+                    true,
+                )?;
+            }
+            _ => {
+                return Err(self
+                    .reader
+                    .error(format!("unsupported opcode 0x{opcode:x}")));
             }
         }
-        Err(self
-            .reader
-            .error("too many instructions in a straight-line method"))
+        Ok(())
+    }
+
+    fn forward_target(&mut self, position: usize, limit: usize) -> Result<usize> {
+        let delta = isize::from(i16::from_be_bytes(self.reader.bytes()?));
+        let target = position
+            .checked_add_signed(delta)
+            .filter(|target| {
+                (*target >= self.reader.offset) && (*target <= limit) && (*target < self.reader.end)
+            })
+            .ok_or_else(|| {
+                self.reader
+                    .error("unsupported branch outside the enclosing forward region")
+            })?;
+        self.reader.expect(
+            self.frames.has_frame(target),
+            "branch target has no stack map frame",
+        )?;
+        Ok(target)
+    }
+
+    fn require_empty_stack(&self) -> Result<()> {
+        self.reader.expect(
+            self.stack.is_empty(),
+            "conditional branches require an empty operand stack",
+        )
+    }
+
+    fn branch(&mut self, opcode: u8, position: usize, limit: usize) -> Result<()> {
+        const RELATIONS: [&str; 6] = [
+            "equal",
+            "notEqual",
+            "less",
+            "greaterOrEqual",
+            "greater",
+            "lessOrEqual",
+        ];
+        self.branch_depth += 1;
+        self.reader.expect(
+            self.branch_depth <= MAX_BRANCH_DEPTH,
+            "conditional nesting exceeds the supported depth",
+        )?;
+        let target = self.forward_target(position, limit)?;
+        let otherwise = format!("jvm_else{position}");
+        let done = format!("jvm_join{position}");
+        let relation = RELATIONS[usize::from(opcode - 0x99) % RELATIONS.len()];
+        self.pop(Kind::Int)?;
+        if opcode >= 0x9f {
+            self.pop(Kind::Int)?;
+        } else {
+            self.code.push(Instruction::Push(0.0));
+        }
+        self.require_empty_stack()?;
+        self.code
+            .push(Instruction::CompareJump(relation, otherwise.clone()));
+        let incoming = self.locals.clone();
+        let join = self.section(target, Some(limit))?;
+        self.require_empty_stack()?;
+        let then = std::mem::replace(&mut self.locals, incoming);
+        self.code.extend([
+            Instruction::Jump(done.clone()),
+            Instruction::Label(otherwise),
+        ]);
+        if let Some(join) = join {
+            self.section(join, None)?;
+            self.require_empty_stack()?;
+        }
+        self.locals
+            .iter_mut()
+            .zip(then)
+            .for_each(|(current, other)| *current = current.merge(other));
+        self.code.push(Instruction::Label(done));
+        self.branch_depth -= 1;
+        Ok(())
+    }
+
+    fn section(&mut self, end: usize, jump_limit: Option<usize>) -> Result<Option<usize>> {
+        while self.reader.offset < end {
+            self.steps += 1;
+            self.reader.expect(
+                self.steps <= MAX_INSTRUCTIONS,
+                "too many instructions in a method",
+            )?;
+            self.validate_frame()?;
+            let position = self.reader.offset;
+            let opcode = self.reader.u1()?;
+            match opcode {
+                0xb1 if self.branch_depth == 0 => return Ok(None),
+                0xa7 if position + 3 == end && jump_limit.is_some() => {
+                    return self
+                        .forward_target(position, jump_limit.expect("a trailing jump is allowed"))
+                        .map(Some);
+                }
+                0x99..=0xa4 => self.branch(opcode, position, end)?,
+                _ => self.instruction(opcode)?,
+            }
+        }
+        self.reader.expect(
+            self.reader.offset == end && self.branch_depth > 0,
+            "expected an instruction boundary or terminal return",
+        )?;
+        Ok(None)
+    }
+
+    fn read(mut self) -> Result<LoweredProgram> {
+        self.section(self.reader.end, None)?;
+        self.frames.finish(&self.reader)?;
+        self.reader.finish()?;
+        self.reader.expect(
+            self.stack.is_empty(),
+            "unexpected values on the instruction stack at return",
+        )?;
+        self.code.push(Instruction::ReturnNothing);
+        let main = Procedure {
+            name: "main".into(),
+            parameter_count: 0,
+            slot_count: self.slot_names.len(),
+            slot_arrays: vec![false; self.slot_names.len()],
+            slot_types: Vec::new(),
+            return_type: String::new(),
+            slot_names: self.slot_names,
+            returns: false,
+            max_depth: self.stack_limit as i64,
+            comments: Vec::new(),
+            code: self
+                .branch_locals
+                .into_iter()
+                .flat_map(|slot| [Instruction::Push(0.0), Instruction::Store(slot)])
+                .chain(self.code)
+                .collect(),
+        };
+        Ok(LoweredProgram {
+            comments: Vec::new(),
+            functions: if self.uses_increment {
+                vec![i32_add_procedure(INCREMENT_HELPER.into())]
+            } else {
+                Vec::new()
+            },
+            main,
+        })
     }
 }
 
@@ -1073,6 +1206,9 @@ fn read_method_code(
                 code: Vec::new(),
                 frames,
                 uses_increment: false,
+                steps: 0,
+                branch_depth: 0,
+                branch_locals: BTreeSet::new(),
             }
             .read()?,
         ))
@@ -1135,7 +1271,7 @@ fn read_methods(reader: &mut Reader<'_>, pool: &Pool, class: &str) -> Result<Low
     main.ok_or_else(|| reader.error("the machine program has no entry point"))
 }
 
-/// Decode the supported straight-line subset of JVM class files.
+/// Decode the supported subset of JVM class files.
 pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
     let mut reader = Reader {
         source,

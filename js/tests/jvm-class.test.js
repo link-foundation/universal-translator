@@ -208,3 +208,43 @@ describe('JVM local increments', () => {
     }
   });
 });
+
+describe('JVM integer branches', () => {
+  const branches = readFileSync(
+    new URL(
+      '../../examples/programs/binary/IntegerBranches.class',
+      import.meta.url
+    )
+  );
+
+  it('lifts forward branches and joins initialized locals after either arm', () => {
+    const { main } = readJvmClass(branches);
+    expect(main.code.filter(([kind]) => kind === 'compare-jump').length).toBe(
+      4
+    );
+    expect(main.code.slice(0, 2)).toEqual([
+      ['push', 0],
+      ['store', 2],
+    ]);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(branches);
+    for (const language of ['javascript', 'python']) {
+      const source = translator.translateJvmClass(branches, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+
+  it('rejects branches outside their region or without matching stack maps', () => {
+    const firstBranch = [0x9b, 0, 8];
+    for (const [replacement, message] of [
+      [[0x9b, 0, 9], 'branch target has no stack map frame'],
+      [[0x9b, 0xff, 0xff], 'branch outside the enclosing forward region'],
+      [[0x9b, 0x7f, 0xff], 'branch outside the enclosing forward region'],
+    ]) {
+      const source = replaceBytes(firstBranch, replacement, branches);
+      expect(() => readJvmClass(source)).toThrow(message);
+    }
+  });
+});

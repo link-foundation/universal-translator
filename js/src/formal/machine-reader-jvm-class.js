@@ -1,9 +1,10 @@
-// Java class files, JVMS §4, with a straight-line subset of §6 instructions.
+// Java class files, JVMS §4, with a subset of §6 instructions.
 import { i32AddProcedure, program } from './machine-reader-shared.js';
 
 const maxBytes = 4 * 1024 * 1024;
 const maxConstants = 4096;
 const maxInstructions = 512;
+const maxBranchDepth = 32;
 const argumentsClass = 'class:[Ljava/lang/String;';
 const verificationKinds = [
   'top',
@@ -396,6 +397,10 @@ class StackMaps {
     return undefined;
   }
 
+  hasFrame(offset) {
+    return this.frames.some((frame) => frame.offset === offset);
+  }
+
   finish(code) {
     if (this.index !== this.frames.length) {
       throw code.error('stack map frame is not at an instruction boundary');
@@ -435,6 +440,33 @@ const binaryOperations = new Map([
   [0x70, ['remainder', (a, b) => a % b]],
 ]);
 
+const integerBranches = [
+  'equal',
+  'notEqual',
+  'less',
+  'greaterOrEqual',
+  'greater',
+  'lessOrEqual',
+];
+
+function mergeLocal(first, second) {
+  if (first === second) {
+    return first;
+  }
+  if (first?.type !== second?.type) {
+    return undefined;
+  }
+  if (first?.type === 'array') {
+    return first.array === second.array ? first : undefined;
+  }
+  if (first?.type !== 'int' && first?.type !== 'long') {
+    return undefined;
+  }
+  return first?.value === second?.value
+    ? first
+    : { ...first, value: undefined };
+}
+
 const localOpcodes = [
   [0x15, 0x1a, 'int', false],
   [0x16, 0x1e, 'long', false],
@@ -473,6 +505,9 @@ class MainBody {
     this.slotNames = Array.from(this.locals, (_, i) => `jvm_local${i}`);
     this.code = [];
     this.frames = frames;
+    this.steps = 0;
+    this.branchDepth = 0;
+    this.branchLocals = new Set();
   }
 
   push(value) {
@@ -518,7 +553,10 @@ class MainBody {
     }
     this.locals[slot] = {
       ...local,
-      value: BigInt.asIntN(32, local.value + amount),
+      value:
+        local.value === undefined
+          ? undefined
+          : BigInt.asIntN(32, local.value + amount),
     };
     this.usesIncrement = true;
     this.code.push(
@@ -557,6 +595,9 @@ class MainBody {
       return;
     }
     if (write) {
+      if (this.branchDepth && !previous) {
+        this.branchLocals.add(slot);
+      }
       this.locals[slot] = this.pop(type);
       if (type === 'long') {
         this.locals[slot + 1] = padding;
@@ -596,9 +637,9 @@ class MainBody {
       throw this.reader.error(`unsupported primitive array type ${tag}`);
     }
     const { value: length } = this.pop('int');
-    if (length < 0n) {
+    if (length === undefined || length < 0n) {
       throw this.reader.error(
-        'negative array length is outside the supported subset'
+        'variable or negative array length is outside the supported subset'
       );
     }
     const slot = this.slotNames.length;
@@ -629,18 +670,22 @@ class MainBody {
         'array element opcode does not match the primitive type'
       );
     }
-    if (index < 0n || index >= array.length) {
+    if (index === undefined || index < 0n || index >= array.length) {
       throw this.reader.error('array index is outside the supported bounds');
     }
     if (!write) {
       this.pushInteger(
         'int',
-        array.elements.get(index) ?? 0n,
+        array.elements.has(index) ? array.elements.get(index) : 0n,
         ['load-element'],
         true
       );
       return;
     }
+    this.storeArrayElement(array, index, boolean, value);
+  }
+
+  storeArrayElement(array, index, boolean, value) {
     if (boolean && value !== 0n && value !== 1n) {
       // bastore keeps the low bit, including for a negative input.
       this.code.push(
@@ -652,7 +697,8 @@ class MainBody {
         ['arithmetic', 'remainder']
       );
     }
-    array.elements.set(index, boolean ? value & 1n : value);
+    const stored = value === undefined || !boolean ? value : value & 1n;
+    array.elements.set(index, this.branchDepth ? undefined : stored);
     this.code.push(['store-element']);
   }
 
@@ -689,11 +735,21 @@ class MainBody {
   arithmetic(opcode) {
     const type = opcode % 2 ? 'long' : 'int';
     const right = this.pop(type).value;
+    if (right === undefined) {
+      throw this.reader.error(
+        'arithmetic with variable integers is unsupported'
+      );
+    }
     if (opcode === 0x74 || opcode === 0x75) {
       this.pushInteger(type, -right, ['negate'], true);
       return;
     }
     const left = this.pop(type).value;
+    if (left === undefined) {
+      throw this.reader.error(
+        'arithmetic with variable integers is unsupported'
+      );
+    }
     const [name, calculate] = binaryOperations.get(opcode & ~1);
     if (right === 0n && (name === 'divide' || name === 'remainder')) {
       throw this.reader.error(
@@ -763,7 +819,13 @@ class MainBody {
       slotNames: this.slotNames,
       returns: false,
       comments: [],
-      code: this.code,
+      code: [
+        ...[...this.branchLocals].flatMap((slot) => [
+          ['push', 0],
+          ['store', slot],
+        ]),
+        ...this.code,
+      ],
     };
     return this.usesIncrement
       ? [main, i32AddProcedure(incrementHelper)]
@@ -795,40 +857,123 @@ class MainBody {
     this.locals.fill(undefined, slot);
   }
 
-  read() {
+  instruction(opcode) {
+    const local = localOperation(this.reader, opcode);
+    if (local) {
+      this.local(local);
+    } else if (
+      (opcode >= 0x02 && opcode <= 0x0a) ||
+      (opcode >= 0x10 && opcode <= 0x14)
+    ) {
+      this.literal(opcode);
+    } else if (
+      binaryOperations.has(opcode & ~1) ||
+      opcode === 0x74 ||
+      opcode === 0x75
+    ) {
+      this.arithmetic(opcode);
+    } else if ([0x84, 0x85, 0xc4].includes(opcode)) {
+      this.integerInstruction(opcode);
+    } else if (arrayOpcodes.has(opcode)) {
+      this.arrayInstruction(opcode);
+    } else if (opcode === 0xb2) {
+      this.loadStdout();
+    } else if (opcode === 0xb6) {
+      this.output();
+    } else {
+      throw this.reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
+    }
+  }
+
+  forwardTarget(position, limit) {
     const { reader } = this;
-    for (let step = 0; step < maxInstructions; step += 1) {
+    const delta = Number(BigInt.asIntN(16, BigInt(reader.u2())));
+    const target = position + delta;
+    if (target < reader.offset || target > limit || target >= reader.end) {
+      throw reader.error(
+        'unsupported branch outside the enclosing forward region'
+      );
+    }
+    if (!this.frames.hasFrame(target)) {
+      throw reader.error('branch target has no stack map frame');
+    }
+    return target;
+  }
+
+  branch(opcode, position, limit) {
+    this.branchDepth += 1;
+    if (this.branchDepth > maxBranchDepth) {
+      throw this.reader.error(
+        'conditional nesting exceeds the supported depth'
+      );
+    }
+    const target = this.forwardTarget(position, limit);
+    const otherwise = `jvm_else${position}`;
+    const done = `jvm_join${position}`;
+    this.pop('int');
+    if (opcode >= 0x9f) {
+      this.pop('int');
+    } else {
+      this.code.push(['push', 0]);
+    }
+    this.requireEmptyStack();
+    const relation = integerBranches[(opcode - 0x99) % integerBranches.length];
+    this.code.push(['compare-jump', relation, otherwise]);
+    const incoming = [...this.locals];
+    const join = this.section(target, limit);
+    this.requireEmptyStack();
+    const then = this.locals;
+    this.locals = incoming;
+    this.code.push(['jump', done], ['label', otherwise]);
+    if (join !== undefined) {
+      this.section(join);
+      this.requireEmptyStack();
+    }
+    this.locals = this.locals.map((local, slot) =>
+      mergeLocal(then[slot], local)
+    );
+    this.code.push(['label', done]);
+    this.branchDepth -= 1;
+  }
+
+  requireEmptyStack() {
+    if (this.stack.length) {
+      throw this.reader.error(
+        'conditional branches require an empty operand stack'
+      );
+    }
+  }
+
+  section(end, jumpLimit) {
+    const { reader } = this;
+    while (reader.offset < end) {
+      this.steps += 1;
+      if (this.steps > maxInstructions) {
+        throw reader.error('too many instructions in a method');
+      }
       this.validateFrame();
+      const position = reader.offset;
       const opcode = reader.u1();
-      const local = localOperation(reader, opcode);
-      if (local) {
-        this.local(local);
-      } else if (
-        (opcode >= 0x02 && opcode <= 0x0a) ||
-        (opcode >= 0x10 && opcode <= 0x14)
-      ) {
-        this.literal(opcode);
-      } else if (
-        binaryOperations.has(opcode & ~1) ||
-        opcode === 0x74 ||
-        opcode === 0x75
-      ) {
-        this.arithmetic(opcode);
-      } else if ([0x84, 0x85, 0xc4].includes(opcode)) {
-        this.integerInstruction(opcode);
-      } else if (arrayOpcodes.has(opcode)) {
-        this.arrayInstruction(opcode);
-      } else if (opcode === 0xb2) {
-        this.loadStdout();
-      } else if (opcode === 0xb6) {
-        this.output();
-      } else if (opcode === 0xb1) {
-        return this.finish();
+      if (opcode === 0xb1 && !this.branchDepth) {
+        return;
+      }
+      if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
+        return this.forwardTarget(position, jumpLimit);
+      }
+      if (opcode >= 0x99 && opcode <= 0xa4) {
+        this.branch(opcode, position, end);
       } else {
-        throw reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
+        this.instruction(opcode);
       }
     }
-    throw reader.error('too many instructions in a straight-line method');
+    if (reader.offset !== end || !this.branchDepth) {
+      throw reader.error('expected an instruction boundary or terminal return');
+    }
+  }
+
+  read() {
+    this.section(this.reader.end);
+    return this.finish();
   }
 }
 
