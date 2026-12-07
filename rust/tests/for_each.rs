@@ -102,14 +102,14 @@ fn keeps_the_signed_step_in_python_ranges_and_preserves_it_on_read_back() {
         .collect();
     assert_eq!(steps, [2.0, -2.0]);
     let written = translator
-        .from_meta(&meta, "python", Mode::ContextDependent)
+        .from_meta(&meta, "python", Some("python"), Mode::ContextDependent)
         .unwrap();
     assert!(written.contains("range(0, 6, 2)"));
     assert!(written.contains("range(5, 0, -2)"));
     let read_back = translator.to_meta(&written, "python").unwrap();
     assert!(meaning_difference(&meta, &read_back).is_none());
     let error = translator
-        .from_meta(&meta, "go", Mode::ContextDependent)
+        .from_meta(&meta, "go", Some("python"), Mode::ContextDependent)
         .unwrap_err();
     assert!(error.to_string().contains("does not support stepped-range"));
 }
@@ -128,7 +128,7 @@ fn reads_the_variable_stride_in_the_independent_python_100_doors_program() {
     assert!(step.is_name("stride"));
     assert_eq!(step.str("type"), Some("integer"));
     let written = translator
-        .from_meta(&meta, "python", Mode::ContextDependent)
+        .from_meta(&meta, "python", Some("python"), Mode::ContextDependent)
         .unwrap();
     assert!(written.contains("range(stride, 101, stride)"));
 }
@@ -143,14 +143,19 @@ fn writes_and_reads_a_lazy_signed_range_in_modern_javascript_and_typescript() {
         .unwrap();
     for language in ["javascript", "typescript"] {
         let written = translator
-            .from_meta(&meta, language, Mode::ContextDependent)
+            .from_meta(&meta, language, Some("python"), Mode::ContextDependent)
             .unwrap();
         assert!(written.contains("for (let door of utIntegerRange(stride, 101, stride))"));
         let read_back = translator.to_meta(&written, language).unwrap();
         assert!(meaning_difference(&meta, &read_back).is_none());
     }
     let error = translator
-        .from_meta(&meta, "javascript@es5", Mode::ContextDependent)
+        .from_meta(
+            &meta,
+            "javascript@es5",
+            Some("python"),
+            Mode::ContextDependent,
+        )
         .unwrap_err();
     assert!(error.to_string().contains("does not support stepped-range"));
 }
@@ -200,7 +205,7 @@ fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
     assert!(profiles.contains(&"minimal-french"));
     for profile in profiles {
         let written = translator
-            .from_meta(&meta, profile, Mode::ContextDependent)
+            .from_meta(&meta, profile, Some("python"), Mode::ContextDependent)
             .unwrap_or_else(|error| panic!("{profile}: {error}"));
         let back = translator.to_meta(&written, profile).unwrap();
         assert!(meaning_difference(&meta, &back).is_none(), "{profile}");
