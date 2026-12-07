@@ -376,25 +376,25 @@ describe('SQLite integer function compilation', () => {
 });
 
 describe('nullable SQL values', () => {
-  it('round trips every nullable operator through four host grammars and SQL', () => {
-    for (const test of cases) {
-      const source = selection(test);
-      const meta = translator.toMeta(source, 'sql');
-      for (const language of [
-        'sql',
-        'python',
-        'javascript',
-        'typescript',
-        'csharp',
-      ]) {
+  for (const language of [
+    'sql',
+    'python',
+    'javascript',
+    'typescript',
+    'csharp',
+  ]) {
+    it(`round trips every nullable operator through ${language}`, () => {
+      for (const test of cases) {
+        const source = selection(test);
+        const meta = translator.toMeta(source, 'sql');
         const written = translator.fromMeta(meta, language);
         assert.ok(
           sameMeaning(meta, translator.toMeta(written, language)),
           `${source}: ${language}: ${written}`
         );
       }
-    }
-  });
+    });
+  }
 
   it('keeps nullable operations distinct from ordinary host operations', () => {
     const q = translator.toMeta(

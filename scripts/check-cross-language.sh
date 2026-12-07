@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|controlled|file-io|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|controlled|file-io|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|controlled|file-io|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|controlled|file-io|portable]" >&2
     exit 2
     ;;
 esac
@@ -20,7 +20,7 @@ elif [[ ! -x "$translator" ]]; then
   exit 2
 fi
 
-if [[ "$phase" == all || "$phase" == rosetta ]]; then
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; then
   bun experiments/issue-57-100-doors.mjs --native-binaries "$translator"
   bun experiments/issue-57-session/100-doors-array-initializers.mjs "$translator"
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
@@ -28,6 +28,9 @@ if [[ "$phase" == all || "$phase" == rosetta ]]; then
   bun experiments/issue-57-session/sqlite-integer-output.mjs "$translator"
   bun experiments/issue-57-session/sqlite-recursive-query.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]]; then
   LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs "$translator"
   bun experiments/issue-57-session/string-length-binaries.mjs "$translator"
   bun experiments/issue-57-session/java-14-native.mjs "$translator"
