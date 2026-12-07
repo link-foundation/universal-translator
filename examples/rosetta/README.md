@@ -58,14 +58,15 @@ The contract uses UTF-8 for the byte count. It prints the Unicode code point cou
 LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator
 ```
 
-Pass comma-separated targets after the Rust executable to run a subset, such as `java,swift`. The task inventory also requires independent programs for the remaining identifiers and the JVM binary format. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420285)
+Pass comma-separated targets after the Rust executable to run a subset, such as `java,swift`. The task inventory also requires independent programs for the remaining textual identifiers. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420285)
 
 Use the `controlled` selection to check all 71 controlled language profiles. Rebuild the standalone inputs from each profile's print syntax with `node experiments/issue-57-session/build-controlled-string-length.mjs`.
 
-The WebAssembly binary counts UTF-8 bytes and the leading bytes of Unicode scalars in linear memory. Rebuild it and verify native execution and translations to JavaScript, Python and TypeScript with the following commands. [WebAssembly fixture](string-length/)
+The WebAssembly binary counts UTF-8 bytes and the leading bytes of Unicode scalars in linear memory. The Java class uses the standard String methods for both counts. Rebuild the binaries and verify native execution and translations to JavaScript, Python and TypeScript with the following commands. [Sources and binaries](string-length/)
 
 ```sh
 wat2wasm examples/rosetta/string-length/length.wat -o examples/rosetta/string-length/length.wasm
+javac --release 8 -g:none -d examples/rosetta/string-length examples/rosetta/string-length/Main.java
 bun experiments/issue-57-session/string-length-binaries.mjs target/debug/universal-translator
 ```
 

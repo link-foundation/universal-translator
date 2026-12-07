@@ -245,6 +245,7 @@ fn read_code<'source, 'pool>(
         uses_i32_remainder: false,
         uses_array_index: false,
         branch_depth: 0,
+        text_revision: 0,
         branch_locals: BTreeSet::new(),
         flow: flow::read(&code)?,
     }

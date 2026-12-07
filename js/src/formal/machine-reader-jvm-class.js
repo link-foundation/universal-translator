@@ -20,6 +20,10 @@ import {
   jvmFlow,
   liftJvmLoop,
 } from './machine-reader-jvm-flow.js';
+import {
+  invokeJvmStringMethod,
+  stringClass,
+} from './machine-reader-jvm-text.js';
 
 import {
   StackMaps,
@@ -71,7 +75,9 @@ function verificationKind(value) {
     case 'stdout':
       return 'class:java/io/PrintStream';
     case 'text':
-      return 'class:java/lang/String';
+      return `class:${stringClass}`;
+    case 'utf8-bytes':
+      return 'class:[B';
     case 'array':
       return `class:${value.array.descriptor}`;
     case 'file-reference':
@@ -300,6 +306,7 @@ class MethodBody {
     this.code = [];
     this.frames = frames;
     this.branchDepth = 0;
+    this.textRevision = 0;
     this.branchLocals = new Set();
     this.flow = jvmFlow(reader, maxInstructions);
   }
@@ -419,7 +426,7 @@ class MethodBody {
     } else if (!previous) {
       throw this.reader.error('load before local initialization');
     } else if (type === 'text') {
-      this.push({ type, width: 1 });
+      this.push({ type, width: 1, textLocal: `${slot}:${this.textRevision}` });
       this.code.push(['load', mapped]);
       this.materialize('text');
     } else if (type === 'double') {
@@ -451,6 +458,9 @@ class MethodBody {
       this.branchLocals.add(mapped);
     }
     this.locals[slot] = this.pop(type);
+    if (type === 'text') {
+      this.textRevision += 1;
+    }
     if (verificationWidth(type) === 2) {
       this.locals[slot + 1] = padding;
     }
@@ -508,6 +518,16 @@ class MethodBody {
     if (opcode === 0xbc) {
       this.newArray();
     } else if (opcode === 0xbe) {
+      if (this.stack.at(-1)?.type === 'utf8-bytes') {
+        this.pop('utf8-bytes');
+        this.pushInteger(
+          'int',
+          undefined,
+          ['host-io', 'text_utf8_length'],
+          true
+        );
+        return;
+      }
       const { array } = this.pop('array');
       this.pushInteger('int', array.length, ['array-length'], true);
     } else {
@@ -753,6 +773,8 @@ class MethodBody {
     const [owner, name, descriptor] = member(this.reader, this.pool, 10);
     if (owner === stringBuilder) {
       this.builderCall(name, descriptor);
+    } else if (owner === stringClass) {
+      invokeJvmStringMethod(this, name, descriptor);
     } else {
       this.output(owner, name, descriptor);
     }
@@ -1073,6 +1095,9 @@ class MethodBody {
       throw this.reader.error(
         'new StringBuilder requires immediate construction'
       );
+    }
+    if (this.stack.at(-1)?.type === 'utf8-bytes' && opcode !== 0xbe) {
+      throw this.reader.error('String.getBytes requires immediate arraylength');
     }
     return opcode;
   }

@@ -113,7 +113,7 @@ impl MainBody<'_, '_, '_> {
                 let value = self.pop(Kind::Text)?;
                 // Keep the host path equivalent to the default Java filesystem path.
                 self.reader.expect(
-                    matches!(value, Value::Text(Some(path)) if portable_path(path)),
+                    matches!(value, Value::Text(Some(path), _) if portable_path(path)),
                     "expected a portable literal JVM file path",
                 )?;
                 self.capture_file_value(PATH, "text")?;

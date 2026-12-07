@@ -21,6 +21,9 @@ pub enum HostIo {
     DecodeUtf8Slice,
     DecodeFloat64LE,
     EncodeFloat64LE,
+    TextUtf16Length,
+    TextUtf8Length,
+    TextScalarLength,
     ReadFileBytes,
     WriteFileBytes,
 }
@@ -91,6 +94,9 @@ impl HostIo {
             Self::DecodeUtf8Slice => "decode_utf8_slice",
             Self::DecodeFloat64LE => "decode_binary64_le",
             Self::EncodeFloat64LE => "encode_binary64_le",
+            Self::TextUtf16Length => "text_utf16_length",
+            Self::TextUtf8Length => "text_utf8_length",
+            Self::TextScalarLength => "text_scalar_length",
             _ => self.names().0,
         }
     }
@@ -121,6 +127,17 @@ impl HostIo {
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        let text_length = match self {
+            Self::TextUtf16Length => Some("TextUtf16Length"),
+            Self::TextUtf8Length => Some("TextUtf8Length"),
+            Self::TextScalarLength => Some("TextLength"),
+            _ => None,
+        };
+        if let Some(kind) = text_length {
+            return crate::meta::runtime_operations::operation(kind)
+                .and_then(|operation| operation.expression(args))
+                .ok_or_else(|| GrammarError::new("Text length needs a text value"));
+        }
         if self == Self::DecodeFloat64LE {
             return crate::meta::runtime_operations::operation("DecodeFloat64LE")
                 .and_then(|operation| operation.expression(args))

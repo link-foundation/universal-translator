@@ -2,7 +2,7 @@
   "revision": 420285,
   "source": "function showLengths(text) {\n  console.log(Array.from(text).length);\n  console.log(new TextEncoder().encode(text).length);\n}\n\nshowLengths(\"møøse\");\nshowLengths(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\nshowLengths(\"J̲o̲s̲é̲\");\nshowLengths(\"\");\n",
   "sources": {
-    "java": "public class Main {\n    static void report(String sample) throws java.io.UnsupportedEncodingException {\n        int bytes = sample.getBytes(\"UTF-8\").length;\n        int points = sample.codePointCount(0, sample.length());\n        System.out.println(points);\n        System.out.println(bytes);\n    }\n\n    public static void main(String[] args) throws java.io.UnsupportedEncodingException {\n        report(\"møøse\");\n        report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\n        report(\"J̲o̲s̲é̲\");\n        report(\"\");\n    }\n}\n",
+    "java": "public class Main {\n    private static void report(String sample) throws java.io.UnsupportedEncodingException {\n        int bytes = sample.getBytes(\"UTF-8\").length;\n        int points = sample.codePointCount(0, sample.length());\n        System.out.println(points);\n        System.out.println(bytes);\n    }\n\n    public static void main(String[] args) throws java.io.UnsupportedEncodingException {\n        report(\"møøse\");\n        report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\n        report(\"J̲o̲s̲é̲\");\n        report(\"\");\n    }\n}\n",
     "swift": "func report(_ sample: String) {\n    print(sample.unicodeScalars.count)\n    print(sample.utf8.count)\n}\n\nreport(\"møøse\")\nreport(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nreport(\"J̲o̲s̲é̲\")\nreport(\"\")\n",
     "typescript": "function displaySize(value: string): void {\n  const octets = new TextEncoder().encode(value).length;\n  console.log(Array.from(value).length);\n  console.log(octets);\n}\n\ndisplaySize(\"møøse\");\ndisplaySize(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\ndisplaySize(\"J̲o̲s̲é̲\");\ndisplaySize(\"\");\n",
     "python": "def show_lengths(text):\n    print(len(text))\n    print(len(text.encode(\"utf-8\")))\n\nshow_lengths(\"møøse\")\nshow_lengths(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nshow_lengths(\"J̲o̲s̲é̲\")\nshow_lengths(\"\")\n",
@@ -91,6 +91,9 @@
   "binaries": {
     "wasm": [
       "AGFzbQEAAAABDQNgAX8AYAAAYAJ/fwACKQIDZW52DXByaW50X2ludGVnZXIAAANlbnYNcHJpbnRfbmV3bGluZQABAwMCAgEFAwEAAQcIAQRtYWluAAMKWgI8AQJ/IAFBAEsEQANAIAMgACACai0AAEHAAXFBgAFHaiEDIAJBAWoiAiABSQ0ACwsgAxAAEAEgARAAEAELGwBBAEEHEAJBEEEcEAJBMEEOEAJBwABBABACCwtBAwBBAAsHbcO4w7hzZQBBEAsc8J2UmPCdlKvwnZSm8J2UoPCdlKzwnZSh8J2UogBBMAsOSsyyb8yyc8yyZcyBzLI="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQANwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCAAIAQAFVVRGLTgKAAoACwcADAwADQAOAQAQamF2YS9sYW5nL1N0cmluZwEACGdldEJ5dGVzAQAWKExqYXZhL2xhbmcvU3RyaW5nOylbQgoACgAQDAARABIBAAZsZW5ndGgBAAMoKUkKAAoAFAwAFQAWAQAOY29kZVBvaW50Q291bnQBAAUoSUkpSQkAGAAZBwAaDAAbABwBABBqYXZhL2xhbmcvU3lzdGVtAQADb3V0AQAVTGphdmEvaW8vUHJpbnRTdHJlYW07CgAeAB8HACAMACEAIgEAE2phdmEvaW8vUHJpbnRTdHJlYW0BAAdwcmludGxuAQAEKEkpVggAJAEAB23DuMO4c2UKACYAJwcAKAwAKQAqAQAETWFpbgEABnJlcG9ydAEAFShMamF2YS9sYW5nL1N0cmluZzspVggALAEAKu2gte20mO2gte20q+2gte20pu2gte20oO2gte20rO2gte20oe2gte20oggALgEADkrMsm/MsnPMsmXMgcyyCAAwAQAAAQAEQ29kZQEACkV4Y2VwdGlvbnMHADQBACRqYXZhL2lvL1Vuc3VwcG9ydGVkRW5jb2RpbmdFeGNlcHRpb24BAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgAhACYAAgAAAAAAAwABAAUABgABADEAAAARAAEAAQAAAAUqtwABsQAAAAAACgApACoAAgAxAAAALQADAAMAAAAhKhIHtgAJvjwqAyq2AA+2ABM9sgAXHLYAHbIAFxu2AB2xAAAAAAAyAAAABAABADMACQA1ADYAAgAxAAAAIQABAAEAAAAVEiO4ACUSK7gAJRItuAAlEi+4ACWxAAAAAAAyAAAABAABADMAAA=="
     ]
   }
 }

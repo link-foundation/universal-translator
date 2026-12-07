@@ -3,6 +3,7 @@
 use super::{Instruction, Kind, Local, MainBody, Result, Value, Verification};
 use crate::formal::machine_io::HostIo;
 
+pub(super) const STRING_CLASS: &str = "java/lang/String";
 pub(super) const STRING_BUILDER: &str = "java/lang/StringBuilder";
 
 pub(super) fn builder_verification(
@@ -16,6 +17,55 @@ pub(super) fn builder_verification(
 }
 
 impl MainBody<'_, '_, '_> {
+    pub(super) fn string_call(&mut self, name: &str, descriptor: &str) -> Result<()> {
+        match (name, descriptor) {
+            ("length", "()I") => {
+                let Value::Text(_, local) = self.pop(Kind::Text)? else {
+                    unreachable!("only a text value has Kind::Text");
+                };
+                self.push(Value::Utf16Length(local))?;
+                self.code.push(Instruction::HostIo(HostIo::TextUtf16Length));
+                self.materialize(None);
+                Ok(())
+            }
+            ("codePointCount", "(II)I") => {
+                let end = self.pop(Kind::Int)?;
+                let start = self.number(Kind::Int)?;
+                let receiver = self.pop(Kind::Text)?;
+                // A local and its length must refer to the same immutable
+                // value, including across any intervening text assignments.
+                self.reader.expect(
+                    start == Some(0)
+                        && matches!((receiver, end),
+                            (Value::Text(_, Some(receiver)), Value::Utf16Length(Some(end))) if receiver == end
+                        ),
+                    "codePointCount requires the full range of the same string",
+                )?;
+                self.code.extend([Instruction::Pop, Instruction::Pop]);
+                self.push_integer(
+                    Kind::Int,
+                    None,
+                    Instruction::HostIo(HostIo::TextScalarLength),
+                    true,
+                )
+            }
+            ("getBytes", "(Ljava/lang/String;)[B") => {
+                let encoding = self.pop(Kind::Text)?;
+                self.reader.expect(
+                    matches!(encoding, Value::Text(Some(encoding), _) if encoding.eq_ignore_ascii_case("UTF-8")),
+                    "String.getBytes requires an explicit UTF-8 literal",
+                )?;
+                self.pop(Kind::Text)?;
+                self.code.push(Instruction::Pop);
+                // Only an immediate arraylength may consume this reference.
+                self.push(Value::Utf8Bytes)
+            }
+            _ => Err(self.reader.error(format!(
+                "unsupported virtual method {STRING_CLASS}.{name}{descriptor}"
+            ))),
+        }
+    }
+
     pub(super) fn new_builder(&mut self) -> Result<()> {
         let offset = self.reader.offset - 1;
         let index = self.reader.u2()?;
@@ -79,7 +129,7 @@ impl MainBody<'_, '_, '_> {
             }
             ("toString", "()Ljava/lang/String;") => {
                 let slot = self.pop_builder()?;
-                self.push(Value::Text(None))?;
+                self.push(Value::Text(None, None))?;
                 self.code.push(Instruction::Load(slot));
                 self.materialize(Some("text"));
             }

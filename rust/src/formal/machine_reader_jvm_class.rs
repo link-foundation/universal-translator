@@ -1,6 +1,7 @@
 //! Java class files, JVMS §4, with a subset of §6 instructions.
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_io::HostIo;
 use super::machine_reader_i32 as i32_operations;
 use super::machine_reader_shared::{
     i32_add_procedure, i32_subtract_procedure, signed_remainder_procedure,
@@ -317,7 +318,7 @@ impl Kind {
             Self::Long => Verification::Long,
             Self::Double => Verification::Double,
             Self::PrimitiveArray(descriptor) => Verification::Object(descriptor),
-            Self::Text => Verification::Object("java/lang/String"),
+            Self::Text => Verification::Object(text::STRING_CLASS),
             Self::Stdout => Verification::Object("java/io/PrintStream"),
             Self::Array | Self::FileReference => Verification::Top,
             Self::Builder => Verification::Object(text::STRING_BUILDER),
@@ -343,13 +344,21 @@ struct PrimitiveArray {
     unknown_elements: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct TextLocal {
+    slot: usize,
+    revision: usize,
+}
+
 #[derive(Clone, Copy)]
 enum Value<'a> {
     Number(Kind, Option<i64>),
     Array { id: usize, load: usize },
     Builder(usize),
     FileReference(files::Reference),
-    Text(Option<&'a str>),
+    Text(Option<&'a str>, Option<TextLocal>),
+    Utf16Length(Option<TextLocal>),
+    Utf8Bytes,
     Stdout,
 }
 
@@ -360,7 +369,9 @@ impl Value<'_> {
             Self::Array { .. } => Kind::Array,
             Self::Builder(_) => Kind::Builder,
             Self::FileReference(_) => Kind::FileReference,
-            Self::Text(_) => Kind::Text,
+            Self::Text(..) => Kind::Text,
+            Self::Utf16Length(_) => Kind::Int,
+            Self::Utf8Bytes => Kind::PrimitiveArray("[B"),
             Self::Stdout => Kind::Stdout,
         }
     }
@@ -436,6 +447,7 @@ struct MainBody<'source, 'pool, 'methods> {
     uses_i32_remainder: bool,
     uses_array_index: bool,
     branch_depth: usize,
+    text_revision: usize,
     branch_locals: BTreeSet<usize>,
     flow: flow::ControlFlow,
 }
@@ -467,6 +479,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     fn number(&mut self, kind: Kind) -> Result<Option<i64>> {
         match self.pop(kind)? {
             Value::Number(_, value) => Ok(value),
+            Value::Utf16Length(_) => Ok(None),
             _ => Err(self.reader.error("expected an integer")),
         }
     }
@@ -557,7 +570,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         let previous = self.locals.get(slot).copied().ok_or_else(invalid)?;
         if kind == Kind::Array {
             kind = match (write, previous, self.stack.last()) {
-                (true, _, Some(Value::Text(_))) | (false, Local::Text, _) => Kind::Text,
+                (true, _, Some(Value::Text(..))) | (false, Local::Text, _) => Kind::Text,
                 (true, _, Some(Value::Array { .. })) | (false, Local::Array(_), _) => Kind::Array,
                 (true, _, Some(Value::Builder(_))) | (false, Local::Builder(_), _) => Kind::Builder,
                 (true, _, Some(Value::FileReference(_))) | (false, Local::FileReference(_), _) => {
@@ -604,6 +617,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             if kind == Kind::Text {
                 self.pop(kind)?;
                 self.locals[slot] = Local::Text;
+                self.text_revision += 1;
                 self.set_slot_type(mapped, "text");
             } else if kind == Kind::Double {
                 self.pop(kind)?;
@@ -621,7 +635,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         } else if previous == Local::Double {
             self.push_double(Instruction::Load(mapped), true)?;
         } else if previous == Local::Text {
-            self.push(Value::Text(None))?;
+            self.push(Value::Text(
+                None,
+                Some(TextLocal {
+                    slot,
+                    revision: self.text_revision,
+                }),
+            ))?;
             self.code.push(Instruction::Load(mapped));
             self.materialize(Some("text"));
         } else {
@@ -664,7 +684,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                     Constant::Text(index) if opcode != 0x14 => {
                         let text = self.pool.text(&self.reader, *index)?;
                         self.code.push(Instruction::TextValue(text.to_owned()));
-                        return self.push(Value::Text(Some(text)));
+                        return self.push(Value::Text(Some(text), None));
                     }
                     _ => return Err(Pool::invalid(&self.reader, index)),
                 }
@@ -730,6 +750,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if owner == text::STRING_BUILDER {
             return self.builder_call(name, descriptor);
         }
+        if owner == text::STRING_CLASS {
+            return self.string_call(name, descriptor);
+        }
         self.output(owner, name, descriptor)
     }
 
@@ -752,9 +775,11 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         };
         self.pop(Kind::Stdout)?;
         match value {
-            Some(Value::Text(text)) => self.print_text(text)?,
+            Some(Value::Text(text, _)) => self.print_text(text)?,
             Some(Value::Number(Kind::Double, _)) => self.code.push(Instruction::PrintReal),
-            Some(Value::Number(..)) => self.code.push(Instruction::PrintInteger),
+            Some(Value::Number(..) | Value::Utf16Length(_)) => {
+                self.code.push(Instruction::PrintInteger);
+            }
             _ => {}
         }
         if name == "println" {
@@ -814,7 +839,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         ));
         if let Some(kind) = method.result() {
             if kind == Kind::Text {
-                self.push(Value::Text(None))?;
+                self.push(Value::Text(None, None))?;
             } else {
                 self.push(Value::Number(kind, None))?;
             }
@@ -918,6 +943,15 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             0xc4 => self.wide()?,
             0xbc => self.new_array()?,
             0xbd => self.new_file_arguments()?,
+            0xbe if matches!(self.stack.last(), Some(Value::Utf8Bytes)) => {
+                self.pop(Kind::PrimitiveArray("[B"))?;
+                self.push_integer(
+                    Kind::Int,
+                    None,
+                    Instruction::HostIo(HostIo::TextUtf8Length),
+                    true,
+                )?;
+            }
             0xbe => {
                 let (id, _) = self.pop_array()?;
                 self.push_integer(
@@ -1085,6 +1119,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             self.reader.expect(
                 self.pending_builder.is_none() || matches!(opcode, 0x59 | 0xb7),
                 "new StringBuilder requires immediate construction",
+            )?;
+            self.reader.expect(
+                !matches!(self.stack.last(), Some(Value::Utf8Bytes)) || opcode == 0xbe,
+                "String.getBytes requires immediate arraylength",
             )?;
             match opcode {
                 0xac..=0xb1 => {
