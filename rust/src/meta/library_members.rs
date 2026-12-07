@@ -178,6 +178,63 @@ fn ecma_source_bindings(program: &Node, imports: &[String]) -> HashSet<String> {
     bindings
 }
 
+const SURROGATE_PAIRS: &str = r"[\uD800-\uDBFF][\uDC00-\uDFFF]";
+const UTF8_REPLACEMENT_WIDTHS: [(&str, usize); 3] = [
+    (r"[\u0080-\u07FF]", 2),
+    (r"[\u0800-\uFFFF]", 3),
+    (SURROGATE_PAIRS, 4),
+];
+
+fn ecma_replaced_text(receiver: &Node, pattern: &str, width: usize) -> Option<Node> {
+    let (text, args) = method_call(receiver, "replace")?;
+    let [regex, replacement] = args.as_slice() else {
+        return None;
+    };
+    let parameters = regex.nodes("arguments");
+    let [body, flags] = parameters.as_slice() else {
+        return None;
+    };
+    if !is_call(regex, "new RegExp")
+        || !is_text(body, pattern)
+        || !is_text(flags, "g")
+        || !replacement.is("Text")
+    {
+        return None;
+    }
+    let bytes = replacement.str("value")?.as_bytes();
+    (bytes.len() == width
+        && bytes
+            .iter()
+            .all(|byte| (b' '..=b'~').contains(byte) && *byte != b'$'))
+    .then_some(text)
+}
+
+fn ecma_replacement_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source_bindings: &HashSet<String>,
+) -> Option<Node> {
+    if !receiver.is("Call")
+        || !receiver.str("callee")?.ends_with(".replace")
+        || source_bindings.contains("reg-exp")
+    {
+        return None;
+    }
+    if let Some(text) = ecma_replaced_text(receiver, SURROGATE_PAIRS, 1)
+        && type_of(&text).as_deref() == Some("text")
+    {
+        return text_length("TextLength", text, ".replace(surrogatePairs).length");
+    }
+    let mut text = receiver.clone();
+    for (pattern, width) in UTF8_REPLACEMENT_WIDTHS {
+        text = ecma_replaced_text(&text, pattern, width)?;
+    }
+    if type_of(&text).as_deref() == Some("text") {
+        return text_length("TextUtf8Length", text, ".replace(utf8Widths).length");
+    }
+    None
+}
+
 fn ecma_encoded_length(
     receiver: &Node,
     type_of: &impl Fn(&Node) -> Option<String>,
@@ -191,8 +248,8 @@ fn ecma_encoded_length(
     {
         return text_length("TextLength", (*text).clone(), "Array.from().length");
     }
-    let (encoder, args) = method_call(receiver, "encode")?;
-    if encoder.is("Call")
+    if let Some((encoder, args)) = method_call(receiver, "encode")
+        && encoder.is("Call")
         && encoder.str("callee") == Some("new TextEncoder")
         && encoder.nodes("arguments").is_empty()
         && !source_bindings.contains("text-encoder")
@@ -205,7 +262,7 @@ fn ecma_encoded_length(
             "new TextEncoder().encode().length",
         );
     }
-    None
+    ecma_replacement_length(receiver, type_of, source_bindings)
 }
 
 fn whole_code_point_count(

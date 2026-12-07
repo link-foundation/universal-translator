@@ -260,6 +260,31 @@ describe('Standard library text length views', () => {
 });
 
 describe('Qualified native text length expressions', () => {
+  it('reads ES5 surrogate and UTF-8 width counting using standard replacements', () => {
+    const source = readFileSync(
+      'examples/rosetta/string-length/length-es5.js',
+      'utf8'
+    );
+    const boundary = '\0\u007f\u0080\u07ff\u0800\uffff\u{10000}\u{10ffff}';
+    const withBoundaries = `${source}\nreport(${JSON.stringify(boundary)});`;
+    expect(
+      native(
+        translator.translate(withBoundaries, 'javascript@es5', 'javascript')
+      )
+    ).toBe('5\n7\n7\n28\n9\n14\n0\n0\n8\n20\n');
+    for (const [changed, operation] of [
+      [source.replace("'g'", "''"), 'TextLength'],
+      [source.replace("'aa'", () => "'$&'"), 'TextUtf8Length'],
+      [source.replaceAll('07FF', '07FE'), 'TextUtf8Length'],
+      [`var RegExp = custom;\n${source}`, 'TextLength'],
+      [`var RegExp = custom;\n${source}`, 'TextUtf8Length'],
+    ]) {
+      expect(
+        termsOf(translator.toMeta(changed, 'javascript@es5')).has(operation)
+      ).toBe(false);
+    }
+  });
+
   it('distinguishes Python 2 UTF-8 bytes from scalar counts', () => {
     const source = readFileSync(
       'examples/rosetta/string-length/length27.py',

@@ -136,6 +136,56 @@ export function librarySource(program, language) {
   };
 }
 
+const surrogatePairs = String.raw`[\uD800-\uDBFF][\uDC00-\uDFFF]`;
+const utf8ReplacementWidths = [
+  [String.raw`[\u0080-\u07FF]`, 2],
+  [String.raw`[\u0800-\uFFFF]`, 3],
+  [surrogatePairs, 4],
+];
+
+function ecmaReplacedText(current, pattern, width) {
+  const [text, regex, replacement, ...extra] = methodCall(current, 'replace');
+  if (
+    extra.length ||
+    !isCall(regex, 'new RegExp', 2) ||
+    !isText(regex.arguments[0], pattern) ||
+    !isText(regex.arguments[1], 'g') ||
+    replacement?.kind !== 'Text' ||
+    replacement.value.length !== width ||
+    !/^[\x20-\x7e]+$/u.test(replacement.value) ||
+    replacement.value.includes('$')
+  ) {
+    return undefined;
+  }
+  return text;
+}
+
+function ecmaReplacementLength(receiver, typeOf, ecmaBindings) {
+  if (
+    receiver.kind !== 'Call' ||
+    !receiver.callee.endsWith('.replace') ||
+    ecmaBindings.has('reg-exp')
+  ) {
+    return undefined;
+  }
+  const scalar = ecmaReplacedText(receiver, surrogatePairs, 1);
+  if (scalar && typeOf(scalar) === 'text') {
+    return textLengthOperation(
+      'TextLength',
+      scalar,
+      '.replace(surrogatePairs).length'
+    );
+  }
+  const utf8 = utf8ReplacementWidths.reduce(
+    (current, [pattern, width]) =>
+      current && ecmaReplacedText(current, pattern, width),
+    receiver
+  );
+  return utf8 && typeOf(utf8) === 'text'
+    ? textLengthOperation('TextUtf8Length', utf8, '.replace(utf8Widths).length')
+    : undefined;
+}
+
 function ecmaEncodedLength(receiver, typeOf, { ecmaBindings }) {
   if (
     receiver.kind === 'Call' &&
@@ -166,7 +216,7 @@ function ecmaEncodedLength(receiver, typeOf, { ecmaBindings }) {
       'new TextEncoder().encode().length'
     );
   }
-  return undefined;
+  return ecmaReplacementLength(receiver, typeOf, ecmaBindings);
 }
 
 function textLengthKind(form, member, language) {
