@@ -641,7 +641,7 @@ export function readCil(source) {
 function jvmString(literal) {
   return literal
     .slice(1, -1)
-    .replace(/\\u([0-9a-f]{4})|\\(["\\])/g, (_, code, escaped) =>
+    .replace(/\\u([0-9a-fA-F]{4})|\\(["\\])/g, (_, code, escaped) =>
       code ? String.fromCharCode(parseInt(code, 16)) : escaped
     );
 }
@@ -732,10 +732,16 @@ function jvmRules(slotOf) {
     [
       [
         out,
-        /^ldc (".*")$/,
-        /^invokevirtual java\/io\/PrintStream\/print\(Ljava\/lang\/String;\)V$/,
+        /^ldc(?:_w)? (".*")$/,
+        /^invokevirtual java\/io\/PrintStream\/(print|println)\(Ljava\/lang\/String;\)V$/,
       ],
-      (_, [, literal]) => [['print-text', jvmString(literal)]],
+      (_, [, literal], [, method]) => {
+        const code = [['print-text', jvmString(literal)]];
+        if (method === 'println') {
+          code.push(['print-newline']);
+        }
+        return code;
+      },
     ],
     [
       [out, /^invokevirtual java\/io\/PrintStream\/println\(\)V$/],
@@ -766,6 +772,9 @@ export function readJvm(source) {
     const isMain = methodName === 'main';
     const base = isMain ? 1 : 0;
     const end = rest.indexOf('.end method', index);
+    if (end < 0) {
+      throw readError('jvm', line, 'no .end method for the function');
+    }
     const { lines: body, types } = readMachineTypes(
       rest.slice(index + 1, end).filter((item) => !/^\.limit/.test(item))
     );

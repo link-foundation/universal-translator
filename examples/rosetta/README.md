@@ -75,6 +75,23 @@ node scripts/check-rosetta.mjs probe 96 nasm
 
 Pass the built Rust translator as the last argument to verify both engines.
 
+## Independent Jasmin fixtures
+
+Jasmin assembles the greeting and empty classes under the `examples` package.
+The greeting uses the JVM's `PrintStream.println(String)` method. The native
+runner launches each declared class by name. The Unicode experiment uses
+`ldc_w` for a string containing an uppercase hexadecimal escape and a surrogate
+pair. [Greeting source](hello-world/Greeting.j) · [Empty source](empty/Empty.j)
+
+```sh
+node experiments/issue-57-session/jasmin-println.mjs
+node scripts/check-rosetta.mjs probe 19 jvm
+node scripts/check-rosetta.mjs probe 96 jvm
+```
+
+Install the `jasmin` command or set `JASMIN_CLASSPATH` for `jasmin.Main`. Pass the
+built Rust translator as the last argument to verify both engines.
+
 ## Independent WebAssembly text fixtures
 
 The _Hello world/Text_ module exports an anonymous entry point and calls the text and newline imports by their local names. Its second data segment overwrites a byte in the first. _Empty program_ exports an empty function and declares no memory. The UTF-8 regression reads one range across two segments and includes an embedded NUL.

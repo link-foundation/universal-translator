@@ -824,7 +824,7 @@ fn jvm_string(literal: &str) -> String {
             let code: String = inner.iter().skip(index + 2).take(4).collect();
             if inner.get(index + 1) == Some(&'u')
                 && code.len() == 4
-                && code.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f'))
+                && code.chars().all(|c| c.is_ascii_hexdigit())
             {
                 units.push(u16::from_str_radix(&code, 16).unwrap_or(0));
                 index += 6;
@@ -967,13 +967,15 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
         rule(
             &[
                 out,
-                r#"^ldc (".*")$"#,
-                r"^invokevirtual java/io/PrintStream/print\(Ljava/lang/String;\)V$",
+                r#"^ldc(?:_w)? (".*")$"#,
+                r"^invokevirtual java/io/PrintStream/(print|println)\(Ljava/lang/String;\)V$",
             ],
             |m| {
-                Ok(Some(vec![Some(Instruction::PrintText(jvm_string(group(
-                    &m[1], 1,
-                ))))]))
+                let mut code = vec![Some(Instruction::PrintText(jvm_string(group(&m[1], 1))))];
+                if group(&m[2], 1) == "println" {
+                    code.push(Some(Instruction::PrintNewline));
+                }
+                Ok(Some(code))
             },
         ),
         fixed(
@@ -1020,10 +1022,10 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
         let method_name = group(&found, 1);
         let is_main = method_name == "main";
         let base = usize::from(is_main);
-        let end = rest[index..]
-            .iter()
-            .position(|line| line == ".end method")
-            .map_or(rest.len(), |offset| index + offset);
+        let Some(offset) = rest[index..].iter().position(|line| line == ".end method") else {
+            return Err(read_error("jvm", line, "no .end method for the function"));
+        };
+        let end = index + offset;
         let mut body: Vec<String> = rest
             .get(index + 1..end)
             .unwrap_or_default()

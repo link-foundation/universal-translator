@@ -6,7 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { referencePrograms } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds, machineTargets } from '../src/formal/machine.js';
-import { readNasm } from '../src/formal/machine-reader.js';
+import { readJvm, readNasm } from '../src/formal/machine-reader.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
 import { readLlvm } from '../src/formal/machine-reader-llvm.js';
 import { readWat } from '../src/formal/machine-reader-wasm.js';
@@ -53,6 +53,42 @@ const withoutComments = (text) =>
     .split('\n')
     .filter((line) => !/^\s*(?:\/\/|;;?|#)/.test(line))
     .join('\n');
+
+it('lifts Jasmin string println and wide string constants', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/Greeting.j', import.meta.url),
+    'utf8'
+  );
+  const emptyClass = readFileSync(
+    new URL('../../examples/rosetta/empty/Empty.j', import.meta.url),
+    'utf8'
+  );
+  const unicode = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/JasminUnicode.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.jvm);
+  expect(emptyClass).toBe(empty.sources.jvm);
+  expect(readJvm(emptyClass).main.code).toEqual([['return-nothing']]);
+  expect(translator.translate(hello, 'jvm', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  expect(readJvm(unicode).main.code).toEqual([
+    ['print-text', 'café 🌍'],
+    ['print-newline'],
+    ['return-nothing'],
+  ]);
+  expect(readJvm(unicode.replace('/println(', '/print(')).main.code).toEqual([
+    ['print-text', 'café 🌍'],
+    ['return-nothing'],
+  ]);
+  expect(() => readJvm(hello.replace('.end method', ''))).toThrow(
+    'no .end method for the function'
+  );
+});
 
 describe('the machine targets in the language listing', () => {
   it('lists every dialect after the grammar languages, flagged as machine', () => {

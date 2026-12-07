@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use universal_translator::formal::lowering::{Instruction, LoweredProgram};
-use universal_translator::formal::machine_reader::read_nasm;
+use universal_translator::formal::machine_reader::{read_jvm, read_nasm};
 use universal_translator::formal::machine_reader_assembly::{read_arm64, read_gas};
 use universal_translator::formal::machine_reader_jvm_class::read_jvm_class;
 use universal_translator::formal::machine_reader_llvm::read_llvm;
@@ -17,6 +17,45 @@ type Reader = fn(&str) -> Result<LoweredProgram, GrammarError>;
 /// The dialects added after NASM, CIL and JVM bytecode.
 const DIALECTS: [&str; 4] = ["gas", "arm64", "llvm", "wat"];
 const WASM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-stack.wasm");
+
+#[test]
+fn lifts_jasmin_string_println_and_wide_string_constants() {
+    let hello = include_str!("../../examples/rosetta/hello-world/Greeting.j");
+    let empty = include_str!("../../examples/rosetta/empty/Empty.j");
+    let unicode = include_str!("../../experiments/issue-57-session/JasminUnicode.j");
+    assert_eq!(
+        read_jvm(empty).unwrap().main.code,
+        [Instruction::ReturnNothing]
+    );
+    assert_eq!(
+        Translator::new()
+            .translate(hello, "jvm", "javascript", Options::default())
+            .unwrap(),
+        "console.log(\"Hello world!\");\n"
+    );
+    assert_eq!(
+        read_jvm(unicode).unwrap().main.code,
+        [
+            Instruction::PrintText("café 🌍".to_owned()),
+            Instruction::PrintNewline,
+            Instruction::ReturnNothing,
+        ]
+    );
+    assert_eq!(
+        read_jvm(&unicode.replace("/println(", "/print("))
+            .unwrap()
+            .main
+            .code,
+        [
+            Instruction::PrintText("café 🌍".to_owned()),
+            Instruction::ReturnNothing,
+        ]
+    );
+    let error = read_jvm(&hello.replace(".end method", ""))
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("no .end method for the function"), "{error}");
+}
 
 #[test]
 fn lifts_static_webassembly_text_after_ordered_data_initialization() {

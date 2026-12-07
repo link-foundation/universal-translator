@@ -14,6 +14,7 @@
     "javascript@es5": "",
     "kotlin": "fun main() {}\n",
     "nasm": "global main\n\nsection .text\nmain:\n    push rbp\n    mov rbp, rsp\n    xor eax, eax\n    leave\n    ret\n\nsection .note.GNU-stack noalloc noexec nowrite progbits\n",
+    "jvm": ".class public examples/Empty\n.super java/lang/Object\n\n.method public static main([Ljava/lang/String;)V\n    .limit stack 0\n    .limit locals 1\n    return\n.end method\n",
     "llvm": "define i32 @main() {\n  ret i32 0\n}\n",
     "lua@5.1": "",
     "perl": "# No statements.\n",

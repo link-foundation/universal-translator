@@ -725,13 +725,22 @@ export const runners = {
     tool: 'jasmin',
     run: (file, _libraries, io) => {
       const cwd = dirname(file);
-      if (readFileSync(file, 'utf8').includes('invokestatic MachineHostIO/')) {
+      const source = readFileSync(file, 'utf8');
+      const className = source
+        .match(/^[ \t]*\.class[ \t]+([^\r\n;]+)/m)?.[1]
+        .trim()
+        .split(/\s+/)
+        .at(-1);
+      if (!/^[\w$]+(?:\/[\w$]+)*$/.test(className ?? '')) {
+        throw new Error('Expected a Jasmin .class directive with a class name');
+      }
+      if (source.includes('invokestatic MachineHostIO/')) {
         run('javac', ['-d', cwd, join(libraryFolder, 'MachineHostIO.java')]);
       }
       jasmin
         ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', cwd, file])
         : run('jasmin', ['-d', cwd, file]);
-      return execute('java', ['-cp', cwd, 'Program'], io);
+      return execute('java', ['-cp', cwd, className.replaceAll('/', '.')], io);
     },
   },
   llvm: {

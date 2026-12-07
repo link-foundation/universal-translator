@@ -507,6 +507,23 @@ still reports 1,792 incomplete contracts across 123 targets before the Rust
 binary would be invoked. The hosted shard jobs require the complete inventory
 and have yet to run. [Local evidence](data/2026-12-06-continuation/rosetta-verification-shards.log.gz)
 
+### Independent Jasmin classes
+
+Jasmin 2.5.0 assembled the independently written greeting, empty program and
+Unicode fixture. The previous native adapter always launched `Program`, and
+both source readers rejected the `getstatic` and `println(String)` sequence.
+The adapter now launches the class named in the `.class` directive. Both
+readers lift `println(String)` as a text write followed by a newline, support
+`ldc_w` string constants and decode uppercase hexadecimal Unicode escapes. A
+truncated method now reports the missing `.end method` delimiter.
+
+Native probes and ontology read-back pass for the greeting, empty program and
+Unicode fixture through the JavaScript engine under Node and Bun. The focused
+suites pass 193 tests each, and an isolated build of the production Rust
+readers passes nine cases. The greeting and empty task contracts still lack
+91 and 90 non-reference sources, respectively. All 1,792 contracts remain
+incomplete across the full target list. [Native regression](../../../experiments/issue-57-session/jasmin-println.mjs) · [Local evidence](data/2026-12-06-continuation/jasmin-println.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original
