@@ -62,6 +62,7 @@ fn read_type(types: &str) -> Option<(Kind, &str)> {
     [
         ("I", Kind::Int),
         ("J", Kind::Long),
+        ("D", Kind::Double),
         ("Ljava/lang/String;", Kind::Text),
     ]
     .into_iter()
@@ -185,12 +186,11 @@ fn read_code<'source, 'pool>(
     let mut raw = 0;
     for &kind in method.parameters() {
         parameters.push(raw);
-        locals[raw] = if kind == Kind::Text {
-            slot_types.push("text".into());
-            Local::Text
-        } else {
-            slot_types.push("integer".into());
-            Local::Integer(kind, None)
+        slot_types.push(kind.machine_type().unwrap_or("integer").into());
+        locals[raw] = match kind {
+            Kind::Text => Local::Text,
+            Kind::Double => Local::Double,
+            _ => Local::Integer(kind, None),
         };
         if kind.width() == 2 {
             locals[raw + 1] = Local::Reserved;

@@ -44,6 +44,12 @@ const stringBuilders = readFileSync(
 const fileBytes = readFileSync(
   new URL('../../examples/programs/binary/JvmFileBytes.class', import.meta.url)
 );
+const realArithmetic = readFileSync(
+  new URL(
+    '../../examples/programs/binary/RealArithmetic.class',
+    import.meta.url
+  )
+);
 // The final method attribute contains 35 frame bytes before the class attributes.
 const frameTable = stackFrames.length - 2 - 35;
 
@@ -82,6 +88,46 @@ it('joins nested javac branches at the same forward exit', () => {
   expect(() => readJvmClass(otherExit)).toThrow(
     'outside the enclosing forward region'
   );
+});
+
+describe('JVM double arithmetic', () => {
+  it('lifts double literals, arithmetic, and category 2 method slots', () => {
+    const machine = readJvmClass(realArithmetic);
+    const blend = machine.functions.find(({ name }) => name === 'jvm_method1');
+    expect(blend.slotTypes.slice(0, 3)).toEqual(['real', 'integer', 'real']);
+    expect(blend.returnType).toBe('real');
+    expect(
+      machine.main.code.filter(([kind]) => kind === 'print-real').length
+    ).toBe(3);
+    const translator = createTranslator();
+    for (const to of ['javascript', 'python']) {
+      expect(
+        checkEquivalence(translator, {
+          source: realArithmetic,
+          from: 'jvm-class',
+          to,
+        }).differences
+      ).toEqual([]);
+    }
+  });
+
+  it('rejects a nonfinite double literal and a load from the second slot', () => {
+    const threePointSevenFive = [6, 0x40, 0x0e, 0, 0, 0, 0, 0, 0];
+    const infinite = replaceBytes(
+      threePointSevenFive,
+      [6, 0x7f, 0xf0],
+      realArithmetic
+    );
+    expect(() => readJvmClass(infinite)).toThrow(
+      'double literal is outside the portable subset'
+    );
+    const middle = replaceBytes(
+      [0x26, 0x29, 0x67, 0x39, 5],
+      [0x27],
+      realArithmetic
+    );
+    expect(() => readJvmClass(middle)).toThrow('invalid or retyped local slot');
+  });
 });
 
 describe('JVM class files', () => {

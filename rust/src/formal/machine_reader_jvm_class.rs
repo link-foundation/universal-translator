@@ -20,8 +20,11 @@ mod flow;
 mod methods;
 #[path = "machine_reader_jvm_text.rs"]
 mod text;
+#[path = "machine_reader_jvm_verification.rs"]
+mod verification;
 use flow::SectionExit;
 use methods::{Method, read_methods};
+use verification::{StackMaps, Verification, validate_types};
 
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CONSTANTS: usize = 4096;
@@ -148,6 +151,7 @@ enum Constant {
     Utf8(String),
     Integer(i32),
     Long(i64),
+    Double(f64),
     Class(usize),
     Text(usize),
     Member(u8, usize, usize),
@@ -171,18 +175,19 @@ impl Pool {
                 1 => Constant::Utf8(modified_utf8(reader)?),
                 3 => Constant::Integer(i32::from_be_bytes(reader.bytes()?)),
                 5 => Constant::Long(i64::from_be_bytes(reader.bytes()?)),
+                6 => Constant::Double(f64::from_be_bytes(reader.bytes()?)),
                 7 => Constant::Class(reader.u2()?),
                 8 => Constant::Text(reader.u2()?),
                 9 | 10 => Constant::Member(tag, reader.u2()?, reader.u2()?),
                 12 => Constant::NameAndType(reader.u2()?, reader.u2()?),
                 _ => return Err(reader.error(format!("unsupported constant pool tag {tag}"))),
             };
-            let wide = matches!(entry, Constant::Long(_));
+            let wide = matches!(entry, Constant::Long(_) | Constant::Double(_));
             entries.push(entry);
             if wide {
                 reader.expect(
                     entries.len() < count,
-                    "missing second constant pool entry for long",
+                    "missing second constant pool entry for a category 2 constant",
                 )?;
                 entries.push(Constant::Empty);
             }
@@ -276,203 +281,10 @@ fn debug_attribute(body: &mut Reader<'_>, name: &str, pool: &Pool, code: bool) -
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Verification<'pool> {
-    Top,
-    Integer,
-    Float,
-    Double,
-    Long,
-    Null,
-    UninitializedThis,
-    Object(&'pool str),
-    Uninitialized(usize),
-}
-
-impl Verification<'_> {
-    fn width(self) -> usize {
-        if matches!(self, Self::Long | Self::Double) {
-            2
-        } else {
-            1
-        }
-    }
-}
-
-fn verification_type<'pool>(
-    body: &mut Reader<'_>,
-    pool: &'pool Pool,
-    code: &Reader<'_>,
-) -> Result<Verification<'pool>> {
-    Ok(match body.u1()? {
-        0 => Verification::Top,
-        1 => Verification::Integer,
-        2 => Verification::Float,
-        3 => Verification::Double,
-        4 => Verification::Long,
-        5 => Verification::Null,
-        6 => Verification::UninitializedThis,
-        7 => {
-            let index = body.u2()?;
-            Verification::Object(pool.class_name(body, index)?)
-        }
-        8 => {
-            let offset = code.offset + body.u2()?;
-            body.expect(
-                offset < code.end && code.source[offset] == 0xbb,
-                "uninitialized verification type must name a new instruction",
-            )?;
-            Verification::Uninitialized(offset)
-        }
-        tag => return Err(body.error(format!("invalid verification type tag {tag}"))),
-    })
-}
-
-fn verification_types<'pool>(
-    body: &mut Reader<'_>,
-    pool: &'pool Pool,
-    code: &Reader<'_>,
-    count: usize,
-    limit: usize,
-) -> Result<Vec<Verification<'pool>>> {
-    body.expect(count <= limit, "too many stack map verification types")?;
-    (0..count)
-        .map(|_| verification_type(body, pool, code))
-        .collect()
-}
-
-#[derive(Clone)]
-struct StackFrame<'pool> {
-    offset: usize,
-    locals: Vec<Verification<'pool>>,
-    stack: Vec<Verification<'pool>>,
-}
-
-#[derive(Default)]
-struct StackMaps<'pool> {
-    frames: Vec<StackFrame<'pool>>,
-    index: usize,
-}
-
-impl<'pool> StackMaps<'pool> {
-    fn frame_at(&self, offset: usize) -> Option<&StackFrame<'pool>> {
-        self.frames.iter().find(|frame| frame.offset == offset)
-    }
-
-    fn read(
-        body: &mut Reader<'_>,
-        pool: &'pool Pool,
-        code: &Reader<'_>,
-        initial: Vec<Verification<'pool>>,
-        local_limit: usize,
-        stack_limit: usize,
-    ) -> Result<Self> {
-        let count = body.u2()?;
-        body.expect(
-            count <= MAX_INSTRUCTIONS && count <= code.end - code.offset,
-            "too many stack map frames",
-        )?;
-        let mut offset = code.offset - 1;
-        let mut locals = initial;
-        let mut frames = Vec::with_capacity(count);
-        for _ in 0..count {
-            let tag = body.u1()?;
-            if (128..=246).contains(&tag) {
-                return Err(body.error(format!("reserved stack map frame tag {tag}")));
-            }
-            let delta = if tag < 128 {
-                usize::from(tag % 64)
-            } else {
-                body.u2()?
-            };
-            offset += delta + 1;
-            body.expect(
-                offset < code.end,
-                "stack map frame offset is outside the code",
-            )?;
-            let mut stack = Vec::new();
-            match tag {
-                64..=127 | 247 => stack.push(verification_type(body, pool, code)?),
-                248..=250 => {
-                    let removed = usize::from(251 - tag);
-                    body.expect(
-                        removed <= locals.len(),
-                        "stack map chop frame removes too many locals",
-                    )?;
-                    locals.truncate(locals.len() - removed);
-                }
-                252..=254 => {
-                    locals.extend(verification_types(
-                        body,
-                        pool,
-                        code,
-                        usize::from(tag - 251),
-                        local_limit,
-                    )?);
-                }
-                255 => {
-                    let count = body.u2()?;
-                    locals = verification_types(body, pool, code, count, local_limit)?;
-                    let count = body.u2()?;
-                    stack = verification_types(body, pool, code, count, stack_limit)?;
-                }
-                _ => {}
-            }
-            let size =
-                |types: &[Verification<'_>]| types.iter().map(|kind| kind.width()).sum::<usize>();
-            body.expect(
-                size(&locals) <= local_limit && size(&stack) <= stack_limit,
-                "stack map frame exceeds max_locals or max_stack",
-            )?;
-            frames.push(StackFrame {
-                offset,
-                locals: locals.clone(),
-                stack,
-            });
-        }
-        Ok(Self { frames, index: 0 })
-    }
-
-    fn at_instruction(&mut self, code: &Reader<'_>) -> Result<Option<&StackFrame<'pool>>> {
-        let Some(frame) = self.frames.get(self.index) else {
-            return Ok(None);
-        };
-        code.expect(
-            frame.offset >= code.offset,
-            "stack map frame is not at an instruction boundary",
-        )?;
-        if frame.offset == code.offset {
-            self.index += 1;
-            return Ok(Some(frame));
-        }
-        Ok(None)
-    }
-
-    fn finish(&self, code: &Reader<'_>) -> Result<()> {
-        code.expect(
-            self.index == self.frames.len(),
-            "stack map frame is not at an instruction boundary",
-        )
-    }
-}
-
-fn validate_types<'pool>(
-    code: &Reader<'_>,
-    expected: &[Verification<'pool>],
-    actual: impl Iterator<Item = Verification<'pool>>,
-    location: &str,
-) -> Result<()> {
-    if expected.iter().copied().eq(actual) {
-        return Ok(());
-    }
-    Err(code.error(format!(
-        "stack map {location} does not match the incoming frame"
-    )))
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Int,
     Long,
+    Double,
     Array,
     Builder,
     FileReference,
@@ -485,6 +297,7 @@ impl Kind {
         match self {
             Self::Int => "int",
             Self::Long => "long",
+            Self::Double => "double",
             Self::Array => "array",
             Self::Builder => "StringBuilder",
             Self::FileReference => "JVM file reference",
@@ -494,17 +307,26 @@ impl Kind {
     }
 
     fn width(self) -> usize {
-        if self == Self::Long { 2 } else { 1 }
+        self.verification().width()
     }
 
     fn verification(self) -> Verification<'static> {
         match self {
             Self::Int => Verification::Integer,
             Self::Long => Verification::Long,
+            Self::Double => Verification::Double,
             Self::Text => Verification::Object("java/lang/String"),
             Self::Stdout => Verification::Object("java/io/PrintStream"),
             Self::Array | Self::FileReference => Verification::Top,
             Self::Builder => Verification::Object(text::STRING_BUILDER),
+        }
+    }
+
+    fn machine_type(self) -> Option<&'static str> {
+        match self {
+            Self::Double => Some("real"),
+            Self::Text => Some("text"),
+            _ => None,
         }
     }
 }
@@ -546,6 +368,7 @@ enum Local {
     Reserved,
     Arguments,
     Integer(Kind, Option<i64>),
+    Double,
     Array(usize),
     Builder(usize),
     FileReference(files::Reference),
@@ -568,9 +391,11 @@ fn local_operation(reader: &mut Reader<'_>, opcode: u8) -> Result<Option<(usize,
     for (generic, compact, kind, write) in [
         (0x15, 0x1a, Kind::Int, false),
         (0x16, 0x1e, Kind::Long, false),
+        (0x18, 0x26, Kind::Double, false),
         (0x19, 0x2a, Kind::Array, false),
         (0x36, 0x3b, Kind::Int, true),
         (0x37, 0x3f, Kind::Long, true),
+        (0x39, 0x47, Kind::Double, true),
         (0x3a, 0x4b, Kind::Array, true),
     ] {
         if opcode == generic {
@@ -671,6 +496,15 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             .extend([Instruction::Store(slot), Instruction::Load(slot)]);
     }
 
+    fn push_double(&mut self, instruction: Instruction, materialize: bool) -> Result<()> {
+        self.push(Value::Number(Kind::Double, None))?;
+        self.code.push(instruction);
+        if materialize {
+            self.materialize(Some("real"));
+        }
+        Ok(())
+    }
+
     fn set_slot_type(&mut self, slot: usize, kind: &str) {
         if self.slot_types.len() <= slot {
             self.slot_types.resize(slot + 1, String::new());
@@ -731,11 +565,12 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if (slot == 0 && self.method.is_main())
             || matches!(previous, Local::Reserved | Local::Arguments)
             || matches!(previous, Local::Integer(other, _) if other != kind)
+            || (previous == Local::Double && kind != Kind::Double)
             || (matches!(previous, Local::Array(_)) && kind != Kind::Array)
             || (matches!(previous, Local::Builder(_)) && kind != Kind::Builder)
             || (matches!(previous, Local::FileReference(_)) && kind != Kind::FileReference)
             || (previous == Local::Text && kind != Kind::Text)
-            || (kind == Kind::Long
+            || (kind.width() == 2
                 && !matches!(
                     self.locals.get(slot + 1),
                     Some(Local::Empty | Local::Reserved)
@@ -766,15 +601,21 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.pop(kind)?;
                 self.locals[slot] = Local::Text;
                 self.set_slot_type(mapped, "text");
+            } else if kind == Kind::Double {
+                self.pop(kind)?;
+                self.locals[slot] = Local::Double;
+                self.set_slot_type(mapped, "real");
             } else {
                 self.locals[slot] = Local::Integer(kind, self.number(kind)?);
             }
-            if kind == Kind::Long {
+            if kind.width() == 2 {
                 self.locals[slot + 1] = Local::Reserved;
             }
             self.code.push(Instruction::Store(mapped));
         } else if let Local::Integer(_, value) = previous {
             self.push_integer(kind, value, Instruction::Load(mapped), true)?;
+        } else if previous == Local::Double {
+            self.push_double(Instruction::Load(mapped), true)?;
         } else if previous == Local::Text {
             self.push(Value::Text(None))?;
             self.code.push(Instruction::Load(mapped));
@@ -785,130 +626,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         Ok(())
     }
 
-    fn push_array(&mut self, id: usize) -> Result<()> {
-        self.push(Value::Array {
-            id,
-            load: self.code.len(),
-        })?;
-        self.code.push(Instruction::Load(self.arrays[id].slot));
-        Ok(())
-    }
-
-    fn pop_array(&mut self) -> Result<(usize, usize)> {
-        match self.pop(Kind::Array)? {
-            Value::Array { id, load } => Ok((id, load)),
-            _ => Err(self.reader.error("expected an array")),
-        }
-    }
-
-    fn array_local(&mut self, slot: usize, previous: Local, write: bool) -> Result<()> {
-        if write {
-            let (id, load) = self.pop_array()?;
-            // Reference locals select the single variable created at allocation.
-            self.locals[slot] = Local::Array(id);
-            self.code.remove(load);
-        } else if let Local::Array(id) = previous {
-            self.push_array(id)?;
-        } else {
-            return Err(self.reader.error("load before local initialization"));
-        }
-        Ok(())
-    }
-
-    fn new_array(&mut self) -> Result<()> {
-        let tag = self.reader.u1()?;
-        let descriptor = match tag {
-            4 => "[Z",
-            10 => "[I",
-            _ => {
-                return Err(self
-                    .reader
-                    .error(format!("unsupported primitive array type {tag}")));
-            }
-        };
-        let length = self
-            .number(Kind::Int)?
-            .filter(|length| *length >= 0)
-            .ok_or_else(|| {
-                self.reader
-                    .error("variable or negative array length is outside the supported subset")
-            })?;
-        let slot = self.slot_names.len();
-        let id = self.arrays.len();
-        self.arrays.push(PrimitiveArray {
-            descriptor,
-            length,
-            slot,
-            elements: BTreeMap::new(),
-            unknown_elements: false,
-        });
-        self.slot_names.push(format!("jvm_array{slot}"));
-        self.code.extend([
-            Instruction::Push(0.0),
-            Instruction::NewArray,
-            Instruction::Store(slot),
-        ]);
-        self.push_array(id)
-    }
-
-    fn array_element(&mut self, opcode: u8) -> Result<()> {
-        let write = matches!(opcode, 0x4f | 0x54);
-        let boolean = matches!(opcode, 0x33 | 0x54);
-        let value = if write {
-            Some(self.number(Kind::Int)?)
-        } else {
-            None
-        };
-        let index = self.number(Kind::Int)?;
-        let (id, _) = self.pop_array()?;
-        let array = &self.arrays[id];
-        self.reader.expect(
-            array.descriptor == if boolean { "[Z" } else { "[I" },
-            "array element opcode does not match the primitive type",
-        )?;
-        if let Some(index) = index {
-            self.reader.expect(
-                (0..array.length).contains(&index),
-                "array index is outside the supported bounds",
-            )?;
-        } else {
-            self.check_array_index(array.length, write);
-        }
-        let array = &mut self.arrays[id];
-        if let Some(value) = value {
-            if boolean && !matches!(value, Some(0 | 1)) {
-                // bastore keeps the low bit, including for a negative input.
-                self.code.extend([
-                    Instruction::Push(2.0),
-                    Instruction::Arithmetic("remainder"),
-                    Instruction::Push(2.0),
-                    Instruction::Arithmetic("add"),
-                    Instruction::Push(2.0),
-                    Instruction::Arithmetic("remainder"),
-                ]);
-            }
-            let stored = value.map(|value| if boolean { value & 1 } else { value });
-            if let Some(index) = index {
-                array
-                    .elements
-                    .insert(index, if self.branch_depth == 0 { stored } else { None });
-            } else {
-                array.unknown_elements = true;
-            }
-            self.code.push(Instruction::StoreElement);
-        } else {
-            let value = index
-                .filter(|_| !array.unknown_elements)
-                .and_then(|index| array.elements.get(&index).copied().unwrap_or(Some(0)));
-            self.push_integer(Kind::Int, value, Instruction::LoadElement, true)?;
-        }
-        Ok(())
-    }
-
     fn literal(&mut self, opcode: u8) -> Result<()> {
         let (kind, value) = match opcode {
             0x02..=0x08 => (Kind::Int, i64::from(opcode) - 3),
             0x09..=0x0a => (Kind::Long, i64::from(opcode) - 9),
+            0x0e..=0x0f => {
+                return self.push_double(Instruction::PushReal(f64::from(opcode - 0x0e)), false);
+            }
             0x10 => (
                 Kind::Int,
                 i64::from(i8::from_be_bytes(self.reader.bytes()?)),
@@ -926,6 +650,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 match self.pool.get(index) {
                     Constant::Integer(value) if opcode != 0x14 => (Kind::Int, i64::from(*value)),
                     Constant::Long(value) if opcode == 0x14 => (Kind::Long, *value),
+                    Constant::Double(value) if opcode == 0x14 => {
+                        self.reader.expect(
+                            value.is_finite() && value.to_bits() != (-0.0_f64).to_bits(),
+                            "double literal is outside the portable subset",
+                        )?;
+                        return self.push_double(Instruction::PushReal(*value), false);
+                    }
                     Constant::Text(index) if opcode != 0x14 => {
                         let text = self.pool.text(&self.reader, *index)?;
                         self.code.push(Instruction::TextValue(text.to_owned()));
@@ -977,6 +708,19 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         self.push_integer(kind, Some(value), Instruction::Arithmetic(name), true)
     }
 
+    fn double_arithmetic(&mut self, opcode: u8) -> Result<()> {
+        self.pop(Kind::Double)?;
+        let operation = match opcode {
+            0x63 => "add",
+            0x67 => "subtract",
+            0x6b => "multiply",
+            0x77 => return self.push_double(Instruction::RealNegate, true),
+            _ => unreachable!("double arithmetic opcode is already selected"),
+        };
+        self.pop(Kind::Double)?;
+        self.push_double(Instruction::RealArithmetic(operation), true)
+    }
+
     fn virtual_call(&mut self) -> Result<()> {
         let (owner, name, descriptor) = self.pool.member(&mut self.reader, 10)?;
         if owner == text::STRING_BUILDER {
@@ -997,6 +741,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         let value = match descriptor {
             "(I)V" => Some(self.pop(Kind::Int)?),
             "(J)V" => Some(self.pop(Kind::Long)?),
+            "(D)V" => Some(self.pop(Kind::Double)?),
             "(Ljava/lang/String;)V" => Some(self.pop(Kind::Text)?),
             "()V" if name == "println" => None,
             _ => return Err(invalid()),
@@ -1004,6 +749,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         self.pop(Kind::Stdout)?;
         match value {
             Some(Value::Text(text)) => self.print_text(text)?,
+            Some(Value::Number(Kind::Double, _)) => self.code.push(Instruction::PrintReal),
             Some(Value::Number(..)) => self.code.push(Instruction::PrintInteger),
             _ => {}
         }
@@ -1056,11 +802,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if let Some(kind) = method.result() {
             if kind == Kind::Text {
                 self.push(Value::Text(None))?;
-                self.materialize(Some("text"));
             } else {
                 self.push(Value::Number(kind, None))?;
-                self.materialize(None);
             }
+            self.materialize(kind.machine_type());
         }
         Ok(())
     }
@@ -1092,6 +837,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             } else {
                 let actual = match self.locals[slot] {
                     Local::Integer(kind, _) => kind.verification(),
+                    Local::Double => Verification::Double,
                     Local::Array(id) => Verification::Object(self.arrays[id].descriptor),
                     Local::Builder(slot) => text::builder_verification(slot, self.pending_builder),
                     Local::FileReference(reference) => Verification::Object(reference.descriptor()),
@@ -1115,11 +861,12 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             return self.local(local);
         }
         match opcode {
-            0x02..=0x0a | 0x10..=0x14 => self.literal(opcode)?,
+            0x02..=0x0a | 0x0e..=0x14 => self.literal(opcode)?,
             0x2e | 0x33 | 0x4f | 0x54 => self.array_element(opcode)?,
             0x60..=0x61 | 0x64..=0x65 | 0x68..=0x69 | 0x6c..=0x6d | 0x70..=0x71 | 0x74..=0x75 => {
                 self.arithmetic(opcode)?
             }
+            0x63 | 0x67 | 0x6b | 0x77 => self.double_arithmetic(opcode)?,
             0x84 => self.increment(false)?,
             0x85 => {
                 let value = self.number(Kind::Int)?;
@@ -1359,6 +1106,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         let kind = match opcode {
             0xac => Some(Kind::Int),
             0xad => Some(Kind::Long),
+            0xaf => Some(Kind::Double),
             0xb0 => Some(Kind::Text),
             0xb1 => None,
             _ => {
@@ -1389,27 +1137,30 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             "unexpected values on the instruction stack at return",
         )?;
         let result = self.method.result();
+        let initializers = self.branch_locals.into_iter().flat_map(|slot| {
+            let zero = if self.slot_types.get(slot).is_some_and(|kind| kind == "real") {
+                Instruction::PushReal(0.0)
+            } else {
+                Instruction::Push(0.0)
+            };
+            [zero, Instruction::Store(slot)]
+        });
+        let code = initializers.chain(self.code).collect();
         let method = Procedure {
             name: self.method.binding(),
             parameter_count: self.method.parameters().len(),
             slot_count: self.slot_names.len(),
             slot_arrays: vec![false; self.slot_names.len()],
             slot_types: self.slot_types,
-            return_type: if result == Some(Kind::Text) {
-                "text".into()
-            } else {
-                String::new()
-            },
+            return_type: result
+                .and_then(Kind::machine_type)
+                .unwrap_or_default()
+                .into(),
             slot_names: self.slot_names,
             returns: result.is_some(),
             max_depth: self.stack_limit as i64,
             comments: Vec::new(),
-            code: self
-                .branch_locals
-                .into_iter()
-                .flat_map(|slot| [Instruction::Push(0.0), Instruction::Store(slot)])
-                .chain(self.code)
-                .collect(),
+            code,
         };
         let mut functions = vec![method];
         if self.uses_i32_add {

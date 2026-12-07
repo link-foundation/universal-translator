@@ -22,6 +22,13 @@ import {
 } from './machine-reader-jvm-flow.js';
 
 import {
+  StackMaps,
+  stackMapTable,
+  validateTypes,
+  verificationSlots,
+  verificationWidth,
+} from './machine-reader-jvm-verification.js';
+import {
   attributes,
   className,
   constant,
@@ -39,22 +46,16 @@ const maxInstructions = 512;
 const maxBranchDepth = 32;
 const returned = Symbol('returned');
 const argumentsClass = 'class:[Ljava/lang/String;';
-const verificationKinds = [
-  'top',
-  'int',
-  'float',
-  'double',
-  'long',
-  'null',
-  'uninitialized-this',
-];
 const printStream = 'Ljava/io/PrintStream;';
 const printTypes = new Map([
   ['(I)V', 'int'],
   ['(J)V', 'long'],
+  ['(D)V', 'double'],
   ['(Ljava/lang/String;)V', 'text'],
 ]);
-const padding = Symbol('second long local slot');
+const padding = Symbol('second category 2 local slot');
+const machineType = (type) =>
+  type === 'double' ? 'real' : type === 'text' ? 'text' : undefined;
 const stdout = { type: 'stdout', width: 1 };
 const stringBuilder = 'java/lang/StringBuilder';
 const addHelper = 'jvm_i32_add';
@@ -62,131 +63,6 @@ const subtractHelper = 'jvm_i32_subtract';
 const multiplyHelper = 'jvm_i32_multiply';
 const divideHelper = 'jvm_i32_divide';
 const remainderHelper = 'jvm_i32_remainder';
-
-function verificationType(body, pool, code) {
-  const tag = body.u1();
-  if (tag < verificationKinds.length) {
-    return verificationKinds[tag];
-  }
-  if (tag === 7) {
-    return `class:${className(body, pool, body.u2())}`;
-  }
-  if (tag === 8) {
-    const offset = code.offset + body.u2();
-    if (offset >= code.end || code.source[offset] !== 0xbb) {
-      throw body.error(
-        'uninitialized verification type must name a new instruction'
-      );
-    }
-    return `uninitialized:${offset}`;
-  }
-  throw body.error(`invalid verification type tag ${tag}`);
-}
-
-const verificationWidth = (type) =>
-  type === 'double' || type === 'long' ? 2 : 1;
-const verificationSlots = (types) =>
-  types.reduce((width, type) => width + verificationWidth(type), 0);
-
-function verificationTypes(body, pool, code, count, limit) {
-  if (count > limit) {
-    throw body.error('too many stack map verification types');
-  }
-  return Array.from({ length: count }, () =>
-    verificationType(body, pool, code)
-  );
-}
-
-function readFrameTypes(body, pool, code, tag, locals, limits) {
-  if ((tag >= 64 && tag <= 127) || tag === 247) {
-    return { locals, stack: [verificationType(body, pool, code)] };
-  }
-  if (tag >= 248 && tag <= 250) {
-    const remaining = locals.length - (251 - tag);
-    if (remaining < 0) {
-      throw body.error('stack map chop frame removes too many locals');
-    }
-    return { locals: locals.slice(0, remaining), stack: [] };
-  }
-  if (tag >= 252 && tag <= 254) {
-    const appended = verificationTypes(
-      body,
-      pool,
-      code,
-      tag - 251,
-      limits.locals
-    );
-    return { locals: [...locals, ...appended], stack: [] };
-  }
-  if (tag === 255) {
-    return {
-      locals: verificationTypes(body, pool, code, body.u2(), limits.locals),
-      stack: verificationTypes(body, pool, code, body.u2(), limits.stack),
-    };
-  }
-  return { locals, stack: [] };
-}
-
-function stackMapTable(body, pool, code, initial, localLimit, stackLimit) {
-  const count = body.u2();
-  if (count > maxInstructions || count > code.end - code.offset) {
-    throw body.error('too many stack map frames');
-  }
-  let offset = code.offset - 1;
-  let locals = initial;
-  const limits = { locals: localLimit, stack: stackLimit };
-  const frames = [];
-  for (let index = 0; index < count; index += 1) {
-    const tag = body.u1();
-    if (tag >= 128 && tag <= 246) {
-      throw body.error(`reserved stack map frame tag ${tag}`);
-    }
-    const delta = tag < 128 ? tag % 64 : body.u2();
-    offset += delta + 1;
-    if (offset >= code.end) {
-      throw body.error('stack map frame offset is outside the code');
-    }
-    const frame = readFrameTypes(body, pool, code, tag, locals, limits);
-    locals = frame.locals;
-    if (
-      verificationSlots(locals) > localLimit ||
-      verificationSlots(frame.stack) > stackLimit
-    ) {
-      throw body.error('stack map frame exceeds max_locals or max_stack');
-    }
-    frames.push({ offset, ...frame });
-  }
-  return frames;
-}
-
-class StackMaps {
-  constructor(frames) {
-    this.frames = frames;
-    this.index = 0;
-  }
-
-  atInstruction(code) {
-    const frame = this.frames[this.index];
-    if (frame && frame.offset < code.offset) {
-      throw code.error('stack map frame is not at an instruction boundary');
-    }
-    if (frame?.offset === code.offset) {
-      this.index += 1;
-      return frame;
-    }
-    return undefined;
-  }
-
-  frameAt(offset) {
-    return this.frames.find((frame) => frame.offset === offset);
-  }
-
-  finish(code) {
-    if (this.index !== this.frames.length) {
-      throw code.error('stack map frame is not at an instruction boundary');
-    }
-  }
-}
 
 function verificationKind(value) {
   switch (value?.type) {
@@ -211,15 +87,20 @@ function verificationKind(value) {
 
 function staticSignature(descriptor) {
   const [signature, parameters, result] =
-    /^\(((?:I|J|Ljava\/lang\/String;)*)\)(I|J|Ljava\/lang\/String;|V)$/u.exec(
+    /^\(((?:[IJD]|Ljava\/lang\/String;)*)\)([IJD]|Ljava\/lang\/String;|V)$/u.exec(
       descriptor
     ) ?? [];
   if (!signature) {
     return undefined;
   }
-  const types = { I: 'int', J: 'long', 'Ljava/lang/String;': 'text' };
+  const types = {
+    I: 'int',
+    J: 'long',
+    D: 'double',
+    'Ljava/lang/String;': 'text',
+  };
   return {
-    parameters: (parameters.match(/I|J|Ljava\/lang\/String;/gu) ?? []).map(
+    parameters: (parameters.match(/[IJD]|Ljava\/lang\/String;/gu) ?? []).map(
       (type) => types[type]
     ),
     result: types[result],
@@ -234,15 +115,6 @@ function methodLocals(method) {
       : method.parameters.map((type) => verificationKind({ type }));
 }
 
-function validateTypes(code, expected, actual, location) {
-  if (
-    expected.length !== actual.length ||
-    expected.some((type, index) => type !== actual[index])
-  ) {
-    throw code.error(`stack map ${location} does not match the incoming frame`);
-  }
-}
-
 const binaryOperations = new Map([
   [0x60, ['add', (a, b) => a + b]],
   [0x64, ['subtract', (a, b) => a - b]],
@@ -251,6 +123,11 @@ const binaryOperations = new Map([
   [0x70, ['remainder', (a, b) => a % b]],
 ]);
 const wrappingI32Opcodes = new Set([0x60, 0x64, 0x68]);
+const doubleOperators = new Map([
+  [0x63, 'add'],
+  [0x67, 'subtract'],
+  [0x6b, 'multiply'],
+]);
 
 function jvmIntegerDivision() {
   return i32Procedure(
@@ -306,6 +183,8 @@ function mergeLocal(first, second) {
       return first.array === second.array ? first : undefined;
     case 'text':
       return { type: 'text', width: 1 };
+    case 'double':
+      return first;
     case 'int':
     case 'long':
       return first.value === second.value
@@ -319,9 +198,11 @@ function mergeLocal(first, second) {
 const localOpcodes = [
   [0x15, 0x1a, 'int', false],
   [0x16, 0x1e, 'long', false],
+  [0x18, 0x26, 'double', false],
   [0x19, 0x2a, 'reference', false],
   [0x36, 0x3b, 'int', true],
   [0x37, 0x3f, 'long', true],
+  [0x39, 0x47, 'double', true],
   [0x3a, 0x4b, 'reference', true],
 ];
 const arrayOpcodes = new Set([0x2e, 0x33, 0x4f, 0x54, 0xbc, 0xbe]);
@@ -332,6 +213,7 @@ const arrayTypes = new Map([
 const returnTypes = new Map([
   [0xac, 'int'],
   [0xad, 'long'],
+  [0xaf, 'double'],
   [0xb0, 'text'],
 ]);
 
@@ -382,8 +264,8 @@ class MethodBody {
       this.slots[raw] = index;
     });
     this.slotNames = Array.from(this.locals, (_, i) => `jvm_local${i}`);
-    this.slotTypes = method.parameters.map((type) =>
-      type === 'text' ? 'text' : 'integer'
+    this.slotTypes = method.parameters.map(
+      (type) => machineType(type) ?? 'integer'
     );
     this.code = [];
     this.frames = frames;
@@ -427,6 +309,14 @@ class MethodBody {
     this.slotNames.push(`jvm_value${slot}`);
     this.slotTypes[slot] = type;
     this.code.push(['store', slot], ['load', slot]);
+  }
+
+  pushDouble(instruction, materialize = false) {
+    this.push({ type: 'double', width: 2 });
+    this.code.push(instruction);
+    if (materialize) {
+      this.materialize('real');
+    }
   }
 
   increment(wide) {
@@ -502,17 +392,20 @@ class MethodBody {
       this.push({ type, width: 1 });
       this.code.push(['load', mapped]);
       this.materialize('text');
+    } else if (type === 'double') {
+      this.pushDouble(['load', mapped], true);
     } else {
       this.pushInteger(type, previous.value, ['load', mapped], true);
     }
   }
 
   validateLocal(slot, type, previous) {
+    const wide = verificationWidth(type) === 2;
     if (
       (slot === 0 && this.method.main) ||
-      slot + (type === 'long' ? 1 : 0) >= this.locals.length ||
+      slot + (wide ? 1 : 0) >= this.locals.length ||
       (previous && previous.type !== type) ||
-      (type === 'long' && ![undefined, padding].includes(this.locals[slot + 1]))
+      (wide && ![undefined, padding].includes(this.locals[slot + 1]))
     ) {
       throw this.reader.error('invalid or retyped local slot');
     }
@@ -528,11 +421,12 @@ class MethodBody {
       this.branchLocals.add(mapped);
     }
     this.locals[slot] = this.pop(type);
-    if (type === 'long') {
+    if (verificationWidth(type) === 2) {
       this.locals[slot + 1] = padding;
     }
-    if (type === 'text') {
-      this.slotTypes[mapped] = 'text';
+    const concreteType = machineType(type);
+    if (concreteType) {
+      this.slotTypes[mapped] = concreteType;
     }
     this.code.push(['store', mapped]);
   }
@@ -656,6 +550,10 @@ class MethodBody {
 
   literal(opcode) {
     const { reader, pool } = this;
+    if (opcode === 0x0e || opcode === 0x0f) {
+      this.pushDouble(['push-real', opcode - 0x0e]);
+      return;
+    }
     if (opcode === 0x12 || opcode === 0x13) {
       const index = opcode === 0x12 ? reader.u1() : reader.u2();
       const [tag, value] = constant(reader, pool, index, 3, 8);
@@ -670,12 +568,20 @@ class MethodBody {
     }
     let type = 'int';
     let value;
-    if (opcode === 0x14 || opcode === 0x09 || opcode === 0x0a) {
+    if (opcode === 0x14) {
+      const [tag, wide] = constant(reader, pool, reader.u2(), 5, 6);
+      if (tag === 6) {
+        if (!Number.isFinite(wide) || Object.is(wide, -0)) {
+          throw reader.error('double literal is outside the portable subset');
+        }
+        this.pushDouble(['push-real', wide]);
+        return;
+      }
       type = 'long';
-      value =
-        opcode === 0x14
-          ? constant(reader, pool, reader.u2(), 5)[1]
-          : BigInt(opcode - 0x09);
+      value = wide;
+    } else if (opcode === 0x09 || opcode === 0x0a) {
+      type = 'long';
+      value = BigInt(opcode - 0x09);
     } else if (opcode === 0x10) {
       value = BigInt.asIntN(8, BigInt(reader.u1()));
     } else if (opcode === 0x11) {
@@ -719,6 +625,16 @@ class MethodBody {
       );
     }
     this.pushInteger(type, calculate(left, right), ['arithmetic', name], true);
+  }
+
+  doubleArithmetic(opcode) {
+    this.pop('double');
+    if (opcode === 0x77) {
+      this.pushDouble(['real-negate'], true);
+    } else {
+      this.pop('double');
+      this.pushDouble(['real-arithmetic', doubleOperators.get(opcode)], true);
+    }
   }
 
   i32Division(opcode) {
@@ -807,6 +723,8 @@ class MethodBody {
     this.pop('stdout');
     if (type === 'text') {
       this.printText(value.value);
+    } else if (type === 'double') {
+      this.code.push(['print-real']);
     } else if (type) {
       this.code.push(['print-integer']);
     }
@@ -924,7 +842,7 @@ class MethodBody {
     if (method.result) {
       const type = method.result;
       this.push({ type, width: verificationWidth(verificationKind({ type })) });
-      this.materialize(type === 'text' ? 'text' : 'integer');
+      this.materialize(machineType(type) ?? 'integer');
     }
   }
 
@@ -954,12 +872,12 @@ class MethodBody {
       parameterCount: parameters.length,
       slotNames: this.slotNames,
       slotTypes: this.slotTypes,
-      returnType: result === 'text' ? 'text' : undefined,
+      returnType: machineType(result),
       returns: Boolean(result),
       comments: [],
       code: [
         ...[...this.branchLocals].flatMap((slot) => [
-          ['push', 0],
+          [this.slotTypes[slot] === 'real' ? 'push-real' : 'push', 0],
           ['store', slot],
         ]),
         ...this.code,
@@ -1022,9 +940,11 @@ class MethodBody {
       this.local(local);
     } else if (
       (opcode >= 0x02 && opcode <= 0x0a) ||
-      (opcode >= 0x10 && opcode <= 0x14)
+      (opcode >= 0x0e && opcode <= 0x14)
     ) {
       this.literal(opcode);
+    } else if (doubleOperators.has(opcode) || opcode === 0x77) {
+      this.doubleArithmetic(opcode);
     } else if (
       binaryOperations.has(opcode & ~1) ||
       opcode === 0x74 ||
@@ -1327,7 +1247,11 @@ function readMethodCode(body, pool, context) {
   let frames = [];
   attributes(body, pool, (field, attribute) => {
     if (attribute === 'StackMapTable') {
-      frames = stackMapTable(field, pool, code, initial, slotCount, stackLimit);
+      frames = stackMapTable(field, pool, code, initial, {
+        locals: slotCount,
+        stack: stackLimit,
+        frames: maxInstructions,
+      });
     } else {
       debugAttribute(field, attribute, pool, 'code');
     }

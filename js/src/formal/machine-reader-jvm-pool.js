@@ -116,12 +116,19 @@ export function readPool(reader) {
       case 3:
         pool[index] = [tag, BigInt.asIntN(32, BigInt(reader.u4()))];
         break;
-      case 5: {
-        const bits = (BigInt(reader.u4()) << 32n) | BigInt(reader.u4());
-        pool[index] = [tag, BigInt.asIntN(64, bits)];
+      case 5:
+      case 6: {
+        const offset = reader.take(8);
+        const value =
+          tag === 5
+            ? reader.view.getBigInt64(offset)
+            : reader.view.getFloat64(offset);
+        pool[index] = [tag, value];
         index += 1;
         if (index >= count) {
-          throw reader.error('missing second constant pool entry for long');
+          throw reader.error(
+            'missing second constant pool entry for a category 2 constant'
+          );
         }
         break;
       }
