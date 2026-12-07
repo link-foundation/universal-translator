@@ -43,6 +43,7 @@ pub mod machine_reader_wasm;
 pub mod machine_reader_wasm_binary;
 mod machine_reals;
 pub mod machine_shared;
+mod machine_stepped_range;
 pub mod machine_wasm;
 pub mod more_languages;
 pub mod names;

@@ -21,6 +21,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
 use super::names::neutral_name;
 use crate::emission_map::{Origins, active_instruction, current, instruction_origins};
 use crate::meta::GrammarError;
@@ -479,6 +480,7 @@ struct FunctionLifting<'a> {
     boolean_functions: &'a HashSet<String>,
     names: Vec<String>,
     labels: HashMap<String, usize>,
+    slot_spans: HashMap<usize, SlotSpan>,
     booleans: RefCell<HashSet<String>>,
     slot_types: RefCell<Vec<String>>,
     saved_stack_count: Cell<usize>,
@@ -509,6 +511,7 @@ impl<'a> FunctionLifting<'a> {
                 .map(|slot| neutral_name(slot))
                 .collect(),
             labels,
+            slot_spans: slot_spans(&item.code),
             booleans: RefCell::new(HashSet::new()),
             slot_types: RefCell::new({
                 let mut types = item.slot_types.clone();
@@ -959,11 +962,39 @@ impl<'a> FunctionLifting<'a> {
                 )));
             }
         }
-        let body = self.block(found.end, exit - 1, &lifted.scope)?;
-        let mut statement = Node::new("While")
-            .with("condition", found.condition)
-            .with("body", body);
+        let statement = if let Some(range) =
+            read_machine_range(self.item, &self.slot_spans, index, exit)
+            && let Some(cursor) = self.names.get(range.cursor)
+            && let Some(variable) = self.names.get(range.variable)
+            && !lifted.scope.contains(variable)
+            && lifted
+                .statements
+                .last()
+                .is_some_and(|node| node.is("Declaration") && node.str("name") == Some(cursor))
+        {
+            lifted.scope.remove(cursor);
+            let mut scope = lifted.scope.clone();
+            scope.insert(variable.clone());
+            let body = self.block(index + 6, exit - 5, &scope)?;
+            Node::new("CountingLoop")
+                .with("variable", variable.clone())
+                .with("start", range.start)
+                .with("end", range.end)
+                .with("step", range.step)
+                .with("body", body)
+        } else {
+            let body = self.block(found.end, exit - 1, &lifted.scope)?;
+            Node::new("While")
+                .with("condition", found.condition)
+                .with("body", body)
+        };
+        let mut statement = statement;
         let mut origins = current();
+        if statement.is("CountingLoop")
+            && let Some(initialization) = lifted.statements.pop()
+        {
+            origins.extend(expression_origins(&initialization));
+        }
         for index in [exit - 1, exit] {
             origins.extend(instruction_origins(&self.item.code[index]));
         }

@@ -225,6 +225,12 @@ verification with its native runtime.
 The native Python regression also checks evaluation order, empty ranges, a
 zero-step error and reassignment of a loop variable. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
 
+Both translators also lower Python's explicit signed literal ranges directly
+to all seven machine dialects. The machine cursor is separate from the loop
+variable, so assignment in the body leaves the iteration sequence intact.
+The focused regression covers nesting, empty ranges, reassignment, explicit
+unit strides and short ranges at both safe-integer boundaries.
+
 ```sh
 mkdir -p .cache/rosetta-loops-for-step
 javac --release 8 -g:none -d .cache/rosetta-loops-for-step examples/rosetta/loops-for-step/Main.java
@@ -242,6 +248,7 @@ bun experiments/issue-57-session/ruby-stepped-range.mjs target/debug/universal-t
 bun experiments/issue-57-session/rust-stepped-range.mjs target/debug/universal-translator
 bun experiments/issue-57-session/matlab-stepped-range.mjs target/debug/universal-translator
 bun experiments/issue-57-session/r-stepped-range.mjs target/debug/universal-translator
+bun experiments/issue-57-session/machine-stepped-range.mjs target/debug/universal-translator
 bun experiments/issue-57-session/lua-stepped-range.mjs target/debug/universal-translator
 profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check

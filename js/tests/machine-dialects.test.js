@@ -193,6 +193,30 @@ it('lifts direct Jasmin local loads for integer print and println', () => {
   }
 });
 
+it('round trips signed literal ranges with a separate iteration variable', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/machine-stepped-range.py',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const to of machineTargetIds) {
+    const report = checkEquivalence(translator, { source, from: 'python', to });
+    expect(report.differences).toEqual([]);
+    expect(report.equivalent).toBe(true);
+    for (const invalid of [
+      source.replace('7, -1, -2', '7, -1, 0'),
+      source.replace('7, -1, -2', '7, machineRangeCursor2, -2'),
+      `${source}\nprint(term)\n`,
+    ]) {
+      expect(() => translator.translate(invalid, 'python', to)).toThrow(
+        'stepped ranges'
+      );
+    }
+  }
+});
+
 describe('the machine targets in the language listing', () => {
   it('lists every dialect after the grammar languages, flagged as machine', () => {
     const listing = translator.languages();

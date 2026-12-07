@@ -26,6 +26,7 @@ import {
 } from '../translation/source-origins.js';
 
 import { liftMachineIo, machineIoParameters } from './machine-io.js';
+import { readMachineRange, slotSpans } from './machine-stepped-range.js';
 
 const opposite = {
   equal: 'notEqual',
@@ -374,6 +375,7 @@ class FunctionLifting {
     this.functions = functions;
     this.booleanFunctions = booleanFunctions;
     this.code = item.code;
+    this.slotSpans = slotSpans(this.code);
     this.names = item.slotNames.map(neutralName);
     this.labels = new Map();
     this.code.forEach(([operation, label], index) => {
@@ -822,6 +824,38 @@ class FunctionLifting {
     const [jump, target] = this.at(exit - 1);
     if (jump !== 'jump' || target !== top) {
       throw liftError(`the label "${top}" does not start a loop`);
+    }
+    const range = readMachineRange(this.item, this.slotSpans, index, exit);
+    const initialization = lifted.statements.at(-1);
+    if (
+      range &&
+      initialization?.kind === 'Declaration' &&
+      initialization.name === this.names[range.cursor] &&
+      !lifted.scope.has(this.names[range.variable])
+    ) {
+      const variable = this.names[range.variable];
+      lifted.statements.pop();
+      lifted.scope.delete(initialization.name);
+      const scope = new Set([...lifted.scope, variable]);
+      const body = this.block(index + 6, exit - 5, scope);
+      lifted.add(
+        withOrigin(
+          {
+            kind: 'CountingLoop',
+            variable,
+            start: range.start,
+            end: range.end,
+            step: range.step,
+            body,
+          },
+          combineOrigins([
+            sourceOrigin(initialization),
+            lifted.origin,
+            sourceOrigin(this.at(exit)),
+          ])
+        )
+      );
+      return exit + 1;
     }
     lifted.add(
       withOrigin(

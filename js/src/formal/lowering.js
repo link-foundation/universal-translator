@@ -24,7 +24,9 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 import { machineIoName, machineIoParameters } from './machine-io.js';
+import { safeRange, slotMentions } from './machine-stepped-range.js';
 import { machineTargetIds } from './machine-targets.js';
+import { neutralName } from './names.js';
 
 const relations = [
   'equal',
@@ -92,12 +94,13 @@ function unsupported(what) {
 const isWasmArrayType = (type) => type === 'array' || type === 'array<real>';
 
 class FunctionLowering {
-  constructor(name, parameters, returns, functions, target) {
+  constructor(name, parameters, returns, functions, target, body) {
     this.name = name;
     this.returns = returns;
     this.functions = functions;
     this.hostIo = machineTargetIds.includes(target);
     this.target = target;
+    this.body = body;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
     );
@@ -255,21 +258,60 @@ class FunctionLowering {
 
   lowerCountingLoop(node) {
     const slot = this.slot(node.variable);
+    const stepped = Boolean(node.step);
+    const cursor = stepped ? this.rangeCursor(node) : slot;
     const top = this.label();
     const done = this.label();
     this.value(node.start);
-    this.emit('store', slot);
+    this.emit('store', cursor);
     this.emit('label', top);
-    this.emit('load', slot);
+    this.emit('load', cursor);
     this.value(node.end);
-    this.emit('compare-jump', 'greaterOrEqual', done);
+    const relation = node.step?.value < 0 ? 'lessOrEqual' : 'greaterOrEqual';
+    this.emit('compare-jump', relation, done);
+    if (stepped) {
+      this.emit('load', cursor);
+      this.emit('store', slot);
+    }
     this.block(node.body);
-    this.emit('load', slot);
-    this.emit('push', 1);
+    this.emit('load', cursor);
+    this.emit('push', node.step?.value ?? 1);
     this.emit('arithmetic', 'add');
-    this.emit('store', slot);
+    this.emit('store', cursor);
     this.emit('jump', top);
     this.emit('label', done);
+  }
+
+  rangeCursor(node) {
+    if (!safeRange(node.start, node.end, node.step)) {
+      throw unsupported(
+        'stepped ranges without literal safe integer controls and a nonzero stride'
+      );
+    }
+    this.bindings ??= slotMentions(this.body);
+    const slot = this.known(node.variable);
+    if (
+      slot < this.parameterCount ||
+      this.bindings.get(node.variable) !== slotMentions(node).get(node.variable)
+    ) {
+      throw unsupported(
+        'stepped ranges with an iteration variable shared outside the loop'
+      );
+    }
+    this.usedBindings ??= new Set([
+      ...[...this.bindings.keys()].map(neutralName),
+      ...[...this.slots.keys()].map(neutralName),
+    ]);
+    let suffix = this.slots.size;
+    let name = `machineRangeCursor${suffix}`;
+    while (this.usedBindings.has(neutralName(name))) {
+      suffix += 1;
+      name = `machineRangeCursor${suffix}`;
+    }
+    this.usedBindings.add(neutralName(name));
+    // Inside the bounds all terms are safe integers. The final rejected
+    // cursor can be larger and still fits in the signed 64-bit machine slot.
+    return this.slot(name);
   }
 
   lowerReturn(node) {
@@ -624,12 +666,20 @@ export function lowerProgram(program, { target } = {}) {
       item.parameters,
       functions.get(item.name).returns,
       functions,
-      target
+      target,
+      item.body
     );
     lowering.block(item.body);
     return lowering.finish(item.comments);
   });
-  const main = new FunctionLowering('main', [], false, functions, target);
+  const main = new FunctionLowering(
+    'main',
+    [],
+    false,
+    functions,
+    target,
+    program.main
+  );
   main.block(program.main);
   return {
     comments: program.comments ?? [],

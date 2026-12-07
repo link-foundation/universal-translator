@@ -1064,12 +1064,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     | "rust"
                     | "scala"
                     | "swift"
-            ) || natural::natural_language(id).is_ok_and(|language| {
-                language
-                    .templates
-                    .get("for-stepped")
-                    .is_some_and(|templates| !templates.is_empty())
-            })
+            ) || machine_target_ids().contains(&id)
+                || natural::natural_language(id).is_ok_and(|language| {
+                    language
+                        .templates
+                        .get("for-stepped")
+                        .is_some_and(|templates| !templates.is_empty())
+                })
         });
         without_stepped_range.push("javascript@es5");
         without_stepped_range.push("swift@1");

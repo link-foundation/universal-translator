@@ -39,6 +39,32 @@ const WASM_MEMORY_COPY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
 
 #[test]
+fn round_trips_signed_literal_ranges_with_a_separate_iteration_variable() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/machine-stepped-range.py");
+    for target in machine_target_ids() {
+        let report = check_equivalence(
+            &translator,
+            (source, "python"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{target}: {:?}", report.differences);
+        for invalid in [
+            source.replace("7, -1, -2", "7, -1, 0"),
+            source.replace("7, -1, -2", "7, machineRangeCursor2, -2"),
+            format!("{source}\nprint(term)\n"),
+        ] {
+            let error = translator
+                .translate(&invalid, "python", target, Mode::default())
+                .unwrap_err();
+            assert!(error.to_string().contains("stepped ranges"), "{error}");
+        }
+    }
+}
+
+#[test]
 fn lifts_a_machine_conditional_whose_first_arm_returns_directly() {
     let translator = Translator::new();
     let jasmin = include_str!("../../experiments/issue-57-session/JasminReturnGuard.j");

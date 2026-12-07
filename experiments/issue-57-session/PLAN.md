@@ -241,6 +241,10 @@ The independent SQLite Loops/For query and both generated queries pass native
 execution and recursive read-back. The focused cases cover empty outer ranges,
 blank rows, quoted Unicode, duplicate rows and ordered output. Loops/For now
 verifies 122 of 123 textual targets. The Swift 1 runtime remains unavailable.
+Both engines also round-trip explicit Python signed literal ranges through
+all seven machine dialects and verify their output natively. The writers
+require local iteration bindings and the readers check both control slots.
+[Machine range regression](machine-stepped-range.mjs)
 
 Loops/For with a specified step has a partial contract. The two independent
 binaries and seven textual targets pass native execution and recursive read-back

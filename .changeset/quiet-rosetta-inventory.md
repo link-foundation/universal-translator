@@ -99,3 +99,5 @@ Read and write R loops over qualified `base::seq.int` with signed literal intege
 Read Jasmin integer output that loads its argument directly from a local variable, and verify six independent machine-language sources for the stepped-loop task.
 
 Read and write consecutive SQLite scalar recurrences in script order, with independent bindings and integer safety checks for each query.
+
+Lower signed literal ranges to all seven machine dialects and read back private cursor loops without exposing the cursor as a source binding.

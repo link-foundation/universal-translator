@@ -239,6 +239,9 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
     return !naturalLanguage(target).templates['for-stepped']?.length;
   }
   const { id } = splitVersion(target);
+  if (machineTargetIds.includes(id)) {
+    return false;
+  }
   return (
     ['javascript@es5', 'swift@1'].includes(target) ||
     ![

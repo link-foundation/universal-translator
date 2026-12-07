@@ -21,9 +21,11 @@
 //! Arrays live in local slots. An array literal is a new array of zeros
 //! whose elements are stored one by one.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::machine_io::HostIo;
+use super::machine_stepped_range::{safe_range, slot_mentions};
+use super::names::neutral_name;
 use super::numbers::approximate_number;
 use crate::meta::GrammarError;
 use crate::meta::Node;
@@ -199,6 +201,9 @@ struct FunctionLowering<'a> {
     functions: &'a HashMap<String, Signature>,
     host_io: bool,
     target: &'a str,
+    body: &'a Node,
+    bindings: Option<HashMap<String, usize>>,
+    used_bindings: Option<HashSet<String>>,
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
@@ -220,6 +225,7 @@ impl<'a> FunctionLowering<'a> {
         returns: bool,
         functions: &'a HashMap<String, Signature>,
         target: &'a str,
+        body: &'a Node,
     ) -> Self {
         let mut slots = HashMap::new();
         for (index, parameter) in parameters.iter().enumerate() {
@@ -231,6 +237,9 @@ impl<'a> FunctionLowering<'a> {
             functions,
             host_io: super::machine_io::supports(target),
             target,
+            body,
+            bindings: None,
+            used_bindings: None,
             parameter_count: parameters.len(),
             slots,
             types: parameters
@@ -459,23 +468,80 @@ impl<'a> FunctionLowering<'a> {
     }
 
     fn counting_loop(&mut self, node: &Node) -> Result<()> {
-        let slot = self.slot(node.str("variable").unwrap_or_default());
+        let variable = node.str("variable").unwrap_or_default();
+        let slot = self.slot(variable);
+        let start = field(node, "start")?;
+        let end = field(node, "end")?;
+        let step = node.node("step");
+        let (cursor, stride) = if let Some(step) = step {
+            if !safe_range(start, end, step) {
+                return Err(unsupported(
+                    "stepped ranges without literal safe integer controls and a nonzero stride",
+                ));
+            }
+            (
+                self.range_cursor(node, variable, slot)?,
+                step.number("value").unwrap_or_default(),
+            )
+        } else {
+            (slot, 1.0)
+        };
         let top = self.label();
         let done = self.label();
-        self.value(field(node, "start")?)?;
-        self.emit(Instruction::Store(slot));
+        self.value(start)?;
+        self.emit(Instruction::Store(cursor));
         self.emit(Instruction::Label(top.clone()));
-        self.emit(Instruction::Load(slot));
-        self.value(field(node, "end")?)?;
-        self.emit(Instruction::CompareJump("greaterOrEqual", done.clone()));
+        self.emit(Instruction::Load(cursor));
+        self.value(end)?;
+        let relation = if stride < 0.0 {
+            "lessOrEqual"
+        } else {
+            "greaterOrEqual"
+        };
+        self.emit(Instruction::CompareJump(relation, done.clone()));
+        if step.is_some() {
+            self.emit(Instruction::Load(cursor));
+            self.emit(Instruction::Store(slot));
+        }
         self.block(field(node, "body")?)?;
-        self.emit(Instruction::Load(slot));
-        self.emit(Instruction::Push(1.0));
+        self.emit(Instruction::Load(cursor));
+        self.emit(Instruction::Push(stride));
         self.emit(Instruction::Arithmetic("add"));
-        self.emit(Instruction::Store(slot));
+        self.emit(Instruction::Store(cursor));
         self.emit(Instruction::Jump(top));
         self.emit(Instruction::Label(done));
         Ok(())
+    }
+
+    fn range_cursor(&mut self, node: &Node, variable: &str, slot: usize) -> Result<usize> {
+        let bindings = self
+            .bindings
+            .get_or_insert_with(|| slot_mentions(self.body));
+        if slot < self.parameter_count
+            || bindings.get(variable) != slot_mentions(node).get(variable)
+        {
+            return Err(unsupported(
+                "stepped ranges with an iteration variable shared outside the loop",
+            ));
+        }
+        let used = self.used_bindings.get_or_insert_with(|| {
+            bindings
+                .keys()
+                .chain(self.slots.keys())
+                .map(|name| neutral_name(name))
+                .collect()
+        });
+        let mut suffix = self.slots.len();
+        let cursor = loop {
+            let name = format!("machineRangeCursor{suffix}");
+            if used.insert(neutral_name(&name)) {
+                break name;
+            }
+            suffix += 1;
+        };
+        // The rejected cursor can be larger than a safe integer and still
+        // fits in the signed 64-bit machine slot.
+        Ok(self.slot(&cursor))
     }
 
     fn print(&mut self, node: &Node) -> Result<()> {
@@ -900,13 +966,21 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         let returns = functions
             .get(name)
             .is_some_and(|signature| signature.returns);
-        let mut lowering =
-            FunctionLowering::new(name, &item.nodes("parameters"), returns, &functions, target);
-        lowering.block(field(item, "body")?)?;
+        let body = field(item, "body")?;
+        let mut lowering = FunctionLowering::new(
+            name,
+            &item.nodes("parameters"),
+            returns,
+            &functions,
+            target,
+            body,
+        );
+        lowering.block(body)?;
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
-    let mut main = FunctionLowering::new("main", &[], false, &functions, target);
-    main.block(field(program, "main")?)?;
+    let body = field(program, "main")?;
+    let mut main = FunctionLowering::new("main", &[], false, &functions, target, body);
+    main.block(body)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),
         functions: lowered,
