@@ -83,3 +83,5 @@ Read top-level Fortran DO loops with explicit signed integer literal steps in bo
 Read and write Julia ranges with a signed literal integer step in both translators. Verify the inclusive bound conversion against native Julia and Python.
 
 Read and write Kotlin Int progressions with literal strides in both translators. Preserve direction, empty ranges and signed 32-bit endpoints.
+
+Read and write stepped Scala ranges in both editions. Preserve signed strides, empty ranges, the Int limit on range size and Long literals in loop expressions.

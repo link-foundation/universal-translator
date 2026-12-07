@@ -11,6 +11,7 @@ const BASE_NAME: &str = "utIntegerRange";
 pub(super) const LUA_RANGE_ERROR: &str = "Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic";
 pub(super) const JULIA_RANGE_ERROR: &str = "Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 pub(super) const KOTLIN_RANGE_ERROR: &str = "Kotlin stepped ranges require literal Int bounds and a step magnitude between 1 and 2147483647";
+pub(super) const SCALA_RANGE_ERROR: &str = "Scala stepped ranges require literal safe integer controls, a nonzero stride, and at most 2147483647 terms";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
@@ -52,6 +53,23 @@ pub(super) fn kotlin_range_bound(
     }
     let limit = integer_literal(bound)? + adjustment;
     i32::try_from(limit).ok().map(i64::from)
+}
+
+pub(super) fn scala_range_end(
+    start: &Node,
+    bound: &Node,
+    step: &Node,
+    inclusive: bool,
+) -> Option<i64> {
+    let start = integer_literal(start)?;
+    let bound = integer_literal(bound)?;
+    let stride = integer_literal(step).filter(|stride| *stride != 0)?;
+    let direction = stride.signum();
+    let end = bound + if inclusive { direction } else { 0 };
+    // Both Range and NumericRange store the number of terms in an Int.
+    let distance = i128::from((end - start) * direction);
+    let maximum = i128::from(stride.abs()) * i128::from(i32::MAX);
+    (is_safe_integer(end) && distance <= maximum).then_some(end)
 }
 
 pub(super) fn lua_range_bound(

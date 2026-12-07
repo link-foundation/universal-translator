@@ -11,6 +11,8 @@ import {
   kotlinRangeError,
   luaRangeBound,
   luaRangeError,
+  scalaRangeEnd,
+  scalaRangeError,
 } from './stepped-range.js';
 
 function juliaSteppedRange(parser, start, step) {
@@ -50,6 +52,18 @@ function explicitProgression(parser, start, operator, last) {
   }
   if (operator === ':' && parser.syntax.id === 'julia' && parser.accept(':')) {
     return juliaSteppedRange(parser, start, last);
+  }
+  if (
+    parser.syntax.id === 'scala' &&
+    ['to', 'until'].includes(operator) &&
+    parser.accept('by')
+  ) {
+    const step = parser.additive();
+    const end = scalaRangeEnd(start, last, step, operator === 'to');
+    if (end === undefined) {
+      throw new SyntaxError(scalaRangeError, parser.peek().line);
+    }
+    return { start, end: number(end), step };
   }
   return undefined;
 }

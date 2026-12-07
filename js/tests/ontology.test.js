@@ -343,6 +343,34 @@ it('round trips Kotlin downTo progressions with a positive step magnitude', () =
   }
 });
 
+it('round trips signed Scala steps in both editions and enforces the range size', () => {
+  const source = `object Main {
+    def main(args: Array[String]): Unit = {
+      for (term <- 7 to 0 by -2) { println(term) }
+    }
+  }`;
+  const python = 'for term in range(7, -1, -2):\n    print(term)\n';
+  for (const to of ['scala', 'scala@2.9']) {
+    const pair = { source: python, from: 'python', to };
+    expect(
+      checkEquivalence(translator, { ...pair, translation: source }).equivalent
+    ).toBe(true);
+    const written = checkEquivalence(translator, pair);
+    expect(written.equivalent).toBe(true);
+    expect(written.translation).toContain('7L until -1L by -2L');
+    for (const invalid of [
+      '7 to 0 by 0',
+      '7 to 0 by stride',
+      '0L to 4294967294L by 2L',
+    ]) {
+      assert.throws(
+        () => translator.toMeta(source.replace('7 to 0 by -2', invalid), to),
+        /Scala stepped ranges require literal safe integer controls/
+      );
+    }
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

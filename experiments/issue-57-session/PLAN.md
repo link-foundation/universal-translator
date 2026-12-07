@@ -292,3 +292,9 @@ Kotlin now verifies the pinned stepped-loop task in both engines, bringing
 the total to 99 textual targets. The native regression checks the positive
 step magnitude of descending ranges, empty ranges and both Int endpoints.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/kotlin-stepped-range.log.gz)
+
+Scala 3 and Scala 2.9 now verify the pinned stepped-loop task in both
+engines, bringing the total to 101 textual targets. The native regression
+covers both stride signs, empty ranges and Long expressions near the
+safe-integer limit.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/scala-stepped-range.log.gz)

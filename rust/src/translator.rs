@@ -1052,7 +1052,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         let mut without_stepped_range = missing(|id| {
             matches!(
                 id,
-                "python" | "javascript" | "typescript" | "lua" | "julia" | "kotlin"
+                "python" | "javascript" | "typescript" | "lua" | "julia" | "kotlin" | "scala"
             ) || natural::natural_language(id).is_ok_and(|language| {
                 language
                     .templates

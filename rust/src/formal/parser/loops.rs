@@ -6,8 +6,8 @@ use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, kotlin_range_bound,
-    lua_range_bound,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, julia_range_bound,
+    kotlin_range_bound, lua_range_bound, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
@@ -427,6 +427,19 @@ impl Parser {
                 start,
                 end: number(end),
                 step: Some(number(step)),
+            }));
+        }
+        if self.syntax.id == "scala"
+            && matches!(operator.as_str(), "to" | "until")
+            && self.accept("by")
+        {
+            let step = self.binary(ADDITIVE)?;
+            let end = scala_range_end(&start, &last, &step, operator == "to")
+                .ok_or_else(|| GrammarError::syntax(SCALA_RANGE_ERROR, self.current().line))?;
+            return Ok(Over::Range(Range {
+                start,
+                end: number(end as f64),
+                step: Some(step),
             }));
         }
         if operator == ":" && self.syntax.id == "julia" && self.accept(":") {

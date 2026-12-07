@@ -439,6 +439,39 @@ fn round_trips_kotlin_down_to_progressions_with_a_positive_step_magnitude() {
 }
 
 #[test]
+fn round_trips_signed_scala_steps_in_both_editions_and_enforces_range_size() {
+    let translator = Translator::new();
+    let source = "object Main { def main(args: Array[String]): Unit = {\n\
+        for (term <- 7 to 0 by -2) { println(term) } } }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let expected = translator.to_meta(python, "python").unwrap();
+    for edition in ["scala", "scala@2.9"] {
+        let actual = translator.to_meta(source, edition).unwrap();
+        assert_eq!(meaning_difference(&expected, &actual), None);
+        let written = check_equivalence(
+            &translator,
+            (python, "python"),
+            (None, edition),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(written.equivalent, "{:?}", written.differences);
+        assert!(written.translation.contains("7L until -1L by -2L"));
+        for invalid in ["7 to 0 by 0", "7 to 0 by stride", "0L to 4294967294L by 2L"] {
+            let error = translator
+                .to_meta(&source.replace("7 to 0 by -2", invalid), edition)
+                .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("Scala stepped ranges require literal safe integer controls"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

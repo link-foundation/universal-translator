@@ -12,6 +12,8 @@ export const juliaRangeError =
   'Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride';
 export const kotlinRangeError =
   'Kotlin stepped ranges require literal Int bounds and a step magnitude between 1 and 2147483647';
+export const scalaRangeError =
+  'Scala stepped ranges require literal safe integer controls, a nonzero stride, and at most 2147483647 terms';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
@@ -38,6 +40,21 @@ export function kotlinRangeBound(start, bound, step, adjustment = 0) {
     Math.abs(step.value) <= max
     ? limit
     : undefined;
+}
+
+export function scalaRangeEnd(start, bound, step, inclusive = false) {
+  if (![start, bound, step].every(isIntegerLiteral) || step.value === 0) {
+    return undefined;
+  }
+  const direction = Math.sign(step.value);
+  const end = bound.value + (inclusive ? direction : 0);
+  if (!Number.isSafeInteger(end)) {
+    return undefined;
+  }
+  // Both Range and NumericRange store the number of terms in an Int.
+  const distance = (BigInt(end) - BigInt(start.value)) * BigInt(direction);
+  const maxDistance = BigInt(Math.abs(step.value)) * 2147483647n;
+  return distance <= maxDistance ? end : undefined;
 }
 
 export function luaRangeBound(start, bound, step, exclusive = false) {

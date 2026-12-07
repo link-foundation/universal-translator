@@ -63,6 +63,8 @@ import {
   kotlinRangeError,
   luaRangeBound,
   luaRangeError,
+  scalaRangeEnd,
+  scalaRangeError,
   rangeRuntimeLines,
   rangeRuntimeName,
 } from './stepped-range.js';
@@ -475,12 +477,20 @@ class BaseEmitter {
     return `${receiver}${callee}${types}(${arguments0.map((value) => this.expression(value)).join(', ')})`;
   }
 
-  number({ value }, parent) {
+  number({ value, type }, parent) {
     // R needs a suffix to keep integers integral: 1L.
-    const suffix =
+    let suffix =
       typeof value === 'string' || Number.isInteger(value)
         ? (this.syntax.numberSuffix ?? '')
         : '';
+    if (
+      this.id === 'scala' &&
+      type !== 'real' &&
+      Number.isInteger(value) &&
+      (value < -2147483648 || value > 2147483647)
+    ) {
+      suffix = this.syntax.longSuffix;
+    }
     const written = `${value}${suffix}`;
     return value < 0 && parent > 6 ? `(${written})` : written;
   }
@@ -975,7 +985,7 @@ class BaseEmitter {
       return this.countingWhile(loop);
     }
     const from = this.expression(start);
-    if (step && ['lua', 'julia', 'kotlin'].includes(this.id)) {
+    if (step && ['lua', 'julia', 'kotlin', 'scala'].includes(this.id)) {
       this.openBlock(this.literalSteppedHeader(loop, from));
       this.body(body);
       this.closeBlock();
@@ -1007,7 +1017,7 @@ class BaseEmitter {
       perl: `for my ${target} (${from} .. ${last})`,
       dart: `for (var ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       // A Long start makes the range Long, so a Long end fits.
-      scala: `for (${identifier} <- ${start.kind === 'Number' ? `${from}${this.syntax.longSuffix}` : from} until ${to})`,
+      scala: `for (${identifier} <- ${start.kind === 'Number' && !from.endsWith('L') ? `${from}${this.syntax.longSuffix}` : from} until ${to})`,
       julia: `for ${identifier} in ${from}:${last}`,
       r: `for (${identifier} in ${from}:${last})`,
       groovy: `for (${identifier} in ${from}..<${to})`,
@@ -1020,6 +1030,13 @@ class BaseEmitter {
   }
 
   literalSteppedHeader({ variable, start, end, step }, from) {
+    if (this.id === 'scala') {
+      const limit = scalaRangeEnd(start, end, step);
+      if (limit === undefined) {
+        throw new Error(scalaRangeError);
+      }
+      return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
+    }
     if (this.id === 'kotlin') {
       const descending = step.value < 0;
       // The minimum Int cannot be rewritten as a decremented inclusive limit.

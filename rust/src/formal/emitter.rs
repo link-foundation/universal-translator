@@ -15,8 +15,8 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, kotlin_range_bound,
-    lua_range_bound,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, julia_range_bound,
+    kotlin_range_bound, lua_range_bound, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -407,7 +407,13 @@ impl Emitter {
             "Number" => {
                 let value = expression.number("value").unwrap_or(0.0);
                 // R needs a suffix to keep integers integral: 1L.
-                let suffix = if value.fract() == 0.0 {
+                let suffix = if self.id() == "scala"
+                    && expression.str("type") != Some("real")
+                    && value.fract() == 0.0
+                    && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value)
+                {
+                    self.syntax.long_suffix.unwrap_or_default()
+                } else if value.fract() == 0.0 {
                     self.syntax.number_suffix.unwrap_or_default()
                 } else {
                     ""
@@ -1198,12 +1204,20 @@ impl Emitter {
             }
             // A Long start makes the range Long, so a Long end fits.
             "scala" => {
-                let first = if start.is("Number") {
-                    format!("{from}{}", self.syntax.long_suffix.unwrap_or_default())
+                if let Some(step) = statement.node("step") {
+                    let limit = scala_range_end(start, end, step, false)
+                        .ok_or_else(|| GrammarError::new(SCALA_RANGE_ERROR))?;
+                    let first = number_text(start);
+                    let stride = number_text(step);
+                    format!("for ({identifier} <- {first}L until {limit}L by {stride}L)")
                 } else {
-                    from
-                };
-                format!("for ({identifier} <- {first} until {to})")
+                    let first = if start.is("Number") && !from.ends_with('L') {
+                        format!("{from}{}", self.syntax.long_suffix.unwrap_or_default())
+                    } else {
+                        from
+                    };
+                    format!("for ({identifier} <- {first} until {to})")
+                }
             }
             "julia" => {
                 if let Some(step) = statement.node("step") {
