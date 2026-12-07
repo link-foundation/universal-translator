@@ -20,7 +20,15 @@ if (process.argv[2]) {
 }
 
 for (const engine of engines) {
-  for (const target of ['javascript', 'typescript', 'python', 'rust']) {
+  for (const target of [
+    'javascript',
+    'typescript',
+    'python',
+    'rust',
+    'lua',
+    'lua@5.1',
+    'ruby',
+  ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
     for (const bytes of samples) {
@@ -36,7 +44,7 @@ for (const engine of engines) {
     }
     console.log(`PASS ${engine.name} byte file operations to ${target}`);
   }
-  for (const target of ['lua', 'javascript@es5', 'python@2']) {
+  for (const target of ['javascript@es5', 'python@2']) {
     assert.throws(
       () => engine.translate(source, 'javascript', target),
       /file-bytes/u

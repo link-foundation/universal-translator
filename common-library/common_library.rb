@@ -93,6 +93,19 @@ def write_file(path, contents)
   nil
 end
 
+def read_file_bytes(path)
+  File.binread(path).bytes
+end
+
+def write_file_bytes(path, bytes)
+  unless bytes.all? { |byte| byte.is_a?(Integer) && byte.between?(0, 255) }
+    raise RangeError, "File byte values must be integers from 0 to 255"
+  end
+
+  File.binwrite(path, bytes.pack("C*"))
+  nil
+end
+
 def process_arguments(include_program)
   include_program ? [$PROGRAM_NAME, *ARGV] : ARGV.dup
 end

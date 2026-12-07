@@ -30,7 +30,9 @@ export function supportsIo(target) {
 export function supportsFileBytes(target) {
   const { id, version } = splitVersion(target);
   return (
-    ['javascript', 'typescript', 'python', 'rust'].includes(id) &&
+    ['javascript', 'typescript', 'python', 'rust', 'lua', 'ruby'].includes(
+      id
+    ) &&
     version !== 'es5' &&
     version !== '2'
   );
@@ -88,7 +90,7 @@ export function recognizeIo(current, program, language, operation, luaLibrary) {
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||
     !(luaLibrary
-      ? /^common_library\.(read_line|read_file|read_file_lines|write_file)$/u.test(
+      ? /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
           current.callee
         )
       : importsOperation(program, language, current.callee))

@@ -21,7 +21,10 @@ pub(crate) fn supports(target: &str) -> bool {
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
     let (id, version) = split_version(target);
-    matches!(id, "javascript" | "typescript" | "python" | "rust")
+    matches!(
+        id,
+        "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby"
+    )
         && !matches!(version, Some("es5" | "2"))
 }
 
@@ -97,6 +100,8 @@ pub(crate) fn recognize(
                 | "common_library.read_file"
                 | "common_library.read_file_lines"
                 | "common_library.write_file"
+                | "common_library.read_file_bytes"
+                | "common_library.write_file_bytes"
         )
     } else {
         imports_operation(imports, language, callee)

@@ -64,4 +64,25 @@ function common_library.write_file(path, contents)
   assert(closed, close_error)
 end
 
+function common_library.read_file_bytes(path)
+  local contents = common_library.read_file(path)
+  local bytes = {}
+  for index = 1, #contents do
+    bytes[index] = contents:byte(index)
+  end
+  return bytes
+end
+
+function common_library.write_file_bytes(path, bytes)
+  local contents = {}
+  for index = 1, #bytes do
+    local byte = bytes[index]
+    if type(byte) ~= "number" or byte < 0 or byte > 255 or byte % 1 ~= 0 then
+      error("File byte values must be integers from 0 to 255")
+    end
+    contents[index] = string.char(byte)
+  end
+  common_library.write_file(path, table.concat(contents))
+end
+
 return common_library
