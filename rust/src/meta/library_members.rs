@@ -782,6 +782,48 @@ fn r_text_length(
     None
 }
 
+fn matlab_text_length(
+    callee: &str,
+    args: &[&Node],
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let [argument] = args else { return None };
+    let (encoded, kind, spelling) = match callee {
+        "sum" => {
+            let mask = argument.node("left")?;
+            let continuation = argument.node("right")?;
+            if !argument.is("Binary")
+                || argument.str("operator") != Some("notEqual")
+                || !continuation.is("Number")
+                || continuation.number("value") != Some(128.0)
+                || shadowed("bitand")
+                || !is_call(mask, "bitand")
+            {
+                return None;
+            }
+            let bytes = match mask.nodes("arguments").as_slice() {
+                [bytes, bits] if bits.is("Number") && bits.number("value") == Some(192.0) => *bytes,
+                _ => return None,
+            };
+            (bytes, "TextLength", "sum(non-continuation UTF-8 bytes)")
+        }
+        "numel" => (*argument, "TextUtf8Length", "numel(unicode2native)"),
+        _ => return None,
+    };
+    if !is_call(encoded, "unicode2native") || shadowed("unicode2native") {
+        return None;
+    }
+    let args = encoded.nodes("arguments");
+    let [text, encoding] = args.as_slice() else {
+        return None;
+    };
+    if !is_utf8_encoding(encoding) || type_of(text).as_deref() != Some("text") {
+        return None;
+    }
+    text_length(kind, (*text).clone(), spelling)
+}
+
 pub(super) fn resolve_expression(
     current: &Node,
     language: &str,
@@ -959,6 +1001,7 @@ pub(super) fn resolve_expression(
                 .and_then(|text| text_length("TextUtf8Length", text.clone(), callee))
         }
         "lua" => lua_scalar_count(callee, &args, version, &type_of, &shadowed),
+        "matlab" => matlab_text_length(callee, &args, &type_of, &shadowed),
         "pascal" => pascal_encoded_length(current, "utf8encode", &type_of, &shadowed)
             .and_then(|text| text_length("TextUtf8Length", text.clone(), callee)),
         "perl" => perl_text_length(callee, &args, &type_of, source, &shadowed),

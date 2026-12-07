@@ -7,6 +7,10 @@
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 import { eachStatement, keywordParser } from './shared.js';
 
 // The output variable of every function that returns a value.
@@ -15,11 +19,11 @@ const result = 'result';
 const formatEscapes = { n: '\n', t: '\t', r: '\r', '\\': '\\' };
 
 // The parts of a format and its values: %d, %g and %s take the next value.
-function formatParts(format, values) {
+function formatParts(format, values, line) {
   const parts = [];
   let literal = '';
   let index = 0;
-  const pattern = /%%|%[dgs]|\\./y;
+  const pattern = /%%|%[cdgs]|\\./y;
   while (index < format.length) {
     pattern.lastIndex = index;
     const found = pattern.exec(format)?.[0];
@@ -31,6 +35,12 @@ function formatParts(format, values) {
     index += found.length;
     if (found === '%%') {
       literal += '%';
+    } else if (found === '%c') {
+      const value = values.shift();
+      if (value?.kind !== 'Number' || value.value !== 0) {
+        throw new SyntaxError('MATLAB %c requires a literal zero', line);
+      }
+      literal += '\x00';
     } else if (found.startsWith('\\')) {
       literal += formatEscapes[found[1]] ?? found;
     } else {
@@ -95,9 +105,14 @@ const statements = (Base) =>
         this.expect(')');
         return node('Print', { value, newline: true });
       }
+      const line = this.peek().line;
       const [format, ...values] = this.formatted();
       const newline = format.endsWith('\\n');
-      const parts = formatParts(newline ? format.slice(0, -2) : format, values);
+      const parts = formatParts(
+        newline ? format.slice(0, -2) : format,
+        values,
+        line
+      );
       const value =
         parts.length > 1 || parts[0]?.kind === 'Text'
           ? node('Interpolation', { parts })
@@ -181,8 +196,9 @@ const statements = (Base) =>
       }
       if (this.is('sprintf') && this.is('(', 1)) {
         this.position += 2;
+        const line = this.peek().line;
         const [format, ...values] = this.formatted();
-        const parts = formatParts(format, values);
+        const parts = formatParts(format, values, line);
         return this.merged(node('Interpolation', { parts }));
       }
       return super.primary();
@@ -240,11 +256,15 @@ const parser = (Base) =>
   };
 
 // Text in a format: % and \ are doubled, a line end is \n.
-function formatText(value) {
+function formatText(value, values) {
   return value
     .replace(/'/g, "''")
     .replace(/%/g, '%%')
     .replace(/\\/g, '\\\\')
+    .replaceAll('\0', () => {
+      values.push('0');
+      return '%c';
+    })
     .replace(/\n/g, '\\n')
     .replace(/\t/g, '\\t')
     .replace(/\r/g, '\\r');
@@ -259,7 +279,7 @@ const statementEmitter = (Base) =>
       const values = [];
       const pieces = parts.map((part) => {
         if (part.kind === 'Text') {
-          return formatText(part.value);
+          return formatText(part.value, values);
         }
         values.push(this.expression(part));
         return { text: '%s', real: '%g' }[part.type] ?? '%d';
@@ -323,8 +343,8 @@ const emitter = (Base) =>
   class MatlabEmitter extends statementEmitter(Base) {
     // Single quotes keep backslashes; text with a line end is a format.
     quote(value) {
-      if (/[\n\t\r]/.test(value)) {
-        return `sprintf('${formatText(value)}')`;
+      if (value.includes('\0') || /[\n\t\r]/u.test(value)) {
+        return `sprintf(${this.format([text(value)])})`;
       }
       return `'${value.replace(/'/g, "''")}'`;
     }
@@ -355,6 +375,7 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      prepareRuntimeOperations(this, program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -364,8 +385,17 @@ const emitter = (Base) =>
       for (const line of program.libraryImports ?? []) {
         this.line(line);
       }
+      const helpers = runtimeOperationDefinitions(this);
+      if (helpers.length) {
+        this.line();
+        helpers.forEach((line) => this.line(line));
+      }
       program.functions.forEach((item, index) => {
-        if (index === 0 || this.spacedAfter(program.functions, index - 1)) {
+        if (
+          index === 0
+            ? !helpers.length
+            : this.spacedAfter(program.functions, index - 1)
+        ) {
           this.line();
         }
         this.functionDefinition(item);

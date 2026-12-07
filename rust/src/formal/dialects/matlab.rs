@@ -26,7 +26,7 @@ struct Output {
 }
 
 /// The parts of a format and its values: %d, %g and %s take the next value.
-fn format_parts(format: &str, values: Vec<Node>) -> Vec<Node> {
+fn format_parts(format: &str, values: Vec<Node>, line: usize) -> Parsed<Vec<Node>> {
     let mut values = VecDeque::from(values);
     let mut parts = Vec::new();
     let mut literal = String::new();
@@ -36,6 +36,19 @@ fn format_parts(format: &str, values: Vec<Node>) -> Vec<Node> {
             ('%', Some('%')) => {
                 chars.next();
                 literal.push('%');
+            }
+            ('%', Some('c')) => {
+                chars.next();
+                if !values
+                    .pop_front()
+                    .is_some_and(|value| value.is("Number") && value.number("value") == Some(0.0))
+                {
+                    return Err(GrammarError::syntax(
+                        "MATLAB %c requires a literal zero",
+                        line,
+                    ));
+                }
+                literal.push('\0');
             }
             ('%', Some('d' | 'g' | 's')) => {
                 chars.next();
@@ -63,7 +76,7 @@ fn format_parts(format: &str, values: Vec<Node>) -> Vec<Node> {
     if !literal.is_empty() {
         parts.push(text(literal));
     }
-    parts
+    Ok(parts)
 }
 
 /// Text in one piece is plain text.
@@ -200,8 +213,8 @@ impl ParserDialect for Matlab {
         }
         if p.is("sprintf") && p.is_at("(", 1) {
             p.position += 2;
-            let (format, values) = formatted(p)?;
-            let parts = format_parts(&format, values);
+            let (format, values, line) = formatted(p)?;
+            let parts = format_parts(&format, values, line)?;
             return Ok(merged(Node::new("Interpolation").with("parts", parts)));
         }
         p.base_primary()
@@ -219,14 +232,14 @@ fn output(p: &mut Parser) -> Parsed {
             .with("value", value)
             .with("newline", true));
     }
-    let (format, values) = formatted(p)?;
+    let (format, values, line) = formatted(p)?;
     let newline = format.ends_with("\\n");
     let format = if newline {
         &format[..format.len() - 2]
     } else {
         &format
     };
-    let mut parts = format_parts(format, values);
+    let mut parts = format_parts(format, values, line)?;
     let value = if parts.len() > 1 || parts.first().is_some_and(|part| part.is("Text")) {
         Node::new("Interpolation").with("parts", parts)
     } else if parts.is_empty() {
@@ -241,7 +254,7 @@ fn output(p: &mut Parser) -> Parsed {
 
 /// The format (as written) and the values of fprintf or sprintf, after the
 /// opening bracket.
-fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>)> {
+fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>, usize)> {
     let format = p.next()?;
     if format.kind != TokenType::Text {
         return Err(GrammarError::syntax("A format must be text", format.line));
@@ -251,7 +264,7 @@ fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>)> {
         values.push(p.expression()?);
     }
     p.expect(")")?;
-    Ok((format.value, values))
+    Ok((format.value, values, format.line))
 }
 
 /// for name = first:last ... end: the meta loop stops before its end.
@@ -294,11 +307,13 @@ fn matlab_if(p: &mut Parser) -> Parsed {
 // ---- writing ----
 
 /// Text in a format: % and \ are doubled, a line end is \n.
-fn format_text(value: &str) -> String {
+fn format_text(value: &str, values: &mut Vec<String>) -> String {
+    values.extend(value.matches('\0').map(|_| String::from("0")));
     value
         .replace('\'', "''")
         .replace('%', "%%")
         .replace('\\', "\\\\")
+        .replace('\0', "%c")
         .replace('\n', "\\n")
         .replace('\t', "\\t")
         .replace('\r', "\\r")
@@ -311,7 +326,10 @@ fn format(e: &mut Emitter, parts: &[Node], ending: &str) -> Result<String> {
     let mut pieces = String::new();
     for part in parts {
         if part.is("Text") {
-            pieces.push_str(&format_text(part.str("value").unwrap_or_default()));
+            pieces.push_str(&format_text(
+                part.str("value").unwrap_or_default(),
+                &mut values,
+            ));
         } else {
             values.push(e.expression(part)?);
             pieces.push_str(match part.str("type") {
@@ -321,16 +339,23 @@ fn format(e: &mut Emitter, parts: &[Node], ending: &str) -> Result<String> {
             });
         }
     }
-    let mut all = vec![format!("'{pieces}{ending}'")];
-    all.extend(values);
-    Ok(all.join(", "))
+    Ok(format_arguments(&format!("{pieces}{ending}"), values))
+}
+
+fn format_arguments(format: &str, values: Vec<String>) -> String {
+    std::iter::once(format!("'{format}'"))
+        .chain(values)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 impl EmitterDialect for Matlab {
     /// Single quotes keep backslashes; text with a line end is a format.
     fn quote(&self, _: &Emitter, value: &str) -> String {
-        if value.contains(['\n', '\t', '\r']) {
-            return format!("sprintf('{}')", format_text(value));
+        if value.contains(['\0', '\n', '\t', '\r']) {
+            let mut values = Vec::new();
+            let format = format_text(value, &mut values);
+            return format!("sprintf({})", format_arguments(&format, values));
         }
         format!("'{}'", value.replace('\'', "''"))
     }
@@ -454,9 +479,17 @@ impl EmitterDialect for Matlab {
         for line in program.texts("libraryImports") {
             e.line(&line);
         }
+        let helpers = super::super::runtime_operations::definitions(e);
+        let has_helpers = !helpers.is_empty();
+        if has_helpers {
+            e.line("");
+            for line in helpers {
+                e.line(&line);
+            }
+        }
         let functions = program.nodes("functions");
         for (index, item) in functions.iter().enumerate() {
-            if index == 0 || spaced_after(&functions, index - 1) {
+            if (index == 0 && !has_helpers) || (index > 0 && spaced_after(&functions, index - 1)) {
                 e.line("");
             }
             e.function_definition(item)?;

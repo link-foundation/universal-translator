@@ -164,6 +164,10 @@
     "TextLength": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(std.unicode.utf8CountCodepoints(text) catch unreachable);\n}",
     "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}"
   },
+  "matlab": {
+    "TextLength": "function result = @NAME@(text)\n    result = sum(bitand(unicode2native(text, 'UTF-8'), 192) ~= 128);\nend",
+    "TextUtf8Length": "function result = @NAME@(text)\n    result = numel(unicode2native(text, 'UTF-8'));\nend"
+  },
   "julia": {
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"

@@ -352,6 +352,49 @@ describe('Zig UTF-8 length operations', () => {
   });
 });
 
+describe('MATLAB and Octave UTF-8 length operations', () => {
+  const source = readFileSync(
+    'examples/rosetta/string-length/length.m',
+    'utf8'
+  );
+
+  it('distinguishes scalar length from byte length and keeps embedded NUL', () => {
+    const boundary = source.replace(
+      "report('');",
+      "report(sprintf('\uFEFF%cA7é😀%%\\\\ ', 0));"
+    );
+    const meta = translator.toMeta(boundary, 'matlab');
+    expect(termsOf(meta).has('TextLength')).toBe(true);
+    expect(termsOf(meta).has('TextUtf8Length')).toBe(true);
+    const generated = translator.fromMeta(meta, 'matlab');
+    expect(generated).toContain('%cA7');
+    expect(generated).not.toContain('\0');
+    expect(
+      native(translator.translate(generated, 'matlab', 'javascript'))
+    ).toBe('5\n7\n7\n28\n9\n14\n9\n15\n');
+  });
+
+  it('keeps a different encoding, mask or user-defined encoder distinct', () => {
+    for (const sourceVariant of [
+      source.replaceAll('UTF-8', 'ISO-8859-1'),
+      source.replace(
+        '1;',
+        '1;\nfunction result = unicode2native(sample, encoding)\n  result = 42;\nend'
+      ),
+    ]) {
+      const terms = termsOf(translator.toMeta(sourceVariant, 'matlab'));
+      expect(terms.has('TextLength')).toBe(false);
+      expect(terms.has('TextUtf8Length')).toBe(false);
+    }
+    const differentMask = translator.toMeta(
+      source.replace('192', '224'),
+      'matlab'
+    );
+    expect(termsOf(differentMask).has('TextLength')).toBe(false);
+    expect(termsOf(differentMask).has('TextUtf8Length')).toBe(true);
+  });
+});
+
 describe('Fortran length operations on assumed-length character arguments', () => {
   it('reads Fortran byte counts and single-character substring positions', () => {
     const source = readFileSync(

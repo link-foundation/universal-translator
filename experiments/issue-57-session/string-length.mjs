@@ -199,4 +199,21 @@ for (const target of targets) {
       console.log(`PASS ${engine.name} Zig byte escapes and text boundaries`);
     }
   }
+  if (target === 'matlab') {
+    const source = independent.replace(
+      "report('');",
+      "report(sprintf('\uFEFF%cA7é😀%%\\\\ ', 0));"
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n9\n15\n' }];
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\\uFEFF\\u0000A7é😀%\\\\ ");'
+    );
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { matlab: source }, runs }, target, engine);
+      console.log(`PASS ${engine.name} Octave UTF-8 boundaries and NUL`);
+    }
+  }
 }

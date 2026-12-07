@@ -856,6 +856,41 @@ function perlTextLength(current, { typeOf, imports, shadowed }) {
   return undefined;
 }
 
+function matlabContinuationTest({ kind, operator, left, right }) {
+  if (
+    kind !== 'Binary' ||
+    operator !== 'notEqual' ||
+    right.kind !== 'Number' ||
+    right.value !== 128 ||
+    !isCall(left, 'bitand', 2)
+  ) {
+    return undefined;
+  }
+  const [bytes, mask] = left.arguments;
+  return mask.kind === 'Number' && mask.value === 192 ? bytes : undefined;
+}
+
+function matlabTextLength(current, { typeOf, shadowed }) {
+  const [argument] = current.arguments;
+  const scalars = isCall(current, 'sum', 1);
+  if (scalars ? shadowed('bitand') : !isCall(current, 'numel', 1)) {
+    return undefined;
+  }
+  const encoded = scalars ? matlabContinuationTest(argument) : argument;
+  if (shadowed('unicode2native') || !isCall(encoded, 'unicode2native', 2)) {
+    return undefined;
+  }
+  const [text, encoding] = encoded.arguments;
+  if (!utf8Encoding(encoding) || typeOf(text) !== 'text') {
+    return undefined;
+  }
+  return textLengthOperation(
+    scalars ? 'TextLength' : 'TextUtf8Length',
+    text,
+    scalars ? 'sum(non-continuation UTF-8 bytes)' : 'numel(unicode2native)'
+  );
+}
+
 function rTextLength(current, { typeOf, shadowed }) {
   if (!isCall(current, 'nchar', 2)) {
     return undefined;
@@ -885,6 +920,7 @@ function rTextLength(current, { typeOf, shadowed }) {
 const configuredTextLengths = {
   csharp: dotnetUtf8Length,
   lua: luaScalarCount,
+  matlab: matlabTextLength,
   pascal: pascalUtf8Length,
   perl: perlTextLength,
   php: phpScalarCount,
