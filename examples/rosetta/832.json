@@ -101,7 +101,8 @@
     "python@2": "# -*- coding: utf-8 -*-\ndef report(sample):\n    print(len(sample.decode(\"UTF-8\").encode(\"UTF-32LE\")) // 4)\n    print(len(sample.decode(\"UTF-8\").encode(\"UTF-8\")))\n\n\nreport(\"møøse\")\nreport(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nreport(\"J̲o̲s̲é̲\")\nreport(\"\")\n",
     "javascript@es5": "function report(sample) {\n  console.log(\n    sample.replace(new RegExp('[\\\\uD800-\\\\uDBFF][\\\\uDC00-\\\\uDFFF]', 'g'), 'a')\n      .length\n  );\n  console.log(\n    sample\n      .replace(new RegExp('[\\\\uD800-\\\\uDBFF][\\\\uDC00-\\\\uDFFF]', 'g'), 'aaaa')\n      .replace(new RegExp('[\\\\u0800-\\\\uFFFF]', 'g'), 'aaa')\n      .replace(new RegExp('[\\\\u0080-\\\\u07FF]', 'g'), 'aa').length\n  );\n}\n\nreport('møøse');\nreport('𝔘𝔫𝔦𝔠𝔬𝔡𝔢');\nreport('J̲o̲s̲é̲');\nreport('');\n",
     "nim": "import unicode\n\nproc report(sample: string) =\n  echo unicode.runeLen(sample)\n  echo len(sample)\n\nreport(\"møøse\")\nreport(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nreport(\"J̲o̲s̲é̲\")\nreport(\"\")\n",
-    "d": "import std.stdio;\nimport std.utf;\n\nvoid report(string sample) {\n    writeln(std.utf.count(sample));\n    writeln(sample.length);\n}\n\nvoid main() {\n    report(\"møøse\");\n    report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\n    report(\"J̲o̲s̲é̲\");\n    report(\"\");\n}\n"
+    "d": "import std.stdio;\nimport std.utf;\n\nvoid report(string sample) {\n    writeln(std.utf.count(sample));\n    writeln(sample.length);\n}\n\nvoid main() {\n    report(\"møøse\");\n    report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\");\n    report(\"J̲o̲s̲é̲\");\n    report(\"\");\n}\n",
+    "pascal": "program MeasureText;\n{$codepage utf8}\n\nprocedure Report(Sample: UTF8String);\nbegin\n  WriteLn(System.Length(System.UnicodeStringToUCS4String(System.UTF8Decode(Sample))) - 1);\n  WriteLn(System.Length(System.UTF8Encode(System.UTF8Decode(Sample))));\nend;\n\nbegin\n  Report('møøse');\n  Report('𝔘𝔫𝔦𝔠𝔬𝔡𝔢');\n  Report('J̲o̲s̲é̲');\n  Report('');\nend.\n"
   },
   "runs": [
     {

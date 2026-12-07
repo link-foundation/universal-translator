@@ -502,6 +502,47 @@ const isCall = (value, callee, arity) =>
   value.arguments.length === arity;
 const isText = (node, value) => node?.kind === 'Text' && node.value === value;
 
+function pascalSystemArgument(current, routine) {
+  if (
+    current?.kind === 'Call' &&
+    current.callee.toLowerCase() === `system.${routine}` &&
+    current.arguments.length === 1
+  ) {
+    return current.arguments[0];
+  }
+  return undefined;
+}
+
+function pascalEncodedLength(current, conversion, { typeOf, shadowed }) {
+  if (shadowed('system')) {
+    return undefined;
+  }
+  const counted = pascalSystemArgument(current, 'length');
+  const decoded = pascalSystemArgument(counted, conversion);
+  const text = pascalSystemArgument(decoded, 'utf8decode');
+  return text && typeOf(text) === 'text' ? text : undefined;
+}
+
+function pascalUtf8Length(current, context) {
+  const text = pascalEncodedLength(current, 'utf8encode', context);
+  return text && textLengthOperation('TextUtf8Length', text, current.callee);
+}
+
+function pascalScalarLength({ left, operator, right }, context) {
+  if (
+    operator !== 'subtract' ||
+    right.kind !== 'Number' ||
+    right.value !== 1 ||
+    context.typeOf(right) !== 'integer'
+  ) {
+    return undefined;
+  }
+  const text = pascalEncodedLength(left, 'unicodestringtoucs4string', context);
+  return (
+    text && textLengthOperation('TextLength', text, 'System.Length(UCS4) - 1')
+  );
+}
+
 function python2EncodedLength(
   current,
   encoding,
@@ -542,7 +583,11 @@ const utf32LeEncoding = (encoding) =>
 
 function python2ScalarLength(current, context) {
   const { left, operator, right } = current;
-  if (operator !== 'floorDivide' || !integerFour(right, context.typeOf)) {
+  if (
+    context.version !== '2' ||
+    operator !== 'floorDivide' ||
+    !integerFour(right, context.typeOf)
+  ) {
     return undefined;
   }
   const text = python2EncodedLength(left, utf32LeEncoding, context);
@@ -711,11 +756,19 @@ function rTextLength(current, { typeOf, shadowed }) {
 const configuredTextLengths = {
   csharp: dotnetUtf8Length,
   lua: luaScalarCount,
+  pascal: pascalUtf8Length,
   perl: perlTextLength,
   php: phpScalarCount,
   python: python2Utf8Length,
   r: rTextLength,
   vb: dotnetUtf8Length,
+};
+
+const binaryTextLengths = {
+  csharp: dotnetScalarLength,
+  pascal: pascalScalarLength,
+  python: python2ScalarLength,
+  vb: dotnetScalarLength,
 };
 
 function resolveCall(
@@ -784,19 +837,11 @@ export function resolveLibraryExpression(
     return current;
   }
   const { id, version } = splitVersion(language);
-  if (current.kind === 'Binary' && id === 'python' && version === '2') {
+  if (current.kind === 'Binary') {
     return (
-      python2ScalarLength(current, {
-        imports: source.imports,
-        shadowed,
-        typeOf,
-      }) ?? current
-    );
-  }
-  if (current.kind === 'Binary' && ['csharp', 'vb'].includes(id)) {
-    return (
-      dotnetScalarLength(current, {
+      binaryTextLengths[id]?.(current, {
         language: id,
+        version,
         typeOf,
         imports: source.imports,
         shadowed,

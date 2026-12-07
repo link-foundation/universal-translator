@@ -182,6 +182,12 @@ export function prepareRuntimeOperations(emitter, program) {
     emitter.uses.add('string');
   }
   if (
+    emitter.id === 'pascal' &&
+    (used.has('TextLength') || used.has('TextUtf8Length'))
+  ) {
+    emitter.uses.add('utf8-strings');
+  }
+  if (
     ['c', 'objc'].includes(emitter.id) &&
     (used.has('TextItem') || used.has('TextSlice'))
   ) {

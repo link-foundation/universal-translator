@@ -269,6 +269,9 @@ impl Emitter {
         if let Some(written) = self.array_type_name(meta) {
             return written;
         }
+        if meta == "text" && self.id() == "pascal" && self.uses.contains("utf8-strings") {
+            return "UTF8String".into();
+        }
         if meta == "text" && self.built_text {
             match self.id() {
                 "pascal" => return "AnsiString".into(),

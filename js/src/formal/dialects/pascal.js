@@ -223,10 +223,6 @@ const parser = (Base) =>
 
 const emitter = (Base) =>
   class PascalEmitter extends Base {
-    terminator() {
-      return ';';
-    }
-
     quote(value) {
       const lines = value
         .split('\n')
@@ -257,6 +253,9 @@ const emitter = (Base) =>
     }
 
     type(type) {
+      if (type === 'text' && this.uses.has('utf8-strings')) {
+        return 'UTF8String';
+      }
       return this.builtText && type === 'text'
         ? 'AnsiString'
         : super.type(type);

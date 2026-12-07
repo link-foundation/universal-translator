@@ -284,6 +284,37 @@ describe('Length operations on native UTF-8 strings', () => {
       expect(termsOf(noImport).has('TextUtf8Length')).toBe(true);
     });
   }
+
+  it('reads the Pascal UCS-4 terminator adjustment and UTF-8 encoding', () => {
+    const source = readFileSync(
+      'examples/rosetta/string-length/length.pas',
+      'utf8'
+    );
+    const sample = `${'ø'.repeat(150)}\0`;
+    const withLongText = source.replace("Report('')", `Report('${sample}')`);
+    const meta = translator.toMeta(withLongText, 'pascal');
+    const emitted = translator.fromMeta(meta, 'pascal');
+    expect(emitted).toContain('{$codepage utf8}');
+    expect(emitted).toContain('Sample: UTF8String');
+    expect(native(translator.translate(emitted, 'pascal', 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n151\n301\n'
+    );
+    for (const [changed, operation] of [
+      [source.replace(' - 1', ' - 2'), 'TextLength'],
+      [source.replace(' - 1', ' - 1.0'), 'TextLength'],
+      [
+        source.replace(
+          'System.UTF8Encode(System.UTF8Decode(Sample))',
+          'Sample'
+        ),
+        'TextUtf8Length',
+      ],
+    ]) {
+      expect(termsOf(translator.toMeta(changed, 'pascal')).has(operation)).toBe(
+        false
+      );
+    }
+  });
 });
 
 describe('Qualified native text length expressions', () => {

@@ -400,6 +400,55 @@ fn python2_encoded_length(
     (is_utf8_encoding(codec) && type_of(&text).as_deref() == Some("text")).then_some(text)
 }
 
+fn pascal_system_argument<'a>(node: &'a Node, routine: &str) -> Option<&'a Node> {
+    let (unit, name) = node
+        .str("callee")
+        .filter(|_| node.is("Call"))?
+        .split_once('.')?;
+    let args = node.nodes("arguments");
+    let [argument] = args.as_slice() else {
+        return None;
+    };
+    (unit.eq_ignore_ascii_case("system") && name.eq_ignore_ascii_case(routine)).then_some(*argument)
+}
+
+fn pascal_encoded_length<'a>(
+    current: &'a Node,
+    conversion: &str,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<&'a Node> {
+    if shadowed("system") {
+        return None;
+    }
+    let counted = pascal_system_argument(current, "length")?;
+    let decoded = pascal_system_argument(counted, conversion)?;
+    let text = pascal_system_argument(decoded, "utf8decode")?;
+    (type_of(text).as_deref() == Some("text")).then_some(text)
+}
+
+fn pascal_scalar_length(
+    current: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let one = current.node("right")?;
+    if current.str("operator") != Some("subtract")
+        || !one.is("Number")
+        || one.number("value") != Some(1.0)
+        || type_of(one).as_deref() != Some("integer")
+    {
+        return None;
+    }
+    let text = pascal_encoded_length(
+        current.node("left")?,
+        "unicodestringtoucs4string",
+        type_of,
+        shadowed,
+    )?;
+    text_length("TextLength", text.clone(), "System.Length(UCS4) - 1")
+}
+
 fn integer_four(node: &Node, type_of: &impl Fn(&Node) -> Option<String>) -> bool {
     node.is("Number")
         && node.number("value") == Some(4.0)
@@ -631,6 +680,9 @@ pub(super) fn resolve_expression(
         return None;
     }
     let (language, version) = split_version(language);
+    if current.is("Binary") && language == "pascal" {
+        return pascal_scalar_length(current, &type_of, &shadowed);
+    }
     if current.is("Binary") && language == "python" && version == Some("2") {
         return python2_scalar_length(current, &type_of, source, &shadowed);
     }
@@ -769,6 +821,8 @@ pub(super) fn resolve_expression(
                 .and_then(|text| text_length("TextUtf8Length", text.clone(), callee))
         }
         "lua" => lua_scalar_count(callee, &args, version, &type_of, &shadowed),
+        "pascal" => pascal_encoded_length(current, "utf8encode", &type_of, &shadowed)
+            .and_then(|text| text_length("TextUtf8Length", text.clone(), callee)),
         "perl" => perl_text_length(callee, &args, &type_of, source, &shadowed),
         "php" => php_scalar_count(callee, &args, &type_of),
         "python" if version == Some("2") => {

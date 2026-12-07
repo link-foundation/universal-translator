@@ -136,6 +136,10 @@
     "TextLength": "long @NAME@(string text) {\n    import std.utf;\n    return cast(long) std.utf.count(text);\n}",
     "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}"
   },
+  "pascal": {
+    "TextLength": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(System.UnicodeStringToUCS4String(System.UTF8Decode(text))) - 1);\nend;",
+    "TextUtf8Length": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(text));\nend;"
+  },
   "julia": {
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"

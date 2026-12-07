@@ -180,6 +180,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
+    if emitter.id() == "pascal" && (used.contains("TextLength") || used.contains("TextUtf8Length"))
+    {
+        emitter.uses.insert("utf8-strings");
+    }
     if matches!(emitter.id(), "c" | "objc")
         && (used.contains("TextItem") || used.contains("TextSlice"))
     {

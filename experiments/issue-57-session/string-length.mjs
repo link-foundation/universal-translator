@@ -26,6 +26,7 @@ const defaultTargets = [
   'lua',
   'lua@5.1',
   'nim',
+  'pascal',
   'perl',
   'php',
   'php@5',

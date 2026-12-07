@@ -6,7 +6,7 @@ use crate::meta::Node;
 
 /// The import lines a used feature needs, before and after the common
 /// library imports.
-const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
+const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 8] = [
     ("System.Linq", "using System.Linq;"),
     ("inspect", "import inspect"),
     ("sys", "import sys"),
@@ -14,6 +14,7 @@ const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
     ("strformat", "import std/strformat"),
     ("std.conv", "import std.conv;"),
     ("dart:io", "import 'dart:io';"),
+    ("utf8-strings", "{$codepage utf8}"),
 ];
 const IMPORTS_AFTER_LIBRARY: [(&str, &str); 9] = [
     ("objc", super::dialects::OBJC_RUNTIME_HEADER),

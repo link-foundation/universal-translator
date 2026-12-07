@@ -202,6 +202,7 @@ const importsBeforeLibrary = [
   ['strformat', 'import std/strformat'],
   ['std.conv', 'import std.conv;'],
   ['dart:io', "import 'dart:io';"],
+  ['utf8-strings', '{$codepage utf8}'],
 ];
 const importsAfterLibrary = [
   ['objc', objectiveCRuntimeHeader],
