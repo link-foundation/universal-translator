@@ -24,6 +24,7 @@ use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::names::neutral_name;
 use crate::emission_map::{Origins, active_instruction, current, instruction_origins};
 use crate::meta::GrammarError;
+use crate::meta::tree::is_literal_empty_array;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Node, Value, binary, block, name, number, text, walk};
 use crate::source_origins::{combine_origins, expression_origins};
@@ -722,7 +723,7 @@ impl<'a> FunctionLifting<'a> {
                 let length = pop(stack)?;
                 let real = matches!(instruction, Instruction::NewRealArray)
                     || fill.str("type") == Some("real");
-                let array = if length.is_number(0.0) {
+                let array = if is_literal_empty_array(&length, &fill) {
                     Node::new("ArrayLiteral").with("elements", Vec::<Node>::new())
                 } else {
                     Node::new("NewArray")

@@ -257,6 +257,11 @@ impl Node {
     }
 }
 
+/// The fill expression is evaluated even when there are no elements.
+pub(crate) fn is_literal_empty_array(length: &Node, fill: &Node) -> bool {
+    length.is_number(0.0) && fill.is("Number")
+}
+
 pub fn block(statements: Vec<Node>) -> Node {
     Node::new("Block").with("statements", statements)
 }

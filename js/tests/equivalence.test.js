@@ -37,6 +37,48 @@ const check = (translation, to = 'python') =>
   });
 
 describe('Equivalence of a translation', () => {
+  it('reads back WebAssembly array arguments with their element types', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/rosetta/sum-of-squares/sum-of-squares.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'wat',
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.translation).toContain('(param $values i64)');
+    expect(result.translation).toContain('f64.load');
+    expect(() =>
+      translator.translate(
+        'function first(items) { return items[0]; } const ints = [1, 2]; console.log(first(ints)); const reals = [1.5, 2.5]; console.log(first(reals));',
+        'javascript',
+        'wat'
+      )
+    ).toThrow('argument 1 of "first" as array');
+  });
+
+  it('preserves evaluation of the fill expression for an empty array', () => {
+    const request = {
+      source:
+        'function fill() { console.log(7); return 1; } const xs = Array(0).fill(fill()); console.log(xs.length);',
+      from: 'javascript',
+      to: 'wat',
+    };
+    expect(checkEquivalence(translator, request).equivalent).toBe(true);
+    expect(
+      checkEquivalence(translator, {
+        ...request,
+        to: 'javascript',
+        translation: request.source.replace('Array(0).fill(fill())', '[]'),
+      }).equivalent
+    ).toBe(false);
+  });
+
   it('reads back the generated carrier of a thrown text literal', () => {
     for (const to of ['javascript', 'python']) {
       const request = {

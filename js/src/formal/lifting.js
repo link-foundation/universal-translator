@@ -14,7 +14,7 @@
 // "and", for example). The condition is rebuilt from the last comparison
 // back to the first.
 
-import { walk } from '../meta/tree.js';
+import { isLiteralEmptyArray, walk } from '../meta/tree.js';
 import { neutralName } from './names.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
 import {
@@ -626,10 +626,9 @@ class FunctionLifting {
       case 'new-real-array': {
         const fill = pop();
         const length = pop();
-        const array =
-          length.kind === 'Number' && length.value === 0
-            ? { kind: 'ArrayLiteral', elements: [] }
-            : { kind: 'NewArray', length, fill };
+        const array = isLiteralEmptyArray(length, fill)
+          ? { kind: 'ArrayLiteral', elements: [] }
+          : { kind: 'NewArray', length, fill };
         stack.push(
           operation === 'new-real-array' || fill.type === 'real'
             ? { ...array, type: 'array<real>' }

@@ -89,6 +89,8 @@ function unsupported(what) {
   return new Error(`Machine targets cannot lower ${what}`);
 }
 
+const isWasmArrayType = (type) => type === 'array' || type === 'array<real>';
+
 class FunctionLowering {
   constructor(name, parameters, returns, functions, target) {
     this.name = name;
@@ -441,6 +443,15 @@ class FunctionLowering {
     if (!callee) {
       throw unsupported(`a call to the unknown function "${node.callee}"`);
     }
+    if (this.target === 'wat') {
+      callee.parameters.forEach(({ type }, index) => {
+        if (isWasmArrayType(type) && node.arguments[index]?.type !== type) {
+          throw unsupported(
+            `argument ${index + 1} of "${node.callee}" as ${type}`
+          );
+        }
+      });
+    }
     node.arguments.forEach((argument, index) =>
       this.valueAs(argument, callee.parameters[index]?.type)
     );
@@ -596,7 +607,11 @@ export function lowerProgram(program, { target } = {}) {
       const supported = hostIo
         ? ['integer', 'real', 'text']
         : ['integer', 'real'];
-      if (parameter.type && !supported.includes(parameter.type)) {
+      if (
+        parameter.type &&
+        !supported.includes(parameter.type) &&
+        !(target === 'wat' && isWasmArrayType(parameter.type))
+      ) {
         throw unsupported(
           `the ${parameter.type} parameter "${parameter.name}"`
         );

@@ -9,6 +9,7 @@
 // float formatting, library behaviour) stays outside it.
 
 import { formatMeta } from '../meta/notation.js';
+import { isLiteralEmptyArray } from '../meta/tree.js';
 import {
   normalizeMachineIntegerZero,
   normalizeSourceIntegerZero,
@@ -41,6 +42,12 @@ export function effectOf(value) {
   }
   if (!value || typeof value !== 'object') {
     return value;
+  }
+  if (
+    value.kind === 'NewArray' &&
+    isLiteralEmptyArray(value.length, value.fill)
+  ) {
+    return { kind: 'ArrayLiteral', elements: [] };
   }
   return Object.fromEntries(
     Object.entries(value)

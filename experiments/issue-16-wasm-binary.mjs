@@ -8,6 +8,14 @@ import {
   javascriptStdinArgs,
 } from '../examples/programs/javascript-runtime.mjs';
 import { runWasm, runWat } from '../examples/programs/run-wasm.mjs';
+import { observeProgram } from '../examples/programs/verify-native.mjs';
+import {
+  assertBehavior,
+  javascriptEngine,
+  rustEngine,
+  verifyPair,
+  verifySource,
+} from '../scripts/check-rosetta.mjs';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const cli = path('../bin/universal-translator.js');
@@ -85,4 +93,32 @@ for (const [name, output] of fixtures) {
       process.stdout.write(`PASS ${name}.wasm → ${target} using ${binary}\n`);
     }
   }
+}
+
+const sumOfSquares = JSON.parse(
+  readFileSync(path('../examples/rosetta/780.json'), 'utf8')
+);
+assert.equal(
+  sumOfSquares.sources.wat,
+  readFileSync(
+    path('../examples/rosetta/sum-of-squares/sum-of-squares.wat'),
+    'utf8'
+  )
+);
+assertBehavior(
+  observeProgram,
+  sumOfSquares.sources.wat,
+  'wat',
+  sumOfSquares.runs
+);
+const engines = [javascriptEngine()];
+if (process.env.WASM_RUST_TRANSLATOR) {
+  engines.push(rustEngine(process.env.WASM_RUST_TRANSLATOR));
+}
+for (const engine of engines) {
+  verifyPair(sumOfSquares, 'wat', engine);
+  verifySource(sumOfSquares, 'wat', engine);
+  process.stdout.write(
+    `PASS Sum of squares WebAssembly text using ${engine.name}\n`
+  );
 }

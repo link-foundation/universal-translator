@@ -16,7 +16,7 @@ use crate::meta::integer_arithmetic::{
     normalize_machine_integer_zero, normalize_source_integer_zero,
 };
 use crate::meta::notation::format_meta;
-use crate::meta::tree::{Node, Value};
+use crate::meta::tree::{Node, Value, is_literal_empty_array};
 use crate::translator::{Options, Translator};
 
 /// Fields that do not change what a program does.
@@ -57,6 +57,15 @@ fn value_effect(value: &Value) -> Value {
 
 /// The meta program without the parts that have no effect.
 pub fn effect_of(node: &Node) -> Node {
+    if node.is("NewArray")
+        && let (Some(length), Some(fill)) = (node.node("length"), node.node("fill"))
+        && is_literal_empty_array(length, fill)
+    {
+        return crate::source_origins::inherit(
+            Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()),
+            node,
+        );
+    }
     Node {
         kind: node.kind.clone(),
         origin: node.origin.clone(),

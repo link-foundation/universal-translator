@@ -96,6 +96,13 @@ export function layout(statements = []) {
 
 export const number = (value) => node('Number', { value });
 
+// The fill expression is evaluated even when there are no elements.
+export function isLiteralEmptyArray(length, fill) {
+  return (
+    length?.kind === 'Number' && length.value === 0 && fill?.kind === 'Number'
+  );
+}
+
 // Decimal digits from a language with exact integers. Keep wide values
 // as canonical decimal text so they survive JSON and meta-tree rewrites.
 export function decimalIntegerValue(written) {

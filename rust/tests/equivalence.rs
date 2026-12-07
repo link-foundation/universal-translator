@@ -28,6 +28,54 @@ fn check(translation: Option<&str>, to: &str) -> universal_translator::Equivalen
 }
 
 #[test]
+fn reads_back_webassembly_array_arguments_with_their_element_types() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/sum-of-squares/sum-of-squares.js");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "wat"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("(param $values i64)"));
+    assert!(result.translation.contains("f64.load"));
+    let incompatible = "function first(items) { return items[0]; } const ints = [1, 2]; console.log(first(ints)); const reals = [1.5, 2.5]; console.log(first(reals));";
+    let error = translator
+        .translate_with(incompatible, "javascript", "wat", Options::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("argument 1 of \"first\" as array")
+    );
+}
+
+#[test]
+fn preserves_evaluation_of_the_fill_expression_for_an_empty_array() {
+    let translator = Translator::new();
+    let source = "function fill() { console.log(7); return 1; } const xs = Array(0).fill(fill()); console.log(xs.length);";
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "wat"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let dropped_effect = source.replace("Array(0).fill(fill())", "[]");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&dropped_effect), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!result.equivalent);
+}
+
+#[test]
 fn reads_back_the_generated_carrier_of_a_thrown_text_literal() {
     let translator = Translator::new();
     let source = ("int main() { throw \"failure\"; }", "cpp");

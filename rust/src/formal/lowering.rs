@@ -209,6 +209,10 @@ struct FunctionLowering<'a> {
     max_depth: i64,
 }
 
+fn is_wasm_array_type(kind: &str) -> bool {
+    matches!(kind, "array" | "array<real>")
+}
+
 impl<'a> FunctionLowering<'a> {
     fn new(
         name: &str,
@@ -621,14 +625,28 @@ impl<'a> FunctionLowering<'a> {
                         "a call to the unknown function \"{callee}\""
                     )));
                 };
-                let real_parameters: Vec<_> = signature
-                    .parameters
-                    .iter()
-                    .map(|kind| kind == "real")
-                    .collect();
                 let arguments = node.nodes("arguments");
+                if self.target == "wat" {
+                    for (index, kind) in signature.parameters.iter().enumerate() {
+                        if is_wasm_array_type(kind)
+                            && arguments
+                                .get(index)
+                                .and_then(|argument| argument.str("type"))
+                                != Some(kind.as_str())
+                        {
+                            return Err(unsupported(&format!(
+                                "argument {} of \"{callee}\" as {kind}",
+                                index + 1
+                            )));
+                        }
+                    }
+                }
                 for (index, argument) in arguments.iter().enumerate() {
-                    self.value_as(argument, real_parameters.get(index) == Some(&true))?;
+                    let real = signature
+                        .parameters
+                        .get(index)
+                        .is_some_and(|kind| kind == "real");
+                    self.value_as(argument, real)?;
                 }
                 self.emit(Instruction::Call(callee.to_owned(), arguments.len()));
             }
@@ -867,6 +885,7 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
                 && !(host_io && kind == "text")
+                && !(target == "wat" && is_wasm_array_type(kind))
             {
                 return Err(unsupported(&format!(
                     "the {kind} parameter \"{}\"",
