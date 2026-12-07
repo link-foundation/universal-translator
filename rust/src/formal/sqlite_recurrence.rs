@@ -70,7 +70,11 @@ fn cte(parser: &mut Parser, fail: Diagnostic) -> Parsed<Relation> {
     Ok(Relation { table, columns })
 }
 
-fn seed_rows(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Parsed<Vec<Vec<f64>>> {
+fn seed_rows(
+    parser: &mut Parser,
+    seed: &Relation,
+    fail: Diagnostic,
+) -> Parsed<Vec<(i64, Vec<f64>)>> {
     parser.expect("values")?;
     let mut keys = BTreeSet::new();
     let mut rows = list(parser, |parser| {
@@ -95,7 +99,7 @@ fn seed_rows(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Parsed<V
     })?;
     parser.expect(")")?;
     rows.sort_unstable_by_key(|(key, _)| *key);
-    Ok(rows.into_iter().map(|(_, values)| values).collect())
+    Ok(rows)
 }
 
 fn recursion(
@@ -103,7 +107,7 @@ fn recursion(
     seed: &Relation,
     state: &Relation,
     fail: Diagnostic,
-) -> Parsed<(Vec<Node>, Node)> {
+) -> Parsed<(Vec<Node>, Node, bool)> {
     if state.table == seed.table || state.columns.len() != seed.columns.len() {
         return Err(fail(
             "expected a separate recursive table with the seed arity",
@@ -121,11 +125,24 @@ fn recursion(
     parser.expect("all")?;
     parser.expect("select")?;
     if identifier(parser)? != state.columns[0] {
-        return Err(fail("expected the recursive term to preserve the row key"));
+        return Err(fail("expected the recursive term to carry the row key"));
+    }
+    let ordered = parser.accept("+");
+    if ordered {
+        let increment = parser.expression()?;
+        if state.columns.len() != 2 || integer_literal(&increment) != Some(1.0) {
+            return Err(fail(
+                "expected a scalar state and a row key increment of one",
+            ));
+        }
     }
     parser.expect(",")?;
     let next = list(parser, |parser| {
-        update_expression(parser, fail, BRANCH_LIMIT)
+        if ordered {
+            parser.expression()
+        } else {
+            update_expression(parser, fail, BRANCH_LIMIT)
+        }
     })?;
     parser.expect("from")?;
     if identifier(parser)? != state.table || next.len() + 1 != state.columns.len() {
@@ -136,7 +153,7 @@ fn recursion(
     parser.expect("where")?;
     let guard = parser.expression()?;
     parser.expect(")")?;
-    Ok((next, guard))
+    Ok((next, guard, ordered))
 }
 
 fn terminal_row(parser: &mut Parser, state: &Relation, fail: Diagnostic) -> Parsed<(Node, Node)> {
@@ -175,8 +192,11 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     let rows = seed_rows(parser, &seed, &fail)?;
     parser.expect(",")?;
     let state = cte(parser, &fail)?;
-    let (next, guard) = recursion(parser, &seed, &state, &fail)?;
+    let (next, guard, ordered) = recursion(parser, &seed, &state, &fail)?;
     let (result, stop) = terminal_row(parser, &state, &fail)?;
+    if ordered && (rows.len() != 1 || rows[0].0 != 0) {
+        return Err(fail("expected one ordered seed with row key zero"));
+    }
     let bindings = (0..state.columns.len() - 1)
         .map(state_binding)
         .collect::<Vec<_>>();
@@ -191,24 +211,33 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
         .collect::<Parsed<Vec<_>>>()?;
     let guard = condition(&guard, &columns, &fail, true)?;
     let stop = condition(&stop, &columns, &fail, true)?;
-    let inverse = guard
-        .str("operator")
-        .and_then(operator_complement)
-        .ok_or_else(|| fail("missing guard complement"))?;
-    if stop != guard.clone().with("operator", inverse) {
-        return Err(fail(
-            "expected the final selection to be the complement of the recursive guard",
-        ));
+    if ordered {
+        if stop != guard {
+            return Err(fail(
+                "expected the ordered selection to match the recursive guard",
+            ));
+        }
+    } else {
+        let inverse = guard
+            .str("operator")
+            .and_then(operator_complement)
+            .ok_or_else(|| fail("missing guard complement"))?;
+        if stop != guard.clone().with("operator", inverse) {
+            return Err(fail(
+                "expected the final selection to be the complement of the recursive guard",
+            ));
+        }
     }
     let result = integer_expression(&result, &columns, &fail, true)?;
     let plan = Plan {
-        rows,
+        ordered,
+        rows: rows.into_iter().map(|(_, values)| values).collect(),
         bindings,
         guard,
         next,
         result,
     };
-    validate_transitions(&plan, &fail, false)?;
+    validate_transitions(&plan, &fail, ordered)?;
     Ok(lift_recursion(plan))
 }
 
@@ -248,6 +277,7 @@ fn write_value(expression: &Node) -> String {
                 "add" => "+",
                 "subtract" => "-",
                 "multiply" => "*",
+                "divide" => "/",
                 "remainder" => "%",
                 "equal" => "=",
                 "notEqual" => "<>",
@@ -285,15 +315,21 @@ pub(crate) fn write(plan: Plan) -> String {
         })
         .collect::<Vec<_>>()
         .join(", ");
-    let complement = plan
-        .guard
-        .str("operator")
-        .and_then(operator_complement)
-        .expect("checked SQLite guard");
-    let stop = plan.guard.clone().with("operator", complement);
     let result = write_value(&plan.result);
     let guard = write_value(&plan.guard);
-    let stop = write_value(&stop);
+    let (key_update, selection) = if plan.ordered {
+        ("ut_key + 1", guard.clone())
+    } else {
+        let complement = plan
+            .guard
+            .str("operator")
+            .and_then(operator_complement)
+            .expect("checked SQLite guard");
+        (
+            "ut_key",
+            write_value(&plan.guard.with("operator", complement)),
+        )
+    };
     let next = plan
         .next
         .iter()
@@ -301,6 +337,6 @@ pub(crate) fn write(plan: Plan) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "WITH RECURSIVE\n  ut_seed({columns}) AS (VALUES {values}),\n  ut_step({columns}) AS (\n    SELECT {columns} FROM ut_seed\n    UNION ALL\n    SELECT ut_key, {next}\n    FROM ut_step WHERE {guard}\n  )\nSELECT {result} FROM ut_step WHERE {stop} ORDER BY ut_key;"
+        "WITH RECURSIVE\n  ut_seed({columns}) AS (VALUES {values}),\n  ut_step({columns}) AS (\n    SELECT {columns} FROM ut_seed\n    UNION ALL\n    SELECT {key_update}, {next}\n    FROM ut_step WHERE {guard}\n  )\nSELECT {result} FROM ut_step WHERE {selection} ORDER BY ut_key;"
     )
 }

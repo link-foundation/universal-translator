@@ -219,3 +219,10 @@ The before-and-after Rocq regression checks whether the generated program
 assigns the loop's returned scalar state. The updated independent Loops/While
 example passes the native and recursive read-back probes in both engines.
 See [bounded source reproduction](rocq-loop-result.v).
+
+Native SQLite and both engines now agree on the positive Loops/While fixture,
+a negative seed with repeated output and a seed producing no rows. The two
+SQLite readers reject incorrect ordinal increments, a changed row selector,
+ambiguous ordering, zero and real division, and unproven termination. The task
+has verified fixtures for 122 textual targets. Only Swift 1 remains open for
+this task. [Native regression](sqlite-while-output.mjs)

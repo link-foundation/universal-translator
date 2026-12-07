@@ -7,6 +7,7 @@ const arithmetic = new Map([
   ['add', (left, right) => left + right],
   ['subtract', (left, right) => left - right],
   ['multiply', (left, right) => left * right],
+  ['divide', (left, right) => Math.trunc(left / right)],
   ['remainder', (left, right) => left % right],
 ]);
 const comparisons = new Map([
@@ -165,9 +166,7 @@ function evaluateInteger(expression, values, fail) {
       );
   }
   if (!Number.isSafeInteger(result)) {
-    return fail(
-      'integer overflow or zero remainder divisor in recursive query'
-    );
+    return fail('integer overflow or zero divisor in recursive query');
   }
   return result;
 }
@@ -178,7 +177,7 @@ function evaluateCondition(condition_, evaluate) {
 }
 
 export function validateTransitions(
-  { rows, bindings, guard, next, result },
+  { rows, bindings, guard, next, result, ordered = false },
   fail,
   requirePositiveZero = false
 ) {
@@ -188,7 +187,17 @@ export function validateTransitions(
       bindings.map((binding, index) => [binding, row[index]])
     );
     const evaluate = (expression) => evaluateInteger(expression, values, fail);
-    while (evaluateCondition(guard, evaluate)) {
+    while (true) {
+      const takeStep = evaluateCondition(guard, evaluate);
+      if (ordered ? takeStep : !takeStep) {
+        const output = evaluate(result);
+        if (requirePositiveZero && Object.is(output, -0)) {
+          fail('SQLite cannot preserve a negative zero result');
+        }
+      }
+      if (!takeStep) {
+        break;
+      }
       remaining -= 1;
       if (remaining < 0) {
         fail(
@@ -199,10 +208,6 @@ export function validateTransitions(
       values = new Map(
         bindings.map((binding, index) => [binding, evaluated[index]])
       );
-    }
-    const output = evaluate(result);
-    if (requirePositiveZero && Object.is(output, -0)) {
-      fail('SQLite cannot preserve a negative zero result');
     }
   }
 }
@@ -222,7 +227,33 @@ function updateStatement(binding, value) {
   });
 }
 
-export function liftRecursion({ rows, bindings, guard, next, result }) {
+export function liftRecursion({
+  rows,
+  bindings,
+  guard,
+  next,
+  result,
+  ordered,
+}) {
+  if (ordered) {
+    const [binding] = bindings;
+    return node('Statements', {
+      statements: [
+        node('Declaration', {
+          name: binding,
+          type: 'integer',
+          value: number(rows[0].row[0]),
+        }),
+        node('While', {
+          condition: guard,
+          body: block([
+            node('Print', { value: result, newline: true }),
+            assignment(binding, next[0]),
+          ]),
+        }),
+      ],
+    });
+  }
   const declarations = next.flatMap((value, index) => {
     const binding = temporary(index);
     const conditional = value.kind === 'Choice';
@@ -383,21 +414,31 @@ const plainIntegerFunction = (function_) =>
     ({ type, annotations }) => type === 'integer' && !annotations?.length
   );
 
-function recurrenceInputs(program, fail) {
-  const { functions, main } = program;
-  const [function_] = functions ?? [];
+function closedMain(program) {
+  const { main } = program;
   if (
-    functions?.length !== 1 ||
-    !plainIntegerFunction(function_) ||
     ['definitions', 'imports', 'mainParameters'].some(
       (field) => program[field]?.length
     ) ||
-    main?.parameters?.length ||
-    !main?.statements?.length
+    main?.parameters?.length
   ) {
     return undefined;
   }
-  const rows = literalArguments(main.statements, function_, fail);
+  return main?.statements;
+}
+
+function recurrenceInputs(program, fail) {
+  const { functions } = program;
+  const [function_] = functions ?? [];
+  const statements = closedMain(program);
+  if (
+    functions?.length !== 1 ||
+    !plainIntegerFunction(function_) ||
+    !statements?.length
+  ) {
+    return undefined;
+  }
+  const rows = literalArguments(statements, function_, fail);
   return rows.length ? { function_, rows } : undefined;
 }
 
@@ -560,6 +601,62 @@ function recoveredPlan(function_, inputs, fail) {
   };
 }
 
+const executable = (statements) =>
+  statements?.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank');
+
+function scalarLoop(program) {
+  if (program.functions?.length) {
+    return undefined;
+  }
+  const statements = executable(closedMain(program));
+  if (statements?.length !== 2) {
+    return undefined;
+  }
+  const [initial, loop] = statements;
+  if (
+    initial.kind !== 'Declaration' ||
+    initial.type !== 'integer' ||
+    !portableInteger(initial.value, false) ||
+    loop.kind !== 'While'
+  ) {
+    return undefined;
+  }
+  return { initial, loop };
+}
+
+// The SQL ordinal increases on every transition, independently of the scalar.
+function printedLoopPlan(program, fail) {
+  const scalar = scalarLoop(program);
+  if (!scalar) {
+    return undefined;
+  }
+  const { initial, loop } = scalar;
+  const body = executable(loop.body?.statements);
+  if (body?.length !== 2) {
+    return undefined;
+  }
+  const [output, update] = body;
+  if (
+    output.kind !== 'Print' ||
+    output.newline !== true ||
+    update.kind !== 'Assignment' ||
+    update.operator !== '=' ||
+    update.name !== initial.name
+  ) {
+    return undefined;
+  }
+  const binding = stateBinding(0);
+  const variables = new Map([[initial.name, binding]]);
+  return {
+    ordered: true,
+    rows: [{ key: 0, row: [initial.value.value] }],
+    bindings: [binding],
+    guard: condition(loop.condition, variables, fail, false),
+    next: [integerExpression(update.value, variables, fail, false)],
+    result: integerExpression(output.value, variables, fail, false),
+  };
+}
+
 export function planSqliteRecurrence(program) {
   const fail = (message) => {
     throw new UnsupportedRecurrence(message);
@@ -567,7 +664,11 @@ export function planSqliteRecurrence(program) {
   try {
     const inputs = recurrenceInputs(program, fail);
     if (!inputs) {
-      return undefined;
+      const plan = printedLoopPlan(program, fail);
+      if (plan) {
+        validateTransitions(plan, fail, true);
+      }
+      return plan;
     }
     const { function_, rows } = inputs;
     const recurrence = recoveredPlan(function_, rows, fail);
@@ -591,10 +692,11 @@ export function normalizeSqliteRecurrence(program) {
   if (!plan) {
     return program;
   }
-  const [function_, ...statements] = liftRecursion(plan).statements;
+  const lifted = liftRecursion(plan).statements;
+  const functions = plan.ordered ? [] : lifted.splice(0, 1);
   return {
     ...program,
-    functions: [function_],
-    main: { ...program.main, statements },
+    functions,
+    main: { ...program.main, statements: lifted },
   };
 }

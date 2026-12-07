@@ -49,7 +49,7 @@ fn sqlite_recursive_cte_checks_order_cardinality_arithmetic_and_termination() {
     for (old, value, reason) in [
         ("(2, 1, 3)", "(7, 1, 3)", "distinct seed key"),
         ("steps <= 0", "steps < 0", "complement"),
-        ("-value + steps", "value % 0", "zero remainder divisor"),
+        ("-value + steps", "value % 0", "zero divisor"),
         (
             "-value + steps",
             "9007199254740991 + steps",
@@ -63,6 +63,88 @@ fn sqlite_recursive_cte_checks_order_cardinality_arithmetic_and_termination() {
             .unwrap_err();
         assert!(error.to_string().contains(reason), "{error}");
     }
+}
+
+#[test]
+fn sqlite_recursive_cte_preserves_output_before_each_scalar_update() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-while/loops-while.sql");
+    let source = "let value = 1024; while (1 <= value) { \
+        console.log(value); value = Math.trunc(value / 2); }";
+    let lifted = check_equivalence(
+        &translator,
+        (sql, "sql"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(lifted.equivalent, "{:?}", lifted.differences);
+    let tree = translator.to_meta(sql, "sql").unwrap();
+    let statements = tree.node("main").unwrap().nodes("statements");
+    assert!(statements[1].is("While"));
+    let body = statements[1].node("body").unwrap().nodes("statements");
+    assert!(body[0].is("Print") && body[1].is("Assignment"));
+
+    let emitted = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(emitted.equivalent, "{:?}", emitted.differences);
+    assert!(emitted.translation.contains("SELECT ut_key + 1,"));
+    assert!(emitted.translation.contains("ORDER BY ut_key;"));
+
+    let changed = sql.replace("SELECT amount FROM", "SELECT amount + 1 FROM");
+    for (translation, equivalent) in [(sql, true), (changed.as_str(), false)] {
+        let read_back = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (Some(translation), "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            read_back.equivalent, equivalent,
+            "{:?}",
+            read_back.differences
+        );
+    }
+}
+
+#[test]
+fn sqlite_recursive_cte_checks_scalar_output_order_and_each_transition() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-while/loops-while.sql");
+    for (before, after, reason) in [
+        ("(0, 1024)", "(0, 1024), (1, 16)", "one ordered seed"),
+        ("visit + 1", "visit + 2", "row key increment of one"),
+        (
+            "WHERE 1 <= amount ORDER BY",
+            "WHERE 0 <= amount ORDER BY",
+            "match the recursive guard",
+        ),
+        (
+            "ORDER BY visit",
+            "ORDER BY amount",
+            "ordered by the seed key",
+        ),
+        ("amount / 2", "amount / 0", "zero divisor"),
+        ("amount / 2", "amount / 2.0", "portable integer arithmetic"),
+        ("amount / 2", "amount", "termination"),
+    ] {
+        let error = translator
+            .to_meta(&sql.replace(before, after), "sql")
+            .unwrap_err();
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+    let real_division = "let value = 1024; while (1 <= value) { \
+        console.log(value); value = value / 2; }";
+    let error = translator
+        .translate(real_division, "javascript", "sql", Mode::Literal)
+        .unwrap_err();
+    assert!(error.to_string().contains("non-query-program"), "{error}");
 }
 
 const SQLITE_FUNCTION: &str =

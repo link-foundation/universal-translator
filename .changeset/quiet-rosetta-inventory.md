@@ -65,3 +65,5 @@ Read LLVM `printf` output from validated format and UTF-8 constants in both tran
 Read signed WebAssembly `i32`-to-`i64` widening in both binary translators and verify the pinned Loops/Foreach contract against independent native programs.
 
 Preserve the scalar state returned by a Rocq loop action in both translators. Verify the Loops/While fixture with the Rocq runtime and both engines.
+
+Read and write closed scalar loops with ordered SQLite output before each state transition in both translators. Verify integer division and the Loops/While contract using native SQLite.

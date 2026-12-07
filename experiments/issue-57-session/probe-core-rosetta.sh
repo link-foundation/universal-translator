@@ -5,6 +5,7 @@ translator=${1:?Pass the path to the Rust translator}
 export LUA=${LUA:-lua5.3}
 
 bun experiments/issue-57-session/go-switch.mjs "$translator"
+bun experiments/issue-57-session/sqlite-while-output.mjs "$translator"
 bun scripts/check-rosetta.mjs probe 19 pascal,ada,d,nim "$translator"
 bun scripts/check-rosetta.mjs probe 96 pascal,ada,d,nim "$translator"
 bun scripts/check-rosetta.mjs probe 563 \
@@ -13,7 +14,7 @@ bun scripts/check-rosetta.mjs probe 563 \
 bun scripts/check-rosetta.mjs probe 1331 \
   javascript,c,cpp,go,java,lua,python,ruby,rust,typescript,wat "$translator"
 bun scripts/check-rosetta.mjs probe 1172 \
-  javascript,bash,c,cpp,fortran,go,java,lua,perl,php,python,ruby,rust,typescript,wat "$translator"
+  javascript,bash,c,cpp,fortran,go,java,lua,perl,php,python,ruby,rust,sql,typescript,wat "$translator"
 bun scripts/check-rosetta.mjs probe 1170 \
   javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat "$translator"
 bun scripts/check-rosetta.mjs probe 1173 \

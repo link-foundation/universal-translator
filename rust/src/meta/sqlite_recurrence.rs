@@ -11,6 +11,7 @@ pub(crate) const BRANCH_LIMIT: usize = 32;
 const RECURRENCE_NAME: &str = "sqlite-recurrence";
 
 pub(crate) struct Plan {
+    pub(crate) ordered: bool,
     pub(crate) rows: Vec<Vec<f64>>,
     pub(crate) bindings: Vec<String>,
     pub(crate) guard: Node,
@@ -87,7 +88,10 @@ pub(crate) fn integer_expression(
         }
         "SqlBinary" | "Binary"
             if expression.is(if sql { "SqlBinary" } else { "Binary" })
-                && matches!(operator, "add" | "subtract" | "multiply" | "remainder") =>
+                && matches!(
+                    operator,
+                    "add" | "subtract" | "multiply" | "divide" | "remainder"
+                ) =>
         {
             Ok(binary(
                 operator,
@@ -190,6 +194,7 @@ fn evaluate_integer(expression: &Node, values: &BTreeMap<&str, f64>) -> Option<f
                 "add" => left + right,
                 "subtract" => left - right,
                 "multiply" => left * right,
+                "divide" => (left / right).trunc(),
                 "remainder" => left % right,
                 _ => return None,
             }
@@ -218,7 +223,7 @@ pub(crate) fn validate_transitions(
     fail: Diagnostic,
     require_positive_zero: bool,
 ) -> Result<()> {
-    let calc_error = || fail("integer overflow or zero remainder divisor in recursive query");
+    let calc_error = || fail("integer overflow or zero divisor in recursive query");
     let bind = |row: Vec<_>| plan.bindings.iter().map(String::as_str).zip(row).collect();
     let mut remaining = TRANSITION_LIMIT;
     for row in &plan.rows {
@@ -227,11 +232,14 @@ pub(crate) fn validate_transitions(
             let evaluate =
                 |expression| evaluate_integer(expression, &values).ok_or_else(calc_error);
             let take_step = evaluate_condition(&plan.guard, &values).ok_or_else(calc_error)?;
-            if !take_step {
+            let emits_row = if plan.ordered { take_step } else { !take_step };
+            if emits_row {
                 let output = evaluate(&plan.result)?;
                 if require_positive_zero && output == 0.0 && output.is_sign_negative() {
                     return Err(fail("SQLite cannot preserve a negative zero result"));
                 }
+            }
+            if !take_step {
                 break;
             }
             remaining = remaining.checked_sub(1).ok_or_else(|| {
@@ -278,6 +286,7 @@ fn update_statement(binding: &str, mut value: Node) -> Node {
 
 pub(crate) fn lift_recursion(
     Plan {
+        ordered,
         rows,
         bindings,
         guard,
@@ -285,6 +294,24 @@ pub(crate) fn lift_recursion(
         result,
     }: Plan,
 ) -> Node {
+    if ordered {
+        let binding = &bindings[0];
+        let initial = Node::new("Declaration")
+            .with("name", binding.as_str())
+            .with("type", "integer")
+            .with("value", number(rows[0][0]));
+        let output = Node::new("Print")
+            .with("value", result)
+            .with("newline", true);
+        let update = assignment(
+            binding,
+            next.into_iter().next().expect("checked scalar update"),
+        );
+        let loop_ = Node::new("While")
+            .with("condition", guard)
+            .with("body", block(vec![output, update]));
+        return Node::new("Statements").with("statements", vec![initial, loop_]);
+    }
     let callee = RECURRENCE_NAME;
     let mut updates = Vec::new();
     for (index, value) in next.into_iter().enumerate() {
@@ -537,6 +564,7 @@ fn control_plan(function: &Node, mut rows: Vec<Vec<f64>>, fail: Diagnostic) -> O
         row.extend([0.0, entry as f64]);
     }
     Some(Plan {
+        ordered: false,
         rows,
         bindings,
         guard: binary("notEqual", location, number(0.0)),
@@ -649,6 +677,7 @@ fn recover_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<
     let guard = condition(loop_.node("condition")?, &variables, fail, false).ok()?;
     let result = integer_expression(output.node("left")?, &variables, fail, false).ok()?;
     Some(Plan {
+        ordered: false,
         rows: rows.to_vec(),
         bindings,
         guard,
@@ -657,12 +686,61 @@ fn recover_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<
     })
 }
 
+// The ordinal tracks evaluation order separately from the mutable scalar.
+fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
+    let main = program.node("main")?;
+    if ["definitions", "imports", "functions", "mainParameters"]
+        .iter()
+        .any(|field| !program.nodes(field).is_empty())
+        || !main.nodes("parameters").is_empty()
+    {
+        return None;
+    }
+    let [initial, loop_] = executable_statements(main).try_into().ok()?;
+    if !initial.is("Declaration") || initial.str("type") != Some("integer") || !loop_.is("While") {
+        return None;
+    }
+    let value = integer_literal(initial.node("value")?)?;
+    if value == 0.0 && value.is_sign_negative() {
+        return None;
+    }
+    let [output, update] = executable_statements(loop_.node("body")?).try_into().ok()?;
+    if !output.is("Print") || output.flag("newline") != Some(true) {
+        return None;
+    }
+    let variable = initial.str("name")?;
+    let binding = state_binding(0);
+    let variables = BTreeMap::from([(variable, binding.as_str())]);
+    let guard = condition(loop_.node("condition")?, &variables, fail, false).ok()?;
+    let result = integer_expression(output.node("value")?, &variables, fail, false).ok()?;
+    let next =
+        integer_expression(assigned_value(update, variable)?, &variables, fail, false).ok()?;
+    Some(Plan {
+        ordered: true,
+        rows: vec![vec![value]],
+        bindings: vec![binding],
+        guard,
+        next: vec![next],
+        result,
+    })
+}
+
+fn executable_statements(body: &Node) -> Vec<&Node> {
+    body.nodes("statements")
+        .into_iter()
+        .filter(|statement| !matches!(statement.kind.as_str(), "Comment" | "Blank"))
+        .collect()
+}
+
 pub(crate) fn plan(program: &Node) -> Option<Plan> {
     let fail = |message: &str| GrammarError::new(message.to_owned());
-    let (function, rows) = recurrence_inputs(program)?;
-    let (plan, require_positive_zero) = match recover_plan(function, &rows, &fail) {
-        Some(plan) => (plan, false),
-        None => (control_plan(function, rows, &fail)?, true),
+    let (plan, require_positive_zero) = if let Some((function, rows)) = recurrence_inputs(program) {
+        match recover_plan(function, &rows, &fail) {
+            Some(plan) => (plan, false),
+            None => (control_plan(function, rows, &fail)?, true),
+        }
+    } else {
+        (printed_loop_plan(program, &fail)?, true)
     };
     validate_transitions(&plan, &fail, require_positive_zero).ok()?;
     Some(plan)
@@ -676,10 +754,15 @@ pub(crate) fn normalize(program: Node) -> Node {
     let Some(plan) = plan(&program) else {
         return program;
     };
+    let ordered = plan.ordered;
     let mut lifted = lift_recursion(plan).node_list("statements").into_iter();
-    let function = lifted.next().expect("lifted SQLite function");
+    let functions: Vec<_> = if ordered {
+        Vec::new()
+    } else {
+        lifted.next().into_iter().collect()
+    };
     let main = program.node("main").expect("checked SQLite main").clone();
     program
-        .with("functions", vec![function])
+        .with("functions", functions)
         .with("main", main.with("statements", lifted.collect::<Vec<_>>()))
 }

@@ -120,10 +120,24 @@ function recursion(parser, seed, state, fail) {
   parser.expect('all');
   parser.expect('select');
   if (identifier(parser) !== state.columns[0]) {
-    fail('expected the recursive term to preserve the row key');
+    fail('expected the recursive term to carry the row key');
+  }
+  const ordered = parser.accept('+');
+  if (ordered) {
+    const increment = parser.expression();
+    if (
+      state.columns.length !== 2 ||
+      increment.kind !== 'Number' ||
+      increment.type === 'real' ||
+      increment.value !== 1
+    ) {
+      fail('expected a scalar state and a row key increment of one');
+    }
   }
   parser.expect(',');
-  const next = list(parser, (p) => updateExpression(p, fail));
+  const next = list(parser, (p) =>
+    ordered ? p.expression() : updateExpression(p, fail)
+  );
   parser.expect('from');
   if (
     identifier(parser) !== state.table ||
@@ -134,7 +148,7 @@ function recursion(parser, seed, state, fail) {
   parser.expect('where');
   const guard = parser.expression();
   parser.expect(')');
-  return { next, guard };
+  return { next, guard, ordered };
 }
 
 function terminalRow(parser, state, fail) {
@@ -177,22 +191,28 @@ export function readSqliteRecurrence(parser) {
     .map((column, index) => [column, stateBinding(index)]);
   const columns = new Map(entries);
   const bindings = entries.map(([, binding]) => binding);
+  const { ordered } = recursive;
+  if (ordered && (rows.length !== 1 || rows[0].key !== 0)) {
+    fail('expected one ordered seed with row key zero');
+  }
   const next = recursive.next.map((item) =>
     integerExpression(item, columns, fail)
   );
   const guard = condition(recursive.guard, columns, fail);
   const stop = condition(terminal.stop, columns, fail);
-  const inverse = operatorComplement(guard.operator);
-  if (
-    JSON.stringify(stop) !== JSON.stringify({ ...guard, operator: inverse })
-  ) {
+  const selection = ordered
+    ? guard
+    : { ...guard, operator: operatorComplement(guard.operator) };
+  if (JSON.stringify(stop) !== JSON.stringify(selection)) {
     fail(
-      'expected the final selection to be the complement of the recursive guard'
+      ordered
+        ? 'expected the ordered selection to match the recursive guard'
+        : 'expected the final selection to be the complement of the recursive guard'
     );
   }
   const result = integerExpression(terminal.result, columns, fail);
-  const plan = { rows, bindings, guard, next, result };
-  validateTransitions(plan, fail);
+  const plan = { rows, bindings, guard, next, result, ordered };
+  validateTransitions(plan, fail, ordered);
   return liftRecursion(plan);
 }
 
@@ -200,6 +220,7 @@ const spellings = new Map([
   ['add', '+'],
   ['subtract', '-'],
   ['multiply', '*'],
+  ['divide', '/'],
   ['remainder', '%'],
   ['equal', '='],
   ['notEqual', '<>'],
@@ -238,20 +259,29 @@ function writeValue(expression) {
   }
 }
 
-export function writeSqliteRecurrence({ rows, bindings, guard, next, result }) {
+export function writeSqliteRecurrence({
+  rows,
+  bindings,
+  guard,
+  next,
+  result,
+  ordered,
+}) {
   const columns = ['ut_key', ...bindings.map(sqlBinding)].join(', ');
   const values = rows.map(({ key, row }) => `(${[key, ...row].join(', ')})`);
-  const inverse = operatorComplement(guard.operator);
-  const stop = { ...guard, operator: inverse };
+  const selection = ordered
+    ? guard
+    : { ...guard, operator: operatorComplement(guard.operator) };
+  const keyUpdate = ordered ? 'ut_key + 1' : 'ut_key';
   return [
     'WITH RECURSIVE',
     `  ut_seed(${columns}) AS (VALUES ${values.join(', ')}),`,
     `  ut_step(${columns}) AS (`,
     `    SELECT ${columns} FROM ut_seed`,
     '    UNION ALL',
-    `    SELECT ut_key, ${next.map(writeValue).join(', ')}`,
+    `    SELECT ${keyUpdate}, ${next.map(writeValue).join(', ')}`,
     `    FROM ut_step WHERE ${writeValue(guard)}`,
     '  )',
-    `SELECT ${writeValue(result)} FROM ut_step WHERE ${writeValue(stop)} ORDER BY ut_key;`,
+    `SELECT ${writeValue(result)} FROM ut_step WHERE ${writeValue(selection)} ORDER BY ut_key;`,
   ].join('\n');
 }

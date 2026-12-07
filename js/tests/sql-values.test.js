@@ -179,7 +179,7 @@ describe('closed recursive SQLite queries', () => {
     for (const [old, value, reason] of [
       ['(2, 1, 3)', '(7, 1, 3)', /distinct seed key/u],
       ['steps <= 0', 'steps < 0', /complement/u],
-      ['-value + steps', 'value % 0', /zero remainder divisor/u],
+      ['-value + steps', 'value % 0', /zero divisor/u],
       ['-value + steps', '9007199254740991 + steps', /integer overflow/u],
       ['steps - 1', 'steps', /termination/u],
       ['-value + steps', 'output_key', /over the recursion state/u],
@@ -189,6 +189,82 @@ describe('closed recursive SQLite queries', () => {
         reason
       );
     }
+  });
+});
+
+describe('SQLite output from each scalar loop iteration', () => {
+  const sql = readFileSync(
+    new URL(
+      '../../examples/rosetta/loops-while/loops-while.sql',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const source = `let value = 1024;
+    while (1 <= value) {
+      console.log(value);
+      value = Math.trunc(value / 2);
+    }`;
+
+  it('lifts the output effect inside the loop and writes ordered rows', () => {
+    const lifted = checkEquivalence(translator, {
+      source: sql,
+      from: 'sql',
+      to: 'javascript',
+    });
+    assert.ok(lifted.equivalent, JSON.stringify(lifted.differences));
+    assert.match(lifted.translation, /while \([^)]+\) \{\n\s+console\.log/u);
+    const emitted = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(emitted.equivalent, JSON.stringify(emitted.differences));
+    assert.match(emitted.translation, /SELECT ut_key \+ 1,/u);
+    assert.match(emitted.translation.trimEnd(), /ORDER BY ut_key;$/u);
+
+    for (const [translation, equivalent] of [
+      [sql, true],
+      [sql.replace('SELECT amount FROM', 'SELECT amount + 1 FROM'), false],
+    ]) {
+      const readBack = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'sql',
+        translation,
+      });
+      assert.equal(readBack.equivalent, equivalent);
+    }
+  });
+
+  it('requires a deterministic ordinal, guarded output and portable arithmetic', () => {
+    for (const [before, after, reason] of [
+      ['(0, 1024)', '(0, 1024), (1, 16)', /one ordered seed/u],
+      ['visit + 1', 'visit + 2', /row key increment of one/u],
+      [
+        'WHERE 1 <= amount ORDER BY',
+        'WHERE 0 <= amount ORDER BY',
+        /match the recursive guard/u,
+      ],
+      ['ORDER BY visit', 'ORDER BY amount', /ordered by the seed key/u],
+      ['amount / 2', 'amount / 0', /zero divisor/u],
+      ['amount / 2', 'amount / 2.0', /portable integer arithmetic/u],
+      ['amount / 2', 'amount', /termination/u],
+    ]) {
+      assert.throws(
+        () => translator.toMeta(sql.replace(before, after), 'sql'),
+        reason
+      );
+    }
+    assert.throws(
+      () =>
+        translator.translate(
+          source.replace('Math.trunc(value / 2)', 'value / 2'),
+          'javascript',
+          'sql'
+        ),
+      /non-query-program/u
+    );
   });
 });
 

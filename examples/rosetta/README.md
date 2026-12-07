@@ -138,6 +138,8 @@ wat2wasm examples/rosetta/loops-while/loops-while.wat -o .cache/rosetta-loops-wh
 java -cp .cache/rosetta-loops-while Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-while/loops-while.wasm
 LUA=lua5.3 node scripts/check-rosetta.mjs probe 1172 javascript,bash,c,cpp,fortran,go,java,lua,perl,php,python,ruby,rust,typescript,wat
+sqlite3 -batch :memory: < examples/rosetta/loops-while/loops-while.sql
+bun scripts/check-rosetta.mjs probe 1172 sql target/debug/universal-translator
 ```
 
 Run the controlled-language probe with both engines after building the CLI.
