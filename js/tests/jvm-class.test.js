@@ -39,6 +39,9 @@ const stringBuilders = readFileSync(
     import.meta.url
   )
 );
+const fileBytes = readFileSync(
+  new URL('../../examples/programs/binary/JvmFileBytes.class', import.meta.url)
+);
 // The final method attribute contains 35 frame bytes before the class attributes.
 const frameTable = stackFrames.length - 2 - 35;
 
@@ -187,6 +190,50 @@ describe('JVM class files', () => {
       ],
     ];
     for (const [source, message] of invalid) {
+      expect(() => readJvmClass(source)).toThrow(message);
+    }
+  });
+});
+
+describe('JVM byte file operations', () => {
+  it('lifts default NIO calls in order and lets the write return its path', () => {
+    const calls = readJvmClass(fileBytes)
+      .main.code.filter(([kind]) => kind === 'host-io')
+      .map(([, name]) => name);
+    expect(calls).toEqual([
+      'read_file_bytes',
+      'write_file_bytes',
+      'read_file_bytes',
+      'write_file_bytes',
+      'write_file_bytes',
+      'read_file_bytes',
+      'write_file_bytes',
+    ]);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(fileBytes);
+    for (const language of ['javascript', 'typescript', 'python', 'rust']) {
+      const source = translator.translateJvmClass(fileBytes, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+
+  it('rejects unsupported file call names, varargs and normalized paths', () => {
+    for (const [original, replacement, message] of [
+      [[0x03, 0xbd], [0x04], 'expected an empty JVM file varargs array'],
+      [
+        Buffer.from('readAllBytes'),
+        Buffer.from('readAllBytez'),
+        'unsupported static method',
+      ],
+      [
+        Buffer.from('input.bin'),
+        Buffer.from('input//in'),
+        'expected a portable literal JVM file path',
+      ],
+    ]) {
+      const source = replaceBytes(original, replacement, fileBytes);
       expect(() => readJvmClass(source)).toThrow(message);
     }
   });

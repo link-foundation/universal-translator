@@ -19,6 +19,8 @@ pub enum HostIo {
     JoinText,
     ShowInteger,
     DecodeUtf8Slice,
+    ReadFileBytes,
+    WriteFileBytes,
 }
 
 impl HostIo {
@@ -52,9 +54,18 @@ impl HostIo {
         if self == Self::DecodeUtf8Slice {
             return "decode_utf8_slice";
         }
+        self.names().0
+    }
+
+    fn names(self) -> (&'static str, &'static str) {
+        match self {
+            Self::ReadFileBytes => return ("read_file_bytes", "ReadFileBytes"),
+            Self::WriteFileBytes => return ("write_file_bytes", "WriteFileBytes"),
+            _ => {}
+        }
         Self::OPERATIONS
             .iter()
-            .find_map(|(name, _, op)| (*op == self).then_some(*name))
+            .find_map(|(name, kind, op)| (*op == self).then_some((*name, *kind)))
             .expect("listed host operation")
     }
 
@@ -65,7 +76,7 @@ impl HostIo {
     pub fn parameters(self) -> usize {
         match self {
             Self::ReadLine => 0,
-            Self::WriteFile | Self::JoinText => 2,
+            Self::WriteFile | Self::WriteFileBytes | Self::JoinText => 2,
             Self::DecodeUtf8Slice => 3,
             _ => 1,
         }
@@ -78,10 +89,7 @@ impl HostIo {
                 .and_then(|operation| operation.expression(args))
                 .ok_or_else(|| GrammarError::new("UTF-8 slice needs memory, offset and length"));
         }
-        let kind = Self::OPERATIONS
-            .iter()
-            .find_map(|(_, kind, op)| (*op == self).then_some(*kind))
-            .expect("listed host operation");
+        let (_, kind) = self.names();
         match self {
             Self::ProcessArguments => {
                 let flag = args.pop().and_then(|value| value.number("value"));

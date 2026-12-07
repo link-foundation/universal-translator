@@ -28,22 +28,62 @@ for (const [target, source] of Object.entries(sources)) {
   }
 }
 for (const [format, binaries] of Object.entries(test.binaries)) {
+  const targets =
+    format === 'jvm-class'
+      ? ['javascript', 'typescript', 'python', 'rust']
+      : ['javascript'];
   for (const [index, bytes] of binaries.entries()) {
     const sample = Buffer.from(bytes, 'base64');
     const runs = [test.runs[index]];
     assertBehavior(observeProgram, sample, format, runs);
-    if (format === 'wasm') {
-      for (const engine of engines) {
-        const output = engine.binary(sample, format);
-        engine.assertMeaning(sample, output, format);
-        assertBehavior(observeProgram, output, 'javascript', runs);
+    for (const engine of engines) {
+      for (const target of targets) {
+        const output = engine.binary(sample, format, target);
+        engine.assertMeaning(sample, output, format, target);
+        assertBehavior(observeProgram, output, target, runs);
         console.log(
-          `Verified File input/output for ${format} case ${index + 1} with ${engine.name}`
+          `Verified File input/output for ${format} case ${index + 1} to ${target} with ${engine.name}`
         );
       }
     }
   }
   console.log(`Verified native File input/output for ${format}`);
+}
+
+const jvmFileBytes = await readFile(
+  new URL('../../examples/programs/binary/JvmFileBytes.class', import.meta.url)
+);
+const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
+const alternate = Buffer.from([0xff, 0x00, 0x80]);
+const jvmRuns = [
+  [octets, alternate],
+  [Buffer.alloc(0), octets],
+  [alternate, Buffer.alloc(0)],
+].map(([input, replacement]) => ({
+  files: {
+    'input.bin': input,
+    'replacement.bin': replacement,
+    'stage.bin': 'stale',
+    'output.bin': 'stale',
+    'snapshot.bin': 'stale',
+  },
+  stdout: '',
+  written: {
+    'stage.bin': replacement,
+    'output.bin': input,
+    'snapshot.bin': replacement,
+  },
+}));
+assertBehavior(observeProgram, jvmFileBytes, 'jvm-class', jvmRuns);
+for (const engine of engines) {
+  for (const target of ['javascript', 'typescript', 'python', 'rust']) {
+    const output = engine.binary(jvmFileBytes, 'jvm-class', target);
+    engine.assertMeaning(jvmFileBytes, output, 'jvm-class', target);
+    assertBehavior(observeProgram, output, target, jvmRuns);
+    console.log(
+      `Verified JVM file bytes and ordered I/O to ${target} with ${engine.name}`
+    );
+  }
 }
 
 const wasmHostIo = await readFile(

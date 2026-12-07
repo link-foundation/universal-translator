@@ -3,12 +3,10 @@ import { textOperation } from '../meta/text-operations.js';
 import { node } from '../meta/tree.js';
 
 const operations = new Map(
-  [...ioOperations]
-    .filter(([, spec]) => spec.machine !== false)
-    .map(([kind, spec]) => [
-      spec.name.replaceAll('-', '_'),
-      { kind, parameters: spec.parameters.length },
-    ])
+  [...ioOperations].map(([kind, spec]) => [
+    spec.name.replaceAll('-', '_'),
+    { kind, parameters: spec.parameters.length, machine: spec.machine },
+  ])
 );
 operations.set('process_arguments', {
   kind: 'ProcessArguments',
@@ -17,10 +15,11 @@ operations.set('process_arguments', {
 operations.set('join_text', { kind: 'JoinText', parameters: 2 });
 operations.set('show_integer', { kind: 'ShowInteger', parameters: 1 });
 
+const available = [...operations].filter(([, spec]) => spec.machine !== false);
 export const machineIoName = new Map(
-  [...operations].map(([name, { kind }]) => [kind, name])
+  available.map(([name, { kind }]) => [kind, name])
 );
-export const machineIoOperations = new Set(operations.keys());
+export const machineIoOperations = new Set(available.map(([name]) => name));
 export const machineIoParameters = (name) =>
   name === 'decode_utf8_slice' ? 3 : operations.get(name).parameters;
 

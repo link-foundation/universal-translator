@@ -7,6 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "machine_reader_jvm_arrays.rs"]
 mod arrays;
+#[path = "machine_reader_jvm_files.rs"]
+mod files;
 #[path = "machine_reader_jvm_flow.rs"]
 mod flow;
 #[path = "machine_reader_jvm_methods.rs"]
@@ -464,6 +466,7 @@ enum Kind {
     Long,
     Array,
     Builder,
+    FileReference,
     Text,
     Stdout,
 }
@@ -475,6 +478,7 @@ impl Kind {
             Self::Long => "long",
             Self::Array => "array",
             Self::Builder => "StringBuilder",
+            Self::FileReference => "JVM file reference",
             Self::Text => "text",
             Self::Stdout => "stdout",
         }
@@ -490,7 +494,7 @@ impl Kind {
             Self::Long => Verification::Long,
             Self::Text => Verification::Object("java/lang/String"),
             Self::Stdout => Verification::Object("java/io/PrintStream"),
-            Self::Array => Verification::Top,
+            Self::Array | Self::FileReference => Verification::Top,
             Self::Builder => Verification::Object(text::STRING_BUILDER),
         }
     }
@@ -509,6 +513,7 @@ enum Value<'a> {
     Number(Kind, Option<i64>),
     Array { id: usize, load: usize },
     Builder(usize),
+    FileReference(files::Reference),
     Text(Option<&'a str>),
     Stdout,
 }
@@ -519,6 +524,7 @@ impl Value<'_> {
             Self::Number(kind, _) => kind,
             Self::Array { .. } => Kind::Array,
             Self::Builder(_) => Kind::Builder,
+            Self::FileReference(_) => Kind::FileReference,
             Self::Text(_) => Kind::Text,
             Self::Stdout => Kind::Stdout,
         }
@@ -533,6 +539,7 @@ enum Local {
     Integer(Kind, Option<i64>),
     Array(usize),
     Builder(usize),
+    FileReference(files::Reference),
     Text,
 }
 
@@ -703,6 +710,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 (true, _, Some(Value::Text(_))) | (false, Local::Text, _) => Kind::Text,
                 (true, _, Some(Value::Array { .. })) | (false, Local::Array(_), _) => Kind::Array,
                 (true, _, Some(Value::Builder(_))) | (false, Local::Builder(_), _) => Kind::Builder,
+                (true, _, Some(Value::FileReference(_))) | (false, Local::FileReference(_), _) => {
+                    Kind::FileReference
+                }
                 _ => return Err(self.reader.error("unsupported reference local")),
             };
         }
@@ -711,6 +721,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             || matches!(previous, Local::Integer(other, _) if other != kind)
             || (matches!(previous, Local::Array(_)) && kind != Kind::Array)
             || (matches!(previous, Local::Builder(_)) && kind != Kind::Builder)
+            || (matches!(previous, Local::FileReference(_)) && kind != Kind::FileReference)
             || (previous == Local::Text && kind != Kind::Text)
             || (kind == Kind::Long
                 && !matches!(
@@ -725,6 +736,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         }
         if kind == Kind::Builder {
             return self.builder_local(slot, previous, write);
+        }
+        if kind == Kind::FileReference {
+            return self.file_local(slot, previous, write);
         }
         let mapped = self.slots[slot];
         if write {
@@ -1028,6 +1042,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
 
     fn invoke_static(&mut self) -> Result<()> {
         let (owner, name, descriptor) = self.pool.member(&mut self.reader, 10)?;
+        if self.invoke_file_method(owner, name, descriptor)? {
+            return Ok(());
+        }
         let method = self.methods.iter().find(|method| {
             method.is_private_static() && method.name == name && method.descriptor == descriptor
         });
@@ -1065,6 +1082,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             self.stack.iter().map(|value| match value {
                 Value::Array { id, .. } => Verification::Object(self.arrays[*id].descriptor),
                 Value::Builder(slot) => text::builder_verification(*slot, self.pending_builder),
+                Value::FileReference(reference) => Verification::Object(reference.descriptor()),
                 value => value.kind().verification(),
             }),
             "operand stack",
@@ -1083,6 +1101,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                     Local::Integer(kind, _) => kind.verification(),
                     Local::Array(id) => Verification::Object(self.arrays[id].descriptor),
                     Local::Builder(slot) => text::builder_verification(slot, self.pending_builder),
+                    Local::FileReference(reference) => Verification::Object(reference.descriptor()),
                     Local::Arguments => Verification::Object(ARGUMENTS_CLASS),
                     Local::Text => Kind::Text.verification(),
                     _ => Verification::Top,
@@ -1123,7 +1142,12 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.push(Value::Stdout)?;
             }
             0x57 => {
-                self.pop(Kind::Builder)?;
+                let kind = if matches!(self.stack.last(), Some(Value::FileReference(_))) {
+                    Kind::FileReference
+                } else {
+                    Kind::Builder
+                };
+                self.pop(kind)?;
             }
             0x59 => {
                 let builder = self.pop(Kind::Builder)?;
@@ -1136,6 +1160,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             0xbb => self.new_builder()?,
             0xc4 => self.wide()?,
             0xbc => self.new_array()?,
+            0xbd => self.new_file_arguments()?,
             0xbe => {
                 let (id, _) = self.pop_array()?;
                 self.push_integer(

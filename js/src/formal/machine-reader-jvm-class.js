@@ -9,6 +9,11 @@ import {
   jvmArrayIndexProcedure,
 } from './machine-reader-jvm-arrays.js';
 import {
+  invokeJvmFileMethod,
+  jvmFileLocal,
+  newJvmFileArguments,
+} from './machine-reader-jvm-files.js';
+import {
   isJvmIntegerBranch,
   jvmLoops,
   liftJvmLoop,
@@ -187,6 +192,8 @@ function verificationKind(value) {
       return 'class:java/lang/String';
     case 'array':
       return `class:${value.array.descriptor}`;
+    case 'file-reference':
+      return `class:${value.descriptor}`;
     case 'builder':
       return value.initialized
         ? `class:${stringBuilder}`
@@ -425,7 +432,7 @@ class MethodBody {
     const previous = this.locals[slot];
     if (type === 'reference') {
       type = (write ? this.stack.at(-1) : previous)?.type;
-      if (!['array', 'builder', 'text'].includes(type)) {
+      if (!['array', 'builder', 'file-reference', 'text'].includes(type)) {
         throw this.reader.error('unsupported reference local');
       }
     }
@@ -434,9 +441,13 @@ class MethodBody {
       this.arrayLocal(slot, previous, write);
       return;
     }
+    if (type === 'file-reference') {
+      jvmFileLocal(this, slot, previous, write);
+      return;
+    }
     if (type === 'builder') {
       if (write) {
-        this.locals[slot] = this.pop('builder');
+        this.locals[slot] = this.pop(type);
       } else {
         this.push(previous);
       }
@@ -805,6 +816,9 @@ class MethodBody {
 
   invokeStatic() {
     const [owner, name, descriptor] = member(this.reader, this.pool, 10);
+    if (invokeJvmFileMethod(this, owner, name, descriptor)) {
+      return;
+    }
     const method = this.methods.find(
       (candidate) =>
         !candidate.main &&
@@ -934,7 +948,11 @@ class MethodBody {
   referenceInstruction(opcode) {
     switch (opcode) {
       case 0x57:
-        this.pop('builder');
+        this.pop(
+          this.stack.at(-1)?.type === 'file-reference'
+            ? 'file-reference'
+            : 'builder'
+        );
         break;
       case 0x59: {
         const builder = this.pop('builder');
@@ -956,6 +974,9 @@ class MethodBody {
         break;
       case 0xbb:
         this.newBuilder();
+        break;
+      case 0xbd:
+        newJvmFileArguments(this);
         break;
       default:
         throw this.reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
