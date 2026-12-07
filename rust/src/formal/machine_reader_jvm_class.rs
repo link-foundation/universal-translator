@@ -353,6 +353,7 @@ struct TextLocal {
 #[derive(Clone, Copy)]
 enum Value<'a> {
     Number(Kind, Option<i64>),
+    LongComparison,
     Array { id: usize, load: usize },
     Builder(usize),
     FileReference(files::Reference),
@@ -370,7 +371,7 @@ impl Value<'_> {
             Self::Builder(_) => Kind::Builder,
             Self::FileReference(_) => Kind::FileReference,
             Self::Text(..) => Kind::Text,
-            Self::Utf16Length(_) => Kind::Int,
+            Self::Utf16Length(_) | Self::LongComparison => Kind::Int,
             Self::Utf8Bytes => Kind::PrimitiveArray("[B"),
             Self::Stdout => Kind::Stdout,
         }
@@ -913,6 +914,17 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 let value = self.number(Kind::Int)?;
                 self.push(Value::Number(Kind::Long, value))?;
             }
+            0x94 => {
+                self.reader.expect(
+                    self.reader.offset < self.reader.end
+                        && matches!(self.reader.source[self.reader.offset], 0x99..=0x9e),
+                    "lcmp requires an immediate comparison with zero",
+                )?;
+                self.pop(Kind::Long)?;
+                self.pop(Kind::Long)?;
+                // Keep the machine operands until the branch consumes this marker.
+                self.push(Value::LongComparison)?;
+            }
             0xb2 => {
                 let field = self.pool.member(&mut self.reader, 9)?;
                 if field != ("java/lang/System", "out", PRINT_STREAM) {
@@ -1031,10 +1043,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             "lessOrEqual",
         ];
         let relation = RELATIONS[usize::from(opcode - 0x99) % RELATIONS.len()];
-        self.pop(Kind::Int)?;
+        let value = self.pop(Kind::Int)?;
         if opcode >= 0x9f {
             self.pop(Kind::Int)?;
-        } else {
+        } else if !matches!(value, Value::LongComparison) {
             self.code.push(Instruction::Push(0.0));
         }
         Ok(relation)

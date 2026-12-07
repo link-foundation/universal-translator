@@ -17,8 +17,10 @@ import {
 } from './machine-reader-jvm-files.js';
 import {
   isJvmIntegerBranch,
+  jvmBranchCondition,
   jvmFlow,
   liftJvmLoop,
+  readJvmLongComparison,
 } from './machine-reader-jvm-flow.js';
 import {
   invokeJvmStringMethod,
@@ -383,6 +385,10 @@ class MethodBody {
   }
 
   integerInstruction(opcode) {
+    if (opcode === 0x94) {
+      readJvmLongComparison(this);
+      return;
+    }
     if (opcode === 0x85) {
       const { value } = this.pop('int');
       this.push({ type: 'long', width: 2, value });
@@ -1049,7 +1055,7 @@ class MethodBody {
       opcode === 0x75
     ) {
       this.arithmetic(opcode);
-    } else if ([0x84, 0x85, 0xc4].includes(opcode)) {
+    } else if ([0x84, 0x85, 0x94, 0xc4].includes(opcode)) {
       this.integerInstruction(opcode);
     } else if (
       opcode === 0xbc ||
@@ -1156,13 +1162,7 @@ class MethodBody {
   }
 
   branchCondition(opcode) {
-    this.pop('int');
-    if (opcode >= 0x9f) {
-      this.pop('int');
-    } else {
-      this.code.push(['push', 0]);
-    }
-    return integerBranches[(opcode - 0x99) % integerBranches.length];
+    return jvmBranchCondition(this, opcode, integerBranches);
   }
 
   constantBranch(relation, position, target, limit) {

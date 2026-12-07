@@ -167,6 +167,39 @@ it('lifts Jasmin long output with a version 46 header', () => {
   );
 });
 
+it('preserves long comparisons used directly by JVM branches', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/LongBranches.class',
+      import.meta.url
+    )
+  );
+  const translator = createTranslator();
+  const javascript = translator.translateJvmClass(source, 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMetaJvmClass(source),
+      translator.toMeta(javascript, 'javascript')
+    )
+  ).toBe(undefined);
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: javascript,
+      encoding: 'utf8',
+    })
+  ).toBe('-17\n4\n2\n');
+
+  const branch = [0x1f, 0x21, 0x94, 0x9c];
+  const rawResult = replaceBytes(branch, [0x1f, 0x21, 0x94, 0x57], source);
+  expect(() => readJvmClass(rawResult)).toThrow(
+    'lcmp requires an immediate comparison with zero'
+  );
+  const wrongOperand = replaceBytes(branch, [0x1f, 0x03], source);
+  expect(() => readJvmClass(wrongOperand)).toThrow(
+    'expected long on the instruction stack'
+  );
+});
+
 describe('JVM class files', () => {
   it('lifts bytecode after verifying compressed and full stack map frames', () => {
     expect(

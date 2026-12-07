@@ -890,6 +890,30 @@ fn lifts_jasmin_long_output_from_a_version_46_class() {
 }
 
 #[test]
+fn lifts_long_comparisons_used_directly_by_jvm_branches() {
+    let source = include_bytes!("../../examples/programs/binary/LongBranches.class");
+    let machine = read_jvm_class(source).unwrap();
+    for relation in ["greaterOrEqual", "notEqual", "less"] {
+        assert!(machine.main.code.iter().any(|instruction| {
+            matches!(instruction, Instruction::CompareJump(actual, _) if *actual == relation)
+        }));
+    }
+
+    let branch = [0x1f, 0x21, 0x94, 0x9c];
+    for (replacement, message) in [
+        (
+            &[0x1f, 0x21, 0x94, 0x57][..],
+            "lcmp requires an immediate comparison with zero",
+        ),
+        (&[0x1f, 0x03], "expected long on the instruction stack"),
+    ] {
+        let input = replace_jvm_bytes(source, &branch, replacement);
+        let error = read_jvm_class(&input).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
 fn lifts_jvm_methods_with_checked_exception_declarations() {
     let source = include_bytes!("../../examples/programs/binary/DeclaredExceptions.class");
     let javascript = Translator::new()

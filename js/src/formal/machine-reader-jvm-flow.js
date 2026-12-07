@@ -1,6 +1,28 @@
 // Recognize the forward exit and trailing backedge of a pre-tested JVM loop.
 export const isJvmIntegerBranch = (opcode) => opcode >= 0x99 && opcode <= 0xa4;
 
+export function readJvmLongComparison(body) {
+  const { reader } = body;
+  const branch = reader.source[reader.offset];
+  if (reader.offset >= reader.end || branch < 0x99 || branch > 0x9e) {
+    throw reader.error('lcmp requires an immediate comparison with zero');
+  }
+  body.pop('long');
+  body.pop('long');
+  // The actual stack holds an int. Keep both machine operands until the branch.
+  body.push({ type: 'int', width: 1, longComparison: true });
+}
+
+export function jvmBranchCondition(body, opcode, relations) {
+  const value = body.pop('int');
+  if (opcode >= 0x9f) {
+    body.pop('int');
+  } else if (!value.longComparison) {
+    body.code.push(['push', 0]);
+  }
+  return relations[(opcode - 0x99) % relations.length];
+}
+
 function instructionSize(bytes, position) {
   const opcode = bytes[position];
   if (
