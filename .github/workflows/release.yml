@@ -683,6 +683,11 @@ jobs:
         if: matrix.target-group == 'jvm-dotnet'
         run: bun experiments/issue-57-session/native-runner-io.mjs kotlin
 
+      - name: Verify independent 100 doors square calculations
+        env:
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        run: bun experiments/issue-57-session/100-doors-squares.mjs
+
       - name: Verify the Rosetta Code greeting and empty program
         env:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}

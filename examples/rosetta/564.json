@@ -3,9 +3,17 @@
   "source": "let doors = new Array(100).fill(0);\nlet door = 0;\nfor (let pass = 1; pass <= 100; pass++)\n    for (door = pass - 1; door < 100; door += pass)\n        doors[door] = 1 - doors[door];\nfor (let index = 0; index < 100; index++) {\n    if (doors[index] === 1) {\n        console.log(index + 1);\n    }\n}\n",
   "sources": {
     "c": "#include <stdio.h>\n\nint main(void) {\n    int opened[101] = {0};\n    for (int pass = 1; pass <= 100; ++pass) {\n        int door = pass;\n        while (door <= 100) {\n            opened[door] = 1 - opened[door];\n            door += pass;\n        }\n    }\n    for (int door = 1; door <= 100; ++door) {\n        if (opened[door] == 1) {\n            printf(\"%d\\n\", door);\n        }\n    }\n    return 0;\n}\n",
+    "cpp": "#include <iostream>\n\nint main() {\n    for (int root = 1; root <= 10; ++root) {\n        std::cout << root * root << std::endl;\n    }\n}\n",
     "fortran": "program main\n  implicit none\n  integer :: door, pass\n  logical :: is_open\n\n  do door = 1, 100\n    is_open = .false.\n    do pass = 1, door\n      if (mod(door, pass) == 0) is_open = .not. is_open\n    end do\n    if (is_open) print '(i0)', door\n  end do\nend program main\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    for root := 1; root <= 10; root++ {\n        fmt.Println(root * root)\n    }\n}\n",
+    "java": "public class Main {\n    public static void main(String[] args) {\n        for (int root = 1; root <= 10; ++root) {\n            System.out.println(root * root);\n        }\n    }\n}\n",
+    "kotlin": "fun main() {\n    for (root in 1..10) {\n        println(root * root)\n    }\n}\n",
+    "php": "<?php\nfor ($root = 1; $root <= 10; ++$root) {\n    echo $root * $root, \"\\n\";\n}\n",
     "python": "opened = [0] * 101\nfor stride in range(1, 101):\n    for door in range(stride, 101, stride):\n        opened[door] = 1 - opened[door]\nfor door in range(1, 101):\n    if opened[door] == 1:\n        print(door)\n",
-    "rust": "fn main() {\n    let mut opened = [0; 101];\n    for pass in 1..101 {\n        let mut door = pass;\n        while door <= 100 {\n            opened[door] = 1 - opened[door];\n            door += pass;\n        }\n    }\n    for door in 1..101 {\n        if opened[door] == 1 {\n            println!(\"{}\", door);\n        }\n    }\n}\n"
+    "ruby": "for root in 1..10\n  puts root * root\nend\n",
+    "rust": "fn main() {\n    let mut opened = [0; 101];\n    for pass in 1..101 {\n        let mut door = pass;\n        while door <= 100 {\n            opened[door] = 1 - opened[door];\n            door += pass;\n        }\n    }\n    for door in 1..101 {\n        if opened[door] == 1 {\n            println!(\"{}\", door);\n        }\n    }\n}\n",
+    "swift": "for root in 1...10 {\n    print(root * root)\n}\n",
+    "typescript": "for (let root: number = 1; root <= 10; ++root) {\n    console.log(root * root);\n}\n"
   },
   "runs": [
     {

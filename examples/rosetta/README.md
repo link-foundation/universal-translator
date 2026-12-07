@@ -176,7 +176,7 @@ node experiments/issue-57-session/100-doors-array-initializers.mjs
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
-The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader stops at the `i32` host print signature at byte 15. The JVM reader accepts the stack maps and primitive array allocation, then stops at `if_icmpgt` at byte 345. Native Python prints the expected squares. The Python reader keeps the third `range` argument in the ontology, and the JavaScript writer still needs to lower it.
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader stops at the `i32` host print signature at byte 15. The JVM reader accepts the stack maps and primitive array allocation, then stops at `if_icmpgt` at byte 345. The independent Python input now reads into the stepped-range ontology and runs as generated JavaScript and TypeScript. Run `node experiments/issue-57-session/ecmascript-stepped-range.mjs` to check the native output and recursive read-back.
 
 An independent Java program exercises the JVM reader's straight-line primitive arrays, including zero initialization, aliasing, writes, reads and length. Rebuild its class with `javac --release 8 -g:none -d examples/programs/binary examples/programs/binary/PrimitiveArrays.java` and run `node experiments/issue-57-session/jvm-primitive-arrays.mjs`. Pass the built Rust translator as an argument to run both engines. [Java fixture](../programs/binary/PrimitiveArrays.java)
 
@@ -186,6 +186,12 @@ The [independent Fortran program](100-doors/doors.f90) toggles each door once pe
 
 ```sh
 node experiments/issue-57-session/100-doors-fortran.mjs
+```
+
+The independent C++, Go, Java, Kotlin, PHP, Ruby, Swift and TypeScript programs calculate the ten squares directly. A door is toggled once per divisor, so it remains open exactly when one divisor is paired with itself. This experiment runs the independent sources, checks their recursive ontology through JavaScript, and runs target programs generated from the reference simulation. Append the path to the built Rust translator to include both engines.
+
+```sh
+node experiments/issue-57-session/100-doors-squares.mjs
 ```
 
 ## Repeat a string binary fixtures
