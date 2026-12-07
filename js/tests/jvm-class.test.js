@@ -200,6 +200,39 @@ it('preserves long comparisons used directly by JVM branches', () => {
   );
 });
 
+it('infers matching local types for pre-tested loops in version 46 classes', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/JasminIntegerLoops.class',
+      import.meta.url
+    )
+  );
+  const translator = createTranslator();
+  const javascript = translator.translateJvmClass(source, 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMetaJvmClass(source),
+      translator.toMeta(javascript, 'javascript')
+    )
+  ).toBe(undefined);
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: javascript,
+      encoding: 'utf8',
+    })
+  ).toBe('3\n4\n1\n2\n');
+
+  const modern = Uint8Array.from(source);
+  modern[7] = 52;
+  expect(() => readJvmClass(modern)).toThrow(
+    'loop must stay in its region and have a stack map'
+  );
+  const uninitialized = replaceBytes([0x1b, 0x03, 0xa1], [0x1d], source);
+  expect(() => readJvmClass(uninitialized)).toThrow(
+    'load before local initialization'
+  );
+});
+
 describe('JVM class files', () => {
   it('lifts bytecode after verifying compressed and full stack map frames', () => {
     expect(

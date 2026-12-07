@@ -107,3 +107,5 @@ Read empty-stack WebAssembly dispatchers emitted for void routines and preserve 
 Read straight-line integer output from version 46 Jasmin class files, including its category 2 stack layout.
 
 Read JVM long comparisons followed by a conditional branch in both engines.
+
+Infer integer local types for pre-tested loops in JVM classes before class-file version 50.

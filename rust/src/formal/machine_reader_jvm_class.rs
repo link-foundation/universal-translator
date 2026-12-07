@@ -1304,7 +1304,7 @@ pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
     reader.expect(interfaces == 0, "interfaces are unsupported")?;
     let fields = reader.u2()?;
     reader.expect(fields == 0, "fields are unsupported")?;
-    let program = read_methods(&mut reader, &pool, class)?;
+    let program = read_methods(&mut reader, &pool, class, major)?;
     attributes(&mut reader, &pool, |body, name| {
         debug_attribute(body, name, &pool, false)
     })?;

@@ -21,6 +21,7 @@ pub(super) struct Loop {
 pub(super) struct ControlFlow {
     pub(super) loops: BTreeMap<usize, Loop>,
     pub(super) forward_jumps: BTreeMap<usize, usize>,
+    infer_types: bool,
 }
 
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
@@ -32,7 +33,7 @@ fn instruction_size(bytes: &[u8], position: usize) -> usize {
     }
 }
 
-pub(super) fn read(reader: &Reader<'_>) -> Result<ControlFlow> {
+pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow> {
     let mut starts = BTreeSet::new();
     let mut branches = BTreeMap::<usize, Vec<usize>>::new();
     let mut backedges = Vec::new();
@@ -96,6 +97,7 @@ pub(super) fn read(reader: &Reader<'_>) -> Result<ControlFlow> {
     Ok(ControlFlow {
         loops,
         forward_jumps,
+        infer_types,
     })
 }
 
@@ -149,15 +151,21 @@ impl MainBody<'_, '_, '_> {
             backedge,
             exit,
         } = cycle;
-        let frame = self
-            .frames
-            .frame_at(header)
-            .cloned()
-            .filter(|_| exit <= limit)
-            .ok_or_else(|| {
-                self.reader
-                    .error("loop must stay in its region and have a stack map")
-            })?;
+        let frame = self.frames.frame_at(header).cloned();
+        self.reader.expect(
+            exit <= limit && exit < self.reader.end && (frame.is_some() || self.flow.infer_types),
+            "loop must stay in its region and have a stack map",
+        )?;
+        self.reader.expect(
+            frame.is_some()
+                || self.locals.iter().all(|local| {
+                    matches!(
+                        local,
+                        Local::Empty | Local::Reserved | Local::Arguments | Local::Integer(..)
+                    )
+                }),
+            "loop frame inference requires integer locals",
+        )?;
         self.require_empty_stack()?;
         self.enter_region()?;
         for local in &mut self.locals {
@@ -189,7 +197,12 @@ impl MainBody<'_, '_, '_> {
         )?;
         self.validate_frame()?;
         let opcode = self.reader.u1()?;
-        self.forward_target(condition, exit, None)?;
+        // The flow scan has already matched this guard to the instruction after the backedge.
+        if frame.is_some() {
+            self.forward_target(condition, exit, None)?;
+        } else {
+            self.reader.take(2)?;
+        }
         let relation = self.branch_condition(opcode)?;
         self.require_empty_stack()?;
         self.code.push(CompareJump(relation, stop.clone()));
@@ -201,7 +214,17 @@ impl MainBody<'_, '_, '_> {
         self.validate_frame()?;
         self.reader.take(3)?;
         self.require_empty_stack()?;
-        self.validate_locals(&frame.locals)?;
+        if let Some(frame) = frame {
+            self.validate_locals(&frame.locals)?;
+        } else {
+            // Locals initialized only in the body are unavailable after the loop.
+            self.reader.expect(
+                entry.iter().zip(&self.locals).all(|(&expected, &actual)| {
+                    expected == Local::Empty || expected.merge(actual) != Local::Empty
+                }),
+                "loop locals do not match the inferred frame",
+            )?;
+        }
         self.reader.expect(
             entry
                 .iter()

@@ -46,7 +46,7 @@ function instructionSize(bytes, position) {
   return 1;
 }
 
-export function jvmFlow(reader, limit) {
+export function jvmFlow(reader, limit, inferTypes) {
   const starts = new Set();
   const branches = new Map();
   const backedges = [];
@@ -86,7 +86,60 @@ export function jvmFlow(reader, limit) {
       loops.set(header, { header, condition: guards[0], backedge, exit });
     }
   }
-  return { loops, forwardJumps };
+  return { loops, forwardJumps, inferTypes };
+}
+
+export function jvmForwardTarget(body, position, limit, sharedExit) {
+  const { reader } = body;
+  const delta = Number(BigInt.asIntN(16, BigInt(reader.u2())));
+  const target = position + delta;
+  if (
+    target < reader.offset ||
+    (target > limit && target !== sharedExit) ||
+    target >= reader.end
+  ) {
+    throw reader.error(
+      'unsupported branch outside the enclosing forward region'
+    );
+  }
+  if (!body.frames.frameAt(target)) {
+    throw reader.error('branch target has no stack map frame');
+  }
+  return target;
+}
+
+function loopFrame(body, header, exit, limit) {
+  const { frames, flow, reader } = body;
+  const frame = frames.frameAt(header);
+  if (exit > limit || exit >= reader.end || (!frame && !flow.inferTypes)) {
+    throw reader.error('loop must stay in its region and have a stack map');
+  }
+  const supported = new Set([undefined, 'int', 'long', 'arguments']);
+  if (!frame && !body.locals.every((local) => supported.has(local?.type))) {
+    throw reader.error('loop frame inference requires integer locals');
+  }
+  return frame;
+}
+
+function validateLoopBackedge(body, entry, frame) {
+  if (frame) {
+    body.validateLocals(frame);
+    return;
+  }
+  // Locals initialized only in the body are unavailable after the loop.
+  const matches = entry.every((local, index) => {
+    const actual = body.locals[index];
+    return (
+      local === undefined ||
+      local === actual ||
+      (local?.type !== undefined && local.type === actual?.type)
+    );
+  });
+  body.reader.expect(
+    matches,
+    true,
+    'loop locals do not match the inferred frame'
+  );
 }
 
 export function liftJvmLoop(
@@ -95,10 +148,7 @@ export function liftJvmLoop(
   limit
 ) {
   const { reader, code } = body;
-  const frame = body.frames.frameAt(header);
-  if (!frame || exit > limit) {
-    throw reader.error('loop must stay in its region and have a stack map');
-  }
+  const frame = loopFrame(body, header, exit, limit);
   body.requireEmptyStack();
   body.enterRegion();
   const entry = body.locals.map((local) => {
@@ -124,7 +174,12 @@ export function liftJvmLoop(
   }
   body.validateFrame();
   const opcode = reader.u1();
-  body.forwardTarget(condition, exit);
+  // The flow scan has already matched this guard to the instruction after the backedge.
+  if (frame) {
+    jvmForwardTarget(body, condition, exit);
+  } else {
+    reader.take(2);
+  }
   const relation = body.branchCondition(opcode);
   body.requireEmptyStack();
   code.push(['compare-jump', relation, stop]);
@@ -134,7 +189,7 @@ export function liftJvmLoop(
   body.validateFrame();
   reader.take(3);
   body.requireEmptyStack();
-  body.validateLocals(frame);
+  validateLoopBackedge(body, entry, frame);
   if (
     entry.some(
       (local, slot) =>

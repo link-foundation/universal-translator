@@ -252,10 +252,10 @@ assembles each writer's text and checks native output and recursive read-back
 into JavaScript, Python and TypeScript.
 [Binary range regression](machine-stepped-range-binaries.mjs)
 
-The JVM readers now accept the version 46 classes produced by Jasmin for
-straight-line long output. The signed range probe still reaches a loop
-without a stack map. Supporting the full class also requires long comparison
-and arithmetic with proofs for the portable integer range.
+The JVM readers now accept version 46 Jasmin classes for straight-line long
+output and pre-tested integer loops. They read long comparisons used by
+branches. The signed range probe advances to its first long addition that
+needs a portable integer range proof.
 [Jasmin range probe](machine-stepped-jvm-binary.mjs)
 
 Loops/For with a specified step has a partial contract. The two independent

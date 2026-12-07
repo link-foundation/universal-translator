@@ -19,6 +19,7 @@ import {
   isJvmIntegerBranch,
   jvmBranchCondition,
   jvmFlow,
+  jvmForwardTarget,
   liftJvmLoop,
   readJvmLongComparison,
 } from './machine-reader-jvm-flow.js';
@@ -310,7 +311,7 @@ class MethodBody {
     this.branchDepth = 0;
     this.textRevision = 0;
     this.branchLocals = new Set();
-    this.flow = jvmFlow(reader, maxInstructions);
+    this.flow = jvmFlow(reader, maxInstructions, context.major < 50);
   }
 
   push(value) {
@@ -1133,25 +1134,6 @@ class MethodBody {
     return opcode;
   }
 
-  forwardTarget(position, limit, sharedExit) {
-    const { reader } = this;
-    const delta = Number(BigInt.asIntN(16, BigInt(reader.u2())));
-    const target = position + delta;
-    if (
-      target < reader.offset ||
-      (target > limit && target !== sharedExit) ||
-      target >= reader.end
-    ) {
-      throw reader.error(
-        'unsupported branch outside the enclosing forward region'
-      );
-    }
-    if (!this.frames.frameAt(target)) {
-      throw reader.error('branch target has no stack map frame');
-    }
-    return target;
-  }
-
   enterRegion() {
     this.branchDepth += 1;
     if (this.branchDepth > maxBranchDepth) {
@@ -1210,7 +1192,7 @@ class MethodBody {
 
   branch(opcode, position, limit, sharedExit) {
     this.enterRegion();
-    const target = this.forwardTarget(position, limit);
+    const target = jvmForwardTarget(this, position, limit);
     const relation = this.branchCondition(opcode);
     if (this.constantBranch(relation, position, target, limit)) {
       this.branchDepth -= 1;
@@ -1292,7 +1274,7 @@ class MethodBody {
         return returned;
       }
       if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
-        return this.forwardTarget(position, jumpLimit, sharedExit);
+        return jvmForwardTarget(this, position, jumpLimit, sharedExit);
       }
       if (isJvmIntegerBranch(opcode)) {
         const exit = this.branch(opcode, position, end, sharedExit);
@@ -1441,7 +1423,7 @@ function readMethodAttributes(reader, pool) {
   return code;
 }
 
-function readMethods(reader, pool, owner) {
+function readMethods(reader, pool, owner, major) {
   const count = reader.u2();
   if (count < 1 || count > 64) {
     throw reader.error('unsupported number of methods');
@@ -1456,6 +1438,7 @@ function readMethods(reader, pool, owner) {
       method,
       methods,
       owner,
+      major,
     })) {
       procedures.set(procedure.name, procedure);
     }
@@ -1487,7 +1470,7 @@ export function readJvmClass(source) {
   );
   reader.expect(reader.u2(), 0, 'interfaces are unsupported');
   reader.expect(reader.u2(), 0, 'fields are unsupported');
-  const methods = readMethods(reader, pool, thisClass);
+  const methods = readMethods(reader, pool, thisClass, major);
   attributes(reader, pool, (body, name) =>
     debugAttribute(body, name, pool, 'class')
   );

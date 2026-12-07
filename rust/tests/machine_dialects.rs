@@ -914,6 +914,35 @@ fn lifts_long_comparisons_used_directly_by_jvm_branches() {
 }
 
 #[test]
+fn infers_matching_local_types_for_legacy_jvm_loops() {
+    let source = include_bytes!("../../examples/programs/binary/JasminIntegerLoops.class");
+    let machine = read_jvm_class(source).unwrap();
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|instruction| {
+                matches!(instruction, Instruction::Label(name) if name.starts_with("jvm_loop_top"))
+            })
+            .count(),
+        3
+    );
+    let mut modern = source.to_vec();
+    modern[7] = 52;
+    for (input, message) in [
+        (modern, "loop must stay in its region and have a stack map"),
+        (
+            replace_jvm_bytes(source, &[0x1b, 0x03, 0xa1], &[0x1d]),
+            "load before local initialization",
+        ),
+    ] {
+        let error = read_jvm_class(&input).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
 fn lifts_jvm_methods_with_checked_exception_declarations() {
     let source = include_bytes!("../../examples/programs/binary/DeclaredExceptions.class");
     let javascript = Translator::new()

@@ -151,6 +151,7 @@ fn read_code<'source, 'pool>(
     pool: &'pool Pool,
     owner: &'pool str,
     methods: &[Method<'source, 'pool>],
+    major: usize,
 ) -> Result<Vec<Procedure>> {
     let mut body = method.code;
     let stack_limit = body.u2()?;
@@ -247,7 +248,7 @@ fn read_code<'source, 'pool>(
         branch_depth: 0,
         text_revision: 0,
         branch_locals: BTreeSet::new(),
-        flow: flow::read(&code)?,
+        flow: flow::read(&code, major < 50)?,
     }
     .read()
 }
@@ -256,6 +257,7 @@ pub(super) fn read_methods<'source, 'pool>(
     reader: &mut Reader<'source>,
     pool: &'pool Pool,
     owner: &'pool str,
+    major: usize,
 ) -> Result<LoweredProgram> {
     let count = reader.u2()?;
     reader.expect((1..=64).contains(&count), "unsupported number of methods")?;
@@ -303,7 +305,7 @@ pub(super) fn read_methods<'source, 'pool>(
     let mut procedures = Vec::new();
     let mut seen = HashSet::new();
     for method in &methods {
-        for procedure in read_code(method, pool, owner, &methods)? {
+        for procedure in read_code(method, pool, owner, &methods, major)? {
             if seen.insert(procedure.name.clone()) {
                 procedures.push(procedure);
             }
