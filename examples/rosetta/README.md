@@ -140,6 +140,16 @@ node examples/programs/run-wasm.mjs .cache/rosetta-loops-while/loops-while.wasm
 LUA=lua5.3 node scripts/check-rosetta.mjs probe 1172 javascript,bash,c,cpp,fortran,go,java,lua,perl,php,python,ruby,rust,typescript,wat
 ```
 
+Run the controlled-language probe with both engines after building the CLI.
+The fixture builder uses each profile's own vocabulary and an independently
+chosen loop condition equivalent to `remaining >= 1`.
+
+```sh
+node experiments/issue-57-session/build-controlled-loops-while.mjs --check
+profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
+bun scripts/check-rosetta.mjs probe 1172 "$profiles" target/debug/universal-translator
+```
+
 The separate `IntegerQuotients` class exercises both signs, the signed minimum
 divided by negative one and a quotient that truncates to zero. The
 `IntegerDivideByZero` class prints a line before the arithmetic failure. Build

@@ -204,3 +204,13 @@ JavaScript GCD contract to native SQLite. The recursive read-back checks the
 generated transition program and detects a changed final selection. The
 regression exercises lazy branches, unsafe arithmetic and nontermination.
 [SQLite integer experiment](sqlite-integer-output.mjs) · [Recursive query experiment](sqlite-recursive-query.mjs)
+
+The Loops/Foreach contract has native and recursive read-back observations
+across 14 textual targets and both binary formats. A signed WebAssembly load
+exposed missing widening support in both readers. The regression exercises
+negative output, an empty stack and an incorrect `i64` operand.
+
+Loops/While has verified fixtures for 71 controlled profiles, 50 formal target
+IDs and two binary formats. The SQLite loop output and Swift 1 execution are
+open. The conformance gate reports 1,792 incomplete contracts across 123 target
+IDs, including 1,777 missing contracts.
