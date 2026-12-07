@@ -42,14 +42,44 @@ const constructorReaders = {
   cast: 'namedCast',
 };
 
-// Only numeric literals have portable array element types and no effects
-// when emitters need a fill loop for fixed Rust arrays.
-const fixedRustArrayOperands = (fill, length) =>
-  fill.kind === 'Number' &&
+const isLiteralLength = (length) =>
   length.kind === 'Number' &&
   length.type !== 'real' &&
   Number.isSafeInteger(length.value) &&
   length.value >= 0;
+
+// C initializes any omitted elements to zero. A fill with individual
+// stores keeps the model proportional to the source even for a large bound.
+function cArrayInitializer(declaration, length, line) {
+  const { elements } = declaration.value;
+  if (!isLiteralLength(length)) {
+    throw new SyntaxError('C array initializer requires a literal bound', line);
+  }
+  if (elements.length > length.value) {
+    throw new SyntaxError('Too many elements in C array initializer', line);
+  }
+  if (elements.length === length.value) {
+    return declaration;
+  }
+  const filled = {
+    ...declaration,
+    value: node('NewArray', { length, fill: number(0) }),
+  };
+  const stores = elements.flatMap((value, index) =>
+    value.kind === 'Number' && Object.is(value.value, 0)
+      ? []
+      : [
+          node('IndexAssignment', {
+            name: declaration.name,
+            index: number(index),
+            value,
+          }),
+        ]
+  );
+  return stores.length
+    ? node('Statements', { statements: [filled, ...stores] })
+    : filled;
+}
 
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
@@ -232,7 +262,10 @@ const withArrayExpressions = (Base) =>
         const length = this.expression();
         this.skipLineEnds();
         this.expect(']');
-        if (!growable && !fixedRustArrayOperands(first, length)) {
+        // A numeric literal is also safe in emitters that use a fill loop.
+        const validFixedOperands =
+          first.kind === 'Number' && isLiteralLength(length);
+        if (!growable && !validFixedOperands) {
           throw new SyntaxError(
             'Rust array repetition requires a numeric literal and a nonnegative literal length',
             this.peek().line
@@ -415,6 +448,7 @@ const withArrayStatements = (Base) =>
       }
       let value;
       let variable;
+      let length;
       const element = this.peek(start === 'vector' ? 4 : 0).value;
       const type = sourceType(element) === 'real' ? 'array<real>' : 'array';
       if (start === 'vector') {
@@ -435,7 +469,7 @@ const withArrayStatements = (Base) =>
         this.next();
         variable = this.expectName();
         this.expect('[');
-        const length = this.is(']') ? undefined : this.expression();
+        length = this.is(']') ? undefined : this.expression();
         this.expect(']');
         // int a[n]; holds no values until a loop fills it.
         value = length && node('NewArray', { length, fill: number(0) });
@@ -443,8 +477,12 @@ const withArrayStatements = (Base) =>
       if (this.accept('=')) {
         value = this.expression();
       }
+      const line = this.peek().line;
       this.endStatement();
-      return node('Declaration', { name: variable, type, value });
+      const declaration = node('Declaration', { name: variable, type, value });
+      return length && value?.kind === 'ArrayLiteral'
+        ? cArrayInitializer(declaration, length, line)
+        : declaration;
     }
 
     simpleStatement() {

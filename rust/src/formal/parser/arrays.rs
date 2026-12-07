@@ -37,6 +37,60 @@ fn new_array(length: Node, fill: Node) -> Node {
         .with("fill", fill)
 }
 
+fn literal_array_length(length: &Node) -> Option<f64> {
+    length.number("value").filter(|count| {
+        length.is("Number")
+            && length.str("type") != Some("real")
+            && (0.0..=9_007_199_254_740_991.0).contains(count)
+            && count.fract() == 0.0
+    })
+}
+
+/// C initializes omitted elements to zero. Keep the model proportional to
+/// the source by using a fill followed by stores for the explicit values.
+fn c_array_initializer(declaration: Node, length: Node, line: usize) -> Parsed {
+    let Some(value) = declaration
+        .node("value")
+        .filter(|value| value.is("ArrayLiteral"))
+    else {
+        return Ok(declaration);
+    };
+    let count = literal_array_length(&length).ok_or_else(|| {
+        GrammarError::syntax("C array initializer requires a literal bound", line)
+    })?;
+    let elements = value.node_list("elements");
+    if elements.len() as f64 > count {
+        return Err(GrammarError::syntax(
+            "Too many elements in C array initializer",
+            line,
+        ));
+    }
+    if elements.len() as f64 == count {
+        return Ok(declaration);
+    }
+    let name = declaration.str("name").unwrap_or_default().to_owned();
+    let mut statements = vec![declaration.with("value", new_array(length, number(0.0)))];
+    for (index, value) in elements.into_iter().enumerate() {
+        if value.is("Number")
+            && value
+                .number("value")
+                .is_some_and(|value| value.to_bits() == 0)
+        {
+            continue;
+        }
+        statements.push(
+            Node::new("IndexAssignment")
+                .with("name", name.clone())
+                .with("index", number(index as f64))
+                .with("value", value),
+        );
+    }
+    if statements.len() == 1 {
+        return Ok(statements.remove(0));
+    }
+    Ok(Node::new("Statements").with("statements", statements))
+}
+
 /// The tokens that start a C array declaration or a C++ vector.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ArrayStart {
@@ -175,14 +229,7 @@ impl Parser {
                 self.skip_newlines();
                 self.expect("]")?;
                 // Numeric literals also work for emitters that need a fill loop.
-                if !growable
-                    && (!first.is("Number")
-                        || !length.is("Number")
-                        || length.str("type") == Some("real")
-                        || !length.number("value").is_some_and(|count| {
-                            (0.0..=9_007_199_254_740_991.0).contains(&count) && count.fract() == 0.0
-                        }))
-                {
+                if !growable && (!first.is("Number") || literal_array_length(&length).is_none()) {
                     return Err(GrammarError::syntax(
                         "Rust array repetition requires a numeric literal and a nonnegative literal length",
                         self.current().line,
@@ -395,6 +442,7 @@ impl Parser {
         };
         let mut value;
         let variable;
+        let mut bound = None;
         let element = self.value(if start == ArrayStart::Vector { 4 } else { 0 });
         let kind = if source_type(element).as_deref() == Some("real") {
             "array<real>"
@@ -419,23 +467,30 @@ impl Parser {
             self.position += 1;
             variable = self.expect_name()?;
             self.expect("[")?;
-            let length = if self.is("]") {
+            bound = if self.is("]") {
                 None
             } else {
                 Some(self.expression()?)
             };
             self.expect("]")?;
-            // int a[n]; holds no values until a loop fills it.
-            value = length.map(|length| new_array(length, number(0.0)));
+            value = None;
         }
         if self.accept("=") {
             value = Some(self.expression()?);
+        } else if let Some(length) = bound.take() {
+            // int a[n]; holds no values until a loop fills it.
+            value = Some(new_array(length, number(0.0)));
         }
+        let line = self.current().line;
         self.end_statement()?;
-        Ok(Node::new("Declaration")
+        let declaration = Node::new("Declaration")
             .with("name", variable)
             .with("type", kind)
-            .with_opt("value", value))
+            .with_opt("value", value);
+        match bound {
+            Some(length) => c_array_initializer(declaration, length, line),
+            None => Ok(declaration),
+        }
     }
 
     pub(crate) fn simple_statement(&mut self) -> Parsed {

@@ -541,6 +541,34 @@ console.log(Math.abs(4), abs(-4), values.length, len(values));
 });
 
 describe('compound values', () => {
+  it('keeps the C array bound and fills omitted initializer elements with zero', () => {
+    const translate = (declaration, format = '%d') =>
+      translator.translate(
+        `int main(void) { ${declaration} printf("${format}\\n", values[3]); return 0; }`,
+        'c',
+        'javascript'
+      );
+    expect(translate('int values[4] = {0};')).toContain(
+      'const values = new Array(4).fill(0);'
+    );
+    const mixed = translate('int values[4] = {5, 0, 7};');
+    expect(mixed).toContain(
+      'const values = new Array(4).fill(0);\nvalues[0] = 5;\nvalues[2] = 7;'
+    );
+    expect(translate('int values[4] = {1, 2, 3, 4};')).toContain(
+      'const values = [1, 2, 3, 4];'
+    );
+    expect(translate('int values[] = {1, 2, 3, 4};')).toContain(
+      'const values = [1, 2, 3, 4];'
+    );
+    expect(translate('double values[4] = {-0.0, 2.5};', '%g')).toContain(
+      'const values = new Array(4).fill(0.0);\nvalues[0] = -0.0;\nvalues[1] = 2.5;'
+    );
+    expect(() => translate('int values[2] = {1, 2, 3};')).toThrow(
+      'Too many elements in C array initializer'
+    );
+  });
+
   it('reads fixed Rust repeat arrays and preserves Rust vector growth', () => {
     for (const [array, emitted] of [
       ['[\n7\n;\n3\n]', 'new Array(3).fill(7)'],

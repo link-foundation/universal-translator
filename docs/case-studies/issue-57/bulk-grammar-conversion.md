@@ -436,7 +436,25 @@ The JavaScript engine passes under Bun and Node. The checks-only workflow
 also runs it with the Rust executable. The full task probe reaches the
 unsupported WebAssembly `i32` host signature and JVM `StackMapTable`.
 The pinned inventory still reports all 1,792 contracts incomplete.
-[Regression experiment](../../../experiments/issue-57-session/rust-array-repeat.mjs) · [Local evidence](data/2026-12-06-continuation/rust-array-repeat.log.gz) · [Hosted WAT inventory](data/2026-12-06-continuation/job-146310717085.log.gz)
+[Regression experiment](../../../experiments/issue-57-session/100-doors-array-initializers.mjs) · [Local evidence](data/2026-12-06-continuation/rust-array-repeat.log.gz) · [Hosted WAT inventory](data/2026-12-06-continuation/job-146310717085.log.gz)
+
+### Implicit zero initialization in C arrays
+
+The independent C program for 100 doors printed the ten squares. The previous
+JavaScript translation of `int opened[101] = {0}` initialized a single element
+and printed nothing. Both readers now retain the literal bound and lower a
+partial brace initializer to a zero-filled array followed by stores for the
+explicit elements that need them. This preserves the sign of an explicitly
+initialized negative zero in a real array. [C11 draft, §6.7.9](https://port70.net/~nsz/c/c11/n1570.html#6.7.9p21)
+
+The focused checks pass all 175 tests each under Bun and Node. The experiment
+runs the C and Rust programs natively and verifies both translation directions
+and ontology read-back through the JavaScript engine. The remaining WebAssembly
+and JVM errors still fail the full task probe. The pinned inventory reports 119
+missing non-reference identifiers for 100 doors and 1,792 incomplete contracts
+overall. The preceding hosted inventory check recorded the same incomplete task
+count and a Cloudflare challenge to live membership verification.
+[Regression experiment](../../../experiments/issue-57-session/100-doors-array-initializers.mjs) · [Local evidence](data/2026-12-06-continuation/c-array-initializer.log.gz) · [Hosted Rust array inventory](data/2026-12-06-continuation/job-146314429819.log.gz)
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after

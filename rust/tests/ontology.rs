@@ -732,6 +732,54 @@ console.log(Math.abs(4), abs(-4), values.length, len(values));
 }
 
 #[test]
+fn keeps_the_c_array_bound_and_fills_omitted_initializer_elements_with_zero() {
+    let translator = Translator::new();
+    let translate = |declaration, format| {
+        let source = format!(
+            r#"int main(void) {{ {declaration} printf("{format}\n", values[3]); return 0; }}"#
+        );
+        translator.translate(&source, "c", "javascript", Mode::default())
+    };
+    for (declaration, format, expected) in [
+        (
+            "int values[4] = {0};",
+            "%d",
+            "const values = new Array(4).fill(0);",
+        ),
+        (
+            "int values[4] = {5, 0, 7};",
+            "%d",
+            "const values = new Array(4).fill(0);\nvalues[0] = 5;\nvalues[2] = 7;",
+        ),
+        (
+            "int values[4] = {1, 2, 3, 4};",
+            "%d",
+            "const values = [1, 2, 3, 4];",
+        ),
+        (
+            "int values[] = {1, 2, 3, 4};",
+            "%d",
+            "const values = [1, 2, 3, 4];",
+        ),
+        (
+            "double values[4] = {-0.0, 2.5};",
+            "%g",
+            "const values = new Array(4).fill(0.0);\nvalues[0] = -0.0;\nvalues[1] = 2.5;",
+        ),
+    ] {
+        let output = translate(declaration, format).unwrap();
+        assert!(output.contains(expected), "{output}");
+    }
+    let error = translate("int values[2] = {1, 2, 3};", "%d").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Too many elements in C array initializer"),
+        "{error}"
+    );
+}
+
+#[test]
 fn reads_fixed_rust_repeat_arrays_and_preserves_vector_growth() {
     let translator = Translator::new();
     for (array, emitted) in [
