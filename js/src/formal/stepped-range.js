@@ -6,6 +6,11 @@ import { namesOf } from './real-printing.js';
 
 const baseName = 'utIntegerRange';
 
+export const literalSteppedTarget = (id) =>
+  ['lua', 'julia', 'kotlin', 'scala', 'swift', 'r', 'ruby', 'rust'].includes(
+    id
+  );
+
 export const luaRangeError =
   'Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic';
 export const juliaRangeError =
@@ -20,6 +25,8 @@ export const rubyRangeError =
   'Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive';
 export const rustRangeError =
   'Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295';
+export const rRangeError =
+  'R stepped sequences require integer controls between -2147483647 and 2147483647, a nonzero stride and a compatible direction';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
@@ -47,6 +54,51 @@ export function literalRangeBound(start, bound, step, adjustment) {
   }
   const shifted = bound.value + Math.sign(step.value) * adjustment;
   return Number.isSafeInteger(shifted) ? shifted : undefined;
+}
+
+export function rRangeBound(start, bound, step, inclusive) {
+  const shifted = literalRangeBound(start, bound, step, inclusive ? 1 : -1);
+  const last = inclusive ? bound.value : shifted;
+  // R reserves the lowest signed 32-bit value for NA_INTEGER.
+  return shifted !== undefined &&
+    [start.value, last, step.value].every(
+      (value) => Math.abs(value) <= 2147483647
+    )
+    ? shifted
+    : undefined;
+}
+
+export const emptyRRange = (start, last, step) =>
+  step > 0 ? start > last : start < last;
+
+export function rSteppedHeader({ variable, start, end, step }) {
+  const last = rRangeBound(start, end, step, false);
+  if (last === undefined) {
+    throw new Error(rRangeError);
+  }
+  const seq = `base::seq.int(${start.value}L, ${last}L, by = ${step.value}L)`;
+  // seq.int raises an error when the stride points away from the limit.
+  const range = emptyRRange(start.value, last, step.value)
+    ? `if (FALSE) ${seq} else base::integer()`
+    : seq;
+  return `for (${variable} in ${range})`;
+}
+
+export function kotlinSteppedHeader({ variable, start, end, step }, from) {
+  const descending = step.value < 0;
+  // The minimum Int cannot be rewritten as a decremented inclusive limit.
+  const useUntil = !descending && end.value === -2147483648;
+  const adjustment = useUntil ? 0 : descending ? 1 : -1;
+  const limit = kotlinRangeBound(start, end, step, adjustment);
+  if (limit === undefined) {
+    throw new Error(kotlinRangeError);
+  }
+  const progression = useUntil
+    ? `${from} until ${limit}`
+    : descending
+      ? `${from} downTo ${limit}`
+      : `${from}..${limit}`;
+  return `for (${variable} in ${progression} step ${Math.abs(step.value)})`;
 }
 
 export function kotlinRangeBound(start, bound, step, adjustment = 0) {

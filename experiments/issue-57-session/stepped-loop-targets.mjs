@@ -149,7 +149,7 @@ ${classic('int term', 'printf("%d\\n", term);', '    ')}
       start,
       last,
       step
-    ) => `for (term in seq.int(${start}L, ${last}L, by = ${step}L)) {
+    ) => `for (term in base::seq.int(${start}L, ${last}L, by = ${step}L)) {
     cat(term, "\\n", sep="")
 }`
   )}

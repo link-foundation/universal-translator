@@ -15,9 +15,9 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, RUST_RANGE_ERROR,
-    SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound,
-    rust_stride, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_RANGE_ERROR, RUBY_RANGE_ERROR,
+    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound,
+    literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -1160,7 +1160,7 @@ impl Emitter {
         let identifier = statement.str("variable").unwrap_or_default();
         let start = field(statement, "start")?;
         let end = field(statement, "end")?;
-        if self.id() == "r" && !is_literal_range(start, end) {
+        if self.id() == "r" && statement.node("step").is_none() && !is_literal_range(start, end) {
             return self.counting_while(statement);
         }
         let from = self.expression(start)?;
@@ -1279,7 +1279,14 @@ impl Emitter {
                     format!("for {identifier} in {from}:{last}")
                 }
             }
-            "r" => format!("for ({identifier} in {from}:{last})"),
+            "r" => {
+                let range = match statement.node("step") {
+                    Some(step) => r_stepped_sequence(start, end, step)
+                        .ok_or_else(|| GrammarError::new(R_RANGE_ERROR))?,
+                    None => format!("{from}:{last}"),
+                };
+                format!("for ({identifier} in {range})")
+            }
             "groovy" => format!("for ({identifier} in {from}..<{to})"),
             "nim" => format!("for {identifier} in {from} ..< {to}"),
             "d" => c_style("long"),

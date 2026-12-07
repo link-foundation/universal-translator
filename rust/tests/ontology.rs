@@ -619,6 +619,45 @@ fn round_trips_signed_matlab_colon_ranges_and_checks_integer_controls() {
 }
 
 #[test]
+fn round_trips_signed_r_sequences_and_gives_empty_ranges_an_empty_vector() {
+    let translator = Translator::new();
+    let r =
+        "for (term in base::seq.int(7L, 0L, by = -2L)) {\n    cat(term, \"\\n\", sep = \"\")\n}\n";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let result = check_equivalence(
+        &translator,
+        (python, "python"),
+        (Some(r), "r"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let empty = check_equivalence(
+        &translator,
+        ("for term in range(7, 8, -2):\n    print(term)\n", "python"),
+        (None, "r"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(empty.equivalent, "{:?}", empty.differences);
+    assert!(
+        empty
+            .translation
+            .contains("if (FALSE) base::seq.int(7L, 9L, by = -2L) else base::integer()")
+    );
+    for invalid in ["0L", "2L", "-2.0", "size()", "-2147483648L"] {
+        let error = translator
+            .to_meta(&r.replace("-2L", invalid), "r")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("R stepped sequences require integer controls")
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

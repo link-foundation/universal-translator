@@ -15,6 +15,7 @@ pub(super) const SCALA_RANGE_ERROR: &str = "Scala stepped ranges require literal
 pub(super) const SWIFT_RANGE_ERROR: &str = "Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 pub(super) const RUBY_RANGE_ERROR: &str = "Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive";
 pub(super) const RUST_RANGE_ERROR: &str = "Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295";
+pub(super) const R_RANGE_ERROR: &str = "R stepped sequences require integer controls between -2147483647 and 2147483647, a nonzero stride and a compatible direction";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
@@ -45,6 +46,46 @@ pub(super) fn literal_range_bound(
     let stride = integer_literal(step).filter(|stride| *stride != 0)?;
     let shifted = bound + stride.signum() * adjustment;
     is_safe_integer(shifted).then_some(shifted as f64)
+}
+
+pub(super) fn r_range_bound(
+    start: &Node,
+    bound: &Node,
+    step: &Node,
+    inclusive: bool,
+) -> Option<f64> {
+    let shifted = literal_range_bound(start, bound, step, if inclusive { 1 } else { -1 })?;
+    let last = if inclusive {
+        bound.number("value")?
+    } else {
+        shifted
+    };
+    // R reserves the lowest signed 32-bit value for NA_INTEGER.
+    [start.number("value")?, last, step.number("value")?]
+        .into_iter()
+        .all(|control| control.abs() <= f64::from(i32::MAX))
+        .then_some(shifted)
+}
+
+pub(super) fn empty_r_range(start: f64, last: f64, step: f64) -> bool {
+    if step > 0.0 {
+        start > last
+    } else {
+        start < last
+    }
+}
+
+pub(super) fn r_stepped_sequence(start: &Node, end: &Node, step: &Node) -> Option<String> {
+    let last = r_range_bound(start, end, step, false)?;
+    let start = start.number("value")?;
+    let stride = step.number("value")?;
+    let sequence = format!("base::seq.int({start}L, {last}L, by = {stride}L)");
+    // seq.int raises an error when the stride points away from the limit.
+    Some(if empty_r_range(start, last, stride) {
+        format!("if (FALSE) {sequence} else base::integer()")
+    } else {
+        sequence
+    })
 }
 
 pub(super) fn kotlin_range_bound(

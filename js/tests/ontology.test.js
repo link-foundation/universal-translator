@@ -482,6 +482,33 @@ it('round trips signed MATLAB colon ranges and checks the integer controls', () 
   }
 });
 
+it('round trips signed R sequences and gives empty ranges an empty vector', () => {
+  const r =
+    'for (term in base::seq.int(7L, 0L, by = -2L)) {\n    cat(term, "\\n", sep = "")\n}\n';
+  const pair = {
+    source: 'for term in range(7, -1, -2):\n    print(term)\n',
+    from: 'python',
+    to: 'r',
+  };
+  expect(
+    checkEquivalence(translator, { ...pair, translation: r }).equivalent
+  ).toBe(true);
+  const empty = checkEquivalence(translator, {
+    ...pair,
+    source: pair.source.replace('-1', '8'),
+  });
+  expect(empty.equivalent).toBe(true);
+  expect(empty.translation).toContain(
+    'if (FALSE) base::seq.int(7L, 9L, by = -2L) else base::integer()'
+  );
+  for (const invalid of ['0L', '2L', '-2.0', 'size()', '-2147483648L']) {
+    assert.throws(
+      () => translator.toMeta(r.replace('-2L', invalid), 'r'),
+      /R stepped sequences require integer controls/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

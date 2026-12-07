@@ -321,3 +321,10 @@ ranges and endpoints at both integer limits. The pinned task verifies 105 of
 123 textual targets and both binary formats. Dynamic controls and observable
 loop variables after a MATLAB/Octave loop still need semantic evidence.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/matlab-stepped-range.log.gz)
+
+R now verifies the pinned stepped-loop task in both engines, bringing the
+contract to 106 of 123 textual targets and both binary formats. Native R and
+Python agree on signed and empty ranges, including a three-term progression
+across R's integer range. Dynamic sequences and the value of the iteration
+variable after the loop still need semantic evidence.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/r-stepped-range.log.gz)

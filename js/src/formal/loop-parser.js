@@ -5,6 +5,7 @@
 import { SyntaxError } from './lexer.js';
 import { add, block, node, number } from '../meta/tree.js';
 import {
+  emptyRRange,
   juliaRangeError,
   isRustStride,
   kotlinRangeBound,
@@ -12,12 +13,57 @@ import {
   literalRangeBound,
   luaRangeBound,
   luaRangeError,
+  rRangeBound,
+  rRangeError,
   rubyRangeError,
   rustRangeError,
   scalaRangeEnd,
   scalaRangeError,
   swiftRangeError,
 } from './stepped-range.js';
+
+const rPrefix = ['base', '::', 'seq', '.', 'int', '('];
+const rEmptyGuard = ['if', '(', 'FALSE', ')'];
+
+function rSequenceGuard(parser) {
+  if (parser.syntax.id !== 'r') {
+    return undefined;
+  }
+  const matches = (tokens, offset = 0) =>
+    tokens.every((token, index) => parser.is(token, offset + index));
+  if (matches(rPrefix)) {
+    return false;
+  }
+  return matches(rEmptyGuard) && matches(rPrefix, rEmptyGuard.length)
+    ? true
+    : undefined;
+}
+
+function rSteppedRange(parser, guarded) {
+  parser.position += rPrefix.length + (guarded ? rEmptyGuard.length : 0);
+  const start = parser.expression();
+  parser.expect(',');
+  const last = parser.expression();
+  parser.expect(',');
+  if (parser.accept('by')) {
+    parser.expect('=');
+  }
+  const step = parser.expression();
+  parser.expect(')');
+  if (guarded) {
+    for (const token of ['else', 'base', '::', 'integer', '(', ')']) {
+      parser.expect(token);
+    }
+  }
+  const end = rRangeBound(start, last, step, true);
+  if (
+    end === undefined ||
+    guarded !== emptyRRange(start.value, last.value, step.value)
+  ) {
+    throw new SyntaxError(rRangeError, parser.peek().line);
+  }
+  return { start, end: number(end), step };
+}
 
 function rustStepDirection(parser) {
   if (parser.syntax.id !== 'rust') {
@@ -558,6 +604,10 @@ const withRanges = (Base) =>
     rangeExpression(isArray = false) {
       if (isArray) {
         return { array: this.expression() };
+      }
+      const guardedRSequence = rSequenceGuard(this);
+      if (guardedRSequence !== undefined) {
+        return rSteppedRange(this, guardedRSequence);
       }
       if (isSwiftStride(this)) {
         return swiftStride(this);

@@ -58,11 +58,12 @@ import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
 import {
   juliaRangeError,
-  kotlinRangeBound,
-  kotlinRangeError,
+  kotlinSteppedHeader,
   literalRangeBound,
+  literalSteppedTarget,
   luaRangeBound,
   luaRangeError,
+  rSteppedHeader,
   rubyRangeError,
   rustSteppedHeader,
   scalaRangeEnd,
@@ -984,16 +985,11 @@ class BaseEmitter {
       this.closeBlock();
       return;
     }
-    if (this.id === 'r' && !isLiteralRange(start, end)) {
+    if (this.id === 'r' && !step && !isLiteralRange(start, end)) {
       return this.countingWhile(loop);
     }
     const from = this.expression(start);
-    if (
-      step &&
-      ['lua', 'julia', 'kotlin', 'scala', 'swift', 'ruby', 'rust'].includes(
-        this.id
-      )
-    ) {
+    if (step && literalSteppedTarget(this.id)) {
       this.openBlock(
         this.id === 'rust'
           ? rustSteppedHeader(loop, from)
@@ -1042,6 +1038,9 @@ class BaseEmitter {
   }
 
   literalSteppedHeader({ variable, start, end, step }, from) {
+    if (this.id === 'r') {
+      return rSteppedHeader({ variable, start, end, step });
+    }
     if (this.id === 'ruby') {
       return this.rubySteppedHeader(variable, from, start, end, step);
     }
@@ -1052,20 +1051,7 @@ class BaseEmitter {
       return this.scalaSteppedHeader(variable, start, end, step);
     }
     if (this.id === 'kotlin') {
-      const descending = step.value < 0;
-      // The minimum Int cannot be rewritten as a decremented inclusive limit.
-      const useUntil = !descending && end.value === -2147483648;
-      const adjustment = useUntil ? 0 : descending ? 1 : -1;
-      const limit = kotlinRangeBound(start, end, step, adjustment);
-      if (limit === undefined) {
-        throw new Error(kotlinRangeError);
-      }
-      const progression = useUntil
-        ? `${from} until ${limit}`
-        : descending
-          ? `${from} downTo ${limit}`
-          : `${from}..${limit}`;
-      return `for (${variable} in ${progression} step ${Math.abs(step.value)})`;
+      return kotlinSteppedHeader({ variable, start, end, step }, from);
     }
     const lua = this.id === 'lua';
     const last = lua

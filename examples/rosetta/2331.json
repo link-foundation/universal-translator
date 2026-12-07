@@ -30,6 +30,7 @@
     "python@3.12": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
     "python@3.13": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
     "python@3.5": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
+    "r": "for (term in base::seq.int(-4L, 7L, by = 3L)) {\n    cat(term, \"\\n\", sep=\"\")\n}\nfor (term in base::seq.int(0L, 10L, by = 5L)) {\n    cat(term, \"\\n\", sep=\"\")\n}\n",
     "ruby": "(-4..7).step(3) do |term|\n  puts term\nend\n(0..10).step(5) do |term|\n  puts term\nend\n",
     "rust": "fn main() {\n    for term in (-4..=7).step_by(3) {\n        println!(\"{}\", term);\n    }\n    for term in (0..=10).step_by(5) {\n        println!(\"{}\", term);\n    }\n}\n",
     "scala": "object Main {\n  def main(arguments: Array[String]): Unit = {\n    for (term <- -4 to 7 by 3) {\n      println(term)\n    }\n    for (term <- 0 to 10 by 5) {\n      println(term)\n    }\n  }\n}\n",
