@@ -293,6 +293,33 @@ end program`;
       ).toBe(false);
     }
   });
+
+  it('uses the intrinsic NUL constant and keeps ordinary variables distinct', () => {
+    const javascript = [
+      'const ut_text_nul = "\\u0000😀";',
+      'function sample() { return "\\u0000a"; }',
+      'console.log(ut_text_nul + sample());',
+    ].join('\n');
+    const generated = translator.translate(javascript, 'javascript', 'fortran');
+    expect(generated).not.toContain('\0');
+    expect(generated).toContain('ut_text_nul2 => c_null_char');
+    expect(
+      native(translator.translate(generated, 'fortran', 'javascript'))
+    ).toBe('\0😀\0a\n');
+    const shadowed = `program example
+  use, intrinsic :: iso_c_binding, only: unit => c_null_char
+  implicit none
+  call report('x')
+contains
+  subroutine report(unit)
+    character(len=*), intent(in) :: unit
+    print '(a)', unit
+  end subroutine
+end program`;
+    expect(
+      native(translator.translate(shadowed, 'fortran', 'javascript'))
+    ).toBe('x\n');
+  });
 });
 
 describe('Length operations on native UTF-8 strings', () => {

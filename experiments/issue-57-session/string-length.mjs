@@ -94,15 +94,42 @@ for (const target of targets) {
     }
   }
   if (target === 'fortran') {
-    const source = independent.replace("report('')", "report('\uFEFF😀 ')");
-    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n3\n8\n' }];
-    assertBehavior(observeProgram, source, target, runs);
+    const withImport = independent.replace(
+      '    implicit none',
+      '    use, intrinsic :: iso_c_binding, only: nul => c_null_char\n    implicit none'
+    );
+    for (const [source, ending, label] of [
+      [
+        independent.replace("report('')", "report('\uFEFF😀 ')"),
+        '3\n8\n',
+        'BOM and trailing blank',
+      ],
+      [
+        withImport.replace("report('')", "report('\uFEFF' // nul // '😀 ')"),
+        '4\n9\n',
+        'embedded NUL',
+      ],
+    ]) {
+      const runs = [{ stdout: `5\n7\n7\n28\n9\n14\n${ending}` }];
+      assertBehavior(observeProgram, source, target, runs);
+      for (const engine of engines) {
+        const generated = engine.translate(source, target, target);
+        engine.assertMeaning(source, generated, target, target);
+        assertBehavior(observeProgram, generated, target, runs);
+        console.log(`PASS ${engine.name} Fortran with ${label}`);
+      }
+    }
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\\uFEFF\\u0000😀 ");'
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n4\n9\n' }];
     for (const engine of engines) {
-      const generated = engine.translate(source, target, target);
-      engine.assertMeaning(source, generated, target, target);
+      const generated = engine.translate(javascript, 'javascript', target);
+      engine.assertMeaning(javascript, generated, 'javascript', target);
       assertBehavior(observeProgram, generated, target, runs);
       console.log(
-        `PASS ${engine.name} Fortran with a leading BOM and trailing blank`
+        `PASS ${engine.name} generated Fortran from JavaScript with NUL`
       );
     }
   }

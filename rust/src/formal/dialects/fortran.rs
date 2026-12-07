@@ -11,7 +11,7 @@ use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
 use crate::meta::runtime_operations::operation;
-use crate::meta::{GrammarError, Node, add, block, name, number, subtract, text};
+use crate::meta::{GrammarError, Node, add, block, name, number, subtract, text, walk};
 
 pub(crate) struct Fortran;
 
@@ -35,6 +35,8 @@ struct Result_ {
     name: Option<String>,
     formats: HashMap<String, String>,
     text_scope: TextScope,
+    host_null_aliases: HashSet<String>,
+    output_null_alias: Option<String>,
 }
 
 #[derive(Default)]
@@ -42,6 +44,7 @@ struct TextScope {
     integer: HashSet<String>,
     byte_text: HashSet<String>,
     intrinsics: HashSet<String>,
+    null_aliases: HashSet<String>,
 }
 
 // ---- reading ----
@@ -69,6 +72,8 @@ impl ParserDialect for Fortran {
         p.expect("program")?;
         p.skip_line();
         specification(p, &mut items)?;
+        let state = p.state::<Result_>();
+        state.host_null_aliases = state.text_scope.null_aliases.clone();
         items.extend(statements_until(p, &|p| p.is("contains") || p.is("end"))?);
         if p.accept("contains") {
             p.gather_comments(&mut items);
@@ -104,6 +109,15 @@ impl ParserDialect for Fortran {
         }
         let token = p.current().clone();
         let lower = token.value.to_ascii_lowercase();
+        if token.kind == TokenType::Name
+            && p.state::<Result_>()
+                .text_scope
+                .null_aliases
+                .contains(&lower)
+        {
+            p.position += 1;
+            return Ok(text("\0"));
+        }
         if token.kind == TokenType::Symbol && (lower == ".true." || lower == ".false.") {
             p.position += 1;
             return Ok(Node::new("Boolean").with("value", lower == ".true."));
@@ -439,12 +453,17 @@ fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
 /// again; the types of dummy arguments are returned.
 fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String, &'static str>> {
     let mut types = HashMap::new();
-    let mut scope = TextScope::default();
+    let mut scope = TextScope {
+        null_aliases: p.state::<Result_>().host_null_aliases.clone(),
+        ..TextScope::default()
+    };
     loop {
         p.skip_lines();
         if p.accept("use") {
-            let module = p.expect_name()?;
-            items.push(Node::new("Import").with("text", format!("use {module}")));
+            if !read_null_import(p, &mut scope) {
+                let module = p.expect_name()?;
+                items.push(Node::new("Import").with("text", format!("use {module}")));
+            }
         } else if p.is("implicit") {
             p.skip_line();
         } else if line_has(p, "::") {
@@ -454,6 +473,27 @@ fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String
             return Ok(types);
         }
     }
+}
+
+fn read_null_import(p: &mut Parser, scope: &mut TextScope) -> bool {
+    let prefix = [",", "intrinsic", "::", "iso_c_binding", ",", "only", ":"];
+    let suffix = prefix.len() + 1;
+    if !prefix
+        .iter()
+        .enumerate()
+        .all(|(index, token)| p.is_at(token, index))
+        || p.kind(prefix.len()) != TokenType::Name
+        || !p.is_at("=>", suffix)
+        || !p.is_at("c_null_char", suffix + 1)
+        || !matches!(p.kind(suffix + 2), TokenType::Newline | TokenType::Comment)
+    {
+        return false;
+    }
+    scope
+        .null_aliases
+        .insert(p.peek(prefix.len()).value.to_ascii_lowercase());
+    p.position += suffix + 2;
+    true
 }
 
 fn declaration(
@@ -474,6 +514,7 @@ fn declaration(
         );
     loop {
         let binding = p.expect_name()?.to_ascii_lowercase();
+        scope.null_aliases.remove(&binding);
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
         }
@@ -531,6 +572,10 @@ fn procedure(p: &mut Parser) -> Parsed {
     }
     p.state::<Result_>().name = Some(result.clone());
     let types = specification(p, &mut Vec::new())?;
+    let aliases = &mut p.state::<Result_>().text_scope.null_aliases;
+    for local in names.iter().chain(std::iter::once(&result)) {
+        aliases.remove(&local.to_ascii_lowercase());
+    }
     let body = statements_until(p, &|p| p.is("end"))?;
     p.expect("end")?;
     p.expect(&kind)?;
@@ -579,16 +624,30 @@ impl EmitterDialect for Fortran {
         ""
     }
 
-    /// A line end inside text is new_line('a'): `'a' // new_line('a')`.
-    fn quote(&self, _: &Emitter, value: &str) -> String {
+    /// A line end and a null character must be assembled outside a literal.
+    fn quote(&self, e: &Emitter, value: &str) -> String {
+        let null = e
+            .current_state::<Result_>()
+            .and_then(|state| state.output_null_alias.as_deref())
+            .unwrap_or("achar(0)");
         let mut pieces = Vec::new();
-        for (index, line) in value.split('\n').enumerate() {
-            if index > 0 {
-                pieces.push("new_line('a')".to_owned());
+        let mut start = 0;
+        for (end, special) in value.match_indices(['\n', '\0']) {
+            if end > start {
+                pieces.push(format!("'{}'", value[start..end].replace('\'', "''")));
             }
-            if !line.is_empty() || value.is_empty() {
-                pieces.push(format!("'{}'", line.replace('\'', "''")));
-            }
+            pieces.push(
+                if special == "\n" {
+                    "new_line('a')"
+                } else {
+                    null
+                }
+                .to_owned(),
+            );
+            start = end + special.len();
+        }
+        if start < value.len() || value.is_empty() {
+            pieces.push(format!("'{}'", value[start..].replace('\'', "''")));
         }
         pieces.join(" // ")
     }
@@ -821,6 +880,12 @@ impl EmitterDialect for Fortran {
         }
         e.line("program main");
         e.depth += 1;
+        if let Some(alias) = null_alias(program) {
+            e.line(&format!(
+                "use, intrinsic :: iso_c_binding, only: {alias} => c_null_char"
+            ));
+            e.state::<Result_>().output_null_alias = Some(alias);
+        }
         for text in program.texts("libraryImports") {
             e.line(&text);
         }
@@ -875,6 +940,30 @@ impl EmitterDialect for Fortran {
         e.line("end program main");
         Ok(e.lines.render(e.syntax.id))
     }
+}
+
+fn null_alias(program: &Node) -> Option<String> {
+    let mut names = HashSet::new();
+    let mut uses_null = false;
+    walk(program, |item| {
+        uses_null |= item.is("Text") && item.str("value").is_some_and(|text| text.contains('\0'));
+        for field in ["name", "callee", "variable"] {
+            if let Some(binding) = item.str(field) {
+                names.insert(binding.to_ascii_lowercase());
+            }
+        }
+    });
+    if !uses_null {
+        return None;
+    }
+    let base = "ut_text_nul";
+    let mut alias = base.to_owned();
+    let mut index = 2;
+    while names.contains(&alias) {
+        alias = format!("{base}{index}");
+        index += 1;
+    }
+    Some(alias)
 }
 
 /// Literal arguments are written with the kind of the integer(8) arguments

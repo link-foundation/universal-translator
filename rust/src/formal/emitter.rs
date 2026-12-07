@@ -197,6 +197,10 @@ impl Emitter {
         self.state.downcast_mut().expect("state of this type")
     }
 
+    pub(crate) fn current_state<T: 'static>(&self) -> Option<&T> {
+        self.state.downcast_ref()
+    }
+
     /// The language whose tables the output is written with: a dialect such
     /// as Objective-C uses those of the family it extends (C).
     pub(crate) fn id(&self) -> &'static str {

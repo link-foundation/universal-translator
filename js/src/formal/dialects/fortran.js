@@ -11,6 +11,7 @@ import {
   number,
   subtract,
   text as textNode,
+  walk,
 } from '../../meta/tree.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import {
@@ -30,8 +31,34 @@ const typeWords = {
 const format = "'(*(g0))'";
 
 const assumedLengthCharacter = /^\((?:len=)?\*\)(?:,intent\(in\))?$/u;
+const nullImportPrefix = [
+  ',',
+  'intrinsic',
+  '::',
+  'iso_c_binding',
+  ',',
+  'only',
+  ':',
+];
 
-function readDeclaration(parser, { types, byteText, intrinsics }) {
+function readNullImport(parser, scope) {
+  const alias = parser.peek(nullImportPrefix.length);
+  const suffix = nullImportPrefix.length + 1;
+  if (
+    !nullImportPrefix.every((token, offset) => parser.is(token, offset)) ||
+    alias.type !== 'name' ||
+    !parser.is('=>', suffix) ||
+    !parser.is('c_null_char', suffix + 1) ||
+    !['newline', 'comment'].includes(parser.peek(suffix + 2).type)
+  ) {
+    return false;
+  }
+  scope.nullAliases.add(alias.value.toLowerCase());
+  parser.position += suffix + 2;
+  return true;
+}
+
+function readDeclaration(parser, { types, byteText, intrinsics, nullAliases }) {
   const head = parser.next().value.toLowerCase();
   const type = typeWords[head];
   let modifiers = '';
@@ -43,6 +70,7 @@ function readDeclaration(parser, { types, byteText, intrinsics }) {
   do {
     const binding = parser.expectName().toLowerCase();
     types[binding] = type;
+    nullAliases.delete(binding);
     if (head === 'intrinsic') {
       intrinsics.add(binding);
     }
@@ -335,6 +363,13 @@ const statements = (Base) =>
         return measure;
       }
       const token = this.peek();
+      if (
+        token.type === 'name' &&
+        this.fortranTextScope?.nullAliases.has(token.value.toLowerCase())
+      ) {
+        this.next();
+        return textNode('\0');
+      }
       if (token.type === 'symbol' && /^\.(true|false)\.$/i.test(token.value)) {
         this.next();
         return node('Boolean', {
@@ -379,6 +414,7 @@ const parser = (Base) =>
       this.expect('program');
       this.skipLine();
       this.specification(items);
+      this.fortranHostNullAliases = this.fortranTextScope.nullAliases;
       items.push(
         ...this.statementsUntil(() => this.is('contains') || this.is('end'))
       );
@@ -442,12 +478,15 @@ const parser = (Base) =>
         types: Object.create(null),
         byteText: new Set(),
         intrinsics: new Set(),
+        nullAliases: new Set(this.fortranHostNullAliases),
       };
       this.fortranTextScope = scope;
       while (true) {
         this.skipLines();
         if (this.accept('use')) {
-          items.push(node('Import', { text: `use ${this.expectName()}` }));
+          if (!readNullImport(this, scope)) {
+            items.push(node('Import', { text: `use ${this.expectName()}` }));
+          }
         } else if (this.is('implicit')) {
           this.skipLine();
         } else if (this.lineHas('::')) {
@@ -494,6 +533,9 @@ const parser = (Base) =>
         this.expect(')');
       }
       const types = this.specification([]);
+      for (const local of [...names, this.result]) {
+        this.fortranTextScope.nullAliases.delete(local.toLowerCase());
+      }
       const body = this.statementsUntil(() => this.is('end'));
       this.expect('end');
       this.expect(kind);
@@ -600,18 +642,17 @@ const textEmitter = (Base) =>
       }
     }
 
-    // A line end inside text is new_line('a'): `'a' // new_line('a')`.
+    // A line end and a null character must be assembled outside a literal.
     quote(value) {
-      const pieces = [];
-      value.split('\n').forEach((line, index) => {
-        if (index > 0) {
-          pieces.push("new_line('a')");
-        }
-        if (line || value === '') {
-          pieces.push(`'${line.replace(/'/g, "''")}'`);
-        }
-      });
-      return pieces.join(` ${this.syntax.operators.concatenate} `);
+      const characters = new Map([
+        ['\n', "new_line('a')"],
+        ['\0', this.nullAlias ?? 'achar(0)'],
+      ]);
+      return value
+        .split(/([\n\0])/u)
+        .filter((part) => part || !value)
+        .map((part) => characters.get(part) ?? `'${part.replace(/'/g, "''")}'`)
+        .join(` ${this.syntax.operators.concatenate} `);
     }
 
     interpolation(parts) {
@@ -730,6 +771,7 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.textBuilder = nameTextBuilder(program, this.id);
+      this.nullAlias = nullAlias(program);
       prepareRuntimeOperations(this, program);
       this.comments(program, 'comments');
       if (program.comments.length) {
@@ -737,6 +779,11 @@ const emitter = (Base) =>
       }
       this.line('program main');
       this.depth += 1;
+      if (this.nullAlias) {
+        this.line(
+          `use, intrinsic :: iso_c_binding, only: ${this.nullAlias} => c_null_char`
+        );
+      }
       for (const text of program.libraryImports ?? []) {
         this.line(text);
       }
@@ -785,5 +832,29 @@ const emitter = (Base) =>
       return renderLines(this, this.lines);
     }
   };
+
+function nullAlias(program) {
+  const names = new Set();
+  let usesNull = false;
+  walk(program, (item) => {
+    if (item.kind === 'Text' && item.value.includes('\0')) {
+      usesNull = true;
+    }
+    for (const binding of [item.name, item.callee, item.variable]) {
+      if (typeof binding === 'string') {
+        names.add(binding.toLowerCase());
+      }
+    }
+  });
+  if (!usesNull) {
+    return undefined;
+  }
+  const base = 'ut_text_nul';
+  let alias = base;
+  for (let index = 2; names.has(alias); index += 1) {
+    alias = base + index;
+  }
+  return alias;
+}
 
 export const fortran = { parser, emitter };
