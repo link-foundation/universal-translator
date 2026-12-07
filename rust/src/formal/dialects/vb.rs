@@ -452,6 +452,9 @@ impl EmitterDialect for VisualBasic {
         }
         e.line("Module Program");
         e.depth = 1;
+        for line in super::super::runtime_operations::definitions(e) {
+            e.line(&line);
+        }
         let functions = program.nodes("functions");
         for (index, item) in functions.iter().enumerate() {
             e.function_definition(item)?;

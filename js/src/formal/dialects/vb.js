@@ -6,6 +6,10 @@ import { add, block, node, number } from '../../meta/tree.js';
 import { defaultValues, keywordParser } from './shared.js';
 import { offset } from '../arrays.js';
 import { realValue } from '../numbers.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 
 // Words before a procedure that do not change what it means.
 const modifiers = ['private', 'public', 'shared', 'friend'];
@@ -368,12 +372,14 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      prepareRuntimeOperations(this, program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
       }
       this.line('Module Program');
       this.depth = 1;
+      runtimeOperationDefinitions(this).forEach((line) => this.line(line));
       program.functions.forEach((item, index) => {
         this.functionDefinition(item);
         if (this.spacedAfter(program.functions, index)) {

@@ -663,11 +663,11 @@ jobs:
               bun experiments/issue-57-session/greatest-common-divisor.mjs
             '
 
-      - name: Verify native Kotlin program observations
+      - name: Verify native JVM and .NET program observations
         if: matrix.target-group == 'jvm-dotnet'
         run: |
           bun experiments/issue-57-session/native-runner-io.mjs kotlin
-          bun experiments/issue-57-session/string-length.mjs - kotlin
+          bun experiments/issue-57-session/string-length.mjs - kotlin,csharp,csharp@5,vb,scala,groovy
 
       - name: Verify independent 100 doors square calculations
         env:

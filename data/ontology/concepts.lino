@@ -100,9 +100,9 @@ ontology:
   library-utf16-length:
     is: library-member
     means: TextUtf16Length
-    binding: property length javascript typescript kotlin dart
+    binding: property length javascript typescript kotlin dart scala
     binding: property Length csharp vb
-    binding: method length java
+    binding: method length java groovy
   library-utf8-length:
     is: library-member
     means: TextUtf8Length

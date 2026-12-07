@@ -227,7 +227,7 @@ fn whole_code_point_count(
         && operand.is("Name")
         && operand.str("name") == text.str("name")
     {
-        let spelling = if language == "java" {
+        let spelling = if matches!(language, "java" | "groovy") {
             ".codePointCount(0, text.length())"
         } else {
             ".codePointCount(0, text.length)"
@@ -313,6 +313,81 @@ fn is_call(value: &Node, callee: &str) -> bool {
 
 fn is_text(node: &Node, value: &str) -> bool {
     node.is("Text") && node.str("value") == Some(value)
+}
+
+fn dotnet_encoded_text<'a>(
+    current: &'a Node,
+    encoding: &str,
+    language: &str,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<&'a Node> {
+    let args = current.nodes("arguments");
+    let [text] = args.as_slice() else { return None };
+    if !current.is("Call") || type_of(text).as_deref() != Some("text") {
+        return None;
+    }
+    let callee = current.str("callee")?;
+    let method = format!("System.Text.Encoding.{encoding}.GetByteCount");
+    let (global, import) = if language == "vb" {
+        ("Global.", "Imports")
+    } else {
+        ("global::", "using")
+    };
+    let matches = |expected: &str| {
+        if language == "vb" {
+            callee.eq_ignore_ascii_case(expected)
+        } else {
+            callee == expected
+        }
+    };
+    if matches(&format!("{global}{method}")) {
+        return Some(text);
+    }
+    let aliases_system = source.imports.iter().any(|line| {
+        let Some((head, _)) = line.split_once('=') else {
+            return false;
+        };
+        let alias = head.split_whitespace().collect::<Vec<_>>().join(" ");
+        let expected = format!("{import} System");
+        if language == "vb" {
+            alias.eq_ignore_ascii_case(&expected)
+        } else {
+            alias == expected
+        }
+    });
+    (matches(&method) && !shadowed("system") && !aliases_system).then_some(*text)
+}
+
+fn dotnet_scalar_length(
+    current: &Node,
+    language: &str,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let divisor = current.node("right")?;
+    if current.str("operator") != Some("divide")
+        || !divisor.is("Number")
+        || divisor.number("value") != Some(4.0)
+        || type_of(divisor).as_deref() != Some("integer")
+    {
+        return None;
+    }
+    let text = dotnet_encoded_text(
+        current.node("left")?,
+        "UTF32",
+        language,
+        type_of,
+        source,
+        shadowed,
+    )?;
+    text_length(
+        "TextLength",
+        text.clone(),
+        "Encoding.UTF32.GetByteCount / 4",
+    )
 }
 
 fn lua_leading_byte_pattern(pattern: &Node) -> bool {
@@ -442,7 +517,6 @@ pub(super) fn resolve_expression(
     source: &LibrarySource,
 ) -> Option<Node> {
     if language.is_empty()
-        || !matches!(current.kind.as_str(), "Name" | "Call" | "Method")
         || current
             .str("library")
             .is_some_and(|library| !library.is_empty())
@@ -450,9 +524,17 @@ pub(super) fn resolve_expression(
         return None;
     }
     let (language, version) = split_version(language);
+    if current.is("Binary") && matches!(language, "csharp" | "vb") {
+        return dotnet_scalar_length(current, language, &type_of, source, &shadowed);
+    }
+    if !matches!(current.kind.as_str(), "Name" | "Call" | "Method") {
+        return None;
+    }
     let numeric = |value: &Node| matches!(type_of(value).as_deref(), Some("integer" | "real"));
     if (language == "java" && version != Some("1.4")
-        || language == "kotlin" && source.imports.is_empty() && !shadowed("code-point-count"))
+        || matches!(language, "groovy" | "kotlin" | "scala")
+            && source.imports.is_empty()
+            && !shadowed("code-point-count"))
         && let Some(count) = whole_code_point_count(current, &type_of, language)
     {
         return Some(count);
@@ -497,7 +579,7 @@ pub(super) fn resolve_expression(
         {
             return text_length("TextUtf8Length", text, ".encode(UTF-8).bytesize");
         }
-        if language == "java"
+        if matches!(language, "java" | "groovy" | "scala")
             && form == "property"
             && member == "length"
             && let Some((text, args)) = method_call(&receiver, "getBytes")
@@ -566,6 +648,10 @@ pub(super) fn resolve_expression(
         return text_length("TextLength", (*text).clone(), callee);
     }
     let configured = match language {
+        "csharp" | "vb" => {
+            dotnet_encoded_text(current, "UTF8", language, &type_of, source, &shadowed)
+                .and_then(|text| text_length("TextUtf8Length", text.clone(), callee))
+        }
         "lua" => lua_scalar_count(callee, &args, version, &type_of, &shadowed),
         "perl" => perl_text_length(callee, &args, &type_of, source, &shadowed),
         "php" => php_scalar_count(callee, &args, &type_of),

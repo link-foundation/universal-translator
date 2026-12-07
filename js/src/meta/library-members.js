@@ -212,7 +212,7 @@ function wholeCodePointCount(current, typeOf, language) {
     return textLengthOperation(
       'TextLength',
       text,
-      language === 'java'
+      ['java', 'groovy'].includes(language)
         ? '.codePointCount(0, text.length())'
         : '.codePointCount(0, text.length)'
     );
@@ -220,7 +220,7 @@ function wholeCodePointCount(current, typeOf, language) {
   return undefined;
 }
 
-function javaEncodedLength(receiver, typeOf) {
+function jvmEncodedLength(receiver, typeOf) {
   const [text, encoding, ...extra] = methodCall(receiver, 'getBytes');
   if (
     text &&
@@ -319,7 +319,8 @@ function rubyEncodedLength(receiver, typeOf) {
 
 const compoundTextLengths = {
   dart: { 'property:length': dartTextLength },
-  java: { 'property:length': javaEncodedLength },
+  groovy: { 'property:length': jvmEncodedLength },
+  java: { 'property:length': jvmEncodedLength },
   javascript: { 'property:length': ecmaEncodedLength },
   kotlin: { 'property:size': kotlinEncodedLength },
   ruby: {
@@ -327,6 +328,7 @@ const compoundTextLengths = {
     'method:bytesize': rubyEncodedLength,
   },
   rust: { 'method:count': rustCharCount },
+  scala: { 'property:length': jvmEncodedLength },
   swift: { 'property:count': swiftStringViewLength },
   typescript: { 'property:length': ecmaEncodedLength },
 };
@@ -411,7 +413,9 @@ function qualifiedLengthCall(
   const { callee, arguments: args } = current;
   if (
     (language === 'java' && version !== '1.4') ||
-    (language === 'kotlin' && !imports.size && !shadowed('code-point-count'))
+    (['groovy', 'kotlin', 'scala'].includes(language) &&
+      !imports.size &&
+      !shadowed('code-point-count'))
   ) {
     return wholeCodePointCount(current, typeOf, language);
   }
@@ -434,6 +438,54 @@ const isCall = (value, callee, arity) =>
   value.callee === callee &&
   value.arguments.length === arity;
 const isText = (node, value) => node?.kind === 'Text' && node.value === value;
+
+function dotnetEncodedText(
+  current,
+  encoding,
+  { language, typeOf, imports, shadowed }
+) {
+  if (current.kind !== 'Call' || current.arguments.length !== 1) {
+    return undefined;
+  }
+  const vb = language === 'vb';
+  const method = `System.Text.Encoding.${encoding}.GetByteCount`;
+  const callee = vb ? current.callee.toLowerCase() : current.callee;
+  const standard = vb ? method.toLowerCase() : method;
+  const rootQualified = `${vb ? 'global.' : 'global::'}${standard}`;
+  const alias = vb ? /^imports\s+system\s*=/iu : /^using\s+System\s*=/u;
+  const [text] = current.arguments;
+  if (typeOf(text) !== 'text') {
+    return undefined;
+  }
+  return callee === rootQualified ||
+    (callee === standard &&
+      !shadowed('system') &&
+      ![...imports].some((line) => alias.test(line)))
+    ? text
+    : undefined;
+}
+
+function dotnetUtf8Length(current, context) {
+  const text = dotnetEncodedText(current, 'UTF8', context);
+  return text && textLengthOperation('TextUtf8Length', text, current.callee);
+}
+
+function dotnetScalarLength(current, context) {
+  const { left, operator, right } = current;
+  if (
+    operator !== 'divide' ||
+    right.kind !== 'Number' ||
+    right.value !== 4 ||
+    context.typeOf(right) !== 'integer'
+  ) {
+    return undefined;
+  }
+  const text = dotnetEncodedText(left, 'UTF32', context);
+  return (
+    text &&
+    textLengthOperation('TextLength', text, 'Encoding.UTF32.GetByteCount / 4')
+  );
+}
 
 function luaLeadingBytePattern(pattern) {
   if (pattern?.kind !== 'Interpolation' || pattern.parts.length !== 3) {
@@ -542,10 +594,12 @@ function rTextLength(current, { typeOf, shadowed }) {
 }
 
 const configuredTextLengths = {
+  csharp: dotnetUtf8Length,
   lua: luaScalarCount,
   perl: perlTextLength,
   php: phpScalarCount,
   r: rTextLength,
+  vb: dotnetUtf8Length,
 };
 
 function resolveCall(
@@ -573,6 +627,7 @@ function resolveCall(
     return current;
   }
   const configured = configuredTextLengths[language]?.(current, {
+    language,
     version,
     typeOf,
     shadowed: isShadowed,
@@ -609,14 +664,23 @@ export function resolveLibraryExpression(
   shadowed,
   source
 ) {
-  if (
-    !language ||
-    current.library ||
-    !['Name', 'Call', 'Method'].includes(current.kind)
-  ) {
+  if (!language || current.library) {
     return current;
   }
   const { id, version } = splitVersion(language);
+  if (current.kind === 'Binary' && ['csharp', 'vb'].includes(id)) {
+    return (
+      dotnetScalarLength(current, {
+        language: id,
+        typeOf,
+        imports: source.imports,
+        shadowed,
+      }) ?? current
+    );
+  }
+  if (!['Name', 'Call', 'Method'].includes(current.kind)) {
+    return current;
+  }
   return (
     resolveReceiver(current, id, typeOf, source, shadowed) ??
     (current.kind === 'Call'

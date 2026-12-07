@@ -201,6 +201,17 @@ describe('Standard library text length views', () => {
     ['perl', 'length.pl', ['"UTF-8"', '"UTF-16LE"'], 'TextUtf8Length'],
     ['r', 'length.R', ['type = "chars"', 'type = "width"'], 'TextLength'],
     ['julia', 'length.jl', ['ncodeunits', 'sizeof'], 'TextUtf8Length'],
+    ['csharp', 'Length.cs', [' / 4', ' / 4.0'], 'TextLength'],
+    ['csharp@5', 'Length.cs', ['UTF8', 'Unicode'], 'TextUtf8Length'],
+    ['vb', 'Length.vb', [' \\ 4', ' / 4'], 'TextLength'],
+    [
+      'scala',
+      'Main.scala',
+      ['0, sample.length', '1, sample.length'],
+      'TextLength',
+    ],
+    ['scala@2.9', 'Main.scala', ['"UTF-8"', '"UTF-16"'], 'TextUtf8Length'],
+    ['groovy', 'length.groovy', ['"UTF-8"', '"UTF-16"'], 'TextUtf8Length'],
   ]) {
     it(`reads ${language} scalar counts and byte lengths from native source`, () => {
       const source = readFileSync(
@@ -244,6 +255,34 @@ describe('Standard library text length views', () => {
         false,
         `${operation} must remain an ordinary call in ${source}`
       );
+    }
+  });
+});
+
+describe('Qualified native text length expressions', () => {
+  it('resolves .NET text encodings with an unambiguous namespace', () => {
+    const csharp = readFileSync(
+      'examples/rosetta/string-length/Length.cs',
+      'utf8'
+    );
+    const aliased = csharp.replace('using System;', 'using System = Custom;');
+    const absolute = aliased.replaceAll(
+      'System.Text.Encoding',
+      'global::System.Text.Encoding'
+    );
+    const vb = readFileSync('examples/rosetta/string-length/Length.vb', 'utf8');
+    const vbAbsolute = vb.replaceAll(
+      'System.Text.Encoding',
+      'GLOBAL.System.Text.encoding'
+    );
+    for (const [source, language, supported] of [
+      [aliased, 'csharp', false],
+      [absolute, 'csharp', true],
+      [vbAbsolute, 'vb', true],
+    ]) {
+      const terms = termsOf(translator.toMeta(source, language));
+      expect(terms.has('TextLength')).toBe(supported);
+      expect(terms.has('TextUtf8Length')).toBe(supported);
     }
   });
 

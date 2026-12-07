@@ -60,6 +60,8 @@ LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/unive
 
 Pass comma-separated targets after the Rust executable to run a subset, such as `java,swift`. The task inventory also requires independent programs for the remaining textual identifiers. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420285)
 
+Use `csharp,csharp@5,vb,scala,scala@2.9,groovy` for the JVM and .NET sources. Install the pinned Scala 2.9 wrappers with `experiments/issue-57-session/install-legacy-runtimes.sh` and add their `bin` directory to `PATH` when selecting that edition.
+
 Use the `controlled` selection to check all 71 controlled language profiles. Rebuild the standalone inputs from each profile's print syntax with `node experiments/issue-57-session/build-controlled-string-length.mjs`.
 
 The WebAssembly binary counts UTF-8 bytes and the leading bytes of Unicode scalars in linear memory. The Java class uses the standard String methods for both counts. Rebuild the binaries and verify native execution and translations to JavaScript, Python and TypeScript with the following commands. [Sources and binaries](string-length/)
