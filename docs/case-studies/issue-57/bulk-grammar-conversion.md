@@ -541,6 +541,33 @@ input cases. The full hosted inventory check on the preceding Jasmin commit
 verified all 1,792 live task entries and found all 1,792 contracts incomplete.
 [Fixture recipes](../../../examples/rosetta/README.md#independent-aarch64-assembly-fixtures) · [Local evidence](data/2026-12-06-continuation/arm64-puts.log.gz) · [Hosted inventory evidence](data/2026-12-06-continuation/job-146327282196.log.gz)
 
+### JVM stack map frames
+
+The JVM verifies and executes a Java 8 fixture with seven stack map frames
+covering full and compressed forms. The previous binary readers rejected the
+`StackMapTable` attribute. Both readers now check frame offsets, constant-pool
+references, double-width values, slot limits and the types at each instruction
+in the existing straight-line subset. The tests corrupt the table to exercise
+those checks and verify that a dropped local cannot be read.
+[JVM specification §4.7.4](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.4)
+
+The JavaScript engine passes native execution and ontology read-back in Node
+and Bun. Both runtimes pass 198 focused tests, including the native workflow
+regressions. An isolated build of the production Rust readers passes 12 cases.
+The original **100 doors** class prints the ten squares in the JVM. The
+translator now reaches opcode `0xbc` (`newarray`), which still blocks binary
+translation of that class.
+[Reproduction](../../../experiments/issue-57-session/jvm-stack-maps.mjs) · [Local evidence](data/2026-12-06-continuation/jvm-stack-maps.log.gz)
+
+The preceding hosted inventory job verified all 1,792 live task entries on
+line 254 and reported 1,792 incomplete contracts across 123 targets on line 241. Its Bun run also exposed three failures on lines 520, 1156 and 2757.
+The native setup test now follows the calls in the shared action, the Deno lock
+includes the direct Peggy dependency, and the shard download opts out of the
+same specific Node deprecation warning as the release artifact download. The
+shard planner now uses a quoted heredoc, and the hosted actionlint image passes
+locally with ShellCheck enabled.
+[Hosted inventory log](data/2026-12-06-continuation/job-146331309496.log.gz) · [Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47728200344/job/146332310349) · [Hosted workflow lint](https://github.com/link-foundation/universal-translator/actions/runs/47728200324/job/146331433296)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

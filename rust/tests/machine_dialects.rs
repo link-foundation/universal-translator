@@ -182,6 +182,9 @@ fn rejects_invalid_webassembly_binary() {
 }
 
 const JVM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/StackArithmetic.class");
+const JVM_STACK_FRAMES: &[u8] = include_bytes!("../../examples/programs/binary/StackFrames.class");
+// The final method attribute contains 35 frame bytes before the class attributes.
+const JVM_FRAME_TABLE: usize = JVM_STACK_FRAMES.len() - 2 - 35;
 
 fn replace_bytes(original: &[u8], replacement: &[u8]) -> Vec<u8> {
     let mut source = JVM_FIXTURE.to_vec();
@@ -230,6 +233,50 @@ fn lifts_jvm_methods_with_checked_exception_declarations() {
     invalid[source.len() - 4] = 0xff;
     let error = read_jvm_class(&invalid).unwrap_err().to_string();
     assert!(error.contains("invalid constant pool reference"), "{error}");
+}
+
+#[test]
+fn lifts_jvm_bytecode_with_compressed_and_full_stack_map_frames() {
+    let machine = read_jvm_class(JVM_STACK_FRAMES).unwrap();
+    assert!(machine.main.code.contains(&Instruction::PrintInteger));
+    assert!(
+        Translator::new()
+            .to_meta_jvm_class(JVM_STACK_FRAMES)
+            .unwrap()
+            .is("Program")
+    );
+
+    let mut same_frame_extended = JVM_STACK_FRAMES.to_vec();
+    same_frame_extended[JVM_FRAME_TABLE + 32] = 251;
+    assert_eq!(
+        read_jvm_class(&same_frame_extended).unwrap().main.code,
+        machine.main.code
+    );
+}
+
+#[test]
+fn rejects_malformed_or_inconsistent_jvm_stack_map_frames() {
+    for (offset, byte, message) in [
+        (1, 0xff, "too many stack map frames"),
+        (2, 128, "reserved stack map frame tag"),
+        (
+            4,
+            4,
+            "stack map operand stack does not match the incoming frame",
+        ),
+        (4, 9, "invalid verification type tag"),
+        (8, 2, "stack map locals do not match the incoming frame"),
+        (19, 1, "stack map frame is not at an instruction boundary"),
+        (19, 0x40, "stack map frame offset is outside the code"),
+        (24, 21, "invalid constant pool reference"),
+        (25, 0, "load before local initialization"),
+        (25, 4, "stack map frame exceeds max_locals or max_stack"),
+    ] {
+        let mut source = JVM_STACK_FRAMES.to_vec();
+        source[JVM_FRAME_TABLE + offset] = byte;
+        let error = read_jvm_class(&source).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 #[test]

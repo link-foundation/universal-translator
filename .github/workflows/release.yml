@@ -536,6 +536,7 @@ jobs:
           bun experiments/issue-57-session/arm64-puts.mjs target/debug/universal-translator
           bun experiments/issue-57-session/nasm-puts.mjs target/debug/universal-translator
           bun experiments/issue-57-session/jasmin-println.mjs target/debug/universal-translator
+          bun experiments/issue-57-session/jvm-stack-maps.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@2 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
@@ -661,6 +662,7 @@ jobs:
               bun experiments/issue-16-rust-print.mjs
               bun experiments/issue-16-wasm-binary.mjs
               bun experiments/issue-16-jvm-class.mjs
+              bun experiments/issue-57-session/jvm-stack-maps.mjs
             '
 
       - name: Verify native Kotlin program observations

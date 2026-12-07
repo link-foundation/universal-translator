@@ -7,6 +7,7 @@ const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CONSTANTS: usize = 4096;
 const MAX_INSTRUCTIONS: usize = 512;
 const PRINT_STREAM: &str = "Ljava/io/PrintStream;";
+const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
 type Result<T> = std::result::Result<T, GrammarError>;
 
 struct Reader<'a> {
@@ -229,24 +230,211 @@ fn attributes(
     Ok(())
 }
 
-fn debug_attributes(reader: &mut Reader<'_>, pool: &Pool, code: bool) -> Result<()> {
-    attributes(reader, pool, |body, name| {
-        match (code, name) {
-            (false, "SourceFile") => {
-                pool.name(body)?;
-            }
-            (true, "LineNumberTable" | "LocalVariableTable") => {
-                let count = body.u2()?;
-                let size = if name == "LineNumberTable" { 4 } else { 10 };
-                body.take(count * size)?;
-            }
-            _ => {
-                let location = if code { "code" } else { "class" };
-                return Err(body.error(format!("unsupported {location} attribute {name}")));
-            }
+fn debug_attribute(body: &mut Reader<'_>, name: &str, pool: &Pool, code: bool) -> Result<()> {
+    match (code, name) {
+        (false, "SourceFile") => {
+            pool.name(body)?;
         }
-        Ok(())
+        (true, "LineNumberTable" | "LocalVariableTable") => {
+            let count = body.u2()?;
+            let size = if name == "LineNumberTable" { 4 } else { 10 };
+            body.take(count * size)?;
+        }
+        _ => {
+            let location = if code { "code" } else { "class" };
+            return Err(body.error(format!("unsupported {location} attribute {name}")));
+        }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Verification<'pool> {
+    Top,
+    Integer,
+    Float,
+    Double,
+    Long,
+    Null,
+    UninitializedThis,
+    Object(&'pool str),
+    Uninitialized,
+}
+
+impl Verification<'_> {
+    fn width(self) -> usize {
+        if matches!(self, Self::Long | Self::Double) {
+            2
+        } else {
+            1
+        }
+    }
+}
+
+fn verification_type<'pool>(
+    body: &mut Reader<'_>,
+    pool: &'pool Pool,
+    code: &Reader<'_>,
+) -> Result<Verification<'pool>> {
+    Ok(match body.u1()? {
+        0 => Verification::Top,
+        1 => Verification::Integer,
+        2 => Verification::Float,
+        3 => Verification::Double,
+        4 => Verification::Long,
+        5 => Verification::Null,
+        6 => Verification::UninitializedThis,
+        7 => {
+            let index = body.u2()?;
+            Verification::Object(pool.class_name(body, index)?)
+        }
+        8 => {
+            let offset = code.offset + body.u2()?;
+            body.expect(
+                offset < code.end && code.source[offset] == 0xbb,
+                "uninitialized verification type must name a new instruction",
+            )?;
+            Verification::Uninitialized
+        }
+        tag => return Err(body.error(format!("invalid verification type tag {tag}"))),
     })
+}
+
+fn verification_types<'pool>(
+    body: &mut Reader<'_>,
+    pool: &'pool Pool,
+    code: &Reader<'_>,
+    count: usize,
+    limit: usize,
+) -> Result<Vec<Verification<'pool>>> {
+    body.expect(count <= limit, "too many stack map verification types")?;
+    (0..count)
+        .map(|_| verification_type(body, pool, code))
+        .collect()
+}
+
+struct StackFrame<'pool> {
+    offset: usize,
+    locals: Vec<Verification<'pool>>,
+    stack: Vec<Verification<'pool>>,
+}
+
+#[derive(Default)]
+struct StackMaps<'pool> {
+    frames: Vec<StackFrame<'pool>>,
+    index: usize,
+}
+
+impl<'pool> StackMaps<'pool> {
+    fn read(
+        body: &mut Reader<'_>,
+        pool: &'pool Pool,
+        code: &Reader<'_>,
+        initial: Verification<'pool>,
+        local_limit: usize,
+        stack_limit: usize,
+    ) -> Result<Self> {
+        let count = body.u2()?;
+        body.expect(
+            count <= MAX_INSTRUCTIONS && count <= code.end - code.offset,
+            "too many stack map frames",
+        )?;
+        let mut offset = code.offset - 1;
+        let mut locals = vec![initial];
+        let mut frames = Vec::with_capacity(count);
+        for _ in 0..count {
+            let tag = body.u1()?;
+            if (128..=246).contains(&tag) {
+                return Err(body.error(format!("reserved stack map frame tag {tag}")));
+            }
+            let delta = if tag < 128 {
+                usize::from(tag % 64)
+            } else {
+                body.u2()?
+            };
+            offset += delta + 1;
+            body.expect(
+                offset < code.end,
+                "stack map frame offset is outside the code",
+            )?;
+            let mut stack = Vec::new();
+            match tag {
+                64..=127 | 247 => stack.push(verification_type(body, pool, code)?),
+                248..=250 => {
+                    let removed = usize::from(251 - tag);
+                    body.expect(
+                        removed <= locals.len(),
+                        "stack map chop frame removes too many locals",
+                    )?;
+                    locals.truncate(locals.len() - removed);
+                }
+                252..=254 => {
+                    locals.extend(verification_types(
+                        body,
+                        pool,
+                        code,
+                        usize::from(tag - 251),
+                        local_limit,
+                    )?);
+                }
+                255 => {
+                    let count = body.u2()?;
+                    locals = verification_types(body, pool, code, count, local_limit)?;
+                    let count = body.u2()?;
+                    stack = verification_types(body, pool, code, count, stack_limit)?;
+                }
+                _ => {}
+            }
+            let size =
+                |types: &[Verification<'_>]| types.iter().map(|kind| kind.width()).sum::<usize>();
+            body.expect(
+                size(&locals) <= local_limit && size(&stack) <= stack_limit,
+                "stack map frame exceeds max_locals or max_stack",
+            )?;
+            frames.push(StackFrame {
+                offset,
+                locals: locals.clone(),
+                stack,
+            });
+        }
+        Ok(Self { frames, index: 0 })
+    }
+
+    fn at_instruction(&mut self, code: &Reader<'_>) -> Result<Option<&StackFrame<'pool>>> {
+        let Some(frame) = self.frames.get(self.index) else {
+            return Ok(None);
+        };
+        code.expect(
+            frame.offset >= code.offset,
+            "stack map frame is not at an instruction boundary",
+        )?;
+        if frame.offset == code.offset {
+            self.index += 1;
+            return Ok(Some(frame));
+        }
+        Ok(None)
+    }
+
+    fn finish(&self, code: &Reader<'_>) -> Result<()> {
+        code.expect(
+            self.index == self.frames.len(),
+            "stack map frame is not at an instruction boundary",
+        )
+    }
+}
+
+fn validate_types<'pool>(
+    code: &Reader<'_>,
+    expected: &[Verification<'pool>],
+    actual: impl Iterator<Item = Verification<'pool>>,
+    location: &str,
+) -> Result<()> {
+    if expected.iter().copied().eq(actual) {
+        return Ok(());
+    }
+    Err(code.error(format!(
+        "stack map {location} does not match the incoming frame"
+    )))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -269,6 +457,15 @@ impl Kind {
 
     fn width(self) -> usize {
         if self == Self::Long { 2 } else { 1 }
+    }
+
+    fn verification(self) -> Verification<'static> {
+        match self {
+            Self::Int => Verification::Integer,
+            Self::Long => Verification::Long,
+            Self::Text => Verification::Object("java/lang/String"),
+            Self::Stdout => Verification::Object("java/io/PrintStream"),
+        }
     }
 }
 
@@ -322,6 +519,7 @@ struct MainBody<'source, 'pool> {
     locals: Vec<Local>,
     slot_names: Vec<String>,
     code: Vec<Instruction>,
+    frames: StackMaps<'pool>,
 }
 
 impl<'pool> MainBody<'_, 'pool> {
@@ -380,7 +578,8 @@ impl<'pool> MainBody<'_, 'pool> {
     fn local(&mut self, (slot, kind, write): (usize, Kind, bool)) -> Result<()> {
         let invalid = || self.reader.error("invalid or retyped local slot");
         let previous = self.locals.get(slot).copied().ok_or_else(invalid)?;
-        if matches!(previous, Local::Reserved)
+        if slot == 0
+            || matches!(previous, Local::Reserved)
             || matches!(previous, Local::Integer(other, _) if other != kind)
             || (kind == Kind::Long
                 && !matches!(
@@ -503,8 +702,40 @@ impl<'pool> MainBody<'_, 'pool> {
         Ok(())
     }
 
+    fn validate_frame(&mut self) -> Result<()> {
+        let Some(frame) = self.frames.at_instruction(&self.reader)? else {
+            return Ok(());
+        };
+        validate_types(
+            &self.reader,
+            &frame.stack,
+            self.stack.iter().map(|value| value.kind().verification()),
+            "operand stack",
+        )?;
+        let mut slot = 0;
+        for &kind in &frame.locals {
+            if kind == Verification::Top {
+                self.locals[slot] = Local::Empty;
+            } else {
+                let actual = match self.locals[slot] {
+                    Local::Integer(kind, _) => kind.verification(),
+                    Local::Reserved if slot == 0 => Verification::Object(ARGUMENTS_CLASS),
+                    _ => Verification::Top,
+                };
+                self.reader.expect(
+                    kind == actual,
+                    "stack map locals do not match the incoming frame",
+                )?;
+            }
+            slot += kind.width();
+        }
+        self.locals[slot..].fill(Local::Empty);
+        Ok(())
+    }
+
     fn read(mut self) -> Result<Procedure> {
         for _ in 0..MAX_INSTRUCTIONS {
+            self.validate_frame()?;
             let opcode = self.reader.u1()?;
             if let Some(local) = local_operation(&mut self.reader, opcode)? {
                 self.local(local)?;
@@ -533,6 +764,7 @@ impl<'pool> MainBody<'_, 'pool> {
                 }
                 0xb6 => self.output()?,
                 0xb1 => {
+                    self.frames.finish(&self.reader)?;
                     self.reader.finish()?;
                     self.reader.expect(
                         self.stack.is_empty(),
@@ -566,19 +798,46 @@ impl<'pool> MainBody<'_, 'pool> {
     }
 }
 
-fn default_constructor(mut reader: Reader<'_>, pool: &Pool, stack_limit: usize) -> Result<()> {
-    if stack_limit < 1
-        || reader.u1()? != 0x2a
-        || reader.u1()? != 0xb7
-        || pool.member(&mut reader, 10)? != ("java/lang/Object", "<init>", "()V")
-        || reader.u1()? != 0xb1
-    {
-        return Err(reader.error("unsupported constructor"));
-    }
+fn default_constructor<'pool>(
+    mut reader: Reader<'_>,
+    pool: &'pool Pool,
+    stack_limit: usize,
+    mut frames: StackMaps<'pool>,
+    name: &'pool str,
+) -> Result<()> {
+    let mut validate =
+        |reader: &Reader<'_>, locals: &[Verification<'pool>], stack: &[Verification<'pool>]| {
+            if let Some(frame) = frames.at_instruction(reader)? {
+                validate_types(reader, &frame.locals, locals.iter().copied(), "locals")?;
+                validate_types(reader, &frame.stack, stack.iter().copied(), "operand stack")?;
+            }
+            Ok(())
+        };
+    let uninitialized = [Verification::UninitializedThis];
+    validate(&reader, &uninitialized, &[])?;
+    let load = reader.u1()?;
+    reader.expect(stack_limit >= 1 && load == 0x2a, "unsupported constructor")?;
+    validate(&reader, &uninitialized, &uninitialized)?;
+    let invoke = reader.u1()?;
+    reader.expect(invoke == 0xb7, "unsupported constructor")?;
+    let method = pool.member(&mut reader, 10)?;
+    reader.expect(
+        method == ("java/lang/Object", "<init>", "()V"),
+        "unsupported constructor",
+    )?;
+    validate(&reader, &[Verification::Object(name)], &[])?;
+    let return_void = reader.u1()?;
+    reader.expect(return_void == 0xb1, "unsupported constructor")?;
+    frames.finish(&reader)?;
     reader.finish()
 }
 
-fn read_method_code(body: &mut Reader<'_>, pool: &Pool, main: bool) -> Result<Option<Procedure>> {
+fn read_method_code(
+    body: &mut Reader<'_>,
+    pool: &Pool,
+    main: bool,
+    class: &str,
+) -> Result<Option<Procedure>> {
     let stack_limit = body.u2()?;
     let slot_count = body.u2()?;
     body.expect(
@@ -586,9 +845,26 @@ fn read_method_code(body: &mut Reader<'_>, pool: &Pool, main: bool) -> Result<Op
         "unsupported max_stack or max_locals",
     )?;
     let code = body.sized_field()?;
+    code.expect(
+        (1..=0xffff).contains(&(code.end - code.offset)),
+        "invalid code length",
+    )?;
     let exceptions = body.u2()?;
     body.expect(exceptions == 0, "exception handlers are unsupported")?;
-    debug_attributes(body, pool, true)?;
+    let mut frames = StackMaps::default();
+    attributes(body, pool, |field, name| {
+        if name == "StackMapTable" {
+            let initial = if main {
+                Verification::Object(ARGUMENTS_CLASS)
+            } else {
+                Verification::UninitializedThis
+            };
+            frames = StackMaps::read(field, pool, &code, initial, slot_count, stack_limit)?;
+            Ok(())
+        } else {
+            debug_attribute(field, name, pool, true)
+        }
+    })?;
     if main {
         let mut locals = vec![Local::Empty; slot_count];
         locals[0] = Local::Reserved;
@@ -604,16 +880,17 @@ fn read_method_code(body: &mut Reader<'_>, pool: &Pool, main: bool) -> Result<Op
                     .map(|slot| format!("jvm_local{slot}"))
                     .collect(),
                 code: Vec::new(),
+                frames,
             }
             .read()?,
         ))
     } else {
-        default_constructor(code, pool, stack_limit)?;
+        default_constructor(code, pool, stack_limit, frames, class)?;
         Ok(None)
     }
 }
 
-fn read_methods(reader: &mut Reader<'_>, pool: &Pool) -> Result<Procedure> {
+fn read_methods(reader: &mut Reader<'_>, pool: &Pool, class: &str) -> Result<Procedure> {
     let count = reader.u2()?;
     reader.expect(
         (1..=2).contains(&count),
@@ -642,7 +919,7 @@ fn read_methods(reader: &mut Reader<'_>, pool: &Pool) -> Result<Procedure> {
         attributes(reader, pool, |body, attribute| {
             match attribute {
                 "Code" => {
-                    let method = read_method_code(body, pool, is_main)?;
+                    let method = read_method_code(body, pool, is_main, class)?;
                     if let Some(method) = method {
                         main = Some(method);
                     }
@@ -691,7 +968,7 @@ pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
         "unsupported class flags",
     )?;
     let class = reader.u2()?;
-    pool.class_name(&reader, class)?;
+    let class = pool.class_name(&reader, class)?;
     let superclass = reader.u2()?;
     reader.expect(
         pool.class_name(&reader, superclass)? == "java/lang/Object",
@@ -701,8 +978,10 @@ pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
     reader.expect(interfaces == 0, "interfaces are unsupported")?;
     let fields = reader.u2()?;
     reader.expect(fields == 0, "fields are unsupported")?;
-    let main = read_methods(&mut reader, &pool)?;
-    debug_attributes(&mut reader, &pool, false)?;
+    let main = read_methods(&mut reader, &pool, class)?;
+    attributes(&mut reader, &pool, |body, name| {
+        debug_attribute(body, name, &pool, false)
+    })?;
     reader.finish()?;
     Ok(LoweredProgram {
         comments: Vec::new(),

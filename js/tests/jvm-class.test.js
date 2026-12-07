@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -9,6 +10,11 @@ const fixture = readFileSync(
     import.meta.url
   )
 );
+const stackFrames = readFileSync(
+  new URL('../../examples/programs/binary/StackFrames.class', import.meta.url)
+);
+// The final method attribute contains 35 frame bytes before the class attributes.
+const frameTable = stackFrames.length - 2 - 35;
 
 function replaceBytes(original, replacement) {
   const offset = fixture.findIndex((_, index) =>
@@ -21,6 +27,40 @@ function replaceBytes(original, replacement) {
 }
 
 describe('JVM class files', () => {
+  it('lifts bytecode after verifying compressed and full stack map frames', () => {
+    expect(
+      readJvmClass(stackFrames).main.code.some(
+        ([kind]) => kind === 'print-integer'
+      )
+    ).toBe(true);
+    expect(createTranslator().toMetaJvmClass(stackFrames).kind).toBe('Program');
+
+    const sameFrameExtended = Uint8Array.from(stackFrames);
+    sameFrameExtended[frameTable + 32] = 251;
+    expect(readJvmClass(sameFrameExtended)).toEqual(readJvmClass(stackFrames));
+  });
+
+  it('rejects malformed or inconsistent stack map frames', () => {
+    for (const [offset, byte, message] of [
+      [1, 0xff, 'too many stack map frames'],
+      [2, 128, 'reserved stack map frame tag'],
+      [4, 4, 'stack map operand stack does not match the incoming frame'],
+      [4, 9, 'invalid verification type tag'],
+      [8, 2, 'stack map locals do not match the incoming frame'],
+      [19, 1, 'stack map frame is not at an instruction boundary'],
+      [19, 0x40, 'stack map frame offset is outside the code'],
+      [24, 21, 'invalid constant pool reference'],
+      [25, 0, 'load before local initialization'],
+      [25, 4, 'stack map frame exceeds max_locals or max_stack'],
+    ]) {
+      const source = Uint8Array.from(stackFrames);
+      source[frameTable + offset] = byte;
+      assert.throws(() => readJvmClass(source), {
+        message: new RegExp(message, 'u'),
+      });
+    }
+  });
+
   it('lifts methods with checked exception declarations and validates the class reference', () => {
     const source = readFileSync(
       new URL(

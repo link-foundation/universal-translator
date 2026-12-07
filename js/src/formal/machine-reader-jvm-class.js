@@ -4,6 +4,16 @@ import { program } from './machine-reader-shared.js';
 const maxBytes = 4 * 1024 * 1024;
 const maxConstants = 4096;
 const maxInstructions = 512;
+const argumentsClass = 'class:[Ljava/lang/String;';
+const verificationKinds = [
+  'top',
+  'int',
+  'float',
+  'double',
+  'long',
+  'null',
+  'uninitialized-this',
+];
 const printStream = 'Ljava/io/PrintStream;';
 const printTypes = new Map([
   ['(I)V', 'int'],
@@ -205,6 +215,149 @@ function debugAttribute(body, name, pool, location) {
   body.take(count * entrySize);
 }
 
+function verificationType(body, pool, code) {
+  const tag = body.u1();
+  if (tag < verificationKinds.length) {
+    return verificationKinds[tag];
+  }
+  if (tag === 7) {
+    return `class:${className(body, pool, body.u2())}`;
+  }
+  if (tag === 8) {
+    const offset = code.offset + body.u2();
+    if (offset >= code.end || code.source[offset] !== 0xbb) {
+      throw body.error(
+        'uninitialized verification type must name a new instruction'
+      );
+    }
+    return 'uninitialized';
+  }
+  throw body.error(`invalid verification type tag ${tag}`);
+}
+
+const verificationWidth = (type) =>
+  type === 'double' || type === 'long' ? 2 : 1;
+const verificationSlots = (types) =>
+  types.reduce((width, type) => width + verificationWidth(type), 0);
+
+function verificationTypes(body, pool, code, count, limit) {
+  if (count > limit) {
+    throw body.error('too many stack map verification types');
+  }
+  return Array.from({ length: count }, () =>
+    verificationType(body, pool, code)
+  );
+}
+
+function readFrameTypes(body, pool, code, tag, locals, limits) {
+  if ((tag >= 64 && tag <= 127) || tag === 247) {
+    return { locals, stack: [verificationType(body, pool, code)] };
+  }
+  if (tag >= 248 && tag <= 250) {
+    const remaining = locals.length - (251 - tag);
+    if (remaining < 0) {
+      throw body.error('stack map chop frame removes too many locals');
+    }
+    return { locals: locals.slice(0, remaining), stack: [] };
+  }
+  if (tag >= 252 && tag <= 254) {
+    const appended = verificationTypes(
+      body,
+      pool,
+      code,
+      tag - 251,
+      limits.locals
+    );
+    return { locals: [...locals, ...appended], stack: [] };
+  }
+  if (tag === 255) {
+    return {
+      locals: verificationTypes(body, pool, code, body.u2(), limits.locals),
+      stack: verificationTypes(body, pool, code, body.u2(), limits.stack),
+    };
+  }
+  return { locals, stack: [] };
+}
+
+function stackMapTable(body, pool, code, initial, localLimit, stackLimit) {
+  const count = body.u2();
+  if (count > maxInstructions || count > code.end - code.offset) {
+    throw body.error('too many stack map frames');
+  }
+  let offset = code.offset - 1;
+  let locals = initial;
+  const limits = { locals: localLimit, stack: stackLimit };
+  const frames = [];
+  for (let index = 0; index < count; index += 1) {
+    const tag = body.u1();
+    if (tag >= 128 && tag <= 246) {
+      throw body.error(`reserved stack map frame tag ${tag}`);
+    }
+    const delta = tag < 128 ? tag % 64 : body.u2();
+    offset += delta + 1;
+    if (offset >= code.end) {
+      throw body.error('stack map frame offset is outside the code');
+    }
+    const frame = readFrameTypes(body, pool, code, tag, locals, limits);
+    locals = frame.locals;
+    if (
+      verificationSlots(locals) > localLimit ||
+      verificationSlots(frame.stack) > stackLimit
+    ) {
+      throw body.error('stack map frame exceeds max_locals or max_stack');
+    }
+    frames.push({ offset, ...frame });
+  }
+  return frames;
+}
+
+class StackMaps {
+  constructor(frames) {
+    this.frames = frames;
+    this.index = 0;
+  }
+
+  atInstruction(code) {
+    const frame = this.frames[this.index];
+    if (frame && frame.offset < code.offset) {
+      throw code.error('stack map frame is not at an instruction boundary');
+    }
+    if (frame?.offset === code.offset) {
+      this.index += 1;
+      return frame;
+    }
+    return undefined;
+  }
+
+  finish(code) {
+    if (this.index !== this.frames.length) {
+      throw code.error('stack map frame is not at an instruction boundary');
+    }
+  }
+}
+
+function verificationKind(value) {
+  switch (value?.type) {
+    case 'arguments':
+      return argumentsClass;
+    case 'stdout':
+      return 'class:java/io/PrintStream';
+    case 'text':
+      return 'class:java/lang/String';
+    default:
+      return value?.type ?? 'top';
+  }
+}
+
+function validateTypes(code, expected, actual, location) {
+  if (
+    expected.length !== actual.length ||
+    expected.some((type, index) => type !== actual[index])
+  ) {
+    throw code.error(`stack map ${location} does not match the incoming frame`);
+  }
+}
+
 const binaryOperations = new Map([
   [0x60, ['add', (a, b) => a + b]],
   [0x64, ['subtract', (a, b) => a - b]],
@@ -233,7 +386,7 @@ function localOperation(reader, opcode) {
 }
 
 class MainBody {
-  constructor(reader, pool, stackLimit, slotCount) {
+  constructor(reader, pool, stackLimit, slotCount, frames) {
     this.reader = reader;
     this.pool = pool;
     this.stackLimit = stackLimit;
@@ -243,6 +396,7 @@ class MainBody {
     this.locals[0] = { type: 'arguments' };
     this.slotNames = Array.from(this.locals, (_, i) => `jvm_local${i}`);
     this.code = [];
+    this.frames = frames;
   }
 
   push(value) {
@@ -394,6 +548,7 @@ class MainBody {
   }
 
   finish() {
+    this.frames.finish(this.reader);
     this.reader.finish();
     if (this.stack.length) {
       throw this.reader.error(
@@ -411,9 +566,35 @@ class MainBody {
     };
   }
 
+  validateFrame() {
+    const frame = this.frames.atInstruction(this.reader);
+    if (!frame) {
+      return;
+    }
+    validateTypes(
+      this.reader,
+      frame.stack,
+      this.stack.map(verificationKind),
+      'operand stack'
+    );
+    let slot = 0;
+    for (const type of frame.locals) {
+      if (type === 'top') {
+        this.locals[slot] = undefined;
+      } else if (type !== verificationKind(this.locals[slot])) {
+        throw this.reader.error(
+          'stack map locals do not match the incoming frame'
+        );
+      }
+      slot += verificationWidth(type);
+    }
+    this.locals.fill(undefined, slot);
+  }
+
   read() {
     const { reader } = this;
     for (let step = 0; step < maxInstructions; step += 1) {
+      this.validateFrame();
       const opcode = reader.u1();
       const local = localOperation(reader, opcode);
       if (local) {
@@ -446,45 +627,66 @@ class MainBody {
   }
 }
 
-function defaultConstructor(reader, pool, stackLimit, slotCount) {
-  if (
-    stackLimit < 1 ||
-    slotCount < 1 ||
-    reader.u1() !== 0x2a ||
-    reader.u1() !== 0xb7
-  ) {
+function defaultConstructor(reader, pool, stackLimit, frames, name) {
+  const validate = (locals, stack) => {
+    const frame = frames.atInstruction(reader);
+    if (frame) {
+      validateTypes(reader, frame.locals, locals, 'locals');
+      validateTypes(reader, frame.stack, stack, 'operand stack');
+    }
+  };
+  validate(['uninitialized-this'], []);
+  if (stackLimit < 1 || reader.u1() !== 0x2a) {
     throw reader.error('unsupported constructor');
   }
-  const [owner, name, descriptor] = member(reader, pool, 10);
+  validate(['uninitialized-this'], ['uninitialized-this']);
+  if (reader.u1() !== 0xb7) {
+    throw reader.error('unsupported constructor');
+  }
+  const [owner, method, descriptor] = member(reader, pool, 10);
   if (
     owner !== 'java/lang/Object' ||
-    name !== '<init>' ||
-    descriptor !== '()V' ||
-    reader.u1() !== 0xb1
+    method !== '<init>' ||
+    descriptor !== '()V'
   ) {
     throw reader.error('unsupported constructor');
   }
+  validate([`class:${name}`], []);
+  if (reader.u1() !== 0xb1) {
+    throw reader.error('unsupported constructor');
+  }
+  frames.finish(reader);
   reader.finish();
 }
 
-function readMethodCode(body, pool, main) {
+function readMethodCode(body, pool, main, thisClass) {
   const stackLimit = body.u2();
   const slotCount = body.u2();
   if (slotCount < 1 || slotCount > 256 || stackLimit > 256) {
     throw body.error('unsupported max_stack or max_locals');
   }
   const code = body.field(body.u4());
-  body.expect(body.u2(), 0, 'exception handlers are unsupported');
-  attributes(body, pool, (field, attribute) =>
-    debugAttribute(field, attribute, pool, 'code')
-  );
-  if (main) {
-    return new MainBody(code, pool, stackLimit, slotCount).read();
+  if (code.end === code.offset || code.end - code.offset > 0xffff) {
+    throw code.error('invalid code length');
   }
-  defaultConstructor(code, pool, stackLimit, slotCount);
+  body.expect(body.u2(), 0, 'exception handlers are unsupported');
+  let frames = [];
+  attributes(body, pool, (field, attribute) => {
+    if (attribute === 'StackMapTable') {
+      const initial = [main ? argumentsClass : 'uninitialized-this'];
+      frames = stackMapTable(field, pool, code, initial, slotCount, stackLimit);
+    } else {
+      debugAttribute(field, attribute, pool, 'code');
+    }
+  });
+  const stackMaps = new StackMaps(frames);
+  if (main) {
+    return new MainBody(code, pool, stackLimit, slotCount, stackMaps).read();
+  }
+  defaultConstructor(code, pool, stackLimit, stackMaps, thisClass);
 }
 
-function readMethods(reader, pool) {
+function readMethods(reader, pool, thisClass) {
   const count = reader.u2();
   if (count < 1 || count > 2) {
     throw reader.error('expected main and an optional default constructor');
@@ -508,7 +710,7 @@ function readMethods(reader, pool) {
     let hasCode = false;
     attributes(reader, pool, (body, attribute) => {
       if (attribute === 'Code') {
-        const method = readMethodCode(body, pool, main);
+        const method = readMethodCode(body, pool, main, thisClass);
         if (method) {
           methods.push(method);
         }
@@ -544,7 +746,7 @@ export function readJvmClass(source) {
   if (![0x20, 0x21, 0x30, 0x31].includes(reader.u2())) {
     throw reader.error('unsupported class flags');
   }
-  className(reader, pool, reader.u2());
+  const thisClass = className(reader, pool, reader.u2());
   reader.expect(
     className(reader, pool, reader.u2()),
     'java/lang/Object',
@@ -552,7 +754,7 @@ export function readJvmClass(source) {
   );
   reader.expect(reader.u2(), 0, 'interfaces are unsupported');
   reader.expect(reader.u2(), 0, 'fields are unsupported');
-  const methods = readMethods(reader, pool);
+  const methods = readMethods(reader, pool, thisClass);
   attributes(reader, pool, (body, name) =>
     debugAttribute(body, name, pool, 'class')
   );
