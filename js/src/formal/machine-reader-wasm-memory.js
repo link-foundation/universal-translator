@@ -1,4 +1,4 @@
-// Lift the fixed, byte-addressed memory used by a WebAssembly main function.
+// Lift a WebAssembly module's fixed, byte-addressed memory.
 const bytesPerWord = 4;
 const memoryType = 'array';
 const memoryBytesLimit = 1024 * 1024;
@@ -232,22 +232,16 @@ function copyBytes(name, size) {
 }
 
 export class WasmMemoryAccess {
-  constructor(memory, allow, allocateSlot, freshFunction) {
+  constructor(memory, { sharedSlot, allocateSlot, freshFunction }) {
     this.memory = memory;
-    this.allow = allow;
     this.allocateSlot = allocateSlot;
     this.freshFunction = freshFunction;
-    this.slot = null;
+    this.slot = sharedSlot;
     this.procedures = new Map();
   }
 
   initializeSlot(reader) {
     const { memory } = this;
-    if (!this.allow) {
-      throw reader.error(
-        'linear memory access requires main without static text imports'
-      );
-    }
     if (memory.size === undefined) {
       throw reader.error('linear memory access requires a declared memory');
     }
@@ -262,14 +256,14 @@ export class WasmMemoryAccess {
         'linear memory data exceeds the supported initial size'
       );
     }
-    this.slot = this.allocateSlot('wasm_memory');
+    this.slot = this.allocateSlot(reader);
   }
 
   operation(reader, opcode, kind) {
     if (opcode === 0xfc) {
       return this.copyOperation(reader, kind);
     }
-    if (this.slot === null) {
+    if (this.slot === undefined) {
       this.initializeSlot(reader);
     }
     if (reader.uint() > 2) {
@@ -310,7 +304,7 @@ export class WasmMemoryAccess {
     if (reader.uint() !== 0 || reader.uint() !== 0) {
       throw reader.error('memory.copy only supports memory index 0');
     }
-    if (this.slot === null) {
+    if (this.slot === undefined) {
       this.initializeSlot(reader);
     }
     let helper = this.procedures.get(0xfc);
@@ -331,7 +325,7 @@ export class WasmMemoryAccess {
   }
 
   initializers() {
-    if (this.slot === null) {
+    if (this.slot === undefined) {
       return [];
     }
     const code = [
@@ -355,7 +349,7 @@ export class WasmMemoryAccess {
   }
 
   slotTypes() {
-    if (this.slot === null) {
+    if (this.slot === undefined) {
       return [];
     }
     const types = [];
@@ -364,7 +358,7 @@ export class WasmMemoryAccess {
   }
 
   helpers() {
-    return this.slot === null
+    return this.slot === undefined
       ? []
       : [
           this.checkAddress,

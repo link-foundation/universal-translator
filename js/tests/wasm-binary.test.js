@@ -57,6 +57,12 @@ const memoryCopy = readFileSync(
     import.meta.url
   )
 );
+const sharedMemory = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-shared-memory.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -330,6 +336,39 @@ describe('WebAssembly linear memory', () => {
     const translator = createTranslator();
     const result = spawnSync(process.execPath, ['-'], {
       input: translator.translateWasm(memoryCopy, 'javascript'),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
+  });
+
+  it('passes one memory array to private functions alongside mutable globals', async () => {
+    const expected = '17\n6\n17\n';
+    assert.equal(await runWasm(sharedMemory), expected);
+    const { main, functions } = readWasmBinary(sharedMemory);
+    expect(main.slotNames.slice(0, 2)).toEqual(['wasm_globals', 'wasm_memory']);
+    assert.equal(
+      main.code.filter(([operation]) => operation === 'new-array').length,
+      2
+    );
+    const [store] = functions;
+    expect(store.parameterCount).toBe(4);
+    expect(store.slotNames.slice(0, 5)).toEqual([
+      'wasm_local0',
+      'wasm_local1',
+      'wasm_globals',
+      'wasm_memory',
+      'wasm_local4',
+    ]);
+    expect(store.slotTypes.slice(2, 4)).toEqual(['array', 'array']);
+    assert.ok(
+      main.code.some(
+        ([operation, target, count]) =>
+          operation === 'call' && target === store.name && count === 4
+      )
+    );
+    const result = spawnSync(process.execPath, ['-'], {
+      input: createTranslator().translateWasm(sharedMemory, 'javascript'),
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);

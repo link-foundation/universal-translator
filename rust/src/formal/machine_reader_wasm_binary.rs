@@ -13,7 +13,7 @@ use crate::meta::GrammarError;
 
 #[path = "machine_reader_wasm_memory.rs"]
 mod memory_operations;
-use memory_operations::{WordMemory, mark_array, read_copy_immediates};
+use memory_operations::{WordMemory, mark_array, memory_initializers, read_copy_immediates};
 #[path = "machine_reader_wasm_i32.rs"]
 mod i32_operations;
 
@@ -550,6 +550,10 @@ struct Calls<'a> {
     memory: &'a StaticMemory<'a>,
     globals: &'a [Global],
     share_globals: bool,
+    share_memory: bool,
+    main_only: bool,
+    has_text_imports: bool,
+    needs_shared_memory: &'a Cell<bool>,
     i32_helpers: RefCell<I32Helpers>,
 }
 
@@ -596,6 +600,10 @@ impl I32Helpers {
 }
 
 impl Calls<'_> {
+    fn state_slot_count(&self) -> usize {
+        usize::from(self.share_globals) + usize::from(self.share_memory)
+    }
+
     fn read(&self, reader: &mut Reader<'_>, stack: &[ValueKind]) -> Result<Operation> {
         let index = reader.uint()?;
         if let Some(import) = self.imports.get(index) {
@@ -629,10 +637,7 @@ impl Calls<'_> {
                 return Err(reader.error("operand types do not match function parameters"));
             }
             return Ok(Operation {
-                instruction: Instruction::Call(
-                    name.clone(),
-                    consumed + usize::from(self.share_globals),
-                ),
+                instruction: Instruction::Call(name.clone(), consumed + self.state_slot_count()),
                 consumed,
                 result: signature.result,
                 expects: None,
@@ -736,10 +741,8 @@ fn read_operation(
         ),
         0x10 => {
             let operation = calls.read(reader, &values.stack)?;
-            if matches!(operation.instruction, Instruction::Call(_, _))
-                && let Some(slot) = values.global_slot
-            {
-                code.push(Instruction::Load(slot));
+            if matches!(operation.instruction, Instruction::Call(_, _)) {
+                code.extend(values.state_slots().map(Instruction::Load));
             }
             Ok(operation)
         }
@@ -847,13 +850,20 @@ struct BodyValues {
     locals: Vec<Option<ValueKind>>,
     params: usize,
     global_slot: Option<usize>,
+    memory_slot: Option<usize>,
 }
 
 impl BodyValues {
+    fn state_slots(&self) -> impl Iterator<Item = usize> {
+        self.global_slot.into_iter().chain(self.memory_slot)
+    }
+
     fn local_index(&self, index: usize) -> usize {
-        index.saturating_add(usize::from(
-            self.global_slot.is_some() && index >= self.params,
-        ))
+        if index >= self.params {
+            index.saturating_add(self.state_slots().count())
+        } else {
+            index
+        }
     }
 
     fn apply(&mut self, reader: &Reader<'_>, operation: &Operation, nested: bool) -> Result<()> {
@@ -1042,7 +1052,7 @@ impl StructuredControl {
 fn local_slots(
     reader: &mut Reader<'_>,
     params: &[ValueKind],
-    share_globals: bool,
+    state_slots: usize,
 ) -> Result<Vec<Option<ValueKind>>> {
     let groups = reader.vector(|reader| {
         let count = reader.uint()?;
@@ -1060,12 +1070,10 @@ fn local_slots(
     if slots > MAX_ITEMS {
         return Err(reader.error("too many local slots"));
     }
-    let mut locals = Vec::with_capacity(slots + usize::from(share_globals));
+    let mut locals = Vec::with_capacity(slots + state_slots);
     locals.extend(params.iter().copied().map(Some));
-    if share_globals {
-        // The global-state array is hidden from the original local indices.
-        locals.push(None);
-    }
+    // The state arrays are hidden from the original local indices.
+    locals.resize(locals.len() + state_slots, None);
     for (count, kind) in groups {
         locals.resize(locals.len() + count, kind);
     }
@@ -1084,13 +1092,18 @@ fn read_body(
         return Err(reader.error("main must have no parameters or results"));
     }
     let global_slot = calls.share_globals.then_some(params.len());
-    let state_slots = usize::from(calls.share_globals);
-    let locals = local_slots(&mut reader, params, calls.share_globals)?;
+    let shared_memory_slot = calls
+        .share_memory
+        .then_some(params.len() + usize::from(calls.share_globals));
+    let state_slots = calls.state_slot_count();
+    let locals = local_slots(&mut reader, params, state_slots)?;
     let mut used = calls.names.iter().cloned().collect();
     let mut slot_names = (0..locals.len())
         .map(|slot| {
             let base = if Some(slot) == global_slot {
                 "wasm_globals".to_owned()
+            } else if Some(slot) == shared_memory_slot {
+                "wasm_memory".to_owned()
             } else {
                 format!("wasm_local{slot}")
             };
@@ -1103,6 +1116,7 @@ fn read_body(
         locals,
         params: params.len(),
         global_slot,
+        memory_slot: shared_memory_slot,
     };
     let mut control = StructuredControl::default();
     let mut memory = None;
@@ -1151,9 +1165,14 @@ fn read_body(
             {
                 global_initializers(calls.globals, slot, &mut initializers)?;
             }
-            let memory_slot = memory.as_ref().map(|memory: &WordMemory| memory.slot);
+            let memory_slot = shared_memory_slot
+                .or_else(|| memory.as_ref().map(|memory: &WordMemory| memory.slot));
+            if name == "main"
+                && let Some(slot) = memory_slot
+            {
+                memory_initializers(calls.memory, slot, &mut initializers);
+            }
             if let Some(memory) = memory {
-                initializers.extend(memory.initializers(calls));
                 memory_procedures.extend(memory.helpers());
             }
             initializers.extend(code);
@@ -1180,6 +1199,7 @@ fn read_body(
                     &reader,
                     name,
                     calls,
+                    shared_memory_slot,
                     &mut slot_names,
                     &mut used,
                 )?),
@@ -1272,25 +1292,47 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         &mut memory,
     )?;
     let globals = read_vector(parts[6].take(), read_global)?;
-    let calls = Calls {
-        imports: &imports,
-        signatures: &signatures,
-        names: &names,
-        memory: &memory,
-        globals: &globals,
-        share_globals: main_is_only_export && globals.iter().any(|global| global.mutable),
-        i32_helpers: RefCell::new(I32Helpers {
-            used_names: names.iter().cloned().collect(),
-            procedures: Vec::new(),
-        }),
-    };
     let bodies = read_vector(parts[10].take(), Reader::slice)?;
     if names.len() != bodies.len() {
         return Err(reader.error("function and code counts differ"));
     }
+    let needs_shared_memory = Cell::new(false);
+    let lift = |share_memory| {
+        lift_bodies(
+            &bodies,
+            Calls {
+                imports: &imports,
+                signatures: &signatures,
+                names: &names,
+                memory: &memory,
+                globals: &globals,
+                share_globals: main_is_only_export && globals.iter().any(|global| global.mutable),
+                share_memory,
+                main_only: main_is_only_export,
+                has_text_imports: imports
+                    .iter()
+                    .any(|import| matches!(import, HostImport::PrintText | HostImport::TextValue)),
+                needs_shared_memory: &needs_shared_memory,
+                i32_helpers: RefCell::new(I32Helpers {
+                    used_names: names.iter().cloned().collect(),
+                    procedures: Vec::new(),
+                }),
+            },
+        )
+    };
+    let result = lift(false);
+    // Re-read only when private calls need the same mutable byte array.
+    if needs_shared_memory.get() {
+        return lift(true);
+    }
+    result
+}
+
+fn lift_bodies(bodies: &[Reader<'_>], calls: Calls<'_>) -> Result<LoweredProgram> {
     let mut memory_procedures = Vec::new();
     let mut procedures = bodies
-        .into_iter()
+        .iter()
+        .copied()
         .enumerate()
         .map(|(index, body)| read_body(body, index, &calls, &mut memory_procedures))
         .collect::<Result<Vec<_>>>()?;

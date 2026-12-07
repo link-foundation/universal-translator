@@ -494,7 +494,7 @@ function exportNames(reader, imports, functions, memory) {
   }));
 }
 
-function readCall(reader, callable, { stack, globalSlot }) {
+function readCall(reader, callable, { stack, stateSlots }) {
   const target = callable[reader.uint()];
   if (!target || target.name === 'main' || isStaticText(target)) {
     throw reader.error('unsupported call target');
@@ -510,13 +510,12 @@ function readCall(reader, callable, { stack, globalSlot }) {
   ) {
     throw reader.error('operand types do not match function parameters');
   }
-  const state = globalSlot === undefined ? [] : [['load', globalSlot]];
   return [
-    ['call', target.name, params.length + state.length],
+    ['call', target.name, params.length + stateSlots.length],
     params.length,
     result,
     null,
-    state,
+    stateSlots.map((slot) => ['load', slot]),
   ];
 }
 
@@ -672,17 +671,18 @@ function i32ComparisonProcedure([suffix, inverse, unsignedCrossSign], used) {
 }
 
 class BodyValues {
-  constructor(locals, params, globalSlot) {
+  constructor(locals, params, globalSlot, memorySlot) {
     this.stack = [];
     this.locals = locals;
     this.params = params;
     this.globalSlot = globalSlot;
+    this.stateSlots = [globalSlot, memorySlot].filter(
+      (slot) => slot !== undefined
+    );
   }
 
   localIndex(index) {
-    return (
-      index + Number(this.globalSlot !== undefined && index >= this.params)
-    );
+    return index >= this.params ? index + this.stateSlots.length : index;
   }
 
   apply(
@@ -851,7 +851,7 @@ class StructuredControl {
   }
 }
 
-function localSlots(reader, params, shareGlobals) {
+function localSlots(reader, params, stateSlots) {
   const groups = reader.vector(() => {
     const count = reader.uint();
     const width = reader.byte();
@@ -869,10 +869,8 @@ function localSlots(reader, params, shareGlobals) {
     throw reader.error('too many local slots');
   }
   const locals = [...params];
-  if (shareGlobals) {
-    // The global-state array is hidden from the original local indices.
-    locals.push(undefined);
-  }
+  // The state arrays are hidden from the original local indices.
+  locals.push(...Array(stateSlots).fill(undefined));
   for (const { count, kind } of groups) {
     locals.push(...Array(count).fill(kind));
   }
@@ -895,9 +893,9 @@ function finishBody(reader, opcode, type, context, body) {
   code.push([result ? 'return' : 'return-nothing']);
   context.memoryProcedures.push(...memoryAccess.helpers());
   const { globalSlot } = values;
-  const stateSlots = Number(globalSlot !== undefined);
+  const stateSlots = values.stateSlots.length;
   const slotTypes = memoryAccess.slotTypes();
-  if (stateSlots) {
+  if (globalSlot !== undefined) {
     slotTypes[globalSlot] = 'array';
   }
   return {
@@ -909,14 +907,16 @@ function finishBody(reader, opcode, type, context, body) {
     comments: [],
     code: [
       ...values.initializers(params.length + stateSlots),
-      ...(name === 'main' && stateSlots
+      ...(name === 'main' && globalSlot !== undefined
         ? globalInitializers(context.globals, globalSlot)
         : []),
-      ...memoryAccess.initializers(),
+      ...(name === 'main' ? memoryAccess.initializers() : []),
       ...code,
     ],
   };
 }
+
+class SharedMemoryRequired extends Error {}
 
 function readBody(reader, type, context) {
   const { params, name, result } = type;
@@ -924,20 +924,45 @@ function readBody(reader, type, context) {
     throw reader.error('main must have no parameters or results');
   }
   const globalSlot = context.shareGlobals ? params.length : undefined;
-  const locals = localSlots(reader, params, context.shareGlobals);
+  const memorySlot = context.shareMemory
+    ? params.length + Number(context.shareGlobals)
+    : undefined;
+  const stateSlots = Number(context.shareGlobals) + Number(context.shareMemory);
+  const locals = localSlots(reader, params, stateSlots);
   const used = new Set(context.functionNames);
   const slotNames = Array.from({ length: locals.length }, (_, i) =>
-    freshName(i === globalSlot ? 'wasm_globals' : `wasm_local${i}`, used)
+    freshName(
+      i === globalSlot
+        ? 'wasm_globals'
+        : i === memorySlot
+          ? 'wasm_memory'
+          : `wasm_local${i}`,
+      used
+    )
   );
   const code = [];
-  const values = new BodyValues(locals, params.length, globalSlot);
+  const values = new BodyValues(locals, params.length, globalSlot, memorySlot);
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
-  const memoryAccess = new WasmMemoryAccess(
-    context.memory,
-    name === 'main' && !context.callable.some(isStaticText),
-    newSlot,
-    (base) => freshName(base, context.usedFunctions)
-  );
+  const memoryAccess = new WasmMemoryAccess(context.memory, {
+    sharedSlot: memorySlot,
+    allocateSlot(at) {
+      if (context.hasTextImports) {
+        throw at.error(
+          'linear memory access is unsupported with static text imports'
+        );
+      }
+      if (name === 'main') {
+        return newSlot('wasm_memory');
+      }
+      if (context.mainOnly) {
+        throw new SharedMemoryRequired();
+      }
+      throw at.error(
+        'shared linear memory requires main as the only function export'
+      );
+    },
+    freshFunction: (base) => freshName(base, context.usedFunctions),
+  });
   const control = new StructuredControl(reader, values, code, newSlot);
   const append = (operation, step) => {
     values.apply(reader, operation, control.frames.length !== 0);
@@ -990,6 +1015,25 @@ function readBody(reader, type, context) {
   throw reader.error('too many instructions in a function');
 }
 
+function liftBodies(bodies, named, context, shareMemory) {
+  const lifted = {
+    ...context,
+    shareMemory,
+    i32Procedures: new Map(),
+    memoryProcedures: [],
+    usedFunctions: new Set(context.functionNames),
+  };
+  const procedures = bodies.map((body, index) =>
+    readBody(
+      new BinaryReader(body.source, body.offset, body.end),
+      named[index],
+      lifted
+    )
+  );
+  procedures.push(...lifted.i32Procedures.values(), ...lifted.memoryProcedures);
+  return program([], procedures);
+}
+
 export function readWasmBinary(source) {
   const reader = new BinaryReader(source);
   if (source.length > maxBytes) {
@@ -1018,28 +1062,28 @@ export function readWasmBinary(source) {
   const named = exportNames(parts.get(7), imports, functions, memory);
   const functionNames = named.map(({ name }) => name);
   const globals = readVector(parts.get(6), readGlobal);
+  const mainOnly = named.filter(({ exported }) => exported).length === 1;
   const context = {
     callable: [...imports, ...named],
     functionNames,
     memory,
     globals,
-    shareGlobals:
-      globals.some(({ mutable }) => mutable) &&
-      named.filter(({ exported }) => exported).length === 1,
-    i32Procedures: new Map(),
-    memoryProcedures: [],
-    usedFunctions: new Set(functionNames),
+    mainOnly,
+    hasTextImports: imports.some(isStaticText),
+    shareGlobals: mainOnly && globals.some(({ mutable }) => mutable),
   };
   const bodies = readVector(parts.get(10), (item) => item.slice());
   if (named.length !== bodies.length) {
     throw reader.error('function and code counts differ');
   }
-  const procedures = bodies.map((body, index) =>
-    readBody(body, named[index], context)
-  );
-  procedures.push(
-    ...context.i32Procedures.values(),
-    ...context.memoryProcedures
-  );
-  return program([], procedures);
+  try {
+    return liftBodies(bodies, named, context, false);
+  } catch (error) {
+    if (!(error instanceof SharedMemoryRequired)) {
+      throw error;
+    }
+    // Keep statically lifted modules unchanged and re-read bodies only when
+    // private calls need the same mutable byte array.
+    return liftBodies(bodies, named, context, true);
+  }
 }

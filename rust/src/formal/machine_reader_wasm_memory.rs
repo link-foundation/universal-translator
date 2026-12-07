@@ -1,6 +1,6 @@
-//! Lift the fixed, byte-addressed memory used by a WebAssembly main function.
+//! Lift a WebAssembly module's fixed, byte-addressed memory.
 
-use super::{Calls, HostImport, Integer32, Operation, Reader, Result, fresh_name, procedure};
+use super::{Calls, Integer32, Operation, Reader, Result, StaticMemory, fresh_name, procedure};
 use crate::formal::lowering::{Instruction, Procedure};
 use std::collections::HashSet;
 
@@ -276,19 +276,10 @@ impl WordMemory {
         reader: &Reader<'_>,
         name: &str,
         calls: &Calls<'_>,
+        shared_slot: Option<usize>,
         slot_names: &mut Vec<String>,
         used: &mut HashSet<String>,
     ) -> Result<Self> {
-        if name != "main"
-            || calls
-                .imports
-                .iter()
-                .any(|import| matches!(import, HostImport::PrintText | HostImport::TextValue))
-        {
-            return Err(
-                reader.error("linear memory access requires main without static text imports")
-            );
-        }
         let Some(size) = calls.memory.size else {
             return Err(reader.error("linear memory access requires a declared memory"));
         };
@@ -305,8 +296,25 @@ impl WordMemory {
         {
             return Err(reader.error("linear memory data exceeds the supported initial size"));
         }
-        let slot = slot_names.len();
-        slot_names.push(fresh_name("wasm_memory".into(), used));
+        if calls.has_text_imports {
+            return Err(
+                reader.error("linear memory access is unsupported with static text imports")
+            );
+        }
+        let slot = match shared_slot {
+            Some(slot) => slot,
+            None if name == "main" => {
+                let slot = slot_names.len();
+                slot_names.push(fresh_name("wasm_memory".into(), used));
+                slot
+            }
+            None => {
+                calls.needs_shared_memory.set(calls.main_only);
+                return Err(
+                    reader.error("shared linear memory requires main as the only function export")
+                );
+            }
+        };
         Ok(Self {
             slot,
             size,
@@ -373,31 +381,30 @@ impl WordMemory {
         })
     }
 
-    pub(super) fn initializers(&self, calls: &Calls<'_>) -> Vec<Instruction> {
-        use Instruction::{ElementIndex, Load, NewArray, Push, Store, StoreElement};
-        let mut code = vec![
-            Push(self.size as f64),
-            Push(0.0),
-            NewArray,
-            Store(self.slot),
-        ];
-        for segment in &calls.memory.data {
-            for (index, &byte) in segment.bytes.iter().enumerate() {
-                code.extend([
-                    Load(self.slot),
-                    Push((segment.start + index as u64) as f64),
-                    ElementIndex,
-                    Push(f64::from(byte)),
-                    StoreElement,
-                ]);
-            }
-        }
-        code
-    }
-
     pub(super) fn helpers(self) -> impl Iterator<Item = Procedure> {
         [self.address, self.load, self.store, self.copy]
             .into_iter()
             .flatten()
+    }
+}
+
+pub(super) fn memory_initializers(
+    memory: &StaticMemory<'_>,
+    slot: usize,
+    code: &mut Vec<Instruction>,
+) {
+    use Instruction::{ElementIndex, Load, NewArray, Push, Store, StoreElement};
+    let size = memory.size.expect("validated memory");
+    code.extend([Push(size as f64), Push(0.0), NewArray, Store(slot)]);
+    for segment in &memory.data {
+        for (index, &byte) in segment.bytes.iter().enumerate() {
+            code.extend([
+                Load(slot),
+                Push((segment.start + index as u64) as f64),
+                ElementIndex,
+                Push(f64::from(byte)),
+                StoreElement,
+            ]);
+        }
     }
 }
