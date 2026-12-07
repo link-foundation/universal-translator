@@ -626,6 +626,7 @@ jobs:
         env:
           CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
           INSTALL_OPENGML: ${{ matrix.target-group == 'other' }}
+          INSTALL_ROSETTA_LEGACY: ${{ matrix.target-group == 'other' }}
       # Each matrix and the focused probes have their own runtime budget.
       - name: Run every translation with its native toolchain
         env:
@@ -636,7 +637,7 @@ jobs:
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
             bun examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
 
-      - name: Verify native Rosetta Code greeting and empty programs
+      - name: Verify native Rosetta Code greeting, empty programs and file I/O
         if: matrix.target-group == 'other'
         env:
           LUA: lua5.4
@@ -646,6 +647,7 @@ jobs:
           bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
           bun experiments/issue-57-session/rocq-literal-output.mjs
           bun experiments/issue-57-session/opengml-headless.mjs
+          LUA=lua5.3 bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output" bun experiments/issue-57-session/verify-file-input-output.mjs
 
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'
@@ -669,7 +671,6 @@ jobs:
               bun examples/translation/verify-portable-programs.mjs --native-logic
               bun experiments/issue-57-session/native-runner-io.mjs bash php java c cpp go perl r fortran swift
               bun experiments/issue-57-session/native-sql.mjs
-              LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs
               OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
               bun experiments/issue-16-cpp-member-calls.mjs
               bun experiments/issue-16-c-stdio.mjs

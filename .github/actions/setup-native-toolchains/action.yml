@@ -26,6 +26,13 @@ runs:
       shell: bash
       run: bash scripts/run-with-budget-warning.sh 420 "Native tool installation" bash scripts/install-native-tools.sh
 
+    - name: Extract the pinned Rosetta Code runtimes
+      if: env.INSTALL_ROSETTA_LEGACY == 'true'
+      shell: bash
+      run: |
+        bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
+        echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
+
     - name: Cache Dart, Julia, Scala, Groovy and Zig archives
       uses: actions/cache@v6
       with:
