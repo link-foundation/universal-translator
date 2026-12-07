@@ -671,6 +671,10 @@ class MethodBody {
       this.i32Division(opcode);
       return;
     }
+    if (opcode === 0x74) {
+      this.i32Negation();
+      return;
+    }
     const type = opcode % 2 ? 'long' : 'int';
     const right = this.pop(type).value;
     if (right === undefined) {
@@ -678,7 +682,7 @@ class MethodBody {
         'arithmetic with variable integers is unsupported'
       );
     }
-    if (opcode === 0x74 || opcode === 0x75) {
+    if (opcode === 0x75) {
       this.pushInteger(type, -right, ['negate'], true);
       return;
     }
@@ -767,6 +771,18 @@ class MethodBody {
       helper = multiplyHelper;
     }
     this.pushInteger('int', value, ['call', helper, 2], true);
+  }
+
+  i32Negation() {
+    const operand = this.pop('int').value;
+    const value =
+      operand === undefined ? undefined : BigInt.asIntN(32, -operand);
+    const slot = this.slotNames.length;
+    this.slotNames.push(`jvm_value${slot}`);
+    this.code.push(['store', slot], ['push', 0], ['load', slot]);
+    this.usesI32Add = true;
+    this.usesI32Subtract = true;
+    this.pushInteger('int', value, ['call', subtractHelper, 2], true);
   }
 
   virtualCall() {

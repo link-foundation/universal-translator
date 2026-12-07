@@ -756,7 +756,11 @@ fn read_wat_function(
         returns,
         module,
     };
-    let code = read_instructions(&instructions, &wat_rules(&frame), "wat")?;
+    let mut code = without_results(read_instructions(&instructions, &wat_rules(&frame), "wat")?);
+    // A result-valued body can leave its result on the stack at its closing end.
+    if returns && !written_frame && !code.contains(&Instruction::Return) {
+        code.push(Instruction::Return);
+    }
     Ok(typed_procedure(
         procedure(
             name.unwrap_or("main").to_owned(),
@@ -764,7 +768,7 @@ fn read_wat_function(
             slot_names,
             returns,
             comments,
-            without_results(code),
+            code,
         ),
         return_type,
         types,

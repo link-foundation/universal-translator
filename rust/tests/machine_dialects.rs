@@ -943,6 +943,28 @@ fn lifts_wrapping_jvm_integer_addition_and_subtraction() {
 }
 
 #[test]
+fn lifts_wrapping_jvm_integer_negation() {
+    let bytes = include_bytes!("../../examples/programs/binary/IntegerNegate.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    assert!(machine.functions.iter().any(|procedure| {
+        procedure.code.windows(3).any(|instructions| {
+            matches!(
+                instructions,
+                [Instruction::Push(0.0), Instruction::Load(_), Instruction::Call(name, 2)]
+                if name == "jvm_i32_subtract"
+            )
+        })
+    }));
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(bytes).unwrap();
+    let js = translator
+        .translate_jvm_class(bytes, "javascript", Options::default())
+        .unwrap();
+    let read_back = translator.to_meta(&js, "javascript").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+}
+
+#[test]
 fn lifts_dynamic_jvm_array_indices_with_bounds_checks() {
     let bytes = include_bytes!("../../examples/programs/binary/ArrayBounds.class");
     let machine = read_jvm_class(bytes).unwrap();
@@ -1534,6 +1556,22 @@ fn lifts_a_macro_free_nasm_entry_point_and_direct_puts_calls() {
         error.to_string().contains("no %pop for the function"),
         "{error}"
     );
+}
+
+#[test]
+fn lifts_an_implicit_wat_function_result() {
+    let source = r#"(module
+  (func $increment (param $value i64) (result i64)
+    local.get $value
+    i64.const 1
+    i64.add
+  )
+  (func (export "main")
+  )
+)"#;
+    let program = read_wat(source).unwrap();
+    assert_eq!(program.functions[0].code.last(), Some(&Instruction::Return));
+    assert!(translate(source, "wat", "javascript").contains("return value + 1;"));
 }
 
 #[test]

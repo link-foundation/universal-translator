@@ -1,27 +1,27 @@
 import task from '../../examples/rosetta/790.json' with { type: 'json' };
-import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
-  assertBehavior,
   javascriptEngine,
   rustEngine,
-  verifyPair,
-  verifySource,
+  verifyContract,
 } from '../../scripts/check-rosetta.mjs';
 
 const [, , rust] = process.argv;
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
 
-assertBehavior(observeProgram, task.source, 'javascript', task.runs);
-for (const [target, source] of Object.entries(task.sources)) {
-  try {
-    assertBehavior(observeProgram, source, target, task.runs);
-    for (const engine of engines) {
-      verifySource(task, target, engine);
-      verifyPair(task, target, engine);
-      console.log(`${engine.name}: ${target} agrees on all nine divisors`);
-    }
-  } catch (error) {
-    console.error(`${target}: ${error.stderr?.trim() || error.message}`);
+const targets = Object.keys(task.sources);
+verifyContract(
+  task,
+  { title: 'Greatest common divisor' },
+  engines,
+  (error) => {
+    console.error(error);
     process.exitCode = 1;
-  }
+  },
+  targets
+);
+if (!process.exitCode) {
+  const names = engines.map((engine) => engine.name).join(' and ');
+  console.log(
+    `${names} verified nine divisors in ${targets.length} independent sources and both binaries`
+  );
 }

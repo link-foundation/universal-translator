@@ -404,6 +404,25 @@ describe('reading independent machine programs', () => {
   });
 });
 
+it('returns the last value of a result-valued WebAssembly text function', () => {
+  const source = `(module
+  (func $increment (param $value i64) (result i64)
+    local.get $value
+    i64.const 1
+    i64.add
+  )
+  (func (export "main")
+  )
+)`;
+  expect(readWat(source).functions[0].code.at(-1)).toEqual(['return']);
+  expect(translator.translate(source, 'wat', 'javascript')).toContain(
+    'return value + 1;'
+  );
+  expect(() =>
+    translator.translate(source.replace('    i64.add', ''), 'wat', 'javascript')
+  ).toThrow('values are left on the stack');
+});
+
 it('round-trips byte-array I/O through WebAssembly text', () => {
   const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");

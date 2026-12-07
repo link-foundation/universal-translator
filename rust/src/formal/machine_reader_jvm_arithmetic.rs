@@ -69,6 +69,27 @@ impl MainBody<'_, '_, '_> {
         };
         self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
     }
+
+    pub(super) fn i32_negation(&mut self) -> Result<()> {
+        let value = self
+            .number(Kind::Int)?
+            .map(|operand| i64::from((operand as i32).wrapping_neg()));
+        let slot = self.slot_names.len();
+        self.slot_names.push(format!("jvm_value{slot}"));
+        self.code.extend([
+            Instruction::Store(slot),
+            Instruction::Push(0.0),
+            Instruction::Load(slot),
+        ]);
+        self.uses_i32_add = true;
+        self.uses_i32_subtract = true;
+        self.push_integer(
+            Kind::Int,
+            value,
+            Instruction::Call(SUBTRACT_HELPER.into(), 2),
+            true,
+        )
+    }
 }
 
 pub(super) fn division_procedure() -> Procedure {

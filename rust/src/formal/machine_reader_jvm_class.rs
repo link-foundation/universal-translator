@@ -701,6 +701,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if matches!(opcode, 0x6c | 0x70) {
             return self.i32_division(opcode);
         }
+        if opcode == 0x74 {
+            return self.i32_negation();
+        }
         let kind = if opcode & 1 == 0 {
             Kind::Int
         } else {
@@ -710,7 +713,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             self.reader
                 .error("arithmetic with variable integers is unsupported")
         })?;
-        if matches!(opcode, 0x74 | 0x75) {
+        if opcode == 0x75 {
             return self.push_integer(kind, Some(-right), Instruction::Negate, true);
         }
         let left = self.number(kind)?.ok_or_else(|| {

@@ -665,7 +665,7 @@ jobs:
               bun experiments/issue-57-session/jvm-stack-maps.mjs
               bun experiments/issue-57-session/jvm-private-calls.mjs
               bun experiments/issue-57-session/100-doors-fortran.mjs
-              bun experiments/issue-57-session/greatest-common-divisor.mjs
+              PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" bun experiments/issue-57-session/greatest-common-divisor.mjs
             '
 
       - name: Verify native JVM and .NET program observations

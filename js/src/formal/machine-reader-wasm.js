@@ -594,6 +594,14 @@ function readWatFunction(match, comments, lines, module) {
     watRules(module, slotOf, labels, Boolean(result)),
     'wat'
   );
+  // A result-valued body can leave its result on the stack at its closing end.
+  if (
+    result &&
+    !writtenFrame &&
+    !code.some(([operation]) => operation === 'return')
+  ) {
+    code.push(['return']);
+  }
   return {
     name: name ?? 'main',
     parameterCount: parameters.length,

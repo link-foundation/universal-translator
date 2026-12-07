@@ -343,14 +343,19 @@ node experiments/issue-57-session/100-doors-squares.mjs
 
 ## Greatest common divisor
 
-The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. Independent C, Go, Python, Ruby, Rust, and TypeScript programs use recursive or iterative Euclidean variants. The experiment checks their native output, each generated translation, and recursive ontology read-back. Append the path to the built Rust translator to include both engines. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
+The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. Independent programs use recursive or iterative Euclidean algorithms in C, Go, Python, Ruby, Rust, TypeScript, Java, Java 1.4 and WebAssembly text. The experiment checks native output, generated translations and recursive ontology read-back. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
 
 ```sh
-node experiments/issue-57-session/greatest-common-divisor.mjs
-node scripts/check-rosetta.mjs probe 790 c,go,python,ruby,rust,typescript
+bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 790 java,java@1.4,wat target/debug/universal-translator
 ```
 
-The probe reports missing WebAssembly and JVM inputs alongside any translation errors.
+Use the [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) for Java 1.4. Rebuild the JVM class and WebAssembly binary using the independently written inputs, then run either command to check both binaries as well as the selected sources. [Java source](greatest-common-divisor/Main.java) · [WebAssembly text](greatest-common-divisor/gcd.wat)
+
+```sh
+javac --release 8 -g:none -d examples/rosetta/greatest-common-divisor examples/rosetta/greatest-common-divisor/Main.java
+wat2wasm examples/rosetta/greatest-common-divisor/gcd.wat -o examples/rosetta/greatest-common-divisor/gcd.wasm
+```
 
 ## FizzBuzz
 

@@ -625,6 +625,28 @@ describe('JVM signed integer arithmetic', () => {
       );
     }
   });
+
+  it('negates a variable JVM integer with signed 32-bit wraparound', () => {
+    const bytes = readFileSync(
+      new URL(
+        '../../examples/programs/binary/IntegerNegate.class',
+        import.meta.url
+      )
+    );
+    const translator = createTranslator();
+    const source = translator.translateJvmClass(bytes, 'javascript');
+    expect(
+      checkEquivalence(translator, {
+        source: bytes,
+        from: 'jvm-class',
+        to: 'javascript',
+        translation: source,
+      }).differences
+    ).toEqual([]);
+    expect(
+      execFileSync(process.execPath, ['-'], { input: source, encoding: 'utf8' })
+    ).toBe('-2147483648\n-2147483647\n17\n0\n');
+  });
 });
 
 describe('JVM array bounds', () => {
