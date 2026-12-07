@@ -84,6 +84,119 @@ fn nasm_texts(lines: &[String]) -> HashMap<String, String> {
     texts
 }
 
+// Read byte fields whose exact bytes are known without evaluating directives.
+// Backslashes are literal within single- and double-quoted NASM strings.
+fn nasm_read_only_strings(lines: &[String]) -> HashMap<String, String> {
+    let field = r#""[^"]*"|'[^']*'|0x[\dA-Fa-f]+|[0-9]+"#;
+    let declaration = pattern_regex(&format!(
+        r"^([A-Za-z_][\w.$]*): db ((?:{field})(?:\s*,\s*(?:{field}))*)$"
+    ));
+    let fields = pattern_regex(field);
+    let mut strings = HashMap::new();
+    let mut read_only = false;
+    for line in lines {
+        if line.starts_with("section ") {
+            read_only = line == "section .rodata";
+        }
+        let Some(found) = declaration.captures(line).filter(|_| read_only) else {
+            continue;
+        };
+        let mut bytes = Vec::new();
+        let result = fields.find_iter(group(&found, 2)).try_for_each(|part| {
+            let part = part.as_str();
+            if part.starts_with(['"', '\'']) {
+                bytes.extend_from_slice(&part.as_bytes()[1..part.len() - 1]);
+            } else {
+                bytes.push(match part.strip_prefix("0x") {
+                    Some(hex) => u8::from_str_radix(hex, 16)?,
+                    None => part.parse::<u8>()?,
+                });
+            }
+            Ok::<(), std::num::ParseIntError>(())
+        });
+        if result.is_ok()
+            && let Some(nul) = bytes.iter().position(|byte| *byte == 0)
+            && let Ok(text) = std::str::from_utf8(&bytes[..nul])
+        {
+            strings.insert(group(&found, 1).to_owned(), text.to_owned());
+        }
+    }
+    strings
+}
+
+const NASM_MAIN_RETURN: [&str; 3] = [r"^xor eax, eax$", r"^leave$", r"^ret$"];
+
+fn read_plain_nasm_main(
+    comments: Vec<String>,
+    body: &[String],
+    source: &[String],
+) -> Result<Procedure> {
+    let body: Vec<_> = body
+        .iter()
+        .filter(|line| !line.is_empty() && !line.starts_with(';'))
+        .map(|line| clone_source_line(line))
+        .collect();
+    let [push, mov, body @ ..] = body.as_slice() else {
+        return Err(read_error(
+            "nasm",
+            "main:",
+            "expected a System V frame prologue",
+        ));
+    };
+    if push != "push rbp" || mov != "mov rbp, rsp" {
+        return Err(read_error(
+            "nasm",
+            push,
+            "expected a System V frame prologue",
+        ));
+    }
+    let strings = if source.iter().any(|line| line == "extern puts") {
+        nasm_read_only_strings(source)
+    } else {
+        HashMap::new()
+    };
+    let rules = [
+        rule(
+            &[r"^lea rdi, \[rel ([\w.$]+)\]$", r"^call puts wrt \.\.plt$"],
+            |matches| {
+                let text = strings.get(group(&matches[0], 1)).ok_or_else(|| {
+                    read_error(
+                        "nasm",
+                        group(&matches[0], 0),
+                        "puts requires a read-only UTF-8 string",
+                    )
+                })?;
+                Ok(Some(vec![
+                    Some(Instruction::PrintText(text.clone())),
+                    Some(Instruction::PrintNewline),
+                ]))
+            },
+        ),
+        fixed(&NASM_MAIN_RETURN, vec![Instruction::ReturnNothing]),
+    ];
+    let code = without_results(read_instructions(body, &rules, "nasm")?);
+    if code.is_empty()
+        || code
+            .iter()
+            .position(|operation| *operation == Instruction::ReturnNothing)
+            != Some(code.len() - 1)
+    {
+        return Err(read_error(
+            "nasm",
+            "main:",
+            "expected a single successful return at the end of main",
+        ));
+    }
+    Ok(procedure(
+        "main".into(),
+        0,
+        Vec::new(),
+        false,
+        comments,
+        code,
+    ))
+}
+
 fn nasm_rules<'a>(
     texts: &'a HashMap<String, String>,
     slots: &'a HashMap<String, usize>,
@@ -262,10 +375,7 @@ fn nasm_rules<'a>(
             },
         ),
         fixed(&[r"^call print_newline$"], vec![Instruction::PrintNewline]),
-        fixed(
-            &[r"^xor eax, eax$", r"^leave$", r"^ret$"],
-            vec![Instruction::ReturnNothing],
-        ),
+        fixed(&NASM_MAIN_RETURN, vec![Instruction::ReturnNothing]),
         fixed(&[r"^leave$", r"^ret$"], vec![Instruction::ReturnNothing]),
     ]);
     for count in (0..=6).rev() {
@@ -364,22 +474,30 @@ fn read_nasm_procedure(
     ))
 }
 
-/// Read NASM source written in the style of the NASM writer.
+/// Read stack-machine NASM source or a standalone SysV entry with direct output.
 pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "nasm");
     let lines = trimmed_lines(&source);
-    let (comments, rest) = leading_comments(&lines, ";", r"^default rel$");
+    let (comments, rest) = leading_comments(
+        &lines,
+        ";",
+        r"^(?:default rel|global main|extern puts|section \.(?:text|rodata))$",
+    );
     let texts = nasm_texts(&rest);
-    let text = match rest.iter().position(|line| line == "section .text") {
-        Some(position) => &rest[position + 1..],
-        None => &rest[..],
-    };
+    let start = rest.iter().position(|line| line == "section .text");
+    let text = &rest[start.map_or(0, |position| position + 1)..];
     let label = pattern_regex(r"^(\w+):$");
+    let boundary = pattern_regex(r"^(?:section |[A-Za-z_][\w.$]*:)");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;
+    let mut in_text = start.is_some();
+    let exported_main = rest.iter().any(|line| line == "global main");
     while index < text.len() {
         let line = &text[index];
+        if line.starts_with("section ") {
+            in_text = line == "section .text";
+        }
         if let Some(comment) = line.strip_prefix(';') {
             pending.push(crate::emission_map::map_source_line(line, |_| {
                 comment.strip_prefix(' ').unwrap_or(comment).to_owned()
@@ -392,18 +510,26 @@ pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
             let end = text[index..]
                 .iter()
                 .position(|line| line == "%pop")
-                .map(|offset| index + offset);
-            let body = match end {
-                Some(end) => &text[index + 1..=end],
-                None => &[],
-            };
+                .map(|offset| index + offset)
+                .ok_or_else(|| read_error("nasm", line, "no %pop for the function"))?;
             items.push(read_nasm_procedure(
                 group(&found, 1),
                 std::mem::take(&mut pending),
-                body,
+                &text[index + 1..=end],
                 &texts,
             )?);
-            index = end.unwrap_or(index);
+            index = end;
+        } else if line == "main:" && in_text && exported_main {
+            let end = text[index + 1..]
+                .iter()
+                .position(|entry| boundary.is_match(entry))
+                .map_or(text.len(), |offset| index + 1 + offset);
+            items.push(read_plain_nasm_main(
+                std::mem::take(&mut pending),
+                &text[index + 1..end],
+                &rest,
+            )?);
+            index = end - 1;
         } else if !line.is_empty() {
             pending.clear();
         }

@@ -11,6 +11,7 @@
 import { linesOrigin } from './machine-source.js';
 
 import { jasminVariable } from './machine.js';
+import { utf8 } from './machine-shared.js';
 import { readArm64, readGas } from './machine-reader-assembly.js';
 import { readLlvm } from './machine-reader-llvm.js';
 import {
@@ -118,6 +119,106 @@ function nasmTexts(lines) {
     texts.set(match[1], decodeBytes(bytes));
   }
   return texts;
+}
+
+// Match only byte fields whose exact bytes are known without assembling or
+// evaluating directives. Backslashes are literal within single- and
+// double-quoted strings.
+function nasmReadOnlyStrings(lines) {
+  const field = /"[^"]*"|'[^']*'|0x[\dA-Fa-f]+|[0-9]+/.source;
+  const declaration = new RegExp(
+    `^([A-Za-z_][\\w.$]*): db ((?:${field})(?:\\s*,\\s*(?:${field}))*)$`
+  );
+  const fields = new RegExp(field, 'g');
+  const decoder = new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  });
+  const strings = new Map();
+  let readOnly = false;
+  for (const line of lines) {
+    if (line.startsWith('section ')) {
+      readOnly = line === 'section .rodata';
+    }
+    const found = readOnly && line.match(declaration);
+    if (!found) {
+      continue;
+    }
+    const [, name, data] = found;
+    const bytes = [];
+    for (const [part] of data.matchAll(fields)) {
+      if (part.startsWith('"') || part.startsWith("'")) {
+        for (const byte of utf8(part.slice(1, -1))) {
+          bytes.push(byte);
+        }
+      } else {
+        bytes.push(Number(part));
+      }
+    }
+    const nul = bytes.indexOf(0);
+    if (nul < 0 || bytes.some((byte) => byte > 255)) {
+      continue;
+    }
+    try {
+      strings.set(name, decoder.decode(Uint8Array.from(bytes.slice(0, nul))));
+    } catch {
+      // The text ontology requires valid UTF-8 before the terminator.
+    }
+  }
+  return strings;
+}
+
+const nasmMainReturn = [exact('xor eax, eax'), exact('leave'), exact('ret')];
+
+function readPlainNasmMain(comments, body, source) {
+  const [push, move, ...instructions] = body.filter(
+    (line) => line && !line.startsWith(';')
+  );
+  if (push !== 'push rbp' || move !== 'mov rbp, rsp') {
+    throw readError('nasm', push ?? '', 'expected a System V frame prologue');
+  }
+  const strings = source.includes('extern puts')
+    ? nasmReadOnlyStrings(source)
+    : new Map();
+  const code = readInstructions(
+    instructions,
+    [
+      [
+        [/^lea rdi, \[rel ([\w.$]+)\]$/, exact('call puts wrt ..plt')],
+        ([line, symbol]) => {
+          if (!strings.has(symbol)) {
+            throw readError(
+              'nasm',
+              line,
+              'puts requires a read-only UTF-8 string'
+            );
+          }
+          return [['print-text', strings.get(symbol)], ['print-newline']];
+        },
+      ],
+      [nasmMainReturn, () => [['return-nothing']]],
+    ],
+    'nasm'
+  );
+  if (
+    !code.length ||
+    code.findIndex(([operation]) => operation === 'return-nothing') !==
+      code.length - 1
+  ) {
+    throw readError(
+      'nasm',
+      'main:',
+      'expected a single successful return at the end of main'
+    );
+  }
+  return {
+    name: 'main',
+    comments,
+    code,
+    parameterCount: 0,
+    slotNames: [],
+    returns: false,
+  };
 }
 
 function nasmRules(texts, slots) {
@@ -245,7 +346,7 @@ function nasmRules(texts, slots) {
       ([, label]) => [['print-text', texts.get(label)]],
     ],
     [[/^call print_newline$/], () => [['print-newline']]],
-    [[/^xor eax, eax$/, /^leave$/, /^ret$/], () => [['return-nothing']]],
+    [nasmMainReturn, () => [['return-nothing']]],
     [[/^leave$/, /^ret$/], () => [['return-nothing']]],
     ...[6, 5, 4, 3, 2, 1, 0].map(callRule),
     [
@@ -308,18 +409,31 @@ function readNasmProcedure(name, comments, lines, texts) {
 
 export function readNasm(source) {
   const lines = sourceLines(nativeRealSource(source, 'nasm'));
-  const { comments, rest } = leadingComments(lines, ';', /^default rel$/);
+  const { comments, rest } = leadingComments(
+    lines,
+    ';',
+    /^(?:default rel|global main|extern puts|section \.(?:text|rodata))$/
+  );
   const texts = nasmTexts(rest);
-  const text = rest.slice(rest.indexOf('section .text') + 1);
+  const start = rest.indexOf('section .text');
+  const text = rest.slice(start + 1);
   const items = [];
   let pending = [];
+  let inText = start >= 0;
+  const exportedMain = rest.includes('global main');
   for (let index = 0; index < text.length; index += 1) {
     const line = text[index];
     const label = line.match(/^(\w+):$/);
+    if (line.startsWith('section ')) {
+      inText = line === 'section .text';
+    }
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(text, index));
     } else if (label && text[index + 1]?.startsWith('%push')) {
       const end = text.indexOf('%pop', index);
+      if (end < 0) {
+        throw readError('nasm', line, 'no %pop for the function');
+      }
       items.push(
         readNasmProcedure(
           label[1],
@@ -330,6 +444,20 @@ export function readNasm(source) {
       );
       pending = [];
       index = end;
+    } else if (line === 'main:' && inText && exportedMain) {
+      const end = text.findIndex(
+        (entry, at) =>
+          at > index && /^(?:section |[A-Za-z_][\w.$]*:)/.test(entry)
+      );
+      items.push(
+        readPlainNasmMain(
+          pending,
+          text.slice(index + 1, end < 0 ? text.length : end),
+          rest
+        )
+      );
+      pending = [];
+      index = end < 0 ? text.length : end - 1;
     } else if (line) {
       pending = [];
     }

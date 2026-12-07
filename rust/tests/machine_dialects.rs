@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use universal_translator::formal::lowering::{Instruction, LoweredProgram};
+use universal_translator::formal::machine_reader::read_nasm;
 use universal_translator::formal::machine_reader_assembly::{read_arm64, read_gas};
 use universal_translator::formal::machine_reader_jvm_class::read_jvm_class;
 use universal_translator::formal::machine_reader_llvm::read_llvm;
@@ -553,6 +554,46 @@ fn lifts_an_independent_gnu_assembly_puts_call_from_read_only_utf8_data() {
             "{error}"
         );
     }
+}
+
+#[test]
+fn lifts_a_macro_free_nasm_entry_point_and_direct_puts_calls() {
+    let hello = include_str!("../../examples/rosetta/hello-world/hello.asm");
+    let puts = include_str!("../../experiments/issue-57-session/nasm-puts-unicode.asm");
+    let empty = include_str!("../../examples/rosetta/empty/empty.asm");
+    assert_eq!(
+        translate(hello, "nasm", "javascript"),
+        "console.log(\"Hello world!\");\n"
+    );
+    assert_eq!(
+        translate(puts, "nasm", "javascript"),
+        "console.log(\"café, world\");\n"
+    );
+    assert_eq!(
+        read_nasm(empty).unwrap().main.code,
+        [Instruction::ReturnNothing]
+    );
+    for (needle, replacement) in [
+        ("section .rodata", "section .data"),
+        ("'café,'", "0xff"),
+        ("0x00", "256"),
+        ("0x00", "1"),
+        ("rel message", "rel missing"),
+        ("extern puts", ""),
+        ("    ret", ""),
+    ] {
+        let error = read_nasm(&puts.replacen(needle, replacement, 1)).unwrap_err();
+        assert!(
+            error.to_string().contains("Cannot read nasm line"),
+            "{error}"
+        );
+    }
+    let generated = translate("console.log(5);", "javascript", "nasm");
+    let error = read_nasm(&generated.replacen("%pop", "", 1)).unwrap_err();
+    assert!(
+        error.to_string().contains("no %pop for the function"),
+        "{error}"
+    );
 }
 
 #[test]

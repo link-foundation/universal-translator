@@ -471,6 +471,25 @@ C array commit's hosted inventory reports 1,792 incomplete contracts across
 123 targets and records the Cloudflare challenge to live membership verification.
 [Native regression](../../../experiments/issue-57-session/for-prefix-updates.c) · [Local evidence](data/2026-12-06-continuation/for-prefix-updates.log.gz) · [Hosted C array inventory](data/2026-12-06-continuation/job-146318142405.log.gz)
 
+### Independent NASM programs
+
+NASM and a C linker ran the independent greeting and empty programs. The prior
+readers reported that the programs had no entry point. Both readers now accept a
+plain System V `main`, and lift a RIP-relative address passed to `puts` through
+the ELF procedure linkage table. The focused Unicode regression uses quoted
+strings and individual `db` byte values in `.rodata`, and verifies that output
+stops at the first NUL and ends with a newline. Generated NASM fixtures continue
+to pass. [NASM initialized data](https://www.nasm.us/doc/nasm03.html) · [NASM ELF relocations](https://www.nasm.us/doc/nasm09.html)
+
+The focused checks pass all 183 tests each under Bun and Node. Both runtimes
+pass native execution and ontology read-back for the greeting, empty program and
+Unicode regression through the JavaScript engine. An isolated build of the
+production Rust readers passes eight focused cases. The greeting and empty task
+contracts still lack 92 and 91 non-reference sources, respectively. The hosted
+inventory for the preceding prefix update verified all 1,792 live task entries
+at line 253 and reported 1,792 incomplete contracts at line 240.
+[Native regression](../../../experiments/issue-57-session/nasm-puts.mjs) · [Local evidence](data/2026-12-06-continuation/nasm-puts-regression.log.gz) · [Hosted prefix inventory](data/2026-12-06-continuation/job-146319307768.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

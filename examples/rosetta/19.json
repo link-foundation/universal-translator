@@ -13,6 +13,7 @@
     "java": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello world!\");\n    }\n}\n",
     "javascript@es5": "var name = 'world';\nconsole.log('Hello ' + name + '!');\n",
     "kotlin": "fun main() {\n    println(\"Hello world!\")\n}\n",
+    "nasm": "global main\nextern puts\n\nsection .rodata\nmessage: db \"Hello world!\", 0\n\nsection .text\nmain:\n    push rbp\n    mov rbp, rsp\n    lea rdi, [rel message]\n    call puts wrt ..plt\n    xor eax, eax\n    leave\n    ret\n\nsection .note.GNU-stack noalloc noexec nowrite progbits\n",
     "llvm": "@greeting = private unnamed_addr constant [13 x i8] c\"Hello world!\\00\", align 1\n\ndeclare i32 @puts(ptr)\n\ndefine i32 @main() {\nentry:\n  call i32 @puts(ptr @greeting)\n  ret i32 0\n}\n",
     "lua@5.1": "local name = \"world\"\nprint(\"Hello \" .. name .. \"!\")\n",
     "perl": "print \"Hello world!\\n\";\n",

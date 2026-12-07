@@ -61,6 +61,18 @@ UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 gas target/debug/univer
 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 gas target/debug/universal-translator
 ```
 
+## Independent NASM fixtures
+
+The greeting and empty program each define a System V entry point. The greeting passes a read-only `db` string to libc `puts` through the procedure linkage table. The focused experiment verifies UTF-8, mixed quoted and numeric byte fields, and NUL termination. [Greeting source](hello-world/hello.asm) · [Empty source](empty/empty.asm)
+
+```sh
+node experiments/issue-57-session/nasm-puts.mjs
+node scripts/check-rosetta.mjs probe 19 nasm
+node scripts/check-rosetta.mjs probe 96 nasm
+```
+
+Pass the built Rust translator as the last argument to verify both engines.
+
 ## Independent WebAssembly text fixtures
 
 The _Hello world/Text_ module exports an anonymous entry point and calls the text and newline imports by their local names. Its second data segment overwrites a byte in the first. _Empty program_ exports an empty function and declares no memory. The UTF-8 regression reads one range across two segments and includes an embedded NUL.

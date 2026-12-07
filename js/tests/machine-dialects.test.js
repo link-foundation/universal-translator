@@ -6,6 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { referencePrograms } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds, machineTargets } from '../src/formal/machine.js';
+import { readNasm } from '../src/formal/machine-reader.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
 import { readLlvm } from '../src/formal/machine-reader-llvm.js';
 import { readWat } from '../src/formal/machine-reader-wasm.js';
@@ -336,4 +337,47 @@ describe('reading independent machine programs', () => {
       'static text exceeds the supported total size'
     );
   });
+});
+
+it('lifts a macro-free NASM entry point and direct puts calls', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/hello.asm', import.meta.url),
+    'utf8'
+  );
+  const puts = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/nasm-puts-unicode.asm',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.nasm);
+  expect(translator.translate(hello, 'nasm', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  expect(translator.translate(puts, 'nasm', 'javascript')).toBe(
+    'console.log("café, world");\n'
+  );
+  expect(readNasm(empty.sources.nasm).main.code).toEqual([['return-nothing']]);
+  for (const [needle, replacement] of [
+    ['section .rodata', 'section .data'],
+    ["'café,'", '0xff'],
+    ['0x00', '256'],
+    ['0x00', '1'],
+    ['rel message', 'rel missing'],
+    ['extern puts', ''],
+    ['    ret', ''],
+  ]) {
+    expect(() => readNasm(puts.replace(needle, replacement))).toThrow(
+      'Cannot read nasm line'
+    );
+  }
+  const generated = translator.translate(
+    'console.log(5);',
+    'javascript',
+    'nasm'
+  );
+  expect(() => readNasm(generated.replace('%pop', ''))).toThrow(
+    'no %pop for the function'
+  );
 });
