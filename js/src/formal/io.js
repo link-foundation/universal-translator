@@ -30,9 +30,15 @@ export function supportsIo(target) {
 export function supportsFileBytes(target) {
   const { id, version } = splitVersion(target);
   return (
-    ['javascript', 'typescript', 'python', 'rust', 'lua', 'ruby'].includes(
-      id
-    ) &&
+    [
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'lua',
+      'ruby',
+      'java',
+    ].includes(id) &&
     version !== 'es5' &&
     version !== '2'
   );

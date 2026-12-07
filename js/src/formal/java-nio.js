@@ -9,6 +9,7 @@ const imports = new Set([
   'import java.nio.file.Paths',
 ]);
 const nioNames = new Set(['Files', 'Path', 'Paths']);
+const runtimeNames = new Set(['CommonLibrary']);
 
 export function portableJavaPath(value) {
   return (
@@ -128,9 +129,41 @@ function lowerMethod(method, pathImported) {
     : method;
 }
 
+function hasShadowingBinding(program, names) {
+  let shadowed = false;
+  walk(program, (item) => {
+    if (
+      ['Class', 'Declaration', 'Parameter', 'ForEach', 'Catch'].includes(
+        item.kind
+      )
+    ) {
+      shadowed ||= names.has(item.name) || names.has(item.variable);
+    }
+    if (item.kind === 'Function') {
+      shadowed ||= item.parameters.some(({ name }) => names.has(name));
+    }
+  });
+  return shadowed;
+}
+
+function runtimeFileOperation(call) {
+  const [path] = argumentsOf(call, 'CommonLibrary.readFileBytes', 1);
+  if (path) {
+    return node('ReadFileBytes', { arguments: [path] });
+  }
+  const [destination, contents] = argumentsOf(
+    call,
+    'CommonLibrary.writeFileBytes',
+    2
+  );
+  return destination
+    ? node('WriteFileBytes', { arguments: [destination, contents] })
+    : call;
+}
+
 export function lowerJavaNio(program, { from } = {}) {
   const { id, version } = splitVersion(from ?? '');
-  if (id !== 'java' || version === '1.4') {
+  if (id !== 'java') {
     return program;
   }
   const imported = new Set(
@@ -138,26 +171,29 @@ export function lowerJavaNio(program, { from } = {}) {
       .filter((item) => item.kind === 'Import')
       .map(({ text }) => text)
   );
-  const pathImported = imported.has('import java.nio.file.Path');
-  if (
-    !imported.has('import java.nio.file.Files') ||
-    !imported.has('import java.nio.file.Paths') ||
-    [...imported].some((item) => !imports.has(item))
-  ) {
+  const resolveNio =
+    version !== '1.4' &&
+    imported.has('import java.nio.file.Files') &&
+    imported.has('import java.nio.file.Paths') &&
+    [...imported].every((item) => imports.has(item)) &&
+    !hasShadowingBinding(program.items, nioNames);
+  // Generated Java uses the common library in the unnamed package.
+  const resolveRuntime =
+    [...imported].every(
+      (item) =>
+        !item.startsWith('package ') && !/\.(?:CommonLibrary|\*)$/u.test(item)
+    ) && !hasShadowingBinding(program.items, runtimeNames);
+  if (!resolveNio && !resolveRuntime) {
     return program;
   }
-  let shadowed = false;
-  walk(program, (item) => {
-    if (['Class', 'Declaration', 'Parameter'].includes(item.kind)) {
-      shadowed ||= nioNames.has(item.name);
+  const pathImported = imported.has('import java.nio.file.Path');
+  const items = rewrite(program.items, (item) => {
+    if (resolveNio && item.kind === 'Function') {
+      return lowerMethod(item, pathImported);
     }
-    if (item.kind === 'Function') {
-      shadowed ||= item.parameters.some(({ name }) => nioNames.has(name));
-    }
+    return resolveRuntime && item.kind === 'Call'
+      ? runtimeFileOperation(item)
+      : item;
   });
-  return shadowed
-    ? program
-    : rewrite(program, (item) =>
-        item.kind === 'Function' ? lowerMethod(item, pathImported) : item
-      );
+  return inheritOrigin({ ...program, items }, program);
 }

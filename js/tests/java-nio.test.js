@@ -23,6 +23,24 @@ function fileOperations(program, from = 'java') {
 }
 
 describe('Java NIO source file I/O', () => {
+  it('reads the Java common library without capturing local classes', () => {
+    const common = `class Main {
+      public static void main(String[] args) {
+        int[] contents = CommonLibrary.readFileBytes("input.txt");
+        CommonLibrary.writeFileBytes("output.txt", contents);
+      }
+    }`;
+    expect(fileOperations(common)).toEqual(['ReadFileBytes', 'WriteFileBytes']);
+    expect(
+      fileOperations(`${common}
+      class CommonLibrary {
+        static int[] readFileBytes(String path) { return new int[1]; }
+        static void writeFileBytes(String path, int[] bytes) {}
+      }`)
+    ).toEqual([]);
+    expect(fileOperations(`package example;\n${common}`)).toEqual([]);
+  });
+
   it('lifts the pinned file copy as raw bytes', () => {
     expect(fileOperations(source)).toEqual(['ReadFileBytes', 'WriteFileBytes']);
   });

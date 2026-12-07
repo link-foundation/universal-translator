@@ -53,3 +53,26 @@ fn leaves_unproven_java_nio_calls_unresolved() {
         assert!(file_operations(&SOURCE.replace(from, to), "java").is_empty());
     }
 }
+
+#[test]
+fn reads_the_java_common_library_without_capturing_local_classes() {
+    let common = r#"class Main {
+      public static void main(String[] args) {
+        int[] contents = CommonLibrary.readFileBytes("input.txt");
+        CommonLibrary.writeFileBytes("output.txt", contents);
+      }
+    }"#;
+    assert_eq!(
+        file_operations(common, "java"),
+        ["ReadFileBytes", "WriteFileBytes"]
+    );
+    let shadowed = format!(
+        "{common}
+         class CommonLibrary {{
+            static int[] readFileBytes(String path) {{ return new int[1]; }}
+            static void writeFileBytes(String path, int[] bytes) {{}}
+         }}"
+    );
+    assert!(file_operations(&shadowed, "java").is_empty());
+    assert!(file_operations(&format!("package example;\n{common}"), "java").is_empty());
+}

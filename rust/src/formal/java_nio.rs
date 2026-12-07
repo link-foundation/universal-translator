@@ -109,13 +109,40 @@ fn lower_body(body: &Node, path_imported: bool) -> Option<Node> {
     uses_nio.then(|| body.clone().with("statements", statements))
 }
 
-fn shadows_nio(item: &Node) -> bool {
-    matches!(item.str("name"), Some("Files" | "Path" | "Paths"))
+fn has_shadowing_binding(program: &Node, names: &[&str]) -> bool {
+    let matches_name =
+        |item: &Node, field| item.str(field).is_some_and(|name| names.contains(&name));
+    let mut shadowed = false;
+    for item in program.nodes("items") {
+        walk(item, |item| match item.kind.as_str() {
+            "Class" | "Declaration" | "Parameter" | "ForEach" | "Catch" => {
+                shadowed |= matches_name(item, "name") || matches_name(item, "variable");
+            }
+            "Function" => {
+                shadowed |= item
+                    .nodes("parameters")
+                    .into_iter()
+                    .any(|p| matches_name(p, "name"));
+            }
+            _ => {}
+        });
+    }
+    shadowed
 }
 
-pub(super) fn lower(program: Node, from: &str) -> Node {
+fn runtime_file_operation(call: &Node) -> Option<Node> {
+    let (kind, arity) = match call.str("callee")? {
+        "CommonLibrary.readFileBytes" => ("ReadFileBytes", 1),
+        "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
+        _ => return None,
+    };
+    let arguments = call.node_list("arguments");
+    (arguments.len() == arity).then(|| Node::new(kind).with("arguments", arguments))
+}
+
+pub(super) fn lower(mut program: Node, from: &str) -> Node {
     let (language, version) = split_version(from);
-    if language != "java" || version == Some("1.4") {
+    if language != "java" {
         return program;
     }
     let imported: HashSet<_> = program
@@ -124,30 +151,41 @@ pub(super) fn lower(program: Node, from: &str) -> Node {
         .filter(|item| item.is("Import"))
         .filter_map(|item| item.str("text"))
         .collect();
-    if !imported.contains(FILES)
-        || !imported.contains(PATHS)
-        || imported.iter().any(|item| !IMPORTS.contains(item))
-    {
+    let resolve_nio = version != Some("1.4")
+        && imported.contains(FILES)
+        && imported.contains(PATHS)
+        && imported.iter().all(|item| IMPORTS.contains(item))
+        && !has_shadowing_binding(&program, &["Files", "Path", "Paths"]);
+    // Generated Java uses the common library in the unnamed package.
+    let resolve_runtime = imported.iter().all(|item| {
+        !item.starts_with("package ") && !item.ends_with(".CommonLibrary") && !item.ends_with(".*")
+    }) && !has_shadowing_binding(&program, &["CommonLibrary"]);
+    if !resolve_nio && !resolve_runtime {
         return program;
     }
     let path_imported = imported.contains(PATH);
-    let mut shadowed = false;
-    walk(&program, |item| match item.kind.as_str() {
-        "Class" | "Declaration" | "Parameter" => shadowed |= shadows_nio(item),
-        "Function" => shadowed |= item.nodes("parameters").into_iter().any(shadows_nio),
-        _ => {}
-    });
-    if shadowed {
-        return program;
-    }
-    rewrite(program, |mut item| {
-        if item.is("Function")
-            && let Some(lowered) = item
-                .node("body")
-                .and_then(|body| lower_body(body, path_imported))
-        {
-            item.set("body", lowered);
-        }
-        item
-    })
+    let items = program
+        .node_list("items")
+        .into_iter()
+        .map(|item| {
+            rewrite(item, |mut item| {
+                if resolve_nio
+                    && item.is("Function")
+                    && let Some(lowered) = item
+                        .node("body")
+                        .and_then(|body| lower_body(body, path_imported))
+                {
+                    item.set("body", lowered);
+                } else if resolve_runtime
+                    && item.is("Call")
+                    && let Some(operation) = runtime_file_operation(&item)
+                {
+                    return operation;
+                }
+                item
+            })
+        })
+        .collect::<Vec<_>>();
+    program.set("items", items);
+    program
 }

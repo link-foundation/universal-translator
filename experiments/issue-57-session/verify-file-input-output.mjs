@@ -30,7 +30,7 @@ for (const [target, source] of Object.entries(sources)) {
 for (const [format, binaries] of Object.entries(test.binaries)) {
   const targets =
     format === 'jvm-class'
-      ? ['javascript', 'typescript', 'python', 'rust']
+      ? ['javascript', 'typescript', 'python', 'rust', 'java']
       : ['javascript'];
   for (const [index, bytes] of binaries.entries()) {
     const sample = Buffer.from(bytes, 'base64');
@@ -92,7 +92,16 @@ for (const [label, source, from, runs] of [
 ]) {
   assertBehavior(observeProgram, source, from, runs);
   for (const engine of engines) {
-    for (const target of ['javascript', 'typescript', 'python', 'rust']) {
+    for (const target of [
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'java',
+      'lua',
+      'lua@5.1',
+      'ruby',
+    ]) {
       const output =
         from === 'java'
           ? engine.translate(source, from, target)

@@ -912,6 +912,20 @@ function nativeSourceFile(target, runner) {
   );
 }
 
+function runContractSource(runner, source, base, file, execution) {
+  if (
+    base === 'java' &&
+    /\bCommonLibrary\.(?:read|write)FileBytes\s*\(/u.test(source) &&
+    !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source)
+  ) {
+    const directory = dirname(file);
+    const library = copyLibraries(directory, base);
+    run('javac', ['-d', directory, ...library]);
+    return execute('java', ['-cp', directory, file], execution);
+  }
+  return runner.run(file, [], execution);
+}
+
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
@@ -939,7 +953,7 @@ export function observeProgram(source, target, fixture) {
         : undefined;
     const stdout = prepared
       ? prepared.run(execution)
-      : runner.run(file, [], execution);
+      : runContractSource(runner, source, base, file, execution);
     return { stdout, files: observeFiles(workdir, fixture) };
   } finally {
     rmSync(directory, { recursive: true, force: true });

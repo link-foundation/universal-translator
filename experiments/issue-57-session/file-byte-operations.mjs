@@ -28,6 +28,7 @@ for (const engine of engines) {
     'lua',
     'lua@5.1',
     'ruby',
+    'java',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
