@@ -509,7 +509,7 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran php-cli r-base-core \
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran php-cli r-base-core fp-compiler gnat gdc nim \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
 
       - name: Extract the pinned Rosetta Code runtimes
@@ -704,9 +704,9 @@ jobs:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
         run: |
           if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
-            targets=kotlin,csharp,vb
+            targets=kotlin,csharp,vb,groovy,scala
           else
-            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat
+            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig
           fi
           bun scripts/check-rosetta.mjs probe 19 "$targets"
           bun scripts/check-rosetta.mjs probe 96 "$targets"

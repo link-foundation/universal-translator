@@ -19,6 +19,16 @@ fn error(source: &str, from: &str) -> String {
 }
 
 #[test]
+fn reads_pascal_output_procedures_regardless_of_case() {
+    let source =
+        "program Greeting;\nbegin\n  wRiTe('Hello ');\n  writeln('world!');\n  WRITELN;\nend.\n";
+    assert_eq!(
+        to_javascript(source, "pascal"),
+        "process.stdout.write(\"Hello \");\nconsole.log(\"world!\");\nconsole.log(\"\");\n"
+    );
+}
+
+#[test]
 fn reads_bare_bash_words_as_literal_text_and_dollar_expansions_as_names() {
     let source = "value=Fizz\nalias=$value\necho value\necho \"$alias\"\necho # blank\n";
     assert_eq!(

@@ -5,6 +5,8 @@ translator=${1:?Pass the path to the Rust translator}
 export LUA=${LUA:-lua5.3}
 
 bun experiments/issue-57-session/go-switch.mjs "$translator"
+bun scripts/check-rosetta.mjs probe 19 pascal,ada,d,nim "$translator"
+bun scripts/check-rosetta.mjs probe 96 pascal,ada,d,nim "$translator"
 bun scripts/check-rosetta.mjs probe 563 \
   javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat \
   "$translator"

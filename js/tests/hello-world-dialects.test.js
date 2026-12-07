@@ -42,6 +42,14 @@ it('reads a Bash printf with a line break and no conversions', () => {
   );
 });
 
+it('reads Pascal output procedures regardless of case', () => {
+  const source =
+    "program Greeting;\nbegin\n  wRiTe('Hello ');\n  writeln('world!');\n  WRITELN;\nend.\n";
+  expect(toJavaScript(source, 'pascal')).toBe(
+    'process.stdout.write("Hello ");\nconsole.log("world!");\nconsole.log("");\n'
+  );
+});
+
 describe('Fortran output statements', () => {
   it('reads write control lists, new_line and the // operator', () => {
     const source = [

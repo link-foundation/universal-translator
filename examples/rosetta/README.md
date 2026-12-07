@@ -220,6 +220,13 @@ Append the path to the built Rust translator to include both engines.
 
 The independent Objective-C greeting imports the inherited C standard I/O header with `#import` and calls `puts`. The empty program returns zero from `main`. With GCC's Objective-C front end installed, run `node scripts/check-rosetta.mjs probe 19 objc` and `node scripts/check-rosetta.mjs probe 96 objc`. Set `OBJC_CC=clang` to use Clang.
 
+The greeting and empty-program contracts also include independent Ada, D, Groovy, Nim, Pascal, Scala 3 and Zig sources. The Pascal greeting uses lower-case `writeln`. The Scala source uses `extends App` and the Zig greeting sends a named message through the standard output writer.
+
+```sh
+node scripts/check-rosetta.mjs probe 19 ada,d,groovy,nim,pascal,scala,zig
+node scripts/check-rosetta.mjs probe 96 ada,d,groovy,nim,pascal,scala,zig
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

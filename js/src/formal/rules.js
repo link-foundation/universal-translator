@@ -367,15 +367,22 @@ const knownPrint = (callee) =>
 
 // Which kind of output procedure a call names: 'line' when it ends the line,
 // 'text' when the text carries its own line ends.
-function printKind(callee, { printCalls: own, print: renamed }) {
+function printKind(
+  callee,
+  { printCalls: own, print: renamed, caseInsensitive }
+) {
   // A version of one's own may give the line output another name.
   if (renamed?.line === callee && !knownPrint(callee)) {
     return 'line';
   }
   if (own) {
-    return own.line.includes(callee)
+    const matches = (name) =>
+      caseInsensitive
+        ? name.toLowerCase() === callee.toLowerCase()
+        : name === callee;
+    return own.line.some(matches)
       ? 'line'
-      : own.text.includes(callee)
+      : own.text.some(matches)
         ? 'text'
         : undefined;
   }

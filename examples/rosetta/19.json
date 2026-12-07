@@ -109,7 +109,14 @@
     "turkish": "“Hello world!” yaz ve satırı bitir.\n",
     "ukrainian": "Надрукувати «Hello world!».\n",
     "urdu": "“Hello world!” لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Viết “Hello world!” và xuống dòng.\n"
+    "vietnamese": "Viết “Hello world!” và xuống dòng.\n",
+    "nim": "let greeting = \"Hello world!\"\necho greeting\n",
+    "pascal": "program Greeting;\nbegin\n  writeln('Hello world!');\nend.\n",
+    "ada": "with Ada.Text_IO; use Ada.Text_IO;\n\nprocedure Main is\nbegin\n   Put_Line (\"Hello world!\");\nend Main;\n",
+    "d": "import std.stdio;\n\nvoid main() {\n    writeln(\"Hello world!\");\n}\n",
+    "groovy": "println 'Hello world!'\n",
+    "scala": "object Main extends App {\n  println(\"Hello world!\")\n}\n",
+    "zig": "const std = @import(\"std\");\n\nvar out: *std.Io.Writer = undefined;\n\npub fn main(init: std.process.Init) void {\n    var buffer: [4096]u8 = undefined;\n    var writer = std.Io.File.stdout().writer(init.io, &buffer);\n    out = &writer.interface;\n    defer out.flush() catch {};\n    const message = \"Hello world!\";\n    out.print(\"{s}\\n\", .{message}) catch {};\n}\n"
   },
   "runs": [
     {

@@ -557,10 +557,19 @@ enum PrintKind {
 /// Which kind of output procedure a call names, from the source language's
 /// own output procedures where it lists them.
 fn print_kind(callee: &str, syntax: Option<&Syntax>) -> Option<PrintKind> {
-    if let Some(own) = syntax.and_then(|syntax| syntax.print_calls) {
-        return if own.line.contains(&callee) {
+    if let Some((syntax, own)) =
+        syntax.and_then(|syntax| syntax.print_calls.map(|own| (syntax, own)))
+    {
+        let matches = |name: &&str| {
+            if syntax.case_insensitive {
+                name.eq_ignore_ascii_case(callee)
+            } else {
+                *name == callee
+            }
+        };
+        return if own.line.iter().any(matches) {
             Some(PrintKind::Line)
-        } else if own.text.contains(&callee) {
+        } else if own.text.iter().any(matches) {
             Some(PrintKind::Text)
         } else {
             None

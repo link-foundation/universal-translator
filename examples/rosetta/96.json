@@ -110,7 +110,14 @@
     "turkish": "",
     "ukrainian": "",
     "urdu": "",
-    "vietnamese": ""
+    "vietnamese": "",
+    "nim": "# This program has no statements.\n",
+    "pascal": "program Empty;\nbegin\nend.\n",
+    "ada": "procedure Main is\nbegin\n   null;\nend Main;\n",
+    "d": "void main() {}\n",
+    "groovy": "// This script has no statements.\n",
+    "scala": "object Main extends App {}\n",
+    "zig": "pub fn main() void {}\n"
   },
   "runs": [
     {
