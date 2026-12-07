@@ -227,6 +227,13 @@ node scripts/check-rosetta.mjs probe 19 ada,d,groovy,nim,pascal,scala,zig
 node scripts/check-rosetta.mjs probe 96 ada,d,groovy,nim,pascal,scala,zig
 ```
 
+The Dart greeting prints a named constant. The Julia and MATLAB/Octave greetings print a string from a top-level statement. The MATLAB/Octave fixtures run under GNU Octave. Set `OCTAVE` if its executable is outside `PATH`.
+
+```sh
+node scripts/check-rosetta.mjs probe 19 dart,julia,matlab
+node scripts/check-rosetta.mjs probe 96 dart,julia,matlab
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

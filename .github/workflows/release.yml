@@ -706,7 +706,7 @@ jobs:
           if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
             targets=kotlin,csharp,vb,groovy,scala
           else
-            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig
+            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig,dart,julia,matlab
           fi
           bun scripts/check-rosetta.mjs probe 19 "$targets"
           bun scripts/check-rosetta.mjs probe 96 "$targets"

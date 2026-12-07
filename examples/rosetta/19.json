@@ -116,7 +116,10 @@
     "d": "import std.stdio;\n\nvoid main() {\n    writeln(\"Hello world!\");\n}\n",
     "groovy": "println 'Hello world!'\n",
     "scala": "object Main extends App {\n  println(\"Hello world!\")\n}\n",
-    "zig": "const std = @import(\"std\");\n\nvar out: *std.Io.Writer = undefined;\n\npub fn main(init: std.process.Init) void {\n    var buffer: [4096]u8 = undefined;\n    var writer = std.Io.File.stdout().writer(init.io, &buffer);\n    out = &writer.interface;\n    defer out.flush() catch {};\n    const message = \"Hello world!\";\n    out.print(\"{s}\\n\", .{message}) catch {};\n}\n"
+    "zig": "const std = @import(\"std\");\n\nvar out: *std.Io.Writer = undefined;\n\npub fn main(init: std.process.Init) void {\n    var buffer: [4096]u8 = undefined;\n    var writer = std.Io.File.stdout().writer(init.io, &buffer);\n    out = &writer.interface;\n    defer out.flush() catch {};\n    const message = \"Hello world!\";\n    out.print(\"{s}\\n\", .{message}) catch {};\n}\n",
+    "dart": "void main() {\n  const greeting = 'Hello world!';\n  print(greeting);\n}\n",
+    "julia": "println(\"Hello world!\")\n",
+    "matlab": "disp('Hello world!');\n"
   },
   "runs": [
     {
