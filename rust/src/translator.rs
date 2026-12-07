@@ -1096,10 +1096,12 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             (
                 "writer-file-bytes",
-                missing(crate::formal::io::supports_file_bytes)
-                    .into_iter()
-                    .chain(["javascript@es5", "python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id) || crate::formal::io::supports_file_bytes(id)
+                })
+                .into_iter()
+                .chain(["javascript@es5", "python@2"])
+                .collect(),
             ),
             (
                 "writer-process-arguments",

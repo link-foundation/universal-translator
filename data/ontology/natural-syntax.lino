@@ -28,8 +28,16 @@ natural-syntax:
       means: ReadFileLines
       required: no
       captures: (path: expression)
+    read-file-bytes:
+      means: ReadFileBytes
+      required: no
+      captures: (path: expression)
     write-file:
       means: WriteFile
+      required: no
+      captures: (path: expression) (contents: expression)
+    write-file-bytes:
+      means: WriteFileBytes
       required: no
       captures: (path: expression) (contents: expression)
     thread-start:

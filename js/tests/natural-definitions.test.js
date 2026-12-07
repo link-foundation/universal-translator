@@ -183,3 +183,31 @@ it('keeps every shipped sentence as explicit definitions grounded in the ontolog
     }
   }
 });
+
+it('allows a profile to define byte-file operations using the ontology', () => {
+  const definition = readFileSync(
+    new URL(
+      '../../examples/natural-definitions/byte-files-english.lino',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const id = registerNaturalLanguage(definition);
+  try {
+    const text =
+      'Create octets with value Take the bytes from “input.bin”.\n' +
+      'Run Save octets at “output.bin”.\n';
+    const output = translate(text, id, 'javascript');
+    assert.match(output, /readFileBytes\("input\.bin"\)/u);
+    assert.match(output, /writeFileBytes\("output\.bin", octets\)/u);
+    const written = translate(output, 'javascript', id);
+    assert.equal(
+      written,
+      'Create octets with value Take the bytes from (“input.bin”).\n' +
+        'Run Save (octets) at (“output.bin”).\n'
+    );
+    assert.deepEqual(readNatural(written, id), readNatural(text, id));
+  } finally {
+    unregisterNaturalLanguage(id);
+  }
+});
