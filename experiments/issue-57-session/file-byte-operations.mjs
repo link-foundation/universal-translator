@@ -18,6 +18,7 @@ const samples = [
   Buffer.from(Array.from({ length: 256 }, (_, byte) => byte)),
   Buffer.alloc(0),
 ];
+const rSamples = [...samples, Buffer.concat(Array(257).fill(samples[0]))];
 const engines = [javascriptEngine()];
 if (process.argv[2]) {
   engines.push(rustEngine(process.argv[2]));
@@ -41,15 +42,17 @@ for (const engine of engines) {
     'd',
     'dart',
     'julia',
+    'r',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
-    for (const bytes of samples) {
+    for (const bytes of target === 'r' ? rSamples : samples) {
       const { stdout, files } = observeProgram(translated, target, {
         files: {
           'input.bin': bytes,
           'output.bin': Buffer.alloc(512, 0x5a),
           'common_library.php': '<?php echo "fixture file was executed";',
+          'common_library.R': 'stop("fixture file was executed")',
         },
         written: ['output.bin'],
       });
@@ -201,3 +204,20 @@ const invalidJulia = observeProgram(invalidJuliaWrite, 'julia', {
 assert.equal(invalidJulia.stdout, 'invalid byte\n');
 assert.deepEqual(invalidJulia.files, [['output.bin', Buffer.from([255, 0])]]);
 console.log('PASS julia rejected invalid bytes before writing');
+
+const invalidRWrite = `source(Sys.getenv("UT_R_COMMON_LIBRARY", "common_library.R"))
+
+contents <- read_file_bytes("output.bin")
+contents[1] <- 256L
+tryCatch(
+  write_file_bytes("output.bin", contents),
+  error = function(error) print_line(conditionMessage(error))
+)
+`;
+const invalidR = observeProgram(invalidRWrite, 'r', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(invalidR.stdout, 'File bytes must be integers from 0 to 255\n');
+assert.deepEqual(invalidR.files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS r rejected invalid bytes before writing');

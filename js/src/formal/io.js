@@ -44,6 +44,7 @@ export function supportsFileBytes(target) {
       'd',
       'dart',
       'julia',
+      'r',
       'wat',
     ].includes(id) && version !== 'es5'
   );
@@ -125,7 +126,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
       callee
     );
   }
-  if (callLoadedLibrary && id === 'julia') {
+  if (callLoadedLibrary && (id === 'julia' || id === 'r')) {
     return ['read_file_bytes', 'write_file_bytes'].includes(callee);
   }
   return importsOperation(program, id, callee);

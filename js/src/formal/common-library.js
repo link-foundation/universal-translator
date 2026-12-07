@@ -28,6 +28,8 @@ export const commonLibraryOperations = [
   'end-line',
 ];
 
+export const rCommonLibraryPath = 'UT_R_COMMON_LIBRARY';
+
 // How each language reaches the library: the lines that make it available
 // and the prefix of each call.
 export const commonLibraryAccess = {
@@ -67,7 +69,15 @@ export const commonLibraryAccess = {
   dart: { imports: () => ["import 'common_library.dart';"] },
   scala: { prefix: 'CommonLibrary.' },
   julia: { imports: () => ['include("common_library.jl")'] },
-  r: { imports: () => ['source("common_library.R")'] },
+  r: {
+    imports: (names) => [
+      names.some((name) =>
+        ['read_file_bytes', 'write_file_bytes'].includes(name)
+      )
+        ? `source(Sys.getenv("${rCommonLibraryPath}", "common_library.R"))`
+        : 'source("common_library.R")',
+    ],
+  },
   groovy: { prefix: 'CommonLibrary.' },
   objc: { imports: () => ['#import "CommonLibrary.h"'] },
   nim: { imports: () => ['import common_library'] },
@@ -180,13 +190,32 @@ function mergeLibraryPrints(statements) {
   return merged;
 }
 
-function loadsLibrary(call, callee, path) {
+function loadsLibrary(call, callee, ...paths) {
   return (
     call?.kind === 'Call' &&
     call.callee === callee &&
-    call.arguments.length === 1 &&
-    call.arguments[0].kind === 'Text' &&
-    call.arguments[0].value === path
+    call.arguments.length === paths.length &&
+    paths.every(
+      (path, index) =>
+        call.arguments[index].kind === 'Text' &&
+        call.arguments[index].value === path
+    )
+  );
+}
+
+function loadsRLibrary({ kind, expression }) {
+  return (
+    kind === 'Evaluate' &&
+    (loadsLibrary(expression, 'source', 'common_library.R') ||
+      (expression?.kind === 'Call' &&
+        expression.callee === 'source' &&
+        expression.arguments.length === 1 &&
+        loadsLibrary(
+          expression.arguments[0],
+          'Sys.getenv',
+          rCommonLibraryPath,
+          'common_library.R'
+        )))
   );
 }
 
@@ -213,12 +242,17 @@ function loadsIoLibrary(program, id, ownFunctions) {
 // Read library calls as neutral collection operations and print statements.
 export function recognizeCommonLibrary(program, { from } = {}) {
   const ownFunctions = new Set(program.functions.map((item) => item.name));
-  const callLoadedLibrary = loadsIoLibrary(
-    program,
-    splitVersion(from ?? '').id,
-    ownFunctions
-  );
+  const { id } = splitVersion(from ?? '');
+  const loadsR = (statement) =>
+    id === 'r' &&
+    !ownFunctions.has('source') &&
+    !ownFunctions.has('Sys.getenv') &&
+    loadsRLibrary(statement);
+  const callLoadedLibrary =
+    loadsIoLibrary(program, id, ownFunctions) ||
+    (id === 'r' && program.main.statements.some(loadsR));
   const imported =
+    callLoadedLibrary ||
     program.imports.some(isLibraryImport) ||
     program.main.statements.some(isLibraryLoad);
   const mayRead = (call) =>
@@ -251,6 +285,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
       statements: merged.main.statements.filter(
         (statement, index) =>
           !isLibraryLoad(statement) &&
+          !loadsR(statement) &&
           !(
             leanArguments &&
             index === 0 &&

@@ -60,11 +60,16 @@ for executable translations and expected output.
 
 ## File bytes
 
-JavaScript, TypeScript, Python 3 and Rust implement `read-file-bytes(path)`
-and `write-file-bytes(path, contents)`. A read returns the complete file
-as an array of integers from 0 to 255. A write validates that same range,
-then creates or replaces the file. The operations preserve zero bytes and
-byte sequences that cannot be decoded as UTF-8. [Copy example](../examples/programs/library/copy-file-bytes.js)
+JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, Java, Rust, Dart, Julia,
+R, Nim, and D implement `read-file-bytes(path)` and
+`write-file-bytes(path, contents)`. A read returns the complete file as an
+array of integers from 0 to 255. A write validates that same range, then
+creates or replaces the file. The operations preserve zero bytes and byte
+sequences that cannot be decoded as UTF-8. [Copy example](../examples/programs/library/copy-file-bytes.js)
+
+Generated R byte-file programs load `common_library.R` from the working
+directory by default. To run one from another working directory, set
+`UT_R_COMMON_LIBRARY` to the path of the library file.
 
 ## Threads and TCP sockets
 

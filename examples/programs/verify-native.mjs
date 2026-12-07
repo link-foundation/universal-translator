@@ -35,6 +35,7 @@ import { availableParallelism, devNull, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { jvmClassEntryPoint } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
@@ -425,7 +426,13 @@ export const runners = {
   r: {
     tool: 'Rscript',
     run: (file, _library, execution) =>
-      execute('Rscript', [file], execution, { cwd: dirname(file) }),
+      execute('Rscript', [file], execution, {
+        cwd: dirname(file),
+        env: {
+          ...process.env,
+          [rCommonLibraryPath]: join(dirname(file), libraryFiles.r),
+        },
+      }),
   },
   groovy: {
     tool: 'groovy',
@@ -924,6 +931,7 @@ const adjacentLibraryModules = new Set([
   'nim',
   'dart',
   'julia',
+  'r',
 ]);
 
 function nativeSourceFile(target, runner) {

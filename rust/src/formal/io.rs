@@ -36,6 +36,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
             | "d"
             | "dart"
             | "julia"
+            | "r"
             | "wat"
     ) && version != Some("es5")
 }
@@ -141,7 +142,7 @@ pub(crate) fn recognize(
                 | "common_library.read_file_bytes"
                 | "common_library.write_file_bytes"
         ),
-        ("julia", true) => matches!(callee, "read_file_bytes" | "write_file_bytes"),
+        ("julia" | "r", true) => matches!(callee, "read_file_bytes" | "write_file_bytes"),
         _ => imports_operation(imports, language, callee),
     };
     if (spec.is_none() && !arguments_call)
