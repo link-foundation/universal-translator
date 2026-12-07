@@ -560,7 +560,8 @@ class Lexer {
     const { raw, end } = readQuoted(this.source, start, quote, this.line, {
       doubled,
       triple,
-      multiline: triple || quote === '`' || this.syntax.id === 'rocq',
+      multiline:
+        triple || quote === '`' || ['rocq', 'sql'].includes(this.syntax.id),
     });
     const style = interpolationStyle(this.syntax, quote, prefixed);
     // Doubled quotes are already read, so the text has no escapes left.

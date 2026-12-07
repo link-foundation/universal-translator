@@ -234,6 +234,13 @@ node scripts/check-rosetta.mjs probe 19 dart,julia,matlab
 node scripts/check-rosetta.mjs probe 96 dart,julia,matlab
 ```
 
+The SQL greeting selects a literal. Its SQLite runner writes the single column as a line in headerless list mode. The supplementary probe checks quotation, Unicode, tabs, embedded line breaks and an empty string.
+
+```sh
+node scripts/check-rosetta.mjs probe 19 sql
+node experiments/issue-57-session/sqlite-literal-output.mjs
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

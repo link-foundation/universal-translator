@@ -15,6 +15,7 @@ import { functionSignature } from './callables.js';
 // vocabulary and one support contract.
 import { parseLinks } from './links.js';
 import { ontologySources } from './ontology-sources.js';
+import { sqlPrintedLiteral } from './sql-values.js';
 import { walk } from './tree.js';
 
 const sourceOf = (file) => {
@@ -412,16 +413,20 @@ function hasFileScopeReferences({ main, functions }) {
 // Shapes of nodes and fields in the typed program.
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
-  'non-selection-program': ({ functions, main }) =>
-    Boolean(
+  'non-selection-program': ({ functions, main }) => {
+    const statements =
+      main?.statements?.filter(
+        ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+      ) ?? [];
+    return Boolean(
       functions?.length ||
-      main?.statements?.some(
+      (!statements.every(
         ({ kind, expression }) =>
-          kind !== 'Comment' &&
-          kind !== 'Blank' &&
-          (kind !== 'Evaluate' || expression?.kind !== 'Query')
-      )
-    ),
+          kind === 'Evaluate' && expression?.kind === 'Query'
+      ) &&
+        !statements.every((item) => sqlPrintedLiteral(item) !== undefined))
+    );
+  },
   deferred: (value) => value === false,
   'invalid-c-entry-signature': (parameters) =>
     Array.isArray(parameters) &&

@@ -1,9 +1,11 @@
 //! SQL selection clauses preserve scoped row expressions.
+//! SQLite scripts can render literal text lines.
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::queries::query;
+use crate::meta::sql_values::printed_literal;
 use crate::meta::{GrammarError, Node, name, rewrite, text};
 
 pub(super) struct Sql;
@@ -262,6 +264,19 @@ fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Resul
 }
 
 impl ParserDialect for Sql {
+    fn program(&self, p: &mut Parser) -> Parsed {
+        let program = p.base_program()?;
+        let items = program.nodes("items");
+        if items.iter().any(|item| item.is("Print")) && items.iter().any(|item| item.is("Evaluate"))
+        {
+            return Err(GrammarError::syntax(
+                "SQL mixes literal output and relational queries",
+                1,
+            ));
+        }
+        Ok(program)
+    }
+
     fn expression(&self, p: &mut Parser) -> Parsed {
         expression(p, 0)
     }
@@ -277,6 +292,21 @@ impl ParserDialect for Sql {
         } else {
             Some(projection_list(p)?)
         };
+        if !p.is("from")
+            && let Some(literal) = projection.as_ref().filter(|node| node.is("Text"))
+        {
+            let output = Node::new("Print")
+                .with("value", literal.clone())
+                .with("newline", true);
+            if printed_literal(&output).is_none() {
+                return Err(GrammarError::syntax(
+                    "SQLite cannot render this literal unchanged",
+                    line,
+                ));
+            }
+            p.end_statement()?;
+            return Ok(output);
+        }
         p.expect("from")?;
         let mut source = p.postfix()?;
         if !source.is("Name") {
@@ -339,6 +369,13 @@ impl ParserDialect for Sql {
 }
 
 impl EmitterDialect for Sql {
+    fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let literal = printed_literal(statement).ok_or_else(|| {
+            GrammarError::new("SQL output requires a printable literal text line")
+        })?;
+        Ok(format!("SELECT {};", self.quote(e, literal)))
+    }
+
     fn unary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         if expression.str("operator") == Some("not") {
             Ok(format!(

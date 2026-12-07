@@ -119,7 +119,8 @@
     "zig": "const std = @import(\"std\");\n\nvar out: *std.Io.Writer = undefined;\n\npub fn main(init: std.process.Init) void {\n    var buffer: [4096]u8 = undefined;\n    var writer = std.Io.File.stdout().writer(init.io, &buffer);\n    out = &writer.interface;\n    defer out.flush() catch {};\n    const message = \"Hello world!\";\n    out.print(\"{s}\\n\", .{message}) catch {};\n}\n",
     "dart": "void main() {\n  const greeting = 'Hello world!';\n  print(greeting);\n}\n",
     "julia": "println(\"Hello world!\")\n",
-    "matlab": "disp('Hello world!');\n"
+    "matlab": "disp('Hello world!');\n",
+    "sql": "SELECT 'Hello world!';\n"
   },
   "runs": [
     {

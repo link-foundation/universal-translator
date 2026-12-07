@@ -1,4 +1,5 @@
-// SQL selects relations. Imperative programs are deliberately rejected.
+// SQL selects relations and SQLite scripts can render literal text lines.
+import { sqlPrintedLiteral } from '../../meta/sql-values.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { asciiLowercase, SyntaxError } from '../lexer.js';
@@ -256,6 +257,20 @@ function sqlValueText(emitter, expression, binary) {
 
 const parser = (Base) =>
   class SqlParser extends Base {
+    program() {
+      const program = super.program();
+      if (
+        program.items.some((item) => item.kind === 'Print') &&
+        program.items.some((item) => item.kind === 'Evaluate')
+      ) {
+        throw new SyntaxError(
+          'SQL mixes literal output and relational queries',
+          1
+        );
+      }
+      return program;
+    }
+
     expression() {
       return sqlExpression(this);
     }
@@ -284,14 +299,25 @@ const parser = (Base) =>
       if (this.peek().type === 'comment') {
         return super.item();
       }
-      const expression = this.selection();
+      const { line } = this.expect('select');
+      const projection = this.accept('*') ? undefined : this.projectionList();
+      if (projection?.kind === 'Text' && !this.is('from')) {
+        const output = node('Print', { value: projection, newline: true });
+        if (sqlPrintedLiteral(output) === undefined) {
+          throw new SyntaxError(
+            'SQLite cannot render this literal unchanged',
+            line
+          );
+        }
+        this.endStatement();
+        return output;
+      }
+      const expression = this.selection(projection, line);
       this.endStatement();
       return node('Evaluate', { expression });
     }
 
-    selection() {
-      const { line } = this.expect('select');
-      const projection = this.accept('*') ? undefined : this.projectionList();
+    selection(projection, line) {
       this.expect('from');
       const relation = super.postfix();
       if (relation.kind !== 'Name') {
@@ -335,6 +361,14 @@ const parser = (Base) =>
 
 const emitter = (Base) =>
   class SqlEmitter extends Base {
+    print(statement) {
+      const literal = sqlPrintedLiteral(statement);
+      if (literal === undefined) {
+        throw new Error('SQL output requires a printable literal text line');
+      }
+      return `SELECT ${this.quote(literal)};`;
+    }
+
     unary(expression, parent) {
       return expression.operator === 'not'
         ? `(NOT (${this.expression(expression.operand)}))`

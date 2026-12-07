@@ -819,7 +819,7 @@ impl<'a> Lexer<'a> {
                 .source
                 .get(start..start + 3)
                 .is_some_and(|part| part.iter().all(|c| *c == quote));
-        let multiline = triple || quote == '`' || self.syntax.id == "rocq";
+        let multiline = triple || quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
         let (raw, end) = read_quoted(
             &self.source,
             start,

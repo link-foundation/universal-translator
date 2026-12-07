@@ -22,9 +22,12 @@ use quoted technical operation tags. No vocabulary limits are expanded.
 
 SQL is listed as a query target separately from the 33 imperative grammars and
 seven machine dialects. Its reader preserves quoted identifier case and SQL
-string escaping; its writer rejects imperative programs and common-library
-mode. The public capability flag prevents old algorithm-coverage tests from
-claiming that a query language implements imperative entry points.
+string escaping. The writer supports top-level queries and the SQLite script
+output profile. A script can select individual text literals and render each
+row to stdout in headerless list mode. The profile handles tabs and embedded
+line feeds and rejects controls that can be escaped or truncated by the
+client. Programs that mix literal output with a relation, and common-library
+mode, remain outside this profile. [SQLite SELECT](https://sqlite.org/lang_select.html) · [SQLite command line](https://sqlite.org/cli.html)
 
 ## Evaluation, types and scope
 

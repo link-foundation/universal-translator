@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use super::links::{label_of, parse_root, values_of};
+use super::sql_values::printed_literal;
 use super::tree::{Node, Value, walk};
 
 pub const CONCEPTS: &str = include_str!("../../../data/ontology/concepts.lino");
@@ -556,11 +557,14 @@ fn has_node_shape(shape: &str, node: &Node) -> bool {
         "non-selection-program" => {
             !node.nodes("functions").is_empty()
                 || node.node("main").is_some_and(|main| {
-                    main.nodes("statements").iter().any(|item| {
-                        !matches!(item.kind.as_str(), "Comment" | "Blank")
-                            && !(item.is("Evaluate")
-                                && item.node("expression").is_some_and(|expr| expr.is("Query")))
-                    })
+                    let mut statements = main
+                        .nodes("statements")
+                        .into_iter()
+                        .filter(|item| !matches!(item.kind.as_str(), "Comment" | "Blank"));
+                    !statements.clone().all(|item| {
+                        item.is("Evaluate")
+                            && item.node("expression").is_some_and(|expr| expr.is("Query"))
+                    }) && !statements.all(|item| printed_literal(item).is_some())
                 })
         }
         "raw-record-references" => {

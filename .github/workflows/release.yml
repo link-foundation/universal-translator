@@ -710,6 +710,10 @@ jobs:
           fi
           bun scripts/check-rosetta.mjs probe 19 "$targets"
           bun scripts/check-rosetta.mjs probe 96 "$targets"
+          if [[ "$NATIVE_TARGET_GROUP" == 'other' ]]; then
+            bun scripts/check-rosetta.mjs probe 19 sql
+            bun experiments/issue-57-session/sqlite-literal-output.mjs
+          fi
 
       - name: Run every common library translation with its native toolchain
         env:

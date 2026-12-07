@@ -31,6 +31,46 @@ const native = (command, source, input) =>
     })
   );
 
+describe('SQLite script output', () => {
+  it('round trips literal rows as line output and preserves their text', () => {
+    const sql =
+      "SELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';\n";
+    const javascript =
+      'console.log("it\'s café 🌍 | C:\\\\tmp");\nconsole.log("a\\tb\\nc");\nconsole.log("");';
+    const expected = translator.toMeta(javascript, 'javascript');
+    const read = translator.toMeta(sql, 'sql');
+    assert.ok(sameMeaning(expected, read));
+    const written = translator.translate(javascript, 'javascript', 'sql');
+    assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
+  });
+
+  it('retains relational queries and declines output beyond literal lines', () => {
+    const query = translator.toMeta("SELECT 'text' FROM people;", 'sql');
+    assert.equal(query.main.statements[0].expression.kind, 'Query');
+    for (const sql of [
+      'SELECT 1;',
+      "SELECT 'left', 'right';",
+      "SELECT 'text' WHERE 0;",
+      "SELECT 'a\x1bb';",
+      "SELECT 'text'; SELECT 'one' FROM people;",
+    ]) {
+      assert.throws(() => translator.toMeta(sql, 'sql'), undefined, sql);
+    }
+    for (const javascript of [
+      'process.stdout.write("text");',
+      'console.log("a\\x00b");',
+      'console.log("a\\rb");',
+      'console.log(1);',
+    ]) {
+      assert.throws(
+        () => translator.translate(javascript, 'javascript', 'sql'),
+        /non-query-program/,
+        javascript
+      );
+    }
+  });
+});
+
 describe('nullable SQL values', () => {
   it('round trips every nullable operator through four host grammars and SQL', () => {
     for (const test of cases) {

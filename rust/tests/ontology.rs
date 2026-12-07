@@ -20,6 +20,49 @@ fn example(task: &str) -> String {
 }
 
 #[test]
+fn sqlite_script_output_preserves_literal_lines() {
+    let translator = Translator::new();
+    let sql = "SELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';";
+    let javascript = r#"console.log("it's café 🌍 | C:\\tmp");
+console.log("a\tb\nc");
+console.log("");"#;
+    let expected = translator.to_meta(javascript, "javascript").unwrap();
+    let read = translator.to_meta(sql, "sql").unwrap();
+    assert_eq!(meaning_difference(&expected, &read), None);
+    let written = translator
+        .translate(javascript, "javascript", "sql", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&written, "sql").unwrap()),
+        None
+    );
+    for sql in [
+        "SELECT 1;",
+        "SELECT 'left', 'right';",
+        "SELECT 'text' WHERE 0;",
+        "SELECT 'a\u{1b}b';",
+        "SELECT 'text'; SELECT 'one' FROM people;",
+    ] {
+        assert!(translator.to_meta(sql, "sql").is_err(), "{sql}");
+    }
+    for javascript in [
+        r#"process.stdout.write("text");"#,
+        r#"console.log("a\x00b");"#,
+        r#"console.log("a\rb");"#,
+        "console.log(1);",
+    ] {
+        assert!(
+            translator
+                .translate(javascript, "javascript", "sql", Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("non-query-program"),
+            "{javascript}"
+        );
+    }
+}
+
+#[test]
 fn preserves_increment_and_decrement_in_c_style_prefix_loop_updates() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/for-prefix-updates.c");
