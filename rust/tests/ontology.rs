@@ -12,7 +12,7 @@ use universal_translator::meta::ontology::{
     validate_support,
 };
 use universal_translator::translator::{languages, meaning_difference, support_groups};
-use universal_translator::{Mode, Options, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 fn example(task: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js"));
@@ -29,6 +29,28 @@ fn preserves_increment_and_decrement_in_c_style_prefix_loop_updates() {
     assert_eq!(meaning_difference(&meta, &other), None);
     assert!(terms_of(&meta).contains("CountingLoop"));
     assert!(terms_of(&meta).contains("While"));
+}
+
+#[test]
+fn preserves_the_first_match_and_fallback_of_an_expressionless_go_switch() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/go-switch.go");
+    let result = check_equivalence(
+        &translator,
+        (source, "go"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let javascript = result.translation;
+    assert!(javascript.contains("else if (matches(\"later case\", true))"));
+    let invalid = "package main\nfunc main() { switch { case true: fallthrough; case false: } }";
+    let found = translator.to_meta(invalid, "go").unwrap_err().to_string();
+    assert!(
+        found.contains("Unsupported Go statement \"fallthrough\""),
+        "{found}"
+    );
 }
 
 #[test]

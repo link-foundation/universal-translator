@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import {
+  checkEquivalence,
   createTranslator,
   grammarLanguageIds,
   machineTargetIds,
@@ -45,6 +46,37 @@ it('preserves increment and decrement in C-style prefix loop updates', () => {
   expect(meta).toEqual(translator.toMeta(postfix, 'c'));
   expect(termsOf(meta).has('CountingLoop')).toBe(true);
   expect(termsOf(meta).has('While')).toBe(true);
+});
+
+it('preserves the first match and fallback of an expressionless Go switch', () => {
+  const source = readFileSync(
+    new URL('../../experiments/issue-57-session/go-switch.go', import.meta.url),
+    'utf8'
+  );
+  const { equivalent, differences, translation } = checkEquivalence(
+    translator,
+    {
+      source,
+      from: 'go',
+      to: 'javascript',
+    }
+  );
+  assert.match(
+    translation,
+    /matches\("first", false\) \|\| matches\("second", true\)\) \|\| matches\("third", true\)/
+  );
+  assert.match(translation, /else if \(matches\("later case", true\)\)/);
+  assert.match(translation, /else \{\n\s+console\.log\("fallback"\);/);
+  assert.ok(equivalent, JSON.stringify(differences));
+});
+
+it('reports control flow it cannot preserve in an expressionless Go switch', () => {
+  const source =
+    'package main\nfunc main() { switch { case true: fallthrough; case false: } }';
+  assert.throws(
+    () => translator.toMeta(source, 'go'),
+    /Unsupported Go statement "fallthrough"/
+  );
 });
 
 it('lowers Fortran logical IF actions to the same branches as block IF', () => {

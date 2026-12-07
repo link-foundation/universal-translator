@@ -284,7 +284,10 @@ Append the built Rust translator to include both engines. The [binary control re
 
 The expanded probe covers 23 targets, including explicit JavaScript, Lua, PHP and Python editions. It uses the same archived interpreter setup as the greeting probe. Each forward and return translation has its own recursive ontology comparison. That preserves the C and C++ integer remainder model when the return translation adds JavaScript's signed-zero conversion.
 
+The independent Go program uses an expressionless switch. The native regression checks the order of observable case tests and the fallback when the default appears before a case. Append the built Rust translator to include both engines. [Go source](fizzbuzz/fizzbuzz.go)
+
 ```sh
+node experiments/issue-57-session/go-switch.mjs
 LUA=lua5.3 node scripts/check-rosetta.mjs probe 563 \
   javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat
 ```

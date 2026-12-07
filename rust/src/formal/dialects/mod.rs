@@ -10,6 +10,7 @@ mod ada;
 mod bash;
 mod fortran;
 mod gml;
+mod go;
 pub(super) mod lean;
 mod matlab;
 mod objc;
@@ -202,6 +203,7 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "bash" => &bash::Bash,
         "fortran" => &fortran::Fortran,
         "gml" => &gml::GameMaker,
+        "go" => &go::Go,
         "lean" => &lean::Lean,
         "matlab" => &matlab::Matlab,
         "objc" => &objc::ObjectiveC,

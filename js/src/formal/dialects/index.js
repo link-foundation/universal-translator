@@ -6,6 +6,7 @@ import { ada } from './ada.js';
 import { bash } from './bash.js';
 import { fortran } from './fortran.js';
 import { gml } from './gml.js';
+import { go } from './go.js';
 import { lean } from './lean.js';
 import { matlab } from './matlab.js';
 import { pascal } from './pascal.js';
@@ -19,6 +20,7 @@ import { withBorrows, withOwnedTexts } from '../rust-texts.js';
 
 export const dialects = {
   sql,
+  go,
   objc,
   cpp: { emitter: withCppLibrary },
   rust: { emitter: withOwnedTexts, parser: withBorrows },
