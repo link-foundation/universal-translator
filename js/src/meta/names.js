@@ -2,6 +2,9 @@
 
 import { rewrite } from './tree.js';
 
+export const asciiLowercase = (value) =>
+  value.replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
+
 // "greatestCommonDivisor", "greatest_common_divisor" and
 // "GreatestCommonDivisor" all become ["greatest", "common", "divisor"].
 // Letters of every script count: "суммаКвадратов" is ["сумма", "квадратов"].

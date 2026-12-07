@@ -555,17 +555,14 @@ fn has_file_scope_references(program: &Node) -> bool {
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
         "non-selection-program" => {
-            if !node.nodes("functions").is_empty() {
-                crate::formal::sqlite_recurrence::plan(node).is_none()
-            } else {
-                node.node("main").is_some_and(|main| {
+            !node.nodes("functions").is_empty()
+                || node.node("main").is_some_and(|main| {
                     let mut statements = main
                         .nodes("statements")
                         .into_iter()
                         .filter(|item| !matches!(item.kind.as_str(), "Comment" | "Blank"));
                     !statements.clone().all(is_sql_selection) && !statements.all(is_sql_output)
                 })
-            }
         }
         "raw-record-references" => {
             let names: BTreeSet<_> = node
@@ -970,13 +967,14 @@ pub fn unsupported_concepts(
     route: Route,
 ) -> Vec<(String, String)> {
     let (present, member_spellings) = evidence_of(meta);
+    let sqlite_recurrence = target == "sql"
+        && route.ways.is_empty()
+        && present.contains("non-query-program")
+        && super::sqlite_recurrence::plan(meta).is_some();
     present
         .into_iter()
         .filter_map(|term| {
-            if term == "absolute-value"
-                && target == "sql"
-                && route.ways.is_empty()
-                && crate::formal::sqlite_recurrence::plan(meta).is_some()
+            if sqlite_recurrence && matches!(term.as_str(), "non-query-program" | "absolute-value")
             {
                 return None;
             }

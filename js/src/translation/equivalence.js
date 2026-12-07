@@ -16,7 +16,7 @@ import {
   normalizeSourceIntegerZero,
 } from '../meta/integer-arithmetic.js';
 import { splitVersion } from '../formal/versions.js';
-import { normalizeSqliteRecurrence } from '../formal/sqlite-recurrence.js';
+import { normalizeSqliteRecurrence } from '../meta/sql-recurrence.js';
 
 // Fields that do not change what a program does.
 const WITHOUT_EFFECT = new Set([

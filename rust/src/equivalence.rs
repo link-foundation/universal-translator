@@ -143,7 +143,7 @@ pub fn check_equivalence(
         split_version(to).0,
     );
     let program = if split_version(to).0 == "sql" {
-        crate::formal::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(program))
+        crate::meta::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(program))
     } else {
         program
     };

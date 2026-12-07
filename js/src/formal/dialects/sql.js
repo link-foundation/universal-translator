@@ -1,4 +1,5 @@
 // SQL selects relations and SQLite scripts can render portable scalar output.
+import { asciiLowercase } from '../../meta/names.js';
 import {
   isSqlOutput,
   isSqlText,
@@ -6,13 +7,13 @@ import {
   sqlPrintedLength,
   sqlPrintedLiteral,
 } from '../../meta/sql-values.js';
+import { planSqliteRecurrence } from '../../meta/sql-recurrence.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
-import { asciiLowercase, SyntaxError } from '../lexer.js';
+import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
 import {
-  planSqliteRecurrence,
   readSqliteRecurrence,
   writeSqliteRecurrence,
 } from '../sqlite-recurrence.js';

@@ -2,12 +2,10 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
-
-export const asciiLowercase = (value) =>
-  value.replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
 
 // Bash command substitution inside double quotes has its own quoting context.
 export function bashDelimiterEnd(source, start, delimiter) {
