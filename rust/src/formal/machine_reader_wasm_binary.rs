@@ -5,10 +5,9 @@ use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
-use super::machine_reader_i32 as i32_operations;
 use super::machine_reader_shared::{
-    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, i32_add_procedure, i32_subtract_procedure,
-    integer, procedure, program, signed_remainder_procedure, wasm_memory_text,
+    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, integer, procedure, program,
+    wasm_memory_text,
 };
 use crate::meta::GrammarError;
 
@@ -17,6 +16,10 @@ mod memory_operations;
 use memory_operations::{
     WordMemory, mark_array, memory_initializers, read_copy_immediates, validate_memory,
 };
+
+#[path = "machine_reader_wasm_numeric.rs"]
+mod numeric_operations;
+use numeric_operations::NumericHelpers;
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
@@ -619,56 +622,7 @@ struct Calls<'a> {
     main_only: bool,
     has_text_imports: bool,
     needs_shared_memory: &'a Cell<bool>,
-    integer_helpers: RefCell<IntegerHelpers>,
-}
-
-struct IntegerHelpers {
-    used_names: HashSet<String>,
-    procedures: Vec<(u8, Procedure)>,
-}
-
-impl IntegerHelpers {
-    fn helper(&mut self, opcode: u8) -> &Procedure {
-        if let Some(index) = self
-            .procedures
-            .iter()
-            .position(|(existing, _)| *existing == opcode)
-        {
-            return &self.procedures[index].1;
-        }
-        let helper = match opcode {
-            0x6a => i32_add_procedure(fresh_name("wasm_i32_add".into(), &mut self.used_names)),
-            0x6b => {
-                let name = fresh_name("wasm_i32_sub".into(), &mut self.used_names);
-                i32_subtract_procedure(name, self.helper(0x6a).name.clone())
-            }
-            0x6c => {
-                let name = fresh_name("wasm_i32_mul".into(), &mut self.used_names);
-                i32_operations::multiply(name, self.helper(0x6a).name.clone())
-            }
-            0x6f => {
-                signed_remainder_procedure(fresh_name("wasm_i32_rem".into(), &mut self.used_names))
-            }
-            0x71 => i32_operations::and(fresh_name("wasm_i32_and".into(), &mut self.used_names)),
-            _ => integer_comparison_procedure(opcode, &mut self.used_names),
-        };
-        self.procedures.push((opcode, helper));
-        &self.procedures.last().expect("helper was just inserted").1
-    }
-
-    fn operation(&mut self, opcode: u8) -> Operation {
-        let helper = self.helper(opcode);
-        Operation {
-            instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
-            consumed: helper.parameter_count,
-            result: Some(Integer32),
-            expects: Some(Operands::Uniform(if is_i64_comparison(opcode) {
-                Integer
-            } else {
-                Integer32
-            })),
-        }
-    }
+    numeric_helpers: RefCell<NumericHelpers>,
 }
 
 impl Calls<'_> {
@@ -879,8 +833,8 @@ fn read_operation(
             result: None,
             expects: None,
         }),
-        0x45..=0x5a | 0x6a..=0x6c | 0x6f | 0x71 => {
-            Ok(calls.integer_helpers.borrow_mut().operation(opcode))
+        0x45..=0x5a | 0x61..=0x66 | 0x6a..=0x6c | 0x6f | 0x71 => {
+            Ok(calls.numeric_helpers.borrow_mut().operation(opcode))
         }
         _ => {
             let operator = match opcode {
@@ -898,86 +852,6 @@ fn read_operation(
             ))
         }
     }
-}
-
-fn finish_comparison(code: &mut Vec<Instruction>, label: String, result: bool) {
-    use Instruction::{Jump, Label, Push, Return};
-    let done = format!("{label}_done");
-    code.extend([
-        Push(f64::from(u8::from(result))),
-        Return,
-        Jump(done.clone()),
-        Label(label),
-        Label(done),
-    ]);
-}
-
-fn is_i64_comparison(opcode: u8) -> bool {
-    (0x50..=0x5a).contains(&opcode)
-}
-
-fn integer_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure {
-    use Instruction::{CompareJump, Load, Push, Return};
-    // Comparison jumps take the inverse of the predicate that returns one.
-    let wide = is_i64_comparison(opcode);
-    let offset = usize::from(opcode - if wide { 0x50 } else { 0x45 });
-    let (suffix, inverse, unsigned_cross_sign) = [
-        ("eqz", "notEqual", None),
-        ("eq", "notEqual", None),
-        ("ne", "equal", None),
-        ("lt_s", "greaterOrEqual", None),
-        ("lt_u", "greaterOrEqual", Some(false)),
-        ("gt_s", "lessOrEqual", None),
-        ("gt_u", "lessOrEqual", Some(true)),
-        ("le_s", "greater", None),
-        ("le_u", "greater", Some(false)),
-        ("ge_s", "less", None),
-        ("ge_u", "less", Some(true)),
-    ][offset];
-    let unary = offset == 0;
-    let width = if wide { "i64" } else { "i32" };
-    let name = fresh_name(format!("wasm_{width}_{suffix}"), used);
-    let mut code = Vec::new();
-    if let Some(cross_sign) = unsigned_cross_sign {
-        // Same-sign operands keep their signed order. Across signs, interpreting a
-        // negative signed operand as unsigned places it above all positive ones.
-        for (label, first, second, result) in [
-            ("negative_first", "greaterOrEqual", "less", cross_sign),
-            ("negative_second", "less", "greaterOrEqual", !cross_sign),
-        ] {
-            code.extend([
-                Load(0),
-                Push(0.0),
-                CompareJump(first, label.into()),
-                Load(1),
-                Push(0.0),
-                CompareJump(second, label.into()),
-            ]);
-            finish_comparison(&mut code, label.into(), result);
-        }
-    }
-    code.extend([
-        Load(0),
-        if unary { Push(0.0) } else { Load(1) },
-        CompareJump(inverse, "compare_false".into()),
-    ]);
-    finish_comparison(&mut code, "compare_false".into(), true);
-    code.extend([Push(0.0), Return]);
-    comparison_procedure(name, if unary { 1 } else { 2 }, code)
-}
-
-fn comparison_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Procedure {
-    procedure(
-        name,
-        parameters,
-        ["first", "second"][..parameters]
-            .iter()
-            .map(|name| String::from(*name))
-            .collect(),
-        true,
-        Vec::new(),
-        code,
-    )
 }
 
 struct BodyValues {
@@ -1529,7 +1403,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
                     .iter()
                     .any(|import| matches!(import, HostImport::PrintText | HostImport::TextValue)),
                 needs_shared_memory: &needs_shared_memory,
-                integer_helpers: RefCell::new(IntegerHelpers {
+                numeric_helpers: RefCell::new(NumericHelpers {
                     used_names: names.iter().cloned().collect(),
                     procedures: Vec::new(),
                 }),
@@ -1554,7 +1428,7 @@ fn lift_bodies(bodies: &[Reader<'_>], calls: Calls<'_>) -> Result<LoweredProgram
         .collect::<Result<Vec<_>>>()?;
     procedures.extend(
         calls
-            .integer_helpers
+            .numeric_helpers
             .into_inner()
             .procedures
             .into_iter()

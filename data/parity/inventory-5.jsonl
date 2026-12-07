@@ -1,3 +1,4 @@
+{"id":"rule-set:data/grammars/gml/syntax-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/syntax-samples.json","sha256":"9e069727bc11d5c4cab5a1f0277a2f575a3d082757d88072b4aee7c979cbde27"}]}}
 {"id":"rule-set:data/grammars/go/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/go/grammar.lino","sha256":"8faeb1ac7bc657bf9f7f65ab85c0bc0170e3b8c710e86fd3d196da7eab0342f2"}]}}
 {"id":"rule-set:data/grammars/go/reserved-word-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/go/reserved-word-samples.json","sha256":"ac624074db11e33b7c87559f667bad7dbb6800a5329027f6d4593051e2202e88"}]}}
 {"id":"rule-set:data/grammars/javascript/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/coverage.lino","sha256":"503ba55591bd5198c39fe99af49e64e8d10e3b4f8addca8e949f5665e9bb3796"}]}}

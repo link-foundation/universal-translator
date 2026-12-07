@@ -164,6 +164,36 @@ const realStore = readFileSync(
   )
 );
 
+it('preserves binary64 comparisons with signed zero and unordered values', async () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/wasm-f64-comparisons.wasm',
+      import.meta.url
+    )
+  );
+  const native = await runWasm(bytes);
+  assert.equal(native, '1\n1\n0\n1\n1\n0\n');
+  const translator = createTranslator();
+  for (const to of ['javascript', 'python', 'typescript']) {
+    const translation = translator.translateWasm(bytes, to);
+    assert.deepEqual(
+      checkEquivalence(translator, {
+        source: bytes,
+        from: 'wasm',
+        to,
+        translation,
+      }).differences,
+      []
+    );
+    assert.equal(observeProgram(translation, to, {}).stdout, native);
+  }
+
+  const operands = bytes.indexOf(Buffer.from([0x20, 0, 0x20, 0, 0x62]));
+  assert.ok(operands >= 0);
+  bytes[operands] = 0x41;
+  assert.throws(() => readWasmBinary(bytes), /expected real operands/);
+});
+
 it('stores binary64 bytes and preserves negative zero across private calls', async () => {
   const native = await runWasm(realStore);
   assert.equal(native, '-1717986918\n1069128089\n0.1\n-2147483648\n');

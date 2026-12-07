@@ -649,7 +649,7 @@ const i32Arithmetic = new Map([
   [0x71, ['and', i32AndProcedure]],
 ]);
 
-function integerHelper(opcode, procedures, used) {
+function numericHelper(opcode, procedures, used) {
   if (procedures.has(opcode)) {
     return procedures.get(opcode);
   }
@@ -660,9 +660,11 @@ function integerHelper(opcode, procedures, used) {
     const name = freshName(`wasm_i32_${suffix}`, used);
     const add =
       opcode === 0x6b || opcode === 0x6c
-        ? integerHelper(0x6a, procedures, used).name
+        ? numericHelper(0x6a, procedures, used).name
         : undefined;
     helper = build(name, add);
+  } else if (isF64Comparison(opcode)) {
+    helper = realComparisonProcedure(realComparisons[opcode - 0x61], used);
   } else {
     const wide = isI64Comparison(opcode);
     const comparison = integerComparisons[opcode - (wide ? 0x50 : 0x45)];
@@ -675,7 +677,7 @@ function integerHelper(opcode, procedures, used) {
 function readArithmeticOperation(
   reader,
   opcode,
-  { integerProcedures, usedFunctions }
+  { numericProcedures, usedFunctions }
 ) {
   if (opcode === 0x44) {
     return [['push-real', reader.real()], 0, realValue];
@@ -687,15 +689,18 @@ function readArithmeticOperation(
     const operator = ['add', 'subtract', 'multiply'][opcode - 0xa0];
     return [['real-arithmetic', operator], 2, realValue, realValue];
   }
-  const wide = isI64Comparison(opcode);
-  if (wide || i32Arithmetic.has(opcode) || (opcode >= 0x45 && opcode <= 0x4f)) {
-    const helper = integerHelper(opcode, integerProcedures, usedFunctions);
+  const realComparison = isF64Comparison(opcode);
+  const integerOperation =
+    i32Arithmetic.has(opcode) || (opcode >= 0x45 && opcode <= 0x5a);
+  if (realComparison || integerOperation) {
+    const helper = numericHelper(opcode, numericProcedures, usedFunctions);
     const { name, parameterCount } = helper;
+    const integerOperands = isI64Comparison(opcode) ? integerValue : i32Value;
     return [
       ['call', name, parameterCount],
       parameterCount,
       i32Value,
-      wide ? integerValue : i32Value,
+      realComparison ? realValue : integerOperands,
     ];
   }
   if (arithmetic.has(opcode)) {
@@ -720,6 +725,17 @@ const integerComparisons = [
 ];
 
 const isI64Comparison = (opcode) => opcode >= 0x50 && opcode <= 0x5a;
+
+const realComparisons = [
+  ['eq', 'equal'],
+  ['ne', 'notEqual'],
+  ['lt', 'less'],
+  ['gt', 'greater'],
+  ['le', 'lessOrEqual'],
+  ['ge', 'greaterOrEqual'],
+];
+
+const isF64Comparison = (opcode) => opcode >= 0x61 && opcode <= 0x66;
 
 function finishComparison(code, label, result) {
   code.push(
@@ -770,6 +786,22 @@ function integerComparisonProcedure(
     code,
     unary ? 1 : 2
   );
+}
+
+function realComparisonProcedure([suffix, relation], used) {
+  const name = freshName(`wasm_f64_${suffix}`, used);
+  const code = [
+    ['load', 0],
+    ['load', 1],
+    // Branch on a false predicate so NaN remains unordered.
+    ['compare-real-jump', relation, 'compare_false', false],
+  ];
+  finishComparison(code, 'compare_false', true);
+  code.push(['push', 0], ['return']);
+  return {
+    ...i32Procedure(name, ['first', 'second'], code),
+    slotTypes: ['real', 'real'],
+  };
 }
 
 class BodyValues {
@@ -1169,7 +1201,7 @@ function liftBodies(bodies, named, context, shareMemory) {
   const lifted = {
     ...context,
     shareMemory,
-    integerProcedures: new Map(),
+    numericProcedures: new Map(),
     memoryProcedures: [],
     usedFunctions: new Set(context.functionNames),
   };
@@ -1181,7 +1213,7 @@ function liftBodies(bodies, named, context, shareMemory) {
     )
   );
   procedures.push(
-    ...lifted.integerProcedures.values(),
+    ...lifted.numericProcedures.values(),
     ...lifted.memoryProcedures
   );
   return program([], procedures);

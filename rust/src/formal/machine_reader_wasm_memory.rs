@@ -400,7 +400,7 @@ impl WordMemory {
             let helper = self.copy.get_or_insert_with(|| {
                 let name = fresh_name(
                     "wasm_memory_copy".into(),
-                    &mut calls.integer_helpers.borrow_mut().used_names,
+                    &mut calls.numeric_helpers.borrow_mut().used_names,
                 );
                 copy_bytes(name, self.size)
             });
@@ -419,7 +419,7 @@ impl WordMemory {
         let address = self.address.get_or_insert_with(|| {
             let name = fresh_name(
                 "wasm_memory_address".into(),
-                &mut calls.integer_helpers.borrow_mut().used_names,
+                &mut calls.numeric_helpers.borrow_mut().used_names,
             );
             guard_address(name, self.size, BYTES_PER_WORD)
         });
@@ -432,7 +432,7 @@ impl WordMemory {
         let helper = helper.get_or_insert_with(|| {
             let name = fresh_name(
                 name.into(),
-                &mut calls.integer_helpers.borrow_mut().used_names,
+                &mut calls.numeric_helpers.borrow_mut().used_names,
             );
             build(name, &address.name)
         });
@@ -459,7 +459,7 @@ impl WordMemory {
             return Err(reader.error("invalid alignment for an f64 memory access"));
         }
         let offset = reader.uint()?;
-        let used = &mut calls.integer_helpers.borrow_mut().used_names;
+        let used = &mut calls.numeric_helpers.borrow_mut().used_names;
         let address = self.real_address.get_or_insert_with(|| {
             let name = fresh_name("wasm_memory_address_f64".into(), used);
             guard_address(name, self.size, BYTES_PER_REAL)
