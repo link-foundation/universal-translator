@@ -439,6 +439,8 @@ The checks on `4d0c7781` found two Bun fixtures expecting SQL integer output to 
 
 Both translators now lift the independent SQLite Greatest common divisor query and preserve its recursive meaning when translating it to JavaScript. They check that each input row has a unique key, update all state columns from the previous row and emit terminal results in key order. The analysis bounds the number of transitions and rejects unsafe intermediate results. SQLite and the translated programs agree on all nine GCD results and a separate regression for simultaneous updates. Generation from the JavaScript GCD contract remains open. [Native and regression evidence](data/2026-12-06-continuation/sqlite-recursive-query.log.gz)
 
+The hosted Rust suite on `4d0c7781` also expected an integer output refusal at lines 10165 and 10179. The focused Rust test passes with the corrected input. The checks on `07d7cec5` pass Bun and flag an unnecessary borrow in the SQLite lifter at line 9313. [Rust test log](data/ci/47889517848-job-146877202654.log.gz) · [Rust lint log](data/ci/47891782582-job-146884351995.log.gz)
+
 ## Requirements, evidence and work remaining
 
 | Requirement                                                                           | Evidence in this PR                                                                                                                                                                                       | Acceptance still open                                                                                                                                                                                                     |

@@ -312,7 +312,7 @@ fn lift_recursion(
         Node::new("Assignment")
             .with("name", binding.as_str())
             .with("operator", "=")
-            .with("value", name(&temporary(index)))
+            .with("value", name(temporary(index)))
     }));
     let loop_ = Node::new("While")
         .with("condition", guard)
