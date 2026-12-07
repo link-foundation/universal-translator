@@ -5,6 +5,7 @@
 
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
 import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
 import { assignmentSymbols, stepOperators, withLoops } from './loop-parser.js';
@@ -33,6 +34,7 @@ import { sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
   cppListInitializer,
+  cppStringPointerArgument,
   cppStringInitializer,
   cppTemplateArguments,
   declarationTypeFields,
@@ -1208,11 +1210,7 @@ class BaseParser {
       }
       const typeArguments = cppTemplateArguments(this, expression);
       if (this.is('(')) {
-        expression = callExpression(
-          expression,
-          this.callArguments(),
-          typeArguments
-        );
+        expression = this.postfixCall(expression, typeArguments);
         continue;
       }
       if (this.isTextCall(expression)) {
@@ -1224,6 +1222,20 @@ class BaseParser {
       }
       return expression;
     }
+  }
+
+  postfixCall(expression, typeArguments) {
+    const pointerArgument = typeArguments
+      ? undefined
+      : cppStringPointerArgument(this, expression);
+    const arguments_ = this.callArguments();
+    if (pointerArgument?.kind === 'Text') {
+      return pointerArgument;
+    }
+    if (pointerArgument) {
+      arguments_[0] = inheritOrigin(pointerArgument, arguments_[0]);
+    }
+    return callExpression(expression, arguments_, typeArguments);
   }
 
   // The arguments of a call, from its "(" to its ")".

@@ -153,7 +153,6 @@ support:
   text-embedded-nul:
     c: 'The C writer represents text as a NUL-terminated string'
     objc: 'The Objective-C writer represents text as a NUL-terminated string'
-    cpp: 'The C++ writer constructs text literals from NUL-terminated strings'
     r: 'R character vectors cannot contain embedded NUL'
     bash: 'Bash variables cannot contain embedded NUL'
   callable-expression:

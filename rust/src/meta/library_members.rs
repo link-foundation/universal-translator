@@ -349,6 +349,48 @@ fn kotlin_encoded_length(
     None
 }
 
+fn cpp_header(source: &LibrarySource, header: &str) -> bool {
+    source.imports.iter().any(|line| {
+        line.strip_prefix('#')
+            .and_then(|line| line.trim_start().strip_prefix("include"))
+            .is_some_and(|line| line.trim_start().starts_with(header))
+    })
+}
+
+fn cpp_decoded_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+) -> Option<Node> {
+    let (converter, args) = method_call(receiver, "from_bytes")?;
+    let [start, end] = args.as_slice() else {
+        return None;
+    };
+    let (text, data_args) = method_call(start, "data")?;
+    let (end_text, end_args) = method_call(end.node("left")?, "data")?;
+    let count = end.node("right")?;
+    if converter.is("CppTemplateCall")
+        && converter.str("callee") == Some("std::wstring_convert")
+        && converter.str("typeArguments") == Some("std :: codecvt_utf8 < char32_t > , char32_t")
+        && converter.nodes("arguments").is_empty()
+        && text.is("Name")
+        && data_args.is_empty()
+        && end_text.is("Name")
+        && end_text.str("name") == text.str("name")
+        && end_args.is_empty()
+        && end.is("Binary")
+        && end.str("operator") == Some("add")
+        && count.is("TextUtf8Length")
+        && count.nodes("arguments").first()?.str("name") == text.str("name")
+        && type_of(&text).as_deref() == Some("text")
+        && cpp_header(source, "<codecvt>")
+        && cpp_header(source, "<locale>")
+    {
+        return text_length("TextLength", text, ".from_bytes().size()");
+    }
+    None
+}
+
 fn swift_string_view_length(
     receiver: &Node,
     type_of: &impl Fn(&Node) -> Option<String>,
@@ -780,6 +822,13 @@ pub(super) fn resolve_expression(
         return Some(count);
     }
     if let Some((form, member, mut receiver)) = member_access(current) {
+        if language == "cpp"
+            && form == "method"
+            && member == "size"
+            && let Some(length) = cpp_decoded_length(&receiver, &type_of, source)
+        {
+            return Some(length);
+        }
         if language == "rust"
             && form == "method"
             && member == "count"
@@ -846,7 +895,9 @@ pub(super) fn resolve_expression(
                 .unwrap_or_else(|| format!("{}.{member}", receiver.str("name").unwrap_or_default()))
         };
         let spelling = spelling();
-        if kind.as_deref() == Some("text") {
+        if kind.as_deref() == Some("text")
+            && (language != "cpp" || (receiver.is("Name") && cpp_header(source, "<string>")))
+        {
             for (term, operation) in [
                 (UTF16_LENGTH, "TextUtf16Length"),
                 (SCALAR_LENGTH, "TextLength"),

@@ -384,7 +384,7 @@ impl Emitter {
             kind if crate::meta::io::OPERATIONS.contains_key(kind) => {
                 super::io::write(self, expression)
             }
-            "Text" => Ok(self.quote(expression.str("value").unwrap_or_default())),
+            "Text" => Ok(self.text_expression(expression.str("value").unwrap_or_default())),
             "Boolean" => {
                 let value = expression.flag("value").unwrap_or(false);
                 Ok(match self.syntax.words {

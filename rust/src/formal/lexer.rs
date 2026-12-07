@@ -140,13 +140,14 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
         match following {
             Some(code) if character == '\\' && code != '\n' && code != '\r' => {
                 let rest = &characters[index + 1..];
-                let escape = if language == "lua" && rest.starts_with(&['0', '0', '0']) {
-                    Some(('\0', 3))
-                } else if matches!(language, "javascript" | "typescript") {
-                    utf16_escape(rest).or_else(|| unicode_escape(rest))
-                } else {
-                    unicode_escape(rest)
-                };
+                let escape =
+                    if matches!(language, "lua" | "cpp") && rest.starts_with(&['0', '0', '0']) {
+                        Some(('\0', 3))
+                    } else if matches!(language, "javascript" | "typescript") {
+                        utf16_escape(rest).or_else(|| unicode_escape(rest))
+                    } else {
+                        unicode_escape(rest)
+                    };
                 if let Some((decoded, length)) = escape {
                     result.push(decoded);
                     index += 1 + length;

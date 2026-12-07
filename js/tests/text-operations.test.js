@@ -260,6 +260,50 @@ describe('Standard library text length views', () => {
 });
 
 describe('Length operations on native UTF-8 strings', () => {
+  it('distinguishes C++ UTF-8 byte length from decoded scalar length', () => {
+    const source = readFileSync(
+      'examples/rosetta/string-length/length.cpp',
+      'utf8'
+    );
+    const withNul = source.replace(
+      'report("")',
+      'report(std::string("a\\0007😀", 7))'
+    );
+    const meta = translator.toMeta(withNul, 'cpp');
+    const terms = termsOf(meta);
+    expect(terms.has('TextLength')).toBe(true);
+    expect(terms.has('TextUtf8Length')).toBe(true);
+    const emitted = translator.fromMeta(meta, 'cpp');
+    expect(emitted).toContain('std::string("a\\0007😀", 7)');
+    expect(emitted).toContain('sample.data() + sample.size()).size()');
+    expect(native(translator.translate(emitted, 'cpp', 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n4\n7\n'
+    );
+    for (const changed of [
+      source.replace('#include <codecvt>\n', ''),
+      source.replace('#include <string>\n', ''),
+      source.replaceAll('char32_t', 'wchar_t'),
+      source.replace(
+        'sample.data(), sample.data() + sample.size()',
+        'sample.c_str()'
+      ),
+    ]) {
+      expect(termsOf(translator.toMeta(changed, 'cpp')).has('TextLength')).toBe(
+        false
+      );
+    }
+    for (const count of ['', ', 3']) {
+      const literal = `std::string("a\\0007😀"${count})`;
+      const differentOverload = withNul.replace(
+        'std::string("a\\0007😀", 7)',
+        literal
+      );
+      expect(translator.translate(differentOverload, 'cpp', 'cpp')).toContain(
+        literal
+      );
+    }
+  });
+
   for (const [language, importLine] of [
     ['nim', 'import unicode\n'],
     ['d', 'import std.utf;\n'],

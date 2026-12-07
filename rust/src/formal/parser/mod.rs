@@ -1339,6 +1339,10 @@ impl Parser {
                 continue;
             }
             let type_arguments = self.cpp_template_arguments(&expression);
+            let pointer_argument = type_arguments
+                .is_none()
+                .then(|| self.cpp_string_pointer_argument(&expression))
+                .flatten();
             if self.accept("(") {
                 let mut values = Vec::new();
                 while !self.is(")") {
@@ -1366,6 +1370,13 @@ impl Parser {
                     }
                 }
                 self.expect(")")?;
+                if let Some(argument) = pointer_argument {
+                    if argument.is("Text") {
+                        expression = argument;
+                        continue;
+                    }
+                    values[0] = argument;
+                }
                 if !expression.is("Name") && !expression.is("Method") {
                     expression = Node::new("Invoke")
                         .with("target", expression)

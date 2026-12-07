@@ -153,11 +153,28 @@ pub(super) fn recognize(mut program: Node) -> Node {
     })
 }
 
+fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<&'a Node> {
+    if target != "cpp" || !matches!(expression.kind.as_str(), "TextLength" | "TextUtf8Length") {
+        return None;
+    }
+    let receiver = *expression.nodes("arguments").first()?;
+    if !receiver.is("Name") {
+        return None;
+    }
+    let spelling = expression.str("sourceMember")?;
+    if expression.is("TextLength") {
+        return (spelling == ".from_bytes().size()").then_some(receiver);
+    }
+    (receiver.str("name") == Some(spelling.strip_suffix(".size")?)).then_some(receiver)
+}
+
 pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
     let mut used = HashSet::new();
     let mut taken = HashSet::new();
     walk(program, |node| {
-        if let Some(operation) = operation(&node.kind) {
+        if let Some(operation) = operation(&node.kind)
+            && native_cpp_length_receiver(emitter.id(), node).is_none()
+        {
             used.insert(operation.kind);
         }
         for field in ["name", "callee", "variable"] {
@@ -212,6 +229,16 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
 }
 
 pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
+    if let Some(receiver) = native_cpp_length_receiver(emitter.id(), expression) {
+        let text = emitter.expression(receiver)?;
+        return Ok(if expression.is("TextLength") {
+            format!(
+                "std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes({text}.data(), {text}.data() + {text}.size()).size()"
+            )
+        } else {
+            format!("{text}.size()")
+        });
+    }
     let target = runtime_target(&emitter.syntax);
     let binding = emitter
         .runtime_operations

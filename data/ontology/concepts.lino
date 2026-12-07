@@ -107,6 +107,7 @@ ontology:
     is: library-member
     means: TextUtf8Length
     binding: method len rust
+    binding: method size cpp
     binding: call len go nim
     binding: call ncodeunits julia
     binding: call strlen php

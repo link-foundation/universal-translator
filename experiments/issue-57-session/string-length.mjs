@@ -72,4 +72,24 @@ for (const target of targets) {
       console.log(`PASS ${engine.name} independent ${target} string length`);
     }
   }
+  if (target === 'cpp') {
+    // Both overloads take a character pointer. Only an explicit count can
+    // include the embedded null byte in the resulting string.
+    for (const [arguments_, scalars, bytes] of [
+      ['', 1, 1],
+      [', 3', 3, 3],
+      [', 7', 4, 7],
+    ]) {
+      const sample = String.raw`std::string("a\0007😀"${arguments_})`;
+      const source = independent.replace('report("")', `report(${sample})`);
+      const runs = [{ stdout: `5\n7\n7\n28\n9\n14\n${scalars}\n${bytes}\n` }];
+      assertBehavior(observeProgram, source, target, runs);
+      for (const engine of engines) {
+        const generated = engine.translate(source, target, target);
+        engine.assertMeaning(source, generated, target, target);
+        assertBehavior(observeProgram, generated, target, runs);
+        console.log(`PASS ${engine.name} native and read-back for ${sample}`);
+      }
+    }
+  }
 }

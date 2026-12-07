@@ -128,7 +128,7 @@ export function decodeEscapes(raw, language) {
   let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   if (language === 'javascript' || language === 'typescript') {
     pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x00|.)/g;
-  } else if (language === 'lua') {
+  } else if (language === 'lua' || language === 'cpp') {
     pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   }
   return raw.replace(pattern, (_, code) => {

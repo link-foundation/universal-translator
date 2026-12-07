@@ -143,8 +143,9 @@ impl Emitter {
                     .enumerate()
                     .map(|(index, part)| {
                         if part.is("Text") {
-                            let quoted = self.quote(part.str("value").unwrap_or_default());
-                            Ok(if index == 0 {
+                            let value = part.str("value").unwrap_or_default();
+                            let quoted = self.text_expression(value);
+                            Ok(if index == 0 && !value.contains('\0') {
                                 format!("std::string({quoted})")
                             } else {
                                 quoted

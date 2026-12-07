@@ -29,6 +29,7 @@ const nulEscapes = {
   go: '\\u0000',
   java: '\\u0000',
   csharp: '\\u0000',
+  cpp: '\\000',
   kotlin: '\\u0000',
   dart: '\\u0000',
   php: '\\x00',
@@ -154,11 +155,32 @@ export function recognizeRuntimeHelpers(program) {
   );
 }
 
+function nativeCppLengthReceiver(target, expression) {
+  if (
+    target !== 'cpp' ||
+    !['TextLength', 'TextUtf8Length'].includes(expression.kind)
+  ) {
+    return undefined;
+  }
+  const [receiver] = expression.arguments;
+  if (receiver?.kind !== 'Name') {
+    return undefined;
+  }
+  const spelling =
+    expression.kind === 'TextLength'
+      ? '.from_bytes().size()'
+      : `${receiver.name}.size`;
+  return expression.sourceMember === spelling ? receiver : undefined;
+}
+
 export function prepareRuntimeOperations(emitter, program) {
   const used = new Set();
   const taken = new Set();
   walk(program, (current) => {
-    if (runtimeOperations[current.kind]) {
+    if (
+      runtimeOperations[current.kind] &&
+      !nativeCppLengthReceiver(emitter.id, current)
+    ) {
       used.add(current.kind);
     }
     for (const value of [current.name, current.callee, current.variable]) {
@@ -215,6 +237,13 @@ export function runtimeOperationDefinitions(emitter) {
 }
 
 export function writeRuntimeOperation(emitter, expression) {
+  const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
+  if (sizeReceiver) {
+    const text = emitter.expression(sizeReceiver);
+    return expression.kind === 'TextLength'
+      ? `std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes(${text}.data(), ${text}.data() + ${text}.size()).size()`
+      : `${text}.size()`;
+  }
   const binding = emitter.runtimeOperations?.get(expression.kind);
   if (
     !binding ||

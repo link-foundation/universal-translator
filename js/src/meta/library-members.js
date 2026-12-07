@@ -367,7 +367,53 @@ function rubyEncodedLength(receiver, typeOf) {
     : undefined;
 }
 
+const cppHeader = (imports, header) =>
+  [...imports].some(
+    (line) => /^#\s*include\s*(<[^>]+>)/u.exec(line)?.[1] === header
+  );
+
+function cppUtf32Converter(converter, imports) {
+  return (
+    converter?.kind === 'CppTemplateCall' &&
+    converter.callee === 'std::wstring_convert' &&
+    converter.typeArguments === 'std :: codecvt_utf8 < char32_t > , char32_t' &&
+    !converter.arguments.length &&
+    cppHeader(imports, '<codecvt>') &&
+    cppHeader(imports, '<locale>')
+  );
+}
+
+function cppFullByteRange(start, end) {
+  if (end.kind !== 'Binary' || end.operator !== 'add') {
+    return undefined;
+  }
+  const [text, ...dataArguments] = methodCall(start, 'data');
+  const [endText, ...endArguments] = methodCall(end.left, 'data');
+  return text?.kind === 'Name' &&
+    !dataArguments.length &&
+    endText?.kind === 'Name' &&
+    endText.name === text.name &&
+    !endArguments.length &&
+    end.right.kind === 'TextUtf8Length' &&
+    end.right.arguments[0]?.name === text.name
+    ? text
+    : undefined;
+}
+
+function cppDecodedLength(receiver, typeOf, { imports }) {
+  const args = methodCall(receiver, 'from_bytes');
+  const [converter, start, end] = args;
+  if (args.length !== 3 || !cppUtf32Converter(converter, imports)) {
+    return undefined;
+  }
+  const text = cppFullByteRange(start, end);
+  return text && typeOf(text) === 'text'
+    ? textLengthOperation('TextLength', text, '.from_bytes().size()')
+    : undefined;
+}
+
 const compoundTextLengths = {
+  cpp: { 'method:size': cppDecodedLength },
   dart: { 'property:length': dartTextLength },
   groovy: { 'property:length': jvmEncodedLength },
   java: { 'property:length': jvmEncodedLength },
@@ -382,6 +428,14 @@ const compoundTextLengths = {
   swift: { 'property:count': swiftStringViewLength },
   typescript: { 'property:length': ecmaEncodedLength },
 };
+
+function supportsTextLength(language, receiver, type, source) {
+  return (
+    type === 'text' &&
+    (language !== 'cpp' ||
+      (receiver.kind === 'Name' && cppHeader(source.imports, '<string>')))
+  );
+}
 
 function resolveReceiver(current, language, typeOf, source, shadowed) {
   const [form, member, receiver] = memberAccess(current, typeOf);
@@ -400,7 +454,9 @@ function resolveReceiver(current, language, typeOf, source, shadowed) {
     (word?.includes('.') && !word.startsWith('.')
       ? word
       : `${receiver.name ?? ''}.${member}`);
-  const textLength = type === 'text' && textLengthKind(form, member, language);
+  const textLength =
+    supportsTextLength(language, receiver, type, source) &&
+    textLengthKind(form, member, language);
   if (textLength) {
     return textLengthOperation(textLength, receiver, spelling());
   }

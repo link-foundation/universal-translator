@@ -584,7 +584,7 @@ class BaseEmitter {
         return parts
           .map((part, index) =>
             part.kind === 'Text'
-              ? index === 0
+              ? index === 0 && !part.value.includes('\0')
                 ? `std::string(${this.quote(part.value)})`
                 : this.quote(part.value)
               : part.type === 'text'

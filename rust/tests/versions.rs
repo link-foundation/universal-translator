@@ -96,9 +96,7 @@ fn keeps_the_meaning_of_every_task_written_in_every_older_version() {
             let written = translator
                 .from_meta(&meta, target, None, Mode::default())
                 .expect("the older version");
-            let back = translator
-                .to_meta(&written, target)
-                .expect("read back");
+            let back = translator.to_meta(&written, target).expect("read back");
             assert!(same_meaning(&meta, &back), "{target} {task}:\n{written}");
         }
     }
