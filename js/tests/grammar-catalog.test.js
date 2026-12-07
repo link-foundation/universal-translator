@@ -11,6 +11,7 @@ import {
 import { grammarEngine } from '../src/index.js';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
+import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
 import parserGenerators from '../../data/grammar-parser-generators.json' with { type: 'json' };
 import {
   importTreeSitterNative,
@@ -67,6 +68,64 @@ it('reports reserved keyword sets and contexts requiring native lowering', () =>
   expect(
     grammarEngine.parseGrammarLinks(renderTreeSitterNative(native)).ruleNames()
   ).toEqual(['start']);
+});
+
+it('matches a whole word before rejecting a globally reserved token', () => {
+  const native = importTreeSitterNative({
+    name: 'reserved',
+    word: 'identifier',
+    reserved: { global: [{ type: 'STRING', value: 'if' }] },
+    rules: {
+      start: {
+        type: 'SEQ',
+        members: [
+          { type: 'STRING', value: 'if' },
+          { type: 'STRING', value: ' ' },
+          { type: 'SYMBOL', name: 'identifier' },
+          {
+            type: 'CHOICE',
+            members: [{ type: 'BLANK' }, { type: 'STRING', value: 'f' }],
+          },
+        ],
+      },
+      identifier: { type: 'PATTERN', value: '[a-z][a-z0-9]*' },
+    },
+  });
+  expect(native.report.unsupported).toEqual([]);
+  const workspace = createGrammarWorkspace();
+  const source = renderTreeSitterNative(native);
+  workspace.import({ id: 'toy', language: 'toy', format: 'links', source });
+  for (const [sample, ok] of [
+    ['if if0', true],
+    ['if iffy', true],
+    ['if if', false],
+  ]) {
+    expect(workspace.parse(sample, { sourceId: 'toy' }).ok).toBe(ok);
+  }
+});
+
+it('round-trips the pinned Go identifier and its reserved keywords in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/go/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = { sourceId: 'go' };
+  const { grammar } = workspace.import({
+    id: 'go',
+    language: 'go',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  for (const { feature, source: sample, ok } of goReservedSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
 });
 
 it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', async () => {

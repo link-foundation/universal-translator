@@ -607,6 +607,43 @@ contracts incomplete. **Hello world/Text** lacks 87 independent source
 fixtures and **Empty program** lacks 86.
 [Reproduction](../../../examples/rosetta/README.md#independent-cil-lean-and-lua-fixtures) · [Local evidence](data/2026-12-06-continuation/cil-lean-lua.log.gz)
 
+### Go reserved words in Links
+
+Both the raw Tree-sitter conversion and the pinned native Go artifact now
+exclude the 25 Go keywords from identifier tokens. The predicate tests the
+complete token, so `if0` and `ifα` remain valid and a rejected keyword cannot
+backtrack to an identifier prefix. The prebuilt import retains its concept
+annotations and checks that its identifier production still matches the pinned
+Tree-sitter source before applying the correction. Both imports retain all 117
+rules and use `source_file` as their entry point. Grammars with contextual
+reserved-word overrides still report an incomplete conversion.
+[Tree-sitter grammar DSL](https://tree-sitter.github.io/tree-sitter/creating-parsers/2-the-grammar-dsl.html) · [Go keyword specification](https://go.dev/ref/spec#Keywords) · [Meta Language issue](https://github.com/link-foundation/meta-language/issues/262)
+
+The original prebuilt grammar accepts five invalid programs that both
+`gofmt` and the native Tree-sitter Go parser reject. The corrected imports
+agree with both native tools on those five and three valid programs, then
+reconstruct each original input byte for byte. The shared fixtures also test
+the Rust and JavaScript Links workspaces. The focused run passes 111 tests
+each in Bun and Node. Full Rust checks run in hosted CI. The bulk command now
+reports 20 conversions, 27 incomplete sources and zero failed downloads.
+[Local evidence](data/2026-12-06-continuation/go-reserved-words.log.gz)
+
+To repeat the comparison, run the bulk importer into `.cache/grammar-catalog`.
+Build the oracle with the Tree-sitter runtime at `v0.25.10` and the Go parser
+at `2346a3ab1bb3857b48b29d779a1ef9799a248cd7`, with their source directories
+available as shown below. The comparator accepts the oracle executable, the
+old native artifact, and both corrected Links files.
+
+```bash
+cc -std=c11 -O0 -D_DEFAULT_SOURCE \
+  -I .cache/tree-sitter/lib/include -I .cache/tree-sitter/lib/src \
+  -o .cache/go-tree-sitter-oracle .cache/tree-sitter/lib/src/lib.c \
+  .cache/tree-sitter-go/src/parser.c experiments/issue-57-session/go-tree-sitter-oracle.c
+node experiments/issue-57-session/go-reserved-words.mjs \
+  .cache/go-tree-sitter-oracle .cache/grammar-catalog/native-go/grammar.lino \
+  .cache/grammar-catalog/go/executable.lino data/grammars/go/grammar.lino
+```
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

@@ -113,10 +113,27 @@ function treeSitterNative(bytes) {
 
 function treeSitterReserved(bytes) {
   const source = bytes.toString('utf8');
-  const report = '  const report = { approximations: [], unsupported: [] };';
+  const imports = "import { foldTreeSitterPattern as caseFold } from '../../simple-case-folding.js';";
   const context = "      case 'RESERVED': return expr(node.content, inToken, keywords);";
-  if (source.split(report).length !== 2 || source.split(context).length !== 2) throw new Error('Review the Tree-sitter reserved-keyword patch against upstream');
-  return Buffer.from(source.replace(report, `${report}\n  if (Object.keys(grammar.reserved ?? {}).length) report.unsupported.push('reserved keyword sets require contextual lowering');`).replace(context, "      case 'RESERVED': throw new UnsupportedTreeSitterPattern('reserved keyword context');"));
+  const extras = '  const extras = [];';
+  const body = "          body = expr(bare.type === 'TOKEN' ? bare.content : bare, true, keywords);";
+  if ([imports, context, extras, body].some((anchor) => source.split(anchor).length !== 2)) {
+    throw new Error('Review the Tree-sitter reserved-keyword patch against upstream');
+  }
+  return Buffer.from(
+    source
+      .replace(imports, `${imports}\nimport { excludeReservedWords, globalReservedWords } from '../../tree-sitter-reserved.js';`)
+      .replace(context, "      case 'RESERVED': throw new UnsupportedTreeSitterPattern('reserved keyword context');")
+      .replace(extras, `  const reservedWords = globalReservedWords(
+    grammar.reserved, keywords,
+    wordBody !== null && lexicalRule(word, ruleNames.indexOf(word))
+      && unwrapPrecedence(grammar.rules[word]).type !== 'IMMEDIATE_TOKEN',
+  );
+  if (reservedWords === null) report.unsupported.push('reserved keyword sets require contextual lowering');
+
+${extras}`)
+      .replace(body, `${body}\n          if (name === word) body = excludeReservedWords(body, reservedWords, enc);`)
+  );
 }
 
 export function patchMetaLanguage(path, bytes, revision, repository) {

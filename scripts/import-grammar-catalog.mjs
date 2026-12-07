@@ -219,6 +219,24 @@ function correctWatCommentRules(grammar) {
   );
 }
 
+function correctNativeGoIdentifier(grammar, source) {
+  const native = importTreeSitterNative(source);
+  const fixed = grammarEngine.parseGrammarLinks(renderTreeSitterNative(native));
+  const identifier = grammar.rule('identifier');
+  const expression = fixed.rule('identifier')?.expression;
+  if (
+    native.report.unsupported.length ||
+    native.report.approximations.length ||
+    identifier?.kind !== 'token' ||
+    expression?.kind !== 'predicate' ||
+    expression.item.kind !== 'token' ||
+    !isDeepStrictEqual(expression.item.item, identifier.expression)
+  ) {
+    throw new Error('The pinned Go identifier rule changed');
+  }
+  grammar.rules.set('identifier', Object.freeze({ ...identifier, expression }));
+}
+
 /** Compile pinned sources serially. A failure never hides subsequent sources. */
 export async function importGrammarCatalog(
   catalog,
@@ -266,6 +284,18 @@ export async function importGrammarCatalog(
                 {
                   rule: 'COMMENT',
                   issue: 'https://github.com/antlr/grammars-v4/issues/5279',
+                },
+              ],
+            };
+          }
+          if (entry.id === 'native-go' && entry.format === 'links') {
+            correctNativeGoIdentifier(grammar, inputs.get('grammar.json'));
+            result.diagnostics = {
+              syntaxCorrections: [
+                {
+                  rule: 'identifier',
+                  issue:
+                    'https://github.com/link-foundation/meta-language/issues/262',
                 },
               ],
             };

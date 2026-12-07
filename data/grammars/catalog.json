@@ -1334,6 +1334,11 @@
       },
       "artifacts": [
         {
+          "name": "grammar.json",
+          "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-go/2346a3ab1bb3857b48b29d779a1ef9799a248cd7/src/grammar.json",
+          "sha256": "0dcc665aa521a1b73a200be13b4e376780cca037d764a165f12864babfe28000"
+        },
+        {
           "name": "grammar.lino",
           "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/data/native-grammars/go.lino",
           "sha256": "f4aac3f302af5129c9b3d4dc399d8b2cc1d01a5941f5a43ccbda2923d6abd17c"
