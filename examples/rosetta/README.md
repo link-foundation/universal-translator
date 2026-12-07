@@ -209,6 +209,8 @@ exclusive bounds. Both Lua editions use native numeric loops with inclusive
 limits. The Java and WAT sources each call a reusable progression procedure
 for both inputs. The 71 controlled profiles use their own loop instructions
 with either a localized step phrase or the quoted `range` operation.
+Both translators verify 25 formal targets, all 71 controlled profiles and
+both binaries.
 The native Python regression also checks evaluation order, empty ranges, a
 zero-step error and reassignment of a loop variable. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
 
@@ -218,7 +220,8 @@ javac --release 8 -g:none -d .cache/rosetta-loops-for-step examples/rosetta/loop
 wat2wasm examples/rosetta/loops-for-step/progression.wat -o .cache/rosetta-loops-for-step/progression.wasm
 java -cp .cache/rosetta-loops-for-step Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-for-step/progression.wasm
-bun scripts/check-rosetta.mjs probe 2331 javascript,c,go,java,lua,lua@5.1,python,typescript,wat target/debug/universal-translator
+formal=bash,c,cpp,csharp,csharp@5,d,dart,go,groovy,java,java@1.4,javascript,javascript@es5,lua,lua@5.1,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,typescript,wat
+bun scripts/check-rosetta.mjs probe 2331 "$formal" target/debug/universal-translator
 bun experiments/issue-57-session/lua-stepped-range.mjs target/debug/universal-translator
 profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check

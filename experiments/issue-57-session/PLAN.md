@@ -272,3 +272,8 @@ The file I/O source and binary comparisons run in separate hosted jobs after
 the combined job timed out in its supplemental binary cases. The focused
 Python run verified byte-for-byte identical output for the combined invocation
 and both phases. [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/file-io-split.log.gz)
+
+The stepped-loop contract now verifies 25 formal targets and 71 controlled
+profiles, plus the two binary formats, in both engines. The candidate probe
+records the remaining parser and writer gaps found during the expansion.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/stepped-formal-targets.log.gz)

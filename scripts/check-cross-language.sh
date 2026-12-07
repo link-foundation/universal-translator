@@ -38,6 +38,9 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bun experiments/issue-57-session/java-string-builders.mjs "$translator"
   WASM_RUST_TRANSLATOR="$translator" bun experiments/issue-16-wasm-binary.mjs
   bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"
+  LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 2331 \
+    bash,c,cpp,csharp,csharp@5,d,dart,go,groovy,java,java@1.4,javascript,javascript@es5,lua,lua@5.1,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,typescript,wat \
+    "$translator"
   bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"
   bun scripts/check-rosetta.mjs probe 96 sql "$translator"
   bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat "$translator"
