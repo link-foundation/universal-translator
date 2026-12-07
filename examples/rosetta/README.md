@@ -68,6 +68,28 @@ and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
 product regression. Pass the built Rust translator as the last argument to
 either probe to compare both engines.
 
+## Loops/While
+
+The contract starts at 1,024 and prints each integer before dividing by two.
+It ends after printing one. The standalone JVM and WebAssembly sources use
+their integer division instructions. Build and verify both binary fixtures
+with the following commands.
+
+```sh
+mkdir -p .cache/rosetta-loops-while
+javac --release 8 -g:none -d .cache/rosetta-loops-while examples/rosetta/loops-while/Main.java
+wat2wasm examples/rosetta/loops-while/loops-while.wat -o .cache/rosetta-loops-while/loops-while.wasm
+java -cp .cache/rosetta-loops-while Main
+node examples/programs/run-wasm.mjs .cache/rosetta-loops-while/loops-while.wasm
+LUA=lua5.3 node scripts/check-rosetta.mjs probe 1172 javascript,bash,c,cpp,fortran,go,java,lua,perl,php,python,ruby,rust,typescript,wat
+```
+
+The separate `IntegerQuotients` class exercises both signs, the signed minimum
+divided by negative one and a quotient that truncates to zero. The
+`IntegerDivideByZero` class prints a line before the arithmetic failure. Build
+both with `javac --release 8 -g:none` from `examples/programs/binary` and run
+`node --test js/tests/jvm-class.test.js` to check binary read-back and execution.
+
 ## Independent LLVM fixtures
 
 _Hello world/Text_ declares `puts` and passes it a private string constant. _Empty program_ defines `main` without external declarations. The UTF-8 regression uses an explicit entry label and a string with bytes after the first NUL. The reader lifts the bytes before NUL to text and preserves the newline added by `puts`.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -430,6 +430,39 @@ describe('JVM pre-tested loops', () => {
 });
 
 describe('JVM signed integer arithmetic', () => {
+  for (const [fixtureName, expected, status] of [
+    [
+      'IntegerQuotients',
+      '4\n-4\n-4\n4\n0\n-2147483648\n-2147483648\n-2147483647\n',
+      0,
+    ],
+    ['IntegerDivideByZero', 'before division\n', 1],
+  ]) {
+    it(`preserves ${fixtureName} across binary read-back and execution`, () => {
+      const bytes = readFileSync(
+        new URL(
+          `../../examples/programs/binary/${fixtureName}.class`,
+          import.meta.url
+        )
+      );
+      const translator = createTranslator();
+      const source = translator.translateJvmClass(bytes, 'javascript');
+      const equivalence = checkEquivalence(translator, {
+        source: bytes,
+        from: 'jvm-class',
+        to: 'javascript',
+        translation: source,
+      });
+      expect(equivalence.differences).toEqual([]);
+      const result = spawnSync(process.execPath, ['-'], {
+        input: source,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(status);
+      expect(result.stdout).toBe(expected);
+    });
+  }
+
   it('lifts variable products with exactly the JVM low 32 bits', () => {
     const bytes = readFileSync(
       new URL(

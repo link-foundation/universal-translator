@@ -31,6 +31,7 @@ const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
 const ADD_HELPER: &str = "jvm_i32_add";
 const SUBTRACT_HELPER: &str = "jvm_i32_subtract";
 const MULTIPLY_HELPER: &str = "jvm_i32_multiply";
+const DIVIDE_HELPER: &str = "jvm_i32_divide";
 const REMAINDER_HELPER: &str = "jvm_i32_remainder";
 type Result<T> = std::result::Result<T, GrammarError>;
 
@@ -601,6 +602,7 @@ struct MainBody<'source, 'pool, 'methods> {
     uses_i32_add: bool,
     uses_i32_subtract: bool,
     uses_i32_multiply: bool,
+    uses_i32_divide: bool,
     uses_i32_remainder: bool,
     uses_array_index: bool,
     branch_depth: usize,
@@ -940,21 +942,8 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if matches!(opcode, 0x60 | 0x64 | 0x68) {
             return self.i32_arithmetic(opcode);
         }
-        if opcode == 0x70 {
-            let right = self.number(Kind::Int)?;
-            let left = self.number(Kind::Int)?;
-            if right == Some(0) {
-                return Err(self
-                    .reader
-                    .error("division by zero is outside the supported subset"));
-            }
-            self.uses_i32_remainder = true;
-            return self.push_integer(
-                Kind::Int,
-                left.zip(right).map(|(left, right)| left % right),
-                Instruction::Call(REMAINDER_HELPER.into(), 2),
-                true,
-            );
+        if matches!(opcode, 0x6c | 0x70) {
+            return self.i32_division(opcode);
         }
         let kind = if opcode & 1 == 0 {
             Kind::Int
@@ -1424,6 +1413,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 MULTIPLY_HELPER.into(),
                 ADD_HELPER.into(),
             ));
+        }
+        if self.uses_i32_divide {
+            functions.push(arithmetic::division_procedure());
         }
         if self.uses_i32_remainder {
             functions.push(signed_remainder_procedure(REMAINDER_HELPER.into()));

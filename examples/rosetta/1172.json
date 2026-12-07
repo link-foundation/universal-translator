@@ -1,0 +1,33 @@
+{
+  "revision": 420049,
+  "source": "let value = 1024;\nwhile (value > 0) {\n  console.log(value);\n  value = Math.trunc(value / 2);\n}\n",
+  "sources": {
+    "bash": "#!/usr/bin/env bash\nvalue=1024\nwhile (( value > 0 )); do\n    echo \"$value\"\n    value=$(( value / 2 ))\ndone\n",
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n = 1024;\n    while (n > 0) {\n        printf(\"%d\\n\", n);\n        n /= 2;\n    }\n    return 0;\n}\n",
+    "cpp": "#include <iostream>\n\nint main() {\n    int number = 1024;\n    while (number >= 1) {\n        std::cout << number << std::endl;\n        number = number / 2;\n    }\n    return 0;\n}\n",
+    "fortran": "program halve\n    implicit none\n    integer :: number\n    number = 1024\n    do while (number > 0)\n        write (*, '(I0)') number\n        number = number / 2\n    end do\nend program halve\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    remaining := 1024\n    for remaining > 0 {\n        fmt.Println(remaining)\n        remaining /= 2\n    }\n}\n",
+    "java": "public final class Main {\n    public static void main(String[] args) {\n        int value = 1024;\n        while (value > 0) {\n            System.out.println(value);\n            value = value / 2;\n        }\n    }\n}\n",
+    "lua": "local n = 1024\nwhile n > 0 do\n    print(n)\n    n = n // 2\nend\n",
+    "perl": "use strict;\nuse warnings;\n\nmy $n = 1024;\nwhile ($n > 0) {\n    print \"$n\\n\";\n    $n = int($n / 2);\n}\n",
+    "php": "<?php\n$n = 1024;\nwhile ($n >= 1) {\n    echo $n;\n    echo \"\\n\";\n    $n = intdiv($n, 2);\n}\n",
+    "python": "number = 1024\nwhile number > 0:\n    print(number)\n    number = number // 2\n",
+    "ruby": "n = 1024\nwhile n > 0\n  puts n\n  n /= 2\nend\n",
+    "rust": "fn main() {\n    let mut n = 1024;\n    while n > 0 {\n        println!(\"{}\", n);\n        n /= 2;\n    }\n}\n",
+    "typescript": "let remaining: number = 1024;\nwhile (remaining >= 1) {\n    console.log(remaining);\n    remaining = Math.trunc(remaining / 2);\n}\n",
+    "wat": "(module\n  (import \"env\" \"print_integer\" (func $number (param i64)))\n  (import \"env\" \"print_newline\" (func $line))\n\n  (func (export \"main\")\n    (local $value i64)\n    i64.const 1024\n    local.set $value\n    loop $halve\n      local.get $value\n      call $number\n      call $line\n      local.get $value\n      i64.const 2\n      i64.div_s\n      local.set $value\n      local.get $value\n      i64.const 0\n      i64.gt_s\n      br_if $halve\n    end\n  )\n)\n"
+  },
+  "runs": [
+    {
+      "stdout": "1024\n512\n256\n128\n64\n32\n16\n8\n4\n2\n1\n"
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABCAJgAX4AYAAAAikCA2Vudg1wcmludF9pbnRlZ2VyAAADZW52DXByaW50X25ld2xpbmUAAQMCAQEHCAEEbWFpbgACCiIBIAEBfkKACCEAA0AgABAAEAEgAEICfyEAIABCAFUNAAsL"
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAGQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsKAA4ADwcAEAwAEQASAQATamF2YS9pby9QcmludFN0cmVhbQEAB3ByaW50bG4BAAQoSSlWBwAUAQAETWFpbgEABENvZGUBAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgEADVN0YWNrTWFwVGFibGUAMQATAAIAAAAAAAIAAQAFAAYAAQAVAAAAEQABAAEAAAAFKrcAAbEAAAAAAAkAFgAXAAEAFQAAADAAAgACAAAAFxEEADwbngARsgAHG7YADRsFbDyn//GxAAAAAQAYAAAABwAC/AAEAREAAA=="
+    ]
+  }
+}

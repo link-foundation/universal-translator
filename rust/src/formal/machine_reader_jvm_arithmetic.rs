@@ -1,4 +1,8 @@
-use super::{ADD_HELPER, Instruction, Kind, MULTIPLY_HELPER, MainBody, Result, SUBTRACT_HELPER};
+use super::{
+    ADD_HELPER, DIVIDE_HELPER, Instruction, Kind, MULTIPLY_HELPER, MainBody, Procedure,
+    REMAINDER_HELPER, Result, SUBTRACT_HELPER,
+};
+use crate::formal::machine_reader_shared::procedure;
 
 impl MainBody<'_, '_, '_> {
     pub(super) fn i32_arithmetic(&mut self, opcode: u8) -> Result<()> {
@@ -22,4 +26,72 @@ impl MainBody<'_, '_, '_> {
             .map(|(left, right)| i64::from(calculate(left as i32, right as i32)));
         self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
     }
+
+    pub(super) fn i32_division(&mut self, opcode: u8) -> Result<()> {
+        let right = self.number(Kind::Int)?;
+        let left = self.number(Kind::Int)?;
+        let divide = opcode == 0x6c;
+        if !divide && right == Some(0) {
+            return Err(self
+                .reader
+                .error("division by zero is outside the supported subset"));
+        }
+        let name = if divide {
+            self.uses_i32_add = true;
+            self.uses_i32_subtract = true;
+            self.uses_i32_divide = true;
+            DIVIDE_HELPER
+        } else {
+            self.uses_i32_remainder = true;
+            REMAINDER_HELPER
+        };
+        let value = left
+            .zip(right.filter(|right| *right != 0))
+            .map(|(left, right)| {
+                let (left, right) = (left as i32, right as i32);
+                i64::from(if divide {
+                    left.wrapping_div(right)
+                } else {
+                    left.wrapping_rem(right)
+                })
+            });
+        self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
+    }
+}
+
+pub(super) fn division_procedure() -> Procedure {
+    use Instruction::{Arithmetic, Call, CompareJump, Jump, Label, Load, Push, Return, Trap};
+    procedure(
+        DIVIDE_HELPER.into(),
+        2,
+        ["dividend", "divisor"].map(str::to_owned).into(),
+        true,
+        Vec::new(),
+        vec![
+            Load(1),
+            Push(0.0),
+            CompareJump("notEqual", "nonzero".into()),
+            Trap,
+            Jump("checked".into()),
+            Label("nonzero".into()),
+            Label("checked".into()),
+            // The JVM wraps this quotient to the signed minimum.
+            Load(1),
+            Push(-1.0),
+            CompareJump("notEqual", "ordinary".into()),
+            Push(0.0),
+            Load(0),
+            Call(SUBTRACT_HELPER.into(), 2),
+            Return,
+            Jump("finished".into()),
+            Label("ordinary".into()),
+            Label("finished".into()),
+            Load(0),
+            Load(1),
+            Arithmetic("divide"),
+            Push(0.0),
+            Arithmetic("add"),
+            Return,
+        ],
+    )
 }

@@ -5,7 +5,7 @@ import {
   program,
   signedRemainderProcedure,
 } from './machine-reader-shared.js';
-import { i32MultiplyProcedure } from './machine-reader-i32.js';
+import { i32MultiplyProcedure, i32Procedure } from './machine-reader-i32.js';
 import {
   jvmArrayIndex,
   jvmArrayIndexProcedure,
@@ -59,6 +59,7 @@ const stringBuilder = 'java/lang/StringBuilder';
 const addHelper = 'jvm_i32_add';
 const subtractHelper = 'jvm_i32_subtract';
 const multiplyHelper = 'jvm_i32_multiply';
+const divideHelper = 'jvm_i32_divide';
 const remainderHelper = 'jvm_i32_remainder';
 
 function verificationType(body, pool, code) {
@@ -249,6 +250,39 @@ const binaryOperations = new Map([
   [0x70, ['remainder', (a, b) => a % b]],
 ]);
 const wrappingI32Opcodes = new Set([0x60, 0x64, 0x68]);
+
+function jvmIntegerDivision() {
+  return i32Procedure(
+    divideHelper,
+    ['dividend', 'divisor'],
+    [
+      ['load', 1],
+      ['push', 0],
+      ['compare-jump', 'notEqual', 'nonzero'],
+      ['trap'],
+      ['jump', 'checked'],
+      ['label', 'nonzero'],
+      ['label', 'checked'],
+      // The JVM wraps this quotient to the signed minimum.
+      ['load', 1],
+      ['push', -1],
+      ['compare-jump', 'notEqual', 'ordinary'],
+      ['push', 0],
+      ['load', 0],
+      ['call', subtractHelper, 2],
+      ['return'],
+      ['jump', 'finished'],
+      ['label', 'ordinary'],
+      ['label', 'finished'],
+      ['load', 0],
+      ['load', 1],
+      ['arithmetic', 'divide'],
+      ['push', 0],
+      ['arithmetic', 'add'],
+      ['return'],
+    ]
+  );
+}
 
 const integerBranches = [
   'equal',
@@ -656,18 +690,8 @@ class MethodBody {
       this.i32Arithmetic(opcode);
       return;
     }
-    if (opcode === 0x70) {
-      const right = this.pop('int').value;
-      const left = this.pop('int').value;
-      if (right === 0n) {
-        throw this.reader.error(
-          'division by zero is outside the supported subset'
-        );
-      }
-      const value =
-        left === undefined || right === undefined ? undefined : left % right;
-      this.usesI32Remainder = true;
-      this.pushInteger('int', value, ['call', remainderHelper, 2], true);
+    if (opcode === 0x6c || opcode === 0x70) {
+      this.i32Division(opcode);
       return;
     }
     const type = opcode % 2 ? 'long' : 'int';
@@ -694,6 +718,32 @@ class MethodBody {
       );
     }
     this.pushInteger(type, calculate(left, right), ['arithmetic', name], true);
+  }
+
+  i32Division(opcode) {
+    const right = this.pop('int').value;
+    const left = this.pop('int').value;
+    const divide = opcode === 0x6c;
+    if (!divide && right === 0n) {
+      throw this.reader.error(
+        'division by zero is outside the supported subset'
+      );
+    }
+    const calculate = binaryOperations.get(opcode)[1];
+    const value =
+      left === undefined || right === undefined || right === 0n
+        ? undefined
+        : BigInt.asIntN(32, calculate(left, right));
+    let helper = remainderHelper;
+    if (divide) {
+      this.usesI32Add = true;
+      this.usesI32Subtract = true;
+      this.usesI32Divide = true;
+      helper = divideHelper;
+    } else {
+      this.usesI32Remainder = true;
+    }
+    this.pushInteger('int', value, ['call', helper, 2], true);
   }
 
   i32Arithmetic(opcode) {
@@ -908,6 +958,9 @@ class MethodBody {
     }
     if (this.usesI32Multiply) {
       procedures.push(i32MultiplyProcedure(multiplyHelper, addHelper));
+    }
+    if (this.usesI32Divide) {
+      procedures.push(jvmIntegerDivision());
     }
     if (this.usesI32Remainder) {
       procedures.push(signedRemainderProcedure(remainderHelper));

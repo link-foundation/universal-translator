@@ -11,6 +11,10 @@ for (const [fixture, stdout] of [
   ['PrivateCalls', '11\ncafé\nelse\n🌍\n'],
   ['StringBuilders', '\ncafé\ncafé\ncafé🌍café🌍!\n'],
   ['IntegerProducts', '-2147483648\n1\n0\n-2\n-63\n-51\n'],
+  [
+    'IntegerQuotients',
+    '4\n-4\n-4\n4\n0\n-2147483648\n-2147483648\n-2147483647\n',
+  ],
 ]) {
   const bytes = readFileSync(
     new URL(`../../examples/programs/binary/${fixture}.class`, import.meta.url)
