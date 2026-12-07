@@ -164,6 +164,8 @@ Each of the five lines has one more asterisk than the previous line. The outer
 loop selects the width and the inner loop prints one asterisk per iteration.
 The Bash source exercises prefix increments and decrements. The Java and WAT
 sources produce the binaries stored in the contract.
+The Zig source uses nested integer ranges, including a discarded inner
+capture. The assembly sources use the translator host's text data convention.
 
 ```sh
 mkdir -p .cache/rosetta-loops-for
@@ -172,6 +174,17 @@ wat2wasm examples/rosetta/loops-for/loops-for.wat -o .cache/rosetta-loops-for/lo
 java -cp .cache/rosetta-loops-for Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-for/loops-for.wasm
 LUA=lua5.3 node scripts/check-rosetta.mjs probe 1170 javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat
+```
+
+Both translators have verified 120 textual targets and two binary inputs.
+GML, SQL and Swift 1 still need verified textual fixtures. The focused
+native and controlled probes below also run in cross-language CI.
+
+```sh
+bun scripts/check-rosetta.mjs probe 1170 arm64,cil,dart,gas,jvm,kotlin,lean,llvm,nasm,rocq,zig target/debug/universal-translator
+node experiments/issue-57-session/build-controlled-loops-for.mjs --check
+profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
+bun scripts/check-rosetta.mjs probe 1170 "$profiles" target/debug/universal-translator
 ```
 
 ## Loops/Foreach

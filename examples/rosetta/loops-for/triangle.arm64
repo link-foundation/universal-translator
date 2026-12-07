@@ -1,0 +1,86 @@
+    .global main
+    .section .rodata
+text_0: .asciz "*"
+text_format: .asciz "%s"
+line_break: .asciz "\n"
+
+    .text
+    .type main, %function
+main:
+    .set main.length, 0
+    .set main.position, 8
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.length]
+.Lmain_row:
+    ldr x0, [x29, #main.length]
+    str x0, [sp, #-16]!
+    mov x0, #5
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.gt .Lmain_done
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.position]
+.Lmain_column:
+    ldr x0, [x29, #main.position]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.length]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.gt .Lmain_end_row
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    bl print_text
+    ldr x0, [x29, #main.position]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.position]
+    b .Lmain_column
+.Lmain_end_row:
+    bl print_newline
+    ldr x0, [x29, #main.length]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.length]
+    b .Lmain_row
+.Lmain_done:
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+    .size main, .-main
+
+print_text:
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    b printf
+print_newline:
+    adrp x0, line_break
+    add x0, x0, :lo12:line_break
+    b printf
+
+    .section .note.GNU-stack,"",%progbits

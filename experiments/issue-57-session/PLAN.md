@@ -226,3 +226,9 @@ SQLite readers reject incorrect ordinal increments, a changed row selector,
 ambiguous ordering, zero and real division, and unproven termination. The task
 has verified fixtures for 122 textual targets. Only Swift 1 remains open for
 this task. [Native regression](sqlite-while-output.mjs)
+
+Loops/For has verified fixtures for 120 textual targets and both binary
+formats. The controlled builder covers 71 profiles. Both Zig readers
+recognize the independent nested range program while both writers still emit
+counted while continuations. GML whole-line lowering, SQLite nested output,
+and Swift 1 execution are open. [Fixture recipe](../../examples/rosetta/README.md#loopsfor)

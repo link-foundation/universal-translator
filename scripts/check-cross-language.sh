@@ -52,6 +52,9 @@ if [[ "$phase" == all || "$phase" == controlled ]]; then
   bun experiments/issue-57-session/string-length.mjs "$translator" controlled
   bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --check
   bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator" controlled
+  bun experiments/issue-57-session/build-controlled-loops-for.mjs --check
+  profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
+  bun scripts/check-rosetta.mjs probe 1170 "$profiles" "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == file-io ]]; then

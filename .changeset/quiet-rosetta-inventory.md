@@ -69,3 +69,5 @@ Preserve the scalar state returned by a Rocq loop action in both translators. Ve
 Read and write closed scalar loops with ordered SQLite output before each state transition in both translators. Verify integer division and the Loops/While contract using native SQLite.
 
 Preserve Kotlin writes without a line break and recognize Dart `stdout.writeln` as line output in both translators.
+
+Read bounded Zig for ranges and verify Loops/For against independent programs in 120 textual targets and two binary formats.
