@@ -830,6 +830,14 @@ class BodyValues {
     return index >= this.params ? index + this.stateSlots.length : index;
   }
 
+  widenSigned(reader) {
+    if (this.stack.at(-1) !== i32Value) {
+      throw reader.error('i64.extend_i32_s requires an i32 operand');
+    }
+    // Machine i32 values already use their signed representation.
+    this.stack[this.stack.length - 1] = integerValue;
+  }
+
   apply(
     reader,
     [instruction, consumed, result, expects = integerValue],
@@ -1188,6 +1196,10 @@ function readBody(reader, type, context) {
         slotNames,
         memoryAccess,
       });
+    }
+    if (opcode === 0xac) {
+      values.widenSigned(reader);
+      continue;
     }
     const operation = readOperation(
       reader,

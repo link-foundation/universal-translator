@@ -549,6 +549,29 @@ fn lifts_fixed_webassembly_word_memory_with_byte_initialization_and_traps() {
 }
 
 #[test]
+fn lifts_signed_i32_collection_elements_as_i64() {
+    let bytes = include_bytes!("../../examples/rosetta/loops-foreach/loops-foreach.wasm");
+    let report = check_binary_equivalence(
+        &Translator::new(),
+        (bytes, "wasm"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+
+    let mut invalid = bytes.to_vec();
+    let load = invalid
+        .windows(4)
+        .position(|instructions| instructions == [0x28, 2, 0, 0xac])
+        .unwrap();
+    // Drop the address and push an i64 in place of i32.load.
+    invalid[load..load + 3].copy_from_slice(&[0x1a, 0x42, 0]);
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("i64.extend_i32_s requires an i32 operand"));
+}
+
+#[test]
 fn lifts_webassembly_memory_copy_and_checks_all_operands() {
     let machine = read_wasm_binary(WASM_MEMORY_COPY).unwrap();
     let helper = machine

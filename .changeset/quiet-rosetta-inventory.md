@@ -61,3 +61,5 @@ Read signed JVM integer negation with 32-bit wrapping and return implicit WebAss
 Preserve both LLVM conditional branch destinations when either successor appears first, including unordered floating-point comparisons.
 
 Read LLVM `printf` output from validated format and UTF-8 constants in both translators.
+
+Read signed WebAssembly `i32`-to-`i64` widening in both binary translators and verify the pinned Loops/Foreach contract against independent native programs.

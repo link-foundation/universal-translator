@@ -162,6 +162,23 @@ node examples/programs/run-wasm.mjs .cache/rosetta-loops-for/loops-for.wasm
 LUA=lua5.3 node scripts/check-rosetta.mjs probe 1170 javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat
 ```
 
+## Loops/Foreach
+
+Revision 420035 asks for traversal in collection order and use of a foreach
+construct where the language has one. The contract checks `7`, `-4`, `7`, and
+`0` in that order. The JVM fixture uses Java's enhanced `for` loop. The WAT
+fixture traverses four signed words in linear memory and widens each to the
+`i64` print import. [Java source](loops-foreach/Main.java) · [WAT source](loops-foreach/loops-foreach.wat)
+
+```sh
+mkdir -p .cache/rosetta-loops-foreach
+javac --release 8 -g:none -d .cache/rosetta-loops-foreach examples/rosetta/loops-foreach/Main.java
+wat2wasm examples/rosetta/loops-foreach/loops-foreach.wat -o .cache/rosetta-loops-foreach/loops-foreach.wasm
+java -cp .cache/rosetta-loops-foreach Main
+node examples/programs/run-wasm.mjs .cache/rosetta-loops-foreach/loops-foreach.wasm
+LUA=lua5.3 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 1173 javascript,c,cpp,go,java,lua,lua@5.1,perl,php,python,r,ruby,rust,typescript target/debug/universal-translator
+```
+
 ## Independent LLVM fixtures
 
 _Hello world/Text_ declares `puts` and passes it a private string constant. _Empty program_ defines `main` without external declarations. The UTF-8 regression uses an explicit entry label and a string with bytes after the first NUL. The reader lifts the bytes before NUL to text and preserves the newline added by `puts`.

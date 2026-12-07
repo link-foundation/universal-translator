@@ -12,6 +12,7 @@ import {
   readWasmBinary,
 } from '../src/index.js';
 import fizzBuzz from '../../examples/rosetta/563.json' with { type: 'json' };
+import loopsForeach from '../../examples/rosetta/1173.json' with { type: 'json' };
 import sumOfSquares from '../../examples/rosetta/780.json' with { type: 'json' };
 import { readWat } from '../src/formal/machine-reader-wasm.js';
 
@@ -253,6 +254,33 @@ const moduleWithBody = (body, table = []) =>
     body.length,
     ...body,
   ]);
+
+it('sign-extends i32 collection elements into i64 print operands', async () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/loops-foreach/loops-foreach.wasm',
+      import.meta.url
+    )
+  );
+  assert.equal(source.toString('base64'), loopsForeach.binaries.wasm[0]);
+  assert.equal(await runWasm(source), loopsForeach.runs[0].stdout);
+  const translator = createTranslator();
+  const translation = translator.translateWasm(source, 'javascript');
+  assertBehavior(observeProgram, translation, 'javascript', loopsForeach.runs);
+  assert.deepEqual(
+    checkEquivalence(translator, { source, from: 'wasm', to: 'javascript' })
+      .differences,
+    []
+  );
+
+  for (const prefix of [[], [0x42, 0]]) {
+    const invalid = moduleWithBody([0, ...prefix, 0xac, 0x1a, 0x0b]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /i64.extend_i32_s requires an i32 operand/u
+    );
+  }
+});
 
 it('preserves the independent FizzBuzz loop and nested conditions from WAT', async () => {
   const wat = readFileSync(

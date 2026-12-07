@@ -1,0 +1,32 @@
+{
+  "revision": 420035,
+  "source": "const values = [7, -4, 7, 0];\nfor (const value of values) {\n  console.log(value);\n}\n",
+  "sources": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int readings[] = {7, -4, 7, 0};\n    for (int position = 0; position < sizeof(readings) / sizeof(readings[0]); ++position) {\n        printf(\"%d\\n\", readings[position]);\n    }\n    return 0;\n}\n",
+    "cpp": "#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> readings = {7, -4, 7, 0};\n    for (int sample : readings) {\n        std::cout << sample << std::endl;\n    }\n}\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    samples := []int{7, -4, 7, 0}\n    for _, sample := range samples {\n        fmt.Println(sample)\n    }\n}\n",
+    "java": "public final class Main {\n    public static void main(String[] args) {\n        int[] readings = {7, -4, 7, 0};\n        for (int reading : readings) {\n            System.out.println(reading);\n        }\n    }\n}\n",
+    "lua": "local samples = {7, -4, 7, 0}\nfor _, sample in ipairs(samples) do\n    print(sample)\nend\n",
+    "lua@5.1": "local samples = {7, -4, 7, 0}\nfor _, sample in ipairs(samples) do\n    print(sample)\nend\n",
+    "perl": "use strict;\nuse warnings;\nmy @readings = (7, -4, 7, 0);\nfor my $reading (@readings) {\n    print $reading, \"\\n\";\n}\n",
+    "php": "<?php\n$readings = [7, -4, 7, 0];\nforeach ($readings as $reading) {\n    echo $reading, \"\\n\";\n}\n",
+    "python": "samples = [7, -4, 7, 0]\nfor item in samples:\n    print(item)\n",
+    "r": "samples <- c(7L, -4L, 7L, 0L)\nfor (sample in samples) {\n    cat(sample, \"\\n\", sep=\"\")\n}\n",
+    "ruby": "samples = [7, -4, 7, 0]\nfor sample in samples\n  puts sample\nend\n",
+    "rust": "fn main() {\n    let readings = vec![7, -4, 7, 0];\n    for reading in &readings {\n        println!(\"{}\", reading);\n    }\n}\n",
+    "typescript": "const observations: number[] = [7, -4, 7, 0];\nfor (const observation of observations) {\n    console.log(observation);\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "7\n-4\n7\n0\n"
+    }
+  ],
+  "binaries": {
+    "jvm-class": [
+      "yv66vgAAADQAHQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsKAA4ADwcAEAwAEQASAQATamF2YS9pby9QcmludFN0cmVhbQEAB3ByaW50bG4BAAQoSSlWBwAUAQAETWFpbgEABENvZGUBAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgEADVN0YWNrTWFwVGFibGUHABoBABNbTGphdmEvbGFuZy9TdHJpbmc7BwAcAQACW0kAMQATAAIAAAAAAAIAAQAFAAYAAQAVAAAAEQABAAEAAAAFKrcAAbEAAAAAAAkAFgAXAAEAFQAAAGMABAAGAAAAOge8ClkDEAdPWQQQ/E9ZBRAHT1kGA09MK00svj4DNgQVBB2iABcsFQQuNgWyAAcVBbYADYQEAaf/6bEAAAABABgAAAAXAAL/AB8ABQcAGQcAGwcAGwEBAAD4ABkAAA=="
+    ],
+    "wasm": [
+      "AGFzbQEAAAABCAJgAX4AYAAAAikCA2Vudg1wcmludF9pbnRlZ2VyAAADZW52DXByaW50X25ld2xpbmUAAQMCAQEFAwEAAQcIAQRtYWluAAIKHwEdAQF/A0AgACgCAKwQABABIABBBGoiAEEQSQ0ACwsLFgEAQQALEAcAAAD8////BwAAAAAAAAA="
+    ]
+  }
+}

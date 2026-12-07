@@ -879,6 +879,15 @@ impl BodyValues {
         }
     }
 
+    fn widen_signed(&mut self, reader: &Reader<'_>) -> Result<()> {
+        let Some(value @ Integer32) = self.stack.last_mut() else {
+            return Err(reader.error("i64.extend_i32_s requires an i32 operand"));
+        };
+        // Machine i32 values already use their signed representation.
+        *value = Integer;
+        Ok(())
+    }
+
     fn apply(&mut self, reader: &Reader<'_>, operation: &Operation, nested: bool) -> Result<()> {
         let start = self
             .stack
@@ -1218,6 +1227,10 @@ fn read_body(
             }
             0x0b if control.is_nested() => {
                 control.close(&reader, &values, &mut code)?;
+                continue;
+            }
+            0xac => {
+                values.widen_signed(&reader)?;
                 continue;
             }
             _ => {}
