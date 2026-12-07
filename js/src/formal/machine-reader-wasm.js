@@ -22,7 +22,11 @@ import {
 import { floatingArithmetic, readMachineTypes } from './machine-reals.js';
 import { includeLine, linesOrigin } from './machine-source.js';
 
-import { machineIoOperations } from './machine-io.js';
+import {
+  machineIoOperations,
+  wasmFileArrayImports,
+  wasmIoSignature,
+} from './machine-io.js';
 
 const watRelations = relationsByJump({
   equal: 'i64.eq',
@@ -385,7 +389,8 @@ function watRules({ textAt, counts, io, prints }, slotOf, labels, returns) {
     [
       [/^call \$ut\.(\w+)$/],
       ([, name]) =>
-        io.has(name) && machineIoOperations.has(name)
+        io.has(name) &&
+        (machineIoOperations.has(name) || wasmFileArrayImports.has(name))
           ? [['host-io', name]]
           : null,
     ],
@@ -461,8 +466,16 @@ function watModule(lines) {
       /^\(import "env" "(\w+)" \(func \$([^\s)]+)(.*?)\)\)$/.exec(line);
     if (imported) {
       const [, external, internal, signature] = imported;
-      if (internal === `ut.${external}`) {
-        io.add(external);
+      if (internal.startsWith('ut.')) {
+        const name = internal.slice(3);
+        const wireName = wasmFileArrayImports.get(name);
+        if (
+          wireName
+            ? external === wireName && signature === ` ${wasmIoSignature(name)}`
+            : external === name
+        ) {
+          io.add(name);
+        }
       }
       if (printSignatures.get(external) === signature) {
         prints.set(internal, external);

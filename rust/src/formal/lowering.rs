@@ -96,19 +96,19 @@ pub struct LoweredProgram {
 }
 
 pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Result<()> {
-    let instructions = program
+    let unsupported = program
         .functions
         .iter()
         .chain(std::iter::once(&program.main))
-        .flat_map(|procedure| &procedure.code);
-    if !super::machine_io::supports(target)
-        && instructions.into_iter().any(|instruction| {
-            matches!(
-                instruction,
-                Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_)
-            )
-        })
-    {
+        .flat_map(|procedure| &procedure.code)
+        .any(|instruction| match instruction {
+            Instruction::HostIo(HostIo::ReadFileBytes | HostIo::WriteFileBytes) => target != "wat",
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                !super::machine_io::supports(target)
+            }
+            _ => false,
+        });
+    if unsupported {
         return Err(GrammarError::new(format!(
             "{target} has no machine runtime for host I/O"
         )));
@@ -198,6 +198,7 @@ struct FunctionLowering<'a> {
     returns: bool,
     functions: &'a HashMap<String, Signature>,
     host_io: bool,
+    target: &'a str,
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
@@ -214,7 +215,7 @@ impl<'a> FunctionLowering<'a> {
         parameters: &[&Node],
         returns: bool,
         functions: &'a HashMap<String, Signature>,
-        host_io: bool,
+        target: &'a str,
     ) -> Self {
         let mut slots = HashMap::new();
         for (index, parameter) in parameters.iter().enumerate() {
@@ -224,7 +225,8 @@ impl<'a> FunctionLowering<'a> {
             name: name.to_owned(),
             returns,
             functions,
-            host_io,
+            host_io: super::machine_io::supports(target),
+            target,
             parameter_count: parameters.len(),
             slots,
             types: parameters
@@ -552,9 +554,18 @@ impl<'a> FunctionLowering<'a> {
                 self.emit(Instruction::HostIo(HostIo::ProcessArguments));
             }
             kind => {
-                let operation = HostIo::from_kind(kind)
+                let operation = HostIo::for_target(kind, self.target)
                     .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
-                for argument in node.nodes("arguments") {
+                let arguments = node.nodes("arguments");
+                if operation == HostIo::WriteFileBytes
+                    && !matches!(
+                        arguments.get(1).and_then(|argument| argument.str("type")),
+                        Some("array" | "array<integer>")
+                    )
+                {
+                    return Err(unsupported("writing a file from a non-integer byte array"));
+                }
+                for argument in arguments {
                     self.value(argument)?;
                 }
                 self.emit(Instruction::HostIo(operation));
@@ -870,17 +881,12 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         let returns = functions
             .get(name)
             .is_some_and(|signature| signature.returns);
-        let mut lowering = FunctionLowering::new(
-            name,
-            &item.nodes("parameters"),
-            returns,
-            &functions,
-            host_io,
-        );
+        let mut lowering =
+            FunctionLowering::new(name, &item.nodes("parameters"), returns, &functions, target);
         lowering.block(field(item, "body")?)?;
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
-    let mut main = FunctionLowering::new("main", &[], false, &functions, host_io);
+    let mut main = FunctionLowering::new("main", &[], false, &functions, target);
     main.block(field(program, "main")?)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),

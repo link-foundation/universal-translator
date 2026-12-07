@@ -43,3 +43,5 @@ Lift independent LLVM entry points and UTF-8 strings printed with `puts` in both
 Lift independent GNU assembly `puts` calls and report incomplete function declarations in both machine readers.
 
 Lift independently written WebAssembly text with anonymous `main` exports and aliased print imports. Read static text from initial linear memory with data segments applied in order.
+
+Translate WebAssembly text that reads and writes exact file bytes using mutable integer arrays. Verify copying all 256 byte values with independent WAT source.

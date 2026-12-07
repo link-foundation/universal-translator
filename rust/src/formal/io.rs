@@ -23,7 +23,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
     let (id, version) = split_version(target);
     matches!(
         id,
-        "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby" | "java"
+        "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby" | "java" | "wat"
     ) && !matches!(version, Some("es5" | "2"))
 }
 

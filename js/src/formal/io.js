@@ -38,6 +38,7 @@ export function supportsFileBytes(target) {
       'lua',
       'ruby',
       'java',
+      'wat',
     ].includes(id) &&
     version !== 'es5' &&
     version !== '2'

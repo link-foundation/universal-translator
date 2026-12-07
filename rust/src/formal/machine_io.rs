@@ -50,6 +50,40 @@ impl HostIo {
             .find_map(|(known, _, op)| (*known == name).then_some(*op))
     }
 
+    pub(super) fn for_target(kind: &str, target: &str) -> Option<Self> {
+        match (target, kind) {
+            ("wat", "ReadFileBytes") => Some(Self::ReadFileBytes),
+            ("wat", "WriteFileBytes") => Some(Self::WriteFileBytes),
+            _ => Self::from_kind(kind),
+        }
+    }
+
+    pub(super) fn from_wat_name(name: &str) -> Option<Self> {
+        match name {
+            "read_file_bytes" => Some(Self::ReadFileBytes),
+            "write_file_bytes" => Some(Self::WriteFileBytes),
+            _ => Self::from_name(name),
+        }
+    }
+
+    pub(super) fn wat_import(self) -> &'static str {
+        match self {
+            Self::ReadFileBytes => "read_file_bytes_into_array",
+            Self::WriteFileBytes => "write_file_bytes_from_array",
+            _ => self.name(),
+        }
+    }
+
+    pub(super) fn wat_signature(self) -> String {
+        let parameters = self.parameters();
+        let arguments = if parameters == 0 {
+            String::new()
+        } else {
+            format!("(param{}) ", " i64".repeat(parameters))
+        };
+        format!("{arguments}(result i64)")
+    }
+
     pub fn name(self) -> &'static str {
         if self == Self::DecodeUtf8Slice {
             return "decode_utf8_slice";

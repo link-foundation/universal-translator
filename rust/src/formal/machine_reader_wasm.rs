@@ -516,7 +516,7 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
         ),
         rule(&[r"^call \$ut\.(\w+)$"], move |m| {
             let name = group(&m[0], 1);
-            match HostIo::from_name(name).filter(|_| module.io.contains(name)) {
+            match HostIo::from_wat_name(name).filter(|_| module.io.contains(name)) {
                 Some(operation) => one(Instruction::HostIo(operation)),
                 None => Ok(None),
             }
@@ -611,8 +611,18 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
             let external = group(&found, 1);
             let internal = group(&found, 2);
             let signature = group(&found, 3);
-            if internal.strip_prefix("ut.") == Some(external) {
-                module.io.insert(external.to_owned());
+            if let Some(name) = internal.strip_prefix("ut.") {
+                let expected = HostIo::from_wat_name(name);
+                let valid = match expected {
+                    Some(operation) if operation.wat_import() != name => {
+                        external == operation.wat_import()
+                            && signature == format!(" {}", operation.wat_signature())
+                    }
+                    _ => external == name,
+                };
+                if valid {
+                    module.io.insert(name.to_owned());
+                }
             }
             if matches!(
                 (external, signature),

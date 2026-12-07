@@ -22,7 +22,11 @@ import {
   returnsByName,
   utf8,
 } from './machine-shared.js';
-import { machineIoParameters } from './machine-io.js';
+import {
+  machineIoParameters,
+  wasmFileArrayImports,
+  wasmIoSignature,
+} from './machine-io.js';
 
 const watRelations = {
   equal: 'i64.eq',
@@ -424,9 +428,7 @@ function hostImports(program) {
       } else if (operation === 'print-text-value') {
         signatures.set('print_text_value', '(param i64)');
       } else if (operation === 'host-io') {
-        const parameters = ' i64'.repeat(machineIoParameters(name));
-        const args = parameters ? `(param${parameters}) ` : '';
-        signatures.set(name, `${args}(result i64)`);
+        signatures.set(name, wasmIoSignature(name));
       }
     }
   }
@@ -450,9 +452,12 @@ export function writeWat(program) {
     new WatFunction(item, calls, text).write()
   );
   const imports = hostImports(program);
-  const textArrays =
-    imports.has('read_file_lines') || imports.has('process_arguments');
-  const arrays = createsArrays(program) || textArrays;
+  const hostArrays = [
+    'read_file_lines',
+    'process_arguments',
+    'read_file_bytes',
+  ].some((name) => imports.has(name));
+  const arrays = createsArrays(program) || hostArrays;
   const uses = (instruction, operand) =>
     allFunctions(program).some((item) =>
       item.code.some(
@@ -475,7 +480,7 @@ export function writeWat(program) {
         .sort(([left], [right]) => left.localeCompare(right))
         .map(
           ([name, signature]) =>
-            `  (import "env" "${name}" (func $ut.${name} ${signature}))`
+            `  (import "env" "${wasmFileArrayImports.get(name) ?? name}" (func $ut.${name} ${signature}))`
         ),
       '  (memory (export "memory") 256)',
       ...[...texts].map(
@@ -483,7 +488,7 @@ export function writeWat(program) {
           `  (data (i32.const ${offset}) ${watText(value)})`
       ),
       ...(arrays ? [`  (global $heap (mut i32) (i32.const ${heap}))`] : []),
-      ...(textArrays
+      ...(hostArrays
         ? [
             '  (export "array_heap" (global $heap))',
             '  (export "allocate_array" (func $new_array))',

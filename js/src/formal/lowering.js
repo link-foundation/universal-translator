@@ -90,11 +90,12 @@ function unsupported(what) {
 }
 
 class FunctionLowering {
-  constructor(name, parameters, returns, functions, hostIo) {
+  constructor(name, parameters, returns, functions, target) {
     this.name = name;
     this.returns = returns;
     this.functions = functions;
-    this.hostIo = hostIo;
+    this.hostIo = machineTargetIds.includes(target);
+    this.target = target;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
     );
@@ -354,14 +355,22 @@ class FunctionLowering {
       }
     } else if (node.kind === 'ProcessArguments') {
       this.emit('push', node.includeProgram ? 1 : 0);
-      this.emit('host-io', machineIoName.get(node.kind));
-    } else if (machineIoName.has(node.kind)) {
+      this.emit('host-io', 'process_arguments');
+    } else {
+      const operation = machineIoName(node.kind, this.target);
+      if (!operation) {
+        throw unsupported(`a ${node.kind} value`);
+      }
+      if (
+        node.kind === 'WriteFileBytes' &&
+        !['array', 'array<integer>'].includes(node.arguments[1]?.type)
+      ) {
+        throw unsupported('writing a file from a non-integer byte array');
+      }
       for (const argument of node.arguments) {
         this.value(argument);
       }
-      this.emit('host-io', machineIoName.get(node.kind));
-    } else {
-      throw unsupported(`a ${node.kind} value`);
+      this.emit('host-io', operation);
     }
   }
 
@@ -600,12 +609,12 @@ export function lowerProgram(program, { target } = {}) {
       item.parameters,
       functions.get(item.name).returns,
       functions,
-      hostIo
+      target
     );
     lowering.block(item.body);
     return lowering.finish(item.comments);
   });
-  const main = new FunctionLowering('main', [], false, functions, hostIo);
+  const main = new FunctionLowering('main', [], false, functions, target);
   main.block(program.main);
   return {
     comments: program.comments ?? [],

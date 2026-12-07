@@ -404,6 +404,26 @@ describe('reading independent machine programs', () => {
   });
 });
 
+it('round-trips byte-array I/O through WebAssembly text', () => {
+  const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const contents = readFileBytes("input.bin");
+contents[0] = 255;
+writeFileBytes("output.bin", contents);
+`;
+  const wat = translator.translate(source, 'javascript', 'wat');
+  expect(wat).toContain('(export "allocate_array" (func $new_array))');
+  expect(wat).toContain('"read_file_bytes_into_array"');
+  expect(wat).toContain('"write_file_bytes_from_array"');
+  expect(translator.translate(wat, 'wat', 'javascript')).toBe(
+    translator.translate(source, 'javascript', 'javascript')
+  );
+  const malformed = wat.replace(
+    '(param i64) (result i64)',
+    '(param i32) (result i64)'
+  );
+  expect(() => readWat(malformed)).toThrow('unknown instruction');
+});
+
 it('lifts native framed AArch64 puts calls and a leaf main', () => {
   const hello = readFileSync(
     new URL('../../examples/rosetta/hello-world/hello.arm64', import.meta.url),

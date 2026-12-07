@@ -21,6 +21,7 @@ const REAL_OPERANDS: [&str; 4] = [
     "f64.reinterpret_i64",
 ];
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_io::HostIo;
 use super::machine_shared::{
     all_functions, comments, creates_arrays, label_names, printable, returns_by_name,
 };
@@ -570,13 +571,7 @@ fn host_imports(program: &LoweredProgram) -> BTreeMap<&'static str, String> {
                 imports.insert("print_text_value", "(param i64)".to_owned());
             }
             Instruction::HostIo(op) => {
-                let parameters = op.parameters();
-                let arguments = if parameters == 0 {
-                    String::new()
-                } else {
-                    format!("(param{}) ", " i64".repeat(parameters))
-                };
-                imports.insert(op.name(), format!("{arguments}(result i64)"));
+                imports.insert(op.name(), op.wat_signature());
             }
             _ => {}
         }
@@ -591,9 +586,10 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         .map(|item| WatFunction::new(item, &calls, &mut texts).write())
         .collect();
     let imports = host_imports(program);
-    let text_arrays =
-        imports.contains_key("read_file_lines") || imports.contains_key("process_arguments");
-    let arrays = creates_arrays(program) || text_arrays;
+    let host_arrays = ["read_file_lines", "process_arguments", "read_file_bytes"]
+        .iter()
+        .any(|name| imports.contains_key(name));
+    let arrays = creates_arrays(program) || host_arrays;
     let heap = texts.size.div_ceil(8) * 8;
     let mut lines: SourceLines = comments(";;", &program.comments, "");
     if !program.comments.is_empty() {
@@ -612,8 +608,9 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         .map(String::from),
     );
     for (name, signature) in imports {
+        let external = HostIo::from_wat_name(name).map_or(name, HostIo::wat_import);
         lines.push(format!(
-            "  (import \"env\" \"{name}\" (func $ut.{name} {signature}))"
+            "  (import \"env\" \"{external}\" (func $ut.{name} {signature}))"
         ));
     }
     lines.push("  (memory (export \"memory\") 256)".into());
@@ -623,7 +620,7 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
     if arrays {
         lines.push(format!("  (global $heap (mut i32) (i32.const {heap}))"));
     }
-    if text_arrays {
+    if host_arrays {
         lines.push("  (export \"array_heap\" (global $heap))".into());
         lines.push("  (export \"allocate_array\" (func $new_array))".into());
     }

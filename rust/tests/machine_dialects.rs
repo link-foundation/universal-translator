@@ -39,6 +39,40 @@ const WASM_MEMORY_COPY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
 
 #[test]
+fn round_trips_webassembly_text_file_byte_arrays() {
+    let source = r#"import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const contents = readFileBytes("input.bin");
+contents[0] = 255;
+writeFileBytes("output.bin", contents);
+"#;
+    let translator = Translator::new();
+    let wat = translator
+        .translate(source, "javascript", "wat", Mode::default())
+        .unwrap();
+    assert!(wat.contains(r#"(export "allocate_array" (func $new_array))"#));
+    assert!(wat.contains(r#""read_file_bytes_into_array""#));
+    assert!(wat.contains(r#""write_file_bytes_from_array""#));
+    assert_eq!(
+        translator
+            .translate(&wat, "wat", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(source, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
+    let independent = include_str!("../../examples/rosetta/file-input-output/copy.wat");
+    let code = read_wat(independent).unwrap().main.code;
+    for name in ["read_file_bytes", "write_file_bytes"] {
+        assert!(code.iter().any(
+            |instruction| matches!(instruction, Instruction::HostIo(op) if op.name() == name)
+        ));
+    }
+    let malformed = wat.replacen("(param i64) (result i64)", "(param i32) (result i64)", 1);
+    let error = read_wat(&malformed).unwrap_err();
+    assert!(error.to_string().contains("unknown instruction"), "{error}");
+}
+
+#[test]
 fn lifts_cil_string_write_line_and_its_newline() {
     let hello = include_str!("../../examples/rosetta/hello-world/Greeting.il");
     let empty = include_str!("../../examples/rosetta/empty/Empty.il");

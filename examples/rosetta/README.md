@@ -228,7 +228,7 @@ Both binaries, the Python source and the Java source print the expected lines na
 
 ## File input/output
 
-The contract reads `input.txt` as bytes and writes the same contents to `output.txt`. The runs copy UTF-8 data with a BOM, CRLF, a blank line and a NUL, create an empty file, and overwrite an existing file with all 256 byte values. Java has an independent source program using `Files.readAllBytes` and `Files.write`. The native runners resolve common-library modules beside the source and keep input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly source](file-input-output/copy.c) · [Java and JVM source](file-input-output/Main.java)
+The contract reads `input.txt` as bytes and writes the same contents to `output.txt`. The runs copy UTF-8 data with a BOM, CRLF, a blank line and a NUL, create an empty file, and overwrite an existing file with all 256 byte values. Java has an independent source program using `Files.readAllBytes` and `Files.write`. The independent WebAssembly text source reads into a mutable integer array and writes from that array. The native runners resolve common-library modules beside the source and keep input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly binary source](file-input-output/copy.c) · [WebAssembly text](file-input-output/copy.wat) · [Java and JVM source](file-input-output/Main.java)
 
 ```sh
 mkdir -p .cache/rosetta-file-io
@@ -239,7 +239,7 @@ javac --release 8 -d examples/programs/binary examples/programs/binary/JvmFileBy
 wat2wasm experiments/issue-57-session/wasm-host-io.wat -o .cache/rosetta-file-io/wasm-host-io.wasm
 wat2wasm examples/programs/binary/wasm-file-bytes.wat -o examples/programs/binary/wasm-file-bytes.wasm
 LUA=lua5.3 UT_JS_RUNTIME=bun bun experiments/issue-57-session/verify-file-input-output.mjs
-LUA=lua5.3 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 javascript,typescript,python,ruby,rust,java,lua,lua@5.1
+LUA=lua5.3 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 javascript,typescript,python,ruby,rust,java,lua,lua@5.1,wat
 ```
 
-The experiment compares the pinned WebAssembly and JVM inputs with generated JavaScript, TypeScript, Python, Rust, Java, Lua 5.1, Lua, and Ruby. It checks native behavior and recursive ontology read-back. Separate binary fixtures check that later writes preserve earlier byte snapshots, truncate existing files, and handle empty data. The WebAssembly text fixture exercises stdin and ordered file effects. The Lua cases cover CRLF, empty lines, NUL bytes and EOF on Lua 5.3 and 5.1. The contract still lacks independent sources for 115 identifiers.
+The experiment compares the pinned WebAssembly and JVM inputs with generated JavaScript, TypeScript, Python, Rust, Java, Lua 5.1, Lua, Ruby and WebAssembly text. It checks native behavior and recursive ontology read-back. Separate binary fixtures check that later writes preserve earlier byte snapshots, truncate existing files, and handle empty data. The WebAssembly tests cover native stdin, ordered file effects, indexed byte edits, byte literals and rejection of values outside the byte range. The Lua cases cover CRLF, empty lines, NUL bytes and EOF on Lua 5.3 and 5.1. The contract still lacks independent sources for 114 identifiers.

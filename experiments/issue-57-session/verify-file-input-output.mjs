@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
@@ -26,6 +27,7 @@ const byteTargets = [
   'lua',
   'lua@5.1',
   'ruby',
+  'wat',
 ];
 for (const [target, source] of Object.entries(sources)) {
   assertBehavior(observeProgram, source, target, test.runs);
@@ -125,6 +127,43 @@ for (const [label, source, from, runs] of [
       );
     }
   }
+}
+
+const mutateBytes = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const contents = readFileBytes("input.bin");
+contents[0] = 255;
+writeFileBytes("output.bin", contents);
+`;
+for (const engine of engines) {
+  const run = {
+    files: { 'input.bin': Buffer.from([0, 128, 13]), 'output.bin': 'stale' },
+    stdout: '',
+    written: { 'output.bin': Buffer.from([255, 128, 13]) },
+  };
+  verifyPair({ source: mutateBytes, runs: [run] }, 'wat', engine);
+  const writeLiteral = `import { writeFileBytes } from "./common-library.mjs";
+writeFileBytes("output.bin", [0, 128, 255]);
+`;
+  verifyPair(
+    {
+      source: writeLiteral,
+      runs: [{ ...run, written: { 'output.bin': Buffer.from([0, 128, 255]) } }],
+    },
+    'wat',
+    engine
+  );
+  const invalid = engine.translate(
+    writeLiteral.replace('255', '256'),
+    'javascript',
+    'wat'
+  );
+  assert.throws(
+    () => observeProgram(invalid, 'wat', run),
+    /byte.*integer|integer.*byte/i
+  );
+  console.log(
+    `Verified mutable and literal WebAssembly byte arrays with ${engine.name}`
+  );
 }
 
 const wasmHostIo = await readFile(

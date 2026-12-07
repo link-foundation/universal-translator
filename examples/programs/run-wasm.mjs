@@ -61,7 +61,7 @@ function hostOperations(exports, write, args, decoder) {
     }
     return handles.get(value);
   };
-  const array = (items) => {
+  const array = (items, encode = intern) => {
     const { memory, array_heap, allocate_array } = exports.current;
     const required = (array_heap.value >>> 0) + 8 * (items.length + 1);
     const extra = required - memory.buffer.byteLength;
@@ -71,9 +71,24 @@ function hostOperations(exports, write, args, decoder) {
     const offset = allocate_array(BigInt(items.length), 0n);
     const view = new DataView(memory.buffer, Number(offset), items.length * 8);
     items.forEach((value, index) => {
-      view.setBigInt64(index * 8, intern(value), true);
+      view.setBigInt64(index * 8, encode(value), true);
     });
     return offset;
+  };
+  const fileByteArray = (offset) => {
+    const { buffer } = exports.current.memory;
+    const start = Number(offset);
+    if (offset < 8n || start % 8 !== 0 || start > buffer.byteLength) {
+      throw new RangeError('Invalid WebAssembly byte array address');
+    }
+    const view = new DataView(buffer, start - 8);
+    const length = view.getBigUint64(0, true);
+    if (length > BigInt(Math.floor((buffer.byteLength - start) / 8))) {
+      throw new RangeError('Invalid WebAssembly byte array length');
+    }
+    return Array.from({ length: Number(length) }, (_, index) =>
+      Number(view.getBigInt64((index + 1) * 8, true))
+    );
   };
 
   return {
@@ -97,6 +112,12 @@ function hostOperations(exports, write, args, decoder) {
       read_file_bytes: (path) => store(readFileBytes(text(path))),
       write_file_bytes: (path, value) => {
         writeFileBytes(text(path), fileBytes(value));
+        return 0n;
+      },
+      read_file_bytes_into_array: (path) =>
+        array(readFileBytes(text(path)), BigInt),
+      write_file_bytes_from_array: (path, offset) => {
+        writeFileBytes(text(path), fileByteArray(offset));
         return 0n;
       },
       process_arguments: (includeProgram) =>
