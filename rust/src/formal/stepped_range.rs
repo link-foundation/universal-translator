@@ -1,0 +1,144 @@
+use super::languages::Syntax;
+use super::lexer::{Token, TokenType, tokenize};
+use super::objpak_reader::{LibrarySource, mask_definitions};
+use super::real_printing::{find_runtime, names_of};
+use crate::meta::{Node, Settings, rewrite, walk};
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+const BASE_NAME: &str = "utIntegerRange";
+
+static TEMPLATE: LazyLock<String> = LazyLock::new(|| {
+    let mut definition: HashMap<String, String> =
+        serde_json::from_str(include_str!("../../../data/runtime/stepped-range.json"))
+            .expect("stepped range runtime data");
+    definition.remove("source").expect("stepped range routine")
+});
+
+fn supports(syntax: &Syntax) -> bool {
+    matches!(syntax.id, "javascript" | "typescript") && syntax.for_each.is_some()
+}
+
+fn template(language: &str) -> String {
+    TEMPLATE.replace(
+        "$TYPE$",
+        if language == "typescript" {
+            ": number | boolean"
+        } else {
+            ""
+        },
+    )
+}
+
+pub(super) fn runtime(name: &str, language: &str) -> String {
+    template(language).replace("$RANGE$", name)
+}
+
+pub(super) fn emit_name(program: &Node, syntax: &Syntax) -> Option<String> {
+    if !supports(syntax) {
+        return None;
+    }
+    let mut stepped = false;
+    walk(program, |node| {
+        stepped |= node.is("CountingLoop") && node.node("step").is_some();
+    });
+    if !stepped {
+        return None;
+    }
+    let used = names_of(program, str::to_owned);
+    if !used.contains(BASE_NAME) {
+        return Some(BASE_NAME.to_owned());
+    }
+    (2..)
+        .map(|suffix| format!("{BASE_NAME}{suffix}"))
+        .find(|candidate| !used.contains(candidate))
+}
+
+pub(super) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
+    if !supports(syntax) {
+        return LibrarySource::default();
+    }
+    // The verified routine reader uses this placeholder for the binding name.
+    let definition = template(syntax.id).replace("$RANGE$", "$TEXT$");
+    let library = find_runtime(source, syntax, Some(&definition), Some(BASE_NAME));
+    if library.definitions.len() != 1 {
+        return LibrarySource::default();
+    }
+    let masked = mask_definitions(source, &library.definitions);
+    if used_only_in_loop_headers(&masked, syntax, &library.bindings[0]) {
+        library
+    } else {
+        LibrarySource::default()
+    }
+}
+
+fn used_only_in_loop_headers(source: &str, syntax: &Syntax, binding: &str) -> bool {
+    let Ok(tokens) = tokenize(source, syntax) else {
+        return false;
+    };
+    let tokens: Vec<_> = tokens
+        .iter()
+        .filter(|token| !matches!(token.kind, TokenType::Comment | TokenType::Newline))
+        .collect();
+    tokens.iter().enumerate().all(|(index, token)| {
+        token.kind != TokenType::Name || token.value != binding || loop_header_call(&tokens, index)
+    })
+}
+
+// A generated call is the entire expression of a `for (let name of …)` header.
+fn loop_header_call(tokens: &[&Token], index: usize) -> bool {
+    if index < 5
+        || tokens[index - 5].value != "for"
+        || tokens[index - 4].value != "("
+        || tokens[index - 3].value != "let"
+        || tokens[index - 2].kind != TokenType::Name
+        || tokens[index - 1].value != "of"
+        || !tokens.get(index + 1).is_some_and(|next| next.value == "(")
+    {
+        return false;
+    }
+    let mut depth = 1;
+    let mut separators = 0;
+    for (at, token) in tokens.iter().enumerate().skip(index + 2) {
+        if token.kind != TokenType::Symbol {
+            continue;
+        }
+        match token.value.as_str() {
+            "," if depth == 1 => separators += 1,
+            "(" | "[" | "{" => depth += 1,
+            ")" | "]" | "}" => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return separators == 2 && tokens.get(at + 1).is_some_and(|next| next.value == ")");
+        }
+    }
+    false
+}
+
+pub(super) fn recognize(mut program: Node, _: &Settings) -> Node {
+    let bindings = program.texts("steppedRangeBindings");
+    if bindings.is_empty() {
+        return program;
+    }
+    program.remove("steppedRangeBindings");
+    rewrite(program, |current| {
+        if current.is("ForEach")
+            && let Some(array) = current.node("array")
+            && array.is("Call")
+            && bindings
+                .iter()
+                .any(|binding| array.str("callee") == Some(binding))
+            && let [start, end, step] = array.nodes("arguments").as_slice()
+            && let Some(body) = current.node("body")
+        {
+            return Node::new("CountingLoop")
+                .with("variable", current.str("variable").unwrap_or_default())
+                .with("start", (*start).clone())
+                .with("end", (*end).clone())
+                .with("step", (*step).clone())
+                .with("body", body.clone());
+        }
+        current
+    })
+}

@@ -230,4 +230,46 @@ describe('Python stepped range', () => {
       'range(stride, 101, stride)'
     );
   });
+
+  it('writes and reads a lazy signed range in modern JavaScript and TypeScript', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    for (const language of ['javascript', 'typescript']) {
+      const written = translator.fromMeta(meta, language);
+      expect(written).toContain(
+        'for (let door of utIntegerRange(stride, 101, stride))'
+      );
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+    expect(() => translator.fromMeta(meta, 'javascript@es5')).toThrow(
+      'does not support stepped-range'
+    );
+  });
+
+  it('only treats the verified helper as a signed range in its own loop header', () => {
+    const source =
+      'ut_integer_range = 9\nfor index in range(5, 0, -2):\n    print(index)\nprint(ut_integer_range)\n';
+    const javascript = translator.translate(source, 'python', 'javascript');
+    expect(javascript).toContain('function* utIntegerRange2(');
+    expect(javascript).toContain('of utIntegerRange2(5, 0, -2)');
+    expect(
+      kinds(
+        translator.toMeta(
+          'let utIntegerRange = [0];\nfor (let number of utIntegerRange) console.log(number);\n',
+          'javascript'
+        )
+      )
+    ).toContain('ForEach');
+    for (const replacement of [
+      'utIntegerRange2(5, 0, -2).values',
+      'utIntegerRange2(5, 0)',
+    ]) {
+      const edited = javascript.replace(
+        'utIntegerRange2(5, 0, -2)',
+        replacement
+      );
+      expect(() => translator.toMeta(edited, 'javascript')).toThrow();
+    }
+  });
 });

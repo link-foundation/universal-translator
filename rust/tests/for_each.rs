@@ -134,6 +134,51 @@ fn reads_the_variable_stride_in_the_independent_python_100_doors_program() {
 }
 
 #[test]
+fn writes_and_reads_a_lazy_signed_range_in_modern_javascript_and_typescript() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
+        .unwrap();
+    for language in ["javascript", "typescript"] {
+        let written = translator
+            .from_meta(&meta, language, Mode::ContextDependent)
+            .unwrap();
+        assert!(written.contains("for (let door of utIntegerRange(stride, 101, stride))"));
+        let read_back = translator.to_meta(&written, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+    let error = translator
+        .from_meta(&meta, "javascript@es5", Mode::ContextDependent)
+        .unwrap_err();
+    assert!(error.to_string().contains("does not support stepped-range"));
+}
+
+#[test]
+fn only_treats_the_verified_helper_as_a_signed_range_in_its_own_loop_header() {
+    let translator = Translator::new();
+    let source = concat!(
+        "ut_integer_range = 9\nfor index in range(5, 0, -2):\n",
+        "    print(index)\nprint(ut_integer_range)\n"
+    );
+    let javascript = translate(source, "python", "javascript");
+    assert!(javascript.contains("function* utIntegerRange2("));
+    assert!(javascript.contains("of utIntegerRange2(5, 0, -2)"));
+    let ordinary = translator
+        .to_meta(
+            "let utIntegerRange = [0];\nfor (let number of utIntegerRange) console.log(number);\n",
+            "javascript",
+        )
+        .unwrap();
+    assert!(kinds(&ordinary).contains(&"ForEach".to_owned()));
+    for replacement in ["utIntegerRange2(5, 0, -2).values", "utIntegerRange2(5, 0)"] {
+        let edited = javascript.replace("utIntegerRange2(5, 0, -2)", replacement);
+        assert!(translator.to_meta(&edited, "javascript").is_err());
+    }
+}
+
+#[test]
 fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();

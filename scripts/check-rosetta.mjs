@@ -219,11 +219,11 @@ export function javascriptEngine() {
     name: 'JavaScript',
     translate: (source, from, to) =>
       translator.translate(source, from, to, { mode: 'literal' }),
-    assertMeaning(source, translation, from = 'javascript') {
+    assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
       const { equivalent, differences } = checkEquivalence(translator, {
         source,
         from,
-        to: 'javascript',
+        to,
         translation,
       });
       if (!equivalent) {
@@ -254,14 +254,14 @@ export function rustEngine(path) {
   return {
     name: 'Rust',
     translate,
-    assertMeaning(source, translation, from = 'javascript') {
+    assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-meaning-'));
       try {
         const output = join(directory, 'translation.js');
         writeFileSync(output, translation);
         command(
           binary,
-          ['check-equivalence', from, 'javascript', '-', output, '--json'],
+          ['check-equivalence', from, to, '-', output, '--json'],
           source
         );
       } catch (error) {

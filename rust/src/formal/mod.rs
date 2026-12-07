@@ -64,6 +64,7 @@ pub mod rules;
 mod rust_print;
 mod rust_texts;
 mod sql_values;
+mod stepped_range;
 pub(crate) mod text_building;
 pub(crate) mod text_operations;
 pub(crate) mod text_repetition;

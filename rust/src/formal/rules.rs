@@ -50,6 +50,7 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("recognizeTextHelpers", |program, _| {
             super::text_operations::recognize(program)
         }),
+        rule("recognizeSteppedRanges", super::stepped_range::recognize),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))

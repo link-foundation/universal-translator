@@ -56,6 +56,7 @@ import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
 import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
+import { rangeRuntimeLines, rangeRuntimeName } from './stepped-range.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
   rustCompoundDeclaration,
@@ -936,6 +937,15 @@ class BaseEmitter {
 
   countingLoop(loop) {
     const { variable: identifier, start, end, step, body } = loop;
+    if (step && this.rangeIterator) {
+      const bounds = [start, end, step].map((value) => this.expression(value));
+      this.openBlock(
+        `for (let ${identifier} of ${this.rangeIterator}(${bounds.join(', ')}))`
+      );
+      this.body(body);
+      this.closeBlock();
+      return;
+    }
     if (this.id === 'r' && !isLiteralRange(start, end)) {
       return this.countingWhile(loop);
     }
@@ -1128,6 +1138,7 @@ class BaseEmitter {
     prepareCText(this, program);
     prepareCallableWriter(this, program);
     prepareTextOperations(this, program);
+    this.rangeIterator = rangeRuntimeName(program, this.syntax);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
     const textDefinitions = textOperationDefinitions(this);
@@ -1190,6 +1201,7 @@ class BaseEmitter {
       ...this.lines,
       ...this.prelude(program),
       ...textDefinitions,
+      ...rangeRuntimeLines(this.rangeIterator, this.id),
       ...body,
     ]);
   }

@@ -67,7 +67,7 @@ export function realPrintingSource(source, syntax) {
 const spelling = (syntax) => (name) =>
   syntax?.caseInsensitive ? name.toLowerCase() : name;
 
-function namesOf(program, spelled) {
+export function namesOf(program, spelled) {
   const used = new Set();
   const add = (name) => used.add(spelled(name.split('.')[0]));
   walk(program, (current) => {

@@ -106,6 +106,7 @@ pub(crate) struct Emitter {
     pub(crate) text_builder: String,
     pub(crate) built_text: bool,
     pub(crate) text_operations: Vec<(&'static str, String)>,
+    range_iterator: Option<String>,
     pub(crate) python_names: HashSet<String>,
     pub(crate) syntax: Syntax,
     pub(crate) unit: &'static str,
@@ -174,6 +175,7 @@ impl Emitter {
             text_builder: String::new(),
             built_text: false,
             text_operations: Vec::new(),
+            range_iterator: None,
             python_names: HashSet::new(),
             syntax,
             unit,
@@ -1078,6 +1080,20 @@ impl Emitter {
             return self.counting_while(statement);
         }
         let from = self.expression(start)?;
+        if let Some(step) = statement
+            .node("step")
+            .filter(|_| self.range_iterator.is_some())
+        {
+            let limit = self.expression(end)?;
+            let step = self.expression(step)?;
+            let iterator = self.range_iterator.as_deref().unwrap_or_default();
+            self.open_block(&format!(
+                "for (let {identifier} of {iterator}({from}, {limit}, {step}))"
+            ));
+            self.body(field(statement, "body")?)?;
+            self.close_block();
+            return Ok(());
+        }
         let last = self.expression_in(&add(end.clone(), number(-1.0)), 5.0)?;
         let to = self.expression_in(end, 5.0)?;
         let target = self.variable(identifier);
@@ -1450,6 +1466,7 @@ impl Emitter {
     }
 
     pub(crate) fn base_program(&mut self, program: &Node) -> Result<String> {
+        self.range_iterator = super::stepped_range::emit_name(program, &self.syntax);
         if self.id() == "python" {
             self.python_names = super::names::declared_names(program);
         }
@@ -1530,6 +1547,11 @@ impl Emitter {
         all.extend(self.prelude(program));
         if !inside_class {
             all.extend(super::text_operations::definitions(self));
+        }
+        if let Some(iterator) = &self.range_iterator {
+            let runtime = super::stepped_range::runtime(iterator, self.id());
+            all.extend(runtime.lines().map(str::to_owned));
+            all.push(String::new());
         }
         all.extend(body);
         Ok(all.render(self.syntax.id))

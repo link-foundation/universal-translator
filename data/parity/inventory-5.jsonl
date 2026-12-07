@@ -1,3 +1,4 @@
+{"id":"rule-set:data/grammars/rust/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/node-types.lino","sha256":"d63d732deb63e3d6ea5efc7027100789490ea89b85c2f1b457ad1792d4966eaf"}]}}
 {"id":"rule-set:data/grammars/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sources.json","sha256":"c5358447c945cbc7ec59a9d11fdbad2753608edfc137899324a4ce97bd52e9d9"}]}}
 {"id":"rule-set:data/grammars/sql/dollar-quote-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/dollar-quote-samples.json","sha256":"ae750dc775dcf800a36b39d5cd1f0676eb82971bb7ecc18dab407eac00475c45"}]}}
 {"id":"rule-set:data/grammars/sql/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/grammar.lino","sha256":"46e66dab6ec43fa5f6a8428af6ec915af35355875502d8d271f9e8db49abbeb2"}]}}
@@ -89,6 +90,7 @@
 {"id":"rule-set:data/runtime/sql-between.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-between.json","sha256":"cc83d08c5161cd898596990448083734232abb43b0311dc96ab5469d62090970"}]}}
 {"id":"rule-set:data/runtime/sql-in.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-in.json","sha256":"cabf17905226b1dfb1ca8548610fd74f78f07fe58e2f58a37c7ecac01bb4ee00"}]}}
 {"id":"rule-set:data/runtime/sql-values.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-values.json","sha256":"630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7"}]}}
+{"id":"rule-set:data/runtime/stepped-range.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/stepped-range.json","sha256":"1058c0a7afbde201d8df47576b0d7592edccfbbe0b0681fd2a59cbf9a3e2cc8b"}]}}
 {"id":"rule-set:data/runtime/text-building.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/text-building.json","sha256":"f710b588127f9f22b9de92813a6e5600358b1620cbe00ea9a47005b26837e9c9"}]}}
 {"id":"rule-set:data/runtime/text-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/text-operations.json","sha256":"e48c146916249d82494f3509c30aac0208c367fac1dd0c1824a0789d9edf736a"}]}}
 {"id":"rule-set:data/runtime/wasm-remainder.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/wasm-remainder.json","sha256":"18e23d01bfcfe768e15af07ee8118cf546f0830563f844d5d6247d4586964ddd"}]}}

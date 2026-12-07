@@ -32,6 +32,7 @@ import {
   recognizeBuiltTextCalls,
   recognizeNativeText,
 } from './text-building.js';
+import { recognizeSteppedRanges } from './stepped-range.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { lowerTextRepetition } from './text-repetition.js';
 import { recognizeRecordInstances } from './record-instances.js';
@@ -978,6 +979,7 @@ export const understandingRules = [
   recognizeRealPrinting,
   finishNativeText,
   recognizeTextHelpers,
+  recognizeSteppedRanges,
   recognizeObjpak,
   findEntryPoint,
   recognizeQuestions,

@@ -991,6 +991,16 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         without_records.push("javascript@es5");
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
+        let mut without_stepped_range = missing(|id| {
+            matches!(id, "python" | "javascript" | "typescript")
+                || natural::natural_language(id).is_ok_and(|language| {
+                    language
+                        .templates
+                        .get("for-stepped")
+                        .is_some_and(|templates| !templates.is_empty())
+                })
+        });
+        without_stepped_range.push("javascript@es5");
         let native_entry_targets = vec!["c", "cpp"];
         let mut groups = vec![
             ("machine", machine_target_ids()),
@@ -1011,18 +1021,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 }),
             ),
             ("writer-query-es5", vec!["javascript@es5"]),
-            (
-                "writer-without-stepped-range",
-                missing(|id| {
-                    id == "python"
-                        || natural::natural_language(id).is_ok_and(|language| {
-                            language
-                                .templates
-                                .get("for-stepped")
-                                .is_some_and(|templates| !templates.is_empty())
-                        })
-                }),
-            ),
+            ("writer-without-stepped-range", without_stepped_range),
             ("writer-eager-query", vec!["javascript", "typescript"]),
             (
                 "writer-without-native-entry",

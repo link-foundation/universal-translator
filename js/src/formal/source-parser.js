@@ -5,6 +5,7 @@ import { realPrintingSource } from './real-printing.js';
 import { textOperationSource } from './text-operations.js';
 import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
+import { rangeRuntimeSource } from './stepped-range.js';
 import {
   concreteParser,
   concreteSyntax,
@@ -19,7 +20,8 @@ export function parseSource(source, syntax, LanguageParser) {
   ]);
   const sqlLibrary = sqlValueSource(textOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const library = objpakSource(realLibrary.source, syntax.id, syntax);
+  const rangeLibrary = rangeRuntimeSource(realLibrary.source, syntax);
+  const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(tokens, syntax),
@@ -47,6 +49,9 @@ export function parseSource(source, syntax, LanguageParser) {
   if (textOperations.bindings.length) {
     tree.textOperationBindings = textOperations.bindings;
   }
+  if (rangeLibrary.bindings.length) {
+    tree.steppedRangeBindings = rangeLibrary.bindings;
+  }
   registerOrigins(tree, locations, source);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
@@ -55,6 +60,7 @@ export function parseSource(source, syntax, LanguageParser) {
         ...textOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
+        ...rangeLibrary.definitions,
         ...textLibrary.definitions,
       ].some(
         ([start, end]) => rawSpan && rawSpan[0] >= start && rawSpan[1] <= end
@@ -68,6 +74,7 @@ export function parseSource(source, syntax, LanguageParser) {
       [realLibrary, 'realPrintingLibrary'],
       [textLibrary, 'textBuildingLibrary'],
       [textOperations, 'textOperationLibrary'],
+      [rangeLibrary, 'steppedRangeLibrary'],
     ].reduce(
       (concrete, [entry, kind]) =>
         objpakConcrete(concrete, source, entry.definitions, kind),
