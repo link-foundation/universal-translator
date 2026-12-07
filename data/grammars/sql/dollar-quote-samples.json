@@ -1,0 +1,106 @@
+[
+  {
+    "feature": "empty tag and payload",
+    "source": "SELECT $$$$;",
+    "contents": [""]
+  },
+  {
+    "feature": "payload with literal comments, quotes and a dollar sign",
+    "source": "SELECT $tag$中文 /* bare */ -- still text\n' \\ $1$tag$;",
+    "contents": ["中文 /* bare */ -- still text\n' \\ $1"],
+    "stock": false
+  },
+  {
+    "feature": "different tag inside a quoted payload",
+    "source": "SELECT $outer$before $wrong$ after$outer$;",
+    "contents": ["before $wrong$ after"]
+  },
+  {
+    "feature": "dollar sign overlapping the closing tag",
+    "source": "SELECT $t$cash$$t$;",
+    "contents": ["cash$"],
+    "stock": false
+  },
+  {
+    "feature": "Unicode identifier tag",
+    "source": "SELECT $标签_1$body$标签_1$;",
+    "contents": ["body"]
+  },
+  {
+    "feature": "restart delimiter state between literals",
+    "source": "SELECT $$first$$, $a$second$a$;",
+    "contents": ["first", "second"]
+  },
+  {
+    "feature": "an identifier can contain dollar signs",
+    "source": "SELECT column$name FROM table$name;",
+    "contents": []
+  },
+  {
+    "feature": "a function closing tag adjacent to END",
+    "source": "CREATE FUNCTION f() RETURNS int AS $$begin return 1; end$$ LANGUAGE plpgsql;",
+    "contents": ["begin return 1; end"],
+    "stock": false
+  },
+  {
+    "feature": "nested function quote with a different tag",
+    "source": "CREATE FUNCTION f() RETURNS text AS $outer$begin return $inner$字$inner$; end$outer$ LANGUAGE plpgsql;",
+    "contents": ["begin return $inner$字$inner$; end"],
+    "stock": false
+  },
+  {
+    "feature": "a function closing tag adjacent to an identifier",
+    "source": "CREATE FUNCTION f() RETURNS int AS $$select x from t$$ LANGUAGE sql;",
+    "contents": ["select x from t"],
+    "stock": false
+  },
+  {
+    "feature": "a procedure closing tag adjacent to END",
+    "source": "CREATE PROCEDURE p() LANGUAGE plpgsql AS $body$begin update t set x = 1; end$body$;",
+    "contents": ["begin update t set x = 1; end"],
+    "stock": false
+  },
+  {
+    "feature": "comments and multiline whitespace at the body boundary",
+    "source": "CREATE FUNCTION f() RETURNS int AS /* separator */ $body$\nbegin\n  return 1;\nend;\n$body$ LANGUAGE plpgsql;",
+    "contents": ["\nbegin\n  return 1;\nend;\n"]
+  },
+  {
+    "feature": "a new query starts with fresh tag state after a function",
+    "source": "CREATE FUNCTION f() RETURNS int AS $$select x from t$$ LANGUAGE sql; SELECT $next$body$next$;",
+    "contents": ["select x from t", "body"],
+    "stock": false
+  },
+  {
+    "feature": "tags are case sensitive",
+    "source": "SELECT $TAG$body$tag$;",
+    "contents": null
+  },
+  {
+    "feature": "an unterminated tag",
+    "source": "SELECT $tag$unterminated;",
+    "contents": null
+  },
+  {
+    "feature": "an identifier tag cannot start with a digit",
+    "source": "SELECT ($7tag$body$7tag$);",
+    "contents": null,
+    "stock": true
+  },
+  {
+    "feature": "an identifier tag cannot contain ASCII punctuation",
+    "source": "SELECT $tag!$body$tag!$;",
+    "contents": null,
+    "stock": true
+  },
+  {
+    "feature": "a keyword needs separation from the opening tag",
+    "source": "SELECT$tag$body$tag$;",
+    "contents": null
+  },
+  {
+    "feature": "an ordinary SQL quote cannot hide an outer closing tag",
+    "source": "CREATE FUNCTION f() RETURNS text AS $$begin return '$$'; end$$ LANGUAGE plpgsql;",
+    "contents": null
+  }
+]

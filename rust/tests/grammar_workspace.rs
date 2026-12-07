@@ -341,6 +341,109 @@ fn pinned_cpp_raw_strings_round_trip_in_links() {
 }
 
 #[test]
+fn pinned_sql_dollar_quotes_round_trip_in_links() {
+    fn content_start(tree: &SyntaxTree) -> usize {
+        if let SyntaxTree::Node { children, .. } = tree
+            && let Some(child) = children.iter().find(|child| {
+                !matches!(
+                    child,
+                    SyntaxTree::Node { trivia: true, .. } | SyntaxTree::Token { trivia: true, .. }
+                )
+            })
+        {
+            return content_start(child);
+        }
+        tree.start()
+    }
+
+    fn payloads<'a>(tree: &SyntaxTree, source: &'a str, values: &mut Vec<&'a str>) {
+        let SyntaxTree::Node { kind, children, .. } = tree else {
+            return;
+        };
+        if kind == "literal" {
+            let text = &source[content_start(tree)..tree.end()];
+            if let Some(after_dollar) = text.strip_prefix('$')
+                && let Some(second_dollar) = after_dollar.find('$')
+            {
+                let tag_length = second_dollar + 2;
+                values.push(&text[tag_length..text.len() - tag_length]);
+                return;
+            }
+        }
+        if matches!(kind.as_str(), "function_body" | "procedure_body") {
+            let tags: Vec<_> = children
+                .iter()
+                .filter(|child| matches!(child, SyntaxTree::Node { kind, .. } if kind == "dollar_quote"))
+                .collect();
+            if let [open, close] = tags.as_slice() {
+                values.push(&source[open.end()..content_start(close)]);
+                return;
+            }
+        }
+        for child in children {
+            payloads(child, source, values);
+        }
+    }
+
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/sql/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("sql", "sql", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "sql", "", Some("sql")).unwrap();
+    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../data/grammars/sql/dollar-quote-samples.json"
+    ))
+    .unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let expected = sample["contents"].as_array();
+        let result = workspace
+            .parse(
+                source,
+                "sql",
+                "",
+                Some("sql"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(800_000),
+                    memo_limit: Some(35_000),
+                    memory_limit: Some(60_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            expected.is_some(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        if let Some(expected) = expected {
+            let mut actual = Vec::new();
+            payloads(result.outcome.tree.as_ref().unwrap(), source, &mut actual);
+            assert_eq!(
+                actual,
+                expected
+                    .iter()
+                    .map(|value| value.as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                "{}",
+                sample["feature"]
+            );
+        }
+    }
+}
+
+#[test]
 fn imported_unicode_simple_folding_preserves_scalar_and_set_semantics() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammar-case-folding.json")).unwrap();

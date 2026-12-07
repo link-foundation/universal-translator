@@ -688,6 +688,43 @@ node --max-old-space-size=256 experiments/issue-57-session/cpp-raw-string-gramma
   .cache/grammar-catalog/cpp/grammar.json .cache/cpp-scanner .cache/cpp-scanner-proposal
 ```
 
+### PostgreSQL dollar quoting in Links
+
+The SQL conversion lowers the dollar-quote scanner for string literals and
+routine bodies. Rule actions capture the case-sensitive opening tag and match
+the first equal closing tag, including when a payload dollar sign overlaps it.
+The routine body parser stays within the closing boundary even when parsing
+nested strings or comments. SQL identifiers still accept embedded dollar signs,
+and the body scanner preserves its leading newline and other trivia.
+[PostgreSQL lexical syntax](https://www.postgresql.org/docs/17/sql-syntax-lexical.html#SQL-SYNTAX-DOLLAR-QUOTING) · [Routine body issue](https://github.com/derekstride/tree-sitter-sql/issues/409)
+
+PostgreSQL 17.7 and the corrected Links grammar agree on 13 valid and six
+invalid inputs. The valid inputs also agree on the precise payload bytes. The
+original Links grammar rejects every fixture that has a valid dollar-quoted
+body. Native Tree-sitter disagrees with PostgreSQL on nine of the 19 fixtures.
+The overlap and invalid tag character defects were reproduced independently
+against the native parser and reported upstream. Shared JavaScript and Rust
+regressions check normalized Links export, reconstructed source and named
+payload ranges.
+[Overlapping closing tags](https://github.com/derekstride/tree-sitter-sql/issues/434) · [Invalid tag characters](https://github.com/derekstride/tree-sitter-sql/issues/435) · [Local evidence](data/2026-12-06-continuation/sql-dollar-quoting.log.gz)
+
+The importer reports 22 converted sources, 25 incomplete sources and zero
+failed downloads. The SQL `program` grammar contains 699 rules and declares
+the closing-boundary scanner in Links. Some procedural productions are still
+missing. For example, the pinned grammar rejects bare `RETURN;` in a procedure.
+SQL semantic lowering and execution coverage remain unverified.
+
+Run the bulk importer into `.cache/grammar-catalog`, then compare the pinned
+grammar with PostgreSQL and the corresponding native Tree-sitter release.
+
+```bash
+python -m venv .cache/sql-oracles
+.cache/sql-oracles/bin/python -m pip install pglast==7.25 tree-sitter==0.27.0 tree-sitter-sql==0.3.13
+.cache/sql-oracles/bin/python experiments/issue-57-session/sql-dollar-quote-oracles.py
+node --max-old-space-size=256 experiments/issue-57-session/sql-dollar-quotes.mjs \
+  .cache/grammar-catalog/sql/grammar.json
+```
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

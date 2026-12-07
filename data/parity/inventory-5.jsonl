@@ -1,4 +1,6 @@
 {"id":"rule-set:data/grammars/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sources.json","sha256":"c5358447c945cbc7ec59a9d11fdbad2753608edfc137899324a4ce97bd52e9d9"}]}}
+{"id":"rule-set:data/grammars/sql/dollar-quote-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/dollar-quote-samples.json","sha256":"f6ee96c35c3a56f15ef88a15c07f8cbfb7e449c8655df63280ad03df13485bfb"}]}}
+{"id":"rule-set:data/grammars/sql/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/grammar.lino","sha256":"74f1d8ec29d48e1200d30286bcbec548aa002a559c6b9c2a83d29676ef0ab741"}]}}
 {"id":"rule-set:data/grammars/wat/comment-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/comment-samples.json","sha256":"9ee02bf927bc643841ce5d4f1ba45d72e45781f9fbeef60ccfa248cee29fc55b"}]}}
 {"id":"rule-set:data/grammars/wat/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/grammar.lino","sha256":"4936cec243de17386cfa569d3575269b2b71b14af94cd073e155eb0edea51150"}]}}
 {"id":"rule-set:data/grammars/wat/syntax-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/syntax-samples.json","sha256":"ebcd06e343d854d8c2dc3ff466c03b12fc35229f051701712d8d8a6bb01c5d4b"}]}}

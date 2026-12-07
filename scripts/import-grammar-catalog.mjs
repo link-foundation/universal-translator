@@ -17,6 +17,7 @@ import {
 import { importParserGenerator } from './parser-generator-grammar.mjs';
 import { importPegjsGrammar } from './pegjs-grammar.mjs';
 import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
+import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const maxBytes = 16 * 1024 * 1024;
@@ -163,6 +164,25 @@ async function prepareGrammar(entry, inputs, directory, result) {
       {
         rule: 'raw_string_literal',
         issue: 'https://github.com/tree-sitter/tree-sitter-cpp/issues/390',
+      },
+    ];
+    return { ...entry, format: 'links', source: native.links };
+  }
+  if (entry.id === 'sql') {
+    const native = importSqlTreeSitterGrammar(source);
+    result.lowering = native.report;
+    result.diagnostics.syntaxCorrections = [
+      {
+        rule: 'function_body',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/409',
+      },
+      {
+        rule: '_dollar_quoted_string',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/434',
+      },
+      {
+        rule: '_dollar_quoted_string_start_tag',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/435',
       },
     ];
     return { ...entry, format: 'links', source: native.links };

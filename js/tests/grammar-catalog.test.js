@@ -1,4 +1,5 @@
 import { it, expect } from 'test-anywhere';
+import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,6 +14,7 @@ import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
 import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
+import sqlDollarQuoteSamples from '../../data/grammars/sql/dollar-quote-samples.json' with { type: 'json' };
 import parserGenerators from '../../data/grammar-parser-generators.json' with { type: 'json' };
 import {
   importTreeSitterNative,
@@ -164,6 +166,63 @@ it('round-trips pinned C++ raw strings and their delimiters in Links', async () 
     expect(reconstructConcrete(result.syntax)).toBe(sample);
     if (contents !== null) {
       expect([feature, rawContents(result.tree)]).toEqual([feature, contents]);
+    }
+  }
+});
+
+it('round-trips SQL dollar-quoted values and procedural bodies in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/sql/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'sql',
+    limits: {
+      maxDepth: 128,
+      stepLimit: 800_000,
+      memoLimit: 35_000,
+      memoryLimit: 60_000,
+    },
+  };
+  const { grammar } = workspace.import({
+    id: 'sql',
+    language: 'sql',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+
+  function payloads(node, bytes) {
+    if (node?.kind === 'literal') {
+      const token = node.children.find((child) => !child.trivia)?.text;
+      if (token?.startsWith('$')) {
+        const tagLength = token.indexOf('$', 1) + 1;
+        return [token.slice(tagLength, -tagLength)];
+      }
+    }
+    if (node?.kind === 'function_body' || node?.kind === 'procedure_body') {
+      const tags = node.children.filter(({ kind }) => kind === 'dollar_quote');
+      if (tags.length === 2) {
+        const closing = tags[1].children.find((child) => !child.trivia);
+        return [bytes.subarray(tags[0].end, closing.start).toString('utf8')];
+      }
+    }
+    return (node?.children ?? []).flatMap((child) => payloads(child, bytes));
+  }
+
+  for (const { feature, source: sample, contents } of sqlDollarQuoteSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, contents !== null]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+    if (contents !== null) {
+      expect([feature, payloads(result.tree, Buffer.from(sample))]).toEqual([
+        feature,
+        contents,
+      ]);
     }
   }
 });
