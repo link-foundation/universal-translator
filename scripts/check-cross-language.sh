@@ -24,7 +24,7 @@ if [[ "$phase" == all || "$phase" == rosetta ]]; then
   bun experiments/issue-57-100-doors.mjs --native-binaries "$translator"
   bun experiments/issue-57-session/100-doors-array-initializers.mjs "$translator"
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
-  bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
+  LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs "$translator"
   bun experiments/issue-57-session/string-length-binaries.mjs "$translator"

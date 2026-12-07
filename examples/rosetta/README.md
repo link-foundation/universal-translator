@@ -343,11 +343,12 @@ node experiments/issue-57-session/100-doors-squares.mjs
 
 ## Greatest common divisor
 
-The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. Independent programs use recursive or iterative Euclidean algorithms in C, Go, Python, Ruby, Rust, TypeScript, Java, Java 1.4 and WebAssembly text. The experiment checks native output, generated translations and recursive ontology read-back. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
+The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. The contract includes 24 independent programs written for native runtimes. They cover C, C++, C#, Fortran, Go, Java, JavaScript ES5, Lua, Perl, PHP, Python, R, Ruby, Rust, TypeScript, WebAssembly text, and explicit editions. The experiment checks native output, generated translations and recursive ontology read-back. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
 
 ```sh
 bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator
 bun scripts/check-rosetta.mjs probe 790 java,java@1.4,wat target/debug/universal-translator
+bun experiments/issue-57-session/probe-gcd-native-candidates.mjs cpp,fortran,r target/debug/universal-translator
 ```
 
 Use the [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) for Java 1.4. Rebuild the JVM class and WebAssembly binary using the independently written inputs, then run either command to check both binaries as well as the selected sources. [Java source](greatest-common-divisor/Main.java) · [WebAssembly text](greatest-common-divisor/gcd.wat)

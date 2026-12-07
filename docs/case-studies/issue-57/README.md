@@ -395,6 +395,10 @@ The checks-only Rust job on `670dee96` finished its test suite in 310 seconds (l
 
 The independent Euclidean division loop exercises all 71 controlled profiles for Greatest common divisor. The fixture builder uses each profile's checked-in grammar phrases and lexicon identifiers. Both engines verify the recursive meaning and all nine results for the independent source and the translation. Including native text inputs, 80 independent source variants pass. The contract still lacks 42 textual sources. [Controlled profile evidence](data/2026-12-06-continuation/gcd-controlled.log.gz)
 
+Fifteen more Greatest common divisor programs pass native execution, generated execution and recursive read-back in both implementations. The probes cover C++, C# and C# 5, Fortran, JavaScript ES5, Lua and Lua 5.1, Perl, PHP and PHP 5, four explicit Python editions, and R. The contract now has 95 independent textual sources and both binaries. Twenty-seven textual sources remain. [Native edition evidence](data/2026-12-06-continuation/gcd-native-editions.log.gz)
+
+The checks-only Bun run on `408616d9` found four assertions for the previous job layout at lines 315, 1979, 2664 and 3132. The assertions now follow the reusable workflow and check its four comparison jobs and shared Rust artifact. All 77 focused workflow tests pass. The inventory run reported 1,792 incomplete contracts at line 230 and confirmed live membership at line 243. [Bun job](data/ci/47874843906-job-146824163468.log.gz) · [Inventory job](data/ci/47874843906-job-146823664664.log.gz)
+
 The inventory gate on `4bbedecd` again reported 1,792 incomplete contracts at line 240. A Cloudflare HTTP 403 blocked live membership verification at line 253. The aggregate reported the inventory as the sole failing job at line 285. [Inventory job](data/ci/47873085077-job-146817520241.log.gz) · [Pipeline Status](data/ci/47873085077-job-146820552593.log.gz)
 
 The Java 1.4 revision's inventory job reports 1,792 incomplete contracts at line 242 and verifies their membership at line 255. [Java 1.4 revision inventory job](data/ci/47870523524-job-146808418948.log.gz)
