@@ -722,6 +722,11 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
+        let adapted = if settings.to == "sql" {
+            crate::meta::sql_values::lower_output(adapted)
+        } else {
+            adapted
+        };
         self.report("adapted", &adapted);
         self.in_comment_language(adapted, options)
     }

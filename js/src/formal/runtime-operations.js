@@ -60,6 +60,9 @@ export function supportsRuntimeOperation(kind, target) {
   if (machineTargetIds.includes(target)) {
     return Boolean(machineIoName(kind, target));
   }
+  if (target === 'sql') {
+    return kind === 'TextLength' || kind === 'TextUtf8Length';
+  }
   return (
     Boolean(runtime(target)?.[kind]) &&
     !(

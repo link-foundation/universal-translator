@@ -10,6 +10,7 @@
 
 import { formatMeta } from '../meta/notation.js';
 import { isLiteralEmptyArray } from '../meta/tree.js';
+import { lowerSqlOutput } from '../meta/sql-values.js';
 import {
   normalizeMachineIntegerZero,
   normalizeSourceIntegerZero,
@@ -110,7 +111,7 @@ export function checkEquivalence(
       splitVersion(to).id
     );
   }
-  const sourceLines = linesOf(program);
+  const sourceLines = linesOf(lowerSqlOutput(program, splitVersion(to).id));
   const targetLines = linesOf(translator.toMeta(target, to));
   const differences = differencesOf(sourceLines, targetLines);
   return {

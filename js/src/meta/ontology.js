@@ -15,7 +15,7 @@ import { functionSignature } from './callables.js';
 // vocabulary and one support contract.
 import { parseLinks } from './links.js';
 import { ontologySources } from './ontology-sources.js';
-import { sqlPrintedLiteral } from './sql-values.js';
+import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
 
 const sourceOf = (file) => {
@@ -420,11 +420,7 @@ const shapes = {
       ) ?? [];
     return Boolean(
       functions?.length ||
-      (!statements.every(
-        ({ kind, expression }) =>
-          kind === 'Evaluate' && expression?.kind === 'Query'
-      ) &&
-        !statements.every((item) => sqlPrintedLiteral(item) !== undefined))
+      (!statements.every(isSqlSelection) && !statements.every(isSqlOutput))
     );
   },
   deferred: (value) => value === false,

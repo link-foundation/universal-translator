@@ -42,6 +42,7 @@ const defaultTargets = [
   'ruby',
   'rust',
   'scala@2.9',
+  'sql',
   'typescript',
   'vb',
   'english',
@@ -230,6 +231,29 @@ console.log(new TextEncoder().encode(sample).length);
       verifyPair({ source: javascript, runs }, target, engine);
       verifySource({ sources: { zig: source }, runs }, target, engine);
       console.log(`PASS ${engine.name} Zig byte escapes and text boundaries`);
+    }
+  }
+  if (target === 'sql') {
+    // Include a BOM, three consecutive NULs, a control byte, each UTF-8
+    // width and a trailing space. SQLite length(text) stops at the first NUL.
+    const sample = '\uFEFF\u0000\u0000\u0000\u0010é⃝😀 ';
+    const javascript = task.source.replace(
+      'showLengths("");',
+      `showLengths(${JSON.stringify(sample)});`
+    );
+    const literal = "CAST(unhex('EFBBBF00000010C3A9E2839DF09F988020') AS TEXT)";
+    const source = independent
+      .replace(
+        "length('')",
+        `length(CAST(unhex(replace(hex(${literal}), '00', '11')) AS TEXT))`
+      )
+      .replace("hex('')", `hex(${literal})`);
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n9\n17\n' }];
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { [target]: source }, runs }, target, engine);
+      console.log(`PASS ${engine.name} SQLite embedded NUL counts`);
     }
   }
   if (target === 'rocq') {

@@ -3,7 +3,73 @@ use universal_translator::formal::{
 };
 use universal_translator::meta::{rewrite, same_meaning};
 use universal_translator::natural::{check_text, natural_language_ids};
-use universal_translator::{Mode, Translator, reconstruct_concrete};
+use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
+
+#[test]
+fn sqlite_specializes_text_output_without_changing_the_length_units() {
+    let translator = Translator::new();
+    let source = r#"function report(sample) {
+        console.log(Array.from(sample).length);
+        console.log(new TextEncoder().encode(sample).length);
+    }
+    report("\uFEFF\0é😀 ");
+    report("it’s a test");"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let read = translator.to_meta(&result.translation, "sql").unwrap();
+    let statements = read.node("main").unwrap().nodes("statements");
+    let actual = statements
+        .iter()
+        .map(|statement| {
+            let value = statement.node("value").unwrap();
+            (
+                value.kind.as_str(),
+                value.nodes("arguments")[0].str("value").unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actual,
+        [
+            ("TextLength", "\u{feff}\0é😀 "),
+            ("TextUtf8Length", "\u{feff}\0é😀 "),
+            ("TextLength", "it’s a test"),
+            ("TextUtf8Length", "it’s a test"),
+        ]
+    );
+    let changed = result.translation.replacen(" AS BLOB", " AS TEXT", 1);
+    assert!(translator.to_meta(&changed, "sql").is_err());
+}
+
+#[test]
+fn sqlite_rejects_unproven_length_and_effectful_output_procedures() {
+    let translator = Translator::new();
+    for sql in [
+        "SELECT length(NULL);",
+        "SELECT length(12);",
+        "SELECT length(CAST(unhex('ff') AS TEXT));",
+        "SELECT length(CAST(unhex('00') AS TEXT));",
+        "SELECT length(hex('é')) / 2.0;",
+        "SELECT length(CAST(unhex(replace(hex('é'), '00', '80')) AS TEXT));",
+    ] {
+        assert!(translator.to_meta(sql, "sql").is_err(), "{sql}");
+    }
+    let source = r#"function report(sample) {
+        sample = "another value";
+        console.log(Array.from(sample).length);
+    }
+    report("original value");"#;
+    let error = translator
+        .translate(source, "javascript", "sql", Mode::Literal)
+        .unwrap_err();
+    assert!(error.to_string().contains("non-query-program"), "{error}");
+}
 
 #[test]
 fn nullable_operators_round_trip_all_query_grammars() {

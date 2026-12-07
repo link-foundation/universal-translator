@@ -30,11 +30,11 @@
     },
     {
       "path": "data/parity/inventory-4.jsonl",
-      "sha256": "ceca1e6a2673e4657061d9500f55aa58c75b0e6a4713ff3cfbd5db9e6c20e9d5"
+      "sha256": "c5d6c1123edc16bb5f403c22f5a64e7355cc14cefa8c45239892eff1f51fa30a"
     },
     {
       "path": "data/parity/inventory-5.jsonl",
-      "sha256": "928f89fe50446c5b82c731151549c6a613f8d233d8802815132c66e84d166ecb"
+      "sha256": "d8318f908e00f9bd92e96ed9cb1a28fd3553b6cf457183cdb2dd61d7ddf33a11"
     }
   ]
 }

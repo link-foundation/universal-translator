@@ -70,6 +70,8 @@ Use `csharp,csharp@5,vb,scala,scala@2.9,groovy` for the JVM and .NET sources. In
 
 Use the `controlled` selection to check all 71 controlled language profiles. Rebuild the standalone inputs from each profile's print syntax with `node experiments/issue-57-session/build-controlled-string-length.mjs`.
 
+Use the `sql` selection with SQLite 3.41 or later. The independent script counts text scalars and divides the hexadecimal length by two for the byte count. The native boundary probe also checks consecutive NUL bytes within a string. [SQLite source](string-length/length.sql)
+
 The machine probe exercises Unicode scalar, UTF-8 byte and UTF-16 code unit lengths natively in NASM, GNU assembly, AArch64, LLVM, CIL, JVM and WAT. The independent WAT source uses the text-handle host functions and stores the byte count before printing the scalar count. [WAT source](string-length/host-length.wat)
 
 ```sh

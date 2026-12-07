@@ -1,12 +1,13 @@
 //! SQL selection clauses preserve scoped row expressions.
-//! SQLite scripts can render literal text lines.
+//! SQLite scripts can render text and text lengths.
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::queries::query;
-use crate::meta::sql_values::printed_literal;
-use crate::meta::{GrammarError, Node, name, rewrite, text};
+use crate::meta::runtime_operations::operation;
+use crate::meta::sql_values::{is_output, printed_length, printed_literal, text_value};
+use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 pub(super) struct Sql;
 
@@ -190,6 +191,14 @@ fn bind_columns(
     qualifiers: &[Vec<String>],
     line: usize,
 ) -> Parsed {
+    let mut has_cast = false;
+    walk(&expression, |part| has_cast |= part.is("SqlCast"));
+    if has_cast {
+        return Err(GrammarError::syntax(
+            "Unsupported SQL cast in a relational query",
+            line,
+        ));
+    }
     let mut invalid = None;
     let bound = rewrite(expression, |current| {
         if !current.is("Name") {
@@ -263,6 +272,98 @@ fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Resul
     e.expression(projection)
 }
 
+fn call_arguments<'a, const N: usize>(value: &'a Node, name: &str) -> Option<[&'a Node; N]> {
+    if !value.is("Call") || !value.str("callee")?.eq_ignore_ascii_case(name) {
+        return None;
+    }
+    value.nodes("arguments").try_into().ok()
+}
+
+fn cast_operand<'a>(value: &'a Node, target: &str) -> Option<&'a Node> {
+    if !value.is("SqlCast") || value.str("target") != Some(target) {
+        return None;
+    }
+    value.node("operand")
+}
+
+fn literal_text(value: &Node) -> Option<Node> {
+    if text_value(value).is_some_and(|literal| !literal.contains('\0')) {
+        return Some(value.clone());
+    }
+    let [hex] = call_arguments(cast_operand(value, "text")?, "unhex")?;
+    let digits = text_value(hex)?;
+    if !digits.len().is_multiple_of(2) || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let bytes = (0..digits.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&digits[index..index + 2], 16))
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .ok()?;
+    Some(text(&String::from_utf8(bytes).ok()?))
+}
+
+fn scalar_length(operand: &Node) -> Option<Node> {
+    if let Some(direct) = literal_text(operand)
+        && text_value(&direct).is_some_and(|literal| !literal.contains('\0'))
+    {
+        return Some(direct);
+    }
+    let [unhex] = call_arguments(cast_operand(operand, "text")?, "unhex")?;
+    let [hex, zeros, nonzero] = call_arguments(unhex, "replace")?;
+    if text_value(zeros) != Some("00") || text_value(nonzero) != Some("11") {
+        return None;
+    }
+    let [argument] = call_arguments(hex, "hex")?;
+    literal_text(argument)
+}
+
+fn hexadecimal_length(value: &Node) -> Option<Node> {
+    let divisor = value.node("right")?;
+    if !value.is("SqlBinary")
+        || value.str("operator") != Some("divide")
+        || !divisor.is("Number")
+        || divisor.number("value") != Some(2.0)
+    {
+        return None;
+    }
+    let [hex] = call_arguments(value.node("left")?, "length")?;
+    let [argument] = call_arguments(hex, "hex")?;
+    literal_text(argument)
+}
+
+fn length_projection(value: &Node) -> Option<Node> {
+    if let Some([operand]) = call_arguments(value, "length") {
+        if let Some(bytes) = cast_operand(operand, "blob").and_then(literal_text) {
+            return operation("TextUtf8Length")?.expression(vec![bytes]);
+        }
+        return operation("TextLength")?.expression(vec![scalar_length(operand)?]);
+    }
+    operation("TextUtf8Length")?.expression(vec![hexadecimal_length(value)?])
+}
+
+fn write_text_length(value: &str, kind: &str, quoted: impl FnOnce(&str) -> String) -> String {
+    use std::fmt::Write as _;
+    let has_nul = value.contains('\0');
+    let literal = if has_nul {
+        let mut hex = String::new();
+        for byte in value.bytes() {
+            let _ = write!(hex, "{byte:02x}");
+        }
+        format!("CAST(unhex('{hex}') AS TEXT)")
+    } else {
+        quoted(value)
+    };
+    if kind == "TextUtf8Length" {
+        return format!("length(CAST({literal} AS BLOB))");
+    }
+    // Removing pairs of zero nibbles keeps every byte's continuation class.
+    if has_nul {
+        return format!("length(CAST(unhex(replace(hex({literal}), '00', '11')) AS TEXT))");
+    }
+    format!("length({literal})")
+}
+
 impl ParserDialect for Sql {
     fn program(&self, p: &mut Parser) -> Parsed {
         let program = p.base_program()?;
@@ -270,7 +371,7 @@ impl ParserDialect for Sql {
         if items.iter().any(|item| item.is("Print")) && items.iter().any(|item| item.is("Evaluate"))
         {
             return Err(GrammarError::syntax(
-                "SQL mixes literal output and relational queries",
+                "SQL mixes script output and relational queries",
                 1,
             ));
         }
@@ -293,12 +394,19 @@ impl ParserDialect for Sql {
             Some(projection_list(p)?)
         };
         if !p.is("from")
-            && let Some(literal) = projection.as_ref().filter(|node| node.is("Text"))
+            && let Some(projection) = projection.as_ref()
         {
+            let value = if projection.is("Text") {
+                projection.clone()
+            } else {
+                length_projection(projection).ok_or_else(|| {
+                    GrammarError::syntax("Unsupported standalone SQL projection", line)
+                })?
+            };
             let output = Node::new("Print")
-                .with("value", literal.clone())
+                .with("value", value)
                 .with("newline", true);
-            if printed_literal(&output).is_none() {
+            if !is_output(&output) {
                 return Err(GrammarError::syntax(
                     "SQLite cannot render this literal unchanged",
                     line,
@@ -353,6 +461,16 @@ impl ParserDialect for Sql {
         if p.accept("null") {
             return Ok(Node::new("Null"));
         }
+        if p.is_at("(", 1) && p.accept("cast") {
+            p.expect("(")?;
+            let operand = p.expression()?;
+            p.expect("as")?;
+            let target = p.expect_name()?.to_ascii_lowercase();
+            p.expect(")")?;
+            return Ok(Node::new("SqlCast")
+                .with("operand", operand)
+                .with("target", target));
+        }
         if p.kind(0) == TokenType::Name && !p.is("true") && !p.is("false") {
             let mut parts = vec![p.expect_name()?];
             while p.accept(".") {
@@ -370,6 +488,10 @@ impl ParserDialect for Sql {
 
 impl EmitterDialect for Sql {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if let Some((kind, value)) = printed_length(statement) {
+            let expression = write_text_length(value, kind, |value| self.quote(e, value));
+            return Ok(format!("SELECT {expression};"));
+        }
         let literal = printed_literal(statement).ok_or_else(|| {
             GrammarError::new("SQL output requires a printable literal text line")
         })?;

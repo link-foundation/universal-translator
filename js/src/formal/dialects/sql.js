@@ -1,6 +1,11 @@
-// SQL selects relations and SQLite scripts can render literal text lines.
-import { sqlPrintedLiteral } from '../../meta/sql-values.js';
+// SQL selects relations and SQLite scripts can render text and text lengths.
+import {
+  isSqlText,
+  sqlPrintedLength,
+  sqlPrintedLiteral,
+} from '../../meta/sql-values.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
+import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { asciiLowercase, SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
@@ -163,6 +168,9 @@ const identifierParts = (reference) => reference.parts ?? [reference.name];
 
 function bindColumns(expression, variable, qualifiers, line) {
   return rewrite(expression, (current) => {
+    if (current.kind === 'SqlCast') {
+      throw new SyntaxError('Unsupported SQL cast in a relational query', line);
+    }
     if (current.kind !== 'Name') {
       return current;
     }
@@ -183,6 +191,109 @@ function bindColumns(expression, variable, qualifiers, line) {
     }
     return node('Index', { array: name(variable), index: text(parts.at(-1)) });
   });
+}
+
+function callArguments(value, name, arity) {
+  return value?.kind === 'Call' &&
+    asciiLowercase(value.callee) === name &&
+    value.arguments.length === arity
+    ? value.arguments
+    : [];
+}
+
+function castOperand(value, type) {
+  return value?.kind === 'SqlCast' && value.target === type
+    ? value.operand
+    : undefined;
+}
+
+function literalText(value) {
+  if (isSqlText(value) && !value.value.includes('\0')) {
+    return value;
+  }
+  const [hex] = callArguments(castOperand(value, 'text'), 'unhex', 1);
+  if (
+    hex?.kind !== 'Text' ||
+    hex.value.length % 2 !== 0 ||
+    /[^0-9a-f]/iu.test(hex.value)
+  ) {
+    return undefined;
+  }
+  const bytes = Uint8Array.from(hex.value.match(/../gu) ?? [], (byte) =>
+    Number.parseInt(byte, 16)
+  );
+  try {
+    return text(
+      new globalThis.TextDecoder('utf-8', {
+        fatal: true,
+        ignoreBOM: true,
+      }).decode(bytes)
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function scalarLength(operand) {
+  const direct = literalText(operand);
+  if (direct && !direct.value.includes('\0')) {
+    return direct;
+  }
+  const [unhex] = callArguments(castOperand(operand, 'text'), 'unhex', 1);
+  const [hex, zeros, nonzero] = callArguments(unhex, 'replace', 3);
+  if (
+    zeros?.kind === 'Text' &&
+    zeros.value === '00' &&
+    nonzero?.kind === 'Text' &&
+    nonzero.value === '11'
+  ) {
+    return literalText(callArguments(hex, 'hex', 1)[0]);
+  }
+  return undefined;
+}
+
+function lengthProjection(value) {
+  const [operand] = callArguments(value, 'length', 1);
+  const bytes = literalText(castOperand(operand, 'blob'));
+  if (bytes) {
+    return runtimeOperation('TextUtf8Length', [bytes]);
+  }
+  const scalars = scalarLength(operand);
+  if (scalars) {
+    return runtimeOperation('TextLength', [scalars]);
+  }
+  if (
+    value.kind === 'SqlBinary' &&
+    value.operator === 'divide' &&
+    value.right.kind === 'Number' &&
+    value.right.value === 2
+  ) {
+    const [hex] = callArguments(value.left, 'length', 1);
+    const text = literalText(callArguments(hex, 'hex', 1)[0]);
+    if (text) {
+      return runtimeOperation('TextUtf8Length', [text]);
+    }
+  }
+  return undefined;
+}
+
+function writeTextLength(emitter, length) {
+  const value = length.arguments[0].value;
+  const hasNul = value.includes('\0');
+  const literal = hasNul
+    ? `CAST(unhex('${Array.from(
+        new globalThis.TextEncoder().encode(value),
+        (byte) => byte.toString(16).padStart(2, '0')
+      ).join('')}') AS TEXT)`
+    : emitter.quote(value);
+  if (length.kind === 'TextUtf8Length') {
+    return `length(CAST(${literal} AS BLOB))`;
+  }
+  // Changing every pair of zero nibbles removes NUL bytes without changing
+  // the continuation-byte class of any byte.
+  return hasNul
+    ? `length(CAST(unhex(replace(hex(${literal}), '00', '11')) AS TEXT))`
+    : `length(${literal})`;
 }
 
 function writeProjection(emitter, projection, variable) {
@@ -264,7 +375,7 @@ const parser = (Base) =>
         program.items.some((item) => item.kind === 'Evaluate')
       ) {
         throw new SyntaxError(
-          'SQL mixes literal output and relational queries',
+          'SQL mixes script output and relational queries',
           1
         );
       }
@@ -278,6 +389,14 @@ const parser = (Base) =>
     primary() {
       if (this.accept('null')) {
         return node('Null');
+      }
+      if (this.is('(', 1) && this.accept('cast')) {
+        this.expect('(');
+        const operand = this.expression();
+        this.expect('as');
+        const target = asciiLowercase(this.expectName());
+        this.expect(')');
+        return node('SqlCast', { operand, target });
       }
       if (
         this.peek().type === 'name' &&
@@ -301,9 +420,19 @@ const parser = (Base) =>
       }
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();
-      if (projection?.kind === 'Text' && !this.is('from')) {
-        const output = node('Print', { value: projection, newline: true });
-        if (sqlPrintedLiteral(output) === undefined) {
+      if (projection && !this.is('from')) {
+        const value =
+          projection.kind === 'Text'
+            ? projection
+            : lengthProjection(projection);
+        if (!value) {
+          throw new SyntaxError('Unsupported standalone SQL projection', line);
+        }
+        const output = node('Print', { value, newline: true });
+        if (
+          sqlPrintedLiteral(output) === undefined &&
+          sqlPrintedLength(output) === undefined
+        ) {
           throw new SyntaxError(
             'SQLite cannot render this literal unchanged',
             line
@@ -362,6 +491,10 @@ const parser = (Base) =>
 const emitter = (Base) =>
   class SqlEmitter extends Base {
     print(statement) {
+      const length = sqlPrintedLength(statement);
+      if (length) {
+        return `SELECT ${writeTextLength(this, length)};`;
+      }
       const literal = sqlPrintedLiteral(statement);
       if (literal === undefined) {
         throw new Error('SQL output requires a printable literal text line');

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import {
   createTranslator,
   checkText,
+  checkEquivalence,
   naturalLanguageIds,
 } from '../src/index.js';
 import { sameMeaning, rewrite } from '../src/meta/tree.js';
@@ -68,6 +69,56 @@ describe('SQLite script output', () => {
         javascript
       );
     }
+  });
+
+  it('preserves both text units when specializing an output procedure', () => {
+    const source = `function report(sample) {
+      console.log(Array.from(sample).length);
+      console.log(new TextEncoder().encode(sample).length);
+    }
+    report("\\uFEFF\\0é😀 ");
+    report("it’s a test");`;
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const statements = translator.toMeta(result.translation, 'sql').main
+      .statements;
+    assert.deepEqual(
+      statements.map(({ value }) => [value.kind, value.arguments[0].value]),
+      [
+        ['TextLength', '\uFEFF\0é😀 '],
+        ['TextUtf8Length', '\uFEFF\0é😀 '],
+        ['TextLength', 'it’s a test'],
+        ['TextUtf8Length', 'it’s a test'],
+      ]
+    );
+    const changed = result.translation.replace(' AS BLOB', ' AS TEXT');
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  });
+
+  it('requires proven literal text and declines procedures with other effects', () => {
+    for (const sql of [
+      'SELECT length(NULL);',
+      'SELECT length(12);',
+      "SELECT length(CAST(unhex('ff') AS TEXT));",
+      "SELECT length(CAST(unhex('00') AS TEXT));",
+      "SELECT length(hex('é')) / 2.0;",
+      "SELECT length(CAST(unhex(replace(hex('é'), '00', '80')) AS TEXT));",
+    ]) {
+      assert.throws(() => translator.toMeta(sql, 'sql'), undefined, sql);
+    }
+    const source = `function report(sample) {
+      sample = "another value";
+      console.log(Array.from(sample).length);
+    }
+    report("original value");`;
+    assert.throws(
+      () => translator.translate(source, 'javascript', 'sql'),
+      /non-query-program/
+    );
   });
 });
 

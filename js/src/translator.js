@@ -33,6 +33,7 @@ import {
   understandingRules,
 } from './formal/rules.js';
 import { inferTypes } from './meta/types.js';
+import { lowerSqlOutput } from './meta/sql-values.js';
 import {
   lowerIntegerArithmetic,
   normalizeMachineIntegerZero,
@@ -550,6 +551,10 @@ function listLanguages() {
   ];
 }
 
+function adaptProgram(program, settings) {
+  return lowerSqlOutput(adaptNativeCProgram(program, settings), settings.to);
+}
+
 const listNaturalLanguages = () =>
   naturalLanguageIds().map((id) => {
     const { label, base } = naturalLanguage(id);
@@ -748,7 +753,7 @@ export function createGrammarTranslator(settings = {}) {
       return inCommentLanguage(rounded, options);
     }
     const sequenced = lowerEvaluationOrder(rounded, settings);
-    const adapted = adaptNativeCProgram(
+    const adapted = adaptProgram(
       applyRules(sequenced, context, settings),
       settings
     );

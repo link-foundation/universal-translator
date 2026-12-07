@@ -396,7 +396,7 @@ ontology:
     gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
   non-selection-program:
     is: shape
-    gloss: 'a program with functions or whose nontrivia statements are neither all query evaluations nor all SQLite literal text lines'
+    gloss: 'a program with functions or whose nontrivia statements are neither all query evaluations nor all supported SQLite output lines'
   deferred:
     is: shape
     gloss: 'a false eager flag'

@@ -1,3 +1,5 @@
+import { walk } from './tree.js';
+
 // Nullable SQL operations have their own value and truth contracts.
 export const sqlBinaryOperators = new Set([
   'add',
@@ -48,4 +50,148 @@ export function sqlPrintedLiteral(statement) {
     }
   }
   return value.value;
+}
+
+const isLayout = ({ kind }) => kind === 'Comment' || kind === 'Blank';
+const isTextLength = ({ kind }) =>
+  kind === 'TextLength' || kind === 'TextUtf8Length';
+
+export function isSqlSelection({ kind, expression }) {
+  if (kind !== 'Evaluate' || expression?.kind !== 'Query') {
+    return false;
+  }
+  // Core text length operations are available in standalone script output.
+  let hasTextLength = false;
+  walk(expression, (part) => {
+    hasTextLength ||= isTextLength(part);
+  });
+  return !hasTextLength;
+}
+
+export function isSqlText(value) {
+  return (
+    value?.kind === 'Text' &&
+    typeof value.value === 'string' &&
+    !/[\uD800-\uDFFF]/u.test(value.value)
+  );
+}
+
+export function sqlPrintedLength(statement) {
+  const { kind, value, newline } = statement;
+  return kind === 'Print' &&
+    newline === true &&
+    value &&
+    isTextLength(value) &&
+    value.arguments?.length === 1 &&
+    isSqlText(value.arguments[0])
+    ? value
+    : undefined;
+}
+
+export function isSqlOutput(statement) {
+  return (
+    sqlPrintedLiteral(statement) !== undefined ||
+    sqlPrintedLength(statement) !== undefined
+  );
+}
+
+const functionFields = new Set([
+  'kind',
+  'name',
+  'parameters',
+  'returnType',
+  'body',
+  'comments',
+  'blankAfter',
+]);
+
+function inlineOutput(statement, bindings) {
+  if (isLayout(statement) || isSqlOutput(statement)) {
+    return statement;
+  }
+  const value = statement.value;
+  const [argument] = value?.arguments ?? [];
+  if (statement.kind !== 'Print' || argument?.kind !== 'Name') {
+    return undefined;
+  }
+  const result = {
+    ...statement,
+    value: { ...value, arguments: [bindings.get(argument.name)] },
+  };
+  return value.arguments.length === 1 && sqlPrintedLength(result)
+    ? result
+    : undefined;
+}
+
+function inlineCall(statement, functions) {
+  if (isLayout(statement) || isSqlOutput(statement)) {
+    return [statement];
+  }
+  const call = statement.expression;
+  if (statement.kind !== 'Evaluate' || call?.kind !== 'Call') {
+    return undefined;
+  }
+  const fn = functions.get(call.callee);
+  if (
+    !fn ||
+    call.arguments.length !== fn.parameters.length ||
+    !call.arguments.every(isSqlText)
+  ) {
+    return undefined;
+  }
+  const bindings = new Map(
+    fn.parameters.map(({ name }, index) => [name, call.arguments[index]])
+  );
+  const outputs = fn.body.statements.map((item) =>
+    inlineOutput(item, bindings)
+  );
+  return outputs.every(Boolean) ? outputs : undefined;
+}
+
+function outputFunctions(functions) {
+  const byName = new Map();
+  for (const fn of functions) {
+    if (
+      byName.has(fn.name) ||
+      fn.kind !== 'Function' ||
+      fn.returnType !== 'nothing' ||
+      fn.comments?.length ||
+      !fn.body?.statements ||
+      !fn.parameters?.every(({ type }) => type === 'text') ||
+      !Object.keys(fn).every((field) => functionFields.has(field))
+    ) {
+      return undefined;
+    }
+    byName.set(fn.name, fn);
+  }
+  return byName;
+}
+
+// SQLite scripts can specialize output procedures called only with literal text.
+// Each argument is inert, and every inlined statement has a single ordered effect.
+export function lowerSqlOutput(program, target) {
+  const { functions, main } = program;
+  if (
+    target !== 'sql' ||
+    !functions?.length ||
+    !main?.statements ||
+    main.parameters?.length ||
+    program.definitions?.length ||
+    program.imports?.length
+  ) {
+    return program;
+  }
+  const byName = outputFunctions(functions);
+  if (!byName) {
+    return program;
+  }
+  const outputs = main.statements.map((item) => inlineCall(item, byName));
+  if (!outputs.every(Boolean)) {
+    return program;
+  }
+  return {
+    ...program,
+    functions: [],
+    main: { ...main, statements: outputs.flat() },
+  };
 }
