@@ -5,7 +5,7 @@ use crate::formal::machine_reader_shared::procedure;
 
 pub(super) const ARRAY_INDEX: &str = "jvm_array_index";
 
-impl MainBody<'_, '_> {
+impl MainBody<'_, '_, '_> {
     pub(super) fn check_array_index(&mut self, length: i64, write: bool) {
         self.uses_array_index = true;
         let temporary = self.slot_names.len();

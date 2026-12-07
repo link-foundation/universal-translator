@@ -30,6 +30,9 @@ const localIncrement = readFileSync(
     import.meta.url
   )
 );
+const privateCalls = readFileSync(
+  new URL('../../examples/programs/binary/PrivateCalls.class', import.meta.url)
+);
 // The final method attribute contains 35 frame bytes before the class attributes.
 const frameTable = stackFrames.length - 2 - 35;
 
@@ -180,6 +183,41 @@ describe('JVM class files', () => {
     for (const [source, message] of invalid) {
       expect(() => readJvmClass(source)).toThrow(message);
     }
+  });
+});
+
+describe('JVM private static methods', () => {
+  it('lifts typed calls, including overloads and two-slot parameters', () => {
+    const { main, functions } = readJvmClass(privateCalls);
+    expect(main.code.filter(([kind]) => kind === 'call').slice(0, 3)).toEqual([
+      ['call', 'jvm_method2', 3],
+      ['call', 'jvm_method3', 1],
+      ['call', 'jvm_method5', 1],
+    ]);
+    expect(
+      functions.find(({ name }) => name === 'jvm_method4').returnType
+    ).toBe('text');
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(privateCalls);
+    for (const language of ['javascript', 'python']) {
+      const source = translator.translateJvmClass(privateCalls, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+
+  it('rejects a return opcode and invocation operands inconsistent with their descriptors', () => {
+    const wrongReturn = replaceBytes([0x2c, 0xb0], [0x2c, 0xac], privateCalls);
+    const wrongArgument = replaceBytes(
+      [0xb8, 0, 0x1d, 0xb8, 0, 0x21],
+      [0xb8, 0, 0x1d, 0xb8, 0, 0x0f],
+      privateCalls
+    );
+    expect(() => readJvmClass(wrongReturn)).toThrow('return does not match');
+    expect(() => readJvmClass(wrongArgument)).toThrow(
+      'expected int on the instruction stack'
+    );
   });
 });
 

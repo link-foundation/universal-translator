@@ -14,7 +14,7 @@ pub(super) struct Loop {
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
     match bytes[position] {
         0x10 | 0x12 | 0x15 | 0x16 | 0x19 | 0x36 | 0x37 | 0x3a | 0xbc => 2,
-        0x11 | 0x13 | 0x14 | 0x84 | 0x99..=0xa4 | 0xa7 | 0xb2 | 0xb6 => 3,
+        0x11 | 0x13 | 0x14 | 0x84 | 0x99..=0xa4 | 0xa7 | 0xb2 | 0xb6 | 0xb8 => 3,
         0xc4 if bytes.get(position + 1) == Some(&0x84) => 6,
         _ => 1,
     }
@@ -78,7 +78,7 @@ pub(super) fn loops(reader: &Reader<'_>) -> Result<BTreeMap<usize, Loop>> {
     Ok(loops)
 }
 
-impl MainBody<'_, '_> {
+impl MainBody<'_, '_, '_> {
     pub(super) fn constant_branch(
         &mut self,
         relation: &'static str,

@@ -437,6 +437,31 @@ function verificationKind(value) {
   }
 }
 
+function staticSignature(descriptor) {
+  const [signature, parameters, result] =
+    /^\(((?:I|J|Ljava\/lang\/String;)*)\)(I|J|Ljava\/lang\/String;|V)$/u.exec(
+      descriptor
+    ) ?? [];
+  if (!signature) {
+    return undefined;
+  }
+  const types = { I: 'int', J: 'long', 'Ljava/lang/String;': 'text' };
+  return {
+    parameters: (parameters.match(/I|J|Ljava\/lang\/String;/gu) ?? []).map(
+      (type) => types[type]
+    ),
+    result: types[result],
+  };
+}
+
+function methodLocals(method) {
+  return method.main
+    ? [argumentsClass]
+    : method.constructorBody
+      ? ['uninitialized-this']
+      : method.parameters.map((type) => verificationKind({ type }));
+}
+
 function validateTypes(code, expected, actual, location) {
   if (
     expected.length !== actual.length ||
@@ -470,29 +495,38 @@ function mergeLocal(first, second) {
   if (first?.type !== second?.type) {
     return undefined;
   }
-  if (first?.type === 'array') {
-    return first.array === second.array ? first : undefined;
+  switch (first?.type) {
+    case 'array':
+      return first.array === second.array ? first : undefined;
+    case 'text':
+      return { type: 'text', width: 1 };
+    case 'int':
+    case 'long':
+      return first.value === second.value
+        ? first
+        : { ...first, value: undefined };
+    default:
+      return undefined;
   }
-  if (first?.type !== 'int' && first?.type !== 'long') {
-    return undefined;
-  }
-  return first?.value === second?.value
-    ? first
-    : { ...first, value: undefined };
 }
 
 const localOpcodes = [
   [0x15, 0x1a, 'int', false],
   [0x16, 0x1e, 'long', false],
-  [0x19, 0x2a, 'array', false],
+  [0x19, 0x2a, 'reference', false],
   [0x36, 0x3b, 'int', true],
   [0x37, 0x3f, 'long', true],
-  [0x3a, 0x4b, 'array', true],
+  [0x3a, 0x4b, 'reference', true],
 ];
 const arrayOpcodes = new Set([0x2e, 0x33, 0x4f, 0x54, 0xbc, 0xbe]);
 const arrayTypes = new Map([
   [4, '[Z'],
   [10, '[I'],
+]);
+const returnTypes = new Map([
+  [0xac, 'int'],
+  [0xad, 'long'],
+  [0xb0, 'text'],
 ]);
 
 function localOperation(reader, opcode) {
@@ -507,16 +541,44 @@ function localOperation(reader, opcode) {
   return undefined;
 }
 
-class MainBody {
-  constructor(reader, pool, stackLimit, slotCount, frames) {
+class MethodBody {
+  constructor(reader, pool, stackLimit, slotCount, frames, context) {
     this.reader = reader;
     this.pool = pool;
     this.stackLimit = stackLimit;
     this.stack = [];
     this.depth = 0;
     this.locals = Array(slotCount);
-    this.locals[0] = { type: 'arguments' };
+    const { method, owner, methods } = context;
+    this.method = method;
+    this.owner = owner;
+    this.methods = methods;
+    const parameterSlots = [];
+    let slot = 0;
+    for (const type of method.parameters) {
+      const width = verificationWidth(verificationKind({ type }));
+      parameterSlots.push(slot);
+      this.locals[slot] = { type, width };
+      if (width === 2) {
+        this.locals[slot + 1] = padding;
+      }
+      slot += width;
+    }
+    if (method.main) {
+      this.locals[0] = { type: 'arguments' };
+    }
+    const unusedSlots = Array.from(
+      { length: slotCount },
+      (_, index) => index
+    ).filter((index) => !parameterSlots.includes(index));
+    this.slots = [];
+    [...parameterSlots, ...unusedSlots].forEach((raw, index) => {
+      this.slots[raw] = index;
+    });
     this.slotNames = Array.from(this.locals, (_, i) => `jvm_local${i}`);
+    this.slotTypes = method.parameters.map((type) =>
+      type === 'text' ? 'text' : 'integer'
+    );
     this.code = [];
     this.frames = frames;
     this.branchDepth = 0;
@@ -550,10 +612,15 @@ class MainBody {
     this.push({ type, width: type === 'long' ? 2 : 1, value });
     this.code.push(instruction);
     if (materialize) {
-      const slot = this.slotNames.length;
-      this.slotNames.push(`jvm_value${slot}`);
-      this.code.push(['store', slot], ['load', slot]);
+      this.materialize();
     }
+  }
+
+  materialize(type) {
+    const slot = this.slotNames.length;
+    this.slotNames.push(`jvm_value${slot}`);
+    this.slotTypes[slot] = type;
+    this.code.push(['store', slot], ['load', slot]);
   }
 
   increment(wide) {
@@ -573,11 +640,12 @@ class MainBody {
           : BigInt.asIntN(32, local.value + amount),
     };
     this.usesI32Add = true;
+    const mapped = this.slots[slot];
     this.code.push(
-      ['load', slot],
+      ['load', mapped],
       ['push', Number(amount)],
       ['call', addHelper, 2],
-      ['store', slot]
+      ['store', mapped]
     );
   }
 
@@ -596,33 +664,59 @@ class MainBody {
 
   local([slot, type, write]) {
     const previous = this.locals[slot];
+    if (type === 'reference') {
+      type = (write ? this.stack.at(-1) : previous)?.type;
+      if (type !== 'array' && type !== 'text') {
+        throw this.reader.error('unsupported reference local');
+      }
+    }
+    this.validateLocal(slot, type, previous);
+    if (type === 'array') {
+      this.arrayLocal(slot, previous, write);
+      return;
+    }
+    const mapped = this.slots[slot];
+    if (write) {
+      this.storeLocal(slot, type, mapped, previous);
+    } else if (!previous) {
+      throw this.reader.error('load before local initialization');
+    } else if (type === 'text') {
+      this.push({ type, width: 1 });
+      this.code.push(['load', mapped]);
+      this.materialize('text');
+    } else {
+      this.pushInteger(type, previous.value, ['load', mapped], true);
+    }
+  }
+
+  validateLocal(slot, type, previous) {
     if (
-      slot === 0 ||
+      (slot === 0 && this.method.main) ||
       slot + (type === 'long' ? 1 : 0) >= this.locals.length ||
       (previous && previous.type !== type) ||
       (type === 'long' && ![undefined, padding].includes(this.locals[slot + 1]))
     ) {
       throw this.reader.error('invalid or retyped local slot');
     }
-    if (type === 'array') {
-      this.arrayLocal(slot, previous, write);
-      return;
+  }
+
+  storeLocal(slot, type, mapped, previous) {
+    if (this.branchDepth && !previous) {
+      if (type === 'text') {
+        throw this.reader.error(
+          'text local must be initialized before a branch'
+        );
+      }
+      this.branchLocals.add(mapped);
     }
-    if (write) {
-      if (this.branchDepth && !previous) {
-        this.branchLocals.add(slot);
-      }
-      this.locals[slot] = this.pop(type);
-      if (type === 'long') {
-        this.locals[slot + 1] = padding;
-      }
-      this.code.push(['store', slot]);
-    } else {
-      if (!previous) {
-        throw this.reader.error('load before local initialization');
-      }
-      this.pushInteger(type, previous.value, ['load', slot], true);
+    this.locals[slot] = this.pop(type);
+    if (type === 'long') {
+      this.locals[slot + 1] = padding;
     }
+    if (type === 'text') {
+      this.slotTypes[mapped] = 'text';
+    }
+    this.code.push(['store', mapped]);
   }
 
   pushArray(array) {
@@ -748,7 +842,9 @@ class MainBody {
       const index = opcode === 0x12 ? reader.u1() : reader.u2();
       const [tag, value] = constant(reader, pool, index, 3, 8);
       if (tag === 8) {
-        this.push({ type: 'text', width: 1, value: text(reader, pool, value) });
+        const content = text(reader, pool, value);
+        this.push({ type: 'text', width: 1, value: content });
+        this.code.push(['text-value', content]);
       } else {
         this.pushInteger('int', value, ['push', Number(value)]);
       }
@@ -838,21 +934,58 @@ class MainBody {
     const value = type ? this.pop(type) : undefined;
     this.pop('stdout');
     if (type === 'text') {
-      if (
-        [...value.value].some(
-          (character) => character < ' ' && !'\t\n\r'.includes(character)
-        )
-      ) {
-        throw this.reader.error(
-          'printed string contains an unsupported control character'
-        );
-      }
-      this.code.push(['print-text', value.value]);
+      this.printText(value.value);
     } else if (type) {
       this.code.push(['print-integer']);
     }
     if (name === 'println') {
       this.code.push(['print-newline']);
+    }
+  }
+
+  printText(value) {
+    if (
+      [...(value ?? '')].some((char) => char < ' ' && !'\t\n\r'.includes(char))
+    ) {
+      throw this.reader.error(
+        'printed string contains an unsupported control character'
+      );
+    }
+    const last = this.code.at(-1);
+    if (
+      value !== undefined &&
+      last?.[0] === 'text-value' &&
+      last[1] === value
+    ) {
+      this.code.pop();
+      this.code.push(['print-text', value]);
+    } else {
+      this.code.push(['print-text-value']);
+    }
+  }
+
+  invokeStatic() {
+    const [owner, name, descriptor] = member(this.reader, this.pool, 10);
+    const method = this.methods.find(
+      (candidate) =>
+        !candidate.main &&
+        !candidate.constructorBody &&
+        candidate.name === name &&
+        candidate.descriptor === descriptor
+    );
+    if (owner !== this.owner || !method) {
+      throw this.reader.error(
+        `unsupported static method ${owner}.${name}${descriptor}`
+      );
+    }
+    for (const type of method.parameters.toReversed()) {
+      this.pop(type);
+    }
+    this.code.push(['call', method.binding, method.parameters.length]);
+    if (method.result) {
+      const type = method.result;
+      this.push({ type, width: verificationWidth(verificationKind({ type })) });
+      this.materialize(type === 'text' ? 'text' : 'integer');
     }
   }
 
@@ -876,12 +1009,14 @@ class MainBody {
         'unexpected values on the instruction stack at return'
       );
     }
-    this.code.push(['return-nothing']);
-    const main = {
-      name: 'main',
-      parameterCount: 0,
+    const { binding, parameters, result } = this.method;
+    const procedure = {
+      name: binding,
+      parameterCount: parameters.length,
       slotNames: this.slotNames,
-      returns: false,
+      slotTypes: this.slotTypes,
+      returnType: result === 'text' ? 'text' : undefined,
+      returns: Boolean(result),
       comments: [],
       code: [
         ...[...this.branchLocals].flatMap((slot) => [
@@ -891,7 +1026,7 @@ class MainBody {
         ...this.code,
       ],
     };
-    const procedures = [main];
+    const procedures = [procedure];
     if (this.usesI32Add) {
       procedures.push(i32AddProcedure(addHelper));
     }
@@ -956,6 +1091,8 @@ class MainBody {
       this.loadStdout();
     } else if (opcode === 0xb6) {
       this.output();
+    } else if (opcode === 0xb8) {
+      this.invokeStatic();
     } else {
       throw this.reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
     }
@@ -1073,6 +1210,17 @@ class MainBody {
     }
   }
 
+  returnInstruction(opcode) {
+    const type = returnTypes.get(opcode);
+    if (type !== this.method.result || (!type && opcode !== 0xb1)) {
+      throw this.reader.error('return does not match the method descriptor');
+    }
+    if (type) {
+      this.pop(type);
+    }
+    this.code.push([type ? 'return' : 'return-nothing']);
+  }
+
   section(end, jumpLimit, currentLoop) {
     const { reader } = this;
     while (reader.offset < end) {
@@ -1084,7 +1232,8 @@ class MainBody {
         continue;
       }
       const opcode = reader.u1();
-      if (opcode === 0xb1 && !this.branchDepth) {
+      if (opcode >= 0xac && opcode <= 0xb1 && !this.branchDepth) {
+        this.returnInstruction(opcode);
         return;
       }
       if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
@@ -1139,10 +1288,16 @@ function defaultConstructor(reader, pool, stackLimit, frames, name) {
   reader.finish();
 }
 
-function readMethodCode(body, pool, main, thisClass) {
+function readMethodCode(body, pool, context) {
+  const { method, owner } = context;
   const stackLimit = body.u2();
   const slotCount = body.u2();
-  if (slotCount < 1 || slotCount > 256 || stackLimit > 256) {
+  const initial = methodLocals(method);
+  if (
+    slotCount < verificationSlots(initial) ||
+    slotCount > 256 ||
+    stackLimit > 256
+  ) {
     throw body.error('unsupported max_stack or max_locals');
   }
   const code = body.field(body.u4());
@@ -1153,62 +1308,98 @@ function readMethodCode(body, pool, main, thisClass) {
   let frames = [];
   attributes(body, pool, (field, attribute) => {
     if (attribute === 'StackMapTable') {
-      const initial = [main ? argumentsClass : 'uninitialized-this'];
       frames = stackMapTable(field, pool, code, initial, slotCount, stackLimit);
     } else {
       debugAttribute(field, attribute, pool, 'code');
     }
   });
   const stackMaps = new StackMaps(frames);
-  if (main) {
-    return new MainBody(code, pool, stackLimit, slotCount, stackMaps).read();
+  if (!method.constructorBody) {
+    return new MethodBody(
+      code,
+      pool,
+      stackLimit,
+      slotCount,
+      stackMaps,
+      context
+    ).read();
   }
-  defaultConstructor(code, pool, stackLimit, stackMaps, thisClass);
+  defaultConstructor(code, pool, stackLimit, stackMaps, owner);
+  return [];
 }
 
-function readMethods(reader, pool, thisClass) {
+function readMethod(reader, pool, index, names) {
+  const flags = reader.u2();
+  const name = text(reader, pool, reader.u2());
+  const descriptor = text(reader, pool, reader.u2());
+  const main =
+    name === 'main' && flags === 9 && descriptor === '([Ljava/lang/String;)V';
+  const constructorBody =
+    name === '<init>' && [0, 1, 2, 4].includes(flags) && descriptor === '()V';
+  const signature =
+    flags === 10 &&
+    name.length &&
+    ![...'.;[/<>()'].some((char) => name.includes(char))
+      ? staticSignature(descriptor)
+      : undefined;
+  const key = name + descriptor;
+  if ((!main && !constructorBody && !signature) || names.has(key)) {
+    throw reader.error(`unsupported or duplicate method ${name}${descriptor}`);
+  }
+  names.add(key);
+  const { parameters, result } = signature ?? { parameters: [] };
+  return {
+    name,
+    descriptor,
+    main,
+    constructorBody,
+    code: readMethodAttributes(reader, pool),
+    binding: main ? 'main' : `jvm_method${index}`,
+    parameters,
+    result,
+  };
+}
+
+function readMethodAttributes(reader, pool) {
+  let code;
+  attributes(reader, pool, (body, attribute) => {
+    if (attribute === 'Code') {
+      code = body.field(body.end - body.offset);
+    } else if (attribute === 'Exceptions') {
+      // The Code exception table describes handlers and is validated separately.
+      const count = body.u2();
+      for (let index = 0; index < count; index += 1) {
+        className(body, pool, body.u2());
+      }
+    } else {
+      throw body.error(`unsupported method attribute ${attribute}`);
+    }
+  });
+  reader.expect(Boolean(code), true, 'expected a Code attribute');
+  return code;
+}
+
+function readMethods(reader, pool, owner) {
   const count = reader.u2();
-  if (count < 1 || count > 2) {
-    throw reader.error('expected main and an optional default constructor');
+  if (count < 1 || count > 64) {
+    throw reader.error('unsupported number of methods');
   }
   const names = new Set();
-  const methods = [];
-  for (let index = 0; index < count; index += 1) {
-    const flags = reader.u2();
-    const name = text(reader, pool, reader.u2());
-    const descriptor = text(reader, pool, reader.u2());
-    const main =
-      name === 'main' && flags === 9 && descriptor === '([Ljava/lang/String;)V';
-    const constructor =
-      name === '<init>' && [0, 1, 2, 4].includes(flags) && descriptor === '()V';
-    if ((!main && !constructor) || names.has(name)) {
-      throw reader.error(
-        `unsupported or duplicate method ${name}${descriptor}`
-      );
+  const methods = Array.from({ length: count }, (_, index) =>
+    readMethod(reader, pool, index, names)
+  );
+  const procedures = new Map();
+  for (const method of methods) {
+    for (const procedure of readMethodCode(method.code, pool, {
+      method,
+      methods,
+      owner,
+    })) {
+      procedures.set(procedure.name, procedure);
     }
-    names.add(name);
-    let hasCode = false;
-    attributes(reader, pool, (body, attribute) => {
-      if (attribute === 'Code') {
-        const method = readMethodCode(body, pool, main, thisClass);
-        if (method) {
-          methods.push(...method);
-        }
-        hasCode = true;
-      } else if (attribute === 'Exceptions') {
-        // Checked exception declarations are metadata. The Code exception
-        // table describes handlers and is validated separately.
-        const count = body.u2();
-        for (let index = 0; index < count; index += 1) {
-          className(body, pool, body.u2());
-        }
-      } else {
-        throw body.error(`unsupported method attribute ${attribute}`);
-      }
-    });
-    reader.expect(hasCode, true, 'expected a Code attribute');
+    method.code.finish();
   }
-  return methods;
+  return [...procedures.values()];
 }
 
 export function readJvmClass(source) {

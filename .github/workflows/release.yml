@@ -542,6 +542,7 @@ jobs:
           bun experiments/issue-57-session/nasm-puts.mjs target/debug/universal-translator
           bun experiments/issue-57-session/jasmin-println.mjs target/debug/universal-translator
           bun experiments/issue-57-session/jvm-stack-maps.mjs target/debug/universal-translator
+          bun experiments/issue-57-session/jvm-private-calls.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@2 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
@@ -680,6 +681,7 @@ jobs:
               bun experiments/issue-57-session/repeat-a-string-binaries.mjs
               bun experiments/issue-16-jvm-class.mjs
               bun experiments/issue-57-session/jvm-stack-maps.mjs
+              bun experiments/issue-57-session/jvm-private-calls.mjs
               bun experiments/issue-57-session/100-doors-fortran.mjs
               bun experiments/issue-57-session/greatest-common-divisor.mjs
             '

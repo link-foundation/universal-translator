@@ -9,6 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 mod arrays;
 #[path = "machine_reader_jvm_flow.rs"]
 mod flow;
+#[path = "machine_reader_jvm_methods.rs"]
+mod methods;
+use methods::{Method, read_methods};
 
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CONSTANTS: usize = 4096;
@@ -20,6 +23,7 @@ const ADD_HELPER: &str = "jvm_i32_add";
 const SUBTRACT_HELPER: &str = "jvm_i32_subtract";
 type Result<T> = std::result::Result<T, GrammarError>;
 
+#[derive(Clone, Copy)]
 struct Reader<'a> {
     source: &'a [u8],
     offset: usize,
@@ -219,10 +223,10 @@ impl Pool {
     }
 }
 
-fn attributes(
-    reader: &mut Reader<'_>,
+fn attributes<'source>(
+    reader: &mut Reader<'source>,
     pool: &Pool,
-    mut read: impl FnMut(&mut Reader<'_>, &str) -> Result<()>,
+    mut read: impl FnMut(&mut Reader<'source>, &str) -> Result<()>,
 ) -> Result<()> {
     let count = reader.u2()?;
     reader.expect(count <= 16, "too many attributes")?;
@@ -345,7 +349,7 @@ impl<'pool> StackMaps<'pool> {
         body: &mut Reader<'_>,
         pool: &'pool Pool,
         code: &Reader<'_>,
-        initial: Verification<'pool>,
+        initial: Vec<Verification<'pool>>,
         local_limit: usize,
         stack_limit: usize,
     ) -> Result<Self> {
@@ -355,7 +359,7 @@ impl<'pool> StackMaps<'pool> {
             "too many stack map frames",
         )?;
         let mut offset = code.offset - 1;
-        let mut locals = vec![initial];
+        let mut locals = initial;
         let mut frames = Vec::with_capacity(count);
         for _ in 0..count {
             let tag = body.u1()?;
@@ -499,7 +503,7 @@ struct PrimitiveArray {
 enum Value<'a> {
     Number(Kind, Option<i64>),
     Array { id: usize, load: usize },
-    Text(&'a str),
+    Text(Option<&'a str>),
     Stdout,
 }
 
@@ -518,8 +522,10 @@ impl Value<'_> {
 enum Local {
     Empty,
     Reserved,
+    Arguments,
     Integer(Kind, Option<i64>),
     Array(usize),
+    Text,
 }
 
 impl Local {
@@ -553,7 +559,7 @@ fn local_operation(reader: &mut Reader<'_>, opcode: u8) -> Result<Option<(usize,
     Ok(None)
 }
 
-struct MainBody<'source, 'pool> {
+struct MainBody<'source, 'pool, 'methods> {
     reader: Reader<'source>,
     pool: &'pool Pool,
     stack: Vec<Value<'pool>>,
@@ -562,6 +568,11 @@ struct MainBody<'source, 'pool> {
     locals: Vec<Local>,
     arrays: Vec<PrimitiveArray>,
     slot_names: Vec<String>,
+    slot_types: Vec<String>,
+    slots: Vec<usize>,
+    method: &'methods Method<'source, 'pool>,
+    methods: &'methods [Method<'source, 'pool>],
+    owner: &'pool str,
     code: Vec<Instruction>,
     frames: StackMaps<'pool>,
     uses_i32_add: bool,
@@ -572,7 +583,7 @@ struct MainBody<'source, 'pool> {
     loops: BTreeMap<usize, flow::Loop>,
 }
 
-impl<'pool> MainBody<'_, 'pool> {
+impl<'pool> MainBody<'_, 'pool, '_> {
     fn push(&mut self, value: Value<'pool>) -> Result<()> {
         self.depth += value.kind().width();
         self.reader.expect(
@@ -617,12 +628,26 @@ impl<'pool> MainBody<'_, 'pool> {
         self.push(Value::Number(kind, value))?;
         self.code.push(instruction);
         if materialize {
-            let slot = self.slot_names.len();
-            self.slot_names.push(format!("jvm_value{slot}"));
-            self.code
-                .extend([Instruction::Store(slot), Instruction::Load(slot)]);
+            self.materialize(None);
         }
         Ok(())
+    }
+
+    fn materialize(&mut self, kind: Option<&str>) {
+        let slot = self.slot_names.len();
+        self.slot_names.push(format!("jvm_value{slot}"));
+        if let Some(kind) = kind {
+            self.set_slot_type(slot, kind);
+        }
+        self.code
+            .extend([Instruction::Store(slot), Instruction::Load(slot)]);
+    }
+
+    fn set_slot_type(&mut self, slot: usize, kind: &str) {
+        if self.slot_types.len() <= slot {
+            self.slot_types.resize(slot + 1, String::new());
+        }
+        self.slot_types[slot] = kind.into();
     }
 
     fn increment(&mut self, wide: bool) -> Result<()> {
@@ -642,6 +667,7 @@ impl<'pool> MainBody<'_, 'pool> {
         };
         *value = value.map(|value| i64::from((value as i32).wrapping_add(amount)));
         self.uses_i32_add = true;
+        let slot = self.slots[slot];
         self.code.extend([
             Instruction::Load(slot),
             Instruction::Push(f64::from(amount)),
@@ -660,13 +686,21 @@ impl<'pool> MainBody<'_, 'pool> {
         self.increment(true)
     }
 
-    fn local(&mut self, (slot, kind, write): (usize, Kind, bool)) -> Result<()> {
+    fn local(&mut self, (slot, mut kind, write): (usize, Kind, bool)) -> Result<()> {
         let invalid = || self.reader.error("invalid or retyped local slot");
         let previous = self.locals.get(slot).copied().ok_or_else(invalid)?;
-        if slot == 0
-            || matches!(previous, Local::Reserved)
+        if kind == Kind::Array {
+            kind = match (write, previous, self.stack.last()) {
+                (true, _, Some(Value::Text(_))) | (false, Local::Text, _) => Kind::Text,
+                (true, _, Some(Value::Array { .. })) | (false, Local::Array(_), _) => Kind::Array,
+                _ => return Err(self.reader.error("unsupported reference local")),
+            };
+        }
+        if (slot == 0 && self.method.is_main())
+            || matches!(previous, Local::Reserved | Local::Arguments)
             || matches!(previous, Local::Integer(other, _) if other != kind)
             || (matches!(previous, Local::Array(_)) && kind != Kind::Array)
+            || (previous == Local::Text && kind != Kind::Text)
             || (kind == Kind::Long
                 && !matches!(
                     self.locals.get(slot + 1),
@@ -678,18 +712,33 @@ impl<'pool> MainBody<'_, 'pool> {
         if kind == Kind::Array {
             return self.array_local(slot, previous, write);
         }
+        let mapped = self.slots[slot];
         if write {
             if self.branch_depth > 0 && previous == Local::Empty {
-                self.branch_locals.insert(slot);
+                if kind == Kind::Text {
+                    return Err(self
+                        .reader
+                        .error("text local must be initialized before a branch"));
+                }
+                self.branch_locals.insert(mapped);
             }
-            let value = self.number(kind)?;
-            self.locals[slot] = Local::Integer(kind, value);
+            if kind == Kind::Text {
+                self.pop(kind)?;
+                self.locals[slot] = Local::Text;
+                self.set_slot_type(mapped, "text");
+            } else {
+                self.locals[slot] = Local::Integer(kind, self.number(kind)?);
+            }
             if kind == Kind::Long {
                 self.locals[slot + 1] = Local::Reserved;
             }
-            self.code.push(Instruction::Store(slot));
+            self.code.push(Instruction::Store(mapped));
         } else if let Local::Integer(_, value) = previous {
-            self.push_integer(kind, value, Instruction::Load(slot), true)?;
+            self.push_integer(kind, value, Instruction::Load(mapped), true)?;
+        } else if previous == Local::Text {
+            self.push(Value::Text(None))?;
+            self.code.push(Instruction::Load(mapped));
+            self.materialize(Some("text"));
         } else {
             return Err(self.reader.error("load before local initialization"));
         }
@@ -839,7 +888,8 @@ impl<'pool> MainBody<'_, 'pool> {
                     Constant::Long(value) if opcode == 0x14 => (Kind::Long, *value),
                     Constant::Text(index) if opcode != 0x14 => {
                         let text = self.pool.text(&self.reader, *index)?;
-                        return self.push(Value::Text(text));
+                        self.code.push(Instruction::TextValue(text.to_owned()));
+                        return self.push(Value::Text(Some(text)));
                     }
                     _ => return Err(Pool::invalid(&self.reader, index)),
                 }
@@ -925,22 +975,61 @@ impl<'pool> MainBody<'_, 'pool> {
         };
         self.pop(Kind::Stdout)?;
         match value {
-            Some(Value::Text(text)) => {
-                if text
-                    .bytes()
-                    .any(|byte| byte < b' ' && !matches!(byte, b'\t' | b'\n' | b'\r'))
-                {
-                    return Err(self
-                        .reader
-                        .error("printed string contains an unsupported control character"));
-                }
-                self.code.push(Instruction::PrintText(text.to_owned()));
-            }
+            Some(Value::Text(text)) => self.print_text(text)?,
             Some(Value::Number(..)) => self.code.push(Instruction::PrintInteger),
             _ => {}
         }
         if name == "println" {
             self.code.push(Instruction::PrintNewline);
+        }
+        Ok(())
+    }
+
+    fn print_text(&mut self, text: Option<&str>) -> Result<()> {
+        if let Some(text) = text {
+            if text
+                .bytes()
+                .any(|byte| byte < b' ' && !matches!(byte, b'\t' | b'\n' | b'\r'))
+            {
+                return Err(self
+                    .reader
+                    .error("printed string contains an unsupported control character"));
+            }
+            if matches!(self.code.last(), Some(Instruction::TextValue(value)) if value == text) {
+                self.code.pop();
+                self.code.push(Instruction::PrintText(text.to_owned()));
+                return Ok(());
+            }
+        }
+        self.code.push(Instruction::PrintTextValue);
+        Ok(())
+    }
+
+    fn invoke_static(&mut self) -> Result<()> {
+        let (owner, name, descriptor) = self.pool.member(&mut self.reader, 10)?;
+        let method = self.methods.iter().find(|method| {
+            method.is_private_static() && method.name == name && method.descriptor == descriptor
+        });
+        let Some(method) = method.filter(|_| owner == self.owner) else {
+            return Err(self.reader.error(format!(
+                "unsupported static method {owner}.{name}{descriptor}"
+            )));
+        };
+        for &kind in method.parameters().iter().rev() {
+            self.pop(kind)?;
+        }
+        self.code.push(Instruction::Call(
+            method.binding(),
+            method.parameters().len(),
+        ));
+        if let Some(kind) = method.result() {
+            if kind == Kind::Text {
+                self.push(Value::Text(None))?;
+                self.materialize(Some("text"));
+            } else {
+                self.push(Value::Number(kind, None))?;
+                self.materialize(None);
+            }
         }
         Ok(())
     }
@@ -971,7 +1060,8 @@ impl<'pool> MainBody<'_, 'pool> {
                 let actual = match self.locals[slot] {
                     Local::Integer(kind, _) => kind.verification(),
                     Local::Array(id) => Verification::Object(self.arrays[id].descriptor),
-                    Local::Reserved if slot == 0 => Verification::Object(ARGUMENTS_CLASS),
+                    Local::Arguments => Verification::Object(ARGUMENTS_CLASS),
+                    Local::Text => Kind::Text.verification(),
                     _ => Verification::Top,
                 };
                 self.reader.expect(
@@ -1010,6 +1100,7 @@ impl<'pool> MainBody<'_, 'pool> {
                 self.push(Value::Stdout)?;
             }
             0xb6 => self.output()?,
+            0xb8 => self.invoke_static()?,
             0xc4 => self.wide()?,
             0xbc => self.new_array()?,
             0xbe => {
@@ -1137,7 +1228,10 @@ impl<'pool> MainBody<'_, 'pool> {
             }
             let opcode = self.reader.u1()?;
             match opcode {
-                0xb1 if self.branch_depth == 0 => return Ok(None),
+                0xac..=0xb1 if self.branch_depth == 0 => {
+                    self.return_value(opcode)?;
+                    return Ok(None);
+                }
                 0xa7 if position + 3 == end && jump_limit.is_some() => {
                     return self
                         .forward_target(position, jump_limit.expect("a trailing jump is allowed"))
@@ -1154,7 +1248,32 @@ impl<'pool> MainBody<'_, 'pool> {
         Ok(None)
     }
 
-    fn read(mut self) -> Result<LoweredProgram> {
+    fn return_value(&mut self, opcode: u8) -> Result<()> {
+        let kind = match opcode {
+            0xac => Some(Kind::Int),
+            0xad => Some(Kind::Long),
+            0xb0 => Some(Kind::Text),
+            0xb1 => None,
+            _ => {
+                return Err(self
+                    .reader
+                    .error("return does not match the method descriptor"));
+            }
+        };
+        self.reader.expect(
+            kind == self.method.result(),
+            "return does not match the method descriptor",
+        )?;
+        if let Some(kind) = kind {
+            self.pop(kind)?;
+            self.code.push(Instruction::Return);
+        } else {
+            self.code.push(Instruction::ReturnNothing);
+        }
+        Ok(())
+    }
+
+    fn read(mut self) -> Result<Vec<Procedure>> {
         self.section(self.reader.end, None, None)?;
         self.frames.finish(&self.reader)?;
         self.reader.finish()?;
@@ -1162,16 +1281,20 @@ impl<'pool> MainBody<'_, 'pool> {
             self.stack.is_empty(),
             "unexpected values on the instruction stack at return",
         )?;
-        self.code.push(Instruction::ReturnNothing);
-        let main = Procedure {
-            name: "main".into(),
-            parameter_count: 0,
+        let result = self.method.result();
+        let method = Procedure {
+            name: self.method.binding(),
+            parameter_count: self.method.parameters().len(),
             slot_count: self.slot_names.len(),
             slot_arrays: vec![false; self.slot_names.len()],
-            slot_types: Vec::new(),
-            return_type: String::new(),
+            slot_types: self.slot_types,
+            return_type: if result == Some(Kind::Text) {
+                "text".into()
+            } else {
+                String::new()
+            },
             slot_names: self.slot_names,
-            returns: false,
+            returns: result.is_some(),
             max_depth: self.stack_limit as i64,
             comments: Vec::new(),
             code: self
@@ -1181,7 +1304,7 @@ impl<'pool> MainBody<'_, 'pool> {
                 .chain(self.code)
                 .collect(),
         };
-        let mut functions = Vec::new();
+        let mut functions = vec![method];
         if self.uses_i32_add {
             functions.push(i32_add_procedure(ADD_HELPER.into()));
         }
@@ -1194,165 +1317,8 @@ impl<'pool> MainBody<'_, 'pool> {
         if self.uses_array_index {
             functions.push(arrays::array_index_procedure());
         }
-        Ok(LoweredProgram {
-            comments: Vec::new(),
-            functions,
-            main,
-        })
+        Ok(functions)
     }
-}
-
-fn default_constructor<'pool>(
-    mut reader: Reader<'_>,
-    pool: &'pool Pool,
-    stack_limit: usize,
-    mut frames: StackMaps<'pool>,
-    name: &'pool str,
-) -> Result<()> {
-    let mut validate =
-        |reader: &Reader<'_>, locals: &[Verification<'pool>], stack: &[Verification<'pool>]| {
-            if let Some(frame) = frames.at_instruction(reader)? {
-                validate_types(reader, &frame.locals, locals.iter().copied(), "locals")?;
-                validate_types(reader, &frame.stack, stack.iter().copied(), "operand stack")?;
-            }
-            Ok(())
-        };
-    let uninitialized = [Verification::UninitializedThis];
-    validate(&reader, &uninitialized, &[])?;
-    let load = reader.u1()?;
-    reader.expect(stack_limit >= 1 && load == 0x2a, "unsupported constructor")?;
-    validate(&reader, &uninitialized, &uninitialized)?;
-    let invoke = reader.u1()?;
-    reader.expect(invoke == 0xb7, "unsupported constructor")?;
-    let method = pool.member(&mut reader, 10)?;
-    reader.expect(
-        method == ("java/lang/Object", "<init>", "()V"),
-        "unsupported constructor",
-    )?;
-    validate(&reader, &[Verification::Object(name)], &[])?;
-    let return_void = reader.u1()?;
-    reader.expect(return_void == 0xb1, "unsupported constructor")?;
-    frames.finish(&reader)?;
-    reader.finish()
-}
-
-fn read_method_code(
-    body: &mut Reader<'_>,
-    pool: &Pool,
-    main: bool,
-    class: &str,
-) -> Result<Option<LoweredProgram>> {
-    let stack_limit = body.u2()?;
-    let slot_count = body.u2()?;
-    body.expect(
-        (1..=256).contains(&slot_count) && stack_limit <= 256,
-        "unsupported max_stack or max_locals",
-    )?;
-    let code = body.sized_field()?;
-    code.expect(
-        (1..=0xffff).contains(&(code.end - code.offset)),
-        "invalid code length",
-    )?;
-    let exceptions = body.u2()?;
-    body.expect(exceptions == 0, "exception handlers are unsupported")?;
-    let mut frames = StackMaps::default();
-    attributes(body, pool, |field, name| {
-        if name == "StackMapTable" {
-            let initial = if main {
-                Verification::Object(ARGUMENTS_CLASS)
-            } else {
-                Verification::UninitializedThis
-            };
-            frames = StackMaps::read(field, pool, &code, initial, slot_count, stack_limit)?;
-            Ok(())
-        } else {
-            debug_attribute(field, name, pool, true)
-        }
-    })?;
-    if main {
-        let mut locals = vec![Local::Empty; slot_count];
-        locals[0] = Local::Reserved;
-        let loops = flow::loops(&code)?;
-        Ok(Some(
-            MainBody {
-                reader: code,
-                pool,
-                stack: Vec::new(),
-                depth: 0,
-                stack_limit,
-                locals,
-                arrays: Vec::new(),
-                slot_names: (0..slot_count)
-                    .map(|slot| format!("jvm_local{slot}"))
-                    .collect(),
-                code: Vec::new(),
-                frames,
-                uses_i32_add: false,
-                uses_i32_subtract: false,
-                uses_array_index: false,
-                branch_depth: 0,
-                branch_locals: BTreeSet::new(),
-                loops,
-            }
-            .read()?,
-        ))
-    } else {
-        default_constructor(code, pool, stack_limit, frames, class)?;
-        Ok(None)
-    }
-}
-
-fn read_methods(reader: &mut Reader<'_>, pool: &Pool, class: &str) -> Result<LoweredProgram> {
-    let count = reader.u2()?;
-    reader.expect(
-        (1..=2).contains(&count),
-        "expected main and an optional default constructor",
-    )?;
-    let mut main = None;
-    let mut constructor = false;
-    for _ in 0..count {
-        let flags = reader.u2()?;
-        let name = pool.name(reader)?;
-        let descriptor = pool.name(reader)?;
-        let is_main = name == "main"
-            && flags == 9
-            && descriptor == "([Ljava/lang/String;)V"
-            && main.is_none();
-        let is_constructor = name == "<init>"
-            && matches!(flags, 0 | 1 | 2 | 4)
-            && descriptor == "()V"
-            && !constructor;
-        if !is_main && !is_constructor {
-            return Err(reader.error(format!(
-                "unsupported or duplicate method {name}{descriptor}"
-            )));
-        }
-        let mut has_code = false;
-        attributes(reader, pool, |body, attribute| {
-            match attribute {
-                "Code" => {
-                    let method = read_method_code(body, pool, is_main, class)?;
-                    if let Some(method) = method {
-                        main = Some(method);
-                    }
-                    has_code = true;
-                }
-                // Declarations are metadata. The Code exception table describes handlers.
-                "Exceptions" => {
-                    let count = body.u2()?;
-                    for _ in 0..count {
-                        let index = body.u2()?;
-                        pool.class_name(body, index)?;
-                    }
-                }
-                _ => return Err(body.error(format!("unsupported method attribute {attribute}"))),
-            }
-            Ok(())
-        })?;
-        reader.expect(has_code, "expected a Code attribute")?;
-        constructor |= is_constructor;
-    }
-    main.ok_or_else(|| reader.error("the machine program has no entry point"))
 }
 
 /// Decode the supported subset of JVM class files.
