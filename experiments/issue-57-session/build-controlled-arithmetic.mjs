@@ -1,0 +1,98 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import {
+  naturalLanguage,
+  naturalLanguageIds,
+} from '../../js/src/natural/catalog.js';
+import { writeName } from '../../js/src/natural/writer.js';
+
+function render(profile) {
+  const phrase = (key, values) =>
+    profile.templates[key][0].replace(/\{([\w-]+)\}/gu, (_, field) => {
+      if (!Object.hasOwn(values, field)) {
+        throw new Error(`Missing ${field} in the ${key} template`);
+      }
+      return values[field];
+    });
+  const line = (depth, key, values, end = profile.sentenceEnd) => {
+    const text = phrase(key, values);
+    return `${'  '.repeat(depth)}${text.charAt(0).toUpperCase()}${text.slice(1)}${end}`;
+  };
+  return {
+    phrase,
+    line,
+    block: (depth, key, values) => line(depth, key, values, profile.blockEnd),
+    name: (name) => writeName(name, profile),
+    text: (value) => `${profile.quotes[0]}${value}${profile.quotes[1]}`,
+  };
+}
+
+function factorial({ phrase, block, line, name }) {
+  const callee = name('factorial');
+  const count = name('number');
+  const factor = name('factor');
+  const product = name('product');
+  const multiplied = phrase('multiply', { left: product, right: factor });
+  return [
+    block(0, 'function', { name: callee, parameters: count }),
+    line(1, 'declare', { name: product, value: 1 }),
+    block(1, 'for', { variable: factor, start: 2, last: count }),
+    line(2, 'assign', { name: product, value: multiplied }),
+    line(1, 'return-value', { value: product }),
+    '',
+    ...[0, 1, 5, 10].map((argumentsValue) =>
+      line(0, 'print-line', {
+        value: phrase('call', { callee, arguments: argumentsValue }),
+      })
+    ),
+    '',
+  ].join('\n');
+}
+
+function fizzBuzz({ phrase, block, line, name, text }) {
+  const number = name('number');
+  const third = name('third');
+  const fifth = name('fifth');
+  const isZero = (value) => phrase('equal', { left: value, right: 0 });
+  const remainder = (divisor) =>
+    phrase('remainder', { left: number, right: divisor });
+  const print = (depth, value) => line(depth, 'print-line', { value });
+  return [
+    block(0, 'for', { variable: number, start: 1, last: 100 }),
+    line(1, 'declare', { name: third, value: remainder(3) }),
+    line(1, 'declare', { name: fifth, value: remainder(5) }),
+    block(1, 'if', { condition: isZero(third) }),
+    block(2, 'if', { condition: isZero(fifth) }),
+    print(3, text('FizzBuzz')),
+    block(2, 'else', {}),
+    print(3, text('Fizz')),
+    block(1, 'else', {}),
+    block(2, 'if', { condition: isZero(fifth) }),
+    print(3, text('Buzz')),
+    block(2, 'else', {}),
+    print(3, number),
+    '',
+  ].join('\n');
+}
+
+const check = process.argv.includes('--check');
+const profiles = naturalLanguageIds();
+for (const [page, program] of [
+  [1331, factorial],
+  [563, fizzBuzz],
+]) {
+  const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
+  const contract = JSON.parse(await readFile(path, 'utf8'));
+  for (const id of profiles) {
+    const source = program(render(naturalLanguage(id)));
+    if (check && contract.sources[id] !== source) {
+      throw new Error(`The controlled ${id} fixture for page ${page} is stale`);
+    }
+    contract.sources[id] = source;
+  }
+  if (!check) {
+    await writeFile(path, `${JSON.stringify(contract, null, 2)}\n`);
+  }
+  console.log(
+    `${check ? 'Checked' : 'Built'} ${profiles.length} fixtures for page ${page}`
+  );
+}

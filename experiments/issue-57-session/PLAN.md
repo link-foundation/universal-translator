@@ -246,3 +246,8 @@ Loops/For with a specified step has a partial contract. The two independent
 binaries and seven textual targets pass native execution and recursive read-back
 in both engines. The cases cross zero and reach an inclusive bound with strides
 greater than one. [Fixture recipe](../../examples/rosetta/README.md#loopsfor-with-a-specified-step)
+
+The inventory now has 1,776 missing contracts and 16 partial contracts.
+Factorial and FizzBuzz verify all 71 controlled profiles in both engines.
+Factorial has 82 textual targets and FizzBuzz has 94, each with both binary
+formats. The dedicated arithmetic CI shard compares both engines.

@@ -378,7 +378,14 @@ describe('CI execution budgets', () => {
       ).toBe(true);
       return group;
     });
-    expect(budgets).toEqual(['rosetta', 'controlled', 'file-io', 'portable']);
+    expect(budgets).toEqual([
+      'rosetta-core',
+      'rosetta-binaries',
+      'controlled',
+      'controlled-arithmetic',
+      'file-io',
+      'portable',
+    ]);
   });
 
   it('lets publish and Docker waits complete their default propagation window', async () => {

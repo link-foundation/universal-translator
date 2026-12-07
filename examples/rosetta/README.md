@@ -110,6 +110,17 @@ and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
 product regression. Pass the built Rust translator as the last argument to
 either probe to compare both engines.
 
+All 71 controlled profiles have an independent iterative version. It
+accumulates the product of factors from 2 through the input and starts with
+one, so zero and one exercise the empty range. Use the same profile list for
+the FizzBuzz verification below.
+
+```sh
+profiles=$(bun --eval 'import {naturalLanguageIds} from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
+bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check
+bun scripts/check-rosetta.mjs probe 1331 "$profiles" target/debug/universal-translator
+```
+
 ## Sum of squares
 
 The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The standalone sources and both binary fixtures compute the five results. Run the following probe to check their native behavior and ontology read-back. [Sources and binaries](sum-of-squares/)
@@ -454,6 +465,13 @@ node scripts/check-rosetta.mjs probe 563 javascript,java,perl,python,ruby,wat
 Append the built Rust translator to include both engines. The [binary control regression](../programs/binary/wasm-i64-conditions.wat) verifies signed and unsigned 64-bit comparisons on exactly representable operands, an `if` without `else`, and 32-bit signed remainder with negative operands and the minimum 32-bit dividend. Run `node experiments/issue-16-wasm-binary.mjs` to compare native execution and recursive read-back.
 
 The expanded probe covers 23 targets, including explicit JavaScript, Lua, PHP and Python editions. It uses the same archived interpreter setup as the greeting probe. Each forward and return translation has its own recursive ontology comparison. That preserves the C and C++ integer remainder model when the return translation adds JavaScript's signed-zero conversion.
+
+The 71 controlled versions compute the remainders for 3 and 5 separately
+and check both before selecting a substitution.
+
+```sh
+bun scripts/check-rosetta.mjs probe 563 "$profiles" target/debug/universal-translator
+```
 
 The independent Go program uses an expressionless switch. The native regression checks the order of observable case tests and the fallback when the default appears before a case. Append the built Rust translator to include both engines. [Go source](fizzbuzz/fizzbuzz.go)
 

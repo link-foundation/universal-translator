@@ -517,8 +517,10 @@ describe('translation checks', () => {
     ]);
     expectOrdered(getJobBlock(groups, 'check'), [
       'fail-fast: false',
-      'group: rosetta',
-      'group: controlled',
+      'group: rosetta-core',
+      'group: rosetta-binaries',
+      'group: controlled\n',
+      'group: controlled-arithmetic',
       'group: file-io',
       'group: portable',
       "git rev-parse 'HEAD^{tree}'",
@@ -532,6 +534,9 @@ describe('translation checks', () => {
       'bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"',
       'bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish "$translator"',
       'bun experiments/issue-57-session/string-length.mjs "$translator" controlled',
+      'bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check',
+      'bun scripts/check-rosetta.mjs probe 1331 "$profiles" "$translator"',
+      'bun scripts/check-rosetta.mjs probe 563 "$profiles" "$translator"',
       'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"',
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
