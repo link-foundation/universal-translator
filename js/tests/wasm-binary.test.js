@@ -20,6 +20,12 @@ const integerWidths = readFileSync(
     import.meta.url
   )
 );
+const structuredControl = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-structured-control.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -143,6 +149,53 @@ describe('WebAssembly binary integer widths', () => {
         );
       }
     }
+  });
+});
+
+describe('WebAssembly structured control', () => {
+  it('lifts nested loops, conditional block exits and single-pass loops', async () => {
+    expect(await runWasm(structuredControl)).toBe('1\n2\n-1\n3\n4\n99\n');
+    const meta = createTranslator().toMetaWasm(structuredControl);
+    const main = meta.main.statements;
+    const outer = main.find((statement) => statement.kind === 'While');
+    expect(outer.body.statements.some(({ kind }) => kind === 'While')).toBe(
+      true
+    );
+    expect(outer.body.statements.some(({ kind }) => kind === 'If')).toBe(true);
+  });
+
+  it('rejects unsupported branches and rejects a non-i32 condition', () => {
+    const empty = 0x40;
+    const block = 0x02;
+    const loop = 0x03;
+    const end = 0x0b;
+    const zero = [0x41, 0];
+    const cases = [
+      [[block, 0x7f, ...zero, end, 0x1a], /empty block and loop signatures/],
+      [[loop, empty, ...zero, 0x0d, 0, ...zero, 0x1a, end], /precede its end/],
+      [[block, empty, block, empty, ...zero, 0x0d, 1, end, end], /innermost/],
+      [[...zero, block, empty, end, 0x1a], /empty operand stack/],
+    ];
+    for (const [body, message] of cases) {
+      const source = moduleWithBody([0, ...body, end]);
+      expect(globalThis.WebAssembly.validate(source)).toBe(true);
+      assert.throws(() => readWasmBinary(source), message);
+    }
+    const invalid = moduleWithBody([
+      0,
+      block,
+      empty,
+      0x42,
+      0,
+      0x0d,
+      0,
+      end,
+      end,
+    ]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /br_if requires an i32 operand/
+    );
   });
 });
 

@@ -1,4 +1,4 @@
-//! Reader for straight-line integer code and static text in WebAssembly binaries.
+//! Reader for a bounded integer, control flow and static text WebAssembly subset.
 
 use std::cell::Cell;
 use std::collections::HashSet;
@@ -13,6 +13,7 @@ use crate::meta::GrammarError;
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
+const MAX_CONTROL_DEPTH: usize = 64;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_MEMORY_PAGES: u64 = 65_536;
 
@@ -644,7 +645,7 @@ struct BodyValues {
 }
 
 impl BodyValues {
-    fn apply(&mut self, reader: &Reader<'_>, operation: &Operation) -> Result<()> {
+    fn apply(&mut self, reader: &Reader<'_>, operation: &Operation, nested: bool) -> Result<()> {
         let start = self
             .stack
             .len()
@@ -664,6 +665,9 @@ impl BodyValues {
             if self.locals[slot].map_or(actual == Integer32, |kind| kind != actual) {
                 return Err(reader.error("unsupported reinterpretation of a local value"));
             }
+            if nested && self.locals[slot].is_none() && actual == Text {
+                return Err(reader.error("text local must be initialized before a block or loop"));
+            }
             self.locals[slot] = Some(actual);
         }
         self.stack.truncate(start);
@@ -679,6 +683,148 @@ impl BodyValues {
             .skip(params)
             .filter(|(_, kind)| **kind != Some(Text))
             .flat_map(|(slot, _)| [Instruction::Push(0.0), Instruction::Store(slot)])
+    }
+}
+
+enum ControlFrame {
+    Block(Vec<usize>),
+    Loop {
+        step: usize,
+        guard: usize,
+        repeats: bool,
+    },
+}
+
+// Render empty-signature WebAssembly frames using the machine's standard
+// while and if shapes. A loop's trailing br_if sets its next-entry guard.
+#[derive(Default)]
+struct StructuredControl {
+    frames: Vec<ControlFrame>,
+    depth: usize,
+}
+
+impl StructuredControl {
+    fn is_nested(&self) -> bool {
+        !self.frames.is_empty()
+    }
+
+    fn empty_stack(reader: &Reader<'_>, values: &BodyValues) -> Result<()> {
+        if values.stack.is_empty() {
+            Ok(())
+        } else {
+            Err(reader.error("structured control requires an empty operand stack"))
+        }
+    }
+
+    fn enter(depth: &mut usize, reader: &Reader<'_>) -> Result<()> {
+        if *depth == MAX_CONTROL_DEPTH {
+            return Err(reader.error("structured control exceeds the supported nesting depth"));
+        }
+        *depth += 1;
+        Ok(())
+    }
+
+    fn open(
+        &mut self,
+        reader: &mut Reader<'_>,
+        values: &BodyValues,
+        code: &mut Vec<Instruction>,
+        loop_slot: Option<(usize, usize)>,
+    ) -> Result<()> {
+        reader.expect(0x40, "only empty block and loop signatures are supported")?;
+        Self::empty_stack(reader, values)?;
+        Self::enter(&mut self.depth, reader)?;
+        let frame = if let Some((step, guard)) = loop_slot {
+            code.extend([
+                Instruction::Push(1.0),
+                Instruction::Store(guard),
+                Instruction::Label(format!("wasm_loop_top{step}")),
+                Instruction::Load(guard),
+                Instruction::Push(0.0),
+                Instruction::CompareJump("equal", format!("wasm_loop_exit{step}")),
+            ]);
+            ControlFrame::Loop {
+                step,
+                guard,
+                repeats: false,
+            }
+        } else {
+            ControlFrame::Block(Vec::new())
+        };
+        self.frames.push(frame);
+        Ok(())
+    }
+
+    fn branch(
+        &mut self,
+        reader: &mut Reader<'_>,
+        values: &mut BodyValues,
+        code: &mut Vec<Instruction>,
+        step: usize,
+    ) -> Result<()> {
+        let depth = reader.uint()?;
+        let Some(frame) = self.frames.last_mut().filter(|_| depth == 0) else {
+            return Err(reader.error("only branches to the innermost block or loop are supported"));
+        };
+        if values.stack.pop() != Some(Integer32) {
+            return Err(reader.error("br_if requires an i32 operand"));
+        }
+        Self::empty_stack(reader, values)?;
+        match frame {
+            ControlFrame::Block(exits) => {
+                Self::enter(&mut self.depth, reader)?;
+                exits.push(step);
+                code.extend([
+                    Instruction::Push(0.0),
+                    Instruction::CompareJump("notEqual", format!("wasm_block_skip{step}")),
+                ]);
+            }
+            ControlFrame::Loop { guard, repeats, .. } => {
+                if reader.offset == reader.end || reader.source[reader.offset] != 0x0b {
+                    return Err(reader.error("a loop branch must precede its end"));
+                }
+                code.push(Instruction::Store(*guard));
+                *repeats = true;
+            }
+        }
+        Ok(())
+    }
+
+    fn close(
+        &mut self,
+        reader: &Reader<'_>,
+        values: &BodyValues,
+        code: &mut Vec<Instruction>,
+    ) -> Result<()> {
+        Self::empty_stack(reader, values)?;
+        self.depth -= 1;
+        match self.frames.pop().expect("an open control frame") {
+            ControlFrame::Block(exits) => {
+                self.depth -= exits.len();
+                for step in exits.into_iter().rev() {
+                    let done = format!("wasm_block_end{step}");
+                    code.extend([
+                        Instruction::Jump(done.clone()),
+                        Instruction::Label(format!("wasm_block_skip{step}")),
+                        Instruction::Label(done),
+                    ]);
+                }
+            }
+            ControlFrame::Loop {
+                step,
+                guard,
+                repeats,
+            } => {
+                if !repeats {
+                    code.extend([Instruction::Push(0.0), Instruction::Store(guard)]);
+                }
+                code.extend([
+                    Instruction::Jump(format!("wasm_loop_top{step}")),
+                    Instruction::Label(format!("wasm_loop_exit{step}")),
+                ]);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -725,10 +871,34 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
         stack: Vec::new(),
         locals,
     };
+    let mut control = StructuredControl::default();
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
+        match opcode {
+            0x02 | 0x03 => {
+                let loop_slot = (opcode == 0x03).then(|| {
+                    let guard = slot_names.len();
+                    slot_names.push(fresh_name(format!("wasm_loop_guard{step}"), &mut used));
+                    (step, guard)
+                });
+                control.open(&mut reader, &values, &mut code, loop_slot)?;
+                continue;
+            }
+            0x0d => {
+                control.branch(&mut reader, &mut values, &mut code, step)?;
+                continue;
+            }
+            0x0b if control.is_nested() => {
+                control.close(&reader, &values, &mut code)?;
+                continue;
+            }
+            _ => {}
+        }
         if matches!(opcode, 0x0f | 0x0b) {
             if opcode == 0x0f {
+                if control.is_nested() {
+                    return Err(reader.error("return from inside a block or loop is unsupported"));
+                }
                 reader.expect(0x0b, "unsupported instructions after return")?;
             }
             reader.finish()?;
@@ -750,7 +920,7 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
             ));
         }
         let mut operation = read_operation(&mut reader, opcode, &mut values, calls)?;
-        values.apply(&reader, &operation)?;
+        values.apply(&reader, &operation, control.is_nested())?;
         if opcode == 0x22
             && let Instruction::Store(slot) = operation.instruction
         {
@@ -762,7 +932,7 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
                 result: values.locals[slot],
                 expects: None,
             };
-            values.apply(&reader, &operation)?;
+            values.apply(&reader, &operation, control.is_nested())?;
         }
         let instruction = operation.instruction;
         let writes_file = matches!(&instruction, Instruction::HostIo(HostIo::WriteFile));
@@ -789,7 +959,7 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
             code.extend([Instruction::Store(slot), Instruction::Load(slot)]);
         }
     }
-    Err(reader.error("too many instructions in a straight-line function"))
+    Err(reader.error("too many instructions in a function"))
 }
 
 /// Decode a bounded version-1 module using the translator's print ABI.

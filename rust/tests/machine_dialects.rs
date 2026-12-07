@@ -11,7 +11,9 @@ use universal_translator::formal::machine_reader_wasm_binary::read_wasm_binary;
 use universal_translator::translator::{
     Translator, languages, machine_target_ids, meaning_difference,
 };
-use universal_translator::{GrammarError, Mode, Options, translate_fragment};
+use universal_translator::{
+    GrammarError, Mode, Options, check_binary_equivalence, translate_fragment,
+};
 
 /// A reader of one machine dialect.
 type Reader = fn(&str) -> Result<LoweredProgram, GrammarError>;
@@ -21,6 +23,8 @@ const DIALECTS: [&str; 4] = ["gas", "arm64", "llvm", "wat"];
 const WASM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-stack.wasm");
 const WASM_INTEGER_WIDTHS: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-integer-widths.wasm");
+const WASM_STRUCTURED_CONTROL: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-structured-control.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -225,6 +229,36 @@ fn lifts_typed_webassembly_integer_locals_and_host_prints() {
         let error = read_wasm_binary(&invalid).unwrap_err().to_string();
         assert!(error.contains(message), "{error}");
     }
+}
+
+#[test]
+fn lifts_webassembly_structured_control_to_recursive_ontology() {
+    let translator = Translator::new();
+    let program = translator.to_meta_wasm(WASM_STRUCTURED_CONTROL).unwrap();
+    let main = program.node("main").unwrap().node_list("statements");
+    let outer = main.iter().find(|statement| statement.is("While")).unwrap();
+    let body = outer.node("body").unwrap().node_list("statements");
+    assert!(body.iter().any(|statement| statement.is("While")));
+    assert!(body.iter().any(|statement| statement.is("If")));
+    for target in ["javascript", "python"] {
+        let report = check_binary_equivalence(
+            &translator,
+            (WASM_STRUCTURED_CONTROL, "wasm"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{target}: {:?}", report.differences);
+    }
+
+    let branch = WASM_STRUCTURED_CONTROL
+        .windows(4)
+        .position(|bytes| bytes == [0x41, 0, 0x0d, 0])
+        .unwrap();
+    let mut invalid = WASM_STRUCTURED_CONTROL.to_vec();
+    invalid[branch + 3] = 1;
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("innermost block or loop"), "{error}");
 }
 
 #[test]

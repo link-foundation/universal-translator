@@ -18,6 +18,7 @@ const fixtures = [
     'wasm-integer-widths',
     '0\n-2147483648\n2147483647\n1099511627776\n1099511627776\n17\n-17\ntext\n',
   ],
+  ['wasm-structured-control', '1\n2\n-1\n3\n4\n99\n'],
 ];
 
 const translators = [[javascriptRuntime, [cli]]];
@@ -55,6 +56,11 @@ for (const [name, output] of fixtures) {
           encoding: 'utf8',
         }),
         output
+      );
+      execFileSync(
+        binary,
+        [...args, 'check-equivalence', 'wasm', target, fixture, '--json'],
+        { encoding: 'utf8' }
       );
       process.stdout.write(`PASS ${name}.wasm → ${target} using ${binary}\n`);
     }

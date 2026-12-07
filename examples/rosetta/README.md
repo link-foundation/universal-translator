@@ -180,6 +180,8 @@ The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in
 
 Run `node experiments/issue-16-wasm-binary.mjs` to assemble and verify the separate [integer widths fixture](../programs/binary/wasm-integer-widths.wat) in WebAssembly, JavaScript and Python. It exercises typed locals and both widths of the integer print host import. Set `WASM_RUST_TRANSLATOR` to the built Rust translator to include both engines.
 
+The same experiment verifies [structured WebAssembly control](../programs/binary/wasm-structured-control.wat). The fixture uses nested empty-signature loops, conditional block exits and a single-pass loop. Both generated programs preserve the recursive conditions, loop bodies and printed values.
+
 An independent Java program exercises the JVM reader's straight-line primitive arrays, including zero initialization, aliasing, writes, reads and length. Rebuild its class with `javac --release 8 -g:none -d examples/programs/binary examples/programs/binary/PrimitiveArrays.java` and run `node experiments/issue-57-session/jvm-primitive-arrays.mjs`. Pass the built Rust translator as an argument to run both engines. [Java fixture](../programs/binary/PrimitiveArrays.java)
 
 The [independent Rust program](100-doors/doors.rs) uses a fixed array initialized with `[0; 101]`. The [independent C program](100-doors/native.c) uses `int opened[101] = {0}` and relies on zero initialization of the remaining elements. The focused experiment checks both translation directions and native output against the ten squares in the contract. Pass the built Rust translator as an argument to run these checks with both engines.

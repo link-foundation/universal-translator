@@ -9,6 +9,7 @@ import {
 
 const maxItems = 256;
 const maxInstructions = 512;
+const maxControlDepth = 64;
 const maxBytes = 4 * 1024 * 1024;
 const maxMemoryPages = 65_536;
 const decoder = new globalThis.TextDecoder('utf-8', {
@@ -486,7 +487,11 @@ class BodyValues {
     this.locals = locals;
   }
 
-  apply(reader, [instruction, consumed, result, expects = integerValue]) {
+  apply(
+    reader,
+    [instruction, consumed, result, expects = integerValue],
+    nested
+  ) {
     if (this.stack.length < consumed) {
       throw reader.error('instruction stack underflow');
     }
@@ -504,6 +509,11 @@ class BodyValues {
         (!current && popped[0] === i32Value)
       ) {
         throw reader.error('unsupported reinterpretation of a local value');
+      }
+      if (nested && !current && popped[0] === textValue) {
+        throw reader.error(
+          'text local must be initialized before a block or loop'
+        );
       }
       this.locals[index] = popped[0];
     }
@@ -524,11 +534,126 @@ class BodyValues {
   }
 }
 
-function readBody(reader, type, context) {
-  const { params, name, results } = type;
-  if (name === 'main' && (params !== 0 || results !== 0)) {
-    throw reader.error('main must have no parameters or results');
+// Render empty-signature WebAssembly frames using the machine's standard
+// while and if shapes. A loop's trailing br_if sets its next-entry guard.
+class StructuredControl {
+  constructor(reader, values, code, newSlot) {
+    this.reader = reader;
+    this.values = values;
+    this.code = code;
+    this.newSlot = newSlot;
+    this.frames = [];
+    this.depth = 0;
   }
+
+  emptyStack() {
+    if (this.values.stack.length) {
+      throw this.reader.error(
+        'structured control requires an empty operand stack'
+      );
+    }
+  }
+
+  open(opcode, step) {
+    this.reader.expect(
+      0x40,
+      'only empty block and loop signatures are supported'
+    );
+    this.emptyStack();
+    this.enter();
+    if (opcode === 0x02) {
+      this.frames.push({ exits: [] });
+      return;
+    }
+    const guard = this.newSlot(`wasm_loop_guard${step}`);
+    const top = `wasm_loop_top${step}`;
+    const exit = `wasm_loop_exit${step}`;
+    this.code.push(
+      ['push', 1],
+      ['store', guard],
+      ['label', top],
+      ['load', guard],
+      ['push', 0],
+      ['compare-jump', 'equal', exit]
+    );
+    this.frames.push({ guard, top, exit, repeats: false });
+  }
+
+  branch(frame, step) {
+    if (this.reader.uint() !== 0 || !frame) {
+      throw this.reader.error(
+        'only branches to the innermost block or loop are supported'
+      );
+    }
+    if (this.values.stack.pop() !== i32Value) {
+      throw this.reader.error('br_if requires an i32 operand');
+    }
+    this.emptyStack();
+    if (frame.exits) {
+      this.enter();
+      frame.exits.push(step);
+      this.code.push(
+        ['push', 0],
+        ['compare-jump', 'notEqual', `wasm_block_skip${step}`]
+      );
+    } else {
+      if (
+        this.reader.offset === this.reader.end ||
+        this.reader.source[this.reader.offset] !== 0x0b
+      ) {
+        throw this.reader.error('a loop branch must precede its end');
+      }
+      this.code.push(['store', frame.guard]);
+      frame.repeats = true;
+    }
+  }
+
+  close(frame) {
+    this.emptyStack();
+    this.frames.pop();
+    this.depth -= 1 + (frame.exits?.length ?? 0);
+    if (frame.exits) {
+      for (const step of frame.exits.reverse()) {
+        const done = `wasm_block_end${step}`;
+        this.code.push(
+          ['jump', done],
+          ['label', `wasm_block_skip${step}`],
+          ['label', done]
+        );
+      }
+    } else {
+      if (!frame.repeats) {
+        this.code.push(['push', 0], ['store', frame.guard]);
+      }
+      this.code.push(['jump', frame.top], ['label', frame.exit]);
+    }
+  }
+
+  enter() {
+    if (this.depth === maxControlDepth) {
+      throw this.reader.error(
+        'structured control exceeds the supported nesting depth'
+      );
+    }
+    this.depth += 1;
+  }
+
+  read(opcode, step) {
+    const frame = this.frames.at(-1);
+    if (opcode === 0x02 || opcode === 0x03) {
+      this.open(opcode, step);
+    } else if (opcode === 0x0d) {
+      this.branch(frame, step);
+    } else if (opcode === 0x0b && frame) {
+      this.close(frame);
+    } else {
+      return false;
+    }
+    return true;
+  }
+}
+
+function localSlots(reader, params) {
   const groups = reader.vector(() => {
     const count = reader.uint();
     const width = reader.byte();
@@ -544,18 +669,29 @@ function readBody(reader, type, context) {
   if (slotCount > maxItems) {
     throw reader.error('too many local slots');
   }
-  const used = new Set(context.functionNames);
-  const slotNames = Array.from({ length: slotCount }, (_, i) =>
-    freshName(`wasm_local${i}`, used)
-  );
-  const code = [];
   const locals = Array(params).fill(integerValue);
   for (const { count, kind } of groups) {
     locals.push(...Array(count).fill(kind));
   }
+  return locals;
+}
+
+function readBody(reader, type, context) {
+  const { params, name, results } = type;
+  if (name === 'main' && (params !== 0 || results !== 0)) {
+    throw reader.error('main must have no parameters or results');
+  }
+  const locals = localSlots(reader, params);
+  const used = new Set(context.functionNames);
+  const slotNames = Array.from({ length: locals.length }, (_, i) =>
+    freshName(`wasm_local${i}`, used)
+  );
+  const code = [];
   const values = new BodyValues(locals);
+  const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
+  const control = new StructuredControl(reader, values, code, newSlot);
   const append = (operation, step) => {
-    values.apply(reader, operation);
+    values.apply(reader, operation, control.frames.length !== 0);
     const [instruction, , produced] = operation;
     code.push(instruction);
     if (instruction[0] === 'host-io' && instruction[1] === 'write_file') {
@@ -569,15 +705,22 @@ function readBody(reader, type, context) {
       }
     } else if (produced && !['push', 'text-value'].includes(instruction[0])) {
       // Materialize values that can change, call another function or trap.
-      const slot = slotNames.length;
-      slotNames.push(freshName(`wasm_value${step}`, used));
+      const slot = newSlot(`wasm_value${step}`);
       code.push(['store', slot], ['load', slot]);
     }
   };
   for (let step = 0; step < maxInstructions; step += 1) {
     const opcode = reader.byte();
+    if (control.read(opcode, step)) {
+      continue;
+    }
     if (opcode === 0x0f || opcode === 0x0b) {
       if (opcode === 0x0f) {
+        if (control.frames.length) {
+          throw reader.error(
+            'return from inside a block or loop is unsupported'
+          );
+        }
         reader.expect(0x0b, 'unsupported instructions after return');
       }
       reader.finish();
@@ -605,7 +748,7 @@ function readBody(reader, type, context) {
       append([['load', slot], 0, values.locals[slot]], step);
     }
   }
-  throw reader.error('too many instructions in a straight-line function');
+  throw reader.error('too many instructions in a function');
 }
 
 export function readWasmBinary(source) {
