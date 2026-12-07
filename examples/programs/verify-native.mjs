@@ -474,21 +474,22 @@ export const runners = {
   // Nim finds the copied common library beside the program.
   nim: {
     tool: nim,
-    run: (file) =>
+    run: (file, _library, execution) => {
+      const binary = `${file}.out`;
       run(
         nim,
         [
           'c',
-          '-r',
           '--hints:off',
           '--warningAsError:User:on',
           `--nimcache:${dirname(file)}/nimcache`,
+          `--out:${binary}`,
           file,
         ],
-        {
-          cwd: dirname(file),
-        }
-      ),
+        { cwd: dirname(file) }
+      );
+      return execute(binary, [], execution, { cwd: dirname(file) });
+    },
   },
   d: {
     tool: d,
@@ -911,6 +912,7 @@ const adjacentLibraryModules = new Set([
   'lua',
   'php',
   'cpp',
+  'nim',
 ]);
 
 function nativeSourceFile(target, runner) {

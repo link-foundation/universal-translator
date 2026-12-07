@@ -37,6 +37,7 @@ for (const engine of engines) {
     'php',
     'php@5',
     'cpp',
+    'nim',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
@@ -125,3 +126,18 @@ const { stdout, files } = observeProgram(invalidCppWrite, 'cpp', {
 assert.equal(stdout, 'invalid byte\n');
 assert.deepEqual(files, [['output.bin', Buffer.from([255, 0])]]);
 console.log('PASS cpp rejected invalid bytes before writing');
+
+const invalidNimWrite = `import common_library
+
+try:
+  writeFileBytes("output.bin", @[0, 256])
+except ValueError:
+  echo "invalid byte"
+`;
+const invalidNim = observeProgram(invalidNimWrite, 'nim', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(invalidNim.stdout, 'invalid byte\n');
+assert.deepEqual(invalidNim.files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS nim rejected invalid bytes before writing');

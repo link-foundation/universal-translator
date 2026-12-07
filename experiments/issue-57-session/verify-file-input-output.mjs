@@ -35,6 +35,7 @@ const byteTargets = [
   'php',
   'php@5',
   'cpp',
+  'nim',
   'ruby',
   'wat',
 ];

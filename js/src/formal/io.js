@@ -40,6 +40,7 @@ export function supportsFileBytes(target) {
       'java',
       'php',
       'cpp',
+      'nim',
       'wat',
     ].includes(id) && version !== 'es5'
   );
@@ -65,8 +66,28 @@ const bindings = {
   rust: /^use\s+common_library::\{([^}]*)\}/u,
 };
 
+const byteBindings = {
+  php: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern:
+      /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
+  },
+  cpp: {
+    names: ['read_file_bytes', 'write_file_bytes'],
+    pattern: /^#\s*include\s+"common_library\.hpp"$/u,
+  },
+  nim: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^import common_library$/u,
+  },
+};
+
 function importsOperation(program, language, callee) {
+  const bytes = byteBindings[language];
   return program.imports.some((line) => {
+    if (bytes) {
+      return bytes.names.includes(callee) && bytes.pattern.test(line);
+    }
     if (language === 'lean') {
       return (
         line === 'import CommonLibrary' && callee.startsWith('CommonLibrary.')
@@ -79,20 +100,6 @@ function importsOperation(program, language, callee) {
       return (
         /^require_relative\s+['"]common_library['"]/u.test(line) &&
         !callee.includes('.')
-      );
-    }
-    if (language === 'php') {
-      return (
-        ['readFileBytes', 'writeFileBytes'].includes(callee) &&
-        /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u.test(
-          line
-        )
-      );
-    }
-    if (language === 'cpp') {
-      return (
-        ['read_file_bytes', 'write_file_bytes'].includes(callee) &&
-        /^#\s*include\s+"common_library\.hpp"$/u.test(line)
       );
     }
     const match =
