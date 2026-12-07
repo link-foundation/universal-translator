@@ -820,11 +820,12 @@ pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
     }
 
     let statements = executable_statements(closed_main(program)?);
-    if statements.is_empty() || !statements.len().is_multiple_of(2) {
+    let (pairs, remainder) = statements.as_chunks::<2>();
+    if pairs.is_empty() || !remainder.is_empty() {
         return None;
     }
-    statements
-        .chunks_exact(2)
+    pairs
+        .iter()
         .enumerate()
         .map(|(index, pair)| {
             let plan = printed_loop_plan(pair[0], pair[1], index, &fail)?;
