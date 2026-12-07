@@ -48,6 +48,8 @@ fi
 
 if [[ "$phase" == all || "$phase" == controlled ]]; then
   bun experiments/issue-57-session/string-length.mjs "$translator" controlled
+  bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --check
+  bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator" controlled
 fi
 
 if [[ "$phase" == all || "$phase" == file-io ]]; then

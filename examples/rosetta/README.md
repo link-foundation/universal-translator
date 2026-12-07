@@ -357,6 +357,13 @@ javac --release 8 -g:none -d examples/rosetta/greatest-common-divisor examples/r
 wat2wasm examples/rosetta/greatest-common-divisor/gcd.wat -o examples/rosetta/greatest-common-divisor/gcd.wasm
 ```
 
+All 71 controlled profiles have an independent Euclidean division loop. The fixture builder uses the checked-in grammar phrases and lexicon identifiers. Each engine reads the independent prose and its own generated translation through the recursive ontology, then lowers both to JavaScript for execution against the same nine expected results.
+
+```sh
+bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --check
+bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator controlled
+```
+
 ## FizzBuzz
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420294) prints the numbers 1 through 100 with substitutions for multiples of 3, 5 and 15. The expected output in `563.json` follows a fixed 15-number cycle. The Java class contains nested conditions that share a forward join. The WebAssembly program uses nested conditions in a loop that checks its continuation after each iteration. [Java source](fizzbuzz/Main.java) · [WAT source](fizzbuzz/fizzbuzz.wat) · [Python source](fizzbuzz/fizzbuzz.py)
