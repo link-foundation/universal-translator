@@ -241,3 +241,8 @@ The independent SQLite Loops/For query and both generated queries pass native
 execution and recursive read-back. The focused cases cover empty outer ranges,
 blank rows, quoted Unicode, duplicate rows and ordered output. Loops/For now
 verifies 122 of 123 textual targets. The Swift 1 runtime remains unavailable.
+
+Loops/For with a specified step has a partial contract. The two independent
+binaries and seven textual targets pass native execution and recursive read-back
+in both engines. The cases cross zero and reach an inclusive bound with strides
+greater than one. [Fixture recipe](../../examples/rosetta/README.md#loopsfor-with-a-specified-step)

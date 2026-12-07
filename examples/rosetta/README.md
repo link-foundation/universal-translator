@@ -190,6 +190,23 @@ profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/cata
 bun scripts/check-rosetta.mjs probe 1170 "$profiles" target/debug/universal-translator
 ```
 
+## Loops/For with a specified step
+
+The contract runs one loop with stride 3 across zero and another with stride 5
+that reaches its inclusive upper bound. The independent Python source uses
+exclusive bounds. The Java and WAT sources each call a reusable progression
+procedure for both inputs. Both engines have verified seven textual targets
+and the two binary inputs. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
+
+```sh
+mkdir -p .cache/rosetta-loops-for-step
+javac --release 8 -g:none -d .cache/rosetta-loops-for-step examples/rosetta/loops-for-step/Main.java
+wat2wasm examples/rosetta/loops-for-step/progression.wat -o .cache/rosetta-loops-for-step/progression.wasm
+java -cp .cache/rosetta-loops-for-step Main
+node examples/programs/run-wasm.mjs .cache/rosetta-loops-for-step/progression.wasm
+bun scripts/check-rosetta.mjs probe 2331 javascript,c,go,java,python,typescript,wat target/debug/universal-translator
+```
+
 ## Loops/Foreach
 
 Revision 420035 asks for traversal in collection order and use of a foreach
