@@ -19,12 +19,16 @@ const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
+const toolchains = readFileSync(
+  '.github/actions/setup-native-toolchains/action.yml',
+  'utf8'
+).replaceAll('\r\n', '\n');
 
-function step(name) {
-  const start = workflow.indexOf(`- name: ${name}\n`);
-  expect(start).toBeGreaterThan(-1);
-  const end = workflow.indexOf('\n      - ', start + 1);
-  return workflow.slice(start, end === -1 ? undefined : end);
+function step(source, name) {
+  const steps = source.split(/\n +(?=- (?:name|uses):)/u);
+  const found = steps.find((entry) => entry.startsWith(`- name: ${name}\n`));
+  expect(typeof found).toBe('string');
+  return found;
 }
 
 function writeStub(file, body) {
@@ -77,15 +81,18 @@ function runWithStubs(script, stubs, { args = [], env = {}, home = {} } = {}) {
 
 describe('native translation setup scripts', () => {
   it('runs the scripts from the workflow steps', () => {
-    expect(step('Install Dart, Julia, Scala, Groovy and Zig')).toContain(
-      'run: bash scripts/install-native-archives.sh'
+    expect(step(workflow, 'Set up native translation toolchains')).toContain(
+      'uses: ./.github/actions/setup-native-toolchains'
     );
-    const provers = step('Install Lean and Rocq');
+    expect(
+      step(toolchains, 'Install Dart, Julia, Scala, Groovy and Zig')
+    ).toContain('bash scripts/install-native-archives.sh');
+    const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(
       'CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}'
     );
-    expect(provers).toContain('run: bash scripts/install-provers.sh');
-    const smoke = step('Smoke test the Docker image');
+    expect(provers).toContain('bash scripts/install-provers.sh');
+    const smoke = step(workflow, 'Smoke test the Docker image');
     expect(smoke).toContain('IMAGE: pr-check:${{ github.sha }}');
     expect(smoke).toContain(
       'run: bash scripts/smoke-test-docker-image.sh "$IMAGE"'
