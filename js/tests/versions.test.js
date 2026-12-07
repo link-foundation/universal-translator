@@ -84,7 +84,7 @@ describe('programming language versions', () => {
         continue;
       }
       const python2 = translator.fromMeta(meta, target);
-      const back = translator.toMeta(python2, 'python');
+      const back = translator.toMeta(python2, target);
       expect([task, sameMeaning(meta, back)]).toEqual([task, true]);
     }
   });
@@ -146,7 +146,7 @@ describe('older versions of Lua, PHP and C#', () => {
           continue; // Declined by the support declarations.
         }
         const written = translator.fromMeta(meta, target);
-        const back = translator.toMeta(written, splitVersion(target).id);
+        const back = translator.toMeta(written, target);
         expect([target, task, sameMeaning(meta, back)]).toEqual([
           target,
           task,

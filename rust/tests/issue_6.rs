@@ -168,7 +168,7 @@ fn keeps_the_meaning_of_every_supported_task_written_in_python_2() {
             .from_meta(&meta, "python@2", None, Mode::default())
             .expect("Python 2");
         let back = translator
-            .to_meta(&python2, "python")
+            .to_meta(&python2, "python@2")
             .expect("Python 2 read back");
         assert!(same_meaning(&meta, &back), "{task}:\n{python2}");
     }
