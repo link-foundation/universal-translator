@@ -214,3 +214,8 @@ Loops/While has verified fixtures for 71 controlled profiles, 50 formal target
 IDs and two binary formats. The SQLite loop output and Swift 1 execution are
 open. The conformance gate reports 1,792 incomplete contracts across 123 target
 IDs, including 1,777 missing contracts.
+
+The before-and-after Rocq regression checks whether the generated program
+assigns the loop's returned scalar state. The updated independent Loops/While
+example passes the native and recursive read-back probes in both engines.
+See [bounded source reproduction](rocq-loop-result.v).

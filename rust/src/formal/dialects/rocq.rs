@@ -119,14 +119,16 @@ fn skip_command(p: &mut Parser) -> Parsed<Vec<String>> {
 }
 
 /// The variables an if or a loop hands back: x <- or '(a, b) <-.
-fn binder(p: &mut Parser) -> Parsed<()> {
+fn binder(p: &mut Parser) -> Parsed<Option<String>> {
     if p.is("'") {
         pattern(p)?;
         p.expect("<-")?;
     } else if p.kind(0) == TokenType::Name && p.is_at("<-", 1) {
-        p.position += 2;
+        let binding = p.expect_name()?;
+        p.expect("<-")?;
+        return Ok(Some(binding));
     }
-    Ok(())
+    Ok(None)
 }
 
 /// _, x or '(a, b): the state a function of a loop receives.
@@ -160,7 +162,7 @@ fn state(p: &mut Parser) -> Parsed<()> {
 }
 
 /// (if c then ... else ...), loop_while and for_range.
-fn control(p: &mut Parser) -> Parsed {
+fn control(p: &mut Parser, binding: Option<&str>) -> Parsed {
     if p.accept("(") {
         let statement = if_statement(p)?;
         p.expect(")")?;
@@ -173,7 +175,7 @@ fn control(p: &mut Parser) -> Parsed {
         }
         p.expect("(")?;
         p.expect("fun")?;
-        pattern(p)?;
+        loop_pattern(p, binding)?;
         p.expect("=>")?;
         let condition = if effectful {
             input_value(p)?
@@ -181,7 +183,7 @@ fn control(p: &mut Parser) -> Parsed {
             p.expression()?
         };
         p.expect(")")?;
-        let (_, body) = loop_body(p, false)?;
+        let (_, body) = loop_body(p, false, binding)?;
         return Ok(Node::new("While")
             .with("condition", condition)
             .with("body", body));
@@ -189,7 +191,7 @@ fn control(p: &mut Parser) -> Parsed {
     if p.is("HostIO") && p.is_at(".", 1) && p.is_at("for_each_text", 2) {
         p.position += 3;
         let array = atom(p)?;
-        let (variable, body) = loop_body(p, true)?;
+        let (variable, body) = loop_body(p, true, binding)?;
         return Ok(Node::new("ForEach")
             .with("array", array)
             .with_opt("variable", variable)
@@ -198,7 +200,7 @@ fn control(p: &mut Parser) -> Parsed {
     p.expect("for_range")?;
     let start = atom(p)?;
     let end = atom(p)?;
-    let (variable, body) = loop_body(p, true)?;
+    let (variable, body) = loop_body(p, true, binding)?;
     Ok(Node::new("CountingLoop")
         .with_opt("variable", variable)
         .with("start", start)
@@ -206,8 +208,21 @@ fn control(p: &mut Parser) -> Parsed {
         .with("body", body))
 }
 
+fn loop_pattern(p: &mut Parser, binding: Option<&str>) -> Parsed<()> {
+    if let Some(binding) = binding {
+        p.expect(binding)?;
+        Ok(())
+    } else {
+        pattern(p)
+    }
+}
+
 /// (fun '(a, b) => ...) state, with the counter first in a counting loop.
-fn loop_body(p: &mut Parser, counting: bool) -> Parsed<(Option<String>, Node)> {
+fn loop_body(
+    p: &mut Parser,
+    counting: bool,
+    binding: Option<&str>,
+) -> Parsed<(Option<String>, Node)> {
     p.expect("(")?;
     p.expect("fun")?;
     let variable = if counting {
@@ -215,11 +230,15 @@ fn loop_body(p: &mut Parser, counting: bool) -> Parsed<(Option<String>, Node)> {
     } else {
         None
     };
-    pattern(p)?;
+    loop_pattern(p, binding)?;
     p.expect("=>")?;
-    let body = sequence(p)?;
+    let body = sequence(p, binding)?;
     p.expect(")")?;
-    state(p)?;
+    if let Some(binding) = binding {
+        p.expect(binding)?;
+    } else {
+        state(p)?;
+    }
     Ok((variable, body))
 }
 
@@ -228,14 +247,14 @@ fn if_statement(p: &mut Parser) -> Parsed {
     p.expect("if")?;
     let condition = p.expression()?;
     p.expect("then")?;
-    let then = sequence(p)?;
+    let then = sequence(p, None)?;
     p.expect("else")?;
     let mut inputs = HashMap::new();
     while input_binding(p, &mut inputs)? {}
     let otherwise = if p.is("if") {
         Some(resolve_inputs(if_statement(p)?, &inputs))
     } else {
-        Some(sequence(p)?).filter(|block| !block.nodes("statements").is_empty())
+        Some(sequence(p, None)?).filter(|block| !block.nodes("statements").is_empty())
     };
     Ok(Node::new("If")
         .with("condition", condition)
@@ -245,7 +264,7 @@ fn if_statement(p: &mut Parser) -> Parsed {
 
 /// The statements of an action up to the `pure` that ends it, or up to a
 /// `stop` that is not followed by more statements.
-fn sequence(p: &mut Parser) -> Parsed {
+fn sequence(p: &mut Parser, loop_state: Option<&str>) -> Parsed {
     let mut statements = Vec::new();
     let mut inputs: HashMap<String, Node> = HashMap::new();
     while p.kind(0) != TokenType::End {
@@ -259,7 +278,19 @@ fn sequence(p: &mut Parser) -> Parsed {
                 statements.extend(blank_node(&token, &statements));
             }
             _ if p.accept("pure") => {
-                state(p)?;
+                if let Some(binding) = loop_state {
+                    let value = resolve_inputs(p.expression()?, &inputs);
+                    if !value.is("Name") || value.str("name") != Some(binding) {
+                        statements.push(
+                            Node::new("Assignment")
+                                .with("name", binding)
+                                .with("operator", "=")
+                                .with("value", value),
+                        );
+                    }
+                } else {
+                    state(p)?;
+                }
                 break;
             }
             _ if p.accept("stop") => {
@@ -448,7 +479,7 @@ fn definition(p: &mut Parser) -> Parsed {
         p.next()?;
     }
     p.expect("(")?;
-    let mut statements = sequence(p)?.node_list("statements");
+    let mut statements = sequence(p, None)?.node_list("statements");
     p.expect(")")?;
     p.accept(".");
     // `stop default` only gives a value to a function whose last statement
@@ -675,8 +706,8 @@ impl ParserDialect for Rocq {
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
         }
-        binder(p)?;
-        let statement = control(p)?;
+        let binding = binder(p)?;
+        let statement = control(p, binding.as_deref())?;
         p.expect(";;")?;
         Ok(statement)
     }

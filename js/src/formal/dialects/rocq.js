@@ -166,8 +166,11 @@ const controlParser = (Base) =>
         this.pattern();
         this.expect('<-');
       } else if (this.peek().type === 'name' && this.is('<-', 1)) {
-        this.position += 2;
+        const binding = this.expectName();
+        this.expect('<-');
+        return binding;
       }
+      return undefined;
     }
 
     // _, x or '(a, b): the state a function of a loop receives.
@@ -193,7 +196,7 @@ const controlParser = (Base) =>
     }
 
     // (if c then ... else ...), loop_while and for_range.
-    control() {
+    control(binding) {
       if (this.accept('(')) {
         const statement = this.ifStatement();
         this.expect(')');
@@ -207,36 +210,48 @@ const controlParser = (Base) =>
         }
         this.expect('(');
         this.expect('fun');
-        this.pattern();
+        this.loopPattern(binding);
         this.expect('=>');
         const condition = effectful ? this.inputValue() : this.expression();
         this.expect(')');
-        const { body } = this.loopBody(false);
+        const { body } = this.loopBody(false, binding);
         return node('While', { condition, body });
       }
       if (this.is('HostIO') && this.is('.', 1) && this.is('for_each_text', 2)) {
         this.position += 3;
         const array = this.atom();
-        const { variable, body } = this.loopBody(true);
+        const { variable, body } = this.loopBody(true, binding);
         return node('ForEach', { variable, array, body });
       }
       this.expect('for_range');
       const start = this.atom();
       const end = this.atom();
-      const { variable, body } = this.loopBody(true);
+      const { variable, body } = this.loopBody(true, binding);
       return node('CountingLoop', { variable, start, end, body });
     }
 
+    loopPattern(binding) {
+      if (binding === undefined) {
+        this.pattern();
+      } else {
+        this.expect(binding);
+      }
+    }
+
     // (fun '(a, b) => ...) state, with the counter first in a counting loop.
-    loopBody(counting) {
+    loopBody(counting, binding) {
       this.expect('(');
       this.expect('fun');
       const variable = counting ? this.expectName() : undefined;
-      this.pattern();
+      this.loopPattern(binding);
       this.expect('=>');
-      const body = this.sequence();
+      const body = this.sequence(binding);
       this.expect(')');
-      this.state();
+      if (binding === undefined) {
+        this.state();
+      } else {
+        this.expect(binding);
+      }
       return { variable, body };
     }
 
@@ -267,7 +282,7 @@ const statementParser = (Base) =>
   class RocqStatementParser extends controlParser(Base) {
     // The statements of an action up to the `pure` that ends it, or up to
     // a `stop` that is not followed by more statements.
-    sequence() {
+    sequence(loopState) {
       const statements = [];
       const inputs = new Map();
       while (this.peek().type !== 'end') {
@@ -278,7 +293,16 @@ const statementParser = (Base) =>
         } else if (token.type === 'newline') {
           statements.push(...blankNode(this.next(), statements));
         } else if (this.accept('pure')) {
-          this.state();
+          if (loopState === undefined) {
+            this.state();
+          } else {
+            const value = this.resolveInputs(this.expression(), inputs);
+            if (value.kind !== 'Name' || value.name !== loopState) {
+              statements.push(
+                node('Assignment', { name: loopState, operator: '=', value })
+              );
+            }
+          }
           break;
         } else if (this.accept('stop')) {
           const value = this.resolveInputs(this.expression(), inputs);
@@ -367,8 +391,7 @@ const statementParser = (Base) =>
         this.expect(';;');
         return node('Evaluate', { expression });
       }
-      this.binder();
-      const statement = this.control();
+      const statement = this.control(this.binder());
       this.expect(';;');
       return statement;
     }

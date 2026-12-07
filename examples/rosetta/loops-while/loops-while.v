@@ -88,7 +88,6 @@ Definition main : Action unit unit := (
   remaining <- loop_while (fun remaining => 1 <=? remaining)
     (fun remaining =>
       print_line (show remaining) ;;
-      let remaining := Z.quot remaining 2 in
-      pure remaining) remaining ;;
+      pure (Z.quot remaining 2)) remaining ;;
   pure tt).
 Eval vm_compute in run main.

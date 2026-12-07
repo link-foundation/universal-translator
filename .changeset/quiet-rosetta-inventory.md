@@ -63,3 +63,5 @@ Preserve both LLVM conditional branch destinations when either successor appears
 Read LLVM `printf` output from validated format and UTF-8 constants in both translators.
 
 Read signed WebAssembly `i32`-to-`i64` widening in both binary translators and verify the pinned Loops/Foreach contract against independent native programs.
+
+Preserve the scalar state returned by a Rocq loop action in both translators. Verify the Loops/While fixture with the Rocq runtime and both engines.
