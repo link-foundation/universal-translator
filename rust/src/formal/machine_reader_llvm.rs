@@ -47,6 +47,7 @@ fn llvm_arithmetic(operation: &str) -> &'static str {
 }
 
 const PUTS_DECLARATION: &str = "declare i32 @puts(ptr)";
+const PRINTF_DECLARATION: &str = "declare i32 @printf(ptr, ...)";
 const GLOBAL_NAME: &str = r"[-A-Za-z$._][-A-Za-z0-9$._]*";
 
 fn llvm_string_bytes(body: &str) -> Option<Vec<u8>> {
@@ -94,10 +95,7 @@ fn llvm_texts(lines: &[String]) -> HashMap<String, String> {
         .collect()
 }
 
-fn llvm_puts_constants(lines: &[String]) -> HashMap<String, String> {
-    if !lines.iter().any(|line| line == PUTS_DECLARATION) {
-        return HashMap::new();
-    }
+fn llvm_c_strings(lines: &[String]) -> HashMap<String, String> {
     let constant = pattern_regex(&format!(
         r#"^@({GLOBAL_NAME}) = private (?:unnamed_addr )?constant \[(\d+) x i8\] c"(.*)"(?:, align [1-9]\d*)?$"#
     ));
@@ -119,7 +117,9 @@ fn llvm_puts_constants(lines: &[String]) -> HashMap<String, String> {
 
 struct LlvmConstants {
     texts: HashMap<String, String>,
-    puts: HashMap<String, String>,
+    c_strings: HashMap<String, String>,
+    puts: bool,
+    printf: bool,
 }
 
 const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
@@ -664,17 +664,43 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
-    fn print(&mut self, text: &str) -> Result<()> {
-        let parts: Vec<&str> = text.split(", ").collect();
-        if parts[0] == "ptr @integer_format" {
-            let operand = self.operand(argument_value(parts.get(1).copied().unwrap_or("")))?;
-            self.emit_operand(&operand)?;
-            self.push(Instruction::PrintInteger);
-        } else if parts[0] == "ptr @text_format" {
-            let key = parts.get(1).and_then(|part| part.get(5..)).unwrap_or("");
-            let text = self.constants.texts.get(key).cloned().unwrap_or_default();
-            self.push(Instruction::PrintText(text));
-        } else {
+    fn c_string(&self, argument: &str) -> Option<&str> {
+        let label = argument.strip_prefix("ptr @")?;
+        self.constants.c_strings.get(label).map(String::as_str)
+    }
+
+    fn print(&mut self, line: &str, arguments: &str) -> Result<()> {
+        let unsupported = || read_error("llvm", line, "unsupported printf format or arguments");
+        let arguments = argument_list(arguments);
+        let (address, args) = arguments.split_first().ok_or_else(unsupported)?;
+        let format = match self.constants.printf {
+            true => self.c_string(address).ok_or_else(unsupported)?,
+            false => return Err(unsupported()),
+        };
+        let trailing_newline = format.ends_with('\n');
+        let conversion = format.strip_suffix('\n').unwrap_or(format);
+        match (conversion, args) {
+            ("%lld", [value]) => {
+                let operand = self.operand(value.strip_prefix("i64 ").ok_or_else(unsupported)?)?;
+                self.emit_operand(&operand)?;
+                self.push(Instruction::PrintInteger);
+            }
+            ("%s", [value]) => {
+                let text = self.c_string(value).ok_or_else(unsupported)?.to_owned();
+                self.push(Instruction::PrintText(text));
+            }
+            (_, []) if !format.contains('%') => {
+                let instruction = if format == "\n" {
+                    Instruction::PrintNewline
+                } else {
+                    Instruction::PrintText(format.to_owned())
+                };
+                self.push(instruction);
+                return Ok(());
+            }
+            _ => return Err(unsupported()),
+        }
+        if trailing_newline {
             self.push(Instruction::PrintNewline);
         }
         Ok(())
@@ -757,15 +783,21 @@ impl<'a> LlvmBody<'a> {
                 let node = self.call_node(at(1), at(2))?;
                 self.emit(&node)?;
             }
-            Line::Print => self.print(at(1))?,
+            Line::Print => self.print(at(0), at(1))?,
             Line::Puts => {
-                let text = self.constants.puts.get(at(1)).cloned().ok_or_else(|| {
-                    read_error(
-                        "llvm",
-                        at(0),
-                        "puts requires a private UTF-8 constant and the external declaration",
-                    )
-                })?;
+                let text = self
+                    .constants
+                    .c_strings
+                    .get(at(1))
+                    .filter(|_| self.constants.puts)
+                    .cloned()
+                    .ok_or_else(|| {
+                        read_error(
+                            "llvm",
+                            at(0),
+                            "puts requires a private UTF-8 constant and the external declaration",
+                        )
+                    })?;
                 self.push(Instruction::PrintText(text));
                 self.push(Instruction::PrintNewline);
             }
@@ -876,7 +908,9 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
     let (comments, rest) = leading_comments(&lines, ";", r"^(?:@|declare |define )");
     let constants = LlvmConstants {
         texts: llvm_texts(&rest),
-        puts: llvm_puts_constants(&rest),
+        c_strings: llvm_c_strings(&rest),
+        puts: rest.iter().any(|line| line == PUTS_DECLARATION),
+        printf: rest.iter().any(|line| line == PRINTF_DECLARATION),
     };
     let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();

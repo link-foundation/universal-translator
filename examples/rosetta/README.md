@@ -76,6 +76,8 @@ Use `java@1.4` with the archived Java 1.4 tools from the [runtime installer](../
 
 The machine probe exercises Unicode scalar, UTF-8 byte and UTF-16 code unit lengths natively in NASM, GNU assembly, AArch64, LLVM, CIL, JVM and WAT. The independent WAT source uses the text-handle host functions and stores the byte count before printing the scalar count. [WAT source](string-length/host-length.wat)
 
+The independent LLVM source prints lengths using a private `%lld\n` format constant. The reader resolves the format by its contents. Run `bun scripts/check-rosetta.mjs probe 832 llvm target/debug/universal-translator` to check the native source, generated program and both translators. [LLVM source](string-length/length.ll)
+
 ```sh
 bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
 ```

@@ -59,3 +59,5 @@ Read bare Bash words as text while preserving variable expansions. Verify the on
 Read signed JVM integer negation with 32-bit wrapping and return implicit WebAssembly text function results in both translators.
 
 Preserve both LLVM conditional branch destinations when either successor appears first, including unordered floating-point comparisons.
+
+Read LLVM `printf` output from validated format and UTF-8 constants in both translators.

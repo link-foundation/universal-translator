@@ -2,8 +2,7 @@
 @text.13 = private constant [29 x i8] c"\F0\9D\94\98\F0\9D\94\AB\F0\9D\94\A6\F0\9D\94\A0\F0\9D\94\AC\F0\9D\94\A1\F0\9D\94\A2\00"
 @text.5 = private constant [15 x i8] c"J\CC\B2o\CC\B2s\CC\B2e\CC\81\CC\B2\00"
 @text.0 = private constant [1 x i8] c"\00"
-@integer_format = private constant [5 x i8] c"%lld\00"
-@newline_format = private constant [2 x i8] c"\0A\00"
+@length_line = private constant [6 x i8] c"%lld\0A\00"
 
 declare i64 @ut_host_text_value(ptr, i64)
 declare i64 @ut_host_text_scalar_length(i64)
@@ -17,12 +16,10 @@ entry:
   store i64 %sample, ptr %sample.addr
   %scalar_input = load i64, ptr %sample.addr
   %scalar_count = call i64 @ut_host_text_scalar_length(i64 %scalar_input)
-  call i32 (ptr, ...) @printf(ptr @integer_format, i64 %scalar_count)
-  call i32 (ptr, ...) @printf(ptr @newline_format)
+  call i32 (ptr, ...) @printf(ptr @length_line, i64 %scalar_count)
   %byte_input = load i64, ptr %sample.addr
   %byte_count = call i64 @ut_host_text_utf8_length(i64 %byte_input)
-  call i32 (ptr, ...) @printf(ptr @integer_format, i64 %byte_count)
-  call i32 (ptr, ...) @printf(ptr @newline_format)
+  call i32 (ptr, ...) @printf(ptr @length_line, i64 %byte_count)
   ret void
 }
 

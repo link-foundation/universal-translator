@@ -376,6 +376,39 @@ it('preserves both LLVM successors when the true block appears first', () => {
   expect(() => readLlvm(unsupported)).toThrow('neither branch target');
 });
 
+it('lifts LLVM printf formats from their private constant bytes', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/llvm-printf-formats.ll',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(readLlvm(source).main.code).toEqual([
+    ['push', -12],
+    ['print-integer'],
+    ['print-newline'],
+    ['print-text', 'café'],
+    ['print-text', ' '],
+    ['print-text', 'café'],
+    ['print-newline'],
+    ['return-nothing'],
+  ]);
+  for (const [needle, replacement] of [
+    ['%lld', '%02d'],
+    ['i64 -12', 'i32 -12'],
+    ['i64 -12', 'i64 -12, i64 0'],
+    ['ptr @word)', 'ptr @missing)'],
+    ['[9 x i8]', '[8 x i8]'],
+    ['c" \\00"', 'c" x"'],
+    ['declare i32 @printf(ptr, ...)', ''],
+  ]) {
+    expect(() => readLlvm(source.replace(needle, replacement))).toThrow(
+      'unsupported printf format or arguments'
+    );
+  }
+});
+
 describe('reading independent machine programs', () => {
   it('lifts independent LLVM entry points and UTF-8 puts calls', () => {
     const hello = readFileSync(

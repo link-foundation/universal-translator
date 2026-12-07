@@ -1494,6 +1494,41 @@ fn preserves_both_llvm_successors_when_the_true_block_appears_first() {
 }
 
 #[test]
+fn lifts_llvm_printf_formats_from_their_private_constant_bytes() {
+    let source = include_str!("../../experiments/issue-57-session/llvm-printf-formats.ll");
+    assert_eq!(
+        read_llvm(source).unwrap().main.code,
+        [
+            Instruction::Push(-12.0),
+            Instruction::PrintInteger,
+            Instruction::PrintNewline,
+            Instruction::PrintText("café".into()),
+            Instruction::PrintText(" ".into()),
+            Instruction::PrintText("café".into()),
+            Instruction::PrintNewline,
+            Instruction::ReturnNothing,
+        ]
+    );
+    for (needle, replacement) in [
+        ("%lld", "%02d"),
+        ("i64 -12", "i32 -12"),
+        ("i64 -12", "i64 -12, i64 0"),
+        ("ptr @word)", "ptr @missing)"),
+        ("[9 x i8]", "[8 x i8]"),
+        (r#"c" \00""#, r#"c" x""#),
+        ("declare i32 @printf(ptr, ...)", ""),
+    ] {
+        let error = read_llvm(&source.replacen(needle, replacement, 1)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("unsupported printf format or arguments"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn lifts_independent_llvm_entry_points_and_utf8_puts_calls() {
     let hello = include_str!("../../examples/rosetta/hello-world/hello.ll");
     let puts = include_str!("../../experiments/issue-57-session/llvm-puts-unicode.ll");

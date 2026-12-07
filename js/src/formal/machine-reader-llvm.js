@@ -78,6 +78,7 @@ const jump = /^br label %([-A-Za-z0-9$._]+)$/;
 const conditionalJump =
   /^br i1 (\S+), label %([-A-Za-z0-9$._]+), label %([-A-Za-z0-9$._]+)$/;
 const putsDeclaration = 'declare i32 @puts(ptr)';
+const printfDeclaration = 'declare i32 @printf(ptr, ...)';
 const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
 const constantString = new RegExp(
   `^@(${globalName}) = private (?:unnamed_addr )?constant \\[(\\d+) x i8\\] c"(.*)"(?:, align [1-9]\\d*)?$`
@@ -134,11 +135,8 @@ function llvmTexts(lines) {
   return texts;
 }
 
-function llvmPutsConstants(lines) {
+function llvmCStrings(lines) {
   const constants = new Map();
-  if (!lines.includes(putsDeclaration)) {
-    return constants;
-  }
   for (const line of lines) {
     const definition = line.match(constantString);
     if (!definition) {
@@ -223,10 +221,9 @@ function branchLayout(lines) {
 }
 
 class LlvmBody {
-  constructor(lines, { texts, putsConstants }, slots, parameters) {
+  constructor(lines, constants, slots, parameters) {
     this.lines = lines;
-    this.texts = texts;
-    this.putsConstants = putsConstants;
+    this.constants = constants;
     this.slots = slots;
     this.parameters = parameters;
     this.uses = useCounts(lines);
@@ -370,7 +367,7 @@ class LlvmBody {
   callNode(name, args) {
     if (name === 'ut_host_text_value') {
       const label = argumentValue(args[0] ?? '').replace(/^@/, '');
-      const text = this.texts.get(label);
+      const text = this.constants.texts.get(label);
       if (
         text === undefined ||
         args.length !== 2 ||
@@ -490,20 +487,52 @@ class LlvmBody {
     );
   }
 
-  print(text) {
-    const parts = text.split(', ');
-    if (parts[0] === 'ptr @integer_format') {
-      this.emit(this.operand(argumentValue(parts[1])));
+  cString(argument) {
+    if (argument?.startsWith('ptr @')) {
+      return this.constants.cStrings.get(argument.slice(5));
+    }
+    return undefined;
+  }
+
+  print(line, argumentsText) {
+    const [address, ...args] = argumentList(argumentsText);
+    const format = this.constants.printf ? this.cString(address) : undefined;
+    const unsupported = () =>
+      readError('llvm', line, 'unsupported printf format or arguments');
+    if (format === undefined) {
+      throw unsupported();
+    }
+    if (args.length === 0 && !format.includes('%')) {
+      this.code.push(
+        format === '\n' ? ['print-newline'] : ['print-text', format]
+      );
+      return;
+    }
+    const trailingNewline = format.endsWith('\n');
+    const conversion = trailingNewline ? format.slice(0, -1) : format;
+    const [value] = args;
+    if (args.length !== 1) {
+      throw unsupported();
+    }
+    if (conversion === '%lld' && value.startsWith('i64 ')) {
+      this.emit(this.operand(value.slice(4)));
       this.code.push(['print-integer']);
-    } else if (parts[0] === 'ptr @text_format') {
-      this.code.push(['print-text', this.texts.get(parts[1].slice(5))]);
     } else {
+      const text = conversion === '%s' ? this.cString(value) : undefined;
+      if (text === undefined) {
+        throw unsupported();
+      }
+      this.code.push(['print-text', text]);
+    }
+    if (trailingNewline) {
       this.code.push(['print-newline']);
     }
   }
 
   printPuts(line, name) {
-    const text = this.putsConstants.get(name);
+    const text = this.constants.puts
+      ? this.constants.cStrings.get(name)
+      : undefined;
     if (text === undefined) {
       throw readError(
         'llvm',
@@ -632,7 +661,7 @@ class LlvmBody {
       ],
       [
         /^call i32 \(ptr, \.\.\.\) @printf\((.*)\)$/,
-        ([, text]) => this.print(text),
+        ([line, text]) => this.print(line, text),
       ],
       [putsCall, ([line, name]) => this.printPuts(line, name)],
       [jump, () => this.branch()],
@@ -739,7 +768,9 @@ export function readLlvm(source) {
   );
   const constants = {
     texts: llvmTexts(rest),
-    putsConstants: llvmPutsConstants(rest),
+    cStrings: llvmCStrings(rest),
+    puts: rest.includes(putsDeclaration),
+    printf: rest.includes(printfDeclaration),
   };
   const items = [];
   let pending = [];
