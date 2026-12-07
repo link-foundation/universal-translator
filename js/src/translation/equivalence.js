@@ -9,7 +9,10 @@
 // float formatting, library behaviour) stays outside it.
 
 import { formatMeta } from '../meta/notation.js';
-import { normalizeMachineIntegerZero } from '../meta/integer-arithmetic.js';
+import {
+  normalizeMachineIntegerZero,
+  normalizeSourceIntegerZero,
+} from '../meta/integer-arithmetic.js';
 import { splitVersion } from '../formal/versions.js';
 
 // Fields that do not change what a program does.
@@ -94,7 +97,11 @@ export function checkEquivalence(
     target ??= translator.translateJvmClass(source, to, options);
   } else {
     target ??= translator.translate(source, from, to, options);
-    program = translator.toMeta(source, from);
+    program = normalizeSourceIntegerZero(
+      translator.toMeta(source, from),
+      splitVersion(from).id,
+      splitVersion(to).id
+    );
   }
   const sourceLines = linesOf(program);
   const targetLines = linesOf(translator.toMeta(target, to));

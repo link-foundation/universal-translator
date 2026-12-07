@@ -2,6 +2,7 @@ import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { createTranslator, naturalLanguageIds } from '../src/index.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import { checkEquivalence } from '../src/translation/equivalence.js';
 
 const translator = createTranslator();
 const floor = 'print(-7 // 3)\nprint(-7 % 3)\n';
@@ -211,6 +212,23 @@ it('normalizes integer zero and preserves real negative zero from the C family',
         operators(translator.toMeta(written, to)),
         ['divide', 'add', 'remainder', 'add', 'realDivide'],
         written
+      );
+      const verified = checkEquivalence(translator, { source, from, to });
+      assert.equal(
+        verified.equivalent,
+        true,
+        JSON.stringify(verified.differences)
+      );
+      const withoutCorrection = written.replace(' % 3 + 0', ' % 3');
+      assert.notEqual(withoutCorrection, written);
+      assert.equal(
+        checkEquivalence(translator, {
+          source,
+          from,
+          to,
+          translation: withoutCorrection,
+        }).equivalent,
+        false
       );
     }
   }

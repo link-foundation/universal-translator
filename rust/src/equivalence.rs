@@ -12,7 +12,9 @@
 
 use crate::GrammarError;
 use crate::formal::versions::split_version;
-use crate::meta::integer_arithmetic::normalize_machine_integer_zero;
+use crate::meta::integer_arithmetic::{
+    normalize_machine_integer_zero, normalize_source_integer_zero,
+};
 use crate::meta::notation::format_meta;
 use crate::meta::tree::{Node, Value};
 use crate::translator::{Options, Translator};
@@ -126,12 +128,12 @@ pub fn check_equivalence(
         Some(text) => text.to_owned(),
         None => translator.translate_with(source, from, to, options)?,
     };
-    check_read_back(
-        translator,
-        &translator.to_meta(source, from)?,
-        translation,
-        to,
-    )
+    let program = normalize_source_integer_zero(
+        translator.to_meta(source, from)?,
+        split_version(from).0,
+        split_version(to).0,
+    );
+    check_read_back(translator, &program, translation, to)
 }
 
 /// Check a WebAssembly module or a JVM class against its text translation.
