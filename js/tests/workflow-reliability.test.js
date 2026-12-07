@@ -587,8 +587,8 @@ describe('translation checks', () => {
       './.github/actions/setup-native-toolchains',
       '- name: Extract the pinned Rosetta Code runtimes',
       'bash experiments/issue-57-session/install-legacy-runtimes.sh',
-      '>> "$GITHUB_PATH"',
       'ROSETTA_SHARD: ${{ matrix.shard }}',
+      'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
       'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
     ]);
 
@@ -793,11 +793,16 @@ describe('native translation tool setup', () => {
     expectOrdered(toolchains, [
       'name: Install native tools',
       'bash scripts/install-native-tools.sh',
+      'name: Extract the pinned Rosetta Code runtimes',
+      'bash experiments/issue-57-session/install-legacy-runtimes.sh',
     ]);
+    expect(toolchains).not.toContain('GITHUB_PATH');
     expectOrdered(job, [
       './.github/actions/setup-native-toolchains',
       'name: Run every translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all',
+      'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs',
     ]);
   });
 

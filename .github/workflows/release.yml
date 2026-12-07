@@ -513,9 +513,7 @@ jobs:
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
 
       - name: Extract the pinned Rosetta Code runtimes
-        run: |
-          bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
-          echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
+        run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -523,6 +521,7 @@ jobs:
 
       - name: Check that the JavaScript and Rust command lines agree
         run: |
+          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
           bun scripts/update-meta-grammar.mjs --check
           cargo build --locked --bin universal-translator
           bun experiments/verify-syntax-exchange.mjs
@@ -647,7 +646,7 @@ jobs:
           bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
           bun experiments/issue-57-session/rocq-literal-output.mjs
           bun experiments/issue-57-session/opengml-headless.mjs
-          LUA=lua5.3 bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output" bun experiments/issue-57-session/verify-file-input-output.mjs
+          PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" LUA=lua5.3 bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output" bun experiments/issue-57-session/verify-file-input-output.mjs
 
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'
@@ -769,9 +768,7 @@ jobs:
           CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
 
       - name: Extract the pinned Rosetta Code runtimes
-        run: |
-          bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
-          echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
+        run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
       - name: Require this Rosetta Code shard to translate and run
         env:
@@ -779,7 +776,7 @@ jobs:
           ROSETTA_SHARD: ${{ matrix.shard }}
         run: |
           chmod +x target/debug/universal-translator
-          bash scripts/run-with-budget-warning.sh 3600 "Rosetta Code conformance shard" \
+          PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" bash scripts/run-with-budget-warning.sh 3600 "Rosetta Code conformance shard" \
             bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
 
   docker-build:

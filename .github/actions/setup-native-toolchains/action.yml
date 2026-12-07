@@ -29,9 +29,7 @@ runs:
     - name: Extract the pinned Rosetta Code runtimes
       if: env.INSTALL_ROSETTA_LEGACY == 'true'
       shell: bash
-      run: |
-        bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
-        echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
+      run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
     - name: Cache Dart, Julia, Scala, Groovy and Zig archives
       uses: actions/cache@v6
