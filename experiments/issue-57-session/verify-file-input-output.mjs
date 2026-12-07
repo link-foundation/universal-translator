@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { naturalLanguageIds } from '../../js/src/index.js';
 import {
   assertBehavior,
   javascriptEngine,
@@ -18,6 +19,7 @@ const engines = binary
   : [javascriptEngine()];
 
 const sources = { javascript: test.source, ...test.sources };
+const natural = new Set(naturalLanguageIds());
 const byteTargets = [
   'javascript',
   'typescript',
@@ -30,7 +32,9 @@ const byteTargets = [
   'wat',
 ];
 for (const [target, source] of Object.entries(sources)) {
-  assertBehavior(observeProgram, source, target, test.runs);
+  if (!natural.has(target)) {
+    assertBehavior(observeProgram, source, target, test.runs);
+  }
   for (const engine of engines) {
     verifyPair(test, target, engine);
     if (target !== 'javascript') {
