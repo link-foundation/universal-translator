@@ -4,6 +4,7 @@
 
 import { SyntaxError } from './lexer.js';
 import { add, block, node, number } from '../meta/tree.js';
+import { luaRangeBound, luaRangeError } from './stepped-range.js';
 
 // The words and symbols that stand between the loop variable and what it
 // loops over in the for-each templates of languages.js, such as `of`, `in`,
@@ -202,18 +203,28 @@ const withLoopStatements = (Base) =>
       return node('ForEach', { variable, array, body });
     }
 
-    // Lua: for i = first, last do ... end
+    // Lua: for i = first, last [, stride] do ... end
     numericFor(variable) {
       this.expect('=');
       const start = this.expression();
       this.expect(',');
       const last = this.expression();
+      const step = this.accept(',') ? this.expression() : undefined;
+      let end = add(last, number(1));
+      if (step) {
+        const bound = luaRangeBound(start, last, step);
+        if (bound === undefined) {
+          throw new SyntaxError(luaRangeError, this.peek().line);
+        }
+        end = number(bound);
+      }
       const body = this.block();
       this.closeKeywordBlock();
       return node('CountingLoop', {
         variable,
         start,
-        end: add(last, number(1)),
+        end,
+        ...(step && { step }),
         body,
       });
     }

@@ -5,6 +5,7 @@
 use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
+use crate::formal::stepped_range::{LUA_RANGE_ERROR, lua_range_bound};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
 
@@ -158,19 +159,28 @@ impl Parser {
         Ok(for_each_node(variable, array, body))
     }
 
-    /// Lua: `for i = first, last do ... end`
+    /// Lua: `for i = first, last [, stride] do ... end`
     pub(crate) fn numeric_for(&mut self, variable: String) -> Parsed {
         self.expect("=")?;
         let start = self.expression()?;
         self.expect(",")?;
         let last = self.expression()?;
+        let step = if self.accept(",") {
+            Some(self.expression()?)
+        } else {
+            None
+        };
+        let end = if let Some(stride) = &step {
+            number(
+                lua_range_bound(&start, &last, stride, false)
+                    .ok_or_else(|| GrammarError::syntax(LUA_RANGE_ERROR, self.current().line))?,
+            )
+        } else {
+            add(last, number(1.0))
+        };
         let body = self.block()?;
         self.close_keyword_block()?;
-        let range = Range {
-            start,
-            end: add(last, number(1.0)),
-            step: None,
-        };
+        let range = Range { start, end, step };
         Ok(counting_node(variable, range, body))
     }
 

@@ -251,3 +251,8 @@ The inventory now has 1,776 missing contracts and 16 partial contracts.
 Factorial and FizzBuzz verify all 71 controlled profiles in both engines.
 Factorial has 82 textual targets and FizzBuzz has 94, each with both binary
 formats. The dedicated arithmetic CI shard compares both engines.
+
+Lua and Lua 5.1 now preserve signed literal integer strides in both
+translators, bringing the stepped-loop contract to nine textual targets.
+The native probe checks both signs, empty intervals and assignment to an
+iteration variable. [Regression](lua-stepped-range.mjs)

@@ -6,6 +6,38 @@ import { namesOf } from './real-printing.js';
 
 const baseName = 'utIntegerRange';
 
+export const luaRangeError =
+  'Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic';
+
+const isIntegerLiteral = ({ kind, type, value }) =>
+  kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
+
+export function luaRangeBound(start, bound, step, exclusive = false) {
+  if (![start, bound, step].every(isIntegerLiteral) || step.value === 0) {
+    return undefined;
+  }
+  const stride = step.value;
+  const direction = Math.sign(stride);
+  const last = exclusive ? bound.value - direction : bound.value;
+  const end = exclusive ? bound.value : last + direction;
+  const empty = stride > 0 ? start.value > last : start.value < last;
+  // Lua 5.1 subtracts the stride before its first test and advances once
+  // past the final iteration using double-precision arithmetic.
+  if (![last, end, start.value - stride].every(Number.isSafeInteger)) {
+    return undefined;
+  }
+  if (!empty) {
+    // The limit need not lie on the progression. Compute the exact first
+    // rejected index with integer arithmetic even if the distance is wide.
+    const distance = BigInt(last) - BigInt(start.value);
+    const next = BigInt(last) - (distance % BigInt(stride)) + BigInt(stride);
+    if (!Number.isSafeInteger(Number(next))) {
+      return undefined;
+    }
+  }
+  return exclusive ? last : end;
+}
+
 function rangeRuntime(name, language) {
   return runtime.source
     .replaceAll('$RANGE$', name)

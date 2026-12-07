@@ -115,6 +115,66 @@ fn keeps_the_signed_step_in_python_ranges_and_preserves_it_on_read_back() {
 }
 
 #[test]
+fn uses_the_direction_of_the_stride_to_convert_lua_inclusive_limits() {
+    let translator = Translator::new();
+    let source = concat!(
+        "for index in range(-4, 8, 3):\n    print(index)\n",
+        "for index in range(7, 0, -2):\n    print(index)\n",
+    );
+    let meta = translator.to_meta(source, "python").unwrap();
+    for language in ["lua", "lua@5.1"] {
+        let written = translate(source, "python", language);
+        assert!(written.contains("for index = -4, 7, 3 do"));
+        assert!(written.contains("for index = 7, 1, -2 do"));
+        let read_back = translator.to_meta(&written, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+}
+
+#[test]
+fn requires_an_exact_nonzero_integer_stride_and_safe_lua_loop_arithmetic() {
+    let translator = Translator::new();
+    for (python, lua) in [
+        ("1, 4, 0", "1, 3, 0"),
+        ("1, 4, stride", "1, 3, stride"),
+        ("1.5, 4, 2", "1.5, 3, 2"),
+        (
+            "9007199254740990, 9007199254740991, 2",
+            "9007199254740990, 9007199254740990, 2",
+        ),
+        (
+            "-9007199254740991, -9007199254740988, 3",
+            "-9007199254740991, -9007199254740989, 3",
+        ),
+    ] {
+        for language in ["lua", "lua@5.1"] {
+            let error = translator
+                .translate(
+                    &format!("for index in range({python}):\n    print(index)\n"),
+                    "python",
+                    language,
+                    Mode::ContextDependent,
+                )
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("Lua stepped ranges require"),
+                "{error}"
+            );
+            let error = translator
+                .to_meta(
+                    &format!("for index = {lua} do\n  print(index)\nend\n"),
+                    language,
+                )
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("Lua stepped ranges require"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn reads_the_variable_stride_in_the_independent_python_100_doors_program() {
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();

@@ -175,6 +175,53 @@ for (let number of numbers) {
 });
 
 describe('Python stepped range', () => {
+  it('uses the direction of the stride to convert Lua inclusive limits', () => {
+    const source =
+      'for index in range(-4, 8, 3):\n    print(index)\n' +
+      'for index in range(7, 0, -2):\n    print(index)\n';
+    const meta = translator.toMeta(source, 'python');
+    for (const language of ['lua', 'lua@5.1']) {
+      const written = translator.fromMeta(meta, language);
+      expect(written).toContain('for index = -4, 7, 3 do');
+      expect(written).toContain('for index = 7, 1, -2 do');
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+  });
+
+  it('requires an exact nonzero integer stride and safe Lua loop arithmetic', () => {
+    for (const [python, lua] of [
+      ['1, 4, 0', '1, 3, 0'],
+      ['1, 4, stride', '1, 3, stride'],
+      ['1.5, 4, 2', '1.5, 3, 2'],
+      [
+        '9007199254740990, 9007199254740991, 2',
+        '9007199254740990, 9007199254740990, 2',
+      ],
+      [
+        '-9007199254740991, -9007199254740988, 3',
+        '-9007199254740991, -9007199254740989, 3',
+      ],
+    ]) {
+      for (const language of ['lua', 'lua@5.1']) {
+        expect(() =>
+          translator.translate(
+            `for index in range(${python}):\n    print(index)\n`,
+            'python',
+            language
+          )
+        ).toThrow('Lua stepped ranges require');
+        expect(() =>
+          translator.toMeta(
+            `for index = ${lua} do\n  print(index)\nend\n`,
+            language
+          )
+        ).toThrow('Lua stepped ranges require');
+      }
+    }
+  });
+
   it('keeps the exclusive bounds and the step in controlled-language loops', () => {
     const meta = translator.toMeta(doors.sources.python, 'python');
     const profiles = naturalLanguageIds().filter(

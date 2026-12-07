@@ -2,11 +2,57 @@ use super::languages::Syntax;
 use super::lexer::{Token, TokenType, tokenize};
 use super::objpak_reader::{LibrarySource, mask_definitions};
 use super::real_printing::{find_runtime, names_of};
-use crate::meta::{Node, Settings, rewrite, walk};
+use crate::meta::{MAX_SAFE_INTEGER, Node, Settings, rewrite, walk};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
 const BASE_NAME: &str = "utIntegerRange";
+
+pub(super) const LUA_RANGE_ERROR: &str = "Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic";
+
+fn is_safe_integer(value: i64) -> bool {
+    value.abs() <= MAX_SAFE_INTEGER as i64
+}
+
+fn integer_literal(node: &Node) -> Option<i64> {
+    if !node.is("Number") || node.str("type") == Some("real") {
+        return None;
+    }
+    node.number("value")
+        .filter(|value| value.abs() <= MAX_SAFE_INTEGER && value.fract() == 0.0)
+        .map(|value| value as i64)
+}
+
+pub(super) fn lua_range_bound(
+    start: &Node,
+    bound: &Node,
+    step: &Node,
+    exclusive: bool,
+) -> Option<f64> {
+    let start = integer_literal(start)?;
+    let bound = integer_literal(bound)?;
+    let stride = integer_literal(step).filter(|stride| *stride != 0)?;
+    let direction = stride.signum();
+    let (last, end) = if exclusive {
+        (bound - direction, bound)
+    } else {
+        (bound, bound + direction)
+    };
+    let empty = if stride > 0 {
+        start > last
+    } else {
+        start < last
+    };
+    // Lua 5.1 subtracts the stride before its first test and advances once
+    // past the final iteration using double-precision arithmetic.
+    if ![last, end, start - stride].into_iter().all(is_safe_integer) {
+        return None;
+    }
+    if !empty && !is_safe_integer(last - (last - start) % stride + stride) {
+        return None;
+    }
+    Some((if exclusive { last } else { end }) as f64)
+}
 
 static TEMPLATE: LazyLock<String> = LazyLock::new(|| {
     let mut definition: HashMap<String, String> =

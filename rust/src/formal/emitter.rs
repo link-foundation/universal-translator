@@ -14,6 +14,7 @@ use super::numbers::{
     with_real_operands,
 };
 use super::power::write_power;
+use super::stepped_range::{LUA_RANGE_ERROR, lua_range_bound};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
 
@@ -1137,8 +1138,15 @@ impl Emitter {
             }
             "ruby" => format!("for {identifier} in {from}...{to}"),
             "lua" => {
-                let last = self.expression(&add(end.clone(), number(-1.0)))?;
-                format!("for {identifier} = {from}, {last} do")
+                if let Some(step) = statement.node("step") {
+                    let last = lua_range_bound(start, end, step, true)
+                        .ok_or_else(|| GrammarError::new(LUA_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!("for {identifier} = {from}, {last}, {stride} do")
+                } else {
+                    let last = self.expression(&add(end.clone(), number(-1.0)))?;
+                    format!("for {identifier} = {from}, {last} do")
+                }
             }
             "rust" => format!("for {identifier} in {from}..{to}"),
             "kotlin" => format!("for ({identifier} in {from} until {to})"),
