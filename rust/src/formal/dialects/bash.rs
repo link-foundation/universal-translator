@@ -10,9 +10,9 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::{Token, TokenType, tokenize};
 use crate::formal::numbers::number_text;
-use crate::formal::parser::{Parsed, Parser};
+use crate::formal::parser::{Parsed, Parser, counting_loop};
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, name, number, text, walk};
+use crate::meta::{Node, block, name, number, text, walk};
 
 pub(crate) struct Bash;
 
@@ -145,7 +145,13 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
             joined.push(Node::new("Evaluate").with("expression", current));
         }
     };
-    for statement in statements {
+    for statement in statements.into_iter().flat_map(|item| {
+        if item.is("Statements") {
+            item.node_list("statements")
+        } else {
+            vec![item]
+        }
+    }) {
         if statement.is("Skip") {
             continue;
         }
@@ -359,30 +365,40 @@ fn returns(p: &mut Parser) -> bool {
     false
 }
 
-/// echo word, and printf '%s' word, which ends no line.
+/// echo word, or printf with a single string conversion or line break.
 fn output(p: &mut Parser) -> Parsed {
-    let newline = p.next()?.value == "echo" || format_ends_line(p)?;
+    let format = if p.next()?.value == "printf" {
+        output_format(p)?
+    } else {
+        String::new()
+    };
     let ends = p.is(";")
         || matches!(
             p.kind(0),
             TokenType::Newline | TokenType::End | TokenType::Comment
         );
+    if format == "\\n" && !ends {
+        return Err(GrammarError::syntax(
+            "Unexpected argument to a newline-only printf",
+            p.current().line,
+        ));
+    }
+    let newline = format.is_empty() || format.ends_with("\\n");
     let value = if ends { text("") } else { word(p)? };
     Ok(Node::new("Print")
         .with("value", value)
         .with("newline", newline))
 }
 
-/// The format of printf: '%s' writes its argument, '%s\n' a line.
-fn format_ends_line(p: &mut Parser) -> Parsed<bool> {
+fn output_format(p: &mut Parser) -> Parsed<String> {
     let format = p.next()?;
-    if format.kind != TokenType::Text || !["%s", "%s\\n"].contains(&format.value.as_str()) {
+    if format.kind != TokenType::Text || !["%s", "%s\\n", "\\n"].contains(&format.value.as_str()) {
         return Err(GrammarError::syntax(
             format!("Unsupported printf format \"{}\"", format.value),
             format.line,
         ));
     }
-    Ok(format.value.ends_with("\\n"))
+    Ok(format.value)
 }
 
 /// (( expression ))
@@ -431,32 +447,23 @@ fn bash_if(p: &mut Parser) -> Parsed {
     Ok(statement.with_opt("otherwise", otherwise))
 }
 
-/// for (( i = a; i < b; i++ )); do ... done
+/// for (( i = a; condition; update )); do ... done
 fn bash_for(p: &mut Parser) -> Parsed {
     p.expect("(")?;
     p.expect("(")?;
     let variable = p.expect_name()?;
     p.expect("=")?;
-    let start = p.expression()?;
+    let initial = Node::new("Assignment")
+        .with("name", variable)
+        .with("operator", "=")
+        .with("value", p.expression()?);
     p.expect(";")?;
-    p.expect(&variable)?;
-    let inclusive = p.next()?.value == "<=";
-    let bound = p.expression()?;
+    let condition = p.expression()?;
     p.expect(";")?;
-    p.expect(&variable)?;
-    p.expect("++")?;
+    let update = p.for_update()?;
     p.expect(")")?;
     p.expect(")")?;
-    let end = if inclusive {
-        add(bound, number(1.0))
-    } else {
-        bound
-    };
-    Ok(Node::new("CountingLoop")
-        .with("variable", variable)
-        .with("start", start)
-        .with("end", end)
-        .with("body", do_block(p)?))
+    counting_loop(initial, condition, update, do_block(p)?)
 }
 
 impl ParserDialect for Bash {

@@ -421,7 +421,12 @@ fn counting_node(variable: String, range: Range, body: Node) -> Node {
 /// `for (i = a; i < b; i++)` is a counting loop. Every other C-style loop
 /// becomes its initial assignment followed by a while loop that ends with
 /// the update.
-fn counting_loop(initial: Node, condition: Node, update: Update, body: Node) -> Parsed {
+pub(in crate::formal) fn counting_loop(
+    initial: Node,
+    condition: Node,
+    update: Update,
+    body: Node,
+) -> Parsed {
     let variable = initial.str("name").unwrap_or_default().to_owned();
     let declares = initial.is("Declaration") || initial.is("Assignment");
     let operator = condition.str("operator").unwrap_or_default();

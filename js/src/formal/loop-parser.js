@@ -28,7 +28,7 @@ export const assignmentSymbols = [
 // `for (i = a; i < b; i++)` is a counting loop. Every other C-style loop
 // becomes its initial assignment followed by a while loop that ends with
 // the update.
-function countingLoop(initial, condition, update, body) {
+export function countingLoop(initial, condition, update, body) {
   const variable = initial.name;
   const counting =
     (initial.kind === 'Declaration' || initial.kind === 'Assignment') &&

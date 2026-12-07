@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+translator=${1:?Pass the path to the Rust translator}
+export LUA=${LUA:-lua5.3}
+
+bun scripts/check-rosetta.mjs probe 563 \
+  javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat \
+  "$translator"
+bun scripts/check-rosetta.mjs probe 1331 \
+  javascript,c,cpp,go,java,lua,python,ruby,rust,typescript,wat "$translator"
+bun scripts/check-rosetta.mjs probe 1172 \
+  javascript,bash,c,cpp,fortran,go,java,lua,perl,php,python,ruby,rust,typescript,wat "$translator"
+bun scripts/check-rosetta.mjs probe 1170 \
+  javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat "$translator"

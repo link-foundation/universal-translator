@@ -28,6 +28,36 @@ fn reads_bare_bash_words_as_literal_text_and_dollar_expansions_as_names() {
 }
 
 #[test]
+fn preserves_bash_arithmetic_for_updates_and_comparisons() {
+    let source = concat!(
+        "for (( i = 1; i <= 2; ++i )); do echo \"$i\"; done\n",
+        "for (( j = 1; j >= -1; --j )); do echo \"$j\"; done\n",
+        "for (( k = 1; k != 3; k++ )); do echo \"$k\"; done\n",
+        "echo \"$j\"\n",
+    );
+    let javascript = to_javascript(source, "bash");
+    assert!(javascript.contains("i < 3; i++"), "{javascript}");
+    assert!(javascript.contains("while (j >= -1)"), "{javascript}");
+    assert!(javascript.contains("j -= 1;"), "{javascript}");
+    assert!(javascript.contains("while (k !== 3)"), "{javascript}");
+    let bash = translate(&javascript, "javascript", "bash", Mode::default()).unwrap();
+    assert_eq!(to_javascript(&bash, "bash"), javascript);
+}
+
+#[test]
+fn reads_a_bash_printf_with_a_line_break_and_no_conversions() {
+    assert_eq!(
+        to_javascript("printf '\\n'\n", "bash"),
+        "console.log(\"\");\n"
+    );
+    let found = error("printf '\\n' argument\n", "bash");
+    assert!(
+        found.contains("Unexpected argument to a newline-only printf"),
+        "{found}"
+    );
+}
+
+#[test]
 fn keeps_ruby_print_output_on_the_same_line_as_the_next_puts() {
     assert_eq!(
         to_javascript("print 0\nputs \"!\"\n", "ruby"),

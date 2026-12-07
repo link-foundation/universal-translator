@@ -1,0 +1,33 @@
+{
+  "revision": 420054,
+  "source": "for (let count = 1; count <= 5; count++) {\n  for (let mark = 0; mark < count; mark++) {\n    process.stdout.write('*');\n  }\n  process.stdout.write('\\n');\n}\n",
+  "sources": {
+    "bash": "#!/usr/bin/env bash\nfor (( width = 1; width <= 5; ++width )); do\n    for (( column = width; column > 0; --column )); do\n        printf '%s' '*'\n    done\n    printf '\\n'\ndone\n",
+    "c": "#include <stdio.h>\n\nint main(void) {\n    for (int width = 1; width < 6; ++width) {\n        for (int column = 1; column <= width; ++column) {\n            printf(\"*\");\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+    "cpp": "#include <iostream>\n\nint main() {\n    for (int width = 1; width <= 5; ++width) {\n        for (int rest = width; rest > 0; --rest) {\n            std::cout << \"*\";\n        }\n        std::cout << std::endl;\n    }\n    return 0;\n}\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    for width := 1; width <= 5; width++ {\n        for remaining := width; remaining > 0; remaining-- {\n            fmt.Print(\"*\")\n        }\n        fmt.Println(\"\")\n    }\n}\n",
+    "java": "public final class Main {\n    public static void main(String[] args) {\n        for (int width = 1; width <= 5; ++width) {\n            for (int column = 0; column < width; ++column) {\n                System.out.print(\"*\");\n            }\n            System.out.println();\n        }\n    }\n}\n",
+    "lua": "for width = 1, 5 do\n    for column = 0, width - 1 do\n        io.write(\"*\")\n    end\n    io.write(\"\\n\")\nend\n",
+    "perl": "use strict;\nuse warnings;\n\nfor my $width (1 .. 5) {\n    for my $column (1 .. $width) {\n        print \"*\";\n    }\n    print \"\\n\";\n}\n",
+    "php": "<?php\nfor ($width = 1; $width <= 5; $width++) {\n    for ($column = 0; $column < $width; $column++) {\n        echo \"*\";\n    }\n    echo \"\\n\";\n}\n",
+    "python": "for width in range(1, 6):\n    for column in range(width):\n        print('*', end='')\n    print('')\n",
+    "r": "for (width in 1L:5L) {\n    for (column in 1L:width) {\n        cat(\"*\")\n    }\n    cat(\"\\n\")\n}\n",
+    "ruby": "(1..5).each do |width|\n  (1..width).each do |column|\n    print '*'\n  end\n  puts ''\nend\n",
+    "rust": "fn main() {\n    for width in 1..=5 {\n        for _column in 1..=width {\n            print!(\"*\");\n        }\n        println!(\"\");\n    }\n}\n",
+    "typescript": "for (let width: number = 1; width <= 5; width += 1) {\n  for (let column: number = 1; column <= width; column += 1) {\n    process.stdout.write('*');\n  }\n  console.log('');\n}\n",
+    "wat": "(module\n  (import \"env\" \"print_text\" (func $mark (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $line))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"*\")\n\n  (func (export \"main\")\n    (local $width i64)\n    (local $remaining i64)\n    i64.const 1\n    local.set $width\n    loop $next_line\n      local.get $width\n      local.set $remaining\n      loop $next_mark\n        i32.const 16\n        i32.const 1\n        call $mark\n        local.get $remaining\n        i64.const 1\n        i64.sub\n        local.set $remaining\n        local.get $remaining\n        i64.const 0\n        i64.gt_s\n        br_if $next_mark\n      end\n      call $line\n      local.get $width\n      i64.const 1\n      i64.add\n      local.set $width\n      local.get $width\n      i64.const 6\n      i64.lt_s\n      br_if $next_line\n    end\n  )\n)\n"
+  },
+  "runs": [
+    {
+      "stdout": "*\n**\n***\n****\n*****\n"
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABCQJgAn9/AGAAAAImAgNlbnYKcHJpbnRfdGV4dAAAA2Vudg1wcmludF9uZXdsaW5lAAEDAgEBBQMBAAEHEQIGbWVtb3J5AgAEbWFpbgACCjgBNgECfkIBIQADQCAAIQEDQEEQQQEQACABQgF9IQEgAUIAVQ0ACxABIABCAXwhACAAQgZTDQALCwsHAQBBEAsBKg=="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAHgoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsIAA4BAAEqCgAQABEHABIMABMAFAEAE2phdmEvaW8vUHJpbnRTdHJlYW0BAAVwcmludAEAFShMamF2YS9sYW5nL1N0cmluZzspVgoAEAAWDAAXAAYBAAdwcmludGxuBwAZAQAETWFpbgEABENvZGUBAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgEADVN0YWNrTWFwVGFibGUAMQAYAAIAAAAAAAIAAQAFAAYAAQAaAAAAEQABAAEAAAAFKrcAAbEAAAAAAAkAGwAcAAEAGgAAAEsAAgADAAAAKQQ8GwijACQDPRwbogARsgAHEg22AA+EAgGn//CyAAe2ABWEAQGn/92xAAAAAQAdAAAAEAAE/AACAfwABgH6ABL6AAsAAA=="
+    ]
+  }
+}

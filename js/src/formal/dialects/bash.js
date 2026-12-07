@@ -4,8 +4,9 @@
 // becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 // literal text, "$name" or $((arithmetic)).
 
-import { add, block, node, number, text } from '../../meta/tree.js';
+import { block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError, tokenize } from '../lexer.js';
+import { countingLoop } from '../loop-parser.js';
 import { keywordParser } from './shared.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { mappedLine } from '../../translation/emission-map.js';
@@ -101,7 +102,9 @@ export function joinReplies(statements) {
     }
     values.current = undefined;
   };
-  for (const statement of statements) {
+  for (const statement of statements.flatMap((item) =>
+    item.kind === 'Statements' ? item.statements : [item]
+  )) {
     if (statement.kind === 'Skip') {
       continue;
     }
@@ -342,25 +345,34 @@ const statements = (Base) =>
       return false;
     }
 
-    // echo word, and printf '%s' word, which ends no line.
+    // echo word, or printf with a single string conversion or line break.
     output() {
-      const newline = this.next().value === 'echo' || this.formatEndsLine();
+      const format = this.next().value === 'printf' ? this.outputFormat() : '';
       const ends =
         this.is(';') ||
         ['newline', 'end', 'comment'].includes(this.peek().type);
+      if (format === '\\n' && !ends) {
+        throw new SyntaxError(
+          'Unexpected argument to a newline-only printf',
+          this.peek().line
+        );
+      }
+      const newline = !format || format.endsWith('\\n');
       return node('Print', { value: ends ? text('') : this.word(), newline });
     }
 
-    // The format of printf: '%s' writes its argument, '%s\n' a line.
-    formatEndsLine() {
+    outputFormat() {
       const format = this.next();
-      if (format.type !== 'text' || !/^%s(\\n)?$/.test(format.value)) {
+      if (
+        format.type !== 'text' ||
+        !['%s', '%s\\n', '\\n'].includes(format.value)
+      ) {
         throw new SyntaxError(
           `Unsupported printf format "${format.value}"`,
           format.line
         );
       }
-      return format.value.endsWith('\\n');
+      return format.value;
     }
 
     // (( expression ))
@@ -404,29 +416,24 @@ const statements = (Base) =>
       return node('If', { condition, then, otherwise });
     }
 
-    // for (( i = a; i < b; i++ )); do ... done
+    // for (( i = a; condition; update )); do ... done
     bashFor() {
       this.expect('(');
       this.expect('(');
       const variable = this.expectName();
       this.expect('=');
-      const start = this.expression();
-      this.expect(';');
-      this.expect(variable);
-      const inclusive = this.next().value === '<=';
-      const bound = this.expression();
-      this.expect(';');
-      this.expect(variable);
-      this.expect('++');
-      this.expect(')');
-      this.expect(')');
-      const end = inclusive ? add(bound, number(1)) : bound;
-      return node('CountingLoop', {
-        variable,
-        start,
-        end,
-        body: this.doBlock(),
+      const initial = node('Assignment', {
+        name: variable,
+        operator: '=',
+        value: this.expression(),
       });
+      this.expect(';');
+      const condition = this.expression();
+      this.expect(';');
+      const update = this.forUpdate(true);
+      this.expect(')');
+      this.expect(')');
+      return countingLoop(initial, condition, update, this.doBlock());
     }
   };
 

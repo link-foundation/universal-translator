@@ -18,6 +18,30 @@ it('reads bare Bash words as literal text and dollar expansions as names', () =>
   );
 });
 
+it('preserves Bash arithmetic for updates and comparison operators', () => {
+  const source = [
+    'for (( i = 1; i <= 2; ++i )); do echo "$i"; done',
+    'for (( j = 1; j >= -1; --j )); do echo "$j"; done',
+    'for (( k = 1; k != 3; k++ )); do echo "$k"; done',
+    'echo "$j"',
+    '',
+  ].join('\n');
+  const javascript = toJavaScript(source, 'bash');
+  expect(javascript).toContain('i < 3; i++');
+  expect(javascript).toContain('while (j >= -1)');
+  expect(javascript).toContain('j -= 1;');
+  expect(javascript).toContain('while (k !== 3)');
+  const bash = translate(javascript, 'javascript', 'bash');
+  expect(toJavaScript(bash, 'bash')).toBe(javascript);
+});
+
+it('reads a Bash printf with a line break and no conversions', () => {
+  expect(toJavaScript("printf '\\n'\n", 'bash')).toBe('console.log("");\n');
+  expect(() => toJavaScript("printf '\\n' argument\n", 'bash')).toThrow(
+    'Unexpected argument to a newline-only printf'
+  );
+});
+
 describe('Fortran output statements', () => {
   it('reads write control lists, new_line and the // operator', () => {
     const source = [

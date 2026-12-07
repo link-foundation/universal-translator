@@ -59,6 +59,7 @@ mod types;
 
 pub use types::source_type;
 
+pub(super) use loops::counting_loop;
 use loops::step_operator;
 
 pub(crate) type Parsed<T = Node> = Result<T, GrammarError>;

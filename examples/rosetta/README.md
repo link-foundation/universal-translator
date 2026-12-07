@@ -90,6 +90,22 @@ divided by negative one and a quotient that truncates to zero. The
 both with `javac --release 8 -g:none` from `examples/programs/binary` and run
 `node --test js/tests/jvm-class.test.js` to check binary read-back and execution.
 
+## Loops/For
+
+Each of the five lines has one more asterisk than the previous line. The outer
+loop selects the width and the inner loop prints one asterisk per iteration.
+The Bash source exercises prefix increments and decrements. The Java and WAT
+sources produce the binaries stored in the contract.
+
+```sh
+mkdir -p .cache/rosetta-loops-for
+javac --release 8 -g:none -d .cache/rosetta-loops-for examples/rosetta/loops-for/Main.java
+wat2wasm examples/rosetta/loops-for/loops-for.wat -o .cache/rosetta-loops-for/loops-for.wasm
+java -cp .cache/rosetta-loops-for Main
+node examples/programs/run-wasm.mjs .cache/rosetta-loops-for/loops-for.wasm
+LUA=lua5.3 node scripts/check-rosetta.mjs probe 1170 javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat
+```
+
 ## Independent LLVM fixtures
 
 _Hello world/Text_ declares `puts` and passes it a private string constant. _Empty program_ defines `main` without external declarations. The UTF-8 regression uses an explicit entry label and a string with bytes after the first NUL. The reader lifts the bytes before NUL to text and preserves the newline added by `puts`.
