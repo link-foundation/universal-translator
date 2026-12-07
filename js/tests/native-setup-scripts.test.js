@@ -19,6 +19,10 @@ const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
+const crossLanguage = readFileSync(
+  '.github/workflows/cross-language.yml',
+  'utf8'
+).replaceAll('\r\n', '\n');
 const toolchains = readFileSync(
   '.github/actions/setup-native-toolchains/action.yml',
   'utf8'
@@ -88,7 +92,7 @@ describe('native translation setup scripts', () => {
       step(toolchains, 'Install Dart, Julia, Scala, Groovy and Zig')
     ).toContain('bash scripts/install-native-archives.sh');
     expect(
-      step(workflow, 'Install Dart and Julia for Rust file I/O fixtures')
+      step(crossLanguage, 'Install Dart and Julia for native comparisons')
     ).toContain('bash scripts/install-native-archives.sh --file-io-only');
     const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(

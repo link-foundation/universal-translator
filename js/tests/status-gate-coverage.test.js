@@ -38,7 +38,7 @@ describe('check-status-gate-covers-all-jobs.mjs', () => {
 
       expect(result.status).toBe(0);
       expect(result.stdout).toContain(
-        '.github/workflows/release.yml: pipeline-status covers all 20 other job(s).'
+        '.github/workflows/release.yml: pipeline-status covers all 21 other job(s).'
       );
     }
   );
