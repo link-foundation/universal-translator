@@ -102,5 +102,65 @@
     "feature": "an ordinary SQL quote cannot hide an outer closing tag",
     "source": "CREATE FUNCTION f() RETURNS text AS $$begin return '$$'; end$$ LANGUAGE plpgsql;",
     "contents": null
+  },
+  {
+    "feature": "a PL/pgSQL procedure can exit with a bare return",
+    "source": "CREATE PROCEDURE p() LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL void function can exit with a bare return",
+    "source": "CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL function can return its output parameters implicitly",
+    "source": "CREATE FUNCTION f(OUT n int) RETURNS int LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL set-returning function can finish with a bare return",
+    "source": "CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL scalar function still parses a return expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$BEGIN RETURN 1; END; $$;",
+    "contents": ["BEGIN RETURN 1; END; "],
+    "proceduralReturn": "valued"
+  },
+  {
+    "feature": "a PL/pgSQL return statement needs its semicolon",
+    "source": "CREATE PROCEDURE p() LANGUAGE plpgsql AS $$BEGIN RETURN END; $$;",
+    "contents": null,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a standard SQL return body needs an expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL RETURN;",
+    "contents": null
+  },
+  {
+    "feature": "a standard SQL return body with an expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL RETURN 42;",
+    "contents": []
+  },
+  {
+    "feature": "a standard SQL atomic block needs a return expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL BEGIN ATOMIC RETURN; END;",
+    "contents": null
+  },
+  {
+    "feature": "a standard SQL atomic block with a return expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL BEGIN ATOMIC RETURN 42; END;",
+    "contents": []
   }
 ]

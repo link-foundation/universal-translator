@@ -710,9 +710,20 @@ payload ranges.
 
 The importer reports 22 converted sources, 25 incomplete sources and zero
 failed downloads. The SQL `program` grammar contains 699 rules and declares
-the closing-boundary scanner in Links. Some procedural productions are still
-missing. For example, the pinned grammar rejects bare `RETURN;` in a procedure.
-SQL semantic lowering and execution coverage remain unverified.
+the closing-boundary scanner in Links. SQL semantic lowering and execution
+coverage remain unverified.
+
+The upstream parser and the earlier Links port rejected `RETURN;` inside a
+dollar-quoted PL/pgSQL block because they required a return expression. The
+Links port now accepts it in a procedure, a void function, a function with
+output parameters and a set-returning function. PostgreSQL 17.7 produces a
+return node with no expression on all four inputs. The SQL-standard `RETURN`
+body and `BEGIN ATOMIC` block still require an expression. All ten return
+fixtures match the native PostgreSQL parser and preserve their source bytes.
+A separate probe found that both grammars still require a `RETURNS` clause
+when declaring a function with `OUT` parameters. PostgreSQL also accepts a
+signature that omits that clause.
+[PostgreSQL return statements](https://www.postgresql.org/docs/17/plpgsql-control-structures.html#PLPGSQL-STATEMENTS-RETURNING-PROCEDURE) · [Upstream bare return report](https://github.com/derekstride/tree-sitter-sql/issues/436) · [Local evidence](data/2026-12-06-continuation/sql-bare-return.log.gz)
 
 Run the bulk importer into `.cache/grammar-catalog`, then compare the pinned
 grammar with PostgreSQL and the corresponding native Tree-sitter release.

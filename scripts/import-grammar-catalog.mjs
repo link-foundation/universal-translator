@@ -184,6 +184,10 @@ async function prepareGrammar(entry, inputs, directory, result) {
         rule: '_dollar_quoted_string_start_tag',
         issue: 'https://github.com/derekstride/tree-sitter-sql/issues/435',
       },
+      {
+        rule: '_function_return',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/436',
+      },
     ];
     return { ...entry, format: 'links', source: native.links };
   }

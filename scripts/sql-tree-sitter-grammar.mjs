@@ -23,6 +23,9 @@ const outerEnd = matches('sql_body_tag');
 const openAlias = `(alias dollar_quote (ref ${startTag}))`;
 const closeAlias = `(alias dollar_quote (ref ${endTag}))`;
 const boundaryToken = `(alias unnamed_token (immediateToken (ref ${bodyBoundary})))`;
+const blockStatement = '(seq (ref _function_body_statement) (literal %3B))';
+const proceduralStatement =
+  '(seq (choice unordered (ref _function_body_statement) (ref keyword_return)) (literal %3B))';
 const boundaryOperations = [
   'mark',
   '(set sql_body_length (length (variable sql_body_tag)))',
@@ -34,6 +37,7 @@ function boundDollarBodies(rule) {
   const [before, ...bodies] = rule.body.split(openAlias);
   if (
     bodies.length !== 2 ||
+    !bodies[0].includes(blockStatement) ||
     bodies.some((body) => !body.includes(closeAlias))
   ) {
     throw new Error(`The pinned SQL ${rule.name} dollar alternatives changed`);
@@ -41,10 +45,16 @@ function boundDollarBodies(rule) {
   return (
     before +
     bodies
-      .map((body) => {
+      .map((body, index) => {
         const end = body.indexOf(closeAlias) + closeAlias.length;
         const suffix = body.slice(0, end).trimStart();
-        const bounded = `(predicate (seq ${boundaryToken} ${suffix}) (equal (length matched) (variable sql_body_length)))`;
+        // A PL/pgSQL block can exit with RETURN; SQL-standard bodies still
+        // require an expression. Only the first dollar alternative is a block.
+        const content =
+          index === 0
+            ? suffix.replace(blockStatement, proceduralStatement)
+            : suffix;
+        const bounded = `(predicate (seq ${boundaryToken} ${content}) (equal (length matched) (variable sql_body_length)))`;
         return `${openAlias} ${bounded}${body.slice(end)}`;
       })
       .join('')

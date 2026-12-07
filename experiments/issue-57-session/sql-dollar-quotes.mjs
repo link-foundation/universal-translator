@@ -11,8 +11,11 @@ import {
   renderTreeSitterNative,
 } from '../../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
 
-const [treeSitterJson] = process.argv.slice(2);
-assert(treeSitterJson, 'Usage: node sql-dollar-quotes.mjs <grammar.json>');
+const [treeSitterJson, baselineLinks] = process.argv.slice(2);
+assert(
+  treeSitterJson,
+  'Usage: node sql-dollar-quotes.mjs <grammar.json> [baseline.lino]'
+);
 const source = readFileSync(treeSitterJson, 'utf8');
 const workspace = createGrammarWorkspace();
 const original = importTreeSitterNative(source);
@@ -43,6 +46,14 @@ workspace.import({
   format: 'links',
   source: corrected.links,
 });
+if (baselineLinks) {
+  workspace.import({
+    id: 'baseline',
+    language: 'sql',
+    format: 'links',
+    source: readFileSync(baselineLinks, 'utf8'),
+  });
+}
 console.log(JSON.stringify({ originalLowering: original.report.unsupported }));
 
 const limits = {
@@ -55,11 +66,15 @@ for (const fixture of fixtures) {
   const { feature, contents, source: sample } = fixture;
   const before = workspace.parse(sample, { sourceId: 'original', limits });
   const after = workspace.parse(sample, { sourceId: 'corrected', limits });
+  const baseline = baselineLinks
+    ? workspace.parse(sample, { sourceId: 'baseline', limits }).ok
+    : undefined;
   const reconstructs = reconstructConcrete(after.syntax) === sample;
   console.log(
     JSON.stringify({
       feature,
       original: before.ok,
+      baseline,
       corrected: after.ok,
       reconstructs,
     })
@@ -68,5 +83,8 @@ for (const fixture of fixtures) {
   assert.equal(reconstructs, true, feature);
   if (contents?.length > 0) {
     assert.equal(before.ok, false, feature);
+  }
+  if (baselineLinks && fixture.proceduralReturn === 'bare' && contents) {
+    assert.equal(baseline, false, feature);
   }
 }

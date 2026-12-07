@@ -5,7 +5,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import tree_sitter_sql
-from pglast import ast, get_postgresql_version, parse_sql
+from pglast import ast, get_postgresql_version, parse_plpgsql, parse_sql
 from pglast.parser import ParseError
 from tree_sitter import Language, Parser
 
@@ -24,7 +24,7 @@ def payloads(statements):
         elif isinstance(stmt, ast.CreateFunctionStmt):
             values.extend(
                 value.sval
-                for option in stmt.options
+                for option in stmt.options or ()
                 if option.defname == 'as'
                 for value in option.arg
             )
@@ -45,6 +45,12 @@ def main():
         source = case['source']
         try:
             actual = payloads(parse_sql(source))
+            if case.get('proceduralReturn'):
+                function, = parse_plpgsql(source)
+                block = function['PLpgSQL_function']['action']['PLpgSQL_stmt_block']
+                statement, = block['body']
+                returned = statement['PLpgSQL_stmt_return']
+                assert ('expr' in returned) == (case['proceduralReturn'] == 'valued')
         except ParseError:
             actual = None
         stock = not parser.parse(source.encode('utf-8')).root_node.has_error
