@@ -38,6 +38,7 @@ for (const engine of engines) {
     'php@5',
     'cpp',
     'nim',
+    'd',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
@@ -141,3 +142,21 @@ const invalidNim = observeProgram(invalidNimWrite, 'nim', {
 assert.equal(invalidNim.stdout, 'invalid byte\n');
 assert.deepEqual(invalidNim.files, [['output.bin', Buffer.from([255, 0])]]);
 console.log('PASS nim rejected invalid bytes before writing');
+
+const invalidDWrite = `import common_library;
+
+void main() {
+    try {
+        writeFileBytes("output.bin", [0, 256]);
+    } catch (Exception error) {
+        printLine(error.msg);
+    }
+}
+`;
+const invalidD = observeProgram(invalidDWrite, 'd', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(invalidD.stdout, 'File bytes must be integers from 0 to 255\n');
+assert.deepEqual(invalidD.files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS d rejected invalid bytes before writing');

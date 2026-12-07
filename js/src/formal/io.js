@@ -41,6 +41,7 @@ export function supportsFileBytes(target) {
       'php',
       'cpp',
       'nim',
+      'd',
       'wat',
     ].includes(id) && version !== 'es5'
   );
@@ -77,6 +78,10 @@ const byteBindings = {
     pattern: /^#\s*include\s+"common_library\.hpp"$/u,
   },
   nim: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^import common_library$/u,
+  },
+  d: {
     names: ['readFileBytes', 'writeFileBytes'],
     pattern: /^import common_library$/u,
   },

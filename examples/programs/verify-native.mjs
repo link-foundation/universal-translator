@@ -493,15 +493,19 @@ export const runners = {
   },
   d: {
     tool: d,
-    run: (file, library) => (
-      run(d, [
-        ...(d.endsWith('ldc2')
-          ? ['-w', `-of=${file}.out`]
-          : ['-Wall', '-Werror', '-o', `${file}.out`]),
-        file,
-        ...library,
-      ]),
-      run(`${file}.out`, [])
+    run: (file, library, execution) => (
+      run(
+        d,
+        [
+          ...(d.endsWith('ldc2')
+            ? ['-w', `-of=${file}.out`]
+            : ['-Wall', '-Werror', '-o', `${file}.out`]),
+          file,
+          ...library,
+        ],
+        { cwd: dirname(file) }
+      ),
+      execute(`${file}.out`, [], execution)
     ),
   },
   // Free Pascal finds the CommonLibrary unit beside the program.
@@ -923,10 +927,13 @@ function nativeSourceFile(target, runner) {
 }
 
 function runContractSource(runner, source, base, file, execution) {
+  const importsDLibrary =
+    base === 'd' && /^\s*import\s+common_library\s*;/mu.test(source);
   if (
-    base === 'java' &&
-    /\bCommonLibrary\.(?:read|write)FileBytes\s*\(/u.test(source) &&
-    !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source)
+    importsDLibrary ||
+    (base === 'java' &&
+      /\bCommonLibrary\.(?:read|write)FileBytes\s*\(/u.test(source) &&
+      !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))
   ) {
     const library = copyLibraries(dirname(file), base);
     return runner.run(file, library, execution);

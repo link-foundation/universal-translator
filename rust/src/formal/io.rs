@@ -33,6 +33,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
             | "php"
             | "cpp"
             | "nim"
+            | "d"
             | "wat"
     ) && version != Some("es5")
 }
@@ -82,7 +83,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
             return matches!(callee, "read_file_bytes" | "write_file_bytes")
                 && imports.iter().any(|line| CPP.is_match(line));
         }
-        "nim" => {
+        "nim" | "d" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes")
                 && imports.iter().any(|line| line == "import common_library");
         }
