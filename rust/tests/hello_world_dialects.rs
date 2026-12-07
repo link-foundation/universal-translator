@@ -19,6 +19,15 @@ fn error(source: &str, from: &str) -> String {
 }
 
 #[test]
+fn reads_bare_bash_words_as_literal_text_and_dollar_expansions_as_names() {
+    let source = "value=Fizz\nalias=$value\necho value\necho \"$alias\"\necho # blank\n";
+    assert_eq!(
+        to_javascript(source, "bash"),
+        "const value = \"Fizz\";\nconst alias = value;\nconsole.log(\"value\");\nconsole.log(alias);\nconsole.log(\"\"); // blank\n"
+    );
+}
+
+#[test]
 fn keeps_ruby_print_output_on_the_same_line_as_the_next_puts() {
     assert_eq!(
         to_javascript("print 0\nputs \"!\"\n", "ruby"),

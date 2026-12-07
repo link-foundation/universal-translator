@@ -509,7 +509,7 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran \
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran php-cli r-base-core \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
 
       - name: Extract the pinned Rosetta Code runtimes
@@ -530,7 +530,9 @@ jobs:
           bun experiments/issue-57-session/100-doors-array-initializers.mjs target/debug/universal-translator
           bun experiments/issue-57-session/ecmascript-stepped-range.mjs target/debug/universal-translator
           bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 563 javascript,java,perl,python,ruby,wat target/debug/universal-translator
+          LUA=lua5.3 bun scripts/check-rosetta.mjs probe 563 \
+            javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat \
+            target/debug/universal-translator
           bun experiments/issue-57-session/repeat-a-string-binaries.mjs target/debug/universal-translator
           bun experiments/issue-57-session/java-string-builders.mjs target/debug/universal-translator
           bun experiments/issue-57-session/file-byte-operations.mjs target/debug/universal-translator

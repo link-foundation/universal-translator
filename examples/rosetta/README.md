@@ -224,6 +224,13 @@ node scripts/check-rosetta.mjs probe 563 javascript,java,perl,python,ruby,wat
 
 Append the built Rust translator to include both engines. The [binary control regression](../programs/binary/wasm-i64-conditions.wat) verifies signed and unsigned 64-bit comparisons on exactly representable operands, an `if` without `else`, and 32-bit signed remainder with negative operands and the minimum 32-bit dividend. Run `node experiments/issue-16-wasm-binary.mjs` to compare native execution and recursive read-back.
 
+The expanded probe covers 23 targets, including explicit JavaScript, Lua, PHP and Python editions. It uses the same archived interpreter setup as the greeting probe. Each forward and return translation has its own recursive ontology comparison. That preserves the C and C++ integer remainder model when the return translation adds JavaScript's signed-zero conversion.
+
+```sh
+LUA=lua5.3 node scripts/check-rosetta.mjs probe 563 \
+  javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat
+```
+
 ## Repeat a string binary fixtures
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418530) asks for `ha` repeated five times and optionally a single-character repetition. The contract uses the existing JavaScript loop and independent Python multiplication. The C program fills a WebAssembly buffer and Java builds the string with `StringBuilder`. [WebAssembly source](repeat-a-string/repeat.c) · [JVM source](repeat-a-string/Main.java)

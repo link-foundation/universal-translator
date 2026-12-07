@@ -76,6 +76,20 @@ it('preserves independent Rocq literal evaluation as exact output', () => {
   }
 });
 
+it('verifies integer remainder in both directions across a C translation', () => {
+  const test = {
+    source: 'let value = 5;\nconsole.log(value % 5);\n',
+    runs: [{ stdout: '0\n' }],
+  };
+  const observe = (source, id, inputs) =>
+    id === 'javascript'
+      ? observeProgram(source, id, inputs)
+      : { stdout: '0\n', files: [] };
+  expect(() =>
+    verifyPair(test, 'c', javascriptEngine(), observe)
+  ).not.toThrow();
+});
+
 const page = (pageid, revid) => ({
   pageid,
   ns: 0,

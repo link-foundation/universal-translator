@@ -2,7 +2,7 @@
 //! their value in REPLY; integers are computed inside (( )) and $(( )).
 //! A call inside a value runs first as a command of its own, so `f(g(x))`
 //! becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
-//! quoted text, "$name" or $((arithmetic)).
+//! literal text, "$name" or $((arithmetic)).
 
 use std::collections::HashMap;
 
@@ -185,7 +185,7 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 
 // ---- reading words ----
 
-/// $((arithmetic)), $(command; echo $REPLY), ${name} and $'text'.
+/// $((arithmetic)), $(command; echo $REPLY), $name, ${name} and $'text'.
 fn substitution(p: &mut Parser) -> Parsed {
     p.expect("$")?;
     if p.is("(") && p.is_at("(", 1) {
@@ -218,6 +218,9 @@ fn substitution(p: &mut Parser) -> Parsed {
         return Ok(found);
     }
     let token = p.next()?;
+    if token.kind == TokenType::Name {
+        return Ok(name(token.value));
+    }
     if token.kind == TokenType::Text && token.quote == Some('\'') {
         let mut decoded = String::new();
         let mut characters = token.value.chars();
@@ -249,6 +252,9 @@ fn word(p: &mut Parser) -> Parsed {
         p.position += 1;
         let value: f64 = p.next()?.value.parse().unwrap_or(0.0);
         return Ok(number(-value));
+    }
+    if p.kind(0) == TokenType::Name {
+        return Ok(text(p.next()?.value));
     }
     p.primary()
 }
@@ -356,7 +362,11 @@ fn returns(p: &mut Parser) -> bool {
 /// echo word, and printf '%s' word, which ends no line.
 fn output(p: &mut Parser) -> Parsed {
     let newline = p.next()?.value == "echo" || format_ends_line(p)?;
-    let ends = p.is(";") || matches!(p.kind(0), TokenType::Newline | TokenType::End);
+    let ends = p.is(";")
+        || matches!(
+            p.kind(0),
+            TokenType::Newline | TokenType::End | TokenType::Comment
+        );
     let value = if ends { text("") } else { word(p)? };
     Ok(Node::new("Print")
         .with("value", value)

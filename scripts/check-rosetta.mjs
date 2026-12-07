@@ -191,8 +191,9 @@ export function assertBehavior(observe, code, target, runs) {
 export function verifyPair(test, target, engine, observe = observeProgram) {
   const { source, runs } = test;
   const translation = engine.translate(source, 'javascript', target);
+  engine.assertMeaning(source, translation, 'javascript', target);
   const roundTrip = engine.translate(translation, target, 'javascript');
-  engine.assertMeaning(source, roundTrip);
+  engine.assertMeaning(translation, roundTrip, target, 'javascript');
   assertBehavior(observe, roundTrip, 'javascript', runs);
   if (!natural.has(target)) {
     assertBehavior(observe, translation, target, runs);

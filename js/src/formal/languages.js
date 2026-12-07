@@ -761,7 +761,6 @@ export const languages = {
     lineComment: '#',
     quotes: ['"', "'"],
     declarations: ['local'],
-    variableSigil: '$',
     operators: { ...braceOperators, integerDivide: '/' },
     compoundAssignment: false,
     words: { true: '1', false: '0' },

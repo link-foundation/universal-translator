@@ -2,7 +2,7 @@
 // their value in REPLY; integers are computed inside (( )) and $(( )).
 // A call inside a value runs first as a command of its own, so `f(g(x))`
 // becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
-// quoted text, "$name" or $((arithmetic)).
+// literal text, "$name" or $((arithmetic)).
 
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError, tokenize } from '../lexer.js';
@@ -157,7 +157,7 @@ const words = (Base) =>
       return super.primary();
     }
 
-    // $((arithmetic)), $(command; echo $REPLY), ${name} and $'text'.
+    // $((arithmetic)), $(command; echo $REPLY), $name, ${name} and $'text'.
     substitution() {
       this.expect('$');
       if (this.is('(') && this.is('(', 1)) {
@@ -190,6 +190,9 @@ const words = (Base) =>
         return name;
       }
       const token = this.next();
+      if (token.type === 'name') {
+        return node('Name', { name: token.value });
+      }
       if (token.type === 'text' && token.quote === "'") {
         return text(
           token.value.replace(/\\(.)/g, (_, code) => ansiEscapes[code] ?? code)
@@ -211,6 +214,9 @@ const words = (Base) =>
       if (this.is('-') && this.peek(1).type === 'number') {
         this.next();
         return number(-Number(this.next().value));
+      }
+      if (this.peek().type === 'name') {
+        return text(this.next().value);
       }
       return this.primary();
     }
@@ -340,7 +346,8 @@ const statements = (Base) =>
     output() {
       const newline = this.next().value === 'echo' || this.formatEndsLine();
       const ends =
-        this.is(';') || ['newline', 'end'].includes(this.peek().type);
+        this.is(';') ||
+        ['newline', 'end', 'comment'].includes(this.peek().type);
       return node('Print', { value: ends ? text('') : this.word(), newline });
     }
 

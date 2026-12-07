@@ -10,6 +10,14 @@ import { translate } from '../src/index.js';
 
 const toJavaScript = (source, from) => translate(source, from, 'javascript');
 
+it('reads bare Bash words as literal text and dollar expansions as names', () => {
+  const source =
+    'value=Fizz\nalias=$value\necho value\necho "$alias"\necho # blank\n';
+  expect(toJavaScript(source, 'bash')).toBe(
+    'const value = "Fizz";\nconst alias = value;\nconsole.log("value");\nconsole.log(alias);\nconsole.log(""); // blank\n'
+  );
+});
+
 describe('Fortran output statements', () => {
   it('reads write control lists, new_line and the // operator', () => {
     const source = [

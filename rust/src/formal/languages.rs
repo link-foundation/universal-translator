@@ -1251,7 +1251,6 @@ pub static LANGUAGES: [Syntax; 32] = [
         quotes: BOTH_QUOTES,
         interpolation: &[],
         declarations: &["local"],
-        variable_sigil: Some('$'),
         function_keyword: None,
         operators: Operators {
             integer_divide: Some("/"),
