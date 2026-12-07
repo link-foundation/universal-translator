@@ -196,6 +196,17 @@ The independent C++, Go, Java, Kotlin, PHP, Ruby, Swift and TypeScript programs 
 node experiments/issue-57-session/100-doors-squares.mjs
 ```
 
+## Greatest common divisor
+
+The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. Independent C, Go, Python, Ruby, Rust, and TypeScript programs use recursive or iterative Euclidean variants. The experiment checks their native output, each generated translation, and recursive ontology read-back. Append the path to the built Rust translator to include both engines. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
+
+```sh
+node experiments/issue-57-session/greatest-common-divisor.mjs
+node scripts/check-rosetta.mjs probe 790 c,go,python,ruby,rust,typescript
+```
+
+The probe reports missing WebAssembly and JVM inputs alongside any translation errors.
+
 ## Repeat a string binary fixtures
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418530) asks for `ha` repeated five times and optionally a single-character repetition. The contract uses the existing JavaScript loop and independent Python multiplication. The C program fills a WebAssembly buffer and Java builds the string with `StringBuilder`. [WebAssembly source](repeat-a-string/repeat.c) · [JVM source](repeat-a-string/Main.java)
