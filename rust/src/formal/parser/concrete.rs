@@ -54,8 +54,8 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         crate::formal::sql_values::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
     let text_library = crate::formal::text_building::prepare_source(source, syntax);
-    let text_operations =
-        crate::formal::text_operations::prepare_source(source, syntax, &text_library.bindings);
+    let runtime_operations =
+        crate::formal::runtime_operations::prepare_source(source, syntax, &text_library.bindings);
     let range_library = stepped_range::prepare_source(source, syntax);
     let library = objpak_reader::prepare(source, syntax);
     let definitions = library
@@ -64,7 +64,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
         .chain(&text_library.definitions)
-        .chain(&text_operations.definitions)
+        .chain(&runtime_operations.definitions)
         .chain(&range_library.definitions)
         .copied()
         .collect::<Vec<_>>();
@@ -90,8 +90,8 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     if !text_library.bindings.is_empty() {
         tree.set("textBuildingBindings", text_library.bindings.clone());
     }
-    if !text_operations.bindings.is_empty() {
-        tree.set("textOperationBindings", text_operations.bindings.clone());
+    if !runtime_operations.bindings.is_empty() {
+        tree.set("textOperationBindings", runtime_operations.bindings.clone());
     }
     if !range_library.bindings.is_empty() {
         tree.set("steppedRangeBindings", range_library.bindings.clone());
@@ -112,7 +112,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
             (&text_library, "textBuildingLibrary"),
-            (&text_operations, "textOperationLibrary"),
+            (&runtime_operations, "textOperationLibrary"),
             (&range_library, "steppedRangeLibrary"),
         ],
     );

@@ -115,10 +115,29 @@ const engines = [javascriptEngine()];
 if (process.env.WASM_RUST_TRANSLATOR) {
   engines.push(rustEngine(process.env.WASM_RUST_TRANSLATOR));
 }
+const sumBinary = readFileSync(
+  path('../examples/rosetta/sum-of-squares/sum-of-squares.wasm')
+);
+assert.equal(sumBinary.toString('base64'), sumOfSquares.binaries.wasm[0]);
+assert.equal(
+  await runWat(
+    path('../examples/rosetta/sum-of-squares/sum-of-squares-binary.wat')
+  ),
+  sumOfSquares.runs[0].stdout
+);
+assertBehavior(observeProgram, sumBinary, 'wasm', sumOfSquares.runs);
 for (const engine of engines) {
   verifyPair(sumOfSquares, 'wat', engine);
   verifySource(sumOfSquares, 'wat', engine);
   process.stdout.write(
     `PASS Sum of squares WebAssembly text using ${engine.name}\n`
   );
+  for (const target of ['javascript', 'python']) {
+    const output = engine.binary(sumBinary, 'wasm', target);
+    engine.assertMeaning(sumBinary, output, 'wasm', target);
+    assertBehavior(observeProgram, output, target, sumOfSquares.runs);
+    process.stdout.write(
+      `PASS Sum of squares WebAssembly binary to ${target} using ${engine.name}\n`
+    );
+  }
 }

@@ -75,7 +75,7 @@ pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
 pub(super) fn c_prelude(e: &Emitter, lines: &mut Vec<String>) {
     if matches!(e.id(), "c" | "objc") && e.uses.contains("text-building") {
         let slice = e
-            .text_operations
+            .runtime_operations
             .iter()
             .any(|(kind, _)| *kind == "TextSlice");
         for header in ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h"]

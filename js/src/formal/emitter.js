@@ -1,11 +1,11 @@
-import { textOperations } from '../meta/text-operations.js';
+import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
   escapeTextNul,
-  prepareTextOperations,
-  textOperationDefinitions,
-  writeTextOperation,
-} from './text-operations.js';
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+  writeRuntimeOperation,
+} from './runtime-operations.js';
 import {
   callableType,
   prepareCallableWriter,
@@ -388,8 +388,8 @@ class BaseEmitter {
     if (ioOperations.has(expression.kind)) {
       return writeIo(this, expression);
     }
-    if (textOperations[expression.kind]) {
-      return writeTextOperation(this, expression);
+    if (runtimeOperations[expression.kind]) {
+      return writeRuntimeOperation(this, expression);
     }
     if (expression.kind === 'CollectionCall') {
       return writeCollectionCall(this, expression);
@@ -1137,11 +1137,11 @@ class BaseEmitter {
     prepareLibraryWriter(this, program);
     prepareCText(this, program);
     prepareCallableWriter(this, program);
-    prepareTextOperations(this, program);
+    prepareRuntimeOperations(this, program);
     this.rangeIterator = rangeRuntimeName(program, this.syntax);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
-    const textDefinitions = textOperationDefinitions(this);
+    const textDefinitions = runtimeOperationDefinitions(this);
     if (insideClass) {
       this.openBlock(
         this.syntax.container ??

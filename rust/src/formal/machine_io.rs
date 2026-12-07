@@ -19,6 +19,7 @@ pub enum HostIo {
     JoinText,
     ShowInteger,
     DecodeUtf8Slice,
+    DecodeFloat64LE,
     ReadFileBytes,
     WriteFileBytes,
 }
@@ -85,10 +86,11 @@ impl HostIo {
     }
 
     pub fn name(self) -> &'static str {
-        if self == Self::DecodeUtf8Slice {
-            return "decode_utf8_slice";
+        match self {
+            Self::DecodeUtf8Slice => "decode_utf8_slice",
+            Self::DecodeFloat64LE => "decode_binary64_le",
+            _ => self.names().0,
         }
-        self.names().0
     }
 
     fn names(self) -> (&'static str, &'static str) {
@@ -110,16 +112,21 @@ impl HostIo {
     pub fn parameters(self) -> usize {
         match self {
             Self::ReadLine => 0,
-            Self::WriteFile | Self::WriteFileBytes | Self::JoinText => 2,
+            Self::WriteFile | Self::WriteFileBytes | Self::JoinText | Self::DecodeFloat64LE => 2,
             Self::DecodeUtf8Slice => 3,
             _ => 1,
         }
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        if self == Self::DecodeFloat64LE {
+            return crate::meta::runtime_operations::operation("DecodeFloat64LE")
+                .and_then(|operation| operation.expression(args))
+                .ok_or_else(|| GrammarError::new("Binary64 decoding needs memory and offset"));
+        }
         if self == Self::DecodeUtf8Slice {
             args.rotate_right(1);
-            return crate::meta::text_operations::operation("TextDecodeUtf8")
+            return crate::meta::runtime_operations::operation("TextDecodeUtf8")
                 .and_then(|operation| operation.expression(args))
                 .ok_or_else(|| GrammarError::new("UTF-8 slice needs memory, offset and length"));
         }

@@ -1,5 +1,5 @@
 import { ioOperations } from '../meta/io.js';
-import { textOperation } from '../meta/text-operations.js';
+import { runtimeOperation } from '../meta/runtime-operations.js';
 import { node } from '../meta/tree.js';
 
 const operations = new Map(
@@ -32,7 +32,8 @@ export const machineIoName = (kind, target) =>
   (target === 'wat' ? wasmFileArrayNames.get(kind) : undefined);
 export const machineIoOperations = new Set(available.map(([name]) => name));
 export const machineIoParameters = (name) =>
-  name === 'decode_utf8_slice' ? 3 : operations.get(name).parameters;
+  ({ decode_utf8_slice: 3, decode_binary64_le: 2 })[name] ??
+  operations.get(name).parameters;
 
 export function wasmIoSignature(name) {
   const parameters = ' i64'.repeat(machineIoParameters(name));
@@ -40,9 +41,12 @@ export function wasmIoSignature(name) {
 }
 
 export function liftMachineIo(name, args) {
+  if (name === 'decode_binary64_le') {
+    return runtimeOperation('DecodeFloat64LE', args);
+  }
   if (name === 'decode_utf8_slice') {
     const [start, length, octets] = args;
-    return textOperation('TextDecodeUtf8', [octets, start, length]);
+    return runtimeOperation('TextDecodeUtf8', [octets, start, length]);
   }
   const { kind } = operations.get(name);
   if (kind === 'ProcessArguments') {

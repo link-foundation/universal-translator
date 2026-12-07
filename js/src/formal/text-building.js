@@ -319,7 +319,7 @@ export function cTextPrelude(emitter, lines) {
     return;
   }
   const headers = ['stdarg.h', 'stdint.h', 'stdio.h', 'stdlib.h'];
-  if (emitter.textOperations?.has('TextSlice')) {
+  if (emitter.runtimeOperations?.has('TextSlice')) {
     headers.push('limits.h');
   }
   for (const header of headers) {

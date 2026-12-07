@@ -1,9 +1,9 @@
 import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
-  recognizeTextHelpers,
+  recognizeRuntimeHelpers,
   recognizeTextReceivers,
-} from './text-operations.js';
+} from './runtime-operations.js';
 import { lexicalArrows } from '../meta/callables.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
@@ -987,7 +987,7 @@ export const understandingRules = [
   recognizeNativeText,
   recognizeRealPrinting,
   finishNativeText,
-  recognizeTextHelpers,
+  recognizeRuntimeHelpers,
   recognizeSteppedRanges,
   recognizeObjpak,
   lowerJavaStringBuilders,

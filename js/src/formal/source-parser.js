@@ -2,7 +2,7 @@
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
-import { textOperationSource } from './text-operations.js';
+import { runtimeOperationSource } from './runtime-operations.js';
 import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
 import { rangeRuntimeSource } from './stepped-range.js';
@@ -14,11 +14,11 @@ import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
   const textLibrary = textBuildingSource(source, syntax);
-  const textOperations = textOperationSource(textLibrary.source, syntax, [
+  const runtimeOperations = runtimeOperationSource(textLibrary.source, syntax, [
     '',
     ...textLibrary.bindings,
   ]);
-  const sqlLibrary = sqlValueSource(textOperations.source, syntax);
+  const sqlLibrary = sqlValueSource(runtimeOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
   const rangeLibrary = rangeRuntimeSource(realLibrary.source, syntax);
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
@@ -46,8 +46,8 @@ export function parseSource(source, syntax, LanguageParser) {
   if (textLibrary.bindings.length) {
     tree.textBuildingBindings = textLibrary.bindings;
   }
-  if (textOperations.bindings.length) {
-    tree.textOperationBindings = textOperations.bindings;
+  if (runtimeOperations.bindings.length) {
+    tree.textOperationBindings = runtimeOperations.bindings;
   }
   if (rangeLibrary.bindings.length) {
     tree.steppedRangeBindings = rangeLibrary.bindings;
@@ -57,7 +57,7 @@ export function parseSource(source, syntax, LanguageParser) {
     ({ rawSpan }) =>
       ![
         ...library.definitions,
-        ...textOperations.definitions,
+        ...runtimeOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
         ...rangeLibrary.definitions,
@@ -73,7 +73,7 @@ export function parseSource(source, syntax, LanguageParser) {
       [sqlLibrary, 'sqlValueLibrary'],
       [realLibrary, 'realPrintingLibrary'],
       [textLibrary, 'textBuildingLibrary'],
-      [textOperations, 'textOperationLibrary'],
+      [runtimeOperations, 'textOperationLibrary'],
       [rangeLibrary, 'steppedRangeLibrary'],
     ].reduce(
       (concrete, [entry, kind]) =>

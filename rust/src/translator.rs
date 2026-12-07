@@ -565,7 +565,7 @@ impl Translator {
     }
 
     fn infer_formal(&self, mut program: Node, from: &str) -> Node {
-        if meta::text_operations::uses_native_byte_text(split_version(from).0) {
+        if meta::runtime_operations::uses_native_byte_text(split_version(from).0) {
             program.set("nativeByteText", true);
         }
         (self.stages.infer)(program)
@@ -1119,13 +1119,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     || meta::library_members::absolute_value_spelling(id, None, false).is_some()
             }),
         ));
-        for operation in &meta::text_operations::OPERATIONS {
+        for operation in &meta::runtime_operations::OPERATIONS {
             let mut unsupported = all
                 .iter()
                 .copied()
                 .filter(|id| {
                     !natural::is_natural_language(id)
-                        && !crate::formal::text_operations::supports(operation.kind, id)
+                        && !crate::formal::runtime_operations::supports(operation.kind, id)
                 })
                 .collect::<Vec<_>>();
             unsupported.push("python@2");

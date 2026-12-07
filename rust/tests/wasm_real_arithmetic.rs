@@ -50,3 +50,28 @@ fn rejects_non_real_operands_and_wrong_print_import() {
     let error = read_wasm_binary(&invalid).unwrap_err().to_string();
     assert!(error.contains("unsupported function import env.print_real"), "{error}");
 }
+
+#[test]
+fn lifts_unaligned_f64_loads_from_the_shared_byte_memory() {
+    let bytes = include_bytes!("../../examples/rosetta/sum-of-squares/sum-of-squares.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    let helper = machine.functions.iter().find(|f| f.name.starts_with("wasm_memory_load_f64")).unwrap();
+    assert_eq!(helper.return_type, "real");
+    assert_eq!(helper.slot_types[2], "array");
+    let lifted = lift_program(&machine).unwrap();
+    let mut found = false;
+    walk(&lifted, |node| {
+        if node.is("DecodeFloat64LE") {
+            assert_eq!(node.str("type"), Some("real"));
+            assert_eq!(node.nodes("arguments").len(), 2);
+            found = true;
+        }
+    });
+    assert!(found, "f64.load should decode bytes from the shared memory");
+
+    let mut invalid = bytes.to_vec();
+    let start = invalid.windows(3).position(|code| code == [0x2b, 0, 1]).unwrap();
+    invalid[start + 1] = 4;
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("invalid alignment for an f64 memory access"), "{error}");
+}

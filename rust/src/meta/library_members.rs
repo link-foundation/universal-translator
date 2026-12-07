@@ -73,7 +73,7 @@ fn member_access(current: &Node) -> Option<(&'static str, &str, Node)> {
 }
 
 fn text_length(kind: &str, args: Vec<Node>) -> Option<Node> {
-    super::text_operations::operation(kind)?.expression(args)
+    super::runtime_operations::operation(kind)?.expression(args)
 }
 
 pub(super) fn resolve_expression(

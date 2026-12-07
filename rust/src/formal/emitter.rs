@@ -105,7 +105,7 @@ pub(crate) struct Emitter {
     pub(crate) real_printer: String,
     pub(crate) text_builder: String,
     pub(crate) built_text: bool,
-    pub(crate) text_operations: Vec<(&'static str, String)>,
+    pub(crate) runtime_operations: Vec<(&'static str, String)>,
     range_iterator: Option<String>,
     pub(crate) python_names: HashSet<String>,
     pub(crate) syntax: Syntax,
@@ -174,7 +174,7 @@ impl Emitter {
             real_printer: String::new(),
             text_builder: String::new(),
             built_text: false,
-            text_operations: Vec::new(),
+            runtime_operations: Vec::new(),
             range_iterator: None,
             python_names: HashSet::new(),
             syntax,
@@ -351,8 +351,8 @@ impl Emitter {
         {
             return written;
         }
-        if crate::meta::text_operations::operation(&expression.kind).is_some() {
-            return super::text_operations::write(self, expression);
+        if crate::meta::runtime_operations::operation(&expression.kind).is_some() {
+            return super::runtime_operations::write(self, expression);
         }
         match expression.kind.as_str() {
             "Number" => {
@@ -1485,7 +1485,7 @@ impl Emitter {
                 "class Main"
             });
             self.open_block(container);
-            for line in super::text_operations::definitions(self) {
+            for line in super::runtime_operations::definitions(self) {
                 self.line(&line);
             }
         }
@@ -1546,7 +1546,7 @@ impl Emitter {
         let mut all = std::mem::take(&mut self.lines);
         all.extend(self.prelude(program));
         if !inside_class {
-            all.extend(super::text_operations::definitions(self));
+            all.extend(super::runtime_operations::definitions(self));
         }
         if let Some(iterator) = &self.range_iterator {
             let runtime = super::stepped_range::runtime(iterator, self.id());
@@ -1586,7 +1586,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     super::sql_values::prepare_emitter(&mut emitter, program);
     super::real_printing::prepare_emitter(&mut emitter, program);
     super::text_building::prepare_emitter(&mut emitter, program);
-    super::text_operations::prepare(&mut emitter, program);
+    super::runtime_operations::prepare(&mut emitter, program);
     if emitter.syntax.id == "csharp" {
         emitter.program(&super::query_writer::csharp_query_names(program.clone()))
     } else {

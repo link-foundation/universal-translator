@@ -302,10 +302,12 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
                 .with("arguments", expression.node_list("arguments")),
             language,
         ),
-        kind if let Some(operation) = crate::meta::text_operations::operation(kind) => write_call(
-            &expression.clone().with("callee", operation.natural),
-            language,
-        ),
+        kind if let Some(operation) = crate::meta::runtime_operations::operation(kind) => {
+            write_call(
+                &expression.clone().with("callee", operation.natural),
+                language,
+            )
+        }
         // An empty array is a new array of no zeros: no template lists nothing.
         "ArrayLiteral" => {
             let elements = expression.nodes("elements");

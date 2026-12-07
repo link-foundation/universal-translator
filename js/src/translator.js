@@ -4,8 +4,11 @@ import {
   supportsProcessArguments,
   supportsSystemLibrary,
 } from './formal/io.js';
-import { textOperations, usesNativeByteText } from './meta/text-operations.js';
-import { supportsTextOperation } from './formal/text-operations.js';
+import {
+  runtimeOperations,
+  usesNativeByteText,
+} from './meta/runtime-operations.js';
+import { supportsRuntimeOperation } from './formal/runtime-operations.js';
 // Grammar-based translation pipeline:
 //
 //   source text --parse--> source tree --understanding rules--> meta program
@@ -278,11 +281,11 @@ defineSupportGroup(
     !['javascript', 'typescript', 'python'].includes(splitVersion(target).id)
 );
 
-for (const [kind, { capability }] of Object.entries(textOperations)) {
+for (const [kind, { capability }] of Object.entries(runtimeOperations)) {
   defineSupportGroup(
     `writer-${capability}`,
     (target) =>
-      !isNaturalLanguage(target) && !supportsTextOperation(kind, target)
+      !isNaturalLanguage(target) && !supportsRuntimeOperation(kind, target)
   );
 }
 

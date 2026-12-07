@@ -10,7 +10,14 @@ const define = (capability, natural, native, arity, result) => ({
 
 // Positions are zero-based. Slice bounds clamp to [0, length]. An out-of-range
 // item and a slice with end <= start both return empty text.
-export const textOperations = {
+export const runtimeOperations = {
+  DecodeFloat64LE: define(
+    'binary64-decode',
+    'decode-binary64-le',
+    'ut_decode_binary64_le',
+    2,
+    'real'
+  ),
   TextDecodeUtf8: define(
     'text-decode-utf8',
     'decode-utf8',
@@ -57,18 +64,21 @@ export const textOperations = {
 };
 
 const naturalOperations = new Map(
-  Object.entries(textOperations).map(([kind, { natural }]) => [natural, kind])
+  Object.entries(runtimeOperations).map(([kind, { natural }]) => [
+    natural,
+    kind,
+  ])
 );
 
-export function textOperation(kind, args) {
-  const operation = textOperations[kind];
+export function runtimeOperation(kind, args) {
+  const operation = runtimeOperations[kind];
   return operation?.arity === args.length
     ? node(kind, { arguments: args, type: operation.result })
     : undefined;
 }
 
-export const naturalTextOperation = (callee, args) =>
-  textOperation(naturalOperations.get(callee), args);
+export const naturalRuntimeOperation = (callee, args) =>
+  runtimeOperation(naturalOperations.get(callee), args);
 
 export const usesNativeByteText = (language) =>
   ['c', 'cpp', 'objc'].includes(language);

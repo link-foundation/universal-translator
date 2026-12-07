@@ -1,4 +1,4 @@
-import { textOperations } from '../meta/text-operations.js';
+import { runtimeOperations } from '../meta/runtime-operations.js';
 import { absoluteValueName } from '../meta/library-members.js';
 // Meta program -> controlled natural language text.
 //
@@ -206,7 +206,10 @@ function numberToken({ type, value }) {
 
 const naturalCalls = {
   ...Object.fromEntries(
-    Object.entries(textOperations).map(([kind, { natural }]) => [kind, natural])
+    Object.entries(runtimeOperations).map(([kind, { natural }]) => [
+      kind,
+      natural,
+    ])
   ),
   AbsoluteValue: absoluteValueName,
 };

@@ -1,5 +1,5 @@
 import { librarySpellings } from './ontology.js';
-import { textOperation } from './text-operations.js';
+import { runtimeOperation } from './runtime-operations.js';
 import { name, node } from './tree.js';
 
 const absMember = 'library-absolute-value';
@@ -88,7 +88,7 @@ function resolveReceiver(current, language, typeOf) {
       : `${receiver.name ?? ''}.${member}`);
   const textLength = type === 'text' && textLengthKind(form, member, language);
   if (textLength) {
-    return withSpelling(textOperation(textLength, [receiver]), spelling());
+    return withSpelling(runtimeOperation(textLength, [receiver]), spelling());
   }
   if (
     array(receiver, type) &&
@@ -125,7 +125,7 @@ function resolveCall(current, language, typeOf, shadowed) {
   const arrayCall = hasSpelling(arrayLength, 'call', callee, language);
   if (scalar || arrayCall) {
     if (scalar && type === 'text') {
-      return withSpelling(textOperation('TextLength', args), callee);
+      return withSpelling(runtimeOperation('TextLength', args), callee);
     }
     if (arrayCall && type && array(value, type)) {
       return node('Length', { array: value });

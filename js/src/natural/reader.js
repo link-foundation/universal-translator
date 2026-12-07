@@ -1,4 +1,4 @@
-import { naturalTextOperation } from '../meta/text-operations.js';
+import { naturalRuntimeOperation } from '../meta/runtime-operations.js';
 import { absoluteValue } from '../meta/library-members.js';
 // Controlled natural language text -> meta program.
 //
@@ -23,7 +23,7 @@ import { matchDefinition } from './definitions.js';
 import { captureSort } from '../meta/natural-syntax.js';
 
 const readCall = (callee, args = []) =>
-  naturalTextOperation(callee, args) ??
+  naturalRuntimeOperation(callee, args) ??
   absoluteValue(callee, args) ??
   node('Call', { callee, arguments: args });
 

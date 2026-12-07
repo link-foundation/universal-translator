@@ -635,8 +635,8 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
   }
-  if (opcode === 0x28 || opcode === 0x36 || opcode === 0xfc) {
-    return memoryAccess.operation(reader, opcode, i32Value);
+  if ([0x28, 0x2b, 0x36, 0xfc].includes(opcode)) {
+    return memoryAccess.operation(reader, opcode, i32Value, realValue);
   }
   return readArithmeticOperation(reader, opcode, context);
 }

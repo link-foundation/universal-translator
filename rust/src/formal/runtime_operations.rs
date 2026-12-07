@@ -5,23 +5,27 @@ use super::emitter::Emitter;
 use super::languages::Syntax;
 use super::objpak_reader::LibrarySource;
 use super::versions::split_version;
-use crate::meta::text_operations::{OPERATIONS, Operation, operation, uses_native_byte_text};
+use crate::meta::runtime_operations::{OPERATIONS, Operation, operation, uses_native_byte_text};
 use crate::meta::{GrammarError, Node, number, rewrite, walk};
 
 const MARKER: &str = "Universal Translator Unicode scalar operation:";
 const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
+const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
+const MARKERS: [&str; 3] = [MARKER, UTF16_MARKER, BINARY64_MARKER];
 
 fn marker_for(kind: &str) -> &'static str {
-    if kind == "TextUtf16Length" {
-        UTF16_MARKER
-    } else {
-        MARKER
+    match kind {
+        "TextUtf16Length" => UTF16_MARKER,
+        "DecodeFloat64LE" => BINARY64_MARKER,
+        _ => MARKER,
     }
 }
 
 static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../data/runtime/text-operations.json"))
-        .expect("valid text operations runtime data")
+    serde_json::from_str(include_str!(
+        "../../../data/runtime/runtime-operations.json"
+    ))
+    .expect("valid runtime operation data")
 });
 
 fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
@@ -34,7 +38,11 @@ fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
 
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
     runtime(target).is_some_and(|runtime| runtime.contains_key(kind))
-        && !(target == "javascript@es5" && matches!(kind, "TextCharacters" | "TextDecodeUtf8"))
+        && !(target == "javascript@es5"
+            && matches!(
+                kind,
+                "TextCharacters" | "TextDecodeUtf8" | "DecodeFloat64LE"
+            ))
 }
 
 fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Option<String> {
@@ -62,8 +70,7 @@ pub(crate) fn prepare_source(
     text_builders: &[String],
 ) -> LibrarySource {
     let mut found = LibrarySource::default();
-    if (!source.contains(MARKER) && !source.contains(UTF16_MARKER)) || runtime(syntax.id).is_none()
-    {
+    if !MARKERS.iter().any(|marker| source.contains(marker)) || runtime(syntax.id).is_none() {
         return found;
     }
     let mut position = 0;
@@ -75,8 +82,7 @@ pub(crate) fn prepare_source(
             (start, line.trim_end())
         })
         .collect();
-    let prefixes =
-        [MARKER, UTF16_MARKER].map(|marker| (marker, format!("{} {marker} ", syntax.line_comment)));
+    let prefixes = MARKERS.map(|marker| (marker, format!("{} {marker} ", syntax.line_comment)));
     for (index, &(start, line)) in lines.iter().enumerate() {
         let heading = line.trim_start();
         let Some((marker, binding)) = prefixes.iter().find_map(|(marker, prefix)| {
@@ -158,7 +164,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
                 binding = format!("{}{suffix}", operation.native);
                 suffix += 1;
             }
-            emitter.text_operations.push((operation.kind, binding));
+            emitter.runtime_operations.push((operation.kind, binding));
         }
     }
     if emitter.id() == "cpp" && !used.is_empty() {
@@ -173,7 +179,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
 
 pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     let mut lines = Vec::new();
-    for (kind, binding) in &emitter.text_operations {
+    for (kind, binding) in &emitter.runtime_operations {
         if let Some(body) = definition(emitter.syntax.id, kind, binding, &emitter.text_builder) {
             lines.push(format!(
                 "{} {} {binding}",
@@ -189,7 +195,7 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
 
 pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
     let binding = emitter
-        .text_operations
+        .runtime_operations
         .iter()
         .find_map(|(kind, name)| {
             (expression.is(kind) && supports(kind, emitter.syntax.id)).then(|| name.clone())

@@ -1,4 +1,4 @@
-import { textOperation, textOperations } from './text-operations.js';
+import { runtimeOperation, runtimeOperations } from './runtime-operations.js';
 import { resolveLibraryExpression } from './library-members.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
@@ -135,8 +135,8 @@ const dependentTypes = {
 };
 
 function expressionType(expression, scope, signatures) {
-  if (textOperations[expression.kind]) {
-    return textOperations[expression.kind].result;
+  if (runtimeOperations[expression.kind]) {
+    return runtimeOperations[expression.kind].result;
   }
   if (fixedTypes.has(expression.kind)) {
     return fixedTypes.get(expression.kind);
@@ -415,7 +415,7 @@ const statementTypers = {
     const value = context.typed(statement.array);
     const array =
       value.type === 'text' && !context.signatures.nativeByteText
-        ? textOperation('TextCharacters', [value])
+        ? runtimeOperation('TextCharacters', [value])
         : value;
     const type =
       /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';

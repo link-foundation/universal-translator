@@ -1,5 +1,6 @@
 // Lift a WebAssembly module's fixed, byte-addressed memory.
 const bytesPerWord = 4;
+const bytesPerReal = 8;
 const memoryType = 'array';
 const memoryBytesLimit = 1024 * 1024;
 const initializedBytesLimit = 4096;
@@ -35,9 +36,9 @@ function procedure(name, parameters, locals, returns, code) {
   };
 }
 
-function guardAddress(name, size) {
+function guardAddress(name, size, width) {
   const code = [];
-  const last = ['push', size - bytesPerWord];
+  const last = ['push', size - width];
   for (const [label, left, right, safe] of [
     ['nonnegative', [['load', 0]], [['push', 0]], 'greaterOrEqual'],
     ['offset_fits', [['load', 1]], [last], 'lessOrEqual'],
@@ -53,6 +54,20 @@ function guardAddress(name, size) {
   }
   code.push(['load', 0], ['load', 1], ['arithmetic', 'add'], ['return']);
   return procedure(name, ['base', 'offset'], [], true, code);
+}
+
+function loadReal(name, address) {
+  return {
+    ...procedure(name, ['base', 'offset', 'memory'], [], true, [
+      ['load', 2],
+      ['load', 0],
+      ['load', 1],
+      ['call', address, 2],
+      ['host-io', 'decode_binary64_le'],
+      ['return'],
+    ]),
+    returnType: 'real',
+  };
 }
 
 function trapUnless(code, safe, label) {
@@ -260,12 +275,15 @@ export class WasmMemoryAccess {
     this.slot = this.allocateSlot(reader);
   }
 
-  operation(reader, opcode, kind) {
+  operation(reader, opcode, integerKind, realKind) {
     if (opcode === 0xfc) {
-      return this.copyOperation(reader, kind);
+      return this.copyOperation(reader, integerKind);
     }
     if (this.slot === undefined) {
       this.initializeSlot(reader);
+    }
+    if (opcode === 0x2b) {
+      return this.realLoadOperation(reader, integerKind, realKind);
     }
     if (reader.uint() > 2) {
       throw reader.error('invalid alignment for an i32 memory access');
@@ -276,7 +294,8 @@ export class WasmMemoryAccess {
     if (!helper) {
       this.checkAddress ??= guardAddress(
         this.freshFunction('wasm_memory_address'),
-        this.memory.size
+        this.memory.size,
+        bytesPerWord
       );
       const build = loading ? loadWord : storeWord;
       const name = this.freshFunction(
@@ -288,8 +307,34 @@ export class WasmMemoryAccess {
     return [
       ['call', helper.name, helper.parameterCount],
       loading ? 1 : 2,
-      loading ? kind : undefined,
-      kind,
+      loading ? integerKind : undefined,
+      integerKind,
+      [
+        ['push', offset],
+        ['load', this.slot],
+      ],
+    ];
+  }
+
+  realLoadOperation(reader, integerKind, realKind) {
+    if (reader.uint() > 3) {
+      throw reader.error('invalid alignment for an f64 memory access');
+    }
+    const offset = reader.uint();
+    this.realAddress ??= guardAddress(
+      this.freshFunction('wasm_memory_address_f64'),
+      this.memory.size,
+      bytesPerReal
+    );
+    this.realLoad ??= loadReal(
+      this.freshFunction('wasm_memory_load_f64'),
+      this.realAddress.name
+    );
+    return [
+      ['call', this.realLoad.name, this.realLoad.parameterCount],
+      1,
+      realKind,
+      integerKind,
       [
         ['push', offset],
         ['load', this.slot],
@@ -363,9 +408,11 @@ export class WasmMemoryAccess {
       ? []
       : [
           this.checkAddress,
+          this.realAddress,
           this.procedures.get(0x28),
           this.procedures.get(0x36),
           this.procedures.get(0xfc),
+          this.realLoad,
         ].filter(Boolean);
   }
 }

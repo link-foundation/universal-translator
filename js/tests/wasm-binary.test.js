@@ -5,8 +5,14 @@ import { describe, expect, it } from 'test-anywhere';
 
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
-import { createTranslator, readWasmBinary } from '../src/index.js';
+import { assertBehavior } from '../../scripts/check-rosetta.mjs';
+import {
+  checkEquivalence,
+  createTranslator,
+  readWasmBinary,
+} from '../src/index.js';
 import fizzBuzz from '../../examples/rosetta/563.json' with { type: 'json' };
+import sumOfSquares from '../../examples/rosetta/780.json' with { type: 'json' };
 import { readWat } from '../src/formal/machine-reader-wasm.js';
 
 const fixture = readFileSync(
@@ -99,6 +105,56 @@ it('lifts native f64 calls, locals and arithmetic from WebAssembly bytes', async
     const generated = translator.translateWasm(realArithmetic, target);
     assert.equal(observeProgram(generated, target, {}).stdout, native);
   }
+});
+
+const realMemory = readFileSync(
+  new URL(
+    '../../examples/rosetta/sum-of-squares/sum-of-squares.wasm',
+    import.meta.url
+  )
+);
+
+it('loads unaligned binary64 values from the same memory that i32.store writes', async () => {
+  assert.equal(realMemory.toString('base64'), sumOfSquares.binaries.wasm[0]);
+  const native = await runWasm(realMemory);
+  assert.equal(native, sumOfSquares.runs[0].stdout);
+  const translator = createTranslator();
+  for (const to of ['javascript', 'python', 'typescript']) {
+    const translation = translator.translateWasm(realMemory, to);
+    assert.deepEqual(
+      checkEquivalence(translator, {
+        source: realMemory,
+        from: 'wasm',
+        to,
+        translation,
+      }).differences,
+      []
+    );
+    assertBehavior(observeProgram, translation, to, sumOfSquares.runs);
+  }
+});
+
+it('traps a binary64 load based at the unsigned end of memory', async () => {
+  const bytes = Buffer.from(realMemory);
+  const call = bytes.indexOf(Buffer.from([0x41, 0, 0x41, 1, 0x10, 3]));
+  assert.ok(call > 0);
+  bytes[call + 1] = 0x7f; // i32.const -1 represents the unsigned address 4294967295.
+  assert.equal(globalThis.WebAssembly.validate(bytes), true);
+  await assert.rejects(runWasm(bytes), globalThis.WebAssembly.RuntimeError);
+  const result = spawnSync(process.execPath, ['-'], {
+    input: createTranslator().translateWasm(bytes, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(result.stdout, '0\n');
+  assert.equal(result.status, 1);
+
+  const load = bytes.indexOf(Buffer.from([0x2b, 0, 1]));
+  assert.ok(load > 0);
+  bytes[load + 1] = 4;
+  assert.throws(
+    () => readWasmBinary(bytes),
+    /invalid alignment for an f64 memory access/
+  );
 });
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];

@@ -81,7 +81,7 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
     if let Some(result) = super::io::result(&expression.kind) {
         return Some(result.into());
     }
-    if let Some(operation) = super::text_operations::operation(&expression.kind) {
+    if let Some(operation) = super::runtime_operations::operation(&expression.kind) {
         return Some(operation.result.to_owned());
     }
     match expression.kind.as_str() {
@@ -682,7 +682,7 @@ impl Context<'_> {
                 if !scope.native_byte_text
                     && let Some(array) = statement.node("array")
                     && array.str("type") == Some("text")
-                    && let Some(chars) = super::text_operations::operation("TextCharacters")
+                    && let Some(chars) = super::runtime_operations::operation("TextCharacters")
                         .and_then(|op| op.expression(vec![array.clone()]))
                 {
                     statement.set("array", chars);

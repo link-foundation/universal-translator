@@ -1090,6 +1090,13 @@ ontology:
     type: number
     yields: number
     gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+  DecodeFloat64LE:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: real
+    yields: real
+    gloss: 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
   TextDecodeUtf8:
     is: expression
     carries: arguments type
@@ -1516,6 +1523,9 @@ ontology:
   text-decode-utf8:
     is: capability
     means: TextDecodeUtf8
+  binary64-decode:
+    is: capability
+    means: DecodeFloat64LE
   text-utf16-length:
     is: capability
     means: TextUtf16Length
