@@ -1,3 +1,4 @@
+{"id":"rule-set:data/collection-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/collection-operations.json","sha256":"244b0cb5e7b7cb3b086d9158d06a4df0d3abe2ccd0bdc7285e98c8712439f0c7"}]}}
 {"id":"rule-set:data/definitions/wikidata-english.lino","kind":"rule-set","files":{"shared":[{"path":"data/definitions/wikidata-english.lino","sha256":"2f7047e7fa0e29001681f6d58062bb2c680f46a76fdcc4f95f4185f0b18475dc"}]}}
 {"id":"rule-set:data/grammar-case-folding.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-case-folding.json","sha256":"a876f6aa62043b73711a9808f2ab7b9c14bab52518c3d5342bc9cb74fee190e9"}]}}
 {"id":"rule-set:data/grammar-interchange.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-interchange.json","sha256":"8c531f68509bbc2bcf34417b28e74218d38f33b8c3bf2a7e0e1b995f500ca0a2"}]}}
@@ -111,7 +112,7 @@
 {"id":"rule-set:data/runtime/native-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/native-real-printing.json","sha256":"e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f"}]}}
 {"id":"rule-set:data/runtime/real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/real-printing.json","sha256":"79e8c810780fb037bf848948884913628301d4c1fe56fff9f8f582e0f5f3c468"}]}}
 {"id":"rule-set:data/runtime/rocq-reals.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/rocq-reals.json","sha256":"1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3"}]}}
-{"id":"rule-set:data/runtime/runtime-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/runtime-operations.json","sha256":"8dcf936951f04d159c32f5df3acbf455ee707cbea3f1ce3e3e1930b02eb7d82f"}]}}
+{"id":"rule-set:data/runtime/runtime-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/runtime-operations.json","sha256":"f257aa06579001624bc1e7f7447f967a81c9728881eef955132223769cc33033"}]}}
 {"id":"rule-set:data/runtime/sql-between.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-between.json","sha256":"cc83d08c5161cd898596990448083734232abb43b0311dc96ab5469d62090970"}]}}
 {"id":"rule-set:data/runtime/sql-in.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-in.json","sha256":"cabf17905226b1dfb1ca8548610fd74f78f07fe58e2f58a37c7ecac01bb4ee00"}]}}
 {"id":"rule-set:data/runtime/sql-values.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-values.json","sha256":"630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7"}]}}

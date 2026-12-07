@@ -48,6 +48,10 @@
     "TextCharacters": "fn @NAME@(text: &str) -> Vec<String> {\n    text.chars().map(|value| value.to_string()).collect()\n}",
     "TextCompare": "fn @NAME@(left: &str, right: &str) -> i64 {\n    match left.cmp(right) {\n        std::cmp::Ordering::Less => -1,\n        std::cmp::Ordering::Equal => 0,\n        std::cmp::Ordering::Greater => 1,\n    }\n}"
   },
+  "bash": {
+    "TextLength": "@NAME@() {\n    local LC_ALL=C.UTF-8\n    builtin printf '%s' \"${#1}\"\n}",
+    "TextUtf8Length": "@NAME@() {\n    local LC_ALL=C\n    builtin printf '%s' \"${#1}\"\n}"
+  },
   "fortran": {
     "TextUtf8Length": "integer(8) function @NAME@(text) result(octets)\n    character(len=*), intent(in) :: text\n    octets = len(text, kind=8)\nend function @NAME@",
     "TextUtf8Byte": "integer(8) function @NAME@(text, index) result(octet)\n    character(len=*), intent(in) :: text\n    integer(8), intent(in) :: index\n    octet = 0_8\n    if (index >= 0_8 .and. index < len(text, kind=8)) then\n        octet = iachar(text(index+1_8:index+1_8), kind=8)\n    end if\nend function @NAME@",

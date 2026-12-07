@@ -9,6 +9,37 @@ import { blockCommentEnd } from '../translation/comment-syntax.js';
 export const asciiLowercase = (value) =>
   value.replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
 
+// Bash command substitution inside double quotes has its own quoting context.
+export function bashDelimiterEnd(source, start, delimiter) {
+  const pending = [delimiter];
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index];
+    const context = pending.at(-1);
+    if (character === '\\' && context !== "'") {
+      index += 1;
+    } else if (character === (context === 'ansi' ? "'" : context)) {
+      pending.pop();
+      if (!pending.length) {
+        return index + 1;
+      }
+    } else if (')"'.includes(context)) {
+      const next = source[index + 1];
+      if (character === '$' && next === '(') {
+        pending.push(')');
+        index += 1;
+      } else if (context === ')') {
+        if (character === '$' && next === "'") {
+          pending.push('ansi');
+          index += 1;
+        } else if ('("\''.includes(character)) {
+          pending.push(character === '(' ? ')' : character);
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
 const symbols = [
   '...',
   '..<',
@@ -557,12 +588,7 @@ class Lexer {
     const triple =
       this.syntax.id === 'python' &&
       this.source.startsWith(quote.repeat(3), start);
-    const { raw, end } = readQuoted(this.source, start, quote, this.line, {
-      doubled,
-      triple,
-      multiline:
-        triple || quote === '`' || ['rocq', 'sql'].includes(this.syntax.id),
-    });
+    const { raw, end } = this.quotedText(start, quote, doubled, triple);
     const style = interpolationStyle(this.syntax, quote, prefixed);
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote === '"';
@@ -574,6 +600,22 @@ class Lexer {
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;
+  }
+
+  quotedText(start, quote, doubled, triple) {
+    if (this.syntax.id === 'bash' && quote === '"') {
+      const end = bashDelimiterEnd(this.source, start + 1, quote);
+      if (end === undefined) {
+        throw new SyntaxError('Unterminated Bash text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end - 1), end };
+    }
+    return readQuoted(this.source, start, quote, this.line, {
+      doubled,
+      triple,
+      multiline:
+        triple || quote === '`' || ['rocq', 'sql'].includes(this.syntax.id),
+    });
   }
 
   number() {

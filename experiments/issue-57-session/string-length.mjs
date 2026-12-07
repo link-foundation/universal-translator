@@ -15,6 +15,7 @@ const defaultTargets = [
   'javascript',
   'javascript@es5',
   'ada',
+  'bash',
   'c',
   'cpp',
   'csharp',
@@ -131,6 +132,40 @@ for (const target of targets) {
       console.log(
         `PASS ${engine.name} generated Fortran from JavaScript with NUL`
       );
+    }
+  }
+  if (target === 'bash') {
+    const sample = JSON.stringify('😀$\'"(\\\n)');
+    const javascript = task.source.replace(
+      'showLengths("");',
+      () => `showLengths(${sample});`
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n8\n11\n' }];
+    const array = independent.replace(
+      'local sample=$1',
+      "local sample=$1\n    sample=('example')"
+    );
+    for (const engine of engines) {
+      const generated = engine.translate(javascript, 'javascript', target);
+      engine.assertMeaning(javascript, generated, 'javascript', target);
+      assertBehavior(observeProgram, generated, target, runs);
+      console.log(`PASS ${engine.name} Bash quoting at both length boundaries`);
+      try {
+        engine.translate(array, target, 'javascript');
+      } catch (error) {
+        if (
+          ![error.message, error.stderr].some((value) =>
+            value?.includes(
+              'Bash text length requires an unchanged scalar parameter'
+            )
+          )
+        ) {
+          throw error;
+        }
+        console.log(`PASS ${engine.name} Bash array length rejected`);
+        continue;
+      }
+      throw new Error(`${engine.name} interpreted a Bash array as scalar text`);
     }
   }
 }

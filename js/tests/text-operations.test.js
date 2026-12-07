@@ -259,6 +259,46 @@ describe('Standard library text length views', () => {
   });
 });
 
+describe('Bash length operations in locale-scoped substitutions', () => {
+  const source = readFileSync(
+    'examples/rosetta/string-length/length.sh',
+    'utf8'
+  );
+
+  it('distinguishes scalar count from byte count', () => {
+    const meta = translator.toMeta(source, 'bash');
+    const terms = termsOf(meta);
+    expect(terms.has('TextLength')).toBe(true);
+    expect(terms.has('TextUtf8Length')).toBe(true);
+    expect(native(translator.fromMeta(meta, 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n0\n0\n'
+    );
+  });
+
+  it('reads back quoted parentheses and escapes inside generated substitutions', () => {
+    const sample = JSON.stringify('😀$\'"(\\\n)');
+    const program = `console.log(Array.from(${sample}).length);
+console.log(new TextEncoder().encode(${sample}).length);`;
+    const bash = translator.translate(program, 'javascript', 'bash');
+    expect(native(translator.translate(bash, 'bash', 'javascript'))).toBe(
+      '8\n11\n'
+    );
+  });
+
+  it('requires a scalar parameter that keeps its original value', () => {
+    const array = source.replace(
+      'local sample=$1',
+      "local sample=$1\n    sample=('example')"
+    );
+    expect(() => translator.toMeta(array, 'bash')).toThrow(
+      'Bash text length requires an unchanged scalar parameter "sample"'
+    );
+    expect(() =>
+      translator.toMeta(source.replace('C.UTF-8', 'POSIX'), 'bash')
+    ).toThrow();
+  });
+});
+
 describe('Fortran length operations on assumed-length character arguments', () => {
   it('reads Fortran byte counts and single-character substring positions', () => {
     const source = readFileSync(

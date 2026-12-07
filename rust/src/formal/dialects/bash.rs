@@ -4,14 +4,15 @@
 //! becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 //! literal text, "$name" or $((arithmetic)).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::{Token, TokenType, tokenize};
+use crate::formal::lexer::{Token, TokenType, bash_delimiter_end, tokenize};
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser, counting_loop};
 use crate::meta::GrammarError;
+use crate::meta::runtime_operations::operation;
 use crate::meta::{Node, block, name, number, text, walk};
 
 pub(crate) struct Bash;
@@ -59,25 +60,6 @@ fn keeps(statement: &Node) -> bool {
 
 fn is_word_character(character: char) -> bool {
     character.is_ascii_alphanumeric() || character == '_'
-}
-
-/// Where the bracket that closes the one opened just before start is.
-fn closing(value: &str, start: usize) -> Parsed<usize> {
-    let mut depth = 1;
-    let mut index = start;
-    let bytes = value.as_bytes();
-    while index < bytes.len() && depth > 0 {
-        match bytes[index] {
-            b'(' => depth += 1,
-            b')' => depth -= 1,
-            _ => {}
-        }
-        index += 1;
-    }
-    if depth != 0 {
-        return Err(GrammarError::syntax("Unclosed \"(\" in Bash text", 0));
-    }
-    Ok(index)
 }
 
 // ---- joining calls back into values ----
@@ -191,6 +173,84 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 
 // ---- reading words ----
 
+#[derive(Default)]
+struct ReadScope {
+    scalar_parameters: HashSet<String>,
+}
+
+/// The locale change and output are contained in the command substitution.
+fn read_scoped_length(p: &mut Parser) -> Option<Node> {
+    let locale = p.peek(2);
+    let measure = match (locale.kind, locale.value.as_str()) {
+        (TokenType::Text, "C") => "TextUtf8Length",
+        (TokenType::Text, "C.UTF-8") => "TextLength",
+        _ => return None,
+    };
+    let format = p.peek(6);
+    let expansion = p.peek(7);
+    if !p.is("LC_ALL")
+        || !p.is_at("=", 1)
+        || !p.is_at(";", 3)
+        || !p.is_at("builtin", 4)
+        || !p.is_at("printf", 5)
+        || format.kind != TokenType::Text
+        || format.value != "%s"
+        || expansion.quote != Some('"')
+        || !p.is_at(")", 8)
+    {
+        return None;
+    }
+    let identifier = expansion.value.strip_prefix("${#")?.strip_suffix('}')?;
+    let mut characters = identifier.chars();
+    if !characters
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+        || !characters.all(is_word_character)
+    {
+        return None;
+    }
+    let identifier = identifier.to_owned();
+    if !p
+        .state::<ReadScope>()
+        .scalar_parameters
+        .contains(&identifier)
+    {
+        return None;
+    }
+    let expression = operation(measure)?.expression(vec![name(identifier)])?;
+    p.position += 9;
+    Some(expression)
+}
+
+fn validate_length_bindings(body: &Node, line: usize) -> Parsed<()> {
+    let mut updated = HashSet::new();
+    let mut measured = Vec::new();
+    walk(body, |term| match term.kind.as_str() {
+        "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
+            if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
+                updated.insert(binding.to_owned());
+            }
+        }
+        "TextLength" | "TextUtf8Length" => {
+            if let Some(binding) = term
+                .node_list("arguments")
+                .first()
+                .and_then(|arg| arg.str("name"))
+            {
+                measured.push(binding.to_owned());
+            }
+        }
+        _ => {}
+    });
+    if let Some(binding) = measured.iter().find(|binding| updated.contains(*binding)) {
+        return Err(GrammarError::syntax(
+            format!("Bash text length requires an unchanged scalar parameter \"{binding}\""),
+            line,
+        ));
+    }
+    Ok(())
+}
+
 /// $((arithmetic)), $(command; echo $REPLY), $name, ${name} and $'text'.
 fn substitution(p: &mut Parser) -> Parsed {
     p.expect("$")?;
@@ -202,6 +262,9 @@ fn substitution(p: &mut Parser) -> Parsed {
         return Ok(value);
     }
     if p.accept("(") {
+        if let Some(measure) = read_scoped_length(p) {
+            return Ok(measure);
+        }
         let call = command(p)?;
         if p.accept(";") {
             p.expect("echo")?;
@@ -284,7 +347,7 @@ fn command(p: &mut Parser) -> Parsed {
 }
 
 /// "Text with $name, ${name} and $((arithmetic))".
-fn quoted(p: &Parser, token: &Token) -> Parsed {
+fn quoted(p: &mut Parser, token: &Token) -> Parsed {
     let value = token.value.as_str();
     let mut parts = Vec::new();
     let mut literal = String::new();
@@ -306,10 +369,17 @@ fn quoted(p: &Parser, token: &Token) -> Parsed {
             }
             index += 1 + second.map_or(0, char::len_utf8);
         } else if rest.starts_with("$(") {
-            let end = closing(value, index + 2)?;
+            let start = index + 2;
+            let characters = value[start..]
+                .char_indices()
+                .map(|(index, character)| (start + index + character.len_utf8(), character));
+            let end = bash_delimiter_end(characters, ')')
+                .ok_or_else(|| GrammarError::syntax("Unclosed \"(\" in Bash text", token.line))?;
             flush(&mut literal, &mut parts);
             let syntax = p.syntax.clone();
             let mut inner = Parser::new(tokenize(&value[index..end], &syntax)?, syntax);
+            inner.state::<ReadScope>().scalar_parameters =
+                p.state::<ReadScope>().scalar_parameters.clone();
             parts.push(substitution(&mut inner)?);
             index = end;
         } else if let Some((identifier, length)) = variable_reference(rest) {
@@ -510,16 +580,32 @@ impl ParserDialect for Bash {
         p.expect(")")?;
         p.expect("{")?;
         p.skip_lines();
-        let mut parameters = Vec::new();
+        let mut parameters: Vec<Node> = Vec::new();
+        let mut scalar_parameters = HashSet::new();
         if p.is("local") && p.is_at("$", 3) {
             p.position += 1;
             while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
                 let parameter = p.next()?.value;
+                if parameters.len() < 9
+                    && p.is_at("$", 1)
+                    && p.kind(2) == TokenType::Number
+                    && p.value(2) == (parameters.len() + 1).to_string()
+                    && !parameters
+                        .iter()
+                        .any(|term| term.str("name") == Some(&parameter))
+                {
+                    scalar_parameters.insert(parameter.clone());
+                } else {
+                    scalar_parameters.remove(&parameter);
+                }
                 parameters.push(Node::new("Parameter").with("name", parameter));
                 p.position += 3;
             }
         }
+        p.state::<ReadScope>().scalar_parameters = scalar_parameters;
         let body = up_to(p, &["}"])?;
+        p.state::<ReadScope>().scalar_parameters.clear();
+        validate_length_bindings(&body, p.current().line)?;
         p.expect("}")?;
         Ok(Node::new("Function")
             .with("name", function)
@@ -676,7 +762,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
             quoted(format!("${identifier}"))
         }
-        "Call" => quoted(e.expression(value)?),
+        "Call" | "TextLength" | "TextUtf8Length" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
         "ArrayLiteral" => {
             let mut words = Vec::new();
@@ -831,6 +917,19 @@ impl EmitterDialect for Bash {
                 "$({}; echo ${REPLY})",
                 command_line(e, expression, true)?
             )),
+            "TextLength" | "TextUtf8Length" => {
+                let Some((_, binding)) = e
+                    .runtime_operations
+                    .iter()
+                    .find(|(kind, _)| expression.is(kind))
+                else {
+                    return e.base_expression_in(expression, parent);
+                };
+                let call = Node::new("Call")
+                    .with("callee", binding.clone())
+                    .with("arguments", expression.node_list("arguments"));
+                Ok(format!("$({})", command_line(e, &call, false)?))
+            }
             "Text" | "Interpolation" => Err(GrammarError::new("Bash arithmetic cannot hold text")),
             "Name" => Ok(resolve(e, expression.str("name").unwrap_or_default())),
             _ => e.base_expression_in(expression, parent),

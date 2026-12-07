@@ -82,6 +82,42 @@ impl Token {
     }
 }
 
+/// Bash command substitution inside double quotes has its own quoting context.
+pub(crate) fn bash_delimiter_end(
+    characters: impl Iterator<Item = (usize, char)>,
+    delimiter: char,
+) -> Option<usize> {
+    let mut characters = characters.peekable();
+    let mut pending = vec![(delimiter, true)];
+    while let Some((end, character)) = characters.next() {
+        let (context, escapes) = *pending.last()?;
+        if character == '\\' && escapes {
+            characters.next();
+        } else if character == context {
+            pending.pop();
+            if pending.is_empty() {
+                return Some(end);
+            }
+        } else if matches!(context, ')' | '"') {
+            let next = characters.peek().map(|(_, next)| *next);
+            match (context, character, next) {
+                (_, '$', Some('(')) => {
+                    pending.push((')', true));
+                    characters.next();
+                }
+                (')', '$', Some('\'')) => {
+                    pending.push(('\'', true));
+                    characters.next();
+                }
+                (')', '(', _) => pending.push((')', true)),
+                (')', '"' | '\'', _) => pending.push((character, character == '"')),
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
 /// Text between quotes. Most languages escape with a backslash; Pascal, Ada,
 /// Fortran and Visual Basic write a quote inside text as two quotes instead,
 /// and keep backslashes as they are.
@@ -821,15 +857,23 @@ impl<'a> Lexer<'a> {
                 .get(start..start + 3)
                 .is_some_and(|part| part.iter().all(|c| *c == quote));
         let multiline = triple || quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
-        let (raw, end) = read_quoted(
-            &self.source,
-            start,
-            quote,
-            self.line,
-            doubled,
-            triple,
-            multiline,
-        )?;
+        let (raw, end) = if self.syntax.id == "bash" && quote == '"' {
+            let indexes =
+                (start + 1..self.source.len()).map(|index| (index + 1, self.source[index]));
+            let end = bash_delimiter_end(indexes, quote)
+                .ok_or_else(|| GrammarError::syntax("Unterminated Bash text literal", self.line))?;
+            (self.slice(start + 1, end - 1), end)
+        } else {
+            read_quoted(
+                &self.source,
+                start,
+                quote,
+                self.line,
+                doubled,
+                triple,
+                multiline,
+            )?
+        };
         let style = interpolation_style(self.syntax, quote, prefix);
         let kind = if self.syntax.id == "sql" && quote == '"' {
             TokenType::Name

@@ -4,8 +4,9 @@
 // becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 // literal text, "$name" or $((arithmetic)).
 
-import { block, node, number, text } from '../../meta/tree.js';
-import { SyntaxError, tokenize } from '../lexer.js';
+import { block, node, number, text, walk } from '../../meta/tree.js';
+import { runtimeOperation } from '../../meta/runtime-operations.js';
+import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
 import { keywordParser } from './shared.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
@@ -33,18 +34,63 @@ const statementKinds = new Set([
   'CountingLoop',
 ]);
 const valueFields = ['value', 'expression', 'condition', 'start', 'end'];
+const lengthForLocale = new Map([
+  ['C', 'TextUtf8Length'],
+  ['C.UTF-8', 'TextLength'],
+]);
+const shellUpdates = new Set([
+  'Declaration',
+  'Assignment',
+  'IndexAssignment',
+  'CountingLoop',
+]);
 
-// Where the bracket that closes the one opened just before start is.
-function closing(value, start) {
-  let depth = 1;
-  let index = start;
-  for (; index < value.length && depth > 0; index += 1) {
-    depth += value[index] === '(' ? 1 : value[index] === ')' ? -1 : 0;
+// The locale change and output are contained in the command substitution.
+function readScopedLength(parser) {
+  const locale = parser.peek(2);
+  const format = parser.peek(6);
+  const expansion = parser.peek(7);
+  const measure = locale.type === 'text' && lengthForLocale.get(locale.value);
+  if (
+    !measure ||
+    !parser.is('LC_ALL') ||
+    !parser.is('=', 1) ||
+    !parser.is(';', 3) ||
+    !parser.is('builtin', 4) ||
+    !parser.is('printf', 5) ||
+    format.type !== 'text' ||
+    format.value !== '%s' ||
+    expansion.quote !== '"' ||
+    !parser.is(')', 8)
+  ) {
+    return undefined;
   }
-  if (depth !== 0) {
-    throw new SyntaxError('Unclosed "(" in Bash text', 0);
+  const match = /^\$\{#([A-Za-z_][A-Za-z0-9_]*)\}$/u.exec(expansion.value);
+  if (!match || !parser.scalarParameters?.has(match[1])) {
+    return undefined;
   }
-  return index;
+  parser.position += 9;
+  return runtimeOperation(measure, [node('Name', { name: match[1] })]);
+}
+
+function validateLengthBindings(body, line) {
+  const updated = new Set();
+  const measured = new Set();
+  walk(body, (term) => {
+    if (shellUpdates.has(term.kind)) {
+      updated.add(term.name ?? term.variable);
+    } else if (term.kind === 'TextLength' || term.kind === 'TextUtf8Length') {
+      measured.add(term.arguments[0].name);
+    }
+  });
+  for (const binding of measured) {
+    if (updated.has(binding)) {
+      throw new SyntaxError(
+        `Bash text length requires an unchanged scalar parameter "${binding}"`,
+        line
+      );
+    }
+  }
 }
 
 // Put the calls back into the values that read REPLY or a kept value.
@@ -145,7 +191,12 @@ const words = (Base) =>
   class BashWords extends Base {
     // A parser for code embedded in text.
     inner(code) {
-      return new this.constructor(tokenize(code, this.syntax), this.syntax);
+      const parser = new this.constructor(
+        tokenize(code, this.syntax),
+        this.syntax
+      );
+      parser.scalarParameters = this.scalarParameters;
+      return parser;
     }
 
     primary() {
@@ -171,6 +222,10 @@ const words = (Base) =>
         return value;
       }
       if (this.accept('(')) {
+        const measure = readScopedLength(this);
+        if (measure) {
+          return measure;
+        }
         const call = this.command();
         if (this.accept(';')) {
           this.expect('echo');
@@ -258,7 +313,10 @@ const words = (Base) =>
             : rest.slice(0, 2);
           index += 2;
         } else if (rest.startsWith('$(')) {
-          const end = closing(value, index + 2);
+          const end = bashDelimiterEnd(value, index + 2, ')');
+          if (end === undefined) {
+            throw new SyntaxError('Unclosed "(" in Bash text', token.line);
+          }
           flush();
           parts.push(this.inner(value.slice(index, end)).substitution());
           index = end;
@@ -480,14 +538,29 @@ const parser = (Base) =>
       this.expect('{');
       this.skipLines();
       const parameters = [];
+      this.scalarParameters = new Set();
       if (this.is('local') && this.is('$', 3)) {
         this.next();
         while (this.peek().type === 'name' && this.is('=', 1)) {
-          parameters.push({ name: this.next().value });
+          const parameter = this.next().value;
+          if (
+            parameters.length < 9 &&
+            this.is('$', 1) &&
+            this.peek(2).type === 'number' &&
+            this.peek(2).value === String(parameters.length + 1) &&
+            !parameters.some(({ name }) => name === parameter)
+          ) {
+            this.scalarParameters.add(parameter);
+          } else {
+            this.scalarParameters.delete(parameter);
+          }
+          parameters.push({ name: parameter });
           this.position += 3;
         }
       }
       const body = this.upTo('}');
+      validateLengthBindings(body, this.peek().line);
+      this.scalarParameters = undefined;
       this.expect('}');
       return node('Function', { name, parameters, body });
     }
@@ -539,6 +612,14 @@ const wordEmitter = (Base) =>
       switch (expression.kind) {
         case 'Call':
           return `$(${this.command(expression, true)}; echo $${reply})`;
+        case 'TextLength':
+        case 'TextUtf8Length': {
+          const callee = this.runtimeOperations?.get(expression.kind);
+          if (!callee) {
+            return super.expression(expression, parent);
+          }
+          return `$(${this.command({ callee, arguments: expression.arguments })})`;
+        }
         case 'Text':
         case 'Interpolation':
           throw new Error('Bash arithmetic cannot hold text');
@@ -568,6 +649,8 @@ const wordEmitter = (Base) =>
         case 'Name':
           return quoted(`$${value.name}`);
         case 'Call':
+        case 'TextLength':
+        case 'TextUtf8Length':
           return quoted(this.expression(value));
         case 'Interpolation':
           return this.interpolation(value.parts);
