@@ -212,6 +212,7 @@ describe('Standard library text length views', () => {
     ],
     ['scala@2.9', 'Main.scala', ['"UTF-8"', '"UTF-16"'], 'TextUtf8Length'],
     ['groovy', 'length.groovy', ['"UTF-8"', '"UTF-16"'], 'TextUtf8Length'],
+    ['lean', 'length.lean', ['String.length', 'String.isEmpty'], 'TextLength'],
   ]) {
     it(`reads ${language} scalar counts and byte lengths from native source`, () => {
       const source = readFileSync(
@@ -296,6 +297,27 @@ console.log(new TextEncoder().encode(${sample}).length);`;
     expect(() =>
       translator.toMeta(source.replace('C.UTF-8', 'POSIX'), 'bash')
     ).toThrow();
+  });
+});
+
+describe('Lean text length operations', () => {
+  it('keeps NUL in native literals and groups lengths inside applications', () => {
+    const source = `const sample = "\\uFEFF\\u0000😀 ";
+function double(n) { return n * 2; }
+console.log(double(Array.from(sample).length));
+console.log(double(new TextEncoder().encode(sample).length));`;
+    const lean = translator.translate(source, 'javascript', 'lean');
+    expect(lean).toContain('\\x00');
+    expect(lean).not.toContain('\0');
+    expect(native(translator.translate(lean, 'lean', 'javascript'))).toBe(
+      '8\n18\n'
+    );
+    const array = `def main : IO Unit := do
+  let sample : Array Int := #[1, 2]
+  IO.println sample.length`;
+    expect(termsOf(translator.toMeta(array, 'lean')).has('TextLength')).toBe(
+      false
+    );
   });
 });
 

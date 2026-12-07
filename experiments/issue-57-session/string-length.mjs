@@ -26,6 +26,7 @@ const defaultTargets = [
   'go',
   'java',
   'julia',
+  'lean',
   'lua',
   'lua@5.1',
   'nim',
@@ -166,6 +167,20 @@ for (const target of targets) {
         continue;
       }
       throw new Error(`${engine.name} interpreted a Bash array as scalar text`);
+    }
+  }
+  if (target === 'lean') {
+    const source = independent.replace('report ""', 'report "\uFEFF\\x00😀 "');
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n4\n9\n' }];
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\\uFEFF\\u0000😀 ");'
+    );
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { lean: source }, runs }, target, engine);
+      console.log(`PASS ${engine.name} Lean byte-order mark and NUL`);
     }
   }
 }

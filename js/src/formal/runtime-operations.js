@@ -36,6 +36,7 @@ const nulEscapes = {
   php: '\\x00',
   perl: '\\x00',
   lua: '\\000',
+  lean: '\\x00',
   d: '\\x00',
   nim: '\\x00',
   rust: '\\u{0}',
@@ -257,6 +258,9 @@ export function writeRuntimeOperation(emitter, expression) {
     return emitter.expression(
       node('Call', { callee: binding, arguments: expression.arguments })
     );
+  }
+  if (emitter.id === 'lean') {
+    return emitter.application(binding, expression.arguments, 9);
   }
   const arguments_ = expression.arguments.map((value, index) => {
     const written = emitter.expression(

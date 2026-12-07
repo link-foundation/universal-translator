@@ -92,7 +92,8 @@ ontology:
     means: TextLength
     binding: call len python
     binding: call length julia
-    binding: property length ruby
+    binding: call String.length lean
+    binding: property length ruby lean
     binding: property size ruby
     binding: method length ruby
     binding: method size ruby
@@ -112,7 +113,9 @@ ontology:
     binding: call ncodeunits julia
     binding: call strlen php
     binding: call string.len lua
+    binding: call String.utf8ByteSize lean
     binding: property length d
+    binding: property utf8ByteSize lean
   library-print-line:
     is: library-member
     means: Print

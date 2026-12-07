@@ -263,6 +263,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 .with("arguments", expression.node_list("arguments")),
         );
     }
+    if emitter.id() == "lean" {
+        return super::dialects::lean::call(emitter, &binding, &expression.nodes("arguments"), 9.0);
+    }
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
         let written = if emitter.id() == "rust" && (index == 0 || expression.is("TextCompare")) {
