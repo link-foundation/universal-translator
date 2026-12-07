@@ -6,6 +6,8 @@
 //
 // A language id may name its version after "@": "python@2".
 
+export const pythonUtf8Declaration = '# -*- coding: utf-8 -*-';
+
 export const languageVersions = {
   javascript: {
     default: 'es6',

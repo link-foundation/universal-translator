@@ -1555,7 +1555,7 @@ impl Emitter {
         }
         all.extend(body);
         if self.id() == "python" && self.syntax.print_statement {
-            let encoding = "# -*- coding: utf-8 -*-";
+            let encoding = super::versions::PYTHON_UTF8_DECLARATION;
             let index = usize::from(all.first().is_some_and(|line| line.starts_with("#!")));
             if all.get(index).map(String::as_str) != Some(encoding)
                 && all.iter().any(|line| !line.is_ascii())

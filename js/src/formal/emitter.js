@@ -29,7 +29,7 @@ import {
   number,
 } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
-import { splitVersion } from './versions.js';
+import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { cppFileItems, nativeImportKey } from './cpp-library.js';
@@ -1150,13 +1150,12 @@ class BaseEmitter {
     if (this.id !== 'python' || this.syntax.version !== '2') {
       return;
     }
-    const encoding = '# -*- coding: utf-8 -*-';
     const index = String(lines[0]).startsWith('#!') ? 1 : 0;
     if (
-      String(lines[index]) !== encoding &&
+      String(lines[index]) !== pythonUtf8Declaration &&
       lines.some((line) => /[\u0080-\u{10ffff}]/u.test(line))
     ) {
-      lines.splice(index, 0, encoding);
+      lines.splice(index, 0, pythonUtf8Declaration);
     }
   }
 

@@ -25,7 +25,7 @@ use std::sync::{Arc, LazyLock};
 use crate::comment_language::{self, CommentTranslator};
 use crate::custom_rules::CustomRules;
 pub use crate::detect::Detection;
-use crate::formal::versions::{Version, split_version, versions_of};
+use crate::formal::versions::{PYTHON_UTF8_DECLARATION, Version, split_version, versions_of};
 use crate::formal::{
     lowering::LoweredProgram, machine_reader_jvm_class::read_jvm_class,
     machine_reader_wasm_binary::read_wasm_binary,
@@ -138,16 +138,68 @@ fn with_layout(
     Ok(result)
 }
 
+/// Keep the declaration above source-layout whitespace and encode fragments
+/// whose non-ASCII code was extracted from a synthetic wrapper.
+fn python2_output(
+    text: &mut String,
+    target: &str,
+    line_map: &mut Vec<(usize, usize)>,
+    semantic: &mut [(usize, usize)],
+) {
+    if target != "python@2" {
+        return;
+    }
+    let lines: Vec<&str> = text.split('\n').collect();
+    let Some(start) = lines.iter().position(|line| !line.trim().is_empty()) else {
+        return;
+    };
+    let declaration = start + usize::from(lines[start].starts_with("#!"));
+    let existing = lines
+        .get(declaration)
+        .is_some_and(|line| line.trim_end() == PYTHON_UTF8_DECLARATION);
+    if !existing && text.is_ascii() {
+        return;
+    }
+    let body = declaration + usize::from(existing);
+    let mut header = lines[start..declaration].to_vec();
+    let ending = if lines[start].ends_with('\r') {
+        "\r"
+    } else {
+        ""
+    };
+    let inserted = format!("{PYTHON_UTF8_DECLARATION}{ending}");
+    header.push(if existing {
+        lines[declaration]
+    } else {
+        &inserted
+    });
+    let authored = semantic.iter().any(|&(_, to)| to == declaration);
+    line_map.retain(|&(_, to)| !existing || to != declaration || authored);
+    for (_, to) in line_map.iter_mut().chain(semantic) {
+        *to = if *to < start {
+            *to + header.len()
+        } else if *to < body {
+            *to - start
+        } else {
+            *to + usize::from(!existing)
+        };
+    }
+    let mut output = header;
+    output.extend_from_slice(&lines[..start]);
+    output.extend_from_slice(&lines[body..]);
+    *text = output.join("\n");
+}
+
 /// A whole translation written in the style asked for.
-fn styled(text: String, to: &str, style: Style) -> Result<String, GrammarError> {
-    if !style.is_set() || natural::is_natural_language(to) {
-        return Ok(text);
+fn styled(mut text: String, to: &str, style: Style) -> Result<String, GrammarError> {
+    if style.is_set() && !natural::is_natural_language(to) {
+        let syntax = languages::language_syntax(to)?;
+        if !syntax.machine {
+            text = apply_style(&text, &syntax, style)?.text;
+        }
     }
-    let syntax = languages::language_syntax(to)?;
-    if syntax.machine {
-        return Ok(text);
-    }
-    Ok(apply_style(&text, &syntax, style)?.text)
+    python2_output(&mut text, to, &mut Vec::new(), &mut []);
+    Ok(text)
 }
 
 impl Options {
@@ -843,8 +895,9 @@ impl Translator {
             with_layout(result, source, from, to, options)
         });
         let mut result = result?;
-        let semantic =
+        let mut semantic =
             crate::emission_map::emitted_map(&emissions, source, &result.text, split_version(to).0);
+        python2_output(&mut result.text, to, &mut result.line_map, &mut semantic);
         result.line_map = crate::emission_map::merge(semantic, result.line_map);
         result.region_map =
             crate::region_map::region_map(self, source, &result.text, from, to, &result.line_map);

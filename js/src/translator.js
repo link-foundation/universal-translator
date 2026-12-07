@@ -62,7 +62,11 @@ import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
 import { adaptNativeCProgram } from './formal/cpp-library.js';
-import { splitVersion, versionsOf } from './formal/versions.js';
+import {
+  pythonUtf8Declaration,
+  splitVersion,
+  versionsOf,
+} from './formal/versions.js';
 import {
   isNaturalLanguage,
   naturalLanguage,
@@ -320,14 +324,56 @@ const layouts = ['source', 'target'];
 const programming = (id) =>
   !isNaturalLanguage(id) && !languageSyntax(id).machine;
 
+// The declaration belongs before source-layout whitespace. Fragments can
+// also acquire non-ASCII text after they are extracted from their wrapper.
+function python2Output(text, target, lineMap = [], semantic = []) {
+  if (target !== 'python@2') {
+    return { text, lineMap };
+  }
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.trim());
+  if (start < 0) {
+    return { text, lineMap };
+  }
+  const declaration = start + Number(lines[start].startsWith('#!'));
+  const existing = lines[declaration]?.trimEnd() === pythonUtf8Declaration;
+  if (!existing && !/\P{ASCII}/u.test(text)) {
+    return { text, lineMap };
+  }
+  const body = declaration + Number(existing);
+  const header = lines.slice(start, declaration);
+  const ending = lines[start].endsWith('\r') ? '\r' : '';
+  header.push(existing ? lines[declaration] : pythonUtf8Declaration + ending);
+  const authored = semantic.some(([, to]) => to === declaration);
+  const adjusted = lineMap
+    .filter(([, to]) => !existing || to !== declaration || authored)
+    .map(([from, to]) => {
+      if (to < start) {
+        return [from, to + header.length];
+      }
+      if (to < body) {
+        return [from, to - start];
+      }
+      return [from, to + Number(!existing)];
+    });
+  return {
+    text: [...header, ...lines.slice(0, start), ...lines.slice(body)].join(
+      '\n'
+    ),
+    lineMap: adjusted,
+  };
+}
+
 // All-or-nothing translation writes the target in the style asked for.
 function styledText(translateWhole) {
   return (source, from, to, options = {}) => {
     checkStyle(options);
     const text = translateWhole(source, from, to, options);
-    return hasStyle(options) && programming(to)
-      ? applyStyle(text, languageSyntax(to), options).text
-      : text;
+    const styled =
+      hasStyle(options) && programming(to)
+        ? applyStyle(text, languageSyntax(to), options).text
+        : text;
+    return python2Output(styled, to).text;
   };
 }
 
@@ -452,12 +498,18 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       splitVersion(to).id,
       syntax
     );
-    const lineMap = mergeLineMaps(semantic, placed.lineMap ?? []);
+    const { text, lineMap } = python2Output(
+      placed.text,
+      to,
+      mergeLineMaps(semantic, placed.lineMap ?? []),
+      semantic
+    );
     return {
       ...placed,
+      text,
       lineMap,
       regionMap: withoutTrace(() =>
-        mapRegions(source, placed.text, from, to, lineMap)
+        mapRegions(source, text, from, to, lineMap)
       ),
     };
   };

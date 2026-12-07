@@ -476,6 +476,7 @@ fn reads_a_lone_return_1_back_as_a_number() {
 // Together with issue #8 (js/tests/issue-6-with-8.test.js).
 
 const COMMENTED: &str = "// number\nlet x = 1;\nconsole.log(x);\n";
+const ENCODED: &str = "# -*- coding: utf-8 -*-\n# число\nx = 1\nprint x\n";
 
 #[test]
 fn writes_comments_in_another_language_into_a_version_of_a_language() {
@@ -487,7 +488,57 @@ fn writes_comments_in_another_language_into_a_version_of_a_language() {
     )
     .expect("a partial translation");
     assert!(result.complete);
-    assert_eq!(result.text, "# число\nx = 1\nprint x\n");
+    assert_eq!(result.text, ENCODED);
+    assert_eq!(result.line_map, [(0, 1), (1, 2), (2, 3)]);
+}
+
+#[test]
+fn python2_declares_utf8_above_source_layout_blank_lines() {
+    let source = "\r\n\r\n\r\n// number\r\nconsole.log(\"café\");\r\n";
+    let result = translate_partial(source, "javascript", "python@2", Options::default())
+        .expect("a partial translation");
+    assert!(result.complete);
+    assert_eq!(
+        result.text,
+        "# -*- coding: utf-8 -*-\r\n\r\n\r\n\r\n# number\r\nprint \"café\"\r\n"
+    );
+    assert_eq!(result.line_map, [(3, 4), (4, 5)]);
+}
+
+#[test]
+fn python2_declares_utf8_once_in_fragments_and_partial_recovery() {
+    let translator = Translator::new();
+    let options = Options::default();
+    let source = "console.log(\"café\");\n";
+    let expected = "# -*- coding: utf-8 -*-\nprint \"café\"\n";
+    assert_eq!(
+        translator
+            .translate_fragment(source, "javascript", "python@2", options)
+            .expect("a fragment"),
+        expected
+    );
+    assert_eq!(
+        translator
+            .translate_partial(source, "javascript", "python@2", options, true)
+            .expect("a partial fragment")
+            .text,
+        expected
+    );
+    let result = translate_partial(
+        &format!("{source}invalid @ token\nconsole.log(\"été\");\n"),
+        "javascript",
+        "python@2",
+        options,
+    )
+    .expect("a partial translation");
+    assert!(!result.complete);
+    assert!(result.text.starts_with(expected), "{}", result.text);
+    assert!(
+        result.text.ends_with("\nprint \"été\"\n"),
+        "{}",
+        result.text
+    );
+    assert_eq!(result.text.matches("coding: utf-8").count(), 1);
 }
 
 #[test]
@@ -531,7 +582,7 @@ fn passes_comment_options_through_the_partial_default() {
             versioned.output.as_str(),
             versioned.errors.as_str()
         ),
-        (0, "# число\nx = 1\nprint x\n", "")
+        (0, ENCODED, "")
     );
     let strict = cli(
         &[

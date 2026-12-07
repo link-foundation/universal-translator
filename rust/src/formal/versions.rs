@@ -10,6 +10,8 @@
 use super::languages::{ArrayFill, IntegerDivision, PrintCalls, Syntax};
 use crate::meta::GrammarError;
 
+pub(crate) const PYTHON_UTF8_DECLARATION: &str = "# -*- coding: utf-8 -*-";
+
 /// One version of a language.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Version {
