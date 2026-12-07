@@ -85,3 +85,5 @@ Read and write Julia ranges with a signed literal integer step in both translato
 Read and write Kotlin Int progressions with literal strides in both translators. Preserve direction, empty ranges and signed 32-bit endpoints.
 
 Read and write stepped Scala ranges in both editions. Preserve signed strides, empty ranges, the Int limit on range size and Long literals in loop expressions.
+
+Read and write qualified Swift standard-library strides with literal integer controls, including descending, empty and inclusive ranges.

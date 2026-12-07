@@ -57,14 +57,15 @@ import { withExceptions } from './exceptions.js';
 import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
 import {
-  juliaRangeBound,
   juliaRangeError,
   kotlinRangeBound,
   kotlinRangeError,
+  literalRangeBound,
   luaRangeBound,
   luaRangeError,
   scalaRangeEnd,
   scalaRangeError,
+  swiftRangeError,
   rangeRuntimeLines,
   rangeRuntimeName,
 } from './stepped-range.js';
@@ -985,7 +986,10 @@ class BaseEmitter {
       return this.countingWhile(loop);
     }
     const from = this.expression(start);
-    if (step && ['lua', 'julia', 'kotlin', 'scala'].includes(this.id)) {
+    if (
+      step &&
+      ['lua', 'julia', 'kotlin', 'scala', 'swift'].includes(this.id)
+    ) {
       this.openBlock(this.literalSteppedHeader(loop, from));
       this.body(body);
       this.closeBlock();
@@ -1030,6 +1034,9 @@ class BaseEmitter {
   }
 
   literalSteppedHeader({ variable, start, end, step }, from) {
+    if (this.id === 'swift') {
+      return this.swiftSteppedHeader(variable, from, start, end, step);
+    }
     if (this.id === 'scala') {
       const limit = scalaRangeEnd(start, end, step);
       if (limit === undefined) {
@@ -1054,8 +1061,9 @@ class BaseEmitter {
       return `for (${variable} in ${progression} step ${Math.abs(step.value)})`;
     }
     const lua = this.id === 'lua';
-    const rangeBound = lua ? luaRangeBound : juliaRangeBound;
-    const last = rangeBound(start, end, step, true);
+    const last = lua
+      ? luaRangeBound(start, end, step, true)
+      : literalRangeBound(start, end, step, -1);
     if (last === undefined) {
       throw new Error(lua ? luaRangeError : juliaRangeError);
     }
@@ -1063,6 +1071,17 @@ class BaseEmitter {
     return lua
       ? `for ${variable} = ${from}, ${last}, ${stride} do`
       : `for ${variable} in ${from}:${stride}:${last}`;
+  }
+
+  swiftSteppedHeader(variable, from, start, end, step) {
+    if (this.syntax.version === '1') {
+      throw new Error('Swift 1 stepped ranges require a separate lowering');
+    }
+    const limit = literalRangeBound(start, end, step, 0);
+    if (limit === undefined) {
+      throw new Error(swiftRangeError);
+    }
+    return `for ${variable} in Swift.stride(from: ${from}, to: ${limit}, by: ${this.expression(step)})`;
   }
 
   // The loop header is the language's `forEach` template with the loop

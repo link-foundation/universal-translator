@@ -298,3 +298,9 @@ engines, bringing the total to 101 textual targets. The native regression
 covers both stride signs, empty ranges and Long expressions near the
 safe-integer limit.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/scala-stepped-range.log.gz)
+
+Swift now verifies the pinned stepped-loop task in both engines, bringing
+the total to 102 textual targets. The native regression uses the qualified
+standard-library stride and checks both signs, empty ranges and integer
+controls near the portable limit. Swift 1 still needs native verification.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/swift-stepped-range.log.gz)

@@ -472,6 +472,51 @@ fn round_trips_signed_scala_steps_in_both_editions_and_enforces_range_size() {
 }
 
 #[test]
+fn round_trips_swift_stride_calls_and_validates_the_integer_controls() {
+    let translator = Translator::new();
+    let swift = "for term in Swift.stride(from: 7, through: 0, by: -2) { print(term) }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let source = translator.to_meta(python, "python").unwrap();
+    let target = translator.to_meta(swift, "swift").unwrap();
+    assert_eq!(meaning_difference(&source, &target), None);
+    let written = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "swift"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(written.equivalent, "{:?}", written.differences);
+    assert!(
+        written
+            .translation
+            .contains("Swift.stride(from: 7, to: -1, by: -2)")
+    );
+    for invalid in ["0", "sideEffect()", "0.5"] {
+        let error = translator
+            .to_meta(&swift.replace("by: -2", &format!("by: {invalid}")), "swift")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Swift stepped ranges require literal safe integer bounds")
+        );
+    }
+    let error = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "swift@1"),
+        Options::default(),
+    )
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("swift@1 does not support stepped-range")
+    );
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

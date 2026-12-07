@@ -14,16 +14,18 @@ export const kotlinRangeError =
   'Kotlin stepped ranges require literal Int bounds and a step magnitude between 1 and 2147483647';
 export const scalaRangeError =
   'Scala stepped ranges require literal safe integer controls, a nonzero stride, and at most 2147483647 terms';
+export const swiftRangeError =
+  'Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
 
-// Julia stops on the last yielded value, without advancing past it.
-export function juliaRangeBound(start, bound, step, exclusive = false) {
+// Shift a literal boundary in the direction of iteration.
+export function literalRangeBound(start, bound, step, adjustment) {
   if (![start, bound, step].every(isIntegerLiteral) || step.value === 0) {
     return undefined;
   }
-  const shifted = bound.value + Math.sign(step.value) * (exclusive ? -1 : 1);
+  const shifted = bound.value + Math.sign(step.value) * adjustment;
   return Number.isSafeInteger(shifted) ? shifted : undefined;
 }
 

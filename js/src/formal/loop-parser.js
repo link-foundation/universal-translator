@@ -5,22 +5,57 @@
 import { SyntaxError } from './lexer.js';
 import { add, block, node, number } from '../meta/tree.js';
 import {
-  juliaRangeBound,
   juliaRangeError,
   kotlinRangeBound,
   kotlinRangeError,
+  literalRangeBound,
   luaRangeBound,
   luaRangeError,
   scalaRangeEnd,
   scalaRangeError,
+  swiftRangeError,
 } from './stepped-range.js';
 
 function juliaSteppedRange(parser, start, step) {
-  const bound = juliaRangeBound(start, parser.additive(), step);
+  const bound = literalRangeBound(start, parser.additive(), step, 1);
   if (bound === undefined) {
     throw new SyntaxError(juliaRangeError, parser.peek().line);
   }
   return { start, end: number(bound), step };
+}
+
+function isSwiftStride(parser) {
+  return (
+    parser.syntax.id === 'swift' &&
+    parser.syntax.version !== '1' &&
+    parser.is('Swift') &&
+    parser.is('.', 1) &&
+    parser.is('stride', 2)
+  );
+}
+
+function swiftStride(parser) {
+  for (const token of ['Swift', '.', 'stride', '(', 'from', ':']) {
+    parser.expect(token);
+  }
+  const start = parser.expression();
+  parser.expect(',');
+  const inclusive = parser.accept('through');
+  if (!inclusive) {
+    parser.expect('to');
+  }
+  parser.expect(':');
+  const last = parser.expression();
+  for (const token of [',', 'by', ':']) {
+    parser.expect(token);
+  }
+  const step = parser.expression();
+  parser.expect(')');
+  const end = literalRangeBound(start, last, step, inclusive ? 1 : 0);
+  if (end === undefined) {
+    throw new SyntaxError(swiftRangeError, parser.peek().line);
+  }
+  return { start, end: number(end), step };
 }
 
 function kotlinProgression(parser, start, operator, last) {
@@ -407,6 +442,9 @@ const withRanges = (Base) =>
     rangeExpression(isArray = false) {
       if (isArray) {
         return { array: this.expression() };
+      }
+      if (isSwiftStride(this)) {
+        return swiftStride(this);
       }
       if (this.is('range')) {
         this.next();

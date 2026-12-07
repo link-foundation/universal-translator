@@ -179,7 +179,7 @@ ${pair(
       start,
       last,
       step
-    ) => `for term in stride(from: ${start}, through: ${last}, by: ${step}) {
+    ) => `for term in Swift.stride(from: ${start}, through: ${last}, by: ${step}) {
     print(term)
 }`
   )}

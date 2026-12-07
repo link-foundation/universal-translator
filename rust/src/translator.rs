@@ -1052,7 +1052,14 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         let mut without_stepped_range = missing(|id| {
             matches!(
                 id,
-                "python" | "javascript" | "typescript" | "lua" | "julia" | "kotlin" | "scala"
+                "python"
+                    | "javascript"
+                    | "typescript"
+                    | "lua"
+                    | "julia"
+                    | "kotlin"
+                    | "scala"
+                    | "swift"
             ) || natural::natural_language(id).is_ok_and(|language| {
                 language
                     .templates
@@ -1061,6 +1068,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             })
         });
         without_stepped_range.push("javascript@es5");
+        without_stepped_range.push("swift@1");
         let native_entry_targets = vec!["c", "cpp"];
         let mut groups = vec![
             ("machine", machine_target_ids()),

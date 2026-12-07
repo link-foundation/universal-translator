@@ -12,6 +12,7 @@ pub(super) const LUA_RANGE_ERROR: &str = "Lua stepped ranges require literal int
 pub(super) const JULIA_RANGE_ERROR: &str = "Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 pub(super) const KOTLIN_RANGE_ERROR: &str = "Kotlin stepped ranges require literal Int bounds and a step magnitude between 1 and 2147483647";
 pub(super) const SCALA_RANGE_ERROR: &str = "Scala stepped ranges require literal safe integer controls, a nonzero stride, and at most 2147483647 terms";
+pub(super) const SWIFT_RANGE_ERROR: &str = "Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
@@ -26,17 +27,17 @@ fn integer_literal(node: &Node) -> Option<i64> {
         .map(|value| value as i64)
 }
 
-// Julia stops on the last yielded value, without advancing past it.
-pub(super) fn julia_range_bound(
+// Shift a literal boundary in the direction of iteration.
+pub(super) fn literal_range_bound(
     start: &Node,
     bound: &Node,
     step: &Node,
-    exclusive: bool,
+    adjustment: i64,
 ) -> Option<f64> {
     integer_literal(start)?;
     let bound = integer_literal(bound)?;
     let stride = integer_literal(step).filter(|stride| *stride != 0)?;
-    let shifted = bound + stride.signum() * if exclusive { -1 } else { 1 };
+    let shifted = bound + stride.signum() * adjustment;
     is_safe_integer(shifted).then_some(shifted as f64)
 }
 

@@ -31,6 +31,7 @@
     "python@3.5": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
     "scala": "object Main {\n  def main(arguments: Array[String]): Unit = {\n    for (term <- -4 to 7 by 3) {\n      println(term)\n    }\n    for (term <- 0 to 10 by 5) {\n      println(term)\n    }\n  }\n}\n",
     "scala@2.9": "object Main {\n  def main(arguments: Array[String]): Unit = {\n    for (term <- -4 to 7 by 3) {\n      println(term)\n    }\n    for (term <- 0 to 10 by 5) {\n      println(term)\n    }\n  }\n}\n",
+    "swift": "for term in Swift.stride(from: -4, through: 7, by: 3) {\n    print(term)\n}\nfor term in Swift.stride(from: 0, through: 10, by: 5) {\n    print(term)\n}\n",
     "arabic": "لكل term من «range» (-4) (8) (3) كرر هذا:\n  اكتب term ثم أنه السطر.\nلكل مضاعف من «range» (0) (11) (5) كرر هذا:\n  اكتب مضاعف ثم أنه السطر.\n",
     "bengali": "প্রতিটি term এর জন্য “range” (-4) (8) (3) পর্যন্ত এটি পুনরাবৃত্তি করো:\n  Term লেখো এবং লাইন শেষ করো।\nপ্রতিটি গুণিতক এর জন্য “range” (0) (11) (5) পর্যন্ত এটি পুনরাবৃত্তি করো:\n  গুণিতক লেখো এবং লাইন শেষ করো।\n",
     "chinese": "对 每个 term 从 “range” (-4) (8) (3) 重复 这些：\n  输出 term 并 换行。\n对 每个 倍数 从 “range” (0) (11) (5) 重复 这些：\n  输出 倍数 并 换行。\n",

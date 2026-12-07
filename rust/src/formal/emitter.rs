@@ -15,8 +15,8 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, julia_range_bound,
-    kotlin_range_bound, lua_range_bound, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR,
+    kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -1197,7 +1197,23 @@ impl Emitter {
                 Some(step) => kotlin_stepped_header(identifier, &from, start, end, step)?,
                 None => format!("for ({identifier} in {from} until {to})"),
             },
-            "swift" => format!("for {identifier} in {from}..<{to}"),
+            "swift" => {
+                if let Some(step) = statement.node("step") {
+                    if self.syntax.version == Some("1") {
+                        return Err(GrammarError::new(
+                            "Swift 1 stepped ranges require a separate lowering",
+                        ));
+                    }
+                    let limit = literal_range_bound(start, end, step, 0)
+                        .ok_or_else(|| GrammarError::new(SWIFT_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!(
+                        "for {identifier} in Swift.stride(from: {from}, to: {limit}, by: {stride})"
+                    )
+                } else {
+                    format!("for {identifier} in {from}..<{to}")
+                }
+            }
             "perl" => format!("for my {target} ({from} .. {last})"),
             "dart" => {
                 format!("for (var {identifier} = {from}; {identifier} < {to}; {identifier}++)")
@@ -1221,7 +1237,7 @@ impl Emitter {
             }
             "julia" => {
                 if let Some(step) = statement.node("step") {
-                    let last = julia_range_bound(start, end, step, true)
+                    let last = literal_range_bound(start, end, step, -1)
                         .ok_or_else(|| GrammarError::new(JULIA_RANGE_ERROR))?;
                     let stride = self.expression(step)?;
                     format!("for {identifier} in {from}:{stride}:{last}")

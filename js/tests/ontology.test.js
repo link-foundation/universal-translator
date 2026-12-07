@@ -371,6 +371,33 @@ it('round trips signed Scala steps in both editions and enforces the range size'
   }
 });
 
+it('round trips Swift stride calls and validates the integer controls', () => {
+  const swift = `for term in Swift.stride(from: 7, through: 0, by: -2) {
+    print(term)
+  }`;
+  const source = 'for term in range(7, -1, -2):\n    print(term)\n';
+  const pair = { source, from: 'python', to: 'swift' };
+  expect(
+    checkEquivalence(translator, { ...pair, translation: swift }).equivalent
+  ).toBe(true);
+  const written = checkEquivalence(translator, pair);
+  expect(written.equivalent).toBe(true);
+  expect(written.translation).toContain(
+    'Swift.stride(from: 7, to: -1, by: -2)'
+  );
+  for (const invalid of ['0', 'sideEffect()', '0.5']) {
+    assert.throws(
+      () =>
+        translator.toMeta(swift.replace('by: -2', `by: ${invalid}`), 'swift'),
+      /Swift stepped ranges require literal safe integer bounds/
+    );
+  }
+  assert.throws(
+    () => checkEquivalence(translator, { ...pair, to: 'swift@1' }),
+    /swift@1 does not support stepped-range/
+  );
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

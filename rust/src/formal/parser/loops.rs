@@ -6,8 +6,8 @@ use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, julia_range_bound,
-    kotlin_range_bound, lua_range_bound, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR,
+    kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
@@ -365,11 +365,46 @@ impl Parser {
         Ok(Some((limit as f64 + adjustment, direction * magnitude)))
     }
 
+    fn swift_stride(&mut self) -> Parsed<Over> {
+        self.position += 3;
+        self.expect("(")?;
+        self.expect("from")?;
+        self.expect(":")?;
+        let start = self.expression()?;
+        self.expect(",")?;
+        let inclusive = self.accept("through");
+        if !inclusive {
+            self.expect("to")?;
+        }
+        self.expect(":")?;
+        let last = self.expression()?;
+        self.expect(",")?;
+        self.expect("by")?;
+        self.expect(":")?;
+        let step = self.expression()?;
+        self.expect(")")?;
+        let end = literal_range_bound(&start, &last, &step, i64::from(inclusive))
+            .ok_or_else(|| GrammarError::syntax(SWIFT_RANGE_ERROR, self.current().line))?;
+        Ok(Over::Range(Range {
+            start,
+            end: number(end),
+            step: Some(step),
+        }))
+    }
+
     /// The range a loop counts over, or the array when the loop visits its
     /// elements: `for x in a`, `for (const x of a)`.
     fn range_expression(&mut self, is_array: bool) -> Parsed<Over> {
         if is_array {
             return Ok(Over::Array(self.expression()?));
+        }
+        if self.syntax.id == "swift"
+            && self.syntax.version != Some("1")
+            && self.is("Swift")
+            && self.is_at(".", 1)
+            && self.is_at("stride", 2)
+        {
+            return self.swift_stride();
         }
         if self.accept("range") {
             self.expect("(")?;
@@ -445,7 +480,7 @@ impl Parser {
         if operator == ":" && self.syntax.id == "julia" && self.accept(":") {
             let step = last;
             let last = self.binary(ADDITIVE)?;
-            let bound = julia_range_bound(&start, &last, &step, false)
+            let bound = literal_range_bound(&start, &last, &step, 1)
                 .ok_or_else(|| GrammarError::syntax(JULIA_RANGE_ERROR, self.current().line))?;
             return Ok(Over::Range(Range {
                 start,

@@ -240,7 +240,7 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
   }
   const { id } = splitVersion(target);
   return (
-    target === 'javascript@es5' ||
+    ['javascript@es5', 'swift@1'].includes(target) ||
     ![
       'python',
       'javascript',
@@ -249,6 +249,7 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
       'julia',
       'kotlin',
       'scala',
+      'swift',
     ].includes(id)
   );
 });
