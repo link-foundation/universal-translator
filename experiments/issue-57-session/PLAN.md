@@ -267,3 +267,8 @@ probe. [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/
 
 Both engines pass the 100 doors contract with all 71 controlled fixtures and
 both binary formats. The contract now has 84 textual targets. [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/controlled-doors.log.gz)
+
+The file I/O source and binary comparisons run in separate hosted jobs after
+the combined job timed out in its supplemental binary cases. The focused
+Python run verified byte-for-byte identical output for the combined invocation
+and both phases. [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/file-io-split.log.gz)

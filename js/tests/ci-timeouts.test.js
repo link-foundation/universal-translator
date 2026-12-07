@@ -384,7 +384,8 @@ describe('CI execution budgets', () => {
       'controlled',
       'controlled-arithmetic',
       'controlled-loops',
-      'file-io',
+      'file-io-sources',
+      'file-io-binaries',
       'portable',
     ]);
   });

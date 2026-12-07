@@ -522,7 +522,8 @@ describe('translation checks', () => {
       'group: controlled\n',
       'group: controlled-arithmetic',
       'group: controlled-loops',
-      'group: file-io',
+      'group: file-io-sources',
+      'group: file-io-binaries',
       'group: portable',
       "git rev-parse 'HEAD^{tree}'",
       'uses: actions/download-artifact@v8',
@@ -543,7 +544,8 @@ describe('translation checks', () => {
       'PYTHON=python3 bun experiments/issue-57-session/python-stepped-range.mjs --natural',
       'bun scripts/check-rosetta.mjs probe 2331 "$profiles" "$translator"',
       'bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"',
-      'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries',
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });

@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -75,9 +75,13 @@ if [[ "$phase" == all || "$phase" == controlled-loops ]]; then
   bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == file-io ]]; then
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; then
   bun experiments/issue-57-session/file-byte-operations.mjs "$translator"
-  LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"
+  LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources
+fi
+
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]]; then
+  LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries
 fi
 
 if [[ "$phase" == all || "$phase" == portable ]]; then
