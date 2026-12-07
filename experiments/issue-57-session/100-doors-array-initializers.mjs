@@ -54,3 +54,19 @@ for (const engine of engines) {
     `${engine.name} verifies explicit C values and implicit zero fill`
   );
 }
+
+const prefix = await readFile(
+  new URL('./for-prefix-updates.c', import.meta.url),
+  'utf8'
+);
+const prefixContract = {
+  sources: { c: prefix },
+  runs: [{ stdout: '1\n2\n3\n3\n2\n1\n' }],
+};
+assertBehavior(observeProgram, prefix, 'c', prefixContract.runs);
+for (const engine of engines) {
+  verifySource(prefixContract, 'c', engine);
+  console.log(
+    `${engine.name} verifies prefix increments and decrements in C loops`
+  );
+}

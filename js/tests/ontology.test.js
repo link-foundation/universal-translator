@@ -32,6 +32,21 @@ const targets = [
   ...machineTargetIds,
 ];
 
+it('preserves increment and decrement in C-style prefix loop updates', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/for-prefix-updates.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const postfix = source.replace('++i', 'i++').replace('--i', 'i--');
+  const meta = translator.toMeta(source, 'c');
+  expect(meta).toEqual(translator.toMeta(postfix, 'c'));
+  expect(termsOf(meta).has('CountingLoop')).toBe(true);
+  expect(termsOf(meta).has('While')).toBe(true);
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

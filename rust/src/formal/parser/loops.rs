@@ -282,6 +282,16 @@ impl Parser {
     }
 
     pub(crate) fn for_update(&mut self) -> Parsed<Update> {
+        if self.syntax.id != "go"
+            && let Some(operator) = step_operator(self.value(0))
+        {
+            self.position += 1;
+            return Ok(Update {
+                name: self.expect_name()?,
+                operator: operator.to_owned(),
+                value: number(1.0),
+            });
+        }
         let name = self.expect_name()?;
         let written = self.next_value()?;
         if let Some(operator) = step_operator(&written) {

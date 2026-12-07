@@ -456,6 +456,21 @@ overall. The preceding hosted inventory check recorded the same incomplete task
 count and a Cloudflare challenge to live membership verification.
 [Regression experiment](../../../experiments/issue-57-session/100-doors-array-initializers.mjs) · [Local evidence](data/2026-12-06-continuation/c-array-initializer.log.gz) · [Hosted Rust array inventory](data/2026-12-06-continuation/job-146314429819.log.gz)
 
+### Prefix updates in C-style `for` statements
+
+Native C ran `++i` and `--i` in loop updates and printed the expected ascending
+and descending sequences. Both readers previously expected a variable name
+before the operator in that position. The result of the update expression is
+unused, so the existing lowering for `i++` and `i--` also applies to the prefix
+forms. The regression checks both the counting-loop and while-loop lowerings.
+The independent 100 doors program uses `++pass` and `++door` in its loop headers.
+
+The focused checks pass all 187 tests each under Bun and Node, including native
+execution and ontology read-back through the JavaScript engine. The preceding
+C array commit's hosted inventory reports 1,792 incomplete contracts across
+123 targets and records the Cloudflare challenge to live membership verification.
+[Native regression](../../../experiments/issue-57-session/for-prefix-updates.c) · [Local evidence](data/2026-12-06-continuation/for-prefix-updates.log.gz) · [Hosted C array inventory](data/2026-12-06-continuation/job-146318142405.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

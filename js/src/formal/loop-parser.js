@@ -118,7 +118,7 @@ const withLoopStatements = (Base) =>
         const initial = this.statement();
         const condition = this.expression();
         this.expect(';');
-        const update = this.forUpdate();
+        const update = this.forUpdate(this.syntax.id !== 'go');
         if (parenthesized) {
           this.expect(')');
         }
@@ -307,7 +307,13 @@ const withRanges = (Base) =>
       );
     }
 
-    forUpdate() {
+    forUpdate(allowPrefix = false) {
+      const prefix = this.peek().value;
+      if (allowPrefix && (prefix === '++' || prefix === '--')) {
+        this.next();
+        const name = this.expectName();
+        return { name, operator: stepOperators[prefix], value: number(1) };
+      }
       const name = this.expectName();
       const written = this.next().value;
       if (stepOperators[written]) {

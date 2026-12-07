@@ -20,6 +20,18 @@ fn example(task: &str) -> String {
 }
 
 #[test]
+fn preserves_increment_and_decrement_in_c_style_prefix_loop_updates() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/for-prefix-updates.c");
+    let postfix = source.replace("++i", "i++").replace("--i", "i--");
+    let meta = translator.to_meta(source, "c").unwrap();
+    let other = translator.to_meta(&postfix, "c").unwrap();
+    assert_eq!(meaning_difference(&meta, &other), None);
+    assert!(terms_of(&meta).contains("CountingLoop"));
+    assert!(terms_of(&meta).contains("While"));
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);
