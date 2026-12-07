@@ -93,6 +93,7 @@ ontology:
     binding: call len python
     binding: call length julia
     binding: call String.length lean
+    binding: call string_length gml
     binding: property length ruby lean
     binding: property size ruby
     binding: method length ruby
@@ -114,6 +115,7 @@ ontology:
     binding: call strlen php
     binding: call string.len lua
     binding: call String.utf8ByteSize lean
+    binding: call string_byte_length gml
     binding: property len zig
     binding: property length d
     binding: property utf8ByteSize lean

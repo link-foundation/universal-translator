@@ -973,6 +973,14 @@ pub(super) fn resolve_expression(
         return zig_count.then(|| current.clone().with("unresolvedMember", callee));
     }
     let args = current.nodes("arguments");
+    if language == "gml"
+        && callee == "chr"
+        && let [value] = args.as_slice()
+        && value.is("Number")
+        && value.number("value") == Some(0.0)
+    {
+        return Some(text("\0"));
+    }
     let standard_scalar_count: &[&str] = match (language, callee) {
         ("d", "std.utf.count") => &["import std.utf"],
         ("go", "utf8.RuneCountInString") => &["import \"unicode/utf8\""],

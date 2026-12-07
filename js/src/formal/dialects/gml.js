@@ -4,6 +4,16 @@
 
 const emitter = (Base) =>
   class GameMakerEmitter extends Base {
+    quote(value) {
+      if (!value.includes('\0')) {
+        return super.quote(value);
+      }
+      return `(${value
+        .split('\0')
+        .map((part) => super.quote(part))
+        .join(' + chr(0) + ')})`;
+    }
+
     // show_debug_message ends every line it writes.
     print({ value, newline }) {
       if (!newline) {
@@ -17,13 +27,14 @@ const emitter = (Base) =>
       );
     }
 
-    // A template string has no way to write a literal brace, so text with
-    // braces is joined with string() conversions.
+    // Join text with literal braces or NUL explicitly.
     interpolation(parts) {
-      const braced = parts.some(
-        (part) => part.kind === 'Text' && /[{}]/.test(part.value)
+      const needsConcatenation = parts.some(
+        (part) =>
+          part.kind === 'Text' &&
+          (/[{}]/.test(part.value) || part.value.includes('\0'))
       );
-      return braced
+      return needsConcatenation
         ? this.concatenation(parts)
         : this.embedded(parts, { prefix: '$', open: '{', close: '}' });
     }

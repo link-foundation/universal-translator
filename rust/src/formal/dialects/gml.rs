@@ -11,6 +11,17 @@ pub(crate) struct GameMaker;
 impl ParserDialect for GameMaker {}
 
 impl EmitterDialect for GameMaker {
+    fn quote(&self, e: &Emitter, value: &str) -> String {
+        if !value.contains('\0') {
+            return e.base_quote(value);
+        }
+        let parts = value
+            .split('\0')
+            .map(|part| e.base_quote(part))
+            .collect::<Vec<_>>();
+        format!("({})", parts.join(" + chr(0) + "))
+    }
+
     /// `show_debug_message` ends every line it writes.
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         if statement.flag("newline") != Some(true) {
@@ -23,16 +34,15 @@ impl EmitterDialect for GameMaker {
         Ok(format!("show_debug_message({value});"))
     }
 
-    /// A template string has no way to write a literal brace, so text with
-    /// braces is joined with string() conversions.
+    /// Join text with literal braces or NUL explicitly.
     fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
-        let braced = parts.iter().any(|part| {
+        let needs_concatenation = parts.iter().any(|part| {
             part.is("Text")
                 && part
                     .str("value")
-                    .is_some_and(|value| value.contains(['{', '}']))
+                    .is_some_and(|value| value.contains(['{', '}', '\0']))
         });
-        if braced {
+        if needs_concatenation {
             return e.concatenation(parts);
         }
         Ok(format!("${}", e.render(parts, "{", "}", Format::None)?))

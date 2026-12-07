@@ -2,7 +2,7 @@ import { splitVersion } from './language-id.js';
 import { declaredNames, neutralName } from './names.js';
 import { librarySpellings } from './ontology.js';
 import { runtimeOperation } from './runtime-operations.js';
-import { name, node, walk } from './tree.js';
+import { name, node, text, walk } from './tree.js';
 
 const absMember = 'library-absolute-value';
 const scalarLength = 'library-scalar-length';
@@ -960,6 +960,15 @@ function resolveCall(
   const isShadowed = (word) => shadowed(word) || luaBindings.has(word);
   if (isShadowed(callee.split(/\.|::/u)[0])) {
     return current;
+  }
+  if (
+    language === 'gml' &&
+    callee === 'chr' &&
+    args.length === 1 &&
+    args[0].kind === 'Number' &&
+    args[0].value === 0
+  ) {
+    return text('\0');
   }
   const configured = configuredTextLengths[language]?.(current, {
     language,

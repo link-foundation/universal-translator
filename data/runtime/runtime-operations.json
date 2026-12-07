@@ -168,6 +168,10 @@
     "TextLength": "function result = @NAME@(text)\n    result = sum(bitand(unicode2native(text, 'UTF-8'), 192) ~= 128);\nend",
     "TextUtf8Length": "function result = @NAME@(text)\n    result = numel(unicode2native(text, 'UTF-8'));\nend"
   },
+  "gml": {
+    "TextLength": "function @NAME@(text) {\n    return string_length(text);\n}",
+    "TextUtf8Length": "function @NAME@(text) {\n    return string_byte_length(text);\n}"
+  },
   "julia": {
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"

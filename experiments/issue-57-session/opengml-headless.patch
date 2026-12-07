@@ -20,3 +20,45 @@
 +        status = umain(argc, argv);
 @@ -664,0 +667 @@
 +    return status;
+--- a/src/interpreter/library/fn_string.cpp
++++ b/src/interpreter/library/fn_string.cpp
+@@ -246,2 +246 @@
+-  std::string s = (char*)v.castCoerce<string_view_t>().data();
+-  out = (real_t)s.length();
++  out = static_cast<real_t>(v.castCoerce<string_view_t>().size());
+@@ -399,2 +398,2 @@
+-    size_t len;
+-    if (str.is_string())
++    Variable converted;
++    if (!str.is_string())
+@@ -402 +401 @@
+-        len = str.string_length();
++        string(converted, str);
+@@ -404 +403,3 @@
+-    else
++    const auto text = str.is_string() ? str.string_view() : converted.string_view();
++    size_t length = 0;
++    for (unsigned char byte : text)
+@@ -406,4 +407,2 @@
+-        Variable dummystr;
+-        string(dummystr, str);
+-        len = dummystr.string_length();
+-        dummystr.cleanup();
++        // A UTF-8 scalar starts at every byte that is not a continuation.
++        length += (byte & 0xC0) != 0x80;
+@@ -411 +410,2 @@
+-    out = static_cast<real_t>(len);
++    converted.cleanup();
++    out = static_cast<real_t>(length);
+--- a/src/bytecode/generate.cpp
++++ b/src/bytecode/generate.cpp
+@@ -460,2 +459,0 @@
+-                // TODO: assign to instance variable.
+-                // (make sure to assert the variable name doesn't already exist.)
+@@ -464 +462,5 @@
+-                    write_op(out, pop);
++                    // A standalone named declaration binds the function on self.
++                    LValue target;
++                    target.m_memspace = memspace_instance;
++                    target.m_address = context_args.m_instance_variables.get_id(name);
++                    bytecode_generate_store(out, target, context_args);

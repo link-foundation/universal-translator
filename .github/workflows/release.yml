@@ -710,6 +710,12 @@ jobs:
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,lean,matlab,zig
 
+      - name: Verify native GameMaker string length
+        if: matrix.target-group == 'other'
+        env:
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator gml
+
       - name: Verify native machine string length
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator

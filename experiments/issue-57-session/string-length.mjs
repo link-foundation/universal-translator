@@ -213,6 +213,23 @@ console.log(new TextEncoder().encode(sample).length);
       console.log(`PASS ${engine.name} Zig byte escapes and text boundaries`);
     }
   }
+  if (target === 'gml') {
+    const source = independent.replace(
+      'report("");',
+      'report("\uFEFF" + chr(0) + "7é😀 ");'
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n6\n12\n' }];
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\\uFEFF\\u00007é😀 ");'
+    );
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { gml: source }, runs }, target, engine);
+      console.log(`PASS ${engine.name} GameMaker UTF-8 boundaries and NUL`);
+    }
+  }
   if (target === 'matlab') {
     const source = independent.replace(
       "report('');",
