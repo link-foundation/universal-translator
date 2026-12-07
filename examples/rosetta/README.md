@@ -60,6 +60,8 @@ LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/unive
 
 Pass comma-separated targets after the Rust executable to run a subset. The task inventory also requires independent programs for the remaining identifiers and both binary formats. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420285)
 
+Use the `controlled` selection to check all 71 controlled language profiles. Rebuild the standalone inputs from each profile's print syntax with `node experiments/issue-57-session/build-controlled-string-length.mjs`.
+
 ## Factorial
 
 The reference recurses and the standalone Java and WebAssembly programs use

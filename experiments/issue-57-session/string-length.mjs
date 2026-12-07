@@ -7,10 +7,11 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { naturalLanguageIds } from '../../js/src/index.js';
 
 const [binary, selection] = process.argv.slice(2);
-const naturalSources = new Set(['english', 'french', 'chinese']);
-const targets = selection?.split(',') ?? [
+const naturalSources = new Set(naturalLanguageIds());
+const defaultTargets = [
   'javascript',
   'javascript@es5',
   'c',
@@ -33,8 +34,14 @@ const targets = selection?.split(',') ?? [
   'ruby',
   'rust',
   'typescript',
-  ...naturalSources,
+  'english',
+  'french',
+  'chinese',
 ];
+const targets =
+  selection === 'controlled'
+    ? [...naturalSources]
+    : (selection?.split(',') ?? defaultTargets);
 const engines = binary
   ? [javascriptEngine(), rustEngine(binary)]
   : [javascriptEngine()];
