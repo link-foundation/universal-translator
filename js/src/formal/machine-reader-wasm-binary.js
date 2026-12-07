@@ -1,5 +1,6 @@
 // The version-1 binary encoding described by the WebAssembly core spec.
 import {
+  i32AddProcedure,
   integer,
   maxWasmStaticTextBytes,
   program,
@@ -561,50 +562,6 @@ function i32ComparisonProcedure([suffix, inverse, unsignedCrossSign], used) {
   finishComparison(code, 'compare_false', true);
   code.push(['push', 0], ['return']);
   return i32Procedure(name, unary ? ['first'] : ['first', 'second'], code);
-}
-
-// Test for each wrap without computing a signed sum outside the i32 range.
-function i32AddProcedure(name) {
-  const code = [];
-  for (const [direction, limit, otherLimit, offset, sign, noWrap] of [
-    ['positive', 2147483647, -2147483648, -1, 'less', 'lessOrEqual'],
-    [
-      'negative',
-      -2147483648,
-      2147483647,
-      1,
-      'greaterOrEqual',
-      'greaterOrEqual',
-    ],
-  ]) {
-    const next = `after_${direction}`;
-    const gap = [
-      ['push', limit],
-      ['load', 1],
-      ['arithmetic', 'subtract'],
-    ];
-    code.push(
-      ['load', 1],
-      ['push', 0],
-      ['compare-jump', sign, next],
-      ['load', 0],
-      ...gap,
-      ['compare-jump', noWrap, next],
-      ['load', 0],
-      ...gap,
-      ['arithmetic', 'subtract'],
-      ['push', offset],
-      ['arithmetic', 'add'],
-      ['push', otherLimit],
-      ['arithmetic', 'add'],
-      ['return'],
-      ['jump', `${next}_done`],
-      ['label', next],
-      ['label', `${next}_done`]
-    );
-  }
-  code.push(['load', 0], ['load', 1], ['arithmetic', 'add'], ['return']);
-  return i32Procedure(name, ['first', 'second'], code);
 }
 
 function i32Procedure(name, slotNames, code) {

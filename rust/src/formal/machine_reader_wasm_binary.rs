@@ -6,8 +6,8 @@ use std::collections::HashSet;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{
-    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, integer, procedure, program,
-    wasm_memory_text,
+    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, i32_add_procedure, integer, procedure,
+    program, wasm_memory_text,
 };
 use crate::meta::GrammarError;
 
@@ -734,44 +734,6 @@ fn i32_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure
     finish_comparison(&mut code, "compare_false".into(), true);
     code.extend([Push(0.0), Return]);
     i32_procedure(name, if unary { 1 } else { 2 }, code)
-}
-
-// Test for each wrap without computing a signed sum outside the i32 range.
-fn i32_add_procedure(name: String) -> Procedure {
-    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return};
-    let mut code = Vec::new();
-    for (direction, limit, other_limit, offset, sign, no_wrap) in [
-        ("positive", i32::MAX, i32::MIN, -1.0, "less", "lessOrEqual"),
-        (
-            "negative",
-            i32::MIN,
-            i32::MAX,
-            1.0,
-            "greaterOrEqual",
-            "greaterOrEqual",
-        ),
-    ] {
-        let next = format!("after_{direction}");
-        let done = format!("{next}_done");
-        let gap = || [Push(f64::from(limit)), Load(1), Arithmetic("subtract")];
-        code.extend([Load(1), Push(0.0), CompareJump(sign, next.clone()), Load(0)]);
-        code.extend(gap());
-        code.extend([CompareJump(no_wrap, next.clone()), Load(0)]);
-        code.extend(gap());
-        code.extend([
-            Arithmetic("subtract"),
-            Push(offset),
-            Arithmetic("add"),
-            Push(f64::from(other_limit)),
-            Arithmetic("add"),
-            Return,
-            Jump(done.clone()),
-            Label(next),
-            Label(done),
-        ]);
-    }
-    code.extend([Load(0), Load(1), Arithmetic("add"), Return]);
-    i32_procedure(name, 2, code)
 }
 
 fn i32_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Procedure {

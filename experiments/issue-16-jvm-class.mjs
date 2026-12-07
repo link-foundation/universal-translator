@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   javascriptRuntime,
@@ -17,10 +17,11 @@ import {
 import { runWat } from '../examples/programs/run-wasm.mjs';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
-const source = path('../examples/programs/binary/StackArithmetic.java');
-const fixture = path('../examples/programs/binary/StackArithmetic.class');
+const fixtures = path('../examples/programs/binary/');
 const cli = path('../bin/universal-translator.js');
-const expected = 'Café 😀 39740\n-7\n-1\n0\n-1\n';
+const arithmetic = 'Café 😀 39740\n-7\n-1\n0\n-1\n';
+const increment =
+  '2147483647\n-2147483648\n2147483647\n2147483646\n-2147450883\n2147483645\n';
 const translators = [['JavaScript', javascriptRuntime, [cli]]];
 if (process.env.JVM_RUST_TRANSLATOR) {
   translators.push(['Rust', process.env.JVM_RUST_TRANSLATOR, []]);
@@ -33,13 +34,8 @@ const execute = (binary, args, input) =>
     encoding: 'utf8',
     maxBuffer: 256 * 1024,
   });
-const java = (directory) =>
-  execute('java', [
-    '-Dfile.encoding=UTF-8',
-    '-cp',
-    directory,
-    'StackArithmetic',
-  ]);
+const java = (directory, name) =>
+  execute('java', ['-Dfile.encoding=UTF-8', '-cp', directory, name]);
 
 function runTranslated(target, translated, directory) {
   if (target === 'javascript') {
@@ -66,7 +62,10 @@ const temp = mkdtempSync(join(tmpdir(), 'universal-translator-jvm-'));
 try {
   const releases =
     process.argv.length > 2 ? process.argv.slice(2) : ['8', '17'];
-  const classFiles = [['committed Java 8', fixture, java(dirname(fixture))]];
+  const classFiles = [
+    ['committed Java 8', join(fixtures, 'StackArithmetic.class'), arithmetic],
+    ['committed Java 8', join(fixtures, 'LocalIncrement.class'), increment],
+  ];
   for (const release of releases) {
     assert.match(release, /^(?:[89]|1[0-9]|2[01])$/u);
     const directory = join(temp, `jdk-${release}`);
@@ -80,15 +79,17 @@ try {
       '-g',
       '-d',
       directory,
-      source,
+      join(fixtures, 'StackArithmetic.java'),
     ]);
     classFiles.push([
       `Java ${release}`,
       join(directory, 'StackArithmetic.class'),
-      java(directory),
+      arithmetic,
     ]);
   }
-  for (const [edition, classFile, reference] of classFiles) {
+  for (const [edition, classFile, expected] of classFiles) {
+    const name = basename(classFile, '.class');
+    const reference = java(dirname(classFile), name);
     assert.equal(reference, expected);
     const bytes = readFileSync(classFile);
     for (const [engine, translator, prefix] of translators) {
@@ -104,7 +105,7 @@ try {
         assert.equal(execute(translator, [...args, '-'], bytes), translated);
         assert.equal(await runTranslated(target, translated, temp), reference);
         console.log(
-          `PASS ${edition} class ${bytes.readUInt16BE(6)}.0 → ${target} using ${engine}`
+          `PASS ${edition} ${name} class ${bytes.readUInt16BE(6)}.0 → ${target} using ${engine}`
         );
       }
     }

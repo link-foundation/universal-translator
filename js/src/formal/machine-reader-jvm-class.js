@@ -1,5 +1,5 @@
 // Java class files, JVMS §4, with a straight-line subset of §6 instructions.
-import { program } from './machine-reader-shared.js';
+import { i32AddProcedure, program } from './machine-reader-shared.js';
 
 const maxBytes = 4 * 1024 * 1024;
 const maxConstants = 4096;
@@ -22,6 +22,7 @@ const printTypes = new Map([
 ]);
 const padding = Symbol('second long local slot');
 const stdout = { type: 'stdout', width: 1 };
+const incrementHelper = 'jvm_i32_add';
 const supportedAttributes = {
   class: new Set(['SourceFile']),
   code: new Set(['LineNumberTable', 'LocalVariableTable']),
@@ -492,7 +493,7 @@ class MainBody {
   }
 
   pushInteger(type, value, instruction, materialize = false) {
-    if (value < -2147483647n || value > 2147483647n) {
+    if (value < -2147483648n || value > 2147483647n) {
       throw this.reader.error(
         'integer result exceeds the portable signed range'
       );
@@ -504,6 +505,41 @@ class MainBody {
       this.slotNames.push(`jvm_value${slot}`);
       this.code.push(['store', slot], ['load', slot]);
     }
+  }
+
+  increment(wide) {
+    const slot = wide ? this.reader.u2() : this.reader.u1();
+    const width = wide ? 16 : 8;
+    const bytes = wide ? this.reader.u2() : this.reader.u1();
+    const amount = BigInt.asIntN(width, BigInt(bytes));
+    const local = this.locals[slot];
+    if (local?.type !== 'int') {
+      throw this.reader.error('iinc requires an initialized int local');
+    }
+    this.locals[slot] = {
+      ...local,
+      value: BigInt.asIntN(32, local.value + amount),
+    };
+    this.usesIncrement = true;
+    this.code.push(
+      ['load', slot],
+      ['push', Number(amount)],
+      ['call', incrementHelper, 2],
+      ['store', slot]
+    );
+  }
+
+  integerInstruction(opcode) {
+    if (opcode === 0x85) {
+      const { value } = this.pop('int');
+      this.push({ type: 'long', width: 2, value });
+      return;
+    }
+    const wide = opcode === 0xc4;
+    if (wide && this.reader.u1() !== 0x84) {
+      throw this.reader.error('unsupported instruction with wide prefix');
+    }
+    this.increment(wide);
   }
 
   local([slot, type, write]) {
@@ -721,7 +757,7 @@ class MainBody {
       );
     }
     this.code.push(['return-nothing']);
-    return {
+    const main = {
       name: 'main',
       parameterCount: 0,
       slotNames: this.slotNames,
@@ -729,6 +765,9 @@ class MainBody {
       comments: [],
       code: this.code,
     };
+    return this.usesIncrement
+      ? [main, i32AddProcedure(incrementHelper)]
+      : [main];
   }
 
   validateFrame() {
@@ -775,9 +814,8 @@ class MainBody {
         opcode === 0x75
       ) {
         this.arithmetic(opcode);
-      } else if (opcode === 0x85) {
-        const { value } = this.pop('int');
-        this.push({ type: 'long', width: 2, value });
+      } else if ([0x84, 0x85, 0xc4].includes(opcode)) {
+        this.integerInstruction(opcode);
       } else if (arrayOpcodes.has(opcode)) {
         this.arrayInstruction(opcode);
       } else if (opcode === 0xb2) {
@@ -879,7 +917,7 @@ function readMethods(reader, pool, thisClass) {
       if (attribute === 'Code') {
         const method = readMethodCode(body, pool, main, thisClass);
         if (method) {
-          methods.push(method);
+          methods.push(...method);
         }
         hasCode = true;
       } else if (attribute === 'Exceptions') {

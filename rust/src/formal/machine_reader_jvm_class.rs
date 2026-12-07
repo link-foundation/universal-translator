@@ -1,6 +1,7 @@
 //! Java class files, JVMS §4, with a straight-line subset of §6 instructions.
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_reader_shared::i32_add_procedure;
 use crate::meta::GrammarError;
 use std::collections::BTreeMap;
 
@@ -9,6 +10,7 @@ const MAX_CONSTANTS: usize = 4096;
 const MAX_INSTRUCTIONS: usize = 512;
 const PRINT_STREAM: &str = "Ljava/io/PrintStream;";
 const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
+const INCREMENT_HELPER: &str = "jvm_i32_add";
 type Result<T> = std::result::Result<T, GrammarError>;
 
 struct Reader<'a> {
@@ -537,6 +539,7 @@ struct MainBody<'source, 'pool> {
     slot_names: Vec<String>,
     code: Vec<Instruction>,
     frames: StackMaps<'pool>,
+    uses_increment: bool,
 }
 
 impl<'pool> MainBody<'_, 'pool> {
@@ -578,7 +581,7 @@ impl<'pool> MainBody<'_, 'pool> {
         materialize: bool,
     ) -> Result<()> {
         self.reader.expect(
-            (-2147483647..=2147483647).contains(&value),
+            (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&value),
             "integer result exceeds the portable signed range",
         )?;
         self.push(Value::Number(kind, value))?;
@@ -590,6 +593,41 @@ impl<'pool> MainBody<'_, 'pool> {
                 .extend([Instruction::Store(slot), Instruction::Load(slot)]);
         }
         Ok(())
+    }
+
+    fn increment(&mut self, wide: bool) -> Result<()> {
+        let (slot, amount) = if wide {
+            (
+                usize::from(self.reader.u2()?),
+                i32::from(i16::from_be_bytes(self.reader.bytes()?)),
+            )
+        } else {
+            (
+                usize::from(self.reader.u1()?),
+                i32::from(i8::from_be_bytes(self.reader.bytes()?)),
+            )
+        };
+        let Some(Local::Integer(Kind::Int, value)) = self.locals.get_mut(slot) else {
+            return Err(self.reader.error("iinc requires an initialized int local"));
+        };
+        *value = i64::from((*value as i32).wrapping_add(amount));
+        self.uses_increment = true;
+        self.code.extend([
+            Instruction::Load(slot),
+            Instruction::Push(f64::from(amount)),
+            Instruction::Call(INCREMENT_HELPER.into(), 2),
+            Instruction::Store(slot),
+        ]);
+        Ok(())
+    }
+
+    fn wide(&mut self) -> Result<()> {
+        if self.reader.u1()? != 0x84 {
+            return Err(self
+                .reader
+                .error("unsupported instruction with wide prefix"));
+        }
+        self.increment(true)
     }
 
     fn local(&mut self, (slot, kind, write): (usize, Kind, bool)) -> Result<()> {
@@ -863,7 +901,7 @@ impl<'pool> MainBody<'_, 'pool> {
         Ok(())
     }
 
-    fn read(mut self) -> Result<Procedure> {
+    fn read(mut self) -> Result<LoweredProgram> {
         for _ in 0..MAX_INSTRUCTIONS {
             self.validate_frame()?;
             let opcode = self.reader.u1()?;
@@ -880,6 +918,7 @@ impl<'pool> MainBody<'_, 'pool> {
                 | 0x6c..=0x6d
                 | 0x70..=0x71
                 | 0x74..=0x75 => self.arithmetic(opcode)?,
+                0x84 => self.increment(false)?,
                 0x85 => {
                     let value = self.number(Kind::Int)?;
                     self.push(Value::Number(Kind::Long, value))?;
@@ -894,6 +933,7 @@ impl<'pool> MainBody<'_, 'pool> {
                     self.push(Value::Stdout)?;
                 }
                 0xb6 => self.output()?,
+                0xc4 => self.wide()?,
                 0xbc => self.new_array()?,
                 0xbe => {
                     let (id, _) = self.pop_array()?;
@@ -912,7 +952,7 @@ impl<'pool> MainBody<'_, 'pool> {
                         "unexpected values on the instruction stack at return",
                     )?;
                     self.code.push(Instruction::ReturnNothing);
-                    return Ok(Procedure {
+                    let main = Procedure {
                         name: "main".into(),
                         parameter_count: 0,
                         slot_count: self.slot_names.len(),
@@ -924,6 +964,15 @@ impl<'pool> MainBody<'_, 'pool> {
                         max_depth: self.stack_limit as i64,
                         comments: Vec::new(),
                         code: self.code,
+                    };
+                    return Ok(LoweredProgram {
+                        comments: Vec::new(),
+                        functions: if self.uses_increment {
+                            vec![i32_add_procedure(INCREMENT_HELPER.into())]
+                        } else {
+                            Vec::new()
+                        },
+                        main,
                     });
                 }
                 _ => {
@@ -978,7 +1027,7 @@ fn read_method_code(
     pool: &Pool,
     main: bool,
     class: &str,
-) -> Result<Option<Procedure>> {
+) -> Result<Option<LoweredProgram>> {
     let stack_limit = body.u2()?;
     let slot_count = body.u2()?;
     body.expect(
@@ -1023,6 +1072,7 @@ fn read_method_code(
                     .collect(),
                 code: Vec::new(),
                 frames,
+                uses_increment: false,
             }
             .read()?,
         ))
@@ -1032,7 +1082,7 @@ fn read_method_code(
     }
 }
 
-fn read_methods(reader: &mut Reader<'_>, pool: &Pool, class: &str) -> Result<Procedure> {
+fn read_methods(reader: &mut Reader<'_>, pool: &Pool, class: &str) -> Result<LoweredProgram> {
     let count = reader.u2()?;
     reader.expect(
         (1..=2).contains(&count),
@@ -1120,14 +1170,10 @@ pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
     reader.expect(interfaces == 0, "interfaces are unsupported")?;
     let fields = reader.u2()?;
     reader.expect(fields == 0, "fields are unsupported")?;
-    let main = read_methods(&mut reader, &pool, class)?;
+    let program = read_methods(&mut reader, &pool, class)?;
     attributes(&mut reader, &pool, |body, name| {
         debug_attribute(body, name, &pool, false)
     })?;
     reader.finish()?;
-    Ok(LoweredProgram {
-        comments: Vec::new(),
-        functions: Vec::new(),
-        main,
-    })
+    Ok(program)
 }

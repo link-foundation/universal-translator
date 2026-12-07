@@ -20,6 +20,12 @@ const primitiveArrays = readFileSync(
     import.meta.url
   )
 );
+const localIncrement = readFileSync(
+  new URL(
+    '../../examples/programs/binary/LocalIncrement.class',
+    import.meta.url
+  )
+);
 // The final method attribute contains 35 frame bytes before the class attributes.
 const frameTable = stackFrames.length - 2 - 35;
 
@@ -165,6 +171,39 @@ describe('JVM class files', () => {
       ],
     ];
     for (const [source, message] of invalid) {
+      expect(() => readJvmClass(source)).toThrow(message);
+    }
+  });
+});
+
+describe('JVM local increments', () => {
+  it('lifts narrow and wide increments with signed 32-bit wraparound', () => {
+    const { main, functions } = readJvmClass(localIncrement);
+    expect(functions.map(({ name }) => name)).toEqual(['jvm_i32_add']);
+    expect(main.code.filter(([kind]) => kind === 'call').length).toBe(6);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(localIncrement);
+    for (const language of ['javascript', 'python']) {
+      const source = translator.translateJvmClass(localIncrement, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+
+  it('rejects invalid local operands and unsupported wide instructions', () => {
+    const invalid = [
+      [[0x84, 0x01, 0x01], [0x84, 0x00], 'initialized int local'],
+      [[0x84, 0x01, 0x01], [0x84, 0xff], 'initialized int local'],
+      [[0xc4, 0x84, 0, 1, 0x7f, 0xff], [0xc4, 0x15], 'wide prefix'],
+      [
+        [0xc4, 0x84, 0, 1, 0x7f, 0xff],
+        [0xc4, 0x84, 1, 1],
+        'initialized int local',
+      ],
+    ];
+    for (const [original, replacement, message] of invalid) {
+      const source = replaceBytes(original, replacement, localIncrement);
       expect(() => readJvmClass(source)).toThrow(message);
     }
   });

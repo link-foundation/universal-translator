@@ -461,6 +461,8 @@ const JVM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/StackA
 const JVM_STACK_FRAMES: &[u8] = include_bytes!("../../examples/programs/binary/StackFrames.class");
 const JVM_PRIMITIVE_ARRAYS: &[u8] =
     include_bytes!("../../examples/programs/binary/PrimitiveArrays.class");
+const JVM_LOCAL_INCREMENT: &[u8] =
+    include_bytes!("../../examples/programs/binary/LocalIncrement.class");
 // The final method attribute contains 35 frame bytes before the class attributes.
 const JVM_FRAME_TABLE: usize = JVM_STACK_FRAMES.len() - 2 - 35;
 
@@ -537,6 +539,47 @@ fn lifts_jvm_primitive_arrays_with_zero_fill_aliasing_and_ordered_mutation() {
         .unwrap();
     let read_back = translator.to_meta(&text, "javascript").unwrap();
     assert!(meaning_difference(&meta, &read_back).is_none());
+}
+
+#[test]
+fn lifts_narrow_and_wide_jvm_increments_with_signed_wraparound() {
+    let machine = read_jvm_class(JVM_LOCAL_INCREMENT).unwrap();
+    assert_eq!(machine.functions.len(), 1);
+    assert_eq!(machine.functions[0].name, "jvm_i32_add");
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|op| matches!(op, Instruction::Call(..)))
+            .count(),
+        6
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(JVM_LOCAL_INCREMENT).unwrap();
+    for language in ["javascript", "python"] {
+        let text = translator
+            .translate_jvm_class(JVM_LOCAL_INCREMENT, language, Options::default())
+            .unwrap();
+        let read_back = translator.to_meta(&text, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+}
+
+#[test]
+fn rejects_invalid_jvm_increment_locals_and_unsupported_wide_instructions() {
+    let narrow = &[0x84, 0x01, 0x01][..];
+    let wide = &[0xc4, 0x84, 0, 1, 0x7f, 0xff][..];
+    for (original, replacement, message) in [
+        (narrow, &[0x84, 0x00][..], "initialized int local"),
+        (narrow, &[0x84, 0xff][..], "initialized int local"),
+        (wide, &[0xc4, 0x15][..], "wide prefix"),
+        (wide, &[0xc4, 0x84, 1, 1][..], "initialized int local"),
+    ] {
+        let source = replace_jvm_bytes(JVM_LOCAL_INCREMENT, original, replacement);
+        let error = read_jvm_class(&source).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 #[test]

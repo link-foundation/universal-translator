@@ -350,3 +350,48 @@ pub(super) fn typed_procedure(
     item.slot_types = types;
     item
 }
+
+// Test for each wrap without computing a signed sum outside the i32 range.
+pub(super) fn i32_add_procedure(name: String) -> Procedure {
+    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return};
+    let mut code = Vec::new();
+    for (direction, limit, other_limit, offset, sign, no_wrap) in [
+        ("positive", i32::MAX, i32::MIN, -1.0, "less", "lessOrEqual"),
+        (
+            "negative",
+            i32::MIN,
+            i32::MAX,
+            1.0,
+            "greaterOrEqual",
+            "greaterOrEqual",
+        ),
+    ] {
+        let next = format!("after_{direction}");
+        let done = format!("{next}_done");
+        let gap = || [Push(f64::from(limit)), Load(1), Arithmetic("subtract")];
+        code.extend([Load(1), Push(0.0), CompareJump(sign, next.clone()), Load(0)]);
+        code.extend(gap());
+        code.extend([CompareJump(no_wrap, next.clone()), Load(0)]);
+        code.extend(gap());
+        code.extend([
+            Arithmetic("subtract"),
+            Push(offset),
+            Arithmetic("add"),
+            Push(f64::from(other_limit)),
+            Arithmetic("add"),
+            Return,
+            Jump(done.clone()),
+            Label(next),
+            Label(done),
+        ]);
+    }
+    code.extend([Load(0), Load(1), Arithmetic("add"), Return]);
+    procedure(
+        name,
+        2,
+        vec!["first".into(), "second".into()],
+        true,
+        Vec::new(),
+        code,
+    )
+}
