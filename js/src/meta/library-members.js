@@ -2,7 +2,7 @@ import { splitVersion } from './language-id.js';
 import { declaredNames, neutralName } from './names.js';
 import { librarySpellings } from './ontology.js';
 import { runtimeOperation } from './runtime-operations.js';
-import { name, node } from './tree.js';
+import { name, node, walk } from './tree.js';
 
 const absMember = 'library-absolute-value';
 const scalarLength = 'library-scalar-length';
@@ -109,9 +109,29 @@ function ecmaSourceBindings(program, language) {
   return bindings;
 }
 
+function luaSourceBindings(program, language) {
+  if (!language || splitVersion(language).id !== 'lua') {
+    return new Set();
+  }
+  const bindings = declaredNames(program);
+  walk(program, (current) => {
+    if (
+      current.kind === 'PropertyAssignment' &&
+      current.object.kind === 'Name'
+    ) {
+      bindings.add(current.object.name);
+    }
+    if (current.kind === 'IndexAssignment') {
+      bindings.add(current.name);
+    }
+  });
+  return bindings;
+}
+
 export function librarySource(program, language) {
   return {
     ecmaBindings: ecmaSourceBindings(program, language),
+    luaBindings: luaSourceBindings(program, language),
     imports: new Set(program.imports ?? []),
   };
 }
@@ -409,13 +429,132 @@ function qualifiedLengthCall(
   return undefined;
 }
 
+const isCall = (value, callee, arity) =>
+  value?.kind === 'Call' &&
+  value.callee === callee &&
+  value.arguments.length === arity;
+const isText = (node, value) => node?.kind === 'Text' && node.value === value;
+
+function luaLeadingBytePattern(pattern) {
+  if (pattern?.kind !== 'Interpolation' || pattern.parts.length !== 3) {
+    return false;
+  }
+  const [start, range, end] = pattern.parts;
+  const bytes = [128, 45, 191];
+  return (
+    isText(start, '[^') &&
+    isText(end, ']') &&
+    isCall(range, 'string.char', bytes.length) &&
+    range.arguments.every(
+      (byte, index) => byte.kind === 'Number' && byte.value === bytes[index]
+    )
+  );
+}
+
+function luaScalarCount(current, { version, typeOf, shadowed }) {
+  const [first, substitution] = current.arguments;
+  if (version !== '5.1' && isCall(current, 'utf8.len', 1)) {
+    return typeOf(first) === 'text'
+      ? textLengthOperation('TextLength', first, current.callee)
+      : undefined;
+  }
+  if (
+    !isCall(current, 'select', 2) ||
+    first.kind !== 'Number' ||
+    first.value !== 2 ||
+    shadowed('string') ||
+    !isCall(substitution, 'string.gsub', 3)
+  ) {
+    return undefined;
+  }
+  const [text, pattern, replacement] = substitution.arguments;
+  if (
+    typeOf(text) === 'text' &&
+    isText(replacement, '') &&
+    luaLeadingBytePattern(pattern)
+  ) {
+    return textLengthOperation('TextLength', text, 'select(2, string.gsub)');
+  }
+  return undefined;
+}
+
+function phpScalarCount(current, { typeOf }) {
+  const [pattern, text] = current.arguments;
+  if (
+    isCall(current, 'preg_match_all', 2) &&
+    (isText(pattern, '/./us') || isText(pattern, '/./su')) &&
+    typeOf(text) === 'text'
+  ) {
+    return textLengthOperation('TextLength', text, current.callee);
+  }
+  return undefined;
+}
+
+function perlTextLength(current, { typeOf, imports, shadowed }) {
+  if (!isCall(current, 'length', 1) || !imports.has('use utf8')) {
+    return undefined;
+  }
+  const [value] = current.arguments;
+  if (
+    imports.has('use Encode ( )') &&
+    !shadowed('encode') &&
+    isCall(value, 'Encode::encode', 2)
+  ) {
+    const [encoding, text] = value.arguments;
+    if (utf8Encoding(encoding) && typeOf(text) === 'text') {
+      return textLengthOperation(
+        'TextUtf8Length',
+        text,
+        'length(Encode::encode)'
+      );
+    }
+  }
+  if (!imports.has('use bytes') && typeOf(value) === 'text') {
+    return textLengthOperation('TextLength', value, current.callee);
+  }
+  return undefined;
+}
+
+function rTextLength(current, { typeOf, shadowed }) {
+  if (!isCall(current, 'nchar', 2)) {
+    return undefined;
+  }
+  const [value, mode] = current.arguments;
+  if (mode.kind !== 'NamedArgument' || mode.name !== 'type') {
+    return undefined;
+  }
+  if (isText(mode.value, 'chars') && typeOf(value) === 'text') {
+    return textLengthOperation('TextLength', value, 'nchar(type = chars)');
+  }
+  if (
+    isText(mode.value, 'bytes') &&
+    !shadowed('enc2utf8') &&
+    isCall(value, 'enc2utf8', 1) &&
+    typeOf(value.arguments[0]) === 'text'
+  ) {
+    return textLengthOperation(
+      'TextUtf8Length',
+      value.arguments[0],
+      'nchar(enc2utf8, type = bytes)'
+    );
+  }
+  return undefined;
+}
+
+const configuredTextLengths = {
+  lua: luaScalarCount,
+  perl: perlTextLength,
+  php: phpScalarCount,
+  r: rTextLength,
+};
+
 function resolveCall(
   current,
   language,
   version,
   typeOf,
   shadowed,
-  { imports }
+  { imports, luaBindings }
 ) {
   const { callee, arguments: args } = current;
   const qualified = qualifiedLengthCall(
@@ -429,8 +568,18 @@ function resolveCall(
   if (qualified) {
     return qualified;
   }
-  if (shadowed(callee.split(/\.|::/u)[0])) {
+  const isShadowed = (word) => shadowed(word) || luaBindings.has(word);
+  if (isShadowed(callee.split(/\.|::/u)[0])) {
     return current;
+  }
+  const configured = configuredTextLengths[language]?.(current, {
+    version,
+    typeOf,
+    shadowed: isShadowed,
+    imports,
+  });
+  if (configured) {
+    return configured;
   }
   const [value] = args;
   const type = args.length === 1 ? typeOf(value) : undefined;

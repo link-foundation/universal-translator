@@ -114,22 +114,47 @@ fn is_utf8_encoding(value: &Node) -> bool {
 #[derive(Default)]
 pub(super) struct LibrarySource {
     ecma_bindings: HashSet<String>,
+    lua_bindings: HashSet<String>,
     imports: HashSet<String>,
 }
 
 pub(super) fn library_source(program: &Node, language: Option<&str>) -> LibrarySource {
     let imports = program.texts("imports");
-    let ecma_bindings = if language
-        .is_some_and(|language| matches!(split_version(language).0, "javascript" | "typescript"))
-    {
+    let language = language.map(|language| split_version(language).0);
+    let ecma_bindings = if matches!(language, Some("javascript" | "typescript")) {
         ecma_source_bindings(program, &imports)
+    } else {
+        HashSet::new()
+    };
+    let lua_bindings = if language == Some("lua") {
+        lua_source_bindings(program)
     } else {
         HashSet::new()
     };
     LibrarySource {
         ecma_bindings,
+        lua_bindings,
         imports: imports.into_iter().collect(),
     }
+}
+
+fn lua_source_bindings(program: &Node) -> HashSet<String> {
+    let mut bindings = declared_names(program);
+    super::walk(program, |current| {
+        if current.is("PropertyAssignment")
+            && let Some(object) = current.node("object")
+            && object.is("Name")
+            && let Some(name) = object.str("name")
+        {
+            bindings.insert(name.to_owned());
+        }
+        if current.is("IndexAssignment")
+            && let Some(name) = current.str("name")
+        {
+            bindings.insert(name.to_owned());
+        }
+    });
+    bindings
 }
 
 fn ecma_source_bindings(program: &Node, imports: &[String]) -> HashSet<String> {
@@ -282,6 +307,133 @@ fn swift_string_view_length(
     None
 }
 
+fn is_call(value: &Node, callee: &str) -> bool {
+    value.is("Call") && value.str("callee") == Some(callee)
+}
+
+fn is_text(node: &Node, value: &str) -> bool {
+    node.is("Text") && node.str("value") == Some(value)
+}
+
+fn lua_leading_byte_pattern(pattern: &Node) -> bool {
+    let parts = pattern.nodes("parts");
+    let [start, range, end] = parts.as_slice() else {
+        return false;
+    };
+    let bytes = range.nodes("arguments");
+    let [first, dash, last] = bytes.as_slice() else {
+        return false;
+    };
+    pattern.is("Interpolation")
+        && is_text(start, "[^")
+        && is_text(end, "]")
+        && is_call(range, "string.char")
+        && [*first, *dash, *last]
+            .into_iter()
+            .zip([128.0, 45.0, 191.0])
+            .all(|(byte, expected)| byte.is("Number") && byte.number("value") == Some(expected))
+}
+
+fn lua_scalar_count(
+    callee: &str,
+    args: &[&Node],
+    version: Option<&str>,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    if callee == "utf8.len"
+        && version != Some("5.1")
+        && let [text] = args
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length("TextLength", (*text).clone(), callee);
+    }
+    if callee == "select"
+        && !shadowed("string")
+        && let [selected, substitution] = args
+        && selected.is("Number")
+        && selected.number("value") == Some(2.0)
+        && is_call(substitution, "string.gsub")
+        && let [text, pattern, replacement] = substitution.nodes("arguments").as_slice()
+        && type_of(text).as_deref() == Some("text")
+        && is_text(replacement, "")
+        && lua_leading_byte_pattern(pattern)
+    {
+        return text_length("TextLength", (*text).clone(), "select(2, string.gsub)");
+    }
+    None
+}
+
+fn php_scalar_count(
+    callee: &str,
+    args: &[&Node],
+    type_of: &impl Fn(&Node) -> Option<String>,
+) -> Option<Node> {
+    if callee == "preg_match_all"
+        && let [pattern, text] = args
+        && (is_text(pattern, "/./us") || is_text(pattern, "/./su"))
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length("TextLength", (*text).clone(), callee);
+    }
+    None
+}
+
+fn perl_text_length(
+    callee: &str,
+    args: &[&Node],
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let [value] = args else { return None };
+    if callee != "length" || !source.imports.contains("use utf8") {
+        return None;
+    }
+    if source.imports.contains("use Encode ( )")
+        && !shadowed("encode")
+        && is_call(value, "Encode::encode")
+        && let [encoding, text] = value.nodes("arguments").as_slice()
+        && is_utf8_encoding(encoding)
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length("TextUtf8Length", (*text).clone(), "length(Encode::encode)");
+    }
+    if !source.imports.contains("use bytes") && type_of(value).as_deref() == Some("text") {
+        return text_length("TextLength", (*value).clone(), callee);
+    }
+    None
+}
+
+fn r_text_length(
+    callee: &str,
+    args: &[&Node],
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let [value, mode] = args else { return None };
+    if callee != "nchar" || !mode.is("NamedArgument") || mode.str("name") != Some("type") {
+        return None;
+    }
+    let mode = mode.node("value")?;
+    if is_text(mode, "chars") && type_of(value).as_deref() == Some("text") {
+        return text_length("TextLength", (*value).clone(), "nchar(type = chars)");
+    }
+    if is_text(mode, "bytes")
+        && !shadowed("enc2utf8")
+        && is_call(value, "enc2utf8")
+        && let [text] = value.nodes("arguments").as_slice()
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length(
+            "TextUtf8Length",
+            (*text).clone(),
+            "nchar(enc2utf8, type = bytes)",
+        );
+    }
+    None
+}
+
 pub(super) fn resolve_expression(
     current: &Node,
     language: &str,
@@ -400,6 +552,7 @@ pub(super) fn resolve_expression(
     }
     let callee = current.str("callee").filter(|_| current.is("Call"))?;
     let root = callee.split(['.', ':']).next()?;
+    let shadowed = |word: &str| shadowed(word) || source.lua_bindings.contains(word);
     if shadowed(root) {
         return None;
     }
@@ -411,6 +564,16 @@ pub(super) fn resolve_expression(
         && type_of(text).as_deref() == Some("text")
     {
         return text_length("TextLength", (*text).clone(), callee);
+    }
+    let configured = match language {
+        "lua" => lua_scalar_count(callee, &args, version, &type_of, &shadowed),
+        "perl" => perl_text_length(callee, &args, &type_of, source, &shadowed),
+        "php" => php_scalar_count(callee, &args, &type_of),
+        "r" => r_text_length(callee, &args, &type_of, &shadowed),
+        _ => None,
+    };
+    if configured.is_some() {
+        return configured;
     }
     if has_spelling(ABS, "call", callee, language) {
         if let [value] = args.as_slice()

@@ -194,6 +194,13 @@ describe('Standard library text length views', () => {
       ['Charsets.UTF_8', 'Charsets.UTF_16'],
       'TextUtf8Length',
     ],
+    ['lua', 'length.lua', ['utf8.len', 'utf8.offset'], 'TextLength'],
+    ['lua@5.1', 'length51.lua', ['128, 45, 191', '127, 45, 191'], 'TextLength'],
+    ['php', 'length.php', ['/./us', '/./u'], 'TextLength'],
+    ['php@5', 'length.php', ['/./us', '/./s'], 'TextLength'],
+    ['perl', 'length.pl', ['"UTF-8"', '"UTF-16LE"'], 'TextUtf8Length'],
+    ['r', 'length.R', ['type = "chars"', 'type = "width"'], 'TextLength'],
+    ['julia', 'length.jl', ['ncodeunits', 'sizeof'], 'TextUtf8Length'],
   ]) {
     it(`reads ${language} scalar counts and byte lengths from native source`, () => {
       const source = readFileSync(
@@ -212,6 +219,33 @@ describe('Standard library text length views', () => {
       expect(different.has(operation)).toBe(false);
     });
   }
+
+  it('respects standard library availability and scope for text length', () => {
+    const lua = readFileSync(
+      'examples/rosetta/string-length/length.lua',
+      'utf8'
+    );
+    const r = readFileSync('examples/rosetta/string-length/length.R', 'utf8');
+    const perl = readFileSync(
+      'examples/rosetta/string-length/length.pl',
+      'utf8'
+    );
+    for (const [source, language, operation] of [
+      [lua, 'lua@5.1', 'TextLength'],
+      [`local utf8 = custom\n${lua}`, 'lua', 'TextLength'],
+      [`local string = custom\n${lua}`, 'lua', 'TextUtf8Length'],
+      [`utf8.len = custom\n${lua}`, 'lua', 'TextLength'],
+      [`string["len"] = custom\n${lua}`, 'lua', 'TextUtf8Length'],
+      [r.replace('enc2utf8(sample)', 'sample'), 'r', 'TextUtf8Length'],
+      [perl.replace('use Encode ();', ''), 'perl', 'TextUtf8Length'],
+      [perl.replace('use utf8;', ''), 'perl', 'TextLength'],
+    ]) {
+      expect(termsOf(translator.toMeta(source, language)).has(operation)).toBe(
+        false,
+        `${operation} must remain an ordinary call in ${source}`
+      );
+    }
+  });
 
   it('leaves a Kotlin partial range and a Dart non-string view unresolved', () => {
     const kotlin = readFileSync(

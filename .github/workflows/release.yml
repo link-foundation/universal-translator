@@ -646,7 +646,7 @@ jobs:
               bun experiments/verify-host-io.mjs
               bun examples/translation/verify-portable-programs.mjs --native-logic
               bun experiments/issue-57-session/native-runner-io.mjs bash php java c cpp go perl r fortran swift
-              bun experiments/issue-57-session/string-length.mjs - java,swift,go,dart
+              bun experiments/issue-57-session/string-length.mjs - java,swift,go,dart,lua,php,perl,r,julia
               bun experiments/issue-57-session/native-sql.mjs
               OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
               bun experiments/issue-16-cpp-member-calls.mjs

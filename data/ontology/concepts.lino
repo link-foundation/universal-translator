@@ -91,6 +91,7 @@ ontology:
     is: library-member
     means: TextLength
     binding: call len python
+    binding: call length julia
     binding: property length ruby
     binding: property size ruby
     binding: method length ruby
@@ -107,6 +108,9 @@ ontology:
     means: TextUtf8Length
     binding: method len rust
     binding: call len go
+    binding: call ncodeunits julia
+    binding: call strlen php
+    binding: call string.len lua
   library-print-line:
     is: library-member
     means: Print

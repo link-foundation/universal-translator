@@ -21,6 +21,7 @@ const defaultTargets = [
   'dart',
   'go',
   'java',
+  'julia',
   'lua',
   'lua@5.1',
   'perl',
