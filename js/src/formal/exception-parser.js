@@ -15,6 +15,33 @@ const distinctCppTypes = new Set([
   'short',
 ]);
 
+function afterLineEnds(parser, offset) {
+  while (parser.peek(offset).type === 'newline') {
+    offset += 1;
+  }
+  return offset;
+}
+
+// Java's checked exception declarations affect type checking. Execution uses
+// the method body, so the shared program only needs to recognize the suffix.
+export function javaThrowsEnd(parser, offset) {
+  if (parser.syntax.id !== 'java') {
+    return offset;
+  }
+  let end = afterLineEnds(parser, offset);
+  if (!parser.is('throws', end)) {
+    return offset;
+  }
+  do {
+    end = afterLineEnds(parser, end + 1);
+    if (parser.peek(end).type !== 'name') {
+      return undefined;
+    }
+    end = afterLineEnds(parser, end + 1);
+  } while (parser.is('.', end) || parser.is(',', end));
+  return end;
+}
+
 function cppIntLiteral(tokens) {
   const literal = tokens.at(-1);
   return (

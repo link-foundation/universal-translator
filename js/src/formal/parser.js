@@ -23,7 +23,7 @@ import {
   typeHeadLength,
   withAnnotations,
 } from './annotations.js';
-import { withExceptionParser } from './exception-parser.js';
+import { javaThrowsEnd, withExceptionParser } from './exception-parser.js';
 import { questionSuffix, propertyAssignment } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
@@ -553,9 +553,10 @@ class BaseParser {
     return defined ? 2 : 0;
   }
 
-  // Whether the parentheses opening at offset are followed by a { block.
+  // Whether the parameter list and any Java throws clause lead to a body.
   isBlockAfterParentheses(offset) {
-    return this.is('{', this.afterParentheses(offset));
+    const body = javaThrowsEnd(this, this.afterParentheses(offset));
+    return body !== undefined && this.is('{', body);
   }
 
   // The offset of the first token after the parentheses opening at offset,
@@ -630,6 +631,7 @@ class BaseParser {
     if (this.syntax.bodyAfter && this.syntax.blocks !== 'indentation') {
       this.accept(this.syntax.bodyAfter);
     }
+    this.position += javaThrowsEnd(this, 0) ?? 0;
     const body =
       this.syntax.id === 'cpp'
         ? withCppValueScope(
@@ -847,7 +849,8 @@ class BaseParser {
         cppStringInitializer(this, offset)) &&
       (typeWords.has(this.peek().value) ||
         this.peek(1).type === 'name' ||
-        this.is('<', 1))
+        this.is('<', 1) ||
+        (this.syntax.id === 'java' && this.is('[', 1) && this.is(']', 2)))
     );
   }
 

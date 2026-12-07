@@ -495,7 +495,9 @@ impl Parser {
         offset > 0
             && self.is_at("(", offset)
             && self.kind(offset - 1) == TokenType::Name
-            && self.is_at("{", self.after_parentheses(offset))
+            && self
+                .java_throws_end(self.after_parentheses(offset))
+                .is_some_and(|body| self.is_at("{", body))
     }
 
     /// The number of tokens that announce a function defined later, or 0:
@@ -618,6 +620,7 @@ impl Parser {
         {
             self.accept(symbol);
         }
+        self.position += self.java_throws_end(0).unwrap_or_default();
         let mut body = self.with_cpp_value_scope(
             std::iter::once(function_name.as_str()).chain(
                 parameters
@@ -891,7 +894,8 @@ impl Parser {
                 || self.cpp_string_initializer(offset))
             && (TYPE_WORDS.contains(&self.value(0))
                 || self.kind(1) == TokenType::Name
-                || self.is_at("<", 1))
+                || self.is_at("<", 1)
+                || (self.syntax.id == "java" && self.is_at("[", 1) && self.is_at("]", 2)))
     }
 
     fn plain_typed_declaration(&mut self) -> Parsed {

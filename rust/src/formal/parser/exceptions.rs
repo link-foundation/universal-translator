@@ -41,6 +41,34 @@ fn text_exception_payload(value: &Node, language: &str) -> Option<Node> {
 }
 
 impl Parser {
+    /// Skip a Java throws clause. The checked declarations affect type
+    /// checking, while the shared program executes the method body.
+    pub(super) fn java_throws_end(&self, offset: usize) -> Option<usize> {
+        if self.syntax.id != "java" {
+            return Some(offset);
+        }
+        let line_ends = |mut index| {
+            while self.kind(index) == TokenType::Newline {
+                index += 1;
+            }
+            index
+        };
+        let mut end = line_ends(offset);
+        if !self.is_at("throws", end) {
+            return Some(offset);
+        }
+        loop {
+            end = line_ends(end + 1);
+            if self.kind(end) != TokenType::Name {
+                return None;
+            }
+            end = line_ends(end + 1);
+            if !self.is_at(".", end) && !self.is_at(",", end) {
+                return Some(end);
+            }
+        }
+    }
+
     pub(crate) fn is_exception_start(&self) -> bool {
         ["cpp", "javascript", "typescript", "python"].contains(&self.syntax.id)
             && (self.is("try")
