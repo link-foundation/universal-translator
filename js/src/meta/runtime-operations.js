@@ -18,6 +18,13 @@ export const runtimeOperations = {
     2,
     'real'
   ),
+  EncodeFloat64LE: define(
+    'binary64-encode',
+    'encode-binary64-le',
+    'ut_encode_binary64_le',
+    1,
+    'array'
+  ),
   TextDecodeUtf8: define(
     'text-decode-utf8',
     'decode-utf8',

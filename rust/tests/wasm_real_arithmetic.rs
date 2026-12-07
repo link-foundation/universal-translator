@@ -75,3 +75,38 @@ fn lifts_unaligned_f64_loads_from_the_shared_byte_memory() {
     let error = read_wasm_binary(&invalid).unwrap_err().to_string();
     assert!(error.contains("invalid alignment for an f64 memory access"), "{error}");
 }
+
+#[test]
+fn lifts_f64_stores_into_the_same_byte_array_as_integer_loads() {
+    let bytes = include_bytes!("../../examples/programs/binary/wasm-f64-memory.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    let helper = machine
+        .functions
+        .iter()
+        .find(|f| f.name.starts_with("wasm_memory_store_f64"))
+        .unwrap();
+    assert_eq!(helper.slot_types[1], "real");
+    assert_eq!(helper.slot_types[3], "array");
+    assert_eq!(
+        helper.code.iter().filter(|item| **item == Instruction::StoreElement).count(),
+        8,
+    );
+    let mut found = false;
+    walk(&lift_program(&machine).unwrap(), |node| {
+        if node.is("EncodeFloat64LE") {
+            assert_eq!(node.str("type"), Some("array"));
+            assert_eq!(node.nodes("arguments").len(), 1);
+            found = true;
+        }
+    });
+    assert!(found, "f64.store should encode a binary64 byte sequence");
+
+    let mut invalid = bytes.to_vec();
+    let start = invalid
+        .windows(7)
+        .position(|code| code == [0x20, 0, 0x20, 1, 0x39, 0, 1])
+        .unwrap();
+    invalid[start + 3] = 0;
+    let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+    assert!(error.contains("expected i32 integer and real operands"), "{error}");
+}

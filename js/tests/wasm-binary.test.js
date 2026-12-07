@@ -157,6 +157,56 @@ it('traps a binary64 load based at the unsigned end of memory', async () => {
   );
 });
 
+const realStore = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-f64-memory.wasm',
+    import.meta.url
+  )
+);
+
+it('stores binary64 bytes and preserves negative zero across private calls', async () => {
+  const native = await runWasm(realStore);
+  assert.equal(native, '-1717986918\n1069128089\n0.1\n-2147483648\n');
+  const translator = createTranslator();
+  for (const to of ['javascript', 'python', 'typescript']) {
+    const translation = translator.translateWasm(realStore, to);
+    assert.deepEqual(
+      checkEquivalence(translator, {
+        source: realStore,
+        from: 'wasm',
+        to,
+        translation,
+      }).differences,
+      []
+    );
+    assert.equal(observeProgram(translation, to, {}).stdout, native);
+  }
+});
+
+it('rejects invalid binary64 store operands and traps a one-byte overrun', async () => {
+  const invalid = Buffer.from(realStore);
+  const store = invalid.indexOf(Buffer.from([0x20, 0, 0x20, 1, 0x39, 0, 1]));
+  assert.ok(store > 0);
+  invalid[store + 3] = 0;
+  assert.throws(
+    () => readWasmBinary(invalid),
+    /expected i32 integer and real operands/
+  );
+
+  const overrun = Buffer.from(realStore);
+  const base = overrun.indexOf(Buffer.from([0x41, 0xf7, 0xff, 3]));
+  assert.ok(base > 0);
+  overrun[base + 1] = 0xf8;
+  assert.equal(globalThis.WebAssembly.validate(overrun), true);
+  await assert.rejects(runWasm(overrun), globalThis.WebAssembly.RuntimeError);
+  const result = spawnSync(process.execPath, ['-'], {
+    input: createTranslator().translateWasm(overrun, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(result.stdout, '-1717986918\n1069128089\n0.1\n');
+  assert.equal(result.status, 1);
+});
+
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
   1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 7, 8, 1, 4, 109, 97, 105, 110, 0, 0,

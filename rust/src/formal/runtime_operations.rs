@@ -16,7 +16,7 @@ const MARKERS: [&str; 3] = [MARKER, UTF16_MARKER, BINARY64_MARKER];
 fn marker_for(kind: &str) -> &'static str {
     match kind {
         "TextUtf16Length" => UTF16_MARKER,
-        "DecodeFloat64LE" => BINARY64_MARKER,
+        "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
         _ => MARKER,
     }
 }
@@ -41,7 +41,7 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
         && !(target == "javascript@es5"
             && matches!(
                 kind,
-                "TextCharacters" | "TextDecodeUtf8" | "DecodeFloat64LE"
+                "TextCharacters" | "TextDecodeUtf8" | "DecodeFloat64LE" | "EncodeFloat64LE"
             ))
 }
 

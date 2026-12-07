@@ -188,6 +188,8 @@ support:
     writer-text-decode-utf8: 'The writer has no UTF-8 byte slice decoder'
   binary64-decode:
     writer-binary64-decode: 'The writer has no little-endian binary64 byte decoder'
+  binary64-encode:
+    writer-binary64-encode: 'The writer has no little-endian binary64 byte encoder'
   text-utf16-length:
     writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
   absolute-value:

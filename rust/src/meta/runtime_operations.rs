@@ -9,7 +9,7 @@ pub(crate) struct Operation {
     pub result: &'static str,
 }
 
-pub(crate) const OPERATIONS: [Operation; 8] = [
+pub(crate) const OPERATIONS: [Operation; 9] = [
     Operation {
         kind: "DecodeFloat64LE",
         group: "writer-binary64-decode",
@@ -17,6 +17,14 @@ pub(crate) const OPERATIONS: [Operation; 8] = [
         native: "ut_decode_binary64_le",
         arity: 2,
         result: "real",
+    },
+    Operation {
+        kind: "EncodeFloat64LE",
+        group: "writer-binary64-encode",
+        natural: "encode-binary64-le",
+        native: "ut_encode_binary64_le",
+        arity: 1,
+        result: "array",
     },
     Operation {
         kind: "TextDecodeUtf8",

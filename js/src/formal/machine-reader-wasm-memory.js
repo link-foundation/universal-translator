@@ -43,7 +43,7 @@ function guardAddress(name, size, width) {
     ['nonnegative', [['load', 0]], [['push', 0]], 'greaterOrEqual'],
     ['offset_fits', [['load', 1]], [last], 'lessOrEqual'],
     [
-      'word_fits',
+      'access_fits',
       [['load', 0]],
       [last, ['load', 1], ['arithmetic', 'subtract']],
       'lessOrEqual',
@@ -179,6 +179,39 @@ function storeWord(name, address) {
   );
 }
 
+function storeReal(name, address) {
+  const code = [
+    ['load', 0],
+    ['load', 2],
+    ['call', address, 2],
+    ['store', 4],
+    ['load', 1],
+    ['host-io', 'encode_binary64_le'],
+    ['store', 5],
+  ];
+  for (let byte = 0; byte < bytesPerReal; byte += 1) {
+    code.push(
+      ...atByte(3, 4, byte),
+      ['load', 5],
+      ['push', byte],
+      ['element-index'],
+      ['load-element'],
+      ['store-element']
+    );
+  }
+  code.push(['return-nothing']);
+  const helper = procedure(
+    name,
+    ['base', 'value', 'offset', 'memory'],
+    ['address', 'octets'],
+    false,
+    code
+  );
+  helper.slotTypes[1] = 'real';
+  helper.slotTypes[5] = memoryType;
+  return helper;
+}
+
 function copyBytes(name, size) {
   const code = [
     ['load', 2],
@@ -282,8 +315,8 @@ export class WasmMemoryAccess {
     if (this.slot === undefined) {
       this.initializeSlot(reader);
     }
-    if (opcode === 0x2b) {
-      return this.realLoadOperation(reader, integerKind, realKind);
+    if (opcode === 0x2b || opcode === 0x39) {
+      return this.realOperation(reader, opcode, integerKind, realKind);
     }
     if (reader.uint() > 2) {
       throw reader.error('invalid alignment for an i32 memory access');
@@ -316,7 +349,7 @@ export class WasmMemoryAccess {
     ];
   }
 
-  realLoadOperation(reader, integerKind, realKind) {
+  realOperation(reader, opcode, integerKind, realKind) {
     if (reader.uint() > 3) {
       throw reader.error('invalid alignment for an f64 memory access');
     }
@@ -326,15 +359,21 @@ export class WasmMemoryAccess {
       this.memory.size,
       bytesPerReal
     );
-    this.realLoad ??= loadReal(
-      this.freshFunction('wasm_memory_load_f64'),
-      this.realAddress.name
-    );
+    const loading = opcode === 0x2b;
+    let helper = this.procedures.get(opcode);
+    if (!helper) {
+      const build = loading ? loadReal : storeReal;
+      const name = this.freshFunction(
+        loading ? 'wasm_memory_load_f64' : 'wasm_memory_store_f64'
+      );
+      helper = build(name, this.realAddress.name);
+      this.procedures.set(opcode, helper);
+    }
     return [
-      ['call', this.realLoad.name, this.realLoad.parameterCount],
-      1,
-      realKind,
-      integerKind,
+      ['call', helper.name, helper.parameterCount],
+      loading ? 1 : 2,
+      loading ? realKind : undefined,
+      loading ? integerKind : [integerKind, realKind],
       [
         ['push', offset],
         ['load', this.slot],
@@ -412,7 +451,8 @@ export class WasmMemoryAccess {
           this.procedures.get(0x28),
           this.procedures.get(0x36),
           this.procedures.get(0xfc),
-          this.realLoad,
+          this.procedures.get(0x2b),
+          this.procedures.get(0x39),
         ].filter(Boolean);
   }
 }

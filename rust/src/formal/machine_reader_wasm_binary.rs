@@ -392,7 +392,7 @@ fn global_operation(
             instruction: StoreElement,
             consumed: 1,
             result: None,
-            expects: Some(global.kind),
+            expects: Some(Operands::Uniform(global.kind)),
         })
     }
 }
@@ -545,11 +545,31 @@ impl ValueKind {
 
 use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
 
+enum Operands {
+    Uniform(ValueKind),
+    Pair(ValueKind, ValueKind),
+}
+
+impl Operands {
+    fn validate(&self, reader: &Reader<'_>, actual: &[ValueKind]) -> Result<()> {
+        let expected = match *self {
+            Self::Uniform(kind) if actual.iter().any(|&item| item != kind) => kind.name().into(),
+            Self::Pair(first, second) if actual != [first, second] => {
+                format!("{} and {}", first.name(), second.name())
+            }
+            _ => return Ok(()),
+        };
+        Err(reader.error(format!(
+            "expected {expected} operands on the instruction stack"
+        )))
+    }
+}
+
 struct Operation {
     instruction: Instruction,
     consumed: usize,
     result: Option<ValueKind>,
-    expects: Option<ValueKind>,
+    expects: Option<Operands>,
 }
 
 impl Operation {
@@ -558,7 +578,7 @@ impl Operation {
             instruction,
             consumed,
             result: produces.then_some(Integer),
-            expects: Some(Integer),
+            expects: Some(Operands::Uniform(Integer)),
         }
     }
 
@@ -567,23 +587,23 @@ impl Operation {
             instruction,
             consumed,
             result: produces.then_some(Real),
-            expects: Some(Real),
+            expects: Some(Operands::Uniform(Real)),
         }
     }
 
     fn host_io(operation: HostIo) -> Self {
         let (expects, result) = match operation {
-            HostIo::ShowInteger => (Some(Integer), Text),
-            HostIo::ReadFileBytes => (Some(Text), FileBytes),
-            HostIo::WriteFileBytes => (None, Integer),
-            HostIo::WriteFile => (Some(Text), Integer),
-            _ => (Some(Text), Text),
+            HostIo::ShowInteger => (Operands::Uniform(Integer), Text),
+            HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
+            HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
+            HostIo::WriteFile => (Operands::Uniform(Text), Integer),
+            _ => (Operands::Uniform(Text), Text),
         };
         Self {
             instruction: Instruction::HostIo(operation),
             consumed: operation.parameters(),
             result: Some(result),
-            expects,
+            expects: Some(expects),
         }
     }
 }
@@ -642,11 +662,11 @@ impl IntegerHelpers {
             instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
             consumed: helper.parameter_count,
             result: Some(Integer32),
-            expects: Some(if is_i64_comparison(opcode) {
+            expects: Some(Operands::Uniform(if is_i64_comparison(opcode) {
                 Integer
             } else {
                 Integer32
-            }),
+            })),
         }
     }
 }
@@ -680,7 +700,7 @@ impl Calls<'_> {
                     instruction: Instruction::PrintInteger,
                     consumed: 1,
                     result: None,
-                    expects: Some(*kind),
+                    expects: Some(Operands::Uniform(*kind)),
                 }),
                 HostImport::PrintReal => Ok(Operation::reals(Instruction::PrintReal, 1, false)),
                 HostImport::PrintNewline => {
@@ -705,14 +725,14 @@ impl Calls<'_> {
                         instruction,
                         consumed: 2,
                         result,
-                        expects: Some(Integer32),
+                        expects: Some(Operands::Uniform(Integer32)),
                     })
                 }
                 HostImport::PrintTextValue => Ok(Operation {
                     instruction: Instruction::PrintTextValue,
                     consumed: 1,
                     result: None,
-                    expects: Some(Text),
+                    expects: Some(Operands::Uniform(Text)),
                 }),
                 HostImport::Io(operation) => Ok(Operation::host_io(*operation)),
             };
@@ -988,22 +1008,8 @@ impl BodyValues {
             .checked_sub(operation.consumed)
             .ok_or_else(|| reader.error("instruction stack underflow"))?;
         let popped = &self.stack[start..];
-        if matches!(
-            operation.instruction,
-            Instruction::HostIo(HostIo::WriteFileBytes)
-        ) && popped != [Text, FileBytes]
-        {
-            return Err(
-                reader.error("expected text and file bytes operands on the instruction stack")
-            );
-        }
-        if let Some(expects) = operation.expects
-            && popped.iter().any(|&kind| kind != expects)
-        {
-            return Err(reader.error(format!(
-                "expected {} operands on the instruction stack",
-                expects.name()
-            )));
+        if let Some(expects) = &operation.expects {
+            expects.validate(reader, popped)?;
         }
         if let Instruction::Store(slot) = operation.instruction {
             let actual = popped[0];
@@ -1396,7 +1402,7 @@ fn read_body(
             }
             return Ok(body);
         }
-        let mut operation = if matches!(opcode, 0x28 | 0x2b | 0x36 | 0xfc) {
+        let mut operation = if matches!(opcode, 0x28 | 0x2b | 0x36 | 0x39 | 0xfc) {
             if opcode == 0xfc {
                 read_copy_immediates(&mut reader)?;
             }

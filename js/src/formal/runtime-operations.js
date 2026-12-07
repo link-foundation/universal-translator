@@ -13,8 +13,11 @@ const utf16Marker = 'Universal Translator UTF-16 operation:';
 const binary64Marker = 'Universal Translator binary64 operation:';
 const markers = [marker, utf16Marker, binary64Marker];
 const markerFor = (kind) =>
-  ({ TextUtf16Length: utf16Marker, DecodeFloat64LE: binary64Marker })[kind] ??
-  marker;
+  ({
+    TextUtf16Length: utf16Marker,
+    DecodeFloat64LE: binary64Marker,
+    EncodeFloat64LE: binary64Marker,
+  })[kind] ?? marker;
 
 const nulEscapes = {
   javascript: '\\u0000',
@@ -47,7 +50,12 @@ export const supportsRuntimeOperation = (kind, target) =>
   Boolean(runtime(target)?.[kind]) &&
   !(
     target === 'javascript@es5' &&
-    ['TextCharacters', 'TextDecodeUtf8', 'DecodeFloat64LE'].includes(kind)
+    [
+      'TextCharacters',
+      'TextDecodeUtf8',
+      'DecodeFloat64LE',
+      'EncodeFloat64LE',
+    ].includes(kind)
   );
 
 function definition(target, kind, binding, textBuilder = '') {

@@ -20,6 +20,7 @@ pub enum HostIo {
     ShowInteger,
     DecodeUtf8Slice,
     DecodeFloat64LE,
+    EncodeFloat64LE,
     ReadFileBytes,
     WriteFileBytes,
 }
@@ -89,6 +90,7 @@ impl HostIo {
         match self {
             Self::DecodeUtf8Slice => "decode_utf8_slice",
             Self::DecodeFloat64LE => "decode_binary64_le",
+            Self::EncodeFloat64LE => "encode_binary64_le",
             _ => self.names().0,
         }
     }
@@ -123,6 +125,11 @@ impl HostIo {
             return crate::meta::runtime_operations::operation("DecodeFloat64LE")
                 .and_then(|operation| operation.expression(args))
                 .ok_or_else(|| GrammarError::new("Binary64 decoding needs memory and offset"));
+        }
+        if self == Self::EncodeFloat64LE {
+            return crate::meta::runtime_operations::operation("EncodeFloat64LE")
+                .and_then(|operation| operation.expression(args))
+                .ok_or_else(|| GrammarError::new("Binary64 encoding needs a value"));
         }
         if self == Self::DecodeUtf8Slice {
             args.rotate_right(1);

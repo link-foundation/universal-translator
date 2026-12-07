@@ -1,7 +1,8 @@
 //! Lift a WebAssembly module's fixed, byte-addressed memory.
 
 use super::{
-    Calls, Integer32, Operation, Reader, Real, Result, StaticMemory, fresh_name, procedure,
+    Calls, Integer32, Operands, Operation, Reader, Real, Result, StaticMemory, fresh_name,
+    procedure,
 };
 use crate::formal::lowering::{Instruction, Procedure};
 use crate::formal::machine_io::HostIo;
@@ -20,7 +21,7 @@ fn guard_address(name: String, size: u64, width: usize) -> Procedure {
         ("nonnegative", Load(0), vec![Push(0.0)], "greaterOrEqual"),
         ("offset_fits", Load(1), vec![last.clone()], "lessOrEqual"),
         (
-            "word_fits",
+            "access_fits",
             Load(0),
             vec![last, Load(1), Arithmetic("subtract")],
             "lessOrEqual",
@@ -168,6 +169,42 @@ fn store_word(name: String, address: &str) -> Procedure {
     )
 }
 
+fn store_real(name: String, address: &str) -> Procedure {
+    use Instruction::{
+        Call, ElementIndex, Load, LoadElement, Push, ReturnNothing, Store, StoreElement,
+    };
+    let mut code = vec![
+        Load(0),
+        Load(2),
+        Call(address.into(), 2),
+        Store(4),
+        Load(1),
+        Instruction::HostIo(HostIo::EncodeFloat64LE),
+        Store(5),
+    ];
+    for byte in 0..BYTES_PER_REAL {
+        at_byte(&mut code, 3, 4, byte);
+        code.extend([
+            Load(5),
+            Push(byte as f64),
+            ElementIndex,
+            LoadElement,
+            StoreElement,
+        ]);
+    }
+    code.push(ReturnNothing);
+    let mut helper = memory_procedure(
+        name,
+        4,
+        &["base", "value", "offset", "memory", "address", "octets"],
+        false,
+        code,
+    );
+    helper.slot_types[1] = "real".into();
+    helper.slot_types[5] = "array".into();
+    helper
+}
+
 fn copy_bytes(name: String, size: u64) -> Procedure {
     use Instruction::{
         Arithmetic, CompareJump, Jump, Label, Load, LoadElement, Push, ReturnNothing, Store,
@@ -284,6 +321,7 @@ pub(super) struct WordMemory {
     store: Option<Procedure>,
     copy: Option<Procedure>,
     real_load: Option<Procedure>,
+    real_store: Option<Procedure>,
 }
 
 pub(super) fn read_copy_immediates(reader: &mut Reader<'_>) -> Result<()> {
@@ -344,6 +382,7 @@ impl WordMemory {
             store: None,
             copy: None,
             real_load: None,
+            real_store: None,
         })
     }
 
@@ -354,8 +393,8 @@ impl WordMemory {
         calls: &Calls<'_>,
         code: &mut Vec<Instruction>,
     ) -> Result<Operation> {
-        if opcode == 0x2b {
-            return self.real_load_operation(reader, calls, code);
+        if matches!(opcode, 0x2b | 0x39) {
+            return self.real_operation(reader, opcode, calls, code);
         }
         if opcode == 0xfc {
             let helper = self.copy.get_or_insert_with(|| {
@@ -370,7 +409,7 @@ impl WordMemory {
                 instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
                 consumed: 3,
                 result: None,
-                expects: Some(Integer32),
+                expects: Some(Operands::Uniform(Integer32)),
             });
         }
         if reader.uint()? > 2 {
@@ -405,13 +444,14 @@ impl WordMemory {
             instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
             consumed: if loading { 1 } else { 2 },
             result: loading.then_some(Integer32),
-            expects: Some(Integer32),
+            expects: Some(Operands::Uniform(Integer32)),
         })
     }
 
-    fn real_load_operation(
+    fn real_operation(
         &mut self,
         reader: &mut Reader<'_>,
+        opcode: u8,
         calls: &Calls<'_>,
         code: &mut Vec<Instruction>,
     ) -> Result<Operation> {
@@ -424,19 +464,27 @@ impl WordMemory {
             let name = fresh_name("wasm_memory_address_f64".into(), used);
             guard_address(name, self.size, BYTES_PER_REAL)
         });
-        let helper = self.real_load.get_or_insert_with(|| {
-            let name = fresh_name("wasm_memory_load_f64".into(), used);
-            load_real(name, &address.name)
-        });
+        let loading = opcode == 0x2b;
+        let (helper, name, build): (_, _, fn(String, &str) -> Procedure) = if loading {
+            (&mut self.real_load, "wasm_memory_load_f64", load_real)
+        } else {
+            (&mut self.real_store, "wasm_memory_store_f64", store_real)
+        };
+        let helper =
+            helper.get_or_insert_with(|| build(fresh_name(name.into(), used), &address.name));
         code.extend([
             Instruction::Push(offset as f64),
             Instruction::Load(self.slot),
         ]);
         Ok(Operation {
             instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
-            consumed: 1,
-            result: Some(Real),
-            expects: Some(Integer32),
+            consumed: if loading { 1 } else { 2 },
+            result: loading.then_some(Real),
+            expects: Some(if loading {
+                Operands::Uniform(Integer32)
+            } else {
+                Operands::Pair(Integer32, Real)
+            }),
         })
     }
 
@@ -448,6 +496,7 @@ impl WordMemory {
             self.store,
             self.copy,
             self.real_load,
+            self.real_store,
         ]
         .into_iter()
         .flatten()

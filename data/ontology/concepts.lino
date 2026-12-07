@@ -1097,6 +1097,13 @@ ontology:
     type: real
     yields: real
     gloss: 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
+  EncodeFloat64LE:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: array
+    yields: array
+    gloss: 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
   TextDecodeUtf8:
     is: expression
     carries: arguments type
@@ -1526,6 +1533,9 @@ ontology:
   binary64-decode:
     is: capability
     means: DecodeFloat64LE
+  binary64-encode:
+    is: capability
+    means: EncodeFloat64LE
   text-utf16-length:
     is: capability
     means: TextUtf16Length
