@@ -1,9 +1,10 @@
 // Pascal (Free Pascal): a program heading, procedures and functions with
 // their own var sections, and a main block between begin and end.
 
-import { add, block, node, number } from '../../meta/tree.js';
+import { neutralName } from '../../meta/names.js';
+import { add, block, node, number, rewrite, walk } from '../../meta/tree.js';
 import { buildsText } from '../text-building.js';
-import { declaredVariables, keywordParser } from './shared.js';
+import { declaredVariables, defaultValues, keywordParser } from './shared.js';
 
 // Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
 // a comparison inside a logical operation keeps its parentheses.
@@ -39,6 +40,53 @@ const spellings = {
   realDivide: '/',
   remainder: 'mod',
 };
+
+// Assigning to the function name stores the result while execution continues.
+function functionBody(body, routine, type, tokens) {
+  const isResult = (name) => name?.toLowerCase() === routine.toLowerCase();
+  let assignsResult = false;
+  walk(body, (current) => {
+    assignsResult ||= current.kind === 'Assignment' && isResult(current.name);
+  });
+  if (!assignsResult) {
+    return block(body);
+  }
+  const used = new Set(
+    tokens
+      .filter(({ type }) => type === 'name')
+      .map(({ value }) => neutralName(value).replaceAll('-', ''))
+  );
+  let name = 'pascal_result';
+  for (let suffix = 2; used.has(name.replaceAll('_', '')); suffix += 1) {
+    name = `pascal_result${suffix}`;
+  }
+  const value = node('Name', { name });
+  const statements = rewrite(body, (current) => {
+    if (
+      ['Assignment', 'Name'].includes(current.kind) &&
+      isResult(current.name)
+    ) {
+      return { ...current, name };
+    }
+    if (current.kind === 'Return' && !current.value) {
+      return { ...current, value };
+    }
+    return current;
+  });
+  const result = node('Declaration', {
+    name,
+    type,
+    value: defaultValues[type] ?? defaultValues.integer,
+    mutable: true,
+  });
+  const last = statements.findLast(
+    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+  );
+  if (last?.kind !== 'Return') {
+    statements.push(node('Return', { value }));
+  }
+  return block([result, ...statements]);
+}
 
 // Statements: if, while, for, Exit, assignments and procedure calls.
 const statements = (Base) =>
@@ -216,7 +264,9 @@ const parser = (Base) =>
         name,
         parameters,
         returnType,
-        body: block(body),
+        body: isFunction
+          ? functionBody(body, name, returnType, this.tokens)
+          : block(body),
       });
     }
   };

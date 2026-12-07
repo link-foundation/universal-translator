@@ -92,6 +92,24 @@ it('evaluates Ada object initializers in declaration order before begin', () => 
   expect(result.equivalent).toBe(true, JSON.stringify(result.differences));
 });
 
+it('preserves Pascal function results across writes and bare Exit', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/pascal_named_result.pas',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'pascal',
+    to: 'javascript',
+    translation:
+      'function score(input, pascalResult) { let pascalResult2 = 0; pascalResult2 = input + pascalResult; if (input === 3) { return pascalResult2; } console.log(input); pascalResult2 += input; return pascalResult2; }\nconsole.log(score(3, 2));\nconsole.log(score(7, 2));',
+  });
+  expect(result.equivalent).toBe(true, JSON.stringify(result.differences));
+});
+
 it('preserves the first match and fallback of an expressionless Go switch', () => {
   const source = readFileSync(
     new URL('../../experiments/issue-57-session/go-switch.go', import.meta.url),

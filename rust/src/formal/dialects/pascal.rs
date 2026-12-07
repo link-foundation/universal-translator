@@ -1,13 +1,15 @@
 //! Pascal (Free Pascal): a program heading, procedures and functions with
 //! their own var sections, and a main block between begin and end.
 
-use super::shared::declared_variables;
+use super::shared::{declared_variables, default_value};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::TokenType;
+use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
-use crate::meta::{Node, add, block, number};
+use crate::meta::names::neutral_name;
+use crate::meta::{Node, add, block, name, number, rewrite, walk};
+use std::collections::HashSet;
 
 pub(crate) struct Pascal;
 
@@ -183,6 +185,60 @@ fn skip_variables(p: &mut Parser) {
     }
 }
 
+/// Assigning to the function name stores the result while execution continues.
+fn function_body(body: Node, routine: &str, kind: Option<&str>, tokens: &[Token]) -> Node {
+    let is_result = |current: &Node| {
+        current
+            .str("name")
+            .is_some_and(|identifier| identifier.eq_ignore_ascii_case(routine))
+    };
+    let mut assigns_result = false;
+    walk(&body, |current| {
+        assigns_result |= current.is("Assignment") && is_result(current);
+    });
+    if !assigns_result {
+        return body;
+    }
+    let used: HashSet<_> = tokens
+        .iter()
+        .filter(|token| token.kind == TokenType::Name)
+        .map(|token| neutral_name(&token.value).replace('-', ""))
+        .collect();
+    let mut result = "pascal_result".to_owned();
+    let mut suffix = 2;
+    while used.contains(&result.replace('_', "")) {
+        result = format!("pascal_result{suffix}");
+        suffix += 1;
+    }
+    let value = name(result.clone());
+    let mut statements = rewrite(body, |mut current| {
+        if (current.is("Assignment") || current.is("Name")) && is_result(&current) {
+            current.set("name", result.as_str());
+        } else if current.is("Return") && current.get("value").is_none() {
+            current.set("value", value.clone());
+        }
+        current
+    })
+    .node_list("statements");
+    if !statements
+        .iter()
+        .rev()
+        .find(|current| !current.is("Comment") && !current.is("Blank"))
+        .is_some_and(|current| current.is("Return"))
+    {
+        statements.push(Node::new("Return").with("value", value));
+    }
+    statements.insert(
+        0,
+        Node::new("Declaration")
+            .with("name", result)
+            .with_opt("type", kind)
+            .with("value", default_value(kind.unwrap_or("integer")))
+            .with("mutable", true),
+    );
+    block(statements)
+}
+
 /// function Name(A, B: Int64; C: String): Int64; ... begin ... end;
 /// A heading followed by `forward;` only announces a later definition.
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
@@ -229,15 +285,20 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
         skip_variables(p);
     }
     p.expect("begin")?;
-    let body = p.statements_until(&|p| p.is("end"))?;
+    let body = block(p.statements_until(&|p| p.is("end"))?);
     p.expect("end")?;
     p.accept(";");
+    let body = if is_function {
+        function_body(body, &name, return_type, &p.tokens)
+    } else {
+        body
+    };
     Ok(Some(
         Node::new("Function")
             .with("name", name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
-            .with("body", block(body)),
+            .with("body", body),
     ))
 }
 

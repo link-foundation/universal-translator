@@ -117,6 +117,21 @@ fn evaluates_ada_object_initializers_in_declaration_order_before_begin() {
 }
 
 #[test]
+fn preserves_pascal_function_results_across_writes_and_bare_exit() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/pascal_named_result.pas");
+    let translation = "function score(input, pascalResult) { let pascalResult2 = 0; pascalResult2 = input + pascalResult; if (input === 3) { return pascalResult2; } console.log(input); pascalResult2 += input; return pascalResult2; }\nconsole.log(score(3, 2));\nconsole.log(score(7, 2));";
+    let result = check_equivalence(
+        &translator,
+        (source, "pascal"),
+        (Some(translation), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
 fn preserves_the_first_match_and_fallback_of_an_expressionless_go_switch() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/go-switch.go");
