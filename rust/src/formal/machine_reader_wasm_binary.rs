@@ -164,45 +164,37 @@ fn read_vector<'a, T>(
     Ok(values)
 }
 
-#[derive(Clone, Copy)]
 struct Signature {
-    params: usize,
-    results: usize,
-    parameter_type: Parameters,
+    params: Vec<ValueKind>,
+    result: Option<ValueKind>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Parameters {
-    I64,
-    I32,
-    StaticText,
+fn read_integer_type(reader: &mut Reader<'_>, message: &str) -> Result<ValueKind> {
+    match reader.byte()? {
+        0x7f => Ok(Integer32),
+        0x7e => Ok(Integer),
+        _ => Err(reader.error(message)),
+    }
 }
 
 fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
     reader.expect(0x60, "expected a function type")?;
-    let i64_type = |reader: &mut Reader<'_>| reader.expect(0x7e, "only i64 results are supported");
-    let parameters = reader.vector(Reader::byte)?;
-    let results = reader.vector(i64_type)?.len();
-    if results > 1 {
+    let params =
+        reader.vector(|item| read_integer_type(item, "unsupported function parameter types"))?;
+    let results =
+        reader.vector(|item| read_integer_type(item, "only i32 and i64 results are supported"))?;
+    if results.len() > 1 {
         return Err(reader.error("multiple function results are unsupported"));
     }
-    let parameter_type = match parameters.as_slice() {
-        [0x7f] => Parameters::I32,
-        [0x7f, 0x7f] => Parameters::StaticText,
-        values if values.iter().all(|&value| value == 0x7e) => Parameters::I64,
-        _ => return Err(reader.error("unsupported function parameter types")),
-    };
     Ok(Signature {
-        params: parameters.len(),
-        results,
-        parameter_type,
+        params,
+        result: results.first().copied(),
     })
 }
 
-fn signature(reader: &mut Reader<'_>, types: &[Signature]) -> Result<Signature> {
+fn signature<'a>(reader: &mut Reader<'_>, types: &'a [Signature]) -> Result<&'a Signature> {
     types
         .get(reader.uint()?)
-        .copied()
         .ok_or_else(|| reader.error("unknown function type"))
 }
 
@@ -216,33 +208,24 @@ enum HostImport {
 }
 
 fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImport> {
-    use Parameters::{I32, I64, StaticText};
-
     let module = reader.name()?;
     let field = reader.name()?;
     reader.expect(0, "only function imports are supported")?;
     let signature = signature(reader, types)?;
-    match (
-        module,
-        field,
-        signature.params,
-        signature.results,
-        signature.parameter_type,
-    ) {
-        ("env", "print_integer", 1, 0, I64) => Ok(HostImport::PrintInteger(Integer)),
-        ("env", "print_integer", 1, 0, I32) => Ok(HostImport::PrintInteger(Integer32)),
-        ("env", "print_newline", 0, 0, I64) => Ok(HostImport::PrintNewline),
-        ("env", "print_text", 2, 0, StaticText) => Ok(HostImport::PrintText),
-        ("env", "text_value", 2, 1, StaticText) => Ok(HostImport::TextValue),
-        ("env", "print_text_value", 1, 0, I64) => Ok(HostImport::PrintTextValue),
+    match (module, field, signature.params.as_slice(), signature.result) {
+        ("env", "print_integer", [kind], None) => Ok(HostImport::PrintInteger(*kind)),
+        ("env", "print_newline", [], None) => Ok(HostImport::PrintNewline),
+        ("env", "print_text", [Integer32, Integer32], None) => Ok(HostImport::PrintText),
+        ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
+        ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
         (
             "env",
             "read_line" | "read_file" | "write_file" | "join_text" | "show_integer",
             params,
-            1,
-            I64,
+            Some(Integer),
         ) if let Some(operation) = HostIo::from_name(field)
-            && operation.parameters() == params =>
+            && operation.parameters() == params.len()
+            && params.iter().all(|&kind| kind == Integer) =>
         {
             Ok(HostImport::Io(operation))
         }
@@ -477,7 +460,7 @@ impl Operation {
 
 struct Calls<'a> {
     imports: &'a [HostImport],
-    signatures: &'a [Signature],
+    signatures: &'a [&'a Signature],
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
     globals: &'a [Option<i128>],
@@ -516,7 +499,7 @@ impl I32Helpers {
 }
 
 impl Calls<'_> {
-    fn read(&self, reader: &mut Reader<'_>) -> Result<Operation> {
+    fn read(&self, reader: &mut Reader<'_>, stack: &[ValueKind]) -> Result<Operation> {
         let index = reader.uint()?;
         if let Some(import) = self.imports.get(index) {
             return match import {
@@ -544,11 +527,16 @@ impl Calls<'_> {
         let index = index - self.imports.len();
         if let Some(name) = self.names.get(index).filter(|name| *name != "main") {
             let signature = self.signatures[index];
-            return Ok(Operation::integers(
-                Instruction::Call(name.clone(), signature.params),
-                signature.params,
-                signature.results != 0,
-            ));
+            let consumed = signature.params.len();
+            if stack.len() >= consumed && !stack.ends_with(&signature.params) {
+                return Err(reader.error("operand types do not match function parameters"));
+            }
+            return Ok(Operation {
+                instruction: Instruction::Call(name.clone(), consumed),
+                consumed,
+                result: signature.result,
+                expects: None,
+            });
         }
         Err(reader.error("unsupported call target"))
     }
@@ -650,7 +638,7 @@ fn read_operation(
                 true,
             ))
         }
-        0x10 => calls.read(reader),
+        0x10 => calls.read(reader, &values.stack),
         0x1a => Ok(Operation {
             instruction: Instruction::Pop,
             consumed: 1,
@@ -939,7 +927,7 @@ impl StructuredControl {
     }
 }
 
-fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<Vec<Option<ValueKind>>> {
+fn local_slots(reader: &mut Reader<'_>, params: &[ValueKind]) -> Result<Vec<Option<ValueKind>>> {
     let groups = reader.vector(|reader| {
         let count = reader.uint()?;
         let kind = match reader.byte()? {
@@ -952,12 +940,12 @@ fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<Vec<Option<Valu
         }
         Ok((count, kind))
     })?;
-    let slots = params + groups.iter().map(|(count, _)| count).sum::<usize>();
+    let slots = params.len() + groups.iter().map(|(count, _)| count).sum::<usize>();
     if slots > MAX_ITEMS {
         return Err(reader.error("too many local slots"));
     }
     let mut locals = Vec::with_capacity(slots);
-    locals.resize(params, Some(Integer));
+    locals.extend(params.iter().copied().map(Some));
     for (count, kind) in groups {
         locals.resize(locals.len() + count, kind);
     }
@@ -971,10 +959,8 @@ fn read_body(
     memory_procedures: &mut Vec<Procedure>,
 ) -> Result<Procedure> {
     let name = &calls.names[index];
-    let Signature {
-        params, results, ..
-    } = calls.signatures[index];
-    if name == "main" && (params != 0 || results != 0) {
+    let Signature { params, result } = calls.signatures[index];
+    if name == "main" && (!params.is_empty() || result.is_some()) {
         return Err(reader.error("main must have no parameters or results"));
     }
     let locals = local_slots(&mut reader, params)?;
@@ -1019,15 +1005,15 @@ fn read_body(
                 reader.expect(0x0b, "unsupported instructions after return")?;
             }
             reader.finish()?;
-            if values.stack.len() != results || values.stack.iter().any(|&kind| kind != Integer) {
+            if values.stack.len() > 1 || values.stack.first().copied() != *result {
                 return Err(reader.error("unexpected values on the function stack"));
             }
-            code.push(if results == 0 {
-                Instruction::ReturnNothing
-            } else {
+            code.push(if result.is_some() {
                 Instruction::Return
+            } else {
+                Instruction::ReturnNothing
             });
-            let mut initializers: Vec<_> = values.initializers(params).collect();
+            let mut initializers: Vec<_> = values.initializers(params.len()).collect();
             let memory_slot = memory.as_ref().map(|memory: &WordMemory| memory.slot);
             if let Some(memory) = memory {
                 initializers.extend(memory.initializers(calls));
@@ -1036,9 +1022,9 @@ fn read_body(
             initializers.extend(code);
             let mut body = procedure(
                 name.clone(),
-                params,
+                params.len(),
                 slot_names,
-                results != 0,
+                result.is_some(),
                 Vec::new(),
                 initializers,
             );
@@ -1120,13 +1106,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut parts = sections(&mut reader)?;
     let types = read_vector(parts[1].take(), read_type)?;
     let imports = read_vector(parts[2].take(), |item| read_import(item, &types))?;
-    let signatures = read_vector(parts[3].take(), |item| {
-        let signature = signature(item, &types)?;
-        if signature.parameter_type != Parameters::I64 {
-            return Err(item.error("only i64 parameters are supported in defined functions"));
-        }
-        Ok(signature)
-    })?;
+    let signatures = read_vector(parts[3].take(), |item| signature(item, &types))?;
     // The supported imports, exports, sections and opcodes cannot expose or
     // access a table. Validate its declaration without materializing it.
     read_vector(parts[4].take(), read_table)?;

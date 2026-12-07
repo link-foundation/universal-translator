@@ -36,6 +36,12 @@ const i32Comparisons = readFileSync(
     import.meta.url
   )
 );
+const numericSignatures = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-numeric-signatures.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -107,6 +113,43 @@ describe('WebAssembly binary text handles', () => {
 });
 
 describe('WebAssembly binary integer widths', () => {
+  it('lifts both widths of function arguments and results', async () => {
+    expect(await runWasm(numericSignatures)).toBe('42\n1099511627789\n');
+    const { main, functions } = readWasmBinary(numericSignatures);
+    const [narrow, wide] = functions;
+    expect([narrow.parameterCount, wide.parameterCount]).toEqual([3, 2]);
+    expect(narrow.returns && wide.returns).toBe(true);
+    expect(main.code.filter(([operation]) => operation === 'call')).toEqual([
+      ['call', wide.name, 2],
+      ['call', narrow.name, 3],
+      ['call', wide.name, 2],
+    ]);
+  });
+
+  it('rejects mismatched function argument and result widths', () => {
+    for (const [encoding, position, replacement, message] of [
+      [
+        [0x41, 17, 0x42],
+        0,
+        0x42,
+        'operand types do not match function parameters',
+      ],
+      [
+        [0x60, 3, 0x7f, 0x7e, 0x7f, 1, 0x7f],
+        6,
+        0x7e,
+        'unexpected values on the function stack',
+      ],
+    ]) {
+      const source = Buffer.from(numericSignatures);
+      const offset = source.indexOf(Buffer.from(encoding));
+      expect(offset).toBeGreaterThan(0);
+      source[offset + position] = replacement;
+      expect(globalThis.WebAssembly.validate(source)).toBe(false);
+      expect(() => readWasmBinary(source)).toThrow(message);
+    }
+  });
+
   it('uses numeric comparison results and rejects a different operand width', () => {
     const { main, functions } = readWasmBinary(i32Comparisons);
     expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([

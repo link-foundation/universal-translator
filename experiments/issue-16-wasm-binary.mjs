@@ -25,6 +25,7 @@ const fixtures = [
     '1\n0\n1\n0\n1\n0\n1\n0\n1\n0\n1\n1\n0\n1\n0\n0\n1\n0\n1\n0\n1\n1\n0\n1\n0\n1\n',
   ],
   ['wasm-i32-memory', '0\n305397880\n305419896\n1193046\n-2147483648\n-1\n'],
+  ['wasm-numeric-signatures', '42\n1099511627789\n'],
 ];
 
 const translators = [[javascriptRuntime, [cli]]];

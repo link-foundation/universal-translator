@@ -30,6 +30,8 @@ const WASM_I32_COMPARISONS: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-i32-comparisons.wasm");
 const WASM_I32_MEMORY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-i32-memory.wasm");
+const WASM_NUMERIC_SIGNATURES: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-numeric-signatures.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -232,6 +234,51 @@ fn lifts_typed_webassembly_integer_locals_and_host_prints() {
         let mut invalid = WASM_INTEGER_WIDTHS.to_vec();
         invalid[offset + 3] = call;
         let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
+fn lifts_mixed_webassembly_function_parameters_and_integer_results() {
+    let machine = read_wasm_binary(WASM_NUMERIC_SIGNATURES).unwrap();
+    let narrow = &machine.functions[0];
+    let wide = &machine.functions[1];
+    assert_eq!((narrow.parameter_count, wide.parameter_count), (3, 2));
+    assert!(narrow.returns && wide.returns);
+    let calls = machine.main.code.iter().filter_map(|instruction| {
+        if let Instruction::Call(name, count) = instruction {
+            Some((name.as_str(), *count))
+        } else {
+            None
+        }
+    });
+    assert!(calls.eq([
+        (wide.name.as_str(), 2),
+        (narrow.name.as_str(), 3),
+        (wide.name.as_str(), 2)
+    ]));
+
+    for (encoding, position, replacement, message) in [
+        (
+            [0x41, 17, 0x42].as_slice(),
+            0,
+            0x42,
+            "operand types do not match function parameters",
+        ),
+        (
+            [0x60, 3, 0x7f, 0x7e, 0x7f, 1, 0x7f].as_slice(),
+            6,
+            0x7e,
+            "unexpected values on the function stack",
+        ),
+    ] {
+        let mut source = WASM_NUMERIC_SIGNATURES.to_vec();
+        let offset = source
+            .windows(encoding.len())
+            .position(|bytes| bytes == encoding)
+            .unwrap();
+        source[offset + position] = replacement;
+        let error = read_wasm_binary(&source).unwrap_err().to_string();
         assert!(error.contains(message), "{error}");
     }
 }

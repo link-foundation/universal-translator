@@ -32,16 +32,24 @@ const i32Value = 'i32 integer';
 const textValue = 'text';
 
 const hostImports = new Map([
-  ['print_integer', { instruction: ['print-integer'], params: [i64] }],
+  ['print_integer', { instruction: ['print-integer'], params: [integerValue] }],
   ['print_newline', { instruction: ['print-newline'], params: [] }],
-  ['print_text', { instruction: ['print-text'], params: [i32, i32] }],
+  ['print_text', { instruction: ['print-text'], params: [i32Value, i32Value] }],
   [
     'text_value',
-    { instruction: ['text-value'], params: [i32, i32], result: textValue },
+    {
+      instruction: ['text-value'],
+      params: [i32Value, i32Value],
+      result: textValue,
+    },
   ],
   [
     'print_text_value',
-    { instruction: ['print-text-value'], params: [i64], expects: textValue },
+    {
+      instruction: ['print-text-value'],
+      params: [integerValue],
+      expects: textValue,
+    },
   ],
   [
     'read_line',
@@ -51,7 +59,7 @@ const hostImports = new Map([
     'read_file',
     {
       instruction: ['host-io', 'read_file'],
-      params: [i64],
+      params: [integerValue],
       expects: textValue,
       result: textValue,
     },
@@ -60,7 +68,7 @@ const hostImports = new Map([
     'write_file',
     {
       instruction: ['host-io', 'write_file'],
-      params: [i64, i64],
+      params: [integerValue, integerValue],
       expects: textValue,
       result: integerValue,
     },
@@ -69,7 +77,7 @@ const hostImports = new Map([
     'join_text',
     {
       instruction: ['host-io', 'join_text'],
-      params: [i64, i64],
+      params: [integerValue, integerValue],
       expects: textValue,
       result: textValue,
     },
@@ -78,14 +86,14 @@ const hostImports = new Map([
     'show_integer',
     {
       instruction: ['host-io', 'show_integer'],
-      params: [i64],
+      params: [integerValue],
       result: textValue,
     },
   ],
 ]);
 const narrowPrint = {
   instruction: ['print-integer'],
-  params: [i32],
+  params: [i32Value],
   expects: i32Value,
 };
 
@@ -217,22 +225,29 @@ function readVector(reader, read) {
   return values;
 }
 
+function readIntegerType(reader, message) {
+  switch (reader.byte()) {
+    case i32:
+      return i32Value;
+    case i64:
+      return integerValue;
+    default:
+      throw reader.error(message);
+  }
+}
+
 function readType(reader) {
   reader.expect(0x60, 'expected a function type');
-  const parameters = reader.vector(() => reader.byte());
+  const params = reader.vector(() =>
+    readIntegerType(reader, 'unsupported function parameter types')
+  );
   const results = reader.vector(() =>
-    reader.expect(i64, 'only i64 results are supported')
-  ).length;
-  if (results > 1) {
+    readIntegerType(reader, 'only i32 and i64 results are supported')
+  );
+  if (results.length > 1) {
     throw reader.error('multiple function results are unsupported');
   }
-  if (
-    !parameters.every((type) => type === i64) &&
-    !(parameters.length <= 2 && parameters.every((type) => type === i32))
-  ) {
-    throw reader.error('unsupported function parameter types');
-  }
-  return { params: parameters.length, parameters, results };
+  return { params, result: results[0] };
 }
 
 function signature(reader, types) {
@@ -249,22 +264,19 @@ function readImport(reader, types) {
   reader.expect(0, 'only function imports are supported');
   const type = signature(reader, types);
   const host =
-    field === 'print_integer' && type.parameters[0] === i32
+    field === 'print_integer' && type.params[0] === i32Value
       ? narrowPrint
       : hostImports.get(field);
   if (
     module !== 'env' ||
     !host ||
-    type.results !== Number(Boolean(host.result)) ||
-    type.params !== host.params.length ||
-    !type.parameters.every(
-      (parameter, index) => parameter === host.params[index]
-    )
+    type.result !== (host.result ? integerValue : undefined) ||
+    type.params.length !== host.params.length ||
+    !type.params.every((parameter, index) => parameter === host.params[index])
   ) {
     throw reader.error(`unsupported function import ${module}.${field}`);
   }
-  const { instruction, expects, result } = host;
-  return { ...type, instruction, expects, result };
+  return host;
 }
 
 function readTable(reader) {
@@ -431,18 +443,23 @@ function exportNames(reader, imports, functions, memory) {
   }));
 }
 
-function readCall(reader, callable) {
+function readCall(reader, callable, stack) {
   const target = callable[reader.uint()];
   if (!target || target.name === 'main' || isStaticText(target)) {
     throw reader.error('unsupported call target');
   }
-  const instruction = target.instruction ?? [
-    'call',
-    target.name,
-    target.params,
-  ];
-  const result = target.results ? (target.result ?? integerValue) : undefined;
-  return [instruction, target.params, result, target.expects];
+  const { instruction, params, result, expects } = target;
+  if (instruction) {
+    return [instruction, params.length, result, expects];
+  }
+  const start = stack.length - params.length;
+  if (
+    start >= 0 &&
+    params.some((kind, index) => kind !== stack[start + index])
+  ) {
+    throw reader.error('operand types do not match function parameters');
+  }
+  return [['call', target.name, params.length], params.length, result, null];
 }
 
 function readOperation(reader, opcode, values, context, memoryAccess) {
@@ -473,7 +490,7 @@ function readOperation(reader, opcode, values, context, memoryAccess) {
     return [['push', readGlobalValue(reader, globals)], 0, integerValue];
   }
   if (opcode === 0x10) {
-    return readCall(reader, callable);
+    return readCall(reader, callable, values.stack);
   }
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
@@ -759,11 +776,12 @@ function localSlots(reader, params) {
     }
     return { count, kind: width === i32 ? i32Value : undefined };
   });
-  const slotCount = params + groups.reduce((sum, { count }) => sum + count, 0);
+  const slotCount =
+    params.length + groups.reduce((sum, { count }) => sum + count, 0);
   if (slotCount > maxItems) {
     throw reader.error('too many local slots');
   }
-  const locals = Array(params).fill(integerValue);
+  const locals = [...params];
   for (const { count, kind } of groups) {
     locals.push(...Array(count).fill(kind));
   }
@@ -771,8 +789,8 @@ function localSlots(reader, params) {
 }
 
 function readBody(reader, type, context) {
-  const { params, name, results } = type;
-  if (name === 'main' && (params !== 0 || results !== 0)) {
+  const { params, name, result } = type;
+  if (name === 'main' && (params.length !== 0 || result)) {
     throw reader.error('main must have no parameters or results');
   }
   const locals = localSlots(reader, params);
@@ -824,23 +842,20 @@ function readBody(reader, type, context) {
         reader.expect(0x0b, 'unsupported instructions after return');
       }
       reader.finish();
-      if (
-        values.stack.length !== results ||
-        values.stack.some((kind) => kind !== integerValue)
-      ) {
+      if (values.stack.length > 1 || values.stack[0] !== result) {
         throw reader.error('unexpected values on the function stack');
       }
-      code.push([results ? 'return' : 'return-nothing']);
+      code.push([result ? 'return' : 'return-nothing']);
       context.memoryProcedures.push(...memoryAccess.helpers());
       return {
         name,
-        parameterCount: params,
+        parameterCount: params.length,
         slotNames,
         slotTypes: memoryAccess.slotTypes(),
-        returns: !!results,
+        returns: !!result,
         comments: [],
         code: [
-          ...values.initializers(params),
+          ...values.initializers(params.length),
           ...memoryAccess.initializers(),
           ...code,
         ],
@@ -874,15 +889,7 @@ export function readWasmBinary(source) {
   const parts = sections(reader);
   const types = readVector(parts.get(1), readType);
   const imports = readVector(parts.get(2), (item) => readImport(item, types));
-  const functions = readVector(parts.get(3), (item) => {
-    const type = signature(item, types);
-    if (type.parameters.some((parameter) => parameter !== 0x7e)) {
-      throw item.error(
-        'only i64 parameters are supported in defined functions'
-      );
-    }
-    return type;
-  });
+  const functions = readVector(parts.get(3), (item) => signature(item, types));
   // The supported imports, exports, sections and opcodes cannot expose or
   // access a table. Validate its declaration without materializing it.
   readVector(parts.get(4), readTable);
