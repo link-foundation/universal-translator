@@ -158,6 +158,10 @@ node scripts/check-rosetta.mjs probe 96 rocq
 
 Append the path to the built Rust translator to include both engines.
 
+## Independent Objective-C fixtures
+
+The independent Objective-C greeting imports the inherited C standard I/O header with `#import` and calls `puts`. The empty program returns zero from `main`. With GCC's Objective-C front end installed, run `node scripts/check-rosetta.mjs probe 19 objc` and `node scripts/check-rosetta.mjs probe 96 objc`. Set `OBJC_CC=clang` to use Clang.
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)
