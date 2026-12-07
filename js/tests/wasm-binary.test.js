@@ -773,6 +773,32 @@ describe('WebAssembly linear memory', () => {
 });
 
 describe('WebAssembly structured control', () => {
+  it('recovers a signed dispatcher range and preserves a default-zero local', async () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/binary/wasm-dispatched-range.wasm',
+        import.meta.url
+      )
+    );
+    const translator = createTranslator();
+    const expected = '3\n1\n0\n';
+    expect(await runWasm(source)).toBe(expected);
+    const loop = translator
+      .toMetaWasm(source)
+      .main.statements.find((statement) => statement.kind === 'CountingLoop');
+    expect(loop.step.value).toBe(-2);
+    const output = translator.translateWasm(source, 'python');
+    expect(observeProgram(output, 'python', {}).stdout).toBe(expected);
+
+    const table = source.indexOf(Buffer.from([0x0e, 3, 0, 1, 2, 0]));
+    assert.ok(table > 0);
+    source[table + 3] = 0;
+    expect(globalThis.WebAssembly.validate(source)).toBe(true);
+    expect(() => readWasmBinary(source)).toThrow(
+      'unsupported dispatcher table target'
+    );
+  });
+
   it('lifts nested loops, conditional block exits and single-pass loops', async () => {
     expect(await runWasm(structuredControl)).toBe('1\n2\n-1\n3\n4\n99\n');
     const meta = createTranslator().toMetaWasm(structuredControl);

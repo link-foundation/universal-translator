@@ -246,6 +246,12 @@ all seven machine dialects and verify their output natively. The writers
 require local iteration bindings and the readers check both control slots.
 [Machine range regression](machine-stepped-range.mjs)
 
+Both WebAssembly binary readers now decode the writer's empty-stack
+dispatchers and recover signed counting loops. The cross-engine probe
+assembles each writer's text and checks native output and recursive read-back
+into JavaScript, Python and TypeScript.
+[Binary range regression](machine-stepped-range-binaries.mjs)
+
 Loops/For with a specified step has a partial contract. The two independent
 binaries and seven textual targets pass native execution and recursive read-back
 in both engines. The cases cross zero and reach an inclusive bound with strides

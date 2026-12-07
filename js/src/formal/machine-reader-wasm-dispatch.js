@@ -1,0 +1,285 @@
+const comparisons = new Map([
+  [0x51, 'equal'],
+  [0x52, 'notEqual'],
+  [0x53, 'less'],
+  [0x55, 'greater'],
+  [0x57, 'lessOrEqual'],
+  [0x59, 'greaterOrEqual'],
+]);
+
+const label = (section) => `wasm_dispatch${section}`;
+
+// The writer numbers its nested empty blocks from the inside out. The table
+// jumps to the end of one of those blocks, with zero and the default entering
+// the first section. Stores to the selector and branches back to this table
+// can be replaced with direct jumps when no other instruction uses the slot.
+export class WasmDispatch {
+  static open(reader, values, code, i32, maxDepth) {
+    const header = reader.fork();
+    if (!header.takeIf(0x03) || !header.takeIf(0x40)) {
+      return undefined;
+    }
+    let blocks = 0;
+    while (header.takeIf(0x02)) {
+      blocks += 1;
+      if (blocks === maxDepth || !header.takeIf(0x40)) {
+        return undefined;
+      }
+    }
+    if (blocks < 2 || !header.takeIf(0x20)) {
+      return undefined;
+    }
+    const pc = values.localIndex(header.uint());
+    if (
+      pc < values.params + values.stateSlots.length ||
+      values.locals[pc] !== i32 ||
+      !header.takeIf(0x0e)
+    ) {
+      return undefined;
+    }
+    this.requireTable(header, blocks);
+    reader.offset = header.offset;
+    return new WasmDispatch(reader, values.stack, code, pc, i32, blocks - 1);
+  }
+
+  static requireTable(header, blocks) {
+    if (header.uint() !== blocks) {
+      throw header.error('unsupported dispatcher table size');
+    }
+    for (let target = 0; target < blocks; target += 1) {
+      if (header.uint() !== target) {
+        throw header.error('unsupported dispatcher table target');
+      }
+    }
+    if (header.uint() !== 0 || !header.takeIf(0x0b)) {
+      throw header.error('unsupported dispatcher default');
+    }
+  }
+
+  constructor(reader, stack, code, pc, i32, sections) {
+    this.reader = reader;
+    this.stack = stack;
+    this.code = code;
+    this.pc = pc;
+    this.i32 = i32;
+    this.sections = sections;
+    this.section = 0;
+    this.closed = false;
+  }
+
+  get remaining() {
+    return this.sections - this.section;
+  }
+
+  requiresZero() {
+    const labels = new Map();
+    this.code.forEach(([operation, name], index) => {
+      if (operation === 'label') {
+        labels.set(name, index);
+      }
+    });
+    return (slot) => {
+      if (slot === this.pc) {
+        return false;
+      }
+      const visited = new Uint8Array(this.code.length);
+      const pending = [0];
+      while (pending.length) {
+        const index = pending.pop();
+        if (
+          index === undefined ||
+          index >= this.code.length ||
+          visited[index]
+        ) {
+          continue;
+        }
+        visited[index] = 1;
+        const [operation, first, second] = this.code[index];
+        if (operation === 'load' && first === slot) {
+          return true;
+        }
+        if (operation === 'store' && first === slot) {
+          continue;
+        }
+        if (operation === 'jump') {
+          pending.push(labels.get(first));
+        }
+        if (['compare-jump', 'compare-real-jump'].includes(operation)) {
+          pending.push(labels.get(second));
+        }
+        if (!['jump', 'return', 'return-nothing', 'trap'].includes(operation)) {
+          pending.push(index + 1);
+        }
+      }
+      return false;
+    };
+  }
+
+  requireEmpty() {
+    if (this.stack.length) {
+      throw this.reader.error(
+        'dispatcher branch requires an empty operand stack'
+      );
+    }
+  }
+
+  backward(cursor, extraDepth) {
+    const target = Number(cursor.leb(32, true));
+    if (!cursor.takeIf(0x21) || cursor.uint() !== this.pc) {
+      return undefined;
+    }
+    if (
+      target < 1 ||
+      target > this.section ||
+      !cursor.takeIf(0x0c) ||
+      cursor.uint() !== this.remaining + extraDepth
+    ) {
+      throw cursor.error('invalid backward dispatcher branch');
+    }
+    return label(target);
+  }
+
+  conditional(cursor) {
+    if (cursor.takeIf(0x0d)) {
+      const depth = cursor.uint();
+      if (depth >= this.remaining) {
+        throw cursor.error('invalid forward dispatcher branch');
+      }
+      return label(this.section + depth + 1);
+    }
+    if (cursor.takeIf(0x04) && cursor.takeIf(0x40) && cursor.takeIf(0x41)) {
+      const target = this.backward(cursor, 1);
+      if (target && cursor.takeIf(0x0b)) {
+        return target;
+      }
+    }
+    return undefined;
+  }
+
+  compare(opcode, integer) {
+    const cursor = this.reader.fork();
+    if (opcode === 0x0d || opcode === 0x04) {
+      cursor.offset -= 1;
+    }
+    const target = this.conditional(cursor);
+    if (!target) {
+      return false;
+    }
+    const relation = comparisons.get(opcode);
+    if (relation) {
+      if (this.stack.pop() !== integer || this.stack.pop() !== integer) {
+        throw cursor.error('dispatcher comparison requires two i64 operands');
+      }
+    } else {
+      if (this.stack.pop() !== this.i32) {
+        throw cursor.error('dispatcher condition requires an i32 operand');
+      }
+      this.code.push(['push', 0]);
+    }
+    this.requireEmpty();
+    this.reader.offset = cursor.offset;
+    this.code.push(['compare-jump', relation ?? 'notEqual', target]);
+    return true;
+  }
+
+  isDeferred([operation, operand]) {
+    return (
+      operation === 'load' ||
+      (operation === 'arithmetic' &&
+        ['add', 'subtract', 'multiply'].includes(operand))
+    );
+  }
+
+  checkOperation(instruction, produced) {
+    const [operation, operand] = instruction;
+    if (['load', 'store'].includes(operation) && operand === this.pc) {
+      throw this.reader.error('unexpected use of the dispatcher selector');
+    }
+    const constant = ['push', 'push-real', 'text-value'].includes(operation);
+    if (
+      !constant &&
+      !this.isDeferred(instruction) &&
+      this.stack.length !== Number(!!produced)
+    ) {
+      throw this.reader.error(
+        'unsupported live operands across dispatcher effects'
+      );
+    }
+  }
+
+  jump(target, cursor) {
+    this.requireEmpty();
+    if (cursor.source[cursor.offset] !== 0x0b) {
+      throw cursor.error(
+        'a dispatcher jump must precede the end of its section'
+      );
+    }
+    this.reader.offset = cursor.offset;
+    this.code.push(['jump', target]);
+  }
+
+  close() {
+    this.requireEmpty();
+    if (this.remaining > 0) {
+      this.section += 1;
+      this.code.push(['label', label(this.section)]);
+    } else {
+      this.closed = true;
+    }
+  }
+
+  endReturn() {
+    this.requireEmpty();
+    const { offset, end, source } = this.reader;
+    if (
+      this.remaining !== 0 ||
+      end - offset !== 2 ||
+      source[offset] !== 0x0b ||
+      source[offset + 1] !== 0x0b
+    ) {
+      throw this.reader.error('unsupported early return in a dispatcher');
+    }
+  }
+
+  read(opcode, integer) {
+    if (this.closed) {
+      return false;
+    }
+    if (opcode === 0x0b) {
+      this.close();
+      return true;
+    }
+    if (opcode === 0x0f) {
+      this.endReturn();
+      return true;
+    }
+    if (opcode === 0x0c) {
+      const depth = this.reader.uint();
+      if (depth >= this.remaining) {
+        throw this.reader.error('invalid forward dispatcher jump');
+      }
+      this.jump(label(this.section + depth + 1), this.reader);
+      return true;
+    }
+    if (opcode === 0x41) {
+      const cursor = this.reader.fork();
+      const target = this.backward(cursor, 0);
+      if (target) {
+        this.jump(target, cursor);
+        return true;
+      }
+    }
+    if (
+      (comparisons.has(opcode) || opcode === 0x04 || opcode === 0x0d) &&
+      this.compare(opcode, integer)
+    ) {
+      return true;
+    }
+    if ([0x02, 0x03, 0x04, 0x05, 0x0d, 0x0e].includes(opcode)) {
+      throw this.reader.error(
+        'unsupported structured instruction inside a dispatcher'
+      );
+    }
+    return false;
+  }
+}

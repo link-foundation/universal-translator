@@ -101,3 +101,5 @@ Read Jasmin integer output that loads its argument directly from a local variabl
 Read and write consecutive SQLite scalar recurrences in script order, with independent bindings and integer safety checks for each query.
 
 Lower signed literal ranges to all seven machine dialects and read back private cursor loops without exposing the cursor as a source binding.
+
+Read empty-stack WebAssembly dispatchers emitted for void routines and preserve default-zero locals that are read before assignment.

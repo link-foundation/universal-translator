@@ -468,6 +468,40 @@ fn lifts_mixed_webassembly_function_parameters_and_integer_results() {
 }
 
 #[test]
+fn lifts_webassembly_dispatched_signed_range_and_default_zero() {
+    let source = include_bytes!("../../examples/programs/binary/wasm-dispatched-range.wasm");
+    let translator = Translator::new();
+    let program = translator.to_meta_wasm(source).unwrap();
+    let main = program.node("main").unwrap().node_list("statements");
+    assert!(main.iter().any(|statement| statement.is("CountingLoop")));
+    let report = check_binary_equivalence(
+        &translator,
+        (source, "wasm"),
+        (None, "python"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+
+    let machine = read_wasm_binary(source).unwrap();
+    assert_eq!(
+        &machine.main.code[..2],
+        &[Instruction::Push(0.0), Instruction::Store(2)]
+    );
+    let table = source
+        .windows(6)
+        .position(|bytes| bytes == [0x0e, 3, 0, 1, 2, 0])
+        .unwrap();
+    let mut other_table = *source;
+    other_table[table + 3] = 0;
+    let error = read_wasm_binary(&other_table).unwrap_err().to_string();
+    assert!(
+        error.contains("unsupported dispatcher table target"),
+        "{error}"
+    );
+}
+
+#[test]
 fn lifts_webassembly_structured_control_to_recursive_ontology() {
     let translator = Translator::new();
     let program = translator.to_meta_wasm(WASM_STRUCTURED_CONTROL).unwrap();

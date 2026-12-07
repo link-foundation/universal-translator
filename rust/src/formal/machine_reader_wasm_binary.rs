@@ -11,6 +11,10 @@ use super::machine_reader_shared::{
 };
 use crate::meta::GrammarError;
 
+#[path = "machine_reader_wasm_dispatch.rs"]
+mod dispatch;
+use dispatch::{Dispatch, requires_zero};
+
 #[path = "machine_reader_wasm_memory.rs"]
 mod memory_operations;
 use memory_operations::{
@@ -916,13 +920,19 @@ impl BodyValues {
         Ok(())
     }
 
-    fn initializers(&self, params: usize) -> impl Iterator<Item = Instruction> + '_ {
+    fn initializers<'a>(
+        &'a self,
+        params: usize,
+        initializes: impl Fn(usize) -> bool + 'a,
+    ) -> impl Iterator<Item = Instruction> + 'a {
         // Handle locals are assigned before use. Numeric locals start at zero.
         self.locals
             .iter()
             .enumerate()
             .skip(params)
-            .filter(|(_, kind)| !kind.is_some_and(ValueKind::is_handle))
+            .filter(move |(slot, kind)| {
+                initializes(*slot) && !kind.is_some_and(ValueKind::is_handle)
+            })
             .flat_map(|(slot, kind)| {
                 let zero = if *kind == Some(Real) {
                     Instruction::PushReal(0.0)
@@ -1197,10 +1207,20 @@ fn read_body(
         global_slot,
         memory_slot: shared_memory_slot,
     };
+    let mut dispatch = if result.is_none() {
+        Dispatch::open(&mut reader, &values)?
+    } else {
+        None
+    };
     let mut control = StructuredControl::default();
     let mut memory = None;
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
+        if let Some(dispatch) = &mut dispatch
+            && dispatch.read(&mut reader, opcode, &mut values, &mut code)?
+        {
+            continue;
+        }
         match opcode {
             0x02..=0x04 => {
                 let loop_slot = (opcode == 0x03).then(|| {
@@ -1251,8 +1271,14 @@ fn read_body(
             } else {
                 Instruction::ReturnNothing
             });
-            let mut initializers: Vec<_> =
-                values.initializers(params.len() + state_slots).collect();
+            let mut initializers: Vec<_> = {
+                let requires_zero = dispatch.as_ref().map(|_| requires_zero(&code));
+                values
+                    .initializers(params.len() + state_slots, |slot| {
+                        requires_zero.as_ref().is_none_or(|needed| needed(slot))
+                    })
+                    .collect()
+            };
             if name == "main"
                 && let Some(slot) = global_slot
             {
@@ -1316,7 +1342,16 @@ fn read_body(
                 slot
             })?
         };
-        values.apply(&reader, &operation, control.is_nested())?;
+        let nested = dispatch.is_some() || control.is_nested();
+        values.apply(&reader, &operation, nested)?;
+        if let Some(dispatch) = &dispatch {
+            dispatch.check_operation(
+                &reader,
+                &operation.instruction,
+                &values,
+                operation.result.is_some(),
+            )?;
+        }
         if opcode == 0x22
             && let Instruction::Store(slot) = operation.instruction
         {
@@ -1328,7 +1363,7 @@ fn read_body(
                 result: values.locals[slot],
                 expects: None,
             };
-            values.apply(&reader, &operation, control.is_nested())?;
+            values.apply(&reader, &operation, nested)?;
         }
         let instruction = operation.instruction;
         let writes_file = matches!(
@@ -1336,6 +1371,7 @@ fn read_body(
             Instruction::HostIo(HostIo::WriteFile | HostIo::WriteFileBytes)
         );
         let materialize = operation.result.is_some()
+            && (dispatch.is_none() || !Dispatch::is_deferred(&instruction))
             && !matches!(
                 &instruction,
                 Instruction::Push(_) | Instruction::PushReal(_) | Instruction::TextValue(_)

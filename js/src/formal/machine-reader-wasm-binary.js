@@ -19,6 +19,7 @@ import {
   WasmMemoryAccess,
 } from './machine-reader-wasm-memory.js';
 import { machineTextLengths } from './machine-io.js';
+import { WasmDispatch } from './machine-reader-wasm-dispatch.js';
 
 const maxItems = 256;
 const maxInstructions = 512;
@@ -170,6 +171,10 @@ class BinaryReader {
       return true;
     }
     return false;
+  }
+
+  fork() {
+    return new BinaryReader(this.source, this.offset, this.end);
   }
 
   leb(bits, signed = false) {
@@ -881,11 +886,11 @@ class BodyValues {
     }
   }
 
-  initializers(params) {
+  initializers(params, initializes = () => true) {
     // Handle locals are assigned before use. Numeric locals start at zero.
     const code = [];
     for (let index = params; index < this.locals.length; index += 1) {
-      if (!isHandle(this.locals[index])) {
+      if (initializes(index) && !isHandle(this.locals[index])) {
         const push = this.locals[index] === realValue ? 'push-real' : 'push';
         code.push([push, 0], ['store', index]);
       }
@@ -1100,7 +1105,10 @@ function finishBody(reader, opcode, type, context, body) {
     returns: !!result,
     comments: [],
     code: [
-      ...values.initializers(params.length + stateSlots),
+      ...values.initializers(
+        params.length + stateSlots,
+        body.dispatch?.requiresZero()
+      ),
       ...(name === 'main' && globalSlot !== undefined
         ? globalInitializers(context.globals, globalSlot)
         : []),
@@ -1146,6 +1154,9 @@ function readBody(reader, type, context) {
   );
   const code = [];
   const values = new BodyValues(locals, params.length, globalSlot, memorySlot);
+  const dispatch = result
+    ? undefined
+    : WasmDispatch.open(reader, values, code, i32Value, maxControlDepth);
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
   const memoryAccess = new WasmMemoryAccess(context.memory, {
     sharedSlot: memorySlot,
@@ -1159,8 +1170,11 @@ function readBody(reader, type, context) {
   });
   const control = new StructuredControl(reader, values, code, newSlot);
   const append = (operation, step) => {
-    values.apply(reader, operation, control.frames.length !== 0);
+    values.apply(reader, operation, control.frames.length !== 0 || !!dispatch);
     const [instruction, , produced, , prefix = []] = operation;
+    if (dispatch) {
+      dispatch.checkOperation(instruction, produced);
+    }
     code.push(...prefix, instruction);
     if (
       instruction[0] === 'host-io' &&
@@ -1176,7 +1190,8 @@ function readBody(reader, type, context) {
       }
     } else if (
       produced &&
-      !['push', 'push-real', 'text-value'].includes(instruction[0])
+      !['push', 'push-real', 'text-value'].includes(instruction[0]) &&
+      !dispatch?.isDeferred(instruction)
     ) {
       // Materialize values that can change, call another function or trap.
       const slot = newSlot(`wasm_value${step}`);
@@ -1185,7 +1200,7 @@ function readBody(reader, type, context) {
   };
   for (let step = 0; step < maxInstructions; step += 1) {
     const opcode = reader.byte();
-    if (control.read(opcode, step)) {
+    if (dispatch?.read(opcode, integerValue) || control.read(opcode, step)) {
       continue;
     }
     if (opcode === 0x0f || opcode === 0x0b) {
@@ -1195,6 +1210,7 @@ function readBody(reader, type, context) {
         code,
         slotNames,
         memoryAccess,
+        dispatch,
       });
     }
     if (opcode === 0xac) {

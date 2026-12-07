@@ -230,6 +230,8 @@ to all seven machine dialects. The machine cursor is separate from the loop
 variable, so assignment in the body leaves the iteration sequence intact.
 The focused regression covers nesting, empty ranges, reassignment, explicit
 unit strides and short ranges at both safe-integer boundaries.
+It also assembles the WebAssembly output from each writer and checks recursive
+read-back and native output through both binary readers.
 
 ```sh
 mkdir -p .cache/rosetta-loops-for-step
@@ -239,6 +241,7 @@ java -cp .cache/rosetta-loops-for-step Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-for-step/progression.wasm
 formal=ada,arm64,bash,c,cil,cpp,csharp,csharp@5,d,dart,fortran,gas,gml,go,groovy,java,java@1.4,javascript,javascript@es5,julia,jvm,kotlin,lean,llvm,lua,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python,python@2,python@3.12,python@3.13,python@3.5,r,rocq,ruby,rust,scala,scala@2.9,sql,swift,typescript,vb,wat,zig
 bun scripts/check-rosetta.mjs probe 2331 "$formal" target/debug/universal-translator
+bun experiments/issue-57-session/machine-stepped-range-binaries.mjs target/debug/universal-translator
 bun experiments/issue-57-session/fortran-stepped-do.mjs target/debug/universal-translator
 bun experiments/issue-57-session/julia-stepped-range.mjs target/debug/universal-translator
 bun experiments/issue-57-session/kotlin-stepped-range.mjs target/debug/universal-translator
