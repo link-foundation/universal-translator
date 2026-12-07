@@ -12,6 +12,10 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 import { buildsText } from '../text-building.js';
 import { isReal, realValue } from '../numbers.js';
 import { declaredVariables, keywordParser } from './shared.js';
@@ -194,7 +198,6 @@ const expressions = (Base) =>
       return this.literal(close);
     }
 
-    // Numbers'Length.
     primary() {
       const value = super.primary();
       if (
@@ -209,9 +212,17 @@ const expressions = (Base) =>
         this.expect(')');
         return node('AdaTextImage', { value: operand });
       }
-      if (value.kind === 'Name' && this.is("'") && this.is('length', 1)) {
+      return value;
+    }
+
+    // Both names and function results can be array attribute prefixes.
+    postfix() {
+      const value = super.postfix();
+      if (this.is("'") && this.is('length', 1)) {
         this.position += 2;
-        return node('Length', { array: value });
+        return value.kind === 'Name'
+          ? node('Length', { array: value })
+          : node('AdaArrayLength', { value });
       }
       return value;
     }
@@ -256,8 +267,18 @@ const parser = (Base) =>
       const items = [];
       this.gatherComments(items);
       while (this.is('with') || this.is('use')) {
-        this.skipLine();
-        this.skipLines();
+        if (this.accept('with')) {
+          do {
+            let unit = this.expectName();
+            while (this.accept('.')) {
+              unit += `.${this.expectName()}`;
+            }
+            items.push(node('Import', { text: `with ${unit.toLowerCase()}` }));
+          } while (this.accept(','));
+          this.expect(';');
+        } else {
+          this.skipDeclaration();
+        }
         this.gatherComments(items);
       }
       this.expect('procedure');
@@ -628,6 +649,9 @@ function textPackages(uses, printsReal) {
     ...(printsReal || uses.has('text-fixed') ? ['Ada.Strings.Fixed'] : []),
     ...(uses.has('text-handling') ? ['Ada.Characters.Handling'] : []),
     ...(uses.has('text-latin-1') ? ['Ada.Characters.Latin_1'] : []),
+    ...(uses.has('ada-utf8-encoding')
+      ? ['Ada.Strings.UTF_Encoding.Wide_Wide_Strings']
+      : []),
   ];
 }
 
@@ -638,6 +662,7 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.builtText = buildsText(program);
+      prepareRuntimeOperations(this, program);
       this.depth = 1;
       const announced = this.announcements(program.functions);
       program.functions.forEach((item, index) => {
@@ -716,6 +741,9 @@ const emitter = (Base) =>
           this.line(line && `    ${line}`);
         }
         this.line();
+      }
+      for (const line of runtimeOperationDefinitions(this)) {
+        this.line(line && `    ${line}`);
       }
     }
   };

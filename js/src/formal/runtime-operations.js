@@ -178,6 +178,9 @@ export function prepareRuntimeOperations(emitter, program) {
     }
     emitter.runtimeOperations.set(kind, binding);
   }
+  if (emitter.id === 'ada' && used.has('TextLength')) {
+    emitter.uses.add('ada-utf8-encoding');
+  }
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
@@ -219,14 +222,17 @@ export function writeRuntimeOperation(emitter, expression) {
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
   }
-  const arguments_ = expression.arguments.map((value, index) =>
-    emitter.expression(
+  const arguments_ = expression.arguments.map((value, index) => {
+    const written = emitter.expression(
       emitter.id === 'rust' &&
         (index === 0 || expression.kind === 'TextCompare')
         ? emitter.borrowed(value)
         : value
-    )
-  );
+    );
+    return emitter.id === 'ada' && emitter.builtText
+      ? emitter.asString(written)
+      : written;
+  });
   return `${binding}(${arguments_.join(', ')})`;
 }
 

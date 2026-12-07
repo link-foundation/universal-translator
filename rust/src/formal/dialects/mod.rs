@@ -168,6 +168,10 @@ pub(crate) trait ParserDialect: Sync {
     fn primary(&self, p: &mut Parser) -> Parsed {
         p.base_primary()
     }
+
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        p.base_postfix()
+    }
 }
 
 /// The shared grammar, unchanged.

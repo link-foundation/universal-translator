@@ -315,6 +315,41 @@ describe('Length operations on native UTF-8 strings', () => {
       );
     }
   });
+
+  it('counts an initial byte-order mark in Ada text', () => {
+    const source = readFileSync(
+      'examples/rosetta/string-length/length.adb',
+      'utf8'
+    );
+    const withMark = source.replace('Report ("")', 'Report ("\uFEFFa")');
+    const meta = translator.toMeta(withMark, 'ada');
+    const emitted = translator.fromMeta(meta, 'ada');
+    expect(emitted).toContain(
+      'with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;'
+    );
+    expect(native(translator.translate(emitted, 'ada', 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n2\n4\n'
+    );
+    for (const [changed, operation] of [
+      [source.replace('" " & Sample', 'Sample'), 'TextLength'],
+      [source.replace(' - 1', ' - 2'), 'TextLength'],
+      [
+        source.replace('Encoding.UTF_8)', 'Encoding.UTF_16LE)'),
+        'TextUtf8Length',
+      ],
+      [
+        source.replace(
+          'with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;\n',
+          ''
+        ),
+        'TextLength',
+      ],
+    ]) {
+      expect(termsOf(translator.toMeta(changed, 'ada')).has(operation)).toBe(
+        false
+      );
+    }
+  });
 });
 
 describe('Qualified native text length expressions', () => {

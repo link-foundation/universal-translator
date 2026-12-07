@@ -14,6 +14,7 @@ const naturalSources = new Set(naturalLanguageIds());
 const defaultTargets = [
   'javascript',
   'javascript@es5',
+  'ada',
   'c',
   'cpp',
   'csharp',

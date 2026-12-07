@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use super::language_id::split_version;
 use super::names::{declared_names, neutral_name};
 use super::ontology::library_spellings;
-use super::{Node, name};
+use super::{Node, name, text};
 
 const ABS: &str = "library-absolute-value";
 const SCALAR_LENGTH: &str = "library-scalar-length";
@@ -400,6 +400,81 @@ fn python2_encoded_length(
     (is_utf8_encoding(codec) && type_of(&text).as_deref() == Some("text")).then_some(text)
 }
 
+const ADA_UTF8_PACKAGE: &str = "ada.strings.utf_encoding.wide_wide_strings";
+const ADA_UTF8_IMPORT: &str = "with ada.strings.utf_encoding.wide_wide_strings";
+
+fn ada_encoding_call(current: &Node, method: &str) -> bool {
+    current.is("Call")
+        && current.str("callee").is_some_and(|callee| {
+            callee.eq_ignore_ascii_case(&format!("{ADA_UTF8_PACKAGE}.{method}"))
+        })
+}
+
+fn ada_decoded_text(current: &Node, type_of: &impl Fn(&Node) -> Option<String>) -> Option<Node> {
+    let arguments = current.nodes("arguments");
+    let [input] = arguments.as_slice() else {
+        return None;
+    };
+    if !ada_encoding_call(current, "decode") {
+        return None;
+    }
+    if input.is("Text") {
+        return Some(text(input.str("value")?.strip_prefix(' ')?));
+    }
+    if input.is("Interpolation")
+        && let [prefix, operand] = input.nodes("parts").as_slice()
+        && is_text(prefix, " ")
+        && type_of(operand).as_deref() == Some("text")
+    {
+        return Some((*operand).clone());
+    }
+    None
+}
+
+fn ada_text_lengths(
+    current: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let left = current.node("left")?;
+    let right = current.node("right")?;
+    if current.str("operator") != Some("subtract")
+        || !left.is("AdaArrayLength")
+        || !right.is("Number")
+        || right.number("value") != Some(1.0)
+        || type_of(right).as_deref() != Some("integer")
+        || !source.imports.contains(ADA_UTF8_IMPORT)
+        || shadowed("ada")
+    {
+        return None;
+    }
+    let value = left.node("value")?;
+    if ada_encoding_call(value, "encode") {
+        let arguments = value.nodes("arguments");
+        let [decoded, scheme] = arguments.as_slice() else {
+            return None;
+        };
+        if !scheme.is("Name")
+            || !scheme
+                .str("name")
+                .is_some_and(|name| name.eq_ignore_ascii_case("ada.strings.utf_encoding.utf_8"))
+        {
+            return None;
+        }
+        return text_length(
+            "TextUtf8Length",
+            ada_decoded_text(decoded, type_of)?,
+            "Encode (UTF_8)'Length - 1",
+        );
+    }
+    text_length(
+        "TextLength",
+        ada_decoded_text(value, type_of)?,
+        "Decode'Length - 1",
+    )
+}
+
 fn pascal_system_argument<'a>(node: &'a Node, routine: &str) -> Option<&'a Node> {
     let (unit, name) = node
         .str("callee")
@@ -680,6 +755,9 @@ pub(super) fn resolve_expression(
         return None;
     }
     let (language, version) = split_version(language);
+    if current.is("Binary") && language == "ada" {
+        return ada_text_lengths(current, &type_of, source, &shadowed);
+    }
     if current.is("Binary") && language == "pascal" {
         return pascal_scalar_length(current, &type_of, &shadowed);
     }

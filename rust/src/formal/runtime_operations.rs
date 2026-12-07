@@ -177,6 +177,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
             emitter.runtime_operations.push((operation.kind, binding));
         }
     }
+    if emitter.id() == "ada" && used.contains("TextLength") {
+        emitter.uses.insert("ada-utf8-encoding");
+    }
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
@@ -230,7 +233,11 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         } else {
             emitter.expression(value)?
         };
-        args.push(written);
+        args.push(if emitter.id() == "ada" && emitter.built_text {
+            format!("Ada.Strings.Unbounded.To_String ({written})")
+        } else {
+            written
+        });
     }
     Ok(format!("{binding}({})", args.join(", ")))
 }

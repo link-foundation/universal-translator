@@ -1309,12 +1309,12 @@ impl Parser {
 
     pub(crate) fn postfix(&mut self) -> Parsed {
         self.concrete_rule("postfix", |parser| {
-            let value = parser.concrete_postfix().map(queries::query_call)?;
+            let value = parser.dialect.postfix(parser).map(queries::query_call)?;
             parser.objc_postfix(value)
         })
     }
 
-    fn concrete_postfix(&mut self) -> Parsed {
+    pub(crate) fn base_postfix(&mut self) -> Parsed {
         let mut expression = self.primary()?;
         loop {
             let mut offset = 0;

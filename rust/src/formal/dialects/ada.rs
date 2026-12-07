@@ -46,8 +46,25 @@ impl ParserDialect for Ada {
         let mut items = Vec::new();
         p.gather_comments(&mut items);
         while p.is("with") || p.is("use") {
-            p.skip_line();
-            p.skip_lines();
+            if p.accept("with") {
+                loop {
+                    let mut unit = p.expect_name()?;
+                    while p.accept(".") {
+                        unit.push('.');
+                        unit.push_str(&p.expect_name()?);
+                    }
+                    items.push(
+                        Node::new("Import")
+                            .with("text", format!("with {}", unit.to_ascii_lowercase())),
+                    );
+                    if !p.accept(",") {
+                        break;
+                    }
+                }
+                p.expect(";")?;
+            } else {
+                skip_declaration(p)?;
+            }
             p.gather_comments(&mut items);
         }
         p.expect("procedure")?;
@@ -117,7 +134,6 @@ impl ParserDialect for Ada {
         Ok(Node::new("Evaluate").with("expression", expression))
     }
 
-    /// Numbers'Length.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let value = p.base_primary()?;
         if value.is("Name")
@@ -134,9 +150,19 @@ impl ParserDialect for Ada {
             p.expect(")")?;
             return Ok(Node::new("AdaTextImage").with("value", operand));
         }
-        if value.is("Name") && p.is("'") && p.is_at("length", 1) {
+        Ok(value)
+    }
+
+    /// Both names and function results can be array attribute prefixes.
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        let value = p.base_postfix()?;
+        if p.is("'") && p.is_at("length", 1) {
             p.position += 2;
-            return Ok(Node::new("Length").with("array", value));
+            return Ok(if value.is("Name") {
+                Node::new("Length").with("array", value)
+            } else {
+                Node::new("AdaArrayLength").with("value", value)
+            });
         }
         Ok(value)
     }
@@ -820,6 +846,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("text-latin-1") {
         needed.push("Ada.Characters.Latin_1");
     }
+    if e.uses.contains("ada-utf8-encoding") {
+        needed.push("Ada.Strings.UTF_Encoding.Wide_Wide_Strings");
+    }
     for unit in &needed {
         if !units.iter().any(|used| used == unit) {
             e.line(&format!("with {unit};"));
@@ -853,4 +882,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
         }
         e.line("");
     }
+    e.depth += 1;
+    for line in crate::formal::runtime_operations::definitions(e) {
+        e.line(&line);
+    }
+    e.depth -= 1;
 }

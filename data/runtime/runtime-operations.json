@@ -136,6 +136,10 @@
     "TextLength": "long @NAME@(string text) {\n    import std.utf;\n    return cast(long) std.utf.count(text);\n}",
     "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}"
   },
+  "ada": {
+    "TextLength": "function @NAME@ (Text : String) return Long_Long_Integer is\nbegin\n    return Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (\" \" & Text)'Length - 1;\nend @NAME@;",
+    "TextUtf8Length": "function @NAME@ (Text : String) return Long_Long_Integer is\nbegin\n    return Text'Length;\nend @NAME@;"
+  },
   "pascal": {
     "TextLength": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(System.UnicodeStringToUCS4String(System.UTF8Decode(text))) - 1);\nend;",
     "TextUtf8Length": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(text));\nend;"

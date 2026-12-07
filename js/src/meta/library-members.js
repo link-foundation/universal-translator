@@ -502,6 +502,66 @@ const isCall = (value, callee, arity) =>
   value.arguments.length === arity;
 const isText = (node, value) => node?.kind === 'Text' && node.value === value;
 
+const adaUtf8Package = 'ada.strings.utf_encoding.wide_wide_strings';
+
+function adaEncodingCall(current, method, arity) {
+  return (
+    current?.kind === 'Call' &&
+    current.callee.toLowerCase() === `${adaUtf8Package}.${method}` &&
+    current.arguments.length === arity
+  );
+}
+
+function adaDecodedText(current, typeOf) {
+  if (!adaEncodingCall(current, 'decode', 1)) {
+    return undefined;
+  }
+  const input = current.arguments[0];
+  if (input.kind === 'Text' && input.value.startsWith(' ')) {
+    return { ...input, value: input.value.slice(1) };
+  }
+  if (input.kind === 'Interpolation' && input.parts.length === 2) {
+    const [prefix, text] = input.parts;
+    if (isText(prefix, ' ') && typeOf(text) === 'text') {
+      return text;
+    }
+  }
+  return undefined;
+}
+
+function adaTextLengths({ left, operator, right }, context) {
+  const { imports, shadowed, typeOf } = context;
+  if (
+    operator !== 'subtract' ||
+    left.kind !== 'AdaArrayLength' ||
+    right.kind !== 'Number' ||
+    right.value !== 1 ||
+    typeOf(right) !== 'integer' ||
+    !imports.has(`with ${adaUtf8Package}`) ||
+    shadowed('ada')
+  ) {
+    return undefined;
+  }
+  const encoded = adaEncodingCall(left.value, 'encode', 2);
+  const [decoded, scheme] = encoded ? left.value.arguments : [left.value];
+  if (
+    encoded &&
+    (scheme.kind !== 'Name' ||
+      scheme.name.toLowerCase() !== 'ada.strings.utf_encoding.utf_8')
+  ) {
+    return undefined;
+  }
+  const text = adaDecodedText(decoded, typeOf);
+  return (
+    text &&
+    textLengthOperation(
+      encoded ? 'TextUtf8Length' : 'TextLength',
+      text,
+      encoded ? "Encode (UTF_8)'Length - 1" : "Decode'Length - 1"
+    )
+  );
+}
+
 function pascalSystemArgument(current, routine) {
   if (
     current?.kind === 'Call' &&
@@ -765,6 +825,7 @@ const configuredTextLengths = {
 };
 
 const binaryTextLengths = {
+  ada: adaTextLengths,
   csharp: dotnetScalarLength,
   pascal: pascalScalarLength,
   python: python2ScalarLength,
