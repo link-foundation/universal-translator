@@ -1,6 +1,7 @@
 // Read and write the SQL syntax of closed recursive SQLite queries.
 import { asciiLowercase } from '../meta/names.js';
 import {
+  boundedCountedOutput,
   branchLimit,
   choice,
   condition,
@@ -11,6 +12,7 @@ import {
   stateBinding,
   validateTransitions,
 } from '../meta/sql-recurrence.js';
+import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 
 const identifier = (parser) => asciiLowercase(parser.expectName());
@@ -60,14 +62,15 @@ function cte(parser, fail) {
   skipNewlines(parser);
   const table = identifier(parser);
   parser.expect('(');
-  const columns = list(parser, identifier);
+  const names = list(parser, (p) => p.expectName());
+  const columns = names.map(asciiLowercase);
   parser.expect(')');
   parser.expect('as');
   parser.expect('(');
-  if (columns.length < 2 || new Set(columns).size !== columns.length) {
+  if (new Set(columns).size !== columns.length) {
     fail('expected a row key and distinct state columns');
   }
-  return { table, columns };
+  return { table, columns, names };
 }
 
 function seedRows(parser, seed, fail) {
@@ -171,6 +174,164 @@ function terminalRow(parser, state, fail) {
   return { result, stop };
 }
 
+function expectColumn(parser, expected, fail) {
+  if (identifier(parser) !== expected) {
+    fail(`expected the relation reference "${expected}"`);
+  }
+}
+
+function readIndex(parser, fail) {
+  const { type, value } = parser.next();
+  const index = Number(value);
+  if (
+    type !== 'number' ||
+    !/^\d+$/u.test(value) ||
+    !Number.isSafeInteger(index)
+  ) {
+    fail('expected a nonnegative safe integer index');
+  }
+  return index;
+}
+
+function expectIndex(parser, expected, fail) {
+  if (readIndex(parser, fail) !== expected) {
+    fail(`expected the index ${expected}`);
+  }
+}
+
+function expectText(parser, fail) {
+  const value = parser.expression();
+  if (value.kind !== 'Text') {
+    fail('expected literal SQLite text');
+  }
+  return value.value;
+}
+
+function nextIndex(parser, column, fail) {
+  expectColumn(parser, column, fail);
+  parser.expect('+');
+  expectIndex(parser, 1, fail);
+}
+
+function rangeQuery(parser, seed, fail) {
+  const [outside] = seed.columns;
+  parser.expect('select');
+  const start = readIndex(parser, fail);
+  parser.expect('where');
+  expectIndex(parser, start, fail);
+  parser.expect('<');
+  const end = readIndex(parser, fail);
+  parser.expect('union');
+  parser.expect('all');
+  parser.expect('select');
+  nextIndex(parser, outside, fail);
+  parser.expect('from');
+  expectColumn(parser, seed.table, fail);
+  parser.expect('where');
+  nextIndex(parser, outside, fail);
+  parser.expect('<');
+  expectIndex(parser, end, fail);
+  parser.expect(')');
+  return { start, end };
+}
+
+function rowQuery(parser, seed, state, fail) {
+  const [outside, inside, row] = state.columns;
+  if (
+    state.columns.length !== 3 ||
+    state.table === seed.table ||
+    outside !== seed.columns[0]
+  ) {
+    fail('expected a distinct row relation carrying the range index');
+  }
+  parser.expect('select');
+  expectColumn(parser, outside, fail);
+  parser.expect(',');
+  const position = readIndex(parser, fail);
+  parser.expect(',');
+  if (expectText(parser, fail) !== '') {
+    fail('expected each row to start empty');
+  }
+  parser.expect('from');
+  expectColumn(parser, seed.table, fail);
+  parser.expect('union');
+  parser.expect('all');
+  parser.expect('select');
+  expectColumn(parser, outside, fail);
+  parser.expect(',');
+  nextIndex(parser, inside, fail);
+  parser.expect(',');
+  expectColumn(parser, row, fail);
+  parser.expect('||');
+  const value = expectText(parser, fail);
+  parser.expect('from');
+  expectColumn(parser, state.table, fail);
+  parser.expect('where');
+  expectColumn(parser, inside, fail);
+  parser.expect('<');
+  let limit;
+  if (parser.peek().type === 'name') {
+    expectColumn(parser, outside, fail);
+  } else {
+    limit = readIndex(parser, fail);
+  }
+  parser.expect(')');
+  return { position, limit, value };
+}
+
+function countedOutput(parser, seed, fail) {
+  const bounds = rangeQuery(parser, seed, fail);
+  parser.expect(',');
+  const state = cte(parser, fail);
+  const row = rowQuery(parser, seed, state, fail);
+  const [outside, inside, output] = state.columns;
+  const terminal = terminalRow(parser, state, fail);
+  const { result, stop } = terminal;
+  const limit = row.limit === undefined ? name(outside) : number(row.limit);
+  const equivalent = (node, name) =>
+    node?.kind === 'Name' && asciiLowercase(node.name) === name;
+  if (
+    !equivalent(result, output) ||
+    stop.kind !== 'SqlBinary' ||
+    stop.operator !== 'greaterOrEqual' ||
+    !equivalent(stop.left, inside) ||
+    (limit.kind === 'Name'
+      ? !equivalent(stop.right, outside)
+      : stop.right.kind !== 'Number' ||
+        stop.right.type === 'real' ||
+        stop.right.value !== limit.value)
+  ) {
+    fail('expected only the first complete result for each row');
+  }
+  const plan = {
+    ...bounds,
+    ...row,
+    outer: seed.names[0],
+    inner: state.names[1],
+  };
+  if (!boundedCountedOutput(plan)) {
+    fail('expected bounded text output');
+  }
+  const inner = countingLoop(
+    plan.inner,
+    plan.position,
+    row.limit === undefined ? name(plan.outer) : limit,
+    [node('Print', { value: text(plan.value), newline: false })]
+  );
+  return countingLoop(plan.outer, plan.start, number(plan.end), [
+    inner,
+    node('Print', { value: text(''), newline: true }),
+  ]);
+}
+
+const countingLoop = (variable, start, end, statements) =>
+  node('CountingLoop', {
+    variable,
+    start: number(start),
+    end,
+    body: block(statements),
+  });
+
 export function readSqliteRecurrence(parser) {
   const { line } = parser.expect('with');
   const fail = (message) => {
@@ -181,6 +342,9 @@ export function readSqliteRecurrence(parser) {
   };
   parser.expect('recursive');
   const seed = cte(parser, fail);
+  if (seed.columns.length === 1) {
+    return countedOutput(parser, seed, fail);
+  }
   const rows = seedRows(parser, seed, fail);
   parser.expect(',');
   const state = cte(parser, fail);
@@ -214,6 +378,35 @@ export function readSqliteRecurrence(parser) {
   const plan = { rows, bindings, guard, next, result, ordered };
   validateTransitions(plan, fail, ordered);
   return liftRecursion(plan);
+}
+
+// The first relation enumerates rows. The second retains one terminal text
+// value per outer index, including rows whose inner loop has no iterations.
+export function writeSqliteCountedOutput(plan, identifier, quote) {
+  const outside = identifier(plan.outer);
+  const inside = identifier(plan.inner);
+  let column = 'ut_text';
+  while (
+    [plan.outer, plan.inner].some((name) => asciiLowercase(name) === column)
+  ) {
+    column += '_';
+  }
+  const { start, end, position, value } = plan;
+  const limit = plan.limit ?? outside;
+  return [
+    'WITH RECURSIVE',
+    `  ut_range(${outside}) AS (`,
+    `    SELECT ${start} WHERE ${start} < ${end}`,
+    '    UNION ALL',
+    `    SELECT ${outside} + 1 FROM ut_range WHERE ${outside} + 1 < ${end}`,
+    `  ), ut_lines(${outside}, ${inside}, ${column}) AS (`,
+    `    SELECT ${outside}, ${position}, '' FROM ut_range`,
+    '    UNION ALL',
+    `    SELECT ${outside}, ${inside} + 1, ${column} || ${quote(value)}`,
+    `    FROM ut_lines WHERE ${inside} < ${limit}`,
+    '  )',
+    `SELECT ${column} FROM ut_lines WHERE ${inside} >= ${limit} ORDER BY ${outside} ASC;`,
+  ].join('\n');
 }
 
 const spellings = new Map([

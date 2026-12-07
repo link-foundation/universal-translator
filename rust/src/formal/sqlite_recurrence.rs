@@ -1,15 +1,19 @@
 //! Read and write the SQL syntax of closed recursive SQLite queries.
+use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use crate::meta::sqlite_recurrence::{
-    BRANCH_LIMIT, Diagnostic, Plan, choice, condition, integer_expression, integer_literal,
-    lift_recursion, operator_complement, sql_binding, state_binding, validate_transitions,
+    BRANCH_LIMIT, CountedOutput, Diagnostic, Plan, choice, condition, integer_expression,
+    integer_literal, lift_recursion, operator_complement, sql_binding, state_binding,
+    validate_transitions,
 };
-use crate::meta::{GrammarError, Node};
+use crate::meta::tree::MAX_SAFE_INTEGER;
+use crate::meta::{GrammarError, Node, block, name, number, text};
 use std::collections::BTreeSet;
 
 struct Relation {
     table: String,
     columns: Vec<String>,
+    names: Vec<String>,
 }
 
 fn identifier(parser: &mut Parser) -> Parsed<String> {
@@ -60,14 +64,22 @@ fn cte(parser: &mut Parser, fail: Diagnostic) -> Parsed<Relation> {
     parser.skip_newlines();
     let table = identifier(parser)?;
     parser.expect("(")?;
-    let columns = list(parser, identifier)?;
+    let names = list(parser, Parser::expect_name)?;
+    let columns = names
+        .iter()
+        .map(|name| name.to_ascii_lowercase())
+        .collect::<Vec<_>>();
     parser.expect(")")?;
     parser.expect("as")?;
     parser.expect("(")?;
-    if columns.len() < 2 || columns.iter().collect::<BTreeSet<_>>().len() != columns.len() {
+    if columns.iter().collect::<BTreeSet<_>>().len() != columns.len() {
         return Err(fail("expected a row key and distinct state columns"));
     }
-    Ok(Relation { table, columns })
+    Ok(Relation {
+        table,
+        columns,
+        names,
+    })
 }
 
 fn seed_rows(
@@ -178,6 +190,188 @@ fn terminal_row(parser: &mut Parser, state: &Relation, fail: Diagnostic) -> Pars
     Ok((result, stop))
 }
 
+fn expect_column(parser: &mut Parser, expected: &str, fail: Diagnostic) -> Parsed<()> {
+    if identifier(parser)? != expected {
+        return Err(fail(&format!(
+            "expected the relation reference \"{expected}\""
+        )));
+    }
+    Ok(())
+}
+
+fn read_index(parser: &mut Parser, fail: Diagnostic) -> Parsed<u64> {
+    let token = parser.next()?;
+    let unsupported = || fail("expected a nonnegative safe integer index");
+    if token.kind != TokenType::Number {
+        return Err(unsupported());
+    }
+    token
+        .value
+        .parse::<u64>()
+        .ok()
+        .filter(|index| *index <= MAX_SAFE_INTEGER as u64)
+        .ok_or_else(unsupported)
+}
+
+fn expect_index(parser: &mut Parser, expected: u64, fail: Diagnostic) -> Parsed<()> {
+    if read_index(parser, fail)? != expected {
+        return Err(fail(&format!("expected the index {expected}")));
+    }
+    Ok(())
+}
+
+fn read_text(parser: &mut Parser, fail: Diagnostic) -> Parsed<String> {
+    let value = parser.expression()?;
+    if !value.is("Text") {
+        return Err(fail("expected literal SQLite text"));
+    }
+    Ok(value.str("value").unwrap_or("").into())
+}
+
+fn next_index(parser: &mut Parser, column: &str, fail: Diagnostic) -> Parsed<()> {
+    expect_column(parser, column, fail)?;
+    parser.expect("+")?;
+    expect_index(parser, 1, fail)
+}
+
+fn range_query(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Parsed<(u64, u64)> {
+    let outside = &seed.columns[0];
+    parser.expect("select")?;
+    let start = read_index(parser, fail)?;
+    parser.expect("where")?;
+    expect_index(parser, start, fail)?;
+    parser.expect("<")?;
+    let end = read_index(parser, fail)?;
+    parser.expect("union")?;
+    parser.expect("all")?;
+    parser.expect("select")?;
+    next_index(parser, outside, fail)?;
+    parser.expect("from")?;
+    expect_column(parser, &seed.table, fail)?;
+    parser.expect("where")?;
+    next_index(parser, outside, fail)?;
+    parser.expect("<")?;
+    expect_index(parser, end, fail)?;
+    parser.expect(")")?;
+    Ok((start, end))
+}
+
+fn row_query(
+    parser: &mut Parser,
+    seed: &Relation,
+    state: &Relation,
+    fail: Diagnostic,
+) -> Parsed<(u64, Option<u64>, String)> {
+    let error = || fail("expected a distinct row relation carrying the range index");
+    let [outside, inside, row] = state.columns.as_slice() else {
+        return Err(error());
+    };
+    if state.table == seed.table || outside != &seed.columns[0] {
+        return Err(error());
+    }
+    parser.expect("select")?;
+    expect_column(parser, outside, fail)?;
+    parser.expect(",")?;
+    let position = read_index(parser, fail)?;
+    parser.expect(",")?;
+    if !read_text(parser, fail)?.is_empty() {
+        return Err(fail("expected each row to start empty"));
+    }
+    parser.expect("from")?;
+    expect_column(parser, &seed.table, fail)?;
+    parser.expect("union")?;
+    parser.expect("all")?;
+    parser.expect("select")?;
+    expect_column(parser, outside, fail)?;
+    parser.expect(",")?;
+    next_index(parser, inside, fail)?;
+    parser.expect(",")?;
+    expect_column(parser, row, fail)?;
+    parser.expect("||")?;
+    let value = read_text(parser, fail)?;
+    parser.expect("from")?;
+    expect_column(parser, &state.table, fail)?;
+    parser.expect("where")?;
+    expect_column(parser, inside, fail)?;
+    parser.expect("<")?;
+    let limit = if parser.kind(0) == TokenType::Name {
+        expect_column(parser, outside, fail)?;
+        None
+    } else {
+        Some(read_index(parser, fail)?)
+    };
+    parser.expect(")")?;
+    Ok((position, limit, value))
+}
+
+fn counting_loop(variable: String, start: u64, end: Node, statements: Vec<Node>) -> Node {
+    Node::new("CountingLoop")
+        .with("variable", variable)
+        .with("start", number(start as f64))
+        .with("end", end)
+        .with("body", block(statements))
+}
+
+fn print(value: String, newline: bool) -> Node {
+    Node::new("Print")
+        .with("value", text(value))
+        .with("newline", newline)
+}
+
+fn counted_output(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Parsed {
+    let (start, end) = range_query(parser, seed, fail)?;
+    parser.expect(",")?;
+    let state = cte(parser, fail)?;
+    let (position, limit, value) = row_query(parser, seed, &state, fail)?;
+    let (result, stop) = terminal_row(parser, &state, fail)?;
+    let column_is = |node: &Node, expected: &str| {
+        node.is("Name")
+            && node
+                .str("name")
+                .is_some_and(|name| name.eq_ignore_ascii_case(expected))
+    };
+    if !column_is(&result, &state.columns[2])
+        || !stop.is("SqlBinary")
+        || stop.str("operator") != Some("greaterOrEqual")
+        || !stop
+            .node("left")
+            .is_some_and(|left| column_is(left, &state.columns[1]))
+        || !stop.node("right").is_some_and(|right| match limit {
+            Some(limit) => integer_literal(right) == Some(limit as f64),
+            None => column_is(right, &state.columns[0]),
+        })
+    {
+        return Err(fail("expected only the first complete result for each row"));
+    }
+    let plan = CountedOutput {
+        outer: seed.names[0].clone(),
+        inner: state.names[1].clone(),
+        start,
+        end,
+        position,
+        limit,
+        value,
+    };
+    if !plan.is_bounded() {
+        return Err(fail("expected bounded text output"));
+    }
+    let limit = plan
+        .limit
+        .map_or_else(|| name(plan.outer.clone()), |limit| number(limit as f64));
+    let inner = counting_loop(
+        plan.inner,
+        plan.position,
+        limit,
+        vec![print(plan.value, false)],
+    );
+    Ok(counting_loop(
+        plan.outer,
+        plan.start,
+        number(plan.end as f64),
+        vec![inner, print(String::new(), true)],
+    ))
+}
+
 pub(super) fn read(parser: &mut Parser) -> Parsed {
     let line = parser.current().line;
     let fail = |message: &str| {
@@ -189,6 +383,9 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("with")?;
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
+    if seed.columns.len() == 1 {
+        return counted_output(parser, &seed, &fail);
+    }
     let rows = seed_rows(parser, &seed, &fail)?;
     parser.expect(",")?;
     let state = cte(parser, &fail)?;
@@ -239,6 +436,32 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     };
     validate_transitions(&plan, &fail, ordered)?;
     Ok(lift_recursion(plan))
+}
+
+pub(crate) fn write_counted_output(
+    plan: CountedOutput,
+    identifier: impl Fn(&str) -> String,
+    quote: impl Fn(&str) -> String,
+) -> String {
+    let outside = identifier(&plan.outer);
+    let inside = identifier(&plan.inner);
+    let mut column = "ut_text".to_owned();
+    while plan.outer.eq_ignore_ascii_case(&column) || plan.inner.eq_ignore_ascii_case(&column) {
+        column.push('_');
+    }
+    let CountedOutput {
+        start,
+        end,
+        position,
+        value,
+        limit,
+        ..
+    } = plan;
+    let limit = limit.map_or_else(|| outside.clone(), |limit| limit.to_string());
+    let value = quote(&value);
+    format!(
+        "WITH RECURSIVE\n  ut_range({outside}) AS (\n    SELECT {start} WHERE {start} < {end}\n    UNION ALL\n    SELECT {outside} + 1 FROM ut_range WHERE {outside} + 1 < {end}\n  ), ut_lines({outside}, {inside}, {column}) AS (\n    SELECT {outside}, {position}, '' FROM ut_range\n    UNION ALL\n    SELECT {outside}, {inside} + 1, {column} || {value}\n    FROM ut_lines WHERE {inside} < {limit}\n  )\nSELECT {column} FROM ut_lines WHERE {inside} >= {limit} ORDER BY {outside} ASC;"
+    )
 }
 
 fn write_choice(value: &Node) -> String {

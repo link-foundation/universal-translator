@@ -7,7 +7,10 @@ import {
   sqlPrintedLength,
   sqlPrintedLiteral,
 } from '../../meta/sql-values.js';
-import { planSqliteRecurrence } from '../../meta/sql-recurrence.js';
+import {
+  planSqliteCountedOutput,
+  planSqliteRecurrence,
+} from '../../meta/sql-recurrence.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
@@ -15,6 +18,7 @@ import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
 import {
   readSqliteRecurrence,
+  writeSqliteCountedOutput,
   writeSqliteRecurrence,
 } from '../sqlite-recurrence.js';
 
@@ -578,8 +582,17 @@ const emitter = (Base) =>
       if (recurrence) {
         this.lines.push(writeSqliteRecurrence(recurrence));
       } else {
-        for (const item of program.main.statements) {
-          this.statement(item);
+        const countedOutput = planSqliteCountedOutput(program);
+        if (countedOutput) {
+          this.lines.push(
+            writeSqliteCountedOutput(countedOutput, identifier, (value) =>
+              this.quote(value)
+            )
+          );
+        } else {
+          for (const item of program.main.statements) {
+            this.statement(item);
+          }
         }
       }
       return this.lines.join('\n') + (this.lines.length ? '\n' : '');

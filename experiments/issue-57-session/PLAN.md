@@ -236,3 +236,8 @@ and Swift 1 execution are open. [Fixture recipe](../../examples/rosetta/README.m
 GameMaker now has an independently authored Loops/For source. Its bounded
 local buffer keeps output line endings and lifts back to nested loops in both
 engines. This brings Loops/For to 121 verified textual targets.
+
+The independent SQLite Loops/For query and both generated queries pass native
+execution and recursive read-back. The focused cases cover empty outer ranges,
+blank rows, quoted Unicode, duplicate rows and ordered output. Loops/For now
+verifies 122 of 123 textual targets. The Swift 1 runtime remains unavailable.

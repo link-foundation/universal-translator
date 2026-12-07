@@ -19,6 +19,30 @@ pub(crate) struct Plan {
     pub(crate) result: Node,
 }
 
+pub(crate) struct CountedOutput {
+    pub(crate) outer: String,
+    pub(crate) inner: String,
+    pub(crate) start: u64,
+    pub(crate) end: u64,
+    pub(crate) position: u64,
+    pub(crate) limit: Option<u64>,
+    pub(crate) value: String,
+}
+
+impl CountedOutput {
+    // Bound both the recursive row count and total work constructing text.
+    pub(crate) fn is_bounded(&self) -> bool {
+        let rows = self.end.saturating_sub(self.start) as u128;
+        let limit = self.limit.unwrap_or_else(|| self.end.saturating_sub(1));
+        let copies = limit.saturating_sub(self.position) as u128;
+        let work = rows * (copies + 1);
+        !self.value.is_empty()
+            && !self.value.contains(['\0', '\r', '\n'])
+            && work <= 20_000
+            && work * (copies * self.value.encode_utf16().count() as u128 + 1) <= 8_000_000
+    }
+}
+
 pub(crate) fn state_binding(index: usize) -> String {
     format!("sqlite-state{}", index + 1)
 }
@@ -687,7 +711,7 @@ fn recover_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<
 }
 
 // The ordinal tracks evaluation order separately from the mutable scalar.
-fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
+fn closed_main(program: &Node) -> Option<&Node> {
     let main = program.node("main")?;
     if ["definitions", "imports", "functions", "mainParameters"]
         .iter()
@@ -696,6 +720,11 @@ fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
     {
         return None;
     }
+    Some(main)
+}
+
+fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
+    let main = closed_main(program)?;
     let [initial, loop_] = executable_statements(main).try_into().ok()?;
     if !initial.is("Declaration") || initial.str("type") != Some("integer") || !loop_.is("While") {
         return None;
@@ -723,6 +752,55 @@ fn printed_loop_plan(program: &Node, fail: Diagnostic) -> Option<Plan> {
         next: vec![next],
         result,
     })
+}
+
+fn nonnegative_bound(node: &Node) -> Option<u64> {
+    let value = integer_literal(node)?;
+    (!value.is_sign_negative()).then_some(value as u64)
+}
+
+pub(crate) fn plan_counted_output(program: &Node) -> Option<CountedOutput> {
+    let [outer] = executable_statements(closed_main(program)?)
+        .try_into()
+        .ok()?;
+    let [inner, flush] = executable_statements(outer.node("body")?).try_into().ok()?;
+    let [write] = executable_statements(inner.node("body")?).try_into().ok()?;
+    if !outer.is("CountingLoop")
+        || !inner.is("CountingLoop")
+        || outer.node("step").is_some()
+        || inner.node("step").is_some()
+        || !flush.is("Print")
+        || flush.flag("newline") != Some(true)
+        || !flush
+            .node("value")
+            .is_some_and(|value| value.is("Text") && value.str("value") == Some(""))
+        || !write.is("Print")
+        || write.flag("newline") == Some(true)
+    {
+        return None;
+    }
+    let outside = outer.str("variable")?;
+    let inside = inner.str("variable")?;
+    let value = write.node("value")?;
+    if !value.is("Text") || outside.eq_ignore_ascii_case(inside) {
+        return None;
+    }
+    let inner_end = inner.node("end")?;
+    let limit = if inner_end.is("Name") && inner_end.str("name") == Some(outside) {
+        None
+    } else {
+        Some(nonnegative_bound(inner_end)?)
+    };
+    let plan = CountedOutput {
+        outer: outside.into(),
+        inner: inside.into(),
+        start: nonnegative_bound(outer.node("start")?)?,
+        end: nonnegative_bound(outer.node("end")?)?,
+        position: nonnegative_bound(inner.node("start")?)?,
+        limit,
+        value: value.str("value")?.into(),
+    };
+    plan.is_bounded().then_some(plan)
 }
 
 fn executable_statements(body: &Node) -> Vec<&Node> {

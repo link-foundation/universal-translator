@@ -6,6 +6,62 @@ use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
 #[test]
+fn sqlite_counted_output_preserves_nested_loops_and_complete_rows() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-for/triangle.sql");
+    let source = "for (let width = 1; width < 6; width++) {
+        for (let position = 0; position < width; position++) {
+            process.stdout.write('*');
+        }
+        console.log('');
+    }";
+    let fixed = source.replace("position < width", "position < 3");
+    for (from, to, input, translation) in [
+        ("sql", "javascript", sql, Some(source)),
+        ("javascript", "sql", source, None),
+        ("javascript", "sql", fixed.as_str(), None),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (translation, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    for (before, after) in [
+        ("WHERE 1 < 6", "WHERE 2 < 6"),
+        ("WHERE width + 1 < 6", "WHERE width + 1 < 7"),
+        ("position + 1", "position + 2"),
+        ("WHERE position >= width", "WHERE position > width"),
+        ("ORDER BY width ASC", "ORDER BY width DESC"),
+        ("SELECT width, 0, ''", "SELECT width, 0, '*'"),
+    ] {
+        assert!(
+            translator
+                .to_meta(&sql.replace(before, after), "sql")
+                .is_err()
+        );
+    }
+    assert!(
+        translator
+            .to_meta(&sql.replace("< 6", "< 10000000"), "sql")
+            .is_err()
+    );
+    for changed in [
+        source.replace("width < 6", "width < 10000000"),
+        source.replace("console.log('');", ""),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_recursive_cte_preserves_simultaneous_updates_and_output_order() {
     let translator = Translator::new();
     let sql = include_str!("../../experiments/issue-57-session/sqlite-recursive-state.sql");

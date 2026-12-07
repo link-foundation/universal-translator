@@ -268,6 +268,57 @@ describe('SQLite output from each scalar loop iteration', () => {
   });
 });
 
+describe('SQLite output from nested counted loops', () => {
+  const sql = readFileSync(
+    new URL('../../examples/rosetta/loops-for/triangle.sql', import.meta.url),
+    'utf8'
+  );
+  const source = `for (let width = 1; width < 6; width++) {
+    for (let position = 0; position < width; position++) {
+      process.stdout.write('*');
+    }
+    console.log('');
+  }`;
+
+  it('lifts both nested loops and writes their ordered complete rows', () => {
+    for (const [from, to, input, translation] of [
+      ['sql', 'javascript', sql, source],
+      ['javascript', 'sql', source],
+      ['javascript', 'sql', source.replace('position < width', 'position < 3')],
+    ]) {
+      const result = checkEquivalence(translator, {
+        source: input,
+        from,
+        to,
+        translation,
+      });
+      assert.equal(result.equivalent, true, JSON.stringify(result.differences));
+    }
+  });
+
+  it('rejects altered seeds, steps, guards and row ordering', () => {
+    for (const [before, after] of [
+      ['WHERE 1 < 6', 'WHERE 2 < 6'],
+      ['WHERE width + 1 < 6', 'WHERE width + 1 < 7'],
+      ['position + 1', 'position + 2'],
+      ['WHERE position >= width', 'WHERE position > width'],
+      ['ORDER BY width ASC', 'ORDER BY width DESC'],
+      ["SELECT width, 0, ''", "SELECT width, 0, '*'"],
+    ]) {
+      assert.throws(() => translator.toMeta(sql.replace(before, after), 'sql'));
+    }
+    assert.throws(() =>
+      translator.toMeta(sql.replaceAll('< 6', '< 10000000'), 'sql')
+    );
+    for (const changed of [
+      source.replace('width < 6', 'width < 10000000'),
+      source.replace("console.log('');", ''),
+    ]) {
+      assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+    }
+  });
+});
+
 describe('SQLite integer function compilation', () => {
   const source = readFileSync(
     new URL(

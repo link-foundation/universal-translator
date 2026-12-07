@@ -687,6 +687,93 @@ export function planSqliteRecurrence(program) {
 
 export const sqlBinding = (binding) => binding.replaceAll('-', '_');
 
+// Bound both the recursive row count and total work constructing text.
+export function boundedCountedOutput({ start, end, position, limit, value }) {
+  const rows = Math.max(0, end - start);
+  const copies = Math.max(0, (limit ?? end - 1) - position);
+  return (
+    value.length > 0 &&
+    !/[\0\r\n\uD800-\uDFFF]/u.test(value) &&
+    rows * (copies + 1) <= 20000 &&
+    rows * (copies + 1) * (copies * value.length + 1) <= 8000000
+  );
+}
+
+const unitLoopBody = (loop) =>
+  loop.kind === 'CountingLoop' && !loop.step
+    ? executable(loop.body?.statements)
+    : undefined;
+
+const finishesLine = (statement) =>
+  statement.kind === 'Print' &&
+  statement.newline === true &&
+  statement.value?.kind === 'Text' &&
+  statement.value.value === '';
+
+function countedOutputShape(program) {
+  const statements = executable(closedMain(program));
+  if (program.functions?.length || statements?.length !== 1) {
+    return undefined;
+  }
+  const [outer] = statements;
+  const outerBody = unitLoopBody(outer);
+  if (outerBody?.length !== 2) {
+    return undefined;
+  }
+  const [inner, flush] = outerBody;
+  const body = unitLoopBody(inner);
+  if (
+    body?.length !== 1 ||
+    body[0].kind !== 'Print' ||
+    body[0].newline ||
+    !finishesLine(flush)
+  ) {
+    return undefined;
+  }
+  return { outer, inner, written: body[0].value };
+}
+
+const nonnegativeBound = (part) =>
+  portableInteger(part, false) && part.value >= 0 ? part.value : undefined;
+
+export function planSqliteCountedOutput(program) {
+  const shape = countedOutputShape(program);
+  if (!shape) {
+    return undefined;
+  }
+  const { outer, inner, written } = shape;
+  if (
+    written?.kind !== 'Text' ||
+    asciiLowercase(outer.variable) === asciiLowercase(inner.variable)
+  ) {
+    return undefined;
+  }
+  const start = nonnegativeBound(outer.start);
+  const end = nonnegativeBound(outer.end);
+  const position = nonnegativeBound(inner.start);
+  const limit = nonnegativeBound(inner.end);
+  const dependent =
+    inner.end.kind === 'Name' && inner.end.name === outer.variable;
+  if (
+    start === undefined ||
+    end === undefined ||
+    position === undefined ||
+    (limit === undefined && !dependent)
+  ) {
+    return undefined;
+  }
+  const plan = {
+    outer: outer.variable,
+    inner: inner.variable,
+    start,
+    end,
+    position,
+    limit,
+    value: written.value,
+  };
+  return boundedCountedOutput(plan) ? plan : undefined;
+}
+
 export function normalizeSqliteRecurrence(program) {
   const plan = planSqliteRecurrence(program);
   if (!plan) {

@@ -17,7 +17,10 @@ import { parseLinks } from './links.js';
 import { ontologySources } from './ontology-sources.js';
 import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
-import { planSqliteRecurrence } from './sql-recurrence.js';
+import {
+  planSqliteCountedOutput,
+  planSqliteRecurrence,
+} from './sql-recurrence.js';
 
 const sourceOf = (file) => {
   const source = ontologySources[file];
@@ -778,7 +781,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
     target === 'sql' &&
     !route.ways?.length &&
     present.has('non-query-program') &&
-    planSqliteRecurrence(meta);
+    (planSqliteRecurrence(meta) || planSqliteCountedOutput(meta));
   for (const term of present) {
     if (
       sqliteRecurrence &&
