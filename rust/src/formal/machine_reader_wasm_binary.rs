@@ -266,21 +266,102 @@ fn read_memory(reader: &mut Reader<'_>) -> Result<u64> {
     Ok(minimum * WASM_PAGE_BYTES)
 }
 
-fn read_global(reader: &mut Reader<'_>) -> Result<Option<i128>> {
-    let value_type = reader.byte()?;
+struct Global {
+    kind: ValueKind,
+    mutable: bool,
+    initial: i128,
+}
+
+fn read_global(reader: &mut Reader<'_>) -> Result<Global> {
+    let kind = read_integer_type(reader, "only i32 and i64 globals are supported")?;
     let mutable = reader.byte()?;
-    if !matches!(value_type, 0x7f | 0x7e) || mutable > 1 {
-        return Err(reader.error("only i32 and i64 globals with valid mutability are supported"));
+    if mutable > 1 {
+        return Err(reader.error("invalid global mutability"));
     }
-    let i64 = value_type == 0x7e;
+    let wide = kind == Integer;
     reader.expect(
-        if i64 { 0x42 } else { 0x41 },
+        if wide { 0x42 } else { 0x41 },
         "expected a matching integer constant global initializer",
     )?;
-    let initial = reader.leb(if i64 { 64 } else { 32 }, true)?;
+    let initial = reader.leb(if wide { 64 } else { 32 }, true)?;
     reader.expect(0x0b, "unexpected instruction in global initializer")?;
-    // Only private immutable i64 reads can be lifted to a constant.
-    Ok((i64 && mutable == 0).then_some(initial))
+    Ok(Global {
+        kind,
+        mutable: mutable == 1,
+        initial,
+    })
+}
+
+fn global_address(slot: usize, index: usize) -> [Instruction; 3] {
+    [
+        Instruction::Load(slot),
+        Instruction::Push(index as f64),
+        Instruction::ElementIndex,
+    ]
+}
+
+fn global_initializers(globals: &[Global], slot: usize, code: &mut Vec<Instruction>) -> Result<()> {
+    use Instruction::{NewArray, Push, Store, StoreElement};
+    code.extend([Push(globals.len() as f64), Push(0.0), NewArray, Store(slot)]);
+    for (index, global) in globals
+        .iter()
+        .enumerate()
+        .filter(|(_, global)| global.mutable)
+    {
+        code.extend(global_address(slot, index));
+        code.extend([Push(integer(&global.initial.to_string())?), StoreElement]);
+    }
+    Ok(())
+}
+
+fn global_operation(
+    reader: &mut Reader<'_>,
+    opcode: u8,
+    globals: &[Global],
+    slot: Option<usize>,
+    code: &mut Vec<Instruction>,
+    new_slot: impl FnOnce(&str) -> usize,
+) -> Result<Operation> {
+    use Instruction::{Load, LoadElement, Push, Store, StoreElement};
+    let index = reader.uint()?;
+    let Some(global) = globals.get(index) else {
+        return Err(reader.error("unknown global index"));
+    };
+    let loading = opcode == 0x23;
+    if !global.mutable {
+        if !loading {
+            return Err(reader.error("cannot write an immutable global"));
+        }
+        return Ok(Operation {
+            instruction: Push(integer(&global.initial.to_string())?),
+            consumed: 0,
+            result: Some(global.kind),
+            expects: None,
+        });
+    }
+    let slot = slot.ok_or_else(|| {
+        reader.error("shared mutable globals require main as the only function export")
+    })?;
+    if loading {
+        code.extend(global_address(slot, index));
+        Ok(Operation {
+            instruction: LoadElement,
+            consumed: 0,
+            result: Some(global.kind),
+            expects: None,
+        })
+    } else {
+        let saved = new_slot("wasm_global_value");
+        code.push(Store(saved));
+        code.extend(global_address(slot, index));
+        code.push(Load(saved));
+        Ok(Operation {
+            instruction: StoreElement,
+            consumed: 1,
+            result: None,
+            expects: Some(global.kind),
+        })
+    }
 }
 
 struct DataSegment<'a> {
@@ -359,7 +440,7 @@ fn function_names(
     imports: usize,
     functions: usize,
     memory: &mut StaticMemory<'_>,
-) -> Result<Vec<String>> {
+) -> Result<(Vec<String>, bool)> {
     let mut names = vec![None; functions];
     let mut used = HashSet::new();
     read_vector(reader, |entry| {
@@ -393,13 +474,15 @@ fn function_names(
     if !used.contains("main") {
         return Err(GrammarError::new("WebAssembly module must export main"));
     }
-    Ok(names
+    let main_is_only_export = names.iter().filter(|name| name.is_some()).count() == 1;
+    let names = names
         .into_iter()
         .enumerate()
         .map(|(index, name)| {
             name.unwrap_or_else(|| fresh_name(format!("wasm_internal{index}"), &mut used))
         })
-        .collect())
+        .collect();
+    Ok((names, main_is_only_export))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -463,7 +546,8 @@ struct Calls<'a> {
     signatures: &'a [&'a Signature],
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
-    globals: &'a [Option<i128>],
+    globals: &'a [Global],
+    share_globals: bool,
     i32_helpers: RefCell<I32Helpers>,
 }
 
@@ -532,7 +616,10 @@ impl Calls<'_> {
                 return Err(reader.error("operand types do not match function parameters"));
             }
             return Ok(Operation {
-                instruction: Instruction::Call(name.clone(), consumed),
+                instruction: Instruction::Call(
+                    name.clone(),
+                    consumed + usize::from(self.share_globals),
+                ),
                 consumed,
                 result: signature.result,
                 expects: None,
@@ -587,6 +674,8 @@ fn read_operation(
     opcode: u8,
     values: &mut BodyValues,
     calls: &Calls<'_>,
+    code: &mut Vec<Instruction>,
+    new_slot: impl FnOnce(&str) -> usize,
 ) -> Result<Operation> {
     match opcode {
         0x41 => {
@@ -604,7 +693,7 @@ fn read_operation(
             true,
         )),
         0x20..=0x22 => {
-            let index = reader.uint()?;
+            let index = values.local_index(reader.uint()?);
             let Some(local) = values.locals.get_mut(index) else {
                 return Err(reader.error("unknown local index"));
             };
@@ -624,21 +713,23 @@ fn read_operation(
                 })
             }
         }
-        0x23 => {
-            let index = reader.uint()?;
-            let Some(global) = calls.globals.get(index) else {
-                return Err(reader.error("unknown global index"));
-            };
-            let Some(value) = global else {
-                return Err(reader.error("only immutable i64 globals can be read"));
-            };
-            Ok(Operation::integers(
-                Instruction::Push(integer(&value.to_string())?),
-                0,
-                true,
-            ))
+        0x23 | 0x24 => global_operation(
+            reader,
+            opcode,
+            calls.globals,
+            values.global_slot,
+            code,
+            new_slot,
+        ),
+        0x10 => {
+            let operation = calls.read(reader, &values.stack)?;
+            if matches!(operation.instruction, Instruction::Call(_, _))
+                && let Some(slot) = values.global_slot
+            {
+                code.push(Instruction::Load(slot));
+            }
+            Ok(operation)
         }
-        0x10 => calls.read(reader, &values.stack),
         0x1a => Ok(Operation {
             instruction: Instruction::Pop,
             consumed: 1,
@@ -741,9 +832,17 @@ fn i32_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Pro
 struct BodyValues {
     stack: Vec<ValueKind>,
     locals: Vec<Option<ValueKind>>,
+    params: usize,
+    global_slot: Option<usize>,
 }
 
 impl BodyValues {
+    fn local_index(&self, index: usize) -> usize {
+        index.saturating_add(usize::from(
+            self.global_slot.is_some() && index >= self.params,
+        ))
+    }
+
     fn apply(&mut self, reader: &Reader<'_>, operation: &Operation, nested: bool) -> Result<()> {
         let start = self
             .stack
@@ -927,7 +1026,11 @@ impl StructuredControl {
     }
 }
 
-fn local_slots(reader: &mut Reader<'_>, params: &[ValueKind]) -> Result<Vec<Option<ValueKind>>> {
+fn local_slots(
+    reader: &mut Reader<'_>,
+    params: &[ValueKind],
+    share_globals: bool,
+) -> Result<Vec<Option<ValueKind>>> {
     let groups = reader.vector(|reader| {
         let count = reader.uint()?;
         let kind = match reader.byte()? {
@@ -944,8 +1047,12 @@ fn local_slots(reader: &mut Reader<'_>, params: &[ValueKind]) -> Result<Vec<Opti
     if slots > MAX_ITEMS {
         return Err(reader.error("too many local slots"));
     }
-    let mut locals = Vec::with_capacity(slots);
+    let mut locals = Vec::with_capacity(slots + usize::from(share_globals));
     locals.extend(params.iter().copied().map(Some));
+    if share_globals {
+        // The global-state array is hidden from the original local indices.
+        locals.push(None);
+    }
     for (count, kind) in groups {
         locals.resize(locals.len() + count, kind);
     }
@@ -963,15 +1070,26 @@ fn read_body(
     if name == "main" && (!params.is_empty() || result.is_some()) {
         return Err(reader.error("main must have no parameters or results"));
     }
-    let locals = local_slots(&mut reader, params)?;
+    let global_slot = calls.share_globals.then_some(params.len());
+    let state_slots = usize::from(calls.share_globals);
+    let locals = local_slots(&mut reader, params, calls.share_globals)?;
     let mut used = calls.names.iter().cloned().collect();
     let mut slot_names = (0..locals.len())
-        .map(|slot| fresh_name(format!("wasm_local{slot}"), &mut used))
+        .map(|slot| {
+            let base = if Some(slot) == global_slot {
+                "wasm_globals".to_owned()
+            } else {
+                format!("wasm_local{slot}")
+            };
+            fresh_name(base, &mut used)
+        })
         .collect::<Vec<_>>();
     let mut code = Vec::new();
     let mut values = BodyValues {
         stack: Vec::new(),
         locals,
+        params: params.len(),
+        global_slot,
     };
     let mut control = StructuredControl::default();
     let mut memory = None;
@@ -1013,7 +1131,13 @@ fn read_body(
             } else {
                 Instruction::ReturnNothing
             });
-            let mut initializers: Vec<_> = values.initializers(params.len()).collect();
+            let mut initializers: Vec<_> =
+                values.initializers(params.len() + state_slots).collect();
+            if name == "main"
+                && let Some(slot) = global_slot
+            {
+                global_initializers(calls.globals, slot, &mut initializers)?;
+            }
             let memory_slot = memory.as_ref().map(|memory: &WordMemory| memory.slot);
             if let Some(memory) = memory {
                 initializers.extend(memory.initializers(calls));
@@ -1022,13 +1146,13 @@ fn read_body(
             initializers.extend(code);
             let mut body = procedure(
                 name.clone(),
-                params.len(),
+                params.len() + if name == "main" { 0 } else { state_slots },
                 slot_names,
                 result.is_some(),
                 Vec::new(),
                 initializers,
             );
-            if let Some(slot) = memory_slot {
+            for slot in global_slot.into_iter().chain(memory_slot) {
                 mark_array(&mut body, slot);
             }
             return Ok(body);
@@ -1046,7 +1170,11 @@ fn read_body(
             };
             memory.operation(&mut reader, opcode, calls, &mut code)?
         } else {
-            read_operation(&mut reader, opcode, &mut values, calls)?
+            read_operation(&mut reader, opcode, &mut values, calls, &mut code, |base| {
+                let slot = slot_names.len();
+                slot_names.push(fresh_name(base.into(), &mut used));
+                slot
+            })?
         };
         values.apply(&reader, &operation, control.is_nested())?;
         if opcode == 0x22
@@ -1121,7 +1249,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         remaining_text_bytes: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
         data: read_vector(parts[11].take(), |item| read_data(item, size))?,
     };
-    let names = function_names(
+    let (names, main_is_only_export) = function_names(
         parts[7].take(),
         imports.len(),
         signatures.len(),
@@ -1134,6 +1262,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         names: &names,
         memory: &memory,
         globals: &globals,
+        share_globals: main_is_only_export && globals.iter().any(|global| global.mutable),
         i32_helpers: RefCell::new(I32Helpers {
             used_names: names.iter().cloned().collect(),
             procedures: Vec::new(),

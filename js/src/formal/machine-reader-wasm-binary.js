@@ -308,34 +308,78 @@ function readMemory(reader) {
 }
 
 function readGlobal(reader) {
-  const type = reader.byte();
+  const kind = readIntegerType(
+    reader,
+    'only i32 and i64 globals are supported'
+  );
   const mutable = reader.byte();
-  if ((type !== 0x7f && type !== 0x7e) || mutable > 1) {
-    throw reader.error(
-      'only i32 and i64 globals with valid mutability are supported'
-    );
+  if (mutable > 1) {
+    throw reader.error('invalid global mutability');
   }
-  const i64 = type === 0x7e;
+  const wide = kind === integerValue;
   reader.expect(
-    i64 ? 0x42 : 0x41,
+    wide ? 0x42 : 0x41,
     'expected a matching integer constant global initializer'
   );
-  const initial = reader.leb(i64 ? 64 : 32, true);
+  const initial = reader.leb(wide ? 64 : 32, true);
   reader.expect(0x0b, 'unexpected instruction in global initializer');
-  // Only private immutable i64 reads can be lifted to a constant.
-  return i64 && mutable === 0 ? initial : null;
+  return { kind, mutable: mutable === 1, initial };
 }
 
-function readGlobalValue(reader, globals) {
+function globalAddress(slot, index) {
+  return [['load', slot], ['push', index], ['element-index']];
+}
+
+function globalInitializers(globals, slot) {
+  const code = [
+    ['push', globals.length],
+    ['push', 0],
+    ['new-array'],
+    ['store', slot],
+  ];
+  for (const [index, global] of globals.entries()) {
+    if (global.mutable) {
+      code.push(
+        ...globalAddress(slot, index),
+        ['push', integer(global.initial)],
+        ['store-element']
+      );
+    }
+  }
+  return code;
+}
+
+function readGlobalOperation(reader, opcode, globals, globalSlot, newSlot) {
   const index = reader.uint();
-  if (index >= globals.length) {
+  const global = globals[index];
+  if (!global) {
     throw reader.error('unknown global index');
   }
-  const value = globals[index];
-  if (value === null) {
-    throw reader.error('only immutable i64 globals can be read');
+  const { kind, mutable, initial } = global;
+  const loading = opcode === 0x23;
+  if (!mutable) {
+    if (!loading) {
+      throw reader.error('cannot write an immutable global');
+    }
+    return [['push', integer(initial)], 0, kind];
   }
-  return integer(value);
+  if (globalSlot === undefined) {
+    throw reader.error(
+      'shared mutable globals require main as the only function export'
+    );
+  }
+  const address = globalAddress(globalSlot, index);
+  if (loading) {
+    return [['load-element'], 0, kind, null, address];
+  }
+  const saved = newSlot('wasm_global_value');
+  return [
+    ['store-element'],
+    1,
+    undefined,
+    kind,
+    [['store', saved], ...address, ['load', saved]],
+  ];
 }
 
 function readData(reader, memoryBytes) {
@@ -439,11 +483,12 @@ function exportNames(reader, imports, functions, memory) {
   }
   return functions.map((type, index) => ({
     ...type,
+    exported: names.has(index),
     name: names.get(index) ?? freshName(`wasm_internal${index}`, seen),
   }));
 }
 
-function readCall(reader, callable, stack) {
+function readCall(reader, callable, { stack, globalSlot }) {
   const target = callable[reader.uint()];
   if (!target || target.name === 'main' || isStaticText(target)) {
     throw reader.error('unsupported call target');
@@ -459,10 +504,17 @@ function readCall(reader, callable, stack) {
   ) {
     throw reader.error('operand types do not match function parameters');
   }
-  return [['call', target.name, params.length], params.length, result, null];
+  const state = globalSlot === undefined ? [] : [['load', globalSlot]];
+  return [
+    ['call', target.name, params.length + state.length],
+    params.length,
+    result,
+    null,
+    state,
+  ];
 }
 
-function readOperation(reader, opcode, values, context, memoryAccess) {
+function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
   const { callable, memory, globals } = context;
   if (opcode === 0x41) {
     const value = reader.leb(32, true);
@@ -478,7 +530,7 @@ function readOperation(reader, opcode, values, context, memoryAccess) {
     return [['push', integer(reader.leb(64, true))], 0, integerValue];
   }
   if ([0x20, 0x21, 0x22].includes(opcode)) {
-    const index = reader.uint();
+    const index = values.localIndex(reader.uint());
     if (index >= values.locals.length) {
       throw reader.error('unknown local index');
     }
@@ -486,11 +538,17 @@ function readOperation(reader, opcode, values, context, memoryAccess) {
       ? [['load', index], 0, (values.locals[index] ??= integerValue)]
       : [['store', index], 1, undefined, null];
   }
-  if (opcode === 0x23) {
-    return [['push', readGlobalValue(reader, globals)], 0, integerValue];
+  if (opcode === 0x23 || opcode === 0x24) {
+    return readGlobalOperation(
+      reader,
+      opcode,
+      globals,
+      values.globalSlot,
+      newSlot
+    );
   }
   if (opcode === 0x10) {
-    return readCall(reader, callable, values.stack);
+    return readCall(reader, callable, values);
   }
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
@@ -593,9 +651,17 @@ function i32Procedure(name, slotNames, code) {
 }
 
 class BodyValues {
-  constructor(locals) {
+  constructor(locals, params, globalSlot) {
     this.stack = [];
     this.locals = locals;
+    this.params = params;
+    this.globalSlot = globalSlot;
+  }
+
+  localIndex(index) {
+    return (
+      index + Number(this.globalSlot !== undefined && index >= this.params)
+    );
   }
 
   apply(
@@ -764,7 +830,7 @@ class StructuredControl {
   }
 }
 
-function localSlots(reader, params) {
+function localSlots(reader, params, shareGlobals) {
   const groups = reader.vector(() => {
     const count = reader.uint();
     const width = reader.byte();
@@ -782,10 +848,53 @@ function localSlots(reader, params) {
     throw reader.error('too many local slots');
   }
   const locals = [...params];
+  if (shareGlobals) {
+    // The global-state array is hidden from the original local indices.
+    locals.push(undefined);
+  }
   for (const { count, kind } of groups) {
     locals.push(...Array(count).fill(kind));
   }
   return locals;
+}
+
+function finishBody(reader, opcode, type, context, body) {
+  const { name, params, result } = type;
+  const { values, control, code, slotNames, memoryAccess } = body;
+  if (opcode === 0x0f) {
+    if (control.frames.length) {
+      throw reader.error('return from inside a block or loop is unsupported');
+    }
+    reader.expect(0x0b, 'unsupported instructions after return');
+  }
+  reader.finish();
+  if (values.stack.length > 1 || values.stack[0] !== result) {
+    throw reader.error('unexpected values on the function stack');
+  }
+  code.push([result ? 'return' : 'return-nothing']);
+  context.memoryProcedures.push(...memoryAccess.helpers());
+  const { globalSlot } = values;
+  const stateSlots = Number(globalSlot !== undefined);
+  const slotTypes = memoryAccess.slotTypes();
+  if (stateSlots) {
+    slotTypes[globalSlot] = 'array';
+  }
+  return {
+    name,
+    parameterCount: params.length + (name === 'main' ? 0 : stateSlots),
+    slotNames,
+    slotTypes,
+    returns: !!result,
+    comments: [],
+    code: [
+      ...values.initializers(params.length + stateSlots),
+      ...(name === 'main' && stateSlots
+        ? globalInitializers(context.globals, globalSlot)
+        : []),
+      ...memoryAccess.initializers(),
+      ...code,
+    ],
+  };
 }
 
 function readBody(reader, type, context) {
@@ -793,13 +902,14 @@ function readBody(reader, type, context) {
   if (name === 'main' && (params.length !== 0 || result)) {
     throw reader.error('main must have no parameters or results');
   }
-  const locals = localSlots(reader, params);
+  const globalSlot = context.shareGlobals ? params.length : undefined;
+  const locals = localSlots(reader, params, context.shareGlobals);
   const used = new Set(context.functionNames);
   const slotNames = Array.from({ length: locals.length }, (_, i) =>
-    freshName(`wasm_local${i}`, used)
+    freshName(i === globalSlot ? 'wasm_globals' : `wasm_local${i}`, used)
   );
   const code = [];
-  const values = new BodyValues(locals);
+  const values = new BodyValues(locals, params.length, globalSlot);
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
   const memoryAccess = new WasmMemoryAccess(
     context.memory,
@@ -833,40 +943,21 @@ function readBody(reader, type, context) {
       continue;
     }
     if (opcode === 0x0f || opcode === 0x0b) {
-      if (opcode === 0x0f) {
-        if (control.frames.length) {
-          throw reader.error(
-            'return from inside a block or loop is unsupported'
-          );
-        }
-        reader.expect(0x0b, 'unsupported instructions after return');
-      }
-      reader.finish();
-      if (values.stack.length > 1 || values.stack[0] !== result) {
-        throw reader.error('unexpected values on the function stack');
-      }
-      code.push([result ? 'return' : 'return-nothing']);
-      context.memoryProcedures.push(...memoryAccess.helpers());
-      return {
-        name,
-        parameterCount: params.length,
+      return finishBody(reader, opcode, type, context, {
+        values,
+        control,
+        code,
         slotNames,
-        slotTypes: memoryAccess.slotTypes(),
-        returns: !!result,
-        comments: [],
-        code: [
-          ...values.initializers(params.length),
-          ...memoryAccess.initializers(),
-          ...code,
-        ],
-      };
+        memoryAccess,
+      });
     }
     const operation = readOperation(
       reader,
       opcode,
       values,
       context,
-      memoryAccess
+      memoryAccess,
+      newSlot
     );
     append(operation, step);
     if (opcode === 0x22) {
@@ -905,11 +996,15 @@ export function readWasmBinary(source) {
   };
   const named = exportNames(parts.get(7), imports, functions, memory);
   const functionNames = named.map(({ name }) => name);
+  const globals = readVector(parts.get(6), readGlobal);
   const context = {
     callable: [...imports, ...named],
     functionNames,
     memory,
-    globals: readVector(parts.get(6), readGlobal),
+    globals,
+    shareGlobals:
+      globals.some(({ mutable }) => mutable) &&
+      named.filter(({ exported }) => exported).length === 1,
     i32Procedures: new Map(),
     memoryProcedures: [],
     usedFunctions: new Set(functionNames),

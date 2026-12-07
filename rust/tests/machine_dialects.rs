@@ -32,6 +32,7 @@ const WASM_I32_MEMORY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-i32-memory.wasm");
 const WASM_NUMERIC_SIGNATURES: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-numeric-signatures.wasm");
+const WASM_GLOBALS: &[u8] = include_bytes!("../../examples/programs/binary/wasm-globals.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -457,30 +458,61 @@ fn accepts_a_private_unused_webassembly_function_table() {
 }
 
 #[test]
-fn lifts_private_immutable_i64_webassembly_globals() {
+fn lifts_private_immutable_integer_webassembly_globals() {
     let prefix = [
         0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0,
     ];
-    let globals = [6, 11, 2, 0x7f, 1, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b];
+    let globals = [6, 11, 2, 0x7f, 0, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b];
     let export = [7, 8, 1, 4, b'm', b'a', b'i', b'n', 0, 0];
-    let mut body = [10, 7, 1, 5, 0, 0x23, 1, 0x1a, 0x0b];
+    let mut body = [10, 10, 1, 8, 0, 0x23, 0, 0x1a, 0x23, 1, 0x1a, 0x0b];
     let module = [&prefix[..], &globals, &export, &body].concat();
     assert_eq!(
         read_wasm_binary(&module).unwrap().main.code,
         [
+            Instruction::Push(0.0),
+            Instruction::Pop,
             Instruction::Push(-1.0),
             Instruction::Pop,
             Instruction::ReturnNothing
         ]
     );
 
-    for (index, message) in [
-        (0, "only immutable i64 globals can be read"),
-        (2, "unknown global index"),
+    body[6] = 2;
+    let module = [&prefix[..], &globals, &export, &body].concat();
+    let error = read_wasm_binary(&module).unwrap_err().to_string();
+    assert!(error.contains("unknown global index"), "{error}");
+}
+
+#[test]
+fn shares_mutable_webassembly_globals_between_defined_functions() {
+    let machine = read_wasm_binary(WASM_GLOBALS).unwrap();
+    assert_eq!(machine.main.slot_names[0], "wasm_globals");
+    assert!(machine.main.slot_arrays[0]);
+    let update = &machine.functions[0];
+    let bump = &machine.functions[1];
+    assert_eq!(update.parameter_count, 3);
+    assert_eq!(
+        update.slot_names[..4],
+        ["wasm_local0", "wasm_local1", "wasm_globals", "wasm_local3"]
+    );
+    assert!(update.slot_arrays[2]);
+    assert!(bump.slot_arrays[0]);
+    assert!(
+        bump.code
+            .contains(&Instruction::Call(update.name.clone(), 3))
+    );
+
+    for (encoding, position, replacement, message) in [
+        ([0x20, 1, 0x24, 2], 1, 0, "expected integer operands"),
+        ([0x22, 2, 0x24, 0], 3, 1, "cannot write an immutable global"),
     ] {
-        body[6] = index;
-        let module = [&prefix[..], &globals, &export, &body].concat();
-        let error = read_wasm_binary(&module).unwrap_err().to_string();
+        let mut source = WASM_GLOBALS.to_vec();
+        let offset = source
+            .windows(encoding.len())
+            .position(|bytes| bytes == encoding)
+            .unwrap();
+        source[offset + position] = replacement;
+        let error = read_wasm_binary(&source).unwrap_err().to_string();
         assert!(error.contains(message), "{error}");
     }
 }

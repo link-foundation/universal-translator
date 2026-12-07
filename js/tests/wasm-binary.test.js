@@ -42,6 +42,9 @@ const numericSignatures = readFileSync(
     import.meta.url
   )
 );
+const globals = readFileSync(
+  new URL('../../examples/programs/binary/wasm-globals.wasm', import.meta.url)
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -378,30 +381,65 @@ describe('WebAssembly binary', () => {
     const invalidLimits = moduleWithBody(body, [4, 5, 1, 0x70, 1, 2, 1]);
     expect(() => readWasmBinary(invalidLimits)).toThrow('invalid table limits');
   });
+});
 
-  it('lifts a private immutable i64 global as its initialized value', () => {
-    const body = [0, 0x23, 1, 0x1a, 0x0b];
-    const globals = [
-      6, 11, 2, 0x7f, 1, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b,
+describe('WebAssembly binary globals', () => {
+  it('lifts private immutable integer globals as their initialized values', () => {
+    const body = [0, 0x23, 0, 0x1a, 0x23, 1, 0x1a, 0x0b];
+    const section = [
+      6, 11, 2, 0x7f, 0, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b,
     ];
-    const input = moduleWithBody(body, globals);
+    const input = moduleWithBody(body, section);
     expect(globalThis.WebAssembly.validate(input)).toBe(true);
     expect(readWasmBinary(input).main.code).toEqual([
+      ['push', 0],
+      ['pop'],
       ['push', -1],
       ['pop'],
       ['return-nothing'],
     ]);
-
-    const mutable = moduleWithBody([0, 0x23, 0, 0x1a, 0x0b], globals);
-    expect(globalThis.WebAssembly.validate(mutable)).toBe(true);
-    expect(() => readWasmBinary(mutable)).toThrow(
-      'only immutable i64 globals can be read'
-    );
     expect(() =>
-      readWasmBinary(moduleWithBody([0, 0x23, 2, 0x1a, 0x0b], globals))
+      readWasmBinary(moduleWithBody([0, 0x23, 2, 0x1a, 0x0b], section))
     ).toThrow('unknown global index');
   });
 
+  it('shares mutable integer globals across calls without shifting Wasm locals', async () => {
+    expect(await runWasm(globals)).toBe('1\n6\n-19\n11\n11\n1099511627776\n');
+    const { main, functions } = readWasmBinary(globals);
+    expect(main.slotNames[0]).toBe('wasm_globals');
+    expect(main.slotTypes[0]).toBe('array');
+    const [update, bump] = functions;
+    expect(update.slotNames.slice(0, 4)).toEqual([
+      'wasm_local0',
+      'wasm_local1',
+      'wasm_globals',
+      'wasm_local3',
+    ]);
+    expect(bump.slotTypes[0]).toBe('array');
+    expect(
+      bump.code.some(
+        ([opcode, name, count]) =>
+          opcode === 'call' && name === update.name && count === 3
+      )
+    ).toBe(true);
+  });
+
+  it('rejects global writes with the wrong width or to immutable globals', () => {
+    for (const [encoding, position, replacement, message] of [
+      [[0x20, 1, 0x24, 2], 1, 0, 'expected integer operands'],
+      [[0x22, 2, 0x24, 0], 3, 1, 'cannot write an immutable global'],
+    ]) {
+      const source = Buffer.from(globals);
+      const offset = source.indexOf(Buffer.from(encoding));
+      expect(offset).toBeGreaterThan(0);
+      source[offset + position] = replacement;
+      expect(globalThis.WebAssembly.validate(source)).toBe(false);
+      expect(() => readWasmBinary(source)).toThrow(message);
+    }
+  });
+});
+
+describe('WebAssembly binary program lifting', () => {
   it('decodes executable instructions and uses the ordinary machine lifting stage', () => {
     const { functions, main: entry } = readWasmBinary(fixture);
     expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([
