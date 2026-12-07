@@ -19,7 +19,7 @@ import {
   writeFileBytes,
 } from '../../common-library/common-library.mjs';
 
-export async function runWat(file, options) {
+export function assembleWat(file) {
   const directory = mkdtempSync(join(tmpdir(), 'wat-'));
   try {
     const binary = join(directory, 'program.wasm');
@@ -31,10 +31,14 @@ export async function runWat(file, options) {
     if (assembled.status !== 0) {
       throw new Error(assembled.stderr || String(assembled.error));
     }
-    return await runWasm(readFileSync(binary), options);
+    return readFileSync(binary);
   } finally {
     rmSync(directory, { recursive: true });
   }
+}
+
+export async function runWat(file, options) {
+  return await runWasm(assembleWat(file), options);
 }
 
 function hostOperations(exports, write, args, decoder) {

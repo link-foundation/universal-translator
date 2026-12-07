@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import task from '../../examples/rosetta/832.json' with { type: 'json' };
+import { assembleWat } from '../../examples/programs/run-wasm.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   assertBehavior,
@@ -15,12 +15,7 @@ const source = new URL(
   import.meta.url
 );
 const wasm = readFileSync(new URL('length.wasm', source));
-const assembled = execFileSync(process.env.WAT2WASM || 'wat2wasm', [
-  fileURLToPath(source),
-  '-o',
-  '-',
-]);
-assert.deepEqual(assembled, wasm);
+assert.deepEqual(assembleWat(fileURLToPath(source)), wasm);
 assert.equal(
   readFileSync(new URL('Main.java', source), 'utf8'),
   task.sources.java
