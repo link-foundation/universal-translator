@@ -18,7 +18,7 @@ use super::machine_reader_shared::{
     read_error, trimmed_lines,
 };
 use super::machine_reader_shared::{machine_types, real_arithmetic, real_bits, typed_procedure};
-use super::machine_reals::native_source;
+use super::machine_reals::{native_source, opposite};
 use crate::emission_map::{
     Origins, active_origins, clone_source_line, current, line_origins, register_instructions,
 };
@@ -123,6 +123,10 @@ struct LlvmConstants {
 }
 
 const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
+const BLOCK_LABEL: &str = r"^([-A-Za-z0-9$._]+):(?:\s*;.*)?$";
+const JUMP: &str = r"^br label %([-A-Za-z0-9$._]+)$";
+const CONDITIONAL_JUMP: &str =
+    r"^br i1 (\S+), label %([-A-Za-z0-9$._]+), label %([-A-Za-z0-9$._]+)$";
 
 /// How often each temporary is used.
 fn use_counts(lines: &[String]) -> HashMap<String, i64> {
@@ -254,19 +258,73 @@ fn line_rules() -> Vec<(Line, Regex)> {
             Line::Puts,
             pattern_regex(&format!(r"^call i32 @puts\(ptr @({GLOBAL_NAME})\)$")),
         ),
-        (Line::Branch, pattern_regex(r"^br label %(\S+)$")),
-        (
-            Line::ConditionalBranch,
-            pattern_regex(r"^br i1 (\S+), label %(\S+), label %\S+$"),
-        ),
+        (Line::Branch, pattern_regex(JUMP)),
+        (Line::ConditionalBranch, pattern_regex(CONDITIONAL_JUMP)),
         (Line::ReturnNothing, pattern_regex(r"^ret (?:void|i32 0)$")),
         (
             Line::ReturnValue,
             pattern_regex(r"^ret (?:i64|double) (\S+)$"),
         ),
         (Line::Unreachable, pattern_regex(r"^unreachable$")),
-        (Line::Label, pattern_regex(r"^([\w.]+):$")),
+        (Line::Label, pattern_regex(BLOCK_LABEL)),
     ]
+}
+
+#[derive(Default)]
+struct BranchLayout<'a> {
+    branches: HashMap<usize, (&'a str, bool)>,
+    destinations: HashSet<&'a str>,
+    fallthroughs: HashSet<&'a str>,
+}
+
+fn branch_layout(lines: &[String]) -> Result<BranchLayout<'_>> {
+    let conditional_jump = pattern_regex(CONDITIONAL_JUMP);
+    let jump = pattern_regex(JUMP);
+    let label = pattern_regex(BLOCK_LABEL);
+    let mut layout = BranchLayout::default();
+    for (index, line) in lines.iter().enumerate() {
+        let Some(branch) = conditional_jump
+            .captures(line)
+            .or_else(|| jump.captures(line))
+        else {
+            continue;
+        };
+        let next = lines[index + 1..]
+            .iter()
+            .find(|line| !line.starts_with(';'))
+            .and_then(|line| label.captures(line))
+            .and_then(|found| found.get(1).map(|name| name.as_str()));
+        if branch.len() == 2 {
+            let target = branch.get(1).expect("jump target").as_str();
+            if next == Some(target) {
+                layout.fallthroughs.insert(target);
+            } else {
+                layout.destinations.insert(target);
+                layout.branches.insert(index, (target, false));
+            }
+            continue;
+        }
+        let when_true = branch.get(2).expect("true branch target").as_str();
+        let when_false = branch.get(3).expect("false branch target").as_str();
+        if when_true == when_false {
+            return Err(read_error("llvm", line, "both branch targets are the same"));
+        }
+        let (target, inverted, fallthrough) = match next {
+            Some(next) if next == when_true => (when_false, true, next),
+            Some(next) if next == when_false => (when_true, false, next),
+            _ => {
+                return Err(read_error(
+                    "llvm",
+                    line,
+                    "neither branch target immediately follows the comparison",
+                ));
+            }
+        };
+        layout.branches.insert(index, (target, inverted));
+        layout.destinations.insert(target);
+        layout.fallthroughs.insert(fallthrough);
+    }
+    Ok(layout)
 }
 
 struct LlvmBody<'a> {
@@ -283,6 +341,7 @@ struct LlvmBody<'a> {
     code: Vec<Instruction>,
     code_origins: Vec<(usize, Origins)>,
     pending_origins: Origins,
+    layout: BranchLayout<'a>,
     entry_line: Option<usize>,
     index: usize,
 }
@@ -293,8 +352,8 @@ impl<'a> LlvmBody<'a> {
         constants: &'a LlvmConstants,
         slots: &'a HashMap<String, usize>,
         parameters: &'a HashSet<String>,
-    ) -> Self {
-        LlvmBody {
+    ) -> Result<Self> {
+        Ok(LlvmBody {
             lines,
             constants,
             slots,
@@ -308,9 +367,10 @@ impl<'a> LlvmBody<'a> {
             code: Vec::new(),
             code_origins: Vec::new(),
             pending_origins: Vec::new(),
+            layout: branch_layout(lines)?,
             entry_line: lines.iter().position(|line| !line.starts_with(';')),
             index: 0,
-        }
+        })
     }
 
     fn push(&mut self, instruction: Instruction) {
@@ -566,10 +626,9 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
-    fn branch(&mut self, target: &str) -> Result<()> {
+    fn branch(&mut self) -> Result<()> {
         self.flush_spills()?;
-        let next = format!("{target}:");
-        if self.lines.get(self.index + 1) != Some(&next) {
+        if let Some(&(target, _)) = self.layout.branches.get(&self.index) {
             self.push(Instruction::Jump(target.to_owned()));
         } else {
             self.pending_origins.extend(current());
@@ -577,7 +636,7 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
-    fn conditional_branch(&mut self, condition: &str, target: &str) -> Result<()> {
+    fn conditional_branch(&mut self, condition: &str) -> Result<()> {
         let mut origins = current();
         origins.extend(self.def_origins.get(condition).cloned().unwrap_or_default());
         let _origin = active_origins(origins);
@@ -588,9 +647,19 @@ impl<'a> LlvmBody<'a> {
         };
         self.emit_operand(&left)?;
         self.emit_operand(&right)?;
+        let (target, inverted) = self.layout.branches[&self.index];
         self.push(match when {
-            Some(when) => Instruction::CompareRealJump(relation, target.to_owned(), when),
-            None => Instruction::CompareJump(relation, target.to_owned()),
+            Some(when) => {
+                Instruction::CompareRealJump(relation, target.to_owned(), when ^ inverted)
+            }
+            None => Instruction::CompareJump(
+                if inverted {
+                    opposite(relation)
+                } else {
+                    relation
+                },
+                target.to_owned(),
+            ),
         });
         Ok(())
     }
@@ -700,8 +769,8 @@ impl<'a> LlvmBody<'a> {
                 self.push(Instruction::PrintText(text));
                 self.push(Instruction::PrintNewline);
             }
-            Line::Branch => self.branch(at(1))?,
-            Line::ConditionalBranch => self.conditional_branch(at(1), at(2))?,
+            Line::Branch => self.branch()?,
+            Line::ConditionalBranch => self.conditional_branch(at(1))?,
             Line::ReturnNothing => self.push(Instruction::ReturnNothing),
             Line::ReturnValue => {
                 let operand = self.operand(at(1))?;
@@ -710,10 +779,13 @@ impl<'a> LlvmBody<'a> {
             }
             Line::Unreachable => {}
             Line::Label => {
+                let label = at(1);
                 if self.entry_line != Some(self.index)
-                    && !pattern_regex(r"^(entry|next|dead)\.\d+$").is_match(at(1))
+                    && (self.layout.destinations.contains(label)
+                        || (!self.layout.fallthroughs.contains(label)
+                            && !pattern_regex(r"^(entry|next|dead)\.\d+$").is_match(label)))
                 {
-                    self.push(Instruction::Label(at(1).into()));
+                    self.push(Instruction::Label(label.into()));
                 } else {
                     self.attach_last(current());
                 }
@@ -770,7 +842,8 @@ fn read_llvm_function(
         if let Some(found) = slot.captures(line) {
             slots.insert(group(&found, 1).to_owned(), slots.len());
             slot_names.push(group(&found, 1).to_owned());
-        } else if !alloca.is_match(line)
+        } else if !line.is_empty()
+            && !alloca.is_match(line)
             && !(host_entry && line == "call void @ut_host_start(i32 %argc, ptr %argv)")
         {
             body.push(clone_source_line(line));
@@ -781,7 +854,7 @@ fn read_llvm_function(
     if return_type.is_empty() && result == "double" {
         return_type = "real".into();
     }
-    let code = LlvmBody::new(&body, constants, &slots, &set).read()?;
+    let code = LlvmBody::new(&body, constants, &slots, &set)?.read()?;
     Ok(typed_procedure(
         procedure(
             name.to_owned(),

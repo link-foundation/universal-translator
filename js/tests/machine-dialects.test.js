@@ -343,6 +343,39 @@ describe('reading the dialects back', () => {
   });
 });
 
+it('preserves both LLVM successors when the true block appears first', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/llvm-branch-layout.ll',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const [integer, real] = readLlvm(source).functions;
+  expect(integer.code.find(([op]) => op === 'compare-jump')).toEqual([
+    'compare-jump',
+    'greaterOrEqual',
+    'take_nonnegative',
+  ]);
+  expect(integer.code.filter(([op]) => op === 'label')).toEqual([
+    ['label', 'take_nonnegative'],
+  ]);
+  expect(real.code.find(([op]) => op === 'compare-real-jump')).toEqual([
+    'compare-real-jump',
+    'less',
+    'take_other',
+    false,
+  ]);
+  expect(translator.translate(source, 'llvm', 'javascript')).toContain(
+    'if (value < 0)'
+  );
+  const unsupported = source.replace(
+    'take_negative:',
+    'unrelated:\n  unreachable\ntake_negative:'
+  );
+  expect(() => readLlvm(unsupported)).toThrow('neither branch target');
+});
+
 describe('reading independent machine programs', () => {
   it('lifts independent LLVM entry points and UTF-8 puts calls', () => {
     const hello = readFileSync(

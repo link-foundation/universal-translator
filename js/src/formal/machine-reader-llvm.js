@@ -54,6 +54,14 @@ const llvmRelations = relationsByJump({
   greater: 'sgt',
   greaterOrEqual: 'sge',
 });
+const opposite = {
+  equal: 'notEqual',
+  notEqual: 'equal',
+  less: 'greaterOrEqual',
+  lessOrEqual: 'greater',
+  greater: 'lessOrEqual',
+  greaterOrEqual: 'less',
+};
 const llvmArithmetic = {
   add: 'add',
   sub: 'subtract',
@@ -65,6 +73,10 @@ const localName = '%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\\d+)';
 const localReference = new RegExp(localName, 'g');
 const localDefinition = new RegExp(`^${localName} = `);
 const generatedBlock = /^(entry|next|dead)\.\d+$/;
+const blockLabel = /^([-A-Za-z0-9$._]+):(?:\s*;.*)?$/;
+const jump = /^br label %([-A-Za-z0-9$._]+)$/;
+const conditionalJump =
+  /^br i1 (\S+), label %([-A-Za-z0-9$._]+), label %([-A-Za-z0-9$._]+)$/;
 const putsDeclaration = 'declare i32 @puts(ptr)';
 const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
 const constantString = new RegExp(
@@ -168,6 +180,48 @@ function useCounts(lines) {
 const argumentList = (text) => (text ? text.split(', ') : []);
 const argumentValue = (text) => text.replace(/^\S+ /, '');
 
+function branchLayout(lines) {
+  const branches = new Map();
+  const destinations = new Set();
+  const fallthroughs = new Set();
+  for (const [index, line] of lines.entries()) {
+    const branch = line.match(conditionalJump) ?? line.match(jump);
+    if (!branch) {
+      continue;
+    }
+    let following = index + 1;
+    while (lines[following]?.startsWith(';')) {
+      following += 1;
+    }
+    const next = lines[following]?.match(blockLabel)?.[1];
+    if (branch.length === 2) {
+      if (branch[1] === next) {
+        fallthroughs.add(next);
+      } else {
+        destinations.add(branch[1]);
+        branches.set(index, { target: branch[1] });
+      }
+      continue;
+    }
+    const [, , whenTrue, whenFalse] = branch;
+    if (whenTrue === whenFalse || (next !== whenTrue && next !== whenFalse)) {
+      throw readError(
+        'llvm',
+        line,
+        whenTrue === whenFalse
+          ? 'both branch targets are the same'
+          : 'neither branch target immediately follows the comparison'
+      );
+    }
+    const inverted = next === whenTrue;
+    const target = inverted ? whenFalse : whenTrue;
+    branches.set(index, { target, inverted });
+    destinations.add(target);
+    fallthroughs.add(next);
+  }
+  return { branches, destinations, fallthroughs };
+}
+
 class LlvmBody {
   constructor(lines, { texts, putsConstants }, slots, parameters) {
     this.lines = lines;
@@ -183,6 +237,7 @@ class LlvmBody {
     this.code = [];
     this.pendingOrigins = [];
     this.entryLine = lines.findIndex((line) => !line.startsWith(';'));
+    this.layout = branchLayout(lines);
     this.index = 0;
   }
 
@@ -395,10 +450,11 @@ class LlvmBody {
     this.spills = [];
   }
 
-  branch(target) {
+  branch() {
     this.flushSpills();
-    if (this.lines[this.index + 1] !== `${target}:`) {
-      this.code.push(['jump', target]);
+    const branch = this.layout.branches.get(this.index);
+    if (branch) {
+      this.code.push(['jump', branch.target]);
     } else {
       this.pendingOrigins.push(linesOrigin(this.lines, this.index));
     }
@@ -411,16 +467,21 @@ class LlvmBody {
     }
   }
 
-  conditionalBranch(condition, target) {
+  conditionalBranch(condition) {
     this.flushSpills();
-    const { relation, left, right, when } = this.defs.get(condition);
+    const comparison = this.defs.get(condition);
+    if (comparison?.kind !== 'compare') {
+      throw readError('llvm', condition, 'not a comparison');
+    }
+    const { relation, left, right, when } = comparison;
+    const { target, inverted } = this.layout.branches.get(this.index);
     this.emit(left);
     this.emit(right);
     this.code.push(
       withOrigin(
         when === undefined
-          ? ['compare-jump', relation, target]
-          : ['compare-real-jump', relation, target, when],
+          ? ['compare-jump', inverted ? opposite[relation] : relation, target]
+          : ['compare-real-jump', relation, target, inverted ? !when : when],
         combineOrigins([
           sourceOrigin(this.defs.get(condition)),
           linesOrigin(this.lines, this.index),
@@ -574,11 +635,8 @@ class LlvmBody {
         ([, text]) => this.print(text),
       ],
       [putsCall, ([line, name]) => this.printPuts(line, name)],
-      [/^br label %(\S+)$/, ([, target]) => this.branch(target)],
-      [
-        /^br i1 (\S+), label %(\S+), label %\S+$/,
-        ([, condition, target]) => this.conditionalBranch(condition, target),
-      ],
+      [jump, () => this.branch()],
+      [conditionalJump, ([, condition]) => this.conditionalBranch(condition)],
       [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
       [
         /^ret (?:i64|double) (\S+)$/,
@@ -589,9 +647,14 @@ class LlvmBody {
       ],
       [/^unreachable$/, () => {}],
       [
-        /^([\w.]+):$/,
+        blockLabel,
         ([, label]) => {
-          if (this.index !== this.entryLine && !generatedBlock.test(label)) {
+          if (
+            this.index !== this.entryLine &&
+            (this.layout.destinations.has(label) ||
+              (!this.layout.fallthroughs.has(label) &&
+                !generatedBlock.test(label)))
+          ) {
             this.code.push(['label', label]);
           } else {
             this.attachLast(linesOrigin(this.lines, this.index));
@@ -639,6 +702,9 @@ function readLlvmFunction(header, comments, lines, constants) {
   const slotTypes = [];
   const metadata = readMachineTypes(lines);
   const body = metadata.lines.filter((line) => {
+    if (!line) {
+      return false;
+    }
     const slot = line.match(/^%(.+)\.addr = alloca (\w+)$/);
     if (slot) {
       slots.set(slot[1], slots.size);

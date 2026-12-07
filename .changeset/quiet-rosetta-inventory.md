@@ -57,3 +57,5 @@ Read independently written WebAssembly loops and nested conditions, lift wide co
 Read bare Bash words as text while preserving variable expansions. Verify the ontology of each translation leg in its own language, including C and C++ integer remainder on return to JavaScript. Extend the FizzBuzz contract to 23 targets.
 
 Read signed JVM integer negation with 32-bit wrapping and return implicit WebAssembly text function results in both translators.
+
+Preserve both LLVM conditional branch destinations when either successor appears first, including unordered floating-point comparisons.

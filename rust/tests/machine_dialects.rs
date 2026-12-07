@@ -1455,6 +1455,45 @@ fn decodes_text_that_is_not_plain_ascii() {
 }
 
 #[test]
+fn preserves_both_llvm_successors_when_the_true_block_appears_first() {
+    let source = include_str!("../../experiments/issue-57-session/llvm-branch-layout.ll");
+    let program = read_llvm(source).unwrap();
+    assert!(
+        program.functions[0]
+            .code
+            .contains(&Instruction::CompareJump(
+                "greaterOrEqual",
+                "take_nonnegative".into(),
+            ))
+    );
+    assert!(
+        !program.functions[0]
+            .code
+            .contains(&Instruction::Label("take_negative".into()))
+    );
+    assert!(
+        program.functions[1]
+            .code
+            .contains(&Instruction::CompareRealJump(
+                "less",
+                "take_other".into(),
+                false,
+            ))
+    );
+    assert!(translate(source, "llvm", "javascript").contains("if (value < 0)"));
+    let unsupported = source.replacen(
+        "take_negative:",
+        "unrelated:\n  unreachable\ntake_negative:",
+        1,
+    );
+    let error = read_llvm(&unsupported).unwrap_err();
+    assert!(
+        error.to_string().contains("neither branch target"),
+        "{error}"
+    );
+}
+
+#[test]
 fn lifts_independent_llvm_entry_points_and_utf8_puts_calls() {
     let hello = include_str!("../../examples/rosetta/hello-world/hello.ll");
     let puts = include_str!("../../experiments/issue-57-session/llvm-puts-unicode.ll");
