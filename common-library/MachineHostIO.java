@@ -44,6 +44,19 @@ public final class MachineHostIO {
         return text_value(Long.toString(value));
     }
 
+    public static long text_utf8_length(long handle) {
+        return text(handle).getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    public static long text_utf16_length(long handle) {
+        return text(handle).length();
+    }
+
+    public static long text_scalar_length(long handle) {
+        String input = text(handle);
+        return input.codePointCount(0, input.length());
+    }
+
     public static void print_text_value(long value) {
         System.out.print(text(value));
     }

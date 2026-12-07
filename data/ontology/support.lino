@@ -134,7 +134,6 @@ support:
   real-printing:
     common-library: 'The common library writes a text or an integer; it has no write for a real'
   text-length:
-    machine: 'The machine writers have length for arrays only'
     writer-text-length: 'The writer has no Unicode scalar length lowering'
   text-indexing:
     machine: 'The machine writers have indexing for arrays only'

@@ -18,6 +18,7 @@ import {
   validateWasmMemory,
   WasmMemoryAccess,
 } from './machine-reader-wasm-memory.js';
+import { machineTextLengths } from './machine-io.js';
 
 const maxItems = 256;
 const maxInstructions = 512;
@@ -127,6 +128,15 @@ const hostImports = new Map([
       result: textValue,
     },
   ],
+  ...[...machineTextLengths.keys()].map((name) => [
+    name,
+    {
+      instruction: ['host-io', name],
+      params: [integerValue],
+      expects: textValue,
+      result: integerValue,
+    },
+  ]),
 ]);
 const narrowPrint = {
   instruction: ['print-integer'],

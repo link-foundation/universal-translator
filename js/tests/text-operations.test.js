@@ -153,9 +153,6 @@ console.log(new TextEncoder().encode(text).length);
 
   it('refuses unsupported targets with specific operation reasons', () => {
     expect(() =>
-      translator.translate(read('string-length'), 'javascript', 'nasm')
-    ).toThrow('UTF-8 scalar traversal');
-    expect(() =>
       translator.translate(read('reverse-a-string'), 'javascript', 'c')
     ).toThrow('no array of owned one-scalar strings');
     expect(() =>
@@ -177,6 +174,20 @@ console.log(new TextEncoder().encode(text).length);
     expect(terms.has('Call')).toBe(true);
     expect(terms.has('text-length')).toBe(false);
   });
+});
+
+it('recovers all three text lengths from machine targets', () => {
+  const source = String.raw`const word = "\uFEFF\u0000😀e\u0301 ";
+console.log(Array.from(word).length);
+console.log(new TextEncoder().encode(word).length);
+console.log(word.length);`;
+  for (const target of ['nasm', 'gas', 'arm64', 'llvm', 'cil', 'jvm', 'wat']) {
+    const written = translator.translate(source, 'javascript', target);
+    const terms = termsOf(translator.toMeta(written, target));
+    for (const kind of ['TextLength', 'TextUtf8Length', 'TextUtf16Length']) {
+      expect(terms.has(kind)).toBe(true);
+    }
+  }
 });
 
 describe('Standard library text length views', () => {

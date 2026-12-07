@@ -46,6 +46,9 @@ fn runtime_target(syntax: &Syntax) -> &'static str {
 }
 
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
+    if super::machine_io::supports(target) {
+        return super::machine_io::HostIo::for_target(kind, target).is_some();
+    }
     runtime(target).is_some_and(|runtime| runtime.contains_key(kind))
         && !(target == "javascript@es5"
             && matches!(

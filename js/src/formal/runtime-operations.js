@@ -5,6 +5,7 @@ import {
   usesNativeByteText,
 } from '../meta/runtime-operations.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
+import { machineIoName } from './machine-io.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
@@ -54,18 +55,24 @@ function runtime(target) {
 const runtimeTarget = ({ id, version }) =>
   id === 'python' && version === '2' ? 'python@2' : id;
 
-export const supportsRuntimeOperation = (kind, target) =>
-  Boolean(runtime(target)?.[kind]) &&
-  !(
-    target === 'javascript@es5' &&
-    [
-      'TextCharacters',
-      'TextDecodeUtf8',
-      'TextUtf8Byte',
-      'DecodeFloat64LE',
-      'EncodeFloat64LE',
-    ].includes(kind)
+export function supportsRuntimeOperation(kind, target) {
+  if (machineTargetIds.includes(target)) {
+    return Boolean(machineIoName(kind, target));
+  }
+  return (
+    Boolean(runtime(target)?.[kind]) &&
+    !(
+      target === 'javascript@es5' &&
+      [
+        'TextCharacters',
+        'TextDecodeUtf8',
+        'TextUtf8Byte',
+        'DecodeFloat64LE',
+        'EncodeFloat64LE',
+      ].includes(kind)
+    )
   );
+}
 
 function definition(target, kind, binding, textBuilder = '') {
   const body = runtime(target)?.[kind];

@@ -14,6 +14,14 @@ operations.set('process_arguments', {
 });
 operations.set('join_text', { kind: 'JoinText', parameters: 2 });
 operations.set('show_integer', { kind: 'ShowInteger', parameters: 1 });
+export const machineTextLengths = new Map([
+  ['text_utf16_length', 'TextUtf16Length'],
+  ['text_utf8_length', 'TextUtf8Length'],
+  ['text_scalar_length', 'TextLength'],
+]);
+for (const [name, kind] of machineTextLengths) {
+  operations.set(name, { kind, parameters: 1 });
+}
 
 const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
@@ -31,15 +39,10 @@ export const machineIoName = (kind, target) =>
   commonMachineIoNames.get(kind) ??
   (target === 'wat' ? wasmFileArrayNames.get(kind) : undefined);
 export const machineIoOperations = new Set(available.map(([name]) => name));
-const textLengths = new Map([
-  ['text_utf16_length', 'TextUtf16Length'],
-  ['text_utf8_length', 'TextUtf8Length'],
-  ['text_scalar_length', 'TextLength'],
-]);
 export const machineIoParameters = (name) =>
   ({ decode_utf8_slice: 3, decode_binary64_le: 2, encode_binary64_le: 1 })[
     name
-  ] ?? (textLengths.has(name) ? 1 : operations.get(name).parameters);
+  ] ?? operations.get(name).parameters;
 
 export function wasmIoSignature(name) {
   const parameters = ' i64'.repeat(machineIoParameters(name));
@@ -47,7 +50,7 @@ export function wasmIoSignature(name) {
 }
 
 export function liftMachineIo(name, args) {
-  const textLength = textLengths.get(name);
+  const textLength = machineTextLengths.get(name);
   if (textLength) {
     return runtimeOperation(textLength, args);
   }

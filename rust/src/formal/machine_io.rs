@@ -29,7 +29,7 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 7] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 10] = [
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
         ("read_file_lines", "ReadFileLines", Self::ReadFileLines),
@@ -41,6 +41,13 @@ impl HostIo {
         ),
         ("join_text", "JoinText", Self::JoinText),
         ("show_integer", "ShowInteger", Self::ShowInteger),
+        (
+            "text_utf16_length",
+            "TextUtf16Length",
+            Self::TextUtf16Length,
+        ),
+        ("text_utf8_length", "TextUtf8Length", Self::TextUtf8Length),
+        ("text_scalar_length", "TextLength", Self::TextScalarLength),
     ];
 
     pub fn from_kind(kind: &str) -> Option<Self> {
@@ -94,9 +101,6 @@ impl HostIo {
             Self::DecodeUtf8Slice => "decode_utf8_slice",
             Self::DecodeFloat64LE => "decode_binary64_le",
             Self::EncodeFloat64LE => "encode_binary64_le",
-            Self::TextUtf16Length => "text_utf16_length",
-            Self::TextUtf8Length => "text_utf8_length",
-            Self::TextScalarLength => "text_scalar_length",
             _ => self.names().0,
         }
     }

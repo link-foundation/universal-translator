@@ -710,6 +710,10 @@ jobs:
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator lean,matlab,zig
 
+      - name: Verify native machine string length
+        if: matrix.target-group == 'other'
+        run: bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
+
       - name: Upload the Rosetta Code translator
         if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
         uses: actions/upload-artifact@v7

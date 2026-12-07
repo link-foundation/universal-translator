@@ -98,6 +98,31 @@ value ut_host_show_integer(int64_t number) {
     return ut_host_text_value(bytes, (size_t)length);
 }
 
+value ut_host_text_utf8_length(value handle) {
+    return as_text(handle)->length;
+}
+
+value ut_host_text_scalar_length(value handle) {
+    const text *input = as_text(handle);
+    value count = 0;
+    for (size_t i = 0; i < input->length; ++i) {
+        unsigned char byte = (unsigned char)input->bytes[i];
+        count += (byte & 0xc0) != 0x80;
+    }
+    return count;
+}
+
+value ut_host_text_utf16_length(value handle) {
+    const text *input = as_text(handle);
+    value count = 0;
+    for (size_t i = 0; i < input->length; ++i) {
+        unsigned char byte = (unsigned char)input->bytes[i];
+        count += (byte & 0xc0) != 0x80;
+        count += byte >= 0xf0;
+    }
+    return count;
+}
+
 value ut_host_read_line(void) {
     if (fflush(stdout) == EOF) fail("flush standard output");
     char *line = NULL;

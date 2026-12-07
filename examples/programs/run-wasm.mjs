@@ -6,6 +6,7 @@
 //   node examples/programs/run-wasm.mjs program.wat|program.wasm
 
 import { spawnSync } from 'node:child_process';
+import { Buffer } from 'node:buffer';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -105,6 +106,17 @@ function hostOperations(exports, write, args, decoder) {
       ),
     join_text: (left, right) => intern(text(left) + text(right)),
     show_integer: (value) => intern(String(value)),
+    text_utf8_length: (value) => BigInt(Buffer.byteLength(text(value))),
+    text_utf16_length: (value) => BigInt(text(value).length),
+    text_scalar_length(value) {
+      const input = text(value);
+      let count = 0;
+      for (let offset = 0; offset < input.length; ) {
+        offset += input.codePointAt(offset) > 0xffff ? 2 : 1;
+        count += 1;
+      }
+      return BigInt(count);
+    },
     ...(args && {
       read_line: () => intern(readLine()),
       read_file: (path) => intern(readFile(text(path))),

@@ -70,6 +70,12 @@ Use `csharp,csharp@5,vb,scala,scala@2.9,groovy` for the JVM and .NET sources. In
 
 Use the `controlled` selection to check all 71 controlled language profiles. Rebuild the standalone inputs from each profile's print syntax with `node experiments/issue-57-session/build-controlled-string-length.mjs`.
 
+The machine probe exercises Unicode scalar, UTF-8 byte and UTF-16 code unit lengths natively in NASM, GNU assembly, AArch64, LLVM, CIL, JVM and WAT. The independent WAT source uses the text-handle host functions and stores the byte count before printing the scalar count. [WAT source](string-length/host-length.wat)
+
+```sh
+bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
+```
+
 The WebAssembly binary counts UTF-8 bytes and the leading bytes of Unicode scalars in linear memory. The Java class uses the standard String methods for both counts. Rebuild the binaries and verify native execution and translations to JavaScript, Python and TypeScript with the following commands. [Sources and binaries](string-length/)
 
 ```sh

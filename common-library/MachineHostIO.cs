@@ -35,6 +35,16 @@ public static class MachineHostIO
     public static long show_integer(long value) => text_value(value.ToString(CultureInfo.InvariantCulture));
     public static void print_text_value(long value) => Console.Write(Text(value));
 
+    public static long text_utf8_length(long handle) => Utf8.GetByteCount(Text(handle));
+    public static long text_utf16_length(long handle) => Text(handle).Length;
+
+    public static long text_scalar_length(long handle)
+    {
+        long count = 0;
+        foreach (Rune _ in Text(handle).EnumerateRunes()) count++;
+        return count;
+    }
+
     public static long read_line()
     {
         Console.Out.Flush();

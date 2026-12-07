@@ -256,7 +256,8 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         }
         (
             "env",
-            "read_line" | "read_file" | "write_file" | "join_text" | "show_integer",
+            "read_line" | "read_file" | "write_file" | "join_text" | "show_integer"
+            | "text_utf16_length" | "text_utf8_length" | "text_scalar_length",
             params,
             Some(Integer),
         ) if let Some(operation) = HostIo::from_name(field)
@@ -600,6 +601,9 @@ impl Operation {
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
             HostIo::WriteFile => (Operands::Uniform(Text), Integer),
+            HostIo::TextUtf16Length | HostIo::TextUtf8Length | HostIo::TextScalarLength => {
+                (Operands::Uniform(Text), Integer)
+            }
             _ => (Operands::Uniform(Text), Text),
         };
         Self {
