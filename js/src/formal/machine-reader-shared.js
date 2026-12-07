@@ -115,3 +115,24 @@ export const decodeBytes = (bytes) =>
   new globalThis.TextDecoder('utf-8', { ignoreBOM: true }).decode(
     Uint8Array.from(bytes)
   );
+
+export const wasmPageBytes = 65_536;
+export const maxWasmStaticTextBytes = 4 * 1024 * 1024;
+
+const wasmTextDecoder = new globalThis.TextDecoder('utf-8', {
+  ignoreBOM: true,
+});
+
+export function wasmMemoryText(data, offset, length) {
+  const end = offset + length;
+  const text = new Uint8Array(length);
+  // Memory is initially zero. Later segments take precedence in overlaps.
+  for (const { start, bytes } of data) {
+    const first = Math.max(start, offset);
+    const last = Math.min(start + bytes.length, end);
+    if (first < last) {
+      text.set(bytes.subarray(first - start, last - start), first - offset);
+    }
+  }
+  return wasmTextDecoder.decode(text);
+}

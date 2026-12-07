@@ -29,7 +29,8 @@
     "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {\n        val name = \"world\"\n        println(\"Hello \" + name + \"!\")\n    }\n}\n",
     "swift": "print(\"Hello world!\")\n",
     "typescript": "const greeting: string = \"Hello world!\";\nconsole.log(greeting);\n",
-    "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"Hello world!\")\n    End Sub\nEnd Module\n"
+    "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"Hello world!\")\n    End Sub\nEnd Module\n",
+    "wat": "(module\n  (import \"env\" \"print_text\" (func $print (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"Hello world?\")\n  (data (i32.const 27) \"!\")\n  (func (export \"main\")\n    i32.const 16\n    i32.const 12\n    call $print\n    call $newline\n  )\n)\n"
   },
   "runs": [
     {

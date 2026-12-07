@@ -253,6 +253,28 @@ pub(super) fn decode_bytes(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+pub(super) const WASM_PAGE_BYTES: u64 = 65_536;
+pub(super) const MAX_WASM_STATIC_TEXT_BYTES: u64 = 4 * 1024 * 1024;
+
+pub(super) fn wasm_memory_text<'a>(
+    data: impl Iterator<Item = (u64, &'a [u8])>,
+    offset: u64,
+    length: u64,
+) -> String {
+    let end = offset + length;
+    let mut text = vec![0; length as usize];
+    // Memory is initially zero. Later segments take precedence in overlaps.
+    for (start, bytes) in data {
+        let first = start.max(offset);
+        let last = (start + bytes.len() as u64).min(end);
+        if first < last {
+            text[(first - offset) as usize..(last - offset) as usize]
+                .copy_from_slice(&bytes[(first - start) as usize..(last - start) as usize]);
+        }
+    }
+    decode_bytes(&text)
+}
+
 pub(super) fn float(text: &str) -> Result<f64> {
     text.parse()
         .map_err(|_| GrammarError::new(format!("Invalid real number {text}")))

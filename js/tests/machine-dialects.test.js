@@ -295,4 +295,45 @@ describe('reading independent machine programs', () => {
       );
     }
   });
+
+  it('lifts an independent WAT export and overlays the initial data segments', () => {
+    const hello = readFileSync(
+      new URL('../../examples/rosetta/hello-world/hello.wat', import.meta.url),
+      'utf8'
+    );
+    const text = readFileSync(
+      new URL(
+        '../../experiments/issue-57-session/wat-static-memory.wat',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    expect(hello).toBe(greeting.sources.wat);
+    expect(translator.translate(hello, 'wat', 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+    expect(readWat(text).main.code).toEqual([
+      ['print-text', 'café\0!🌍'],
+      ['print-newline'],
+    ]);
+    expect(readWat(empty.sources.wat).main.code).toEqual([]);
+    for (const [needle, replacement, message] of [
+      ['1 1)', '65537)', 'unsupported memory declaration'],
+      ['const 22)', 'const 65535)', 'data segment is outside'],
+      ['const 11', 'const 65536', 'static text range is outside'],
+      ['(export "memory") 1', '1', 'static text range is outside'],
+      ['i32 i32', 'i64 i64', 'unknown instruction'],
+      ['\\00?', '\\gg?', 'invalid or unsupported string escape'],
+      ['call $finish', 'unreachable', 'unknown instruction'],
+      ['  )\n)', '', 'the function or module is not closed'],
+    ]) {
+      expect(() => readWat(text.replace(needle, replacement))).toThrow(message);
+    }
+    const largeText = text
+      .replace('1 1)', '100)')
+      .replace('const 11', 'const 4194305');
+    expect(() => readWat(largeText)).toThrow(
+      'static text exceeds the supported total size'
+    );
+  });
 });

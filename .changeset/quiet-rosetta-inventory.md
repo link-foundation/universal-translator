@@ -41,3 +41,5 @@ Convert the pinned GameMaker PEG.js grammar into native Links and exercise its c
 Lift independent LLVM entry points and UTF-8 strings printed with `puts` in both machine readers.
 
 Lift independent GNU assembly `puts` calls and report incomplete function declarations in both machine readers.
+
+Lift independently written WebAssembly text with anonymous `main` exports and aliased print imports. Read static text from initial linear memory with data segments applied in order.

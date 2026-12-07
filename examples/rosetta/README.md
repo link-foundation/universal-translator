@@ -61,6 +61,17 @@ UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 gas target/debug/univer
 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 gas target/debug/universal-translator
 ```
 
+## Independent WebAssembly text fixtures
+
+The _Hello world/Text_ module exports an anonymous entry point and calls the text and newline imports by their local names. Its second data segment overwrites a byte in the first. _Empty program_ exports an empty function and declares no memory. The UTF-8 regression reads one range across two segments and includes an embedded NUL.
+
+```sh
+node examples/programs/run-wasm.mjs examples/rosetta/hello-world/hello.wat
+node examples/programs/run-wasm.mjs experiments/issue-57-session/wat-static-memory.wat | od -An -tx1
+UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 wat target/debug/universal-translator
+UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 wat target/debug/universal-translator
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

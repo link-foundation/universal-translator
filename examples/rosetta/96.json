@@ -30,7 +30,8 @@
     "sql": "-- A SQL script with no statements.\n",
     "swift": "// No statements.\n",
     "typescript": "// No statements.\n",
-    "vb": "Module Program\n    Sub Main()\n    End Sub\nEnd Module\n"
+    "vb": "Module Program\n    Sub Main()\n    End Sub\nEnd Module\n",
+    "wat": "(module\n  (func (export \"main\")\n  )\n)\n"
   },
   "runs": [
     {

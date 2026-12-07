@@ -164,3 +164,9 @@ The GNU assembly reader lifts the System V x86-64 calling sequence for `puts`
 and rejects invalid UTF-8, unknown or writable data, and truncated function
 metadata. The native regression checks the UTF-8 bytes before a NUL and the
 newline, and both task contracts also include this target.
+
+The WebAssembly text reader now lifts both independent task modules. It
+resolves print imports by local name and reads initialized linear memory with
+later data segments taking precedence. The UTF-8 regression covers an
+overlapping segment and the embedded zero byte. Tests also reject invalid
+data ranges, unsupported escapes and incomplete function declarations.

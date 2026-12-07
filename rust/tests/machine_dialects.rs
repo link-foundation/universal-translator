@@ -556,6 +556,47 @@ fn lifts_an_independent_gnu_assembly_puts_call_from_read_only_utf8_data() {
 }
 
 #[test]
+fn lifts_an_independent_wat_export_and_overlays_initial_data() {
+    let hello = include_str!("../../examples/rosetta/hello-world/hello.wat");
+    let text = include_str!("../../experiments/issue-57-session/wat-static-memory.wat");
+    let empty = include_str!("../../examples/rosetta/empty/empty.wat");
+    assert_eq!(
+        translate(hello, "wat", "javascript"),
+        "console.log(\"Hello world!\");\n"
+    );
+    assert_eq!(
+        read_wat(text).unwrap().main.code,
+        [
+            Instruction::PrintText("café\0!🌍".into()),
+            Instruction::PrintNewline,
+        ]
+    );
+    assert!(read_wat(empty).unwrap().main.code.is_empty());
+    for (needle, replacement, message) in [
+        ("1 1)", "65537)", "unsupported memory declaration"),
+        ("const 22)", "const 65535)", "data segment is outside"),
+        ("const 11", "const 65536", "static text range is outside"),
+        ("(export \"memory\") 1", "1", "static text range is outside"),
+        ("i32 i32", "i64 i64", "unknown instruction"),
+        (r"\00?", r"\gg?", "invalid or unsupported string escape"),
+        ("call $finish", "unreachable", "unknown instruction"),
+        ("  )\n)", "", "the function or module is not closed"),
+    ] {
+        let error = read_wat(&text.replacen(needle, replacement, 1)).unwrap_err();
+        assert!(error.to_string().contains(message), "{error}");
+    }
+    let large_text = text
+        .replace("1 1)", "100)")
+        .replace("const 11", "const 4194305");
+    assert!(
+        read_wat(&large_text)
+            .unwrap_err()
+            .to_string()
+            .contains("static text exceeds the supported total size")
+    );
+}
+
+#[test]
 fn reports_code_it_does_not_recognize() {
     let translator = Translator::new();
     for target in DIALECTS {

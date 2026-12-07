@@ -410,6 +410,17 @@ address-space limit in the Meta Language dependency. An isolated run of the
 production Rust decoder passed, and the complete Rust check runs on GitHub.
 [Regression and hosted inventory logs](data/2026-12-06-continuation/unicode-escape-regression.log.gz)
 
+The independent WebAssembly text module ran natively but failed translation
+with “no main function.” It exports an unnamed function and gives the host
+imports local names. Its output also depends on applying two overlapping
+segments in order. Both readers now resolve these imports and reconstruct the
+requested ranges of initialized memory. The text regression checks the UTF-8
+bytes and embedded zero against WABT and Node. The two task contracts verify
+real execution and ontology read-back. The preceding GNU assembly commit's
+hosted inventory check reports 1,792 incomplete tasks and records the
+Cloudflare response from live membership verification.
+[WAT regression](data/2026-12-06-continuation/wat-static-memory.log.gz) · [Hosted inventory log](data/2026-12-06-continuation/job-146305136525.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

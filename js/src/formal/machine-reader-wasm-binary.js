@@ -1,12 +1,16 @@
 // The version-1 binary encoding described by the WebAssembly core spec.
-import { integer, program } from './machine-reader-shared.js';
+import {
+  integer,
+  maxWasmStaticTextBytes,
+  program,
+  wasmMemoryText,
+  wasmPageBytes,
+} from './machine-reader-shared.js';
 
 const maxItems = 256;
 const maxInstructions = 512;
 const maxBytes = 4 * 1024 * 1024;
-const pageBytes = 65_536;
 const maxMemoryPages = 65_536;
-const textDecoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
 const decoder = new globalThis.TextDecoder('utf-8', {
   fatal: true,
   ignoreBOM: true,
@@ -218,7 +222,7 @@ function readMemory(reader) {
   if (minimum > maximum || maximum > maxMemoryPages) {
     throw reader.error('invalid memory limits');
   }
-  return minimum * pageBytes;
+  return minimum * wasmPageBytes;
 }
 
 function readGlobal(reader) {
@@ -286,16 +290,7 @@ function staticText(reader, callable, memory) {
     throw reader.error('static text exceeds the supported total size');
   }
   memory.remainingTextBytes -= length;
-  const text = new Uint8Array(length);
-  // Memory is initially zero. Later segments take precedence in overlaps.
-  for (const { start, bytes } of memory.data) {
-    const first = Math.max(start, offset);
-    const last = Math.min(start + bytes.length, end);
-    if (first < last) {
-      text.set(bytes.subarray(first - start, last - start), first - offset);
-    }
-  }
-  return textDecoder.decode(text);
+  return wasmMemoryText(memory.data, offset, length);
 }
 
 function freshName(base, used) {
@@ -496,7 +491,7 @@ export function readWasmBinary(source) {
   const memory = {
     size: memories[0],
     exported: false,
-    remainingTextBytes: maxBytes,
+    remainingTextBytes: maxWasmStaticTextBytes,
     data: readVector(parts.get(11), (item) => readData(item, memories[0])),
   };
   const named = exportNames(parts.get(7), imports, functions, memory);

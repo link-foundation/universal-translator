@@ -4,13 +4,15 @@ use std::cell::Cell;
 use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine_reader_shared::{Result, integer, procedure, program};
+use super::machine_reader_shared::{
+    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, integer, procedure, program,
+    wasm_memory_text,
+};
 use crate::meta::GrammarError;
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
-const PAGE_BYTES: u64 = 65_536;
 const MAX_MEMORY_PAGES: u64 = 65_536;
 
 struct Reader<'a> {
@@ -236,7 +238,7 @@ fn read_memory(reader: &mut Reader<'_>) -> Result<u64> {
     if minimum > maximum || maximum > MAX_MEMORY_PAGES {
         return Err(reader.error("invalid memory limits"));
     }
-    Ok(minimum * PAGE_BYTES)
+    Ok(minimum * WASM_PAGE_BYTES)
 }
 
 fn read_global(reader: &mut Reader<'_>) -> Result<Option<i128>> {
@@ -296,17 +298,13 @@ impl StaticMemory<'_> {
                 .checked_sub(length)
                 .ok_or_else(|| reader.error("static text exceeds the supported total size"))?,
         );
-        let mut text = vec![0; length as usize];
-        // Memory is initially zero. Later segments take precedence in overlaps.
-        for &DataSegment { start, bytes } in &self.data {
-            let first = start.max(offset);
-            let last = (start + bytes.len() as u64).min(end);
-            if first < last {
-                text[(first - offset) as usize..(last - offset) as usize]
-                    .copy_from_slice(&bytes[(first - start) as usize..(last - start) as usize]);
-            }
-        }
-        Ok(String::from_utf8_lossy(&text).into_owned())
+        Ok(wasm_memory_text(
+            self.data
+                .iter()
+                .map(|segment| (segment.start, segment.bytes)),
+            offset,
+            length,
+        ))
     }
 }
 
@@ -579,7 +577,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut memory = StaticMemory {
         size,
         exported: false,
-        remaining_text_bytes: Cell::new(MAX_BYTES as u64),
+        remaining_text_bytes: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
         data: read_vector(parts[11].take(), |item| read_data(item, size))?,
     };
     let names = function_names(
