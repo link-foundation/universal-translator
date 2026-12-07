@@ -42,6 +42,7 @@ export function supportsFileBytes(target) {
       'cpp',
       'nim',
       'd',
+      'dart',
       'wat',
     ].includes(id) && version !== 'es5'
   );
@@ -84,6 +85,10 @@ const byteBindings = {
   d: {
     names: ['readFileBytes', 'writeFileBytes'],
     pattern: /^import common_library$/u,
+  },
+  dart: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^import "common_library\.dart"$/u,
   },
 };
 

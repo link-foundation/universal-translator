@@ -37,6 +37,7 @@ const byteTargets = [
   'cpp',
   'nim',
   'd',
+  'dart',
   'ruby',
   'wat',
 ];

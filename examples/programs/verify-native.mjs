@@ -403,7 +403,11 @@ export const runners = {
     run: (file, _library, execution) =>
       execute('perl', [file], execution, { cwd: dirname(file) }),
   },
-  dart: { tool: 'dart', run: (file) => run('dart', ['run', file]) },
+  dart: {
+    tool: 'dart',
+    run: (file, _library, execution) =>
+      execute('dart', ['run', file], execution),
+  },
   // Both the Scala 2 runner and Scala 3's command line run a single file.
   scala: {
     tool: 'scala',
@@ -917,6 +921,7 @@ const adjacentLibraryModules = new Set([
   'php',
   'cpp',
   'nim',
+  'dart',
 ]);
 
 function nativeSourceFile(target, runner) {

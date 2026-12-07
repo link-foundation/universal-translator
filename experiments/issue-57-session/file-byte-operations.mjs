@@ -39,6 +39,7 @@ for (const engine of engines) {
     'cpp',
     'nim',
     'd',
+    'dart',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
@@ -160,3 +161,23 @@ const invalidD = observeProgram(invalidDWrite, 'd', {
 assert.equal(invalidD.stdout, 'File bytes must be integers from 0 to 255\n');
 assert.deepEqual(invalidD.files, [['output.bin', Buffer.from([255, 0])]]);
 console.log('PASS d rejected invalid bytes before writing');
+
+const invalidDartWrite = `import 'common_library.dart';
+
+void main() {
+  final contents = readFileBytes('output.bin');
+  contents[0] = 256;
+  try {
+    writeFileBytes('output.bin', contents);
+  } on RangeError {
+    printLine('invalid byte');
+  }
+}
+`;
+const invalidDart = observeProgram(invalidDartWrite, 'dart', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(invalidDart.stdout, 'invalid byte\n');
+assert.deepEqual(invalidDart.files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS dart rejected invalid bytes before writing');

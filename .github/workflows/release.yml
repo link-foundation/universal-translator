@@ -515,13 +515,20 @@ jobs:
       - name: Extract the pinned Rosetta Code runtimes
         run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/tools-archives/dart.zip
+          key: rust-native-dart-3.6.0-linux-x64
+      - name: Install Dart for Rust file I/O fixtures
+        run: bash scripts/install-native-archives.sh --dart-only
+
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
 
       - name: Check that the JavaScript and Rust command lines agree
         run: |
-          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          export PATH="$RUNNER_TEMP/tools/dart-sdk/bin:$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
           bun scripts/update-meta-grammar.mjs --check
           cargo build --locked --bin universal-translator
           bun experiments/verify-syntax-exchange.mjs

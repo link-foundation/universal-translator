@@ -34,6 +34,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
             | "cpp"
             | "nim"
             | "d"
+            | "dart"
             | "wat"
     ) && version != Some("es5")
 }
@@ -86,6 +87,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "nim" | "d" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes")
                 && imports.iter().any(|line| line == "import common_library");
+        }
+        "dart" => {
+            return matches!(callee, "readFileBytes" | "writeFileBytes")
+                && imports
+                    .iter()
+                    .any(|line| line == r#"import "common_library.dart""#);
         }
         "lean" => {
             return callee.starts_with("CommonLibrary.")
