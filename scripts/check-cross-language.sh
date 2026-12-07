@@ -26,6 +26,7 @@ if [[ "$phase" == all || "$phase" == rosetta ]]; then
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
   bun experiments/issue-57-session/sqlite-integer-output.mjs "$translator"
+  bun experiments/issue-57-session/sqlite-recursive-query.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs "$translator"
   bun experiments/issue-57-session/string-length-binaries.mjs "$translator"

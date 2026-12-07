@@ -437,6 +437,8 @@ The assembly and Rocq runs both found outdated parity inventory digests. The ass
 
 The checks on `4d0c7781` found two Bun fixtures expecting SQL integer output to fail at lines 546 and 1670. The SQL refusal cases now use a real number, which retains the refusal under both engines. The inventory run reported 1,792 incomplete contracts at line 228 and verified membership at line 241. [Hosted Bun log](data/ci/47889517848-job-146877202763.log.gz) · [Hosted inventory log](data/ci/47889517848-job-146875675562.log.gz)
 
+Both translators now lift the independent SQLite Greatest common divisor query and preserve its recursive meaning when translating it to JavaScript. They check that each input row has a unique key, update all state columns from the previous row and emit terminal results in key order. The analysis bounds the number of transitions and rejects unsafe intermediate results. SQLite and the translated programs agree on all nine GCD results and a separate regression for simultaneous updates. Generation from the JavaScript GCD contract remains open. [Native and regression evidence](data/2026-12-06-continuation/sqlite-recursive-query.log.gz)
+
 ## Requirements, evidence and work remaining
 
 | Requirement                                                                           | Evidence in this PR                                                                                                                                                                                       | Acceptance still open                                                                                                                                                                                                     |

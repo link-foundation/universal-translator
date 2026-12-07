@@ -6,6 +6,66 @@ use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
 #[test]
+fn sqlite_recursive_cte_preserves_simultaneous_updates_and_output_order() {
+    let translator = Translator::new();
+    let sql = include_str!("../../experiments/issue-57-session/sqlite-recursive-state.sql");
+    let result = check_equivalence(
+        &translator,
+        (sql, "sql"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let tree = translator.to_meta(sql, "sql").unwrap();
+    let body = tree.nodes("functions")[0].node("body").unwrap();
+    let loop_ = body.nodes("statements")[0];
+    assert!(loop_.is("While"));
+    let updates = loop_.node("body").unwrap().nodes("statements");
+    let kinds = updates
+        .iter()
+        .map(|item| item.kind.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        kinds,
+        ["Declaration", "Declaration", "Assignment", "Assignment"]
+    );
+    let statements = tree.node("main").unwrap().nodes("statements");
+    let first_arguments = statements
+        .iter()
+        .map(|item| {
+            item.node("value").unwrap().nodes("arguments")[0]
+                .number("value")
+                .unwrap()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(first_arguments, [1.0, 10.0]);
+}
+
+#[test]
+fn sqlite_recursive_cte_checks_order_cardinality_arithmetic_and_termination() {
+    let translator = Translator::new();
+    let sql = include_str!("../../experiments/issue-57-session/sqlite-recursive-state.sql");
+    for (old, value, reason) in [
+        ("(2, 1, 3)", "(7, 1, 3)", "distinct seed key"),
+        ("steps <= 0", "steps < 0", "complement"),
+        ("-value + steps", "value % 0", "zero remainder divisor"),
+        (
+            "-value + steps",
+            "9007199254740991 + steps",
+            "integer overflow",
+        ),
+        ("steps - 1", "steps", "termination"),
+        ("-value + steps", "output_key", "over the recursion state"),
+    ] {
+        let error = translator
+            .to_meta(&sql.replace(old, value), "sql")
+            .unwrap_err();
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+}
+
+#[test]
 fn sqlite_round_trips_safe_integer_output_without_folding_arithmetic() {
     let translator = Translator::new();
     let source = "console.log(9007199254740991); console.log(-7 % 4); \

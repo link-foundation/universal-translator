@@ -200,6 +200,8 @@ and has no recursive WITH lowering. Swift 1 needs a runnable Xcode 6 toolchain.
 
 Both engines read and write standalone SQLite integer output with safe
 intermediate values, preserving expression trees. The native regression covers
-signed remainder, grouping, zero and the highest safe integer. Recursive
-queries still need a separate lowering for the GCD contract.
-[SQLite integer experiment](sqlite-integer-output.mjs)
+signed remainder, grouping, zero and the highest safe integer. Both engines also
+lift the independent recursive SQLite GCD query and verify its generated
+JavaScript and recursive read-back. The opposite direction still needs SQL
+generation for the source contract's integer control flow.
+[SQLite integer experiment](sqlite-integer-output.mjs) · [Recursive query experiment](sqlite-recursive-query.mjs)

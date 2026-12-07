@@ -145,6 +145,52 @@ describe('SQLite script output', () => {
   });
 });
 
+describe('closed recursive SQLite queries', () => {
+  const sql = `WITH RECURSIVE
+    seeds(key, start, steps) AS (VALUES (7, 10, 2), (2, 1, 3)),
+    moving(output_key, value, steps) AS (
+      SELECT key, start, steps FROM seeds UNION ALL
+      SELECT output_key, -value + steps, steps - 1 FROM moving WHERE steps > 0
+    )
+    SELECT value FROM moving WHERE steps <= 0 ORDER BY output_key ASC;`;
+
+  it('lifts a loop with simultaneous updates and stable output ordering', () => {
+    const result = checkEquivalence(translator, {
+      source: sql,
+      from: 'sql',
+      to: 'javascript',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const tree = translator.toMeta(sql, 'sql');
+    const loop = tree.functions[0].body.statements[0];
+    assert.equal(loop.kind, 'While');
+    assert.deepEqual(
+      loop.body.statements.map(({ kind }) => kind),
+      ['Declaration', 'Declaration', 'Assignment', 'Assignment']
+    );
+    assert.deepEqual(
+      tree.main.statements.map(({ value }) => value.arguments[0].value),
+      [1, 10]
+    );
+  });
+
+  it('rejects ambiguous order, output cardinality, unsafe arithmetic and termination', () => {
+    for (const [old, value, reason] of [
+      ['(2, 1, 3)', '(7, 1, 3)', /distinct seed key/u],
+      ['steps <= 0', 'steps < 0', /complement/u],
+      ['-value + steps', 'value % 0', /zero remainder divisor/u],
+      ['-value + steps', '9007199254740991 + steps', /integer overflow/u],
+      ['steps - 1', 'steps', /termination/u],
+      ['-value + steps', 'output_key', /over the recursion state/u],
+    ]) {
+      assert.throws(
+        () => translator.toMeta(sql.replace(old, value), 'sql'),
+        reason
+      );
+    }
+  });
+});
+
 describe('nullable SQL values', () => {
   it('round trips every nullable operator through four host grammars and SQL', () => {
     for (const test of cases) {

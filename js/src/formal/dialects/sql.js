@@ -11,6 +11,7 @@ import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { asciiLowercase, SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
+import { readSqliteRecurrence } from '../sqlite-recurrence.js';
 
 // In SQLite, NOT binds below comparisons, BETWEEN and IN and above AND. A
 // prefix can also occur on a binary operand, so it has its own binding power.
@@ -390,6 +391,12 @@ const parser = (Base) =>
   class SqlParser extends Base {
     program() {
       const program = super.program();
+      if (program.items.filter((item) => item.kind === 'Function').length > 1) {
+        throw new SyntaxError(
+          'SQL accepts one closed recursive query per script',
+          1
+        );
+      }
       if (
         program.items.some((item) => item.kind === 'Print') &&
         program.items.some((item) => item.kind === 'Evaluate')
@@ -437,6 +444,9 @@ const parser = (Base) =>
     item() {
       if (this.peek().type === 'comment') {
         return super.item();
+      }
+      if (this.is('with')) {
+        return readSqliteRecurrence(this);
       }
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();

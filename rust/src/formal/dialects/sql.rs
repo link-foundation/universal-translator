@@ -389,6 +389,12 @@ impl ParserDialect for Sql {
     fn program(&self, p: &mut Parser) -> Parsed {
         let program = p.base_program()?;
         let items = program.nodes("items");
+        if items.iter().filter(|item| item.is("Function")).count() > 1 {
+            return Err(GrammarError::syntax(
+                "SQL accepts one closed recursive query per script",
+                1,
+            ));
+        }
         if items.iter().any(|item| item.is("Print")) && items.iter().any(|item| item.is("Evaluate"))
         {
             return Err(GrammarError::syntax(
@@ -406,6 +412,9 @@ impl ParserDialect for Sql {
     fn item(&self, p: &mut Parser) -> Parsed {
         if p.kind(0) == TokenType::Comment {
             return p.base_item();
+        }
+        if p.is("with") {
+            return crate::formal::sqlite_recurrence::read(p);
         }
         let line = p.current().line;
         p.expect("select")?;
