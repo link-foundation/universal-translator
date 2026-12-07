@@ -9,6 +9,7 @@ import {
   renderTreeSitterNative,
 } from '../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
 import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
+import { GrammarBuilder as build } from '../vendor/meta-language-grammar/src/grammar.js';
 import {
   importTreeSitterData,
   readTreeSitterData,
@@ -182,6 +183,42 @@ function describeConversion(grammar, format, lowering) {
   };
 }
 
+function correctWatCommentRules(grammar) {
+  const comment = grammar.rule('COMMENT');
+  const blockName = 'BLOCK_COMMENT';
+  if (
+    comment?.kind !== 'token' ||
+    comment.channel !== 'skip' ||
+    grammar.rule(blockName)
+  ) {
+    throw new Error('The pinned WAT comment rule changed');
+  }
+  const start = build.literal('(;');
+  const end = build.literal(';)');
+  const character = build.seq(build.not(build.choice(start, end)), build.any());
+  const block = build.ref(blockName);
+  const line = build.seq(
+    build.literal(';;'),
+    build.repeat0(build.charClass([{ kind: 'char', value: '\n' }], true))
+  );
+  grammar.rules.set(
+    'COMMENT',
+    Object.freeze({ ...comment, expression: build.orderedChoice(block, line) })
+  );
+  grammar.rules.set(
+    blockName,
+    Object.freeze({
+      name: blockName,
+      kind: 'silent',
+      expression: build.seq(
+        start,
+        build.repeat0(build.orderedChoice(block, character)),
+        end
+      ),
+    })
+  );
+}
+
 /** Compile pinned sources serially. A failure never hides subsequent sources. */
 export async function importGrammarCatalog(
   catalog,
@@ -216,13 +253,23 @@ export async function importGrammarCatalog(
       const descriptor = await prepareGrammar(entry, inputs, directory, result);
       const workspace = createGrammarWorkspace({
         afterImport(grammar) {
-          if (entry.startRule === undefined) {
-            return grammar;
+          if (entry.startRule !== undefined) {
+            if (!grammar.rule(entry.startRule)) {
+              throw new Error(`Unknown catalog start rule ${entry.startRule}`);
+            }
+            grammar.start = entry.startRule;
           }
-          if (!grammar.rule(entry.startRule)) {
-            throw new Error(`Unknown catalog start rule ${entry.startRule}`);
+          if (entry.id === 'wat' && entry.format === 'antlr') {
+            correctWatCommentRules(grammar);
+            result.diagnostics = {
+              syntaxCorrections: [
+                {
+                  rule: 'COMMENT',
+                  issue: 'https://github.com/antlr/grammars-v4/issues/5279',
+                },
+              ],
+            };
           }
-          grammar.start = entry.startRule;
           return grammar;
         },
       });

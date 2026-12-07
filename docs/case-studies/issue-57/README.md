@@ -84,6 +84,19 @@ incomplete on both the WebAssembly and CIL, Lean, and Lua revisions.
 [WebAssembly inventory](data/ci/47730845236-inventory.txt.gz) ·
 [CIL, Lean, and Lua inventory](data/ci/47731846154-inventory.txt.gz)
 
+Current upstream ANTLR rejects valid nested WAT comments and line comments at
+EOF. It accepts a missing outer delimiter when the inner comment closes at
+EOF. The uncorrected Links lexer also consumes across separate block comments,
+accepting a second module inside a comment span. The catalog now lowers these
+forms using a recursive `BLOCK_COMMENT` Links rule with explicit delimiter
+boundaries. The corrected grammar agrees with WABT 1.0.39 on all six comment
+fixtures and preserves the exact source, including comments and delimiter-like
+text within strings. The upstream report includes an ANTLR lexical-mode patch
+tested on the current upstream revision and the Java target.
+[WebAssembly lexical format](https://webassembly.github.io/spec/core/text/lexical.html#comments) ·
+[Upstream ANTLR report](https://github.com/antlr/grammars-v4/issues/5279) ·
+[Before and after evidence](data/2026-12-06-continuation/wat-comment-lexing.log.gz)
+
 ## Root causes and reproductions
 
 The December 6 recovery restores the Unicode and text-repetition work with

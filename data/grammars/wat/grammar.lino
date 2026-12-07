@@ -141,7 +141,7 @@
 (rule OUTPUT token (literal output))
 (rule VAR token (ref Name))
 (rule SPACE token (class plain (char %20) (char %09) (char %0D) (char %0A)) (channel skip) (doc -%3E%20skip))
-(rule COMMENT token (choice unordered (seq (literal %28%3B) (capture labeled non_greedy (repeat0 any)) (literal %3B%29)) (seq (literal %3B%3B) (capture labeled non_greedy (repeat0 any)) (literal %0A))) (channel skip) (doc -%3E%20skip))
+(rule COMMENT token (choice ordered (ref BLOCK_COMMENT) (seq (literal %3B%3B) (repeat0 (class negated (char %0A))))) (channel skip) (doc -%3E%20skip))
 (rule Symbol silent (choice unordered (literal .) (literal %2B) (literal -) (literal %2A) (literal %2F) (literal %5C) (literal %5E) (literal %7E) (literal %3D) (literal %3C) (literal %3E) (literal %21) (literal %3F) (literal %40) (literal %23) (literal %24) (literal %25) (literal %26) (literal %7C) (literal %3A) (literal %27) (literal %60)))
 (rule Num silent (seq (ref Digit) (repeat0 (seq (optional (literal _)) (ref Digit)))))
 (rule HexNum silent (seq (ref HexDigit) (repeat0 (seq (optional (literal _)) (ref HexDigit)))))
@@ -171,3 +171,4 @@
 (rule Utf8 silent (choice unordered (ref Ascii) (ref Utf8Enc)))
 (rule Utf8_no_nl silent (choice unordered (ref Ascii_no_nl) (ref Utf8Enc)))
 (rule Utf8Enc silent (choice unordered (seq (class plain (range %C3%82 %C3%9F)) (ref Utf8Cont)) (seq (class plain (char %C3%A0)) (class plain (range %C2%A0 %C2%BF)) (ref Utf8Cont)) (seq (class plain (char %C3%AD)) (class plain (range %C2%80 %C2%9F)) (ref Utf8Cont)) (seq (class plain (range %C3%A1 %C3%AC) (range %C3%AE %C3%AF)) (ref Utf8Cont) (ref Utf8Cont)) (seq (class plain (char %C3%B0)) (class plain (range %C2%90 %C2%BF)) (ref Utf8Cont) (ref Utf8Cont)) (seq (class plain (char %C3%B4)) (class plain (range %C2%80 %C2%8F)) (ref Utf8Cont) (ref Utf8Cont)) (seq (class plain (range %C3%B1 %C3%B3)) (ref Utf8Cont) (ref Utf8Cont) (ref Utf8Cont))))
+(rule BLOCK_COMMENT silent (seq (literal %28%3B) (repeat0 (choice ordered (ref BLOCK_COMMENT) (seq (not (choice unordered (literal %28%3B) (literal %3B%29))) any))) (literal %3B%29)))

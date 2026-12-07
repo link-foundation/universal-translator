@@ -125,12 +125,13 @@ it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', asy
 
 it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => {
   const [entry] = catalog.sources.filter(({ id }) => id === 'wat');
-  const [source, samples] = await Promise.all(
-    ['grammar.lino', 'syntax-samples.json'].map((name) =>
-      readFile(
-        new URL(`../../data/grammars/wat/${name}`, import.meta.url),
-        'utf8'
-      )
+  const [source, samples, comments] = await Promise.all(
+    ['grammar.lino', 'syntax-samples.json', 'comment-samples.json'].map(
+      (name) =>
+        readFile(
+          new URL(`../../data/grammars/wat/${name}`, import.meta.url),
+          'utf8'
+        )
     )
   );
   const workspace = createGrammarWorkspace();
@@ -141,7 +142,10 @@ it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => 
   expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
     grammar.normalized()
   );
-  for (const [sample, accepted] of JSON.parse(samples)) {
+  for (const [sample, accepted] of [
+    ...JSON.parse(samples),
+    ...JSON.parse(comments).map(({ source, ok }) => [source, ok]),
+  ]) {
     const result = workspace.parse(sample, options);
     expect(result.ok).toBe(accepted);
     expect(reconstructConcrete(result.syntax)).toBe(sample);

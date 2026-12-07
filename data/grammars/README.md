@@ -119,6 +119,12 @@ value. The shared samples exercise module syntax, comments, and rejection of
 trailing input in both engines. ANTLR token matching and semantic lowering
 still need independent coverage beyond these samples.
 
+The catalog compiles the original ANTLR artifacts and corrects `COMMENT` in
+the Links output. The replacement accepts final line comments without a
+newline, handles nested block comments recursively, and preserves token
+boundaries around adjacent modules. WABT 1.0.39 agrees with the corrected Links
+grammar on the six comment fixtures. [Upstream ANTLR lexer report](https://github.com/antlr/grammars-v4/issues/5279)
+
 To regenerate the Links document, run
 `node scripts/import-grammar-catalog.mjs data/grammars/catalog.json /tmp/grammar-catalog`
 and copy `/tmp/grammar-catalog/wat/executable.lino`. The command exits with an
