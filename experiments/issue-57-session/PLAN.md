@@ -277,3 +277,8 @@ The stepped-loop contract now verifies 25 formal targets and 71 controlled
 profiles, plus the two binary formats, in both engines. The candidate probe
 records the remaining parser and writer gaps found during the expansion.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/stepped-formal-targets.log.gz)
+
+An independent Fortran fixture now passes the stepped-loop contract, bringing
+the total to 97 textual targets. The native regression checks signed steps,
+empty ranges and the visible cursor after the loop.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fortran-stepped-do.log.gz)

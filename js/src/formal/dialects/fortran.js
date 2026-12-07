@@ -41,6 +41,16 @@ const nullImportPrefix = [
   ':',
 ];
 
+const fortranScope = (hostNullAliases) => ({
+  types: Object.create(null),
+  byteText: new Set(),
+  defaultIntegers: new Set(),
+  intrinsics: new Set(),
+  nullAliases: new Set(hostNullAliases),
+  ordinaryDo: new Set(),
+  steppedDo: new Set(),
+});
+
 function readNullImport(parser, scope) {
   const alias = parser.peek(nullImportPrefix.length);
   const suffix = nullImportPrefix.length + 1;
@@ -58,7 +68,8 @@ function readNullImport(parser, scope) {
   return true;
 }
 
-function readDeclaration(parser, { types, byteText, intrinsics, nullAliases }) {
+function readDeclaration(parser, scope) {
+  const { types, byteText, defaultIntegers, intrinsics, nullAliases } = scope;
   const head = parser.next().value.toLowerCase();
   const type = typeWords[head];
   let modifiers = '';
@@ -71,6 +82,9 @@ function readDeclaration(parser, { types, byteText, intrinsics, nullAliases }) {
     const binding = parser.expectName().toLowerCase();
     types[binding] = type;
     nullAliases.delete(binding);
+    if (head === 'integer' && modifiers === '') {
+      defaultIntegers.add(binding);
+    }
     if (head === 'intrinsic') {
       intrinsics.add(binding);
     }
@@ -78,6 +92,83 @@ function readDeclaration(parser, { types, byteText, intrinsics, nullAliases }) {
       byteText.add(binding);
     }
   } while (parser.accept(','));
+}
+
+function fitsInteger(value) {
+  return Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+}
+
+// Fortran establishes the iteration count in the kind of the DO variable.
+function exactDoStep(start, last, step) {
+  const controls = [start, last, step];
+  if (
+    !controls.every(
+      ({ kind, type, value }) =>
+        kind === 'Number' &&
+        type !== 'real' &&
+        fitsInteger(value) &&
+        value !== -2147483648
+    ) ||
+    step.value === 0
+  ) {
+    return false;
+  }
+  const difference = last.value - start.value;
+  const numerator = difference + step.value;
+  const count = Math.trunc(numerator / step.value);
+  return (
+    [difference, numerator, count].every(fitsInteger) &&
+    fitsInteger(start.value + Math.max(count, 0) * step.value)
+  );
+}
+
+function readSteppedDo(parser, variable, start, last) {
+  const step = parser.expression();
+  const scope = parser.fortranTextScope;
+  const binding = variable.toLowerCase();
+  const line = parser.peek().line;
+  if (scope.ordinaryDo.has(binding)) {
+    throw new SyntaxError(
+      'Fortran DO variable is shared by ordinary and explicit-step loops',
+      line
+    );
+  }
+  if (!scope.defaultIntegers.has(binding) || !exactDoStep(start, last, step)) {
+    throw new SyntaxError(
+      'Explicit Fortran DO step requires exact, nonzero default-integer literal controls',
+      line
+    );
+  }
+  if (
+    !scope.steppedDo.has(binding) &&
+    parser.tokens.some(
+      ({ type, value }) =>
+        type === 'name' && value !== variable && value.toLowerCase() === binding
+    )
+  ) {
+    throw new SyntaxError(
+      'Explicit Fortran DO variable requires consistent spelling',
+      line
+    );
+  }
+  scope.steppedDo.add(binding);
+  const body = parser.until('do');
+  const assign = (value) =>
+    node('Assignment', { name: variable, operator: '=', value });
+  body.statements.push(assign(add(name(variable), step)));
+  return node('Statements', {
+    statements: [
+      assign(start),
+      node('While', {
+        condition: node('Binary', {
+          operator: step.value > 0 ? 'lessOrEqual' : 'greaterOrEqual',
+          left: name(variable),
+          right: last,
+        }),
+        body,
+      }),
+    ],
+  });
 }
 
 function readTextIntrinsic(parser) {
@@ -188,7 +279,7 @@ const output = (Base) =>
     // A statement label (`100 format (...)`, `10 continue`) is read and
     // dropped; format statements were read with the program. A stop that
     // is the last statement of the main program ends it as its end does.
-    statementsUntil(done) {
+    statementsUntil(done, main = false) {
       const statements = [];
       this.skipLines();
       while (!done() && this.peek().type !== 'end') {
@@ -202,7 +293,18 @@ const output = (Base) =>
         } else if (this.is('stop') && this.isLastStatement()) {
           this.skipLine();
         } else {
-          statements.push(this.statement());
+          const statement = this.statement();
+          if (statement.kind === 'Statements') {
+            if (!main) {
+              throw new SyntaxError(
+                'Explicit Fortran DO step requires a top-level main-program loop',
+                this.peek().line
+              );
+            }
+            statements.push(...statement.statements);
+          } else {
+            statements.push(statement);
+          }
         }
         this.skipLines(statements);
       }
@@ -298,8 +400,7 @@ const statements = (Base) =>
       return node('Assignment', { name, operator: '=', value });
     }
 
-    // do while (condition) or do i = first, last: the meta loop stops
-    // before its end.
+    // A literal stepped DO keeps its loop variable after the loop.
     fortranDo() {
       if (this.accept('while')) {
         const condition = this.expression();
@@ -310,6 +411,18 @@ const statements = (Base) =>
       const start = this.expression();
       this.expect(',');
       const last = this.expression();
+      const scope = this.fortranTextScope;
+      const binding = variable.toLowerCase();
+      if (this.accept(',')) {
+        return readSteppedDo(this, variable, start, last);
+      }
+      if (scope.steppedDo.has(binding)) {
+        throw new SyntaxError(
+          'Fortran DO variable is shared by ordinary and explicit-step loops',
+          this.peek().line
+        );
+      }
+      scope.ordinaryDo.add(binding);
       const body = this.until('do');
       return node('CountingLoop', {
         variable,
@@ -416,7 +529,10 @@ const parser = (Base) =>
       this.specification(items);
       this.fortranHostNullAliases = this.fortranTextScope.nullAliases;
       items.push(
-        ...this.statementsUntil(() => this.is('contains') || this.is('end'))
+        ...this.statementsUntil(
+          () => this.is('contains') || this.is('end'),
+          true
+        )
       );
       if (this.accept('contains')) {
         this.gatherComments(items);
@@ -474,12 +590,7 @@ const parser = (Base) =>
     // use, implicit none and declarations, which the first assignments
     // declare again; the types of dummy arguments are returned.
     specification(items) {
-      const scope = {
-        types: Object.create(null),
-        byteText: new Set(),
-        intrinsics: new Set(),
-        nullAliases: new Set(this.fortranHostNullAliases),
-      };
+      const scope = fortranScope(this.fortranHostNullAliases);
       this.fortranTextScope = scope;
       while (true) {
         this.skipLines();

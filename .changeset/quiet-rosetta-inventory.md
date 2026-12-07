@@ -77,3 +77,5 @@ Lower bounded literal writes to complete GameMaker output lines and lift the nat
 Compile bounded nested counted output to ordered recursive SQLite rows and lift the verified query pattern back to the same loops.
 
 Read and write stepped counting ranges in all controlled-language profiles in both translators. Keep existing localized syntax and provide a quoted range operation within each profile's own loop syntax.
+
+Read top-level Fortran DO loops with explicit signed integer literal steps in both translators. Preserve the final loop variable after normal completion and its initialized value for empty loops.

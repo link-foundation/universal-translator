@@ -269,6 +269,34 @@ end program main
   assert.throws(() => translator.toMeta(source, 'fortran'), /Expected "then"/);
 });
 
+it('preserves the visible Fortran DO variable on normal completion', () => {
+  const source = `program progression
+  implicit none
+  integer :: term
+  do term = 7, 0, -2
+    print '(i0)', term
+  end do
+  print '(i0)', term
+end program progression
+`;
+  const expanded = source
+    .replace('do term = 7, 0, -2', 'term = 7\n  do while (term >= 0)')
+    .replace('  end do', '    term = term - 2\n  end do');
+  expect(translator.toMeta(source, 'fortran')).toEqual(
+    translator.toMeta(expanded, 'fortran')
+  );
+  for (const invalid of [
+    '7, 0, 0',
+    '7, 0, term',
+    '2147483646, 2147483647, 2',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(source.replace('7, 0, -2', invalid), 'fortran'),
+      /nonzero default-integer literal controls/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

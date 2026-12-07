@@ -351,6 +351,31 @@ fn keeps_then_mandatory_after_fortran_else_if() {
 }
 
 #[test]
+fn preserves_the_visible_fortran_do_variable_on_normal_completion() {
+    let translator = Translator::new();
+    let source = "program progression\n  implicit none\n  integer :: term\n\
+      do term = 7, 0, -2\n    print '(i0)', term\n  end do\n\
+      print '(i0)', term\nend program progression\n";
+    let expanded = source
+        .replace("do term = 7, 0, -2", "term = 7\n  do while (term >= 0)")
+        .replace("  end do", "    term = term - 2\n  end do");
+    let meta = translator.to_meta(source, "fortran").unwrap();
+    let expanded = translator.to_meta(&expanded, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &expanded), None);
+    for invalid in ["7, 0, 0", "7, 0, term", "2147483646, 2147483647, 2"] {
+        let error = translator
+            .to_meta(&source.replace("7, 0, -2", invalid), "fortran")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("nonzero default-integer literal controls"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

@@ -43,8 +43,11 @@ struct Result_ {
 struct TextScope {
     integer: HashSet<String>,
     byte_text: HashSet<String>,
+    default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
     null_aliases: HashSet<String>,
+    ordinary_do: HashSet<String>,
+    stepped_do: HashSet<String>,
 }
 
 // ---- reading ----
@@ -74,7 +77,11 @@ impl ParserDialect for Fortran {
         specification(p, &mut items)?;
         let state = p.state::<Result_>();
         state.host_null_aliases = state.text_scope.null_aliases.clone();
-        items.extend(statements_until(p, &|p| p.is("contains") || p.is("end"))?);
+        items.extend(statements_until(
+            p,
+            &|p| p.is("contains") || p.is("end"),
+            true,
+        )?);
         if p.accept("contains") {
             p.gather_comments(&mut items);
             while !p.is("end") {
@@ -291,7 +298,11 @@ fn skip_control_item(p: &mut Parser) -> Parsed<()> {
 /// A statement label (`100 format (...)`, `10 continue`) is read and
 /// dropped; format statements were read with the program. A stop that is
 /// the last statement of the main program ends it as its end does.
-fn statements_until(p: &mut Parser, done: &dyn Fn(&Parser) -> bool) -> Parsed<Vec<Node>> {
+fn statements_until(
+    p: &mut Parser,
+    done: &dyn Fn(&Parser) -> bool,
+    main: bool,
+) -> Parsed<Vec<Node>> {
     let mut statements = Vec::new();
     p.skip_lines();
     while !done(p) && p.kind(0) != TokenType::End {
@@ -304,7 +315,18 @@ fn statements_until(p: &mut Parser, done: &dyn Fn(&Parser) -> bool) -> Parsed<Ve
         } else if p.is("format") || (p.is("stop") && is_last_statement(p)) {
             p.skip_line();
         } else {
-            statements.push(p.statement()?);
+            let statement = p.statement()?;
+            if statement.is("Statements") {
+                if !main {
+                    return Err(GrammarError::syntax(
+                        "Explicit Fortran DO step requires a top-level main-program loop",
+                        p.current().line,
+                    ));
+                }
+                statements.extend(statement.node_list("statements"));
+            } else {
+                statements.push(statement);
+            }
         }
         p.skip_lines_keeping(&mut statements);
     }
@@ -393,8 +415,7 @@ fn output(p: &mut Parser, callee: &str, after_control_list: bool) -> Parsed {
     ))
 }
 
-/// do while (condition) or do i = first, last: the meta loop stops before
-/// its end.
+/// A literal stepped DO keeps its loop variable after the loop.
 fn fortran_do(p: &mut Parser) -> Parsed {
     if p.accept("while") {
         let condition = p.expression()?;
@@ -407,6 +428,18 @@ fn fortran_do(p: &mut Parser) -> Parsed {
     let start = p.expression()?;
     p.expect(",")?;
     let last = p.expression()?;
+    let binding = variable.to_ascii_lowercase();
+    if p.accept(",") {
+        return stepped_do(p, variable, binding, start, last);
+    }
+    let scope = &mut p.state::<Result_>().text_scope;
+    if scope.stepped_do.contains(&binding) {
+        return Err(GrammarError::syntax(
+            "Fortran DO variable is shared by ordinary and explicit-step loops",
+            p.current().line,
+        ));
+    }
+    scope.ordinary_do.insert(binding);
     let body = until(p, "do")?;
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
@@ -415,9 +448,100 @@ fn fortran_do(p: &mut Parser) -> Parsed {
         .with("body", body))
 }
 
+fn default_integer_literal(control: &Node) -> Option<i32> {
+    let value = control.number("value")?;
+    (control.is("Number")
+        && control.str("type") != Some("real")
+        && value.fract() == 0.0
+        && (-f64::from(i32::MAX)..=f64::from(i32::MAX)).contains(&value))
+    .then_some(value as i32)
+}
+
+/// Fortran establishes the iteration count in the kind of the DO variable.
+fn exact_do_step(start: &Node, last: &Node, step: &Node) -> Option<i32> {
+    let start = default_integer_literal(start)?;
+    let last = default_integer_literal(last)?;
+    let step = default_integer_literal(step)?;
+    let count = last
+        .checked_sub(start)?
+        .checked_add(step)?
+        .checked_div(step)?
+        .max(0);
+    let cursor = i64::from(start) + i64::from(count) * i64::from(step);
+    i32::try_from(cursor).ok().map(|_| step)
+}
+
+fn stepped_do(
+    p: &mut Parser,
+    variable: String,
+    binding: String,
+    start: Node,
+    last: Node,
+) -> Parsed {
+    let step = p.expression()?;
+    let line = p.current().line;
+    let scope = &p.state::<Result_>().text_scope;
+    if scope.ordinary_do.contains(&binding) {
+        return Err(GrammarError::syntax(
+            "Fortran DO variable is shared by ordinary and explicit-step loops",
+            line,
+        ));
+    }
+    let first = !scope.stepped_do.contains(&binding);
+    let Some(stride) =
+        exact_do_step(&start, &last, &step).filter(|_| scope.default_integers.contains(&binding))
+    else {
+        return Err(GrammarError::syntax(
+            "Explicit Fortran DO step requires exact, nonzero default-integer literal controls",
+            line,
+        ));
+    };
+    if first
+        && p.tokens.iter().any(|token| {
+            token.kind == TokenType::Name
+                && token.value != variable
+                && token.value.eq_ignore_ascii_case(&variable)
+        })
+    {
+        return Err(GrammarError::syntax(
+            "Explicit Fortran DO variable requires consistent spelling",
+            line,
+        ));
+    }
+    p.state::<Result_>().text_scope.stepped_do.insert(binding);
+    let mut statements = until(p, "do")?.node_list("statements");
+    let assign = |value| {
+        Node::new("Assignment")
+            .with("name", variable.clone())
+            .with("operator", "=")
+            .with("value", value)
+    };
+    statements.push(assign(add(name(&variable), step)));
+    let operator = if stride > 0 {
+        "lessOrEqual"
+    } else {
+        "greaterOrEqual"
+    };
+    Ok(Node::new("Statements").with(
+        "statements",
+        vec![
+            assign(start),
+            Node::new("While")
+                .with(
+                    "condition",
+                    Node::new("Binary")
+                        .with("operator", operator)
+                        .with("left", name(&variable))
+                        .with("right", last),
+                )
+                .with("body", block(statements)),
+        ],
+    ))
+}
+
 /// The statements of a block up to `end do` or `end if`.
 fn until(p: &mut Parser, word: &str) -> Parsed {
-    let statements = statements_until(p, &|p| p.is("end"))?;
+    let statements = statements_until(p, &|p| p.is("end"), false)?;
     p.expect("end")?;
     p.expect(word)?;
     Ok(block(statements))
@@ -434,7 +558,11 @@ fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
             .with("then", block(vec![action_statement(p, true)?])));
     }
     p.expect("then")?;
-    let then = block(statements_until(p, &|p| p.is("else") || p.is("end"))?);
+    let then = block(statements_until(
+        p,
+        &|p| p.is("else") || p.is("end"),
+        false,
+    )?);
     let found = Node::new("If")
         .with("condition", condition)
         .with("then", then);
@@ -520,6 +648,9 @@ fn declaration(
         }
         if kind == Some("integer") {
             scope.integer.insert(binding.clone());
+            if modifiers.is_empty() {
+                scope.default_integers.insert(binding.clone());
+            }
         }
         if head == "intrinsic" {
             scope.intrinsics.insert(binding.clone());
@@ -576,7 +707,7 @@ fn procedure(p: &mut Parser) -> Parsed {
     for local in names.iter().chain(std::iter::once(&result)) {
         aliases.remove(&local.to_ascii_lowercase());
     }
-    let body = statements_until(p, &|p| p.is("end"))?;
+    let body = statements_until(p, &|p| p.is("end"), false)?;
     p.expect("end")?;
     p.expect(&kind)?;
     p.skip_line();
