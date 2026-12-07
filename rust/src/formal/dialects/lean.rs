@@ -93,7 +93,18 @@ fn definition(p: &mut Parser) -> Parsed {
         p.expect(".")?;
         p.expect("run")?;
     }
-    let body = if identity || io || p.is("do") {
+    let direct = if !identity && io && return_type == "nothing" {
+        direct_unit_action(p)?
+    } else {
+        None
+    };
+    let body = if let Some(action) = direct {
+        block(if action.is("Statements") {
+            Vec::new()
+        } else {
+            vec![action]
+        })
+    } else if identity || io || p.is("do") {
         p.expect("do")?;
         let mut statements = indented_block(p)?.node_list("statements");
         // `return default` fills in a do block that does not return.
@@ -124,6 +135,26 @@ fn definition(p: &mut Parser) -> Parsed {
         .with("parameters", parameters)
         .with("returnType", return_type)
         .with("body", body))
+}
+
+fn direct_unit_action(p: &mut Parser) -> Parsed<Option<Node>> {
+    if p.is("IO") && p.is_at(".", 1) && matches!(p.value(2), "println" | "print") {
+        let newline = p.value(2) == "println";
+        p.position += 3;
+        let value = atom(p)?;
+        p.end_statement()?;
+        return Ok(Some(
+            Node::new("Print")
+                .with("value", value)
+                .with("newline", newline),
+        ));
+    }
+    if p.is("pure") && p.is_at("(", 1) && p.is_at(")", 2) {
+        p.position += 3;
+        p.end_statement()?;
+        return Ok(Some(empty()));
+    }
+    Ok(None)
 }
 
 /// A definition can return an exhaustive match on a Nat parameter.
@@ -550,22 +581,8 @@ impl ParserDialect for Lean {
             p.end_statement()?;
             return Ok(Node::new("Return").with_opt("value", value));
         }
-        if p.is("IO") && p.is_at(".", 1) {
-            let printer = p.value(2).to_owned();
-            if printer == "println" || printer == "print" {
-                p.position += 3;
-                let value = atom(p)?;
-                p.end_statement()?;
-                return Ok(Node::new("Print")
-                    .with("value", value)
-                    .with("newline", printer == "println"));
-            }
-        }
-        // `pure ()` is an empty block.
-        if p.is("pure") && p.is_at("(", 1) && p.is_at(")", 2) {
-            p.position += 3;
-            p.end_statement()?;
-            return Ok(empty());
+        if let Some(action) = direct_unit_action(p)? {
+            return Ok(action);
         }
         let expression = p.expression()?;
         p.end_statement()?;

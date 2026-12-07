@@ -542,6 +542,8 @@ jobs:
           bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 python@3.13 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 lua@5.1 target/debug/universal-translator
+          LUA=lua5.3 bun scripts/check-rosetta.mjs probe 19 lua target/debug/universal-translator
+          LUA=lua5.3 bun scripts/check-rosetta.mjs probe 96 lua target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 javascript@es5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 php@5 target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 19 csharp@5 target/debug/universal-translator
@@ -633,6 +635,14 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
             bun examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
+
+      - name: Verify native Rosetta Code greeting and empty programs
+        if: matrix.target-group == 'other'
+        env:
+          LUA: lua5.4
+        run: |
+          bun scripts/check-rosetta.mjs probe 19 cil,lean,lua
+          bun scripts/check-rosetta.mjs probe 96 cil,lean,lua
 
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'

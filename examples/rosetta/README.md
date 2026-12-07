@@ -121,6 +121,21 @@ UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 wat target/debug/univer
 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 wat target/debug/universal-translator
 ```
 
+## Independent CIL, Lean and Lua fixtures
+
+The CIL greeting calls `System.Console.WriteLine(string)` directly. The Lean
+entry points use single `IO Unit` actions for output and for the empty
+program. The default Lua edition has its own greeting and empty script.
+[CIL greeting](hello-world/Greeting.il) · [CIL empty program](empty/Empty.il)
+
+```sh
+LUA=lua5.4 bun scripts/check-rosetta.mjs probe 19 cil,lean,lua
+LUA=lua5.4 bun scripts/check-rosetta.mjs probe 96 cil,lean,lua
+```
+
+Set `ILASM` and `LEAN` if their executables are outside `PATH`. Append the
+path to a built Rust translator to include both engines.
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

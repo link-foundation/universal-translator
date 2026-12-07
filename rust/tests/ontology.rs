@@ -411,6 +411,33 @@ fn machine_targets_round_trip_equality_of_host_io_text() {
 }
 
 #[test]
+fn reads_lean_unit_actions_outside_do_syntax() {
+    let translator = Translator::new();
+    for (action, line) in [
+        (
+            "IO.println \"Hello world!\"",
+            "console.log(\"Hello world!\");",
+        ),
+        (
+            "IO.print \"Hello world!\"",
+            "process.stdout.write(\"Hello world!\");",
+        ),
+        ("pure ()", ""),
+    ] {
+        let direct = format!("def main : IO Unit := {action}\n");
+        let block = format!("def main : IO Unit := do\n  {action}\n");
+        let emit = |source| {
+            translator
+                .translate(source, "lean", "javascript", Options::default())
+                .unwrap()
+        };
+        let output = emit(&direct);
+        assert_eq!(output, emit(&block));
+        assert_eq!(output.trim(), line);
+    }
+}
+
+#[test]
 fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/lean-io-short-circuit.js");

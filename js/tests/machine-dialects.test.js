@@ -6,7 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { referencePrograms } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds, machineTargets } from '../src/formal/machine.js';
-import { readJvm, readNasm } from '../src/formal/machine-reader.js';
+import { readCil, readJvm, readNasm } from '../src/formal/machine-reader.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
 import { readLlvm } from '../src/formal/machine-reader-llvm.js';
 import { readWat } from '../src/formal/machine-reader-wasm.js';
@@ -53,6 +53,35 @@ const withoutComments = (text) =>
     .split('\n')
     .filter((line) => !/^\s*(?:\/\/|;;?|#)/.test(line))
     .join('\n');
+
+it('lifts the CIL string WriteLine overload and its newline', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/Greeting.il', import.meta.url),
+    'utf8'
+  );
+  const emptyClass = readFileSync(
+    new URL('../../examples/rosetta/empty/Empty.il', import.meta.url),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.cil);
+  expect(emptyClass).toBe(empty.sources.cil);
+  expect(readCil(emptyClass).main.code).toEqual([['return-nothing']]);
+  expect(translator.translate(hello, 'cil', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  const unicode = hello.replace(
+    '"Hello world!"',
+    'bytearray (63 00 61 00 66 00 e9 00 20 00 3c d8 0d df)'
+  );
+  expect(readCil(unicode).main.code).toEqual([
+    ['print-text', 'café 🌍'],
+    ['print-newline'],
+    ['return-nothing'],
+  ]);
+  expect(() =>
+    readCil(hello.replace('WriteLine(string)', 'WriteLine(object)'))
+  ).toThrow('unknown instruction');
+});
 
 it('lifts Jasmin string println and wide string constants', () => {
   const hello = readFileSync(

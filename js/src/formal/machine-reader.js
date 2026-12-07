@@ -549,6 +549,13 @@ function cilRules(parameterCount) {
       [/^ldstr (.*)$/, new RegExp(`^${console}Write\\(string\\)$`)],
       ([, literal]) => [['print-text', cilString(literal)]],
     ],
+    [
+      [
+        /^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$/,
+        new RegExp(`^${console}WriteLine\\(string\\)$`),
+      ],
+      ([, literal]) => [['print-text', cilString(literal)], ['print-newline']],
+    ],
     [[new RegExp(`^${console}WriteLine\\(\\)$`)], () => [['print-newline']]],
     [
       [/^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$/],

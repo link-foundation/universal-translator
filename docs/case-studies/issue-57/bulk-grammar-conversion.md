@@ -588,6 +588,25 @@ The preceding hosted job verified membership of all 1,792 tasks on line 253
 and reported all 1,792 contracts incomplete on line 240.
 [Hosted inventory log](data/2026-12-06-continuation/job-146335664297.log.gz)
 
+### Independent CIL, Lean and Lua programs
+
+ILAsm assembles and .NET runs both CIL fixtures. The existing readers initially
+rejected the CIL greeting's `Console.WriteLine(string)` overload. Both readers
+now lift its text and trailing newline, including UTF-16 byte array literals.
+Lean evaluates the single-action greeting and empty program directly. Both
+Lean readers now accept inline `IO.print`, `IO.println` and `pure ()` in
+`IO Unit` definitions alongside the existing `do` syntax.
+[Console.WriteLine documentation](<https://learn.microsoft.com/en-us/dotnet/api/system.console.writeline?view=net-8.0#system-console-writeline(system-string)>) · [Lean reference on streams](https://lean-lang.org/doc/reference/latest/IO/Files___-File-Handles___-and-Streams/)
+
+With the default Lua examples included, the two task probes pass native
+execution and ontology read-back through the JavaScript engine in Node and
+Bun. Both focused suites pass 244 tests and 15 isolated Rust machine reader
+checks pass. The full Rust translation tests, including the Lean
+regressions, run in hosted CI. The inventory still reports all 1,792
+contracts incomplete. **Hello world/Text** lacks 87 independent source
+fixtures and **Empty program** lacks 86.
+[Reproduction](../../../examples/rosetta/README.md#independent-cil-lean-and-lua-fixtures) · [Local evidence](data/2026-12-06-continuation/cil-lean-lua.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

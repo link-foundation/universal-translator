@@ -112,7 +112,7 @@ const statementParser = (Base) =>
         return this.printStatement();
       }
       // `pure ()` is an empty block.
-      if (this.is('pure') && this.is('(', 1) && this.is(')', 2)) {
+      if (this.isPureUnit()) {
         this.position += 3;
         this.endStatement();
         return node('Statements', { statements: [] });
@@ -128,6 +128,10 @@ const statementParser = (Base) =>
         this.is('.', 1) &&
         ['println', 'print'].includes(this.peek(2).value)
       );
+    }
+
+    isPureUnit() {
+      return this.is('pure') && this.is('(', 1) && this.is(')', 2);
     }
 
     // IO.println value and IO.print value.
@@ -528,11 +532,9 @@ const parser = (Base) =>
         this.expect('.');
         this.expect('run');
       }
-      const isDoBlock = identity || io || this.is('do');
-      const body = isDoBlock
-        ? this.doDefinition()
-        : this.natDefinition(parameters);
-      if (!isDoBlock && returnType === 'Nat') {
+      const natMatch = !identity && !io && !this.is('do');
+      const body = this.definitionBody(parameters, identity, io, returnType);
+      if (natMatch && returnType === 'Nat') {
         returnType = 'integer';
       }
       return node('Function', {
@@ -541,6 +543,21 @@ const parser = (Base) =>
         returnType,
         body,
       });
+    }
+
+    definitionBody(parameters, identity, io, returnType) {
+      if (!identity && io && returnType === 'nothing') {
+        if (this.isPrint()) {
+          return block([this.printStatement()]);
+        }
+        if (this.isPureUnit()) {
+          this.statement();
+          return block();
+        }
+      }
+      return identity || io || this.is('do')
+        ? this.doDefinition()
+        : this.natDefinition(parameters);
     }
 
     doDefinition() {

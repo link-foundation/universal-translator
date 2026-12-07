@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use universal_translator::formal::lowering::{Instruction, LoweredProgram};
-use universal_translator::formal::machine_reader::{read_jvm, read_nasm};
+use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::formal::machine_reader_assembly::{read_arm64, read_gas};
 use universal_translator::formal::machine_reader_jvm_class::read_jvm_class;
 use universal_translator::formal::machine_reader_llvm::read_llvm;
@@ -17,6 +17,36 @@ type Reader = fn(&str) -> Result<LoweredProgram, GrammarError>;
 /// The dialects added after NASM, CIL and JVM bytecode.
 const DIALECTS: [&str; 4] = ["gas", "arm64", "llvm", "wat"];
 const WASM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-stack.wasm");
+
+#[test]
+fn lifts_cil_string_write_line_and_its_newline() {
+    let hello = include_str!("../../examples/rosetta/hello-world/Greeting.il");
+    let empty = include_str!("../../examples/rosetta/empty/Empty.il");
+    assert_eq!(
+        read_cil(empty).unwrap().main.code,
+        [Instruction::ReturnNothing]
+    );
+    let unicode = hello.replace(
+        "\"Hello world!\"",
+        "bytearray (63 00 61 00 66 00 e9 00 20 00 3c d8 0d df)",
+    );
+    assert_eq!(
+        read_cil(&unicode).unwrap().main.code,
+        [
+            Instruction::PrintText("café 🌍".to_owned()),
+            Instruction::PrintNewline,
+            Instruction::ReturnNothing,
+        ]
+    );
+    let error = read_cil(&hello.replace("WriteLine(string)", "WriteLine(object)")).unwrap_err();
+    assert!(error.to_string().contains("unknown instruction"));
+    assert_eq!(
+        Translator::new()
+            .translate(hello, "cil", "javascript", Options::default())
+            .unwrap(),
+        "console.log(\"Hello world!\");\n"
+    );
+}
 
 #[test]
 fn lifts_jasmin_string_println_and_wide_string_constants() {

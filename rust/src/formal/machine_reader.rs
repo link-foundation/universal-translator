@@ -576,6 +576,7 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_integer = format!(r"^{console}Write\(int64\)$");
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
+    let write_text_line = format!(r"^{console}WriteLine\(string\)$");
     let mut rules = ManagedAbi::Cil.rules(cil_string);
     rules.extend(vec![
         rule(&[r"^ldc\.r8 (\S+)$"], |m| {
@@ -657,6 +658,18 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
                 &m[0], 1,
             ))))]))
         }),
+        rule(
+            &[
+                r#"^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#,
+                &write_text_line,
+            ],
+            |m| {
+                Ok(Some(vec![
+                    Some(Instruction::PrintText(cil_string(group(&m[0], 1)))),
+                    Some(Instruction::PrintNewline),
+                ]))
+            },
+        ),
         fixed(&[&write_line], vec![Instruction::PrintNewline]),
         rule(
             &[r"^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$"],

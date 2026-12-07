@@ -8,6 +8,7 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   caseProblems,
   inventoryProblems,
+  javascriptEngine,
   requireMatchingTargets,
   rosettaTargets,
   selectTaskShard,
@@ -23,6 +24,21 @@ import {
   readCatalog,
   taskCategories,
 } from '../../scripts/rosetta-catalog.mjs';
+import empty from '../../examples/rosetta/96.json' with { type: 'json' };
+import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+
+it('reads independent Lean unit actions outside do syntax', () => {
+  const engine = javascriptEngine();
+  for (const test of [greeting, empty]) {
+    verifySource(test, 'lean', engine);
+  }
+  const source = 'def main : IO Unit := IO.print "café 🌍"\n';
+  verifySource(
+    { sources: { lean: source }, runs: [{ stdout: 'café 🌍' }] },
+    'lean',
+    engine
+  );
+});
 
 const page = (pageid, revid) => ({
   pageid,
