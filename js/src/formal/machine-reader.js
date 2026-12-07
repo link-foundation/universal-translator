@@ -546,6 +546,10 @@ function cilRules(parameterCount) {
     ],
     [[new RegExp(`^${console}Write\\(int64\\)$`)], () => [['print-integer']]],
     [
+      [new RegExp(`^${console}WriteLine\\(int64\\)$`)],
+      () => [['print-integer'], ['print-newline']],
+    ],
+    [
       [/^ldstr (.*)$/, new RegExp(`^${console}Write\\(string\\)$`)],
       ([, literal]) => [['print-text', cilString(literal)]],
     ],
@@ -732,9 +736,10 @@ function jvmRules(slotOf) {
         out,
         /^dup_x2$/,
         /^pop$/,
-        /^invokevirtual java\/io\/PrintStream\/print\(J\)V$/,
+        /^invokevirtual java\/io\/PrintStream\/print(ln)?\(J\)V$/,
       ],
-      () => [['print-integer']],
+      (_, _duplicate, _pop, [, newline]) =>
+        newline ? [['print-integer'], ['print-newline']] : [['print-integer']],
     ],
     [
       [

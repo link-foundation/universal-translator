@@ -224,7 +224,7 @@ const run = (command, args, options = {}) => {
 
 function machineHostSources(file) {
   const source = readFileSync(file, 'utf8');
-  return /^\s*(?:extern ut_host_|call ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
+  return /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
     source
   )
     ? [join(libraryFolder, 'machine_host_io.c')]

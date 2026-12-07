@@ -574,6 +574,7 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     };
     let console = r"call void \[System\.Console\]System\.Console::";
     let write_integer = format!(r"^{console}Write\(int64\)$");
+    let write_integer_line = format!(r"^{console}WriteLine\(int64\)$");
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
     let write_text_line = format!(r"^{console}WriteLine\(string\)$");
@@ -653,6 +654,10 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
             }))
         }),
         fixed(&[&write_integer], vec![Instruction::PrintInteger]),
+        fixed(
+            &[&write_integer_line],
+            vec![Instruction::PrintInteger, Instruction::PrintNewline],
+        ),
         rule(&[r"^ldstr (.*)$", &write_text], |m| {
             Ok(Some(vec![Some(Instruction::PrintText(cil_string(group(
                 &m[0], 1,
@@ -968,14 +973,20 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
         ),
         fixed(&[r"^[ld]return$"], vec![Instruction::Return]),
         fixed(&[r"^return$"], vec![Instruction::ReturnNothing]),
-        fixed(
+        rule(
             &[
                 out,
                 r"^dup_x2$",
                 r"^pop$",
-                r"^invokevirtual java/io/PrintStream/print\(J\)V$",
+                r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$",
             ],
-            vec![Instruction::PrintInteger],
+            |matches| {
+                let mut code = vec![Some(Instruction::PrintInteger)];
+                if matches[3].get(1).is_some() {
+                    code.push(Some(Instruction::PrintNewline));
+                }
+                Ok(Some(code))
+            },
         ),
         rule(
             &[

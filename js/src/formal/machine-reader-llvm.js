@@ -61,7 +61,9 @@ const llvmArithmetic = {
   sdiv: 'divide',
   srem: 'remainder',
 };
-const temporary = /%t\.\d+/g;
+const localName = '%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\\d+)';
+const localReference = new RegExp(localName, 'g');
+const localDefinition = new RegExp(`^${localName} = `);
 const generatedBlock = /^(entry|next|dead)\.\d+$/;
 const putsDeclaration = 'declare i32 @puts(ptr)';
 const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
@@ -152,12 +154,12 @@ function llvmPutsConstants(lines) {
 function useCounts(lines) {
   const uses = new Map();
   for (const line of lines) {
-    for (const name of line.match(temporary) ?? []) {
-      uses.set(name, (uses.get(name) ?? 0) + 1);
+    if (line.startsWith(';')) {
+      continue;
     }
-    const defined = line.match(/^(%t\.\d+) = /)?.[1];
-    if (defined) {
-      uses.set(defined, uses.get(defined) - 1);
+    const operands = line.replace(localDefinition, '');
+    for (const name of operands.match(localReference) ?? []) {
+      uses.set(name, (uses.get(name) ?? 0) + 1);
     }
   }
   return uses;
@@ -453,7 +455,7 @@ class LlvmBody {
 
   rules() {
     const value = '(\\S+)';
-    const named = (pattern) => new RegExp(`^(%t\\.\\d+) = ${pattern}$`);
+    const named = (pattern) => new RegExp(`^(${localName}) = ${pattern}$`);
     return [
       [
         named(`sitofp i64 ${value} to double`),

@@ -122,17 +122,22 @@ struct LlvmConstants {
     puts: HashMap<String, String>,
 }
 
+const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
+
 /// How often each temporary is used.
 fn use_counts(lines: &[String]) -> HashMap<String, i64> {
-    let temporary = pattern_regex(r"%t\.\d+");
-    let definition = pattern_regex(r"^(%t\.\d+) = ");
+    let reference = pattern_regex(LOCAL_NAME);
+    let definition = pattern_regex(&format!("^{LOCAL_NAME} = "));
     let mut uses: HashMap<String, i64> = HashMap::new();
     for line in lines {
-        for found in temporary.find_iter(line) {
-            *uses.entry(found.as_str().to_owned()).or_insert(0) += 1;
+        if line.starts_with(';') {
+            continue;
         }
-        if let Some(found) = definition.captures(line) {
-            *uses.entry(group(&found, 1).to_owned()).or_insert(0) -= 1;
+        let operands = definition
+            .find(line)
+            .map_or(line.as_str(), |found| &line[found.end()..]);
+        for found in reference.find_iter(operands) {
+            *uses.entry(found.as_str().to_owned()).or_insert(0) += 1;
         }
     }
     uses
@@ -207,7 +212,7 @@ enum Line {
 }
 
 fn line_rules() -> Vec<(Line, Regex)> {
-    let named = |pattern: &str| pattern_regex(&format!(r"^(%t\.\d+) = {pattern}$"));
+    let named = |pattern: &str| pattern_regex(&format!("^({LOCAL_NAME}) = {pattern}$"));
     vec![
         (Line::ToReal, named(r"sitofp i64 (\S+) to double")),
         (Line::RealNegate, named(r"fneg double (\S+)")),

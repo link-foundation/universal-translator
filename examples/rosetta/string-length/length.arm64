@@ -1,0 +1,91 @@
+    .global main
+    .section .rodata
+text_7: .asciz "m\303\270\303\270se"
+text_3: .asciz "\360\235\224\230\360\235\224\253\360\235\224\246\360\235\224\240\360\235\224\254\360\235\224\241\360\235\224\242"
+text_8: .asciz "J\314\262o\314\262s\314\262e\314\201\314\262"
+text_0: .asciz ""
+number_format: .asciz "%lld"
+line_break: .asciz "\n"
+
+    .text
+.type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    adrp x0, text_7
+    add x0, x0, :lo12:text_7
+    ldr x1, =7
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl report
+    adrp x0, text_3
+    add x0, x0, :lo12:text_3
+    ldr x1, =28
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl report
+    adrp x0, text_8
+    add x0, x0, :lo12:text_8
+    ldr x1, =14
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl report
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =0
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl report
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+.type report, %function
+report:
+    .set report.sample, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #report.sample]
+// @types _ text
+    ldr x0, [x29, #report.sample]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_length
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    ldr x0, [x29, #report.sample]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_text_utf8_length
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size report, .-report
+
+print_integer:
+    mov x1, x0
+    adrp x0, number_format
+    add x0, x0, :lo12:number_format
+    b printf
+print_newline:
+    adrp x0, line_break
+    add x0, x0, :lo12:line_break
+    b printf
+
+    .section .note.GNU-stack,"",%progbits
