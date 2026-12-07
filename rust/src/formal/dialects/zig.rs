@@ -1,8 +1,8 @@
 //! Zig: functions write their result type after the parameters, output goes
 //! through a buffered writer that main opens on standard output, and a
-//! counting loop is a while loop with a continue expression. Integer
-//! division and remainder are the builtins @divTrunc and @rem, and a value
-//! the program does not use is discarded with `_ =`.
+//! counting loop can be an integer range or a while with a continue expression.
+//! Integer division and remainder are the builtins @divTrunc and @rem, and a
+//! value the program does not use is discarded with `_ =`.
 
 use std::collections::{HashSet, VecDeque};
 
@@ -12,6 +12,7 @@ use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser, source_type};
 use crate::meta::GrammarError;
+use crate::meta::names::neutral_name;
 use crate::meta::{Node, add, block, number, text, walk};
 
 pub(crate) struct Zig;
@@ -255,6 +256,9 @@ impl ParserDialect for Zig {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("for") {
+            return range_loop(p);
+        }
         // `_ = f(x);` drops a result, and `_ = x;` marks an unused parameter.
         if p.is("_") && p.is_at("=", 1) {
             p.position += 2;
@@ -357,6 +361,87 @@ impl ParserDialect for Zig {
             .with("left", left)
             .with("right", right))
     }
+}
+
+#[derive(Default)]
+struct RangeState {
+    captures: Vec<String>,
+    used_names: Option<HashSet<String>>,
+    discarded_count: usize,
+}
+
+fn discarded_range_name(p: &mut Parser) -> String {
+    if p.state::<RangeState>().used_names.is_none() {
+        p.state::<RangeState>().used_names = Some(
+            p.tokens
+                .iter()
+                .filter(|token| token.kind == TokenType::Name)
+                .map(|token| neutral_name(&token.value))
+                .collect(),
+        );
+    }
+    let state = p.state::<RangeState>();
+    let used = state
+        .used_names
+        .as_ref()
+        .expect("the source names are collected");
+    loop {
+        let candidate = format!("zig_unused{}", state.discarded_count);
+        state.discarded_count += 1;
+        if !used.contains(&neutral_name(&candidate)) {
+            return candidate;
+        }
+    }
+}
+
+fn range_loop(p: &mut Parser) -> Parsed {
+    let line = p.next()?.line;
+    p.expect("(")?;
+    let start = p.expression()?;
+    p.expect("..")?;
+    let end = p.expression()?;
+    p.expect(")")?;
+    p.expect("|")?;
+    let variable = p.expect_name()?;
+    p.expect("|")?;
+
+    // Zig evaluates usize bounds once and requires start <= end. A
+    // bounded capture is immutable and safe to use as an inner limit.
+    let literal_bound = |value: &Node| {
+        value.number("value").filter(|number| {
+            value.is("Number")
+                && number.fract() == 0.0
+                && (0.0..=f64::from(u32::MAX)).contains(number)
+        })
+    };
+    let captures = &mut p.state::<RangeState>().captures;
+    let captured_end = end.is("Name")
+        && end
+            .str("name")
+            .is_some_and(|name| name != "_" && captures.iter().any(|capture| capture == name));
+    let ordered = literal_bound(&start).is_some_and(|start| {
+        literal_bound(&end).is_some_and(|end| start <= end) || (start == 0.0 && captured_end)
+    });
+    if !ordered {
+        return Err(GrammarError::syntax(
+            "Zig for requires an ordered portable integer range",
+            line,
+        ));
+    }
+
+    captures.push(variable.clone());
+    let variable = if variable == "_" {
+        discarded_range_name(p)
+    } else {
+        variable
+    };
+    let body = p.block();
+    p.state::<RangeState>().captures.pop();
+    Ok(Node::new("CountingLoop")
+        .with("variable", variable)
+        .with("start", start)
+        .with("end", end)
+        .with("body", body?))
 }
 
 /// const a = std.heap.page_allocator.alloc(i64, @intCast(n)) catch

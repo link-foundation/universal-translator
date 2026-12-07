@@ -24,6 +24,45 @@ describe('Rosetta Code translation rules', () => {
     });
   }
 
+  it('reads nested Zig ranges with an exclusive upper bound', () => {
+    const source = `for (1..6) |length| {
+  for (0..length) |_| {
+    out.print("*", .{}) catch {};
+  }
+  out.print("\\n", .{}) catch {};
+}`;
+    const { equivalent, differences } = checkEquivalence(translator, {
+      source,
+      from: 'zig',
+      to: 'javascript',
+      translation: `for (let length = 1; length < 6; length++) {
+  for (let zigUnused0 = 0; zigUnused0 < length; zigUnused0++) {
+    process.stdout.write("*");
+  }
+  console.log("");
+}`,
+    });
+    expect(differences).toEqual([]);
+    expect(equivalent).toBe(true);
+  });
+
+  it('rejects Zig ranges whose bounds may be reversed', () => {
+    for (const range of ['6..1', '0..limit', '1..length']) {
+      const source = `for (0..5) |length| { for (${range}) |_| {} }`;
+      expect(() => translator.translate(source, 'zig', 'javascript')).toThrow(
+        'Zig for requires an ordered portable integer range'
+      );
+    }
+  });
+
+  it('keeps discarded Zig range captures separate from source names', () => {
+    const source = `const zig_unused0: i64 = 3;
+for (0..2) |_| { out.print("{d}\\n", .{zig_unused0}) catch {}; }`;
+    expect(translator.translate(source, 'zig', 'javascript')).toContain(
+      'for (let zigUnused1 = 0; zigUnused1 < 2; zigUnused1++)'
+    );
+  });
+
   it('renames identifiers that are reserved in the target language', () => {
     const r = to('let next = 1;\nconsole.log(next);\n', 'r');
     expect(r).toContain('next_ <- 1L');

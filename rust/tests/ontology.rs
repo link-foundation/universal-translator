@@ -42,6 +42,48 @@ fn distinguishes_kotlin_and_dart_writes_from_line_output() {
 }
 
 #[test]
+fn reads_nested_zig_ranges_with_an_exclusive_upper_bound() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/loops-for/triangle.zig");
+    let expected = r#"
+for (let length = 1; length < 6; length++) {
+    for (let zigUnused0 = 0; zigUnused0 < length; zigUnused0++) {
+        process.stdout.write("*");
+    }
+    console.log("");
+}
+"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "zig"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+
+    for bounds in ["6..1", "0..limit", "1..length"] {
+        let source = format!("for (0..5) |length| {{ for ({bounds}) |_| {{}} }}");
+        let error = translator
+            .translate(&source, "zig", "javascript", Mode::Literal)
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Zig for requires an ordered portable integer range"),
+            "{error}"
+        );
+    }
+
+    let collision = r#"const zig_unused0: i64 = 3;
+for (0..2) |_| { out.print("{d}\n", .{zig_unused0}) catch {}; }"#;
+    let output = translator
+        .translate(collision, "zig", "javascript", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("for (let zigUnused1 = 0; zigUnused1 < 2; zigUnused1++)"));
+}
+
+#[test]
 fn preserves_both_gamemaker_remainder_spellings_at_native_precedence() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/gml-remainder.gml");

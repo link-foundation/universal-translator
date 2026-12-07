@@ -1,10 +1,11 @@
 // Zig: functions write their result type after the parameters, output
 // goes through a buffered writer that main opens on standard output, and a
-// counting loop is a while loop with a continue expression. Integer
-// division and remainder are the builtins @divTrunc and @rem, and a value
-// the program does not use is discarded with `_ =`.
+// counting loop can be an integer range or a while with a continue expression.
+// Integer division and remainder are the builtins @divTrunc and @rem, and a
+// value the program does not use is discarded with `_ =`.
 
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
+import { neutralName } from '../../meta/names.js';
 import { SyntaxError } from '../lexer.js';
 import { sourceType } from '../type-metadata.js';
 import {
@@ -347,8 +348,80 @@ const printParser = (Base) =>
     }
   };
 
+const rangeParser = (Base) =>
+  class ZigRangeParser extends Base {
+    rangeCaptures = [];
+    usedRangeNames;
+    discardedRangeCount = 0;
+
+    statement() {
+      return this.is('for') ? this.rangeLoop() : super.statement();
+    }
+
+    rangeLoop() {
+      const { line } = this.next();
+      this.expect('(');
+      const start = this.expression();
+      this.expect('..');
+      const end = this.expression();
+      this.expect(')');
+      this.expect('|');
+      const variable = this.expectName();
+      this.expect('|');
+
+      // Zig evaluates usize bounds once and requires start <= end. A
+      // bounded capture is immutable and safe to use as an inner limit.
+      const literalBound = ({ kind, value }) =>
+        kind === 'Number' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= 0xffffffff;
+      const capturedEnd =
+        end.kind === 'Name' &&
+        end.name !== '_' &&
+        this.rangeCaptures.includes(end.name);
+      if (
+        !literalBound(start) ||
+        !(
+          (literalBound(end) && start.value <= end.value) ||
+          (start.value === 0 && capturedEnd)
+        )
+      ) {
+        throw new SyntaxError(
+          'Zig for requires an ordered portable integer range',
+          line
+        );
+      }
+
+      this.rangeCaptures.push(variable);
+      try {
+        return node('CountingLoop', {
+          variable: variable === '_' ? this.discardedRangeName() : variable,
+          start,
+          end,
+          body: this.block(),
+        });
+      } finally {
+        this.rangeCaptures.pop();
+      }
+    }
+
+    discardedRangeName() {
+      this.usedRangeNames ??= new Set(
+        this.tokens
+          .filter(({ type }) => type === 'name')
+          .map(({ value }) => neutralName(value))
+      );
+      let candidate;
+      do {
+        candidate = `zig_unused${this.discardedRangeCount++}`;
+      } while (this.usedRangeNames.has(neutralName(candidate)));
+      return candidate;
+    }
+  };
+
 const parser = (Base) =>
-  class ZigParser extends printParser(Base) {
+  class ZigParser extends rangeParser(printParser(Base)) {
     statement() {
       // `_ = f(x);` drops a result, and `_ = x;` marks an unused parameter.
       if (this.is('_') && this.is('=', 1)) {
