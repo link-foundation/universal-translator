@@ -864,6 +864,13 @@ fn jvm_string(literal: &str) -> String {
 fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
     let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
+    let print_long = r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$";
+    let integer_output = |newline: bool| {
+        [Instruction::PrintInteger]
+            .into_iter()
+            .chain(newline.then_some(Instruction::PrintNewline))
+            .map(Some)
+    };
     let mut rules = ManagedAbi::Jvm.rules(jvm_string);
     rules.extend(vec![
         rule(&[r"(?i)^ldc2_w (-?\d+\.\d+(?:e[+-]?\d+)?)$"], |m| {
@@ -973,21 +980,14 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
         ),
         fixed(&[r"^[ld]return$"], vec![Instruction::Return]),
         fixed(&[r"^return$"], vec![Instruction::ReturnNothing]),
-        rule(
-            &[
-                out,
-                r"^dup_x2$",
-                r"^pop$",
-                r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$",
-            ],
-            |matches| {
-                let mut code = vec![Some(Instruction::PrintInteger)];
-                if matches[3].get(1).is_some() {
-                    code.push(Some(Instruction::PrintNewline));
-                }
-                Ok(Some(code))
-            },
-        ),
+        rule(&[out, r"^dup_x2$", r"^pop$", print_long], move |m| {
+            Ok(Some(integer_output(m[3].get(1).is_some()).collect()))
+        }),
+        rule(&[out, r"^lload (\d+)$", print_long], move |m| {
+            let mut code = vec![Some(Instruction::Load(slot_of(group(&m[1], 1))))];
+            code.extend(integer_output(m[2].get(1).is_some()));
+            Ok(Some(code))
+        }),
         rule(
             &[
                 out,

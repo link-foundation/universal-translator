@@ -188,6 +188,26 @@ fn lifts_jasmin_string_println_and_wide_string_constants() {
 }
 
 #[test]
+fn lifts_direct_jasmin_local_loads_for_integer_print_and_println() {
+    let source = include_str!("../../examples/rosetta/loops-for-step/Progressions.j");
+    for (method, newline) in [("print", false), ("println", true)] {
+        let instructions = read_jvm(&source.replace("/println(J)", &format!("/{method}(J)")))
+            .unwrap()
+            .main
+            .code;
+        let output = instructions
+            .iter()
+            .position(|instruction| *instruction == Instruction::PrintInteger)
+            .unwrap();
+        assert_eq!(instructions[output - 1], Instruction::Load(0));
+        assert_eq!(
+            instructions[output + 1] == Instruction::PrintNewline,
+            newline
+        );
+    }
+}
+
+#[test]
 fn lifts_static_webassembly_text_after_ordered_data_initialization() {
     let input = include_bytes!("../../examples/rosetta/hello-world/hello.wasm");
     let program = read_wasm_binary(input).unwrap();

@@ -659,6 +659,9 @@ function jvmString(literal) {
 
 function jvmRules(slotOf) {
   const out = /^getstatic java\/lang\/System\/out Ljava\/io\/PrintStream;$/;
+  const printLong = /^invokevirtual java\/io\/PrintStream\/print(ln)?\(J\)V$/;
+  const integerOutput = (newline) =>
+    newline ? [['print-integer'], ['print-newline']] : [['print-integer']];
   return [
     ...managedHostRules('jvm', jvmString),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
@@ -732,14 +735,15 @@ function jvmRules(slotOf) {
     [[/^[ld]return$/], () => [['return']]],
     [[/^return$/], () => [['return-nothing']]],
     [
-      [
-        out,
-        /^dup_x2$/,
-        /^pop$/,
-        /^invokevirtual java\/io\/PrintStream\/print(ln)?\(J\)V$/,
+      [out, /^dup_x2$/, /^pop$/, printLong],
+      (_, _duplicate, _pop, [, newline]) => integerOutput(newline),
+    ],
+    [
+      [out, /^lload (\d+)$/, printLong],
+      (_, [, index], [, newline]) => [
+        ['load', slotOf(index)],
+        ...integerOutput(newline),
       ],
-      (_, _duplicate, _pop, [, newline]) =>
-        newline ? [['print-integer'], ['print-newline']] : [['print-integer']],
     ],
     [
       [

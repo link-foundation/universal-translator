@@ -95,3 +95,5 @@ Read and write Rust literal integer ranges with `step_by` and `rev().step_by` in
 Read and write MATLAB/Octave colon loops with explicit signed 32-bit integer strides in both translators.
 
 Read and write R loops over qualified `base::seq.int` with signed literal integer controls, including empty ranges.
+
+Read Jasmin integer output that loads its argument directly from a local variable, and verify six independent machine-language sources for the stepped-loop task.

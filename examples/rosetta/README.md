@@ -209,13 +209,16 @@ exclusive bounds. Both Lua editions use native numeric loops with inclusive
 limits. The Java and WAT sources each call a reusable progression procedure
 for both inputs. The 71 controlled profiles use their own loop instructions
 with either a localized step phrase or the quoted `range` operation.
-Both translators verify 35 formal targets, all 71 controlled profiles and
+Both translators verify 41 formal targets, all 71 controlled profiles and
 both binaries. Fortran uses explicit DO strides. Julia uses native
 `first:step:last` ranges, as does MATLAB/Octave for signed 32-bit integer
 controls. Kotlin applies `step` to closed ranges, and both
 Scala editions apply `by` to native ranges. Swift uses the standard library's
 `Swift.stride` sequence, Ruby uses the `step` iteration method, Rust uses the
-`step_by` iterator adapter, and R uses `base::seq.int` for signed integer steps.
+`step_by` iterator adapter, and R uses `base::seq.int` for signed integer steps. Assembly, LLVM IR,
+CIL and Jasmin independently implement the progressions with integer
+comparisons and cursor updates. Both translators check native behavior and
+recursive read-back for those sources.
 The native Python regression also checks evaluation order, empty ranges, a
 zero-step error and reassignment of a loop variable. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
 
@@ -225,7 +228,7 @@ javac --release 8 -g:none -d .cache/rosetta-loops-for-step examples/rosetta/loop
 wat2wasm examples/rosetta/loops-for-step/progression.wat -o .cache/rosetta-loops-for-step/progression.wasm
 java -cp .cache/rosetta-loops-for-step Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-for-step/progression.wasm
-formal=bash,c,cpp,csharp,csharp@5,d,dart,fortran,go,groovy,java,java@1.4,javascript,javascript@es5,julia,kotlin,lua,lua@5.1,matlab,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,scala,scala@2.9,swift,typescript,wat
+formal=arm64,bash,c,cil,cpp,csharp,csharp@5,d,dart,fortran,gas,go,groovy,java,java@1.4,javascript,javascript@es5,julia,jvm,kotlin,llvm,lua,lua@5.1,matlab,nasm,objc,php,php@5,python,python@2,python@3.12,python@3.13,python@3.5,r,ruby,rust,scala,scala@2.9,swift,typescript,wat
 bun scripts/check-rosetta.mjs probe 2331 "$formal" target/debug/universal-translator
 bun experiments/issue-57-session/fortran-stepped-do.mjs target/debug/universal-translator
 bun experiments/issue-57-session/julia-stepped-range.mjs target/debug/universal-translator

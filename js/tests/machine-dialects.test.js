@@ -13,6 +13,7 @@ import { readWat } from '../src/formal/machine-reader-wasm.js';
 import { checkEquivalence } from '../src/translation/equivalence.js';
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+import stepped from '../../examples/rosetta/2331.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 const programs = join(import.meta.dirname, '../../examples/programs');
@@ -168,6 +169,28 @@ it('lifts Jasmin string println and wide string constants', () => {
   expect(() => readJvm(hello.replace('.end method', ''))).toThrow(
     'no .end method for the function'
   );
+});
+
+it('lifts direct Jasmin local loads for integer print and println', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/loops-for-step/Progressions.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(source).toBe(stepped.sources.jvm);
+  for (const [method, newline] of [
+    ['print', false],
+    ['println', true],
+  ]) {
+    const instructions = readJvm(
+      source.replaceAll('/println(J)', `/${method}(J)`)
+    ).main.code;
+    const first = instructions.findIndex(([op]) => op === 'print-integer');
+    expect(instructions[first - 1]).toEqual(['load', 0]);
+    expect(instructions[first + 1][0] === 'print-newline').toBe(newline);
+  }
 });
 
 describe('the machine targets in the language listing', () => {

@@ -328,3 +328,10 @@ Python agree on signed and empty ranges, including a three-term progression
 across R's integer range. Dynamic sequences and the value of the iteration
 variable after the loop still need semantic evidence.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/r-stepped-range.log.gz)
+
+Assembly, LLVM IR, CIL and Jasmin progressions extend the pinned contract
+to 112 of 123 textual targets and both binary formats. Both engines pass
+recursive and native comparison. Both Jasmin readers now support loading the
+integer to print directly from a local. Explicit stepped ontology ranges
+still need machine lowering.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/machine-stepped-loop.log.gz)
