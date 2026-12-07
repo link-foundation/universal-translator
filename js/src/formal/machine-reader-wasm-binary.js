@@ -1,12 +1,18 @@
 // The version-1 binary encoding described by the WebAssembly core spec.
 import {
   i32AddProcedure,
+  i32SubtractProcedure,
   integer,
   maxWasmStaticTextBytes,
   program,
   wasmMemoryText,
   wasmPageBytes,
 } from './machine-reader-shared.js';
+import {
+  i32AndProcedure,
+  i32MultiplyProcedure,
+  i32Procedure,
+} from './machine-reader-wasm-i32.js';
 import { WasmMemoryAccess } from './machine-reader-wasm-memory.js';
 
 const maxItems = 256;
@@ -559,20 +565,41 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
   return readArithmeticOperation(reader, opcode, context);
 }
 
+const i32Arithmetic = new Map([
+  [0x6a, ['add', i32AddProcedure]],
+  [0x6b, ['sub', i32SubtractProcedure]],
+  [0x6c, ['mul', i32MultiplyProcedure]],
+  [0x71, ['and', i32AndProcedure]],
+]);
+
+function i32Helper(opcode, procedures, used) {
+  if (procedures.has(opcode)) {
+    return procedures.get(opcode);
+  }
+  const arithmetic = i32Arithmetic.get(opcode);
+  let helper;
+  if (arithmetic) {
+    const [suffix, build] = arithmetic;
+    const name = freshName(`wasm_i32_${suffix}`, used);
+    const add =
+      opcode === 0x6b || opcode === 0x6c
+        ? i32Helper(0x6a, procedures, used).name
+        : undefined;
+    helper = build(name, add);
+  } else {
+    helper = i32ComparisonProcedure(i32Comparisons.get(opcode), used);
+  }
+  procedures.set(opcode, helper);
+  return helper;
+}
+
 function readArithmeticOperation(
   reader,
   opcode,
   { i32Procedures, usedFunctions }
 ) {
-  if (opcode === 0x6a || i32Comparisons.has(opcode)) {
-    let helper = i32Procedures.get(opcode);
-    if (!helper) {
-      helper =
-        opcode === 0x6a
-          ? i32AddProcedure(freshName('wasm_i32_add', usedFunctions))
-          : i32ComparisonProcedure(i32Comparisons.get(opcode), usedFunctions);
-      i32Procedures.set(opcode, helper);
-    }
+  if (i32Arithmetic.has(opcode) || i32Comparisons.has(opcode)) {
+    const helper = i32Helper(opcode, i32Procedures, usedFunctions);
     const { name, parameterCount } = helper;
     return [['call', name, parameterCount], parameterCount, i32Value, i32Value];
   }
@@ -636,18 +663,12 @@ function i32ComparisonProcedure([suffix, inverse, unsignedCrossSign], used) {
   ]);
   finishComparison(code, 'compare_false', true);
   code.push(['push', 0], ['return']);
-  return i32Procedure(name, unary ? ['first'] : ['first', 'second'], code);
-}
-
-function i32Procedure(name, slotNames, code) {
-  return {
+  return i32Procedure(
     name,
-    parameterCount: slotNames.length,
-    slotNames,
-    returns: true,
-    comments: [],
+    unary ? ['first'] : ['first', 'second'],
     code,
-  };
+    unary ? 1 : 2
+  );
 }
 
 class BodyValues {

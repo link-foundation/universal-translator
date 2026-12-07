@@ -26,6 +26,8 @@ const WASM_INTEGER_WIDTHS: &[u8] =
 const WASM_STRUCTURED_CONTROL: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-structured-control.wasm");
 const WASM_I32_ADD: &[u8] = include_bytes!("../../examples/programs/binary/wasm-i32-add.wasm");
+const WASM_I32_ARITHMETIC: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-i32-arithmetic.wasm");
 const WASM_I32_COMPARISONS: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-i32-comparisons.wasm");
 const WASM_I32_MEMORY: &[u8] =
@@ -236,6 +238,31 @@ fn lifts_typed_webassembly_integer_locals_and_host_prints() {
         invalid[offset + 3] = call;
         let error = read_wasm_binary(&invalid).unwrap_err().to_string();
         assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
+fn lifts_webassembly_i32_subtract_multiply_and_bitwise_and() {
+    let machine = read_wasm_binary(WASM_I32_ARITHMETIC).unwrap();
+    let names = machine.functions[1..].iter().map(|item| item.name.as_str());
+    assert!(names.eq([
+        "wasm_i32_add",
+        "wasm_i32_sub",
+        "wasm_i32_mul",
+        "wasm_i32_and"
+    ]));
+    assert_eq!(machine.main.code.iter().filter(|instruction| matches!(instruction, Instruction::Call(name, 2) if name == "wasm_i32_mul")).count(), 7);
+
+    let prefix = [
+        0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 7, 8, 1, 4, b'm', b'a',
+        b'i', b'n', 0, 0,
+    ];
+    for opcode in [0x6b, 0x6c, 0x71] {
+        let body = [10, 10, 1, 8, 0, 0x42, 0, 0x41, 0, opcode, 0x1a, 0x0b];
+        let error = read_wasm_binary(&[&prefix[..], &body].concat())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("expected i32 integer operands"), "{error}");
     }
 }
 

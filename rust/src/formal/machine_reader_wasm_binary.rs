@@ -6,14 +6,16 @@ use std::collections::HashSet;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{
-    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, i32_add_procedure, integer, procedure,
-    program, wasm_memory_text,
+    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, i32_add_procedure, i32_subtract_procedure,
+    integer, procedure, program, wasm_memory_text,
 };
 use crate::meta::GrammarError;
 
 #[path = "machine_reader_wasm_memory.rs"]
 mod memory_operations;
 use memory_operations::{WordMemory, mark_array};
+#[path = "machine_reader_wasm_i32.rs"]
+mod i32_operations;
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
@@ -557,22 +559,33 @@ struct I32Helpers {
 }
 
 impl I32Helpers {
-    fn operation(&mut self, opcode: u8) -> Operation {
-        let helper = if let Some((_, helper)) = self
+    fn helper(&mut self, opcode: u8) -> &Procedure {
+        if let Some(index) = self
             .procedures
             .iter()
-            .find(|(existing, _)| *existing == opcode)
+            .position(|(existing, _)| *existing == opcode)
         {
-            helper
-        } else {
-            let helper = if opcode == 0x6a {
-                i32_add_procedure(fresh_name("wasm_i32_add".into(), &mut self.used_names))
-            } else {
-                i32_comparison_procedure(opcode, &mut self.used_names)
-            };
-            self.procedures.push((opcode, helper));
-            &self.procedures.last().expect("helper was just inserted").1
+            return &self.procedures[index].1;
+        }
+        let helper = match opcode {
+            0x6a => i32_add_procedure(fresh_name("wasm_i32_add".into(), &mut self.used_names)),
+            0x6b => {
+                let name = fresh_name("wasm_i32_sub".into(), &mut self.used_names);
+                i32_subtract_procedure(name, self.helper(0x6a).name.clone())
+            }
+            0x6c => {
+                let name = fresh_name("wasm_i32_mul".into(), &mut self.used_names);
+                i32_operations::multiply(name, self.helper(0x6a).name.clone())
+            }
+            0x71 => i32_operations::and(fresh_name("wasm_i32_and".into(), &mut self.used_names)),
+            _ => i32_comparison_procedure(opcode, &mut self.used_names),
         };
+        self.procedures.push((opcode, helper));
+        &self.procedures.last().expect("helper was just inserted").1
+    }
+
+    fn operation(&mut self, opcode: u8) -> Operation {
+        let helper = self.helper(opcode);
         Operation {
             instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
             consumed: helper.parameter_count,
@@ -736,7 +749,7 @@ fn read_operation(
             result: None,
             expects: None,
         }),
-        0x45..=0x4f | 0x6a => Ok(calls.i32_helpers.borrow_mut().operation(opcode)),
+        0x45..=0x4f | 0x6a..=0x6c | 0x71 => Ok(calls.i32_helpers.borrow_mut().operation(opcode)),
         _ => {
             let operator = match opcode {
                 0x7c => "add",

@@ -30,6 +30,12 @@ const structuredControl = readFileSync(
 const i32Add = readFileSync(
   new URL('../../examples/programs/binary/wasm-i32-add.wasm', import.meta.url)
 );
+const i32Arithmetic = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-i32-arithmetic.wasm',
+    import.meta.url
+  )
+);
 const i32Comparisons = readFileSync(
   new URL(
     '../../examples/programs/binary/wasm-i32-comparisons.wasm',
@@ -241,6 +247,27 @@ describe('WebAssembly binary integer widths', () => {
       () => readWasmBinary(invalid),
       /expected i32 integer operands/
     );
+  });
+
+  it('uses typed helpers for i32 subtraction, multiplication and bitwise AND', () => {
+    const { main, functions } = readWasmBinary(i32Arithmetic);
+    expect(functions.slice(1).map(({ name }) => name)).toEqual([
+      'wasm_i32_add',
+      'wasm_i32_sub',
+      'wasm_i32_mul',
+      'wasm_i32_and',
+    ]);
+    expect(
+      main.code.filter(
+        ([opcode, name]) => opcode === 'call' && name === 'wasm_i32_mul'
+      ).length
+    ).toBe(7);
+    for (const opcode of [0x6b, 0x6c, 0x71]) {
+      const body = [0, 0x42, 0, 0x41, 0, opcode, 0x1a, 0x0b];
+      expect(() => readWasmBinary(moduleWithBody(body))).toThrow(
+        'expected i32 integer operands'
+      );
+    }
   });
 });
 
