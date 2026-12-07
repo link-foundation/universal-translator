@@ -335,3 +335,9 @@ recursive and native comparison. Both Jasmin readers now support loading the
 integer to print directly from a local. Explicit stepped ontology ranges
 still need machine lowering.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/machine-stepped-loop.log.gz)
+
+Explicit scalar loops in Ada, GameMaker, Lean, Nim, Pascal, Perl, Rocq,
+Visual Basic and Zig bring the stepped-loop contract to 121 of 123 textual
+targets and both binaries. Both engines verified the independent sources in
+their native runtimes. SQLite and Swift 1 remain.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/conventional-stepped-loops.log.gz)
