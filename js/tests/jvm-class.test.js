@@ -303,6 +303,40 @@ it('retains the value of an unwritten JVM long local across loop iterations', ()
   );
 });
 
+it('lifts private signed long ranges from legacy JVM classes', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/JasminLongRanges.class',
+      import.meta.url
+    )
+  );
+  const translator = createTranslator();
+  const meta = translator.toMetaJvmClass(source);
+  const python = translator.translateJvmClass(source, 'python');
+  expect([...python.matchAll(/ in range\(/gu)].length).toBe(3);
+  expect(meaningDifference(meta, translator.toMeta(python, 'python'))).toBe(
+    undefined
+  );
+  const javascript = translator.translateJvmClass(source, 'javascript');
+  expect(
+    meaningDifference(meta, translator.toMeta(javascript, 'javascript'))
+  ).toBe(undefined);
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: javascript,
+      encoding: 'utf8',
+    })
+  ).toBe('7\n5\n3\n1\n-3\n0\n9007199254740990\n');
+
+  const reversedGuard = replaceBytes([0x94, 0x9e, 0, 21], [0x94, 0x9c], source);
+  const cursorRead = replaceBytes([0x21, 0xb6, 0, 24], [0x1f], source);
+  for (const invalid of [reversedGuard, cursorRead]) {
+    expect(() => readJvmClass(invalid)).toThrow(
+      'arithmetic with variable integers is unsupported'
+    );
+  }
+});
+
 describe('JVM class files', () => {
   it('lifts bytecode after verifying compressed and full stack map frames', () => {
     expect(

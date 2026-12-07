@@ -995,6 +995,30 @@ fn retains_an_unwritten_jvm_long_local_across_loop_iterations() {
 }
 
 #[test]
+fn lifts_private_signed_long_ranges_from_legacy_jvm_classes() {
+    let source = include_bytes!("../../examples/programs/binary/JasminLongRanges.class");
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(source).unwrap();
+    let python = translator
+        .translate_jvm_class(source, "python", Options::default())
+        .unwrap();
+    assert_eq!(python.matches(" in range(").count(), 3);
+    let read_back = translator.to_meta(&python, "python").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+
+    for invalid in [
+        replace_jvm_bytes(source, &[0x94, 0x9e, 0, 21], &[0x94, 0x9c]),
+        replace_jvm_bytes(source, &[0x21, 0xb6, 0, 24], &[0x1f]),
+    ] {
+        let error = read_jvm_class(&invalid).unwrap_err().to_string();
+        assert!(
+            error.contains("arithmetic with variable integers is unsupported"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn lifts_jvm_methods_with_checked_exception_declarations() {
     let source = include_bytes!("../../examples/programs/binary/DeclaredExceptions.class");
     let javascript = Translator::new()

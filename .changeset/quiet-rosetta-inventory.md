@@ -113,3 +113,5 @@ Infer integer local types for pre-tested loops in JVM classes before class-file 
 Read JVM long constants and statically checked arithmetic across the portable safe-integer range.
 
 Retain known values of JVM long locals that are never written inside a loop.
+
+Reconstruct signed literal ranges with private long cursors from legacy JVM classes in both readers.

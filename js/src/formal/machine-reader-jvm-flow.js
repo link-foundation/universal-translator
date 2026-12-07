@@ -60,6 +60,26 @@ function writtenSlot(bytes, position) {
   return undefined;
 }
 
+function longLocal(bytes, position, write) {
+  const opcode = bytes[position];
+  if (opcode === (write ? 0x37 : 0x16)) {
+    return bytes[position + 1];
+  }
+  const base = write ? 0x3f : 0x1e;
+  return opcode >= base && opcode < base + 4 ? opcode - base : undefined;
+}
+
+function localSlot(bytes, position) {
+  const opcode = bytes[position];
+  if (opcode >= 0x15 && opcode <= 0x19) {
+    return bytes[position + 1];
+  }
+  if (opcode >= 0x1a && opcode <= 0x2d) {
+    return (opcode - 0x1a) % 4;
+  }
+  return writtenSlot(bytes, position);
+}
+
 export function jvmFlow(reader, limit, inferTypes) {
   const starts = new Set();
   const branches = new Map();
@@ -100,6 +120,7 @@ export function jvmFlow(reader, limit, inferTypes) {
     forwardJumps,
     inferTypes,
     localWrites,
+    starts: [...starts],
   };
 }
 
@@ -170,6 +191,133 @@ function validateLoopBackedge(body, entry, frame) {
   );
 }
 
+function longLiteral(body, position) {
+  const { source, view } = body.reader;
+  const opcode = source[position];
+  if (opcode === 0x09 || opcode === 0x0a) {
+    return BigInt(opcode - 0x09);
+  }
+  if (opcode === 0x14) {
+    const [tag, value] = body.pool[view.getUint16(position + 1)] ?? [];
+    return tag === 5 ? value : undefined;
+  }
+}
+
+function rangeSlotsArePrivate(body, { cursor, controls, term, bind, advance }) {
+  const { source } = body.reader;
+  return body.flow.starts.every((position) => {
+    const slot = localSlot(source, position);
+    if (slot === cursor) {
+      return controls.includes(position);
+    }
+    return slot !== term || (position >= bind && position < advance);
+  });
+}
+
+function longRangeLiterals(body, initial, bound, stride, branch) {
+  const start = longLiteral(body, initial);
+  const end = longLiteral(body, bound);
+  const step = longLiteral(body, stride);
+  if (
+    ![start, end, step].every((value) => Number.isSafeInteger(Number(value))) ||
+    step === 0n ||
+    body.reader.source[branch] !== (step > 0n ? 0x9c : 0x9e)
+  ) {
+    return undefined;
+  }
+  const relation = step > 0n ? 'greaterOrEqual' : 'lessOrEqual';
+  return { start, end, step, relation };
+}
+
+function rangeControls(body, header, condition, backedge) {
+  const { source } = body.reader;
+  const { starts } = body.flow;
+  const first = starts.indexOf(header);
+  const last = starts.indexOf(backedge);
+  if (first < 2 || last < first + 10 || starts[first + 3] !== condition) {
+    return undefined;
+  }
+  const [
+    initial,
+    initialize,
+    test,
+    bound,
+    compare,
+    branch,
+    copy,
+    bind,
+    bodyStart,
+  ] = starts.slice(first - 2, first + 7);
+  const [advance, stride, addition, update] = starts.slice(last - 4, last);
+  const literals = longRangeLiterals(body, initial, bound, stride, branch);
+  if (!literals || source[compare] !== 0x94 || source[addition] !== 0x61) {
+    return undefined;
+  }
+  const cursor = longLocal(source, test, false);
+  const term = longLocal(source, bind, true);
+  if (
+    cursor === undefined ||
+    term === undefined ||
+    ![initialize, update].every(
+      (position) => longLocal(source, position, true) === cursor
+    ) ||
+    ![copy, advance].every(
+      (position) => longLocal(source, position, false) === cursor
+    ) ||
+    body.locals[cursor]?.value !== literals.start ||
+    body.locals[term] !== undefined ||
+    !rangeSlotsArePrivate(body, {
+      cursor,
+      controls: [initialize, test, copy, advance, update],
+      term,
+      bind,
+      advance,
+    })
+  ) {
+    return undefined;
+  }
+  return { cursor, term, ...literals, bodyStart, advance };
+}
+
+function liftJvmRange(body, range, header, exit, entry) {
+  const { cursor, term, end, step, relation, bodyStart, advance } = range;
+  const { code, reader } = body;
+  const cursorSlot = body.slots[cursor];
+  const termSlot = body.slots[term];
+  const top = `jvm_range_top${header}`;
+  const done = `jvm_range_done${header}`;
+  // Both the comparison and the private cursor update use two longs.
+  reader.expect(
+    body.stackLimit >= 4,
+    true,
+    'instruction stack exceeds max_stack'
+  );
+  body.validateLocal(term, 'long', body.locals[term]);
+  body.push({ type: 'long', width: 2 });
+  code.push(['label', top], ['load', cursorSlot], ['push', Number(end)]);
+  code.push(['compare-jump', relation, done], ['load', cursorSlot]);
+  body.storeLocal(term, 'long', termSlot, undefined);
+  body.branchLocals.delete(cursorSlot);
+  body.branchLocals.delete(termSlot);
+  reader.take(bodyStart - reader.offset);
+  if (body.section(advance) !== undefined) {
+    throw reader.error('range body must reach the cursor update');
+  }
+  body.requireEmptyStack();
+  validateLoopBackedge(body, entry);
+  reader.take(exit - reader.offset);
+  body.locals = entry;
+  // A final overshoot can exceed the portable range. It fits in a native
+  // long and is private to the loop, so lifting observes only the terms.
+  code.push(
+    ['load', cursorSlot],
+    ['push', Number(step)],
+    ['arithmetic', 'add']
+  );
+  code.push(['store', cursorSlot], ['jump', top], ['label', done]);
+  body.branchDepth -= 1;
+}
+
 export function liftJvmLoop(
   body,
   { header, condition, backedge, exit },
@@ -177,6 +325,9 @@ export function liftJvmLoop(
 ) {
   const { reader, code } = body;
   const frame = loopFrame(body, header, exit, limit);
+  const range = frame
+    ? undefined
+    : rangeControls(body, header, condition, backedge);
   body.requireEmptyStack();
   body.enterRegion();
   const changedSlots = new Set(
@@ -197,6 +348,10 @@ export function liftJvmLoop(
     return local;
   });
   body.locals = [...entry];
+  if (range) {
+    liftJvmRange(body, range, header, exit, entry);
+    return;
+  }
   const guard = body.slotNames.length;
   body.slotNames.push(`jvm_loop_guard${guard}`);
   const top = `jvm_loop_top${header}`;

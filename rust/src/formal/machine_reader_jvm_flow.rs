@@ -1,6 +1,9 @@
 //! JVM control-flow boundaries and structured loops.
 
-use super::{Instruction, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result};
+use super::{
+    Constant, Instruction, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result, Value,
+};
+use crate::meta::MAX_SAFE_INTEGER;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -23,6 +26,17 @@ pub(super) struct ControlFlow {
     pub(super) forward_jumps: BTreeMap<usize, usize>,
     infer_types: bool,
     local_writes: Vec<(usize, usize)>,
+    starts: Vec<usize>,
+}
+
+struct LiteralRange {
+    cursor: usize,
+    term: usize,
+    end: i64,
+    step: i64,
+    relation: &'static str,
+    body_start: usize,
+    advance: usize,
 }
 
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
@@ -44,6 +58,26 @@ fn written_slot(bytes: &[u8], position: usize) -> Option<usize> {
             bytes[position + 3],
         ]))),
         _ => None,
+    }
+}
+
+fn long_local(bytes: &[u8], position: usize, write: bool) -> Option<usize> {
+    let (generic, compact) = if write { (0x37, 0x3f) } else { (0x16, 0x1e) };
+    let opcode = bytes[position];
+    if opcode == generic {
+        return Some(bytes[position + 1].into());
+    }
+    (compact..compact + 4)
+        .contains(&opcode)
+        .then(|| usize::from(opcode - compact))
+}
+
+fn local_slot(bytes: &[u8], position: usize) -> Option<usize> {
+    let opcode = bytes[position];
+    match opcode {
+        0x15..=0x19 => Some(bytes[position + 1].into()),
+        0x1a..=0x2d => Some(((opcode - 0x1a) % 4).into()),
+        _ => written_slot(bytes, position),
     }
 }
 
@@ -117,10 +151,153 @@ pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow
         forward_jumps,
         infer_types,
         local_writes,
+        starts: starts.into_iter().collect(),
     })
 }
 
+fn validate_legacy_backedge(reader: &Reader<'_>, entry: &[Local], actual: &[Local]) -> Result<()> {
+    // Locals initialized only in the body are unavailable after the loop.
+    reader.expect(
+        entry.iter().zip(actual).all(|(&expected, &actual)| {
+            expected == Local::Empty || expected.merge(actual) != Local::Empty
+        }),
+        "loop locals do not match the inferred frame",
+    )
+}
+
 impl MainBody<'_, '_, '_> {
+    fn long_literal(&self, position: usize) -> Option<i64> {
+        let bytes = self.reader.source;
+        match bytes[position] {
+            opcode @ (0x09 | 0x0a) => Some(i64::from(opcode - 0x09)),
+            0x14 => {
+                let index = u16::from_be_bytes([bytes[position + 1], bytes[position + 2]]);
+                match self.pool.get(index.into()) {
+                    Constant::Long(value) => Some(*value),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn range_controls(&self, cycle: Loop) -> Option<LiteralRange> {
+        let bytes = self.reader.source;
+        let starts = &self.flow.starts;
+        let first = starts.binary_search(&cycle.header).ok()?;
+        let last = starts.binary_search(&cycle.backedge).ok()?;
+        if first < 2 || last < first + 10 || starts[first + 3] != cycle.condition {
+            return None;
+        }
+        let [
+            initial,
+            initialize,
+            test,
+            bound,
+            compare,
+            branch,
+            copy,
+            bind,
+            body_start,
+        ] = starts[first - 2..first + 7].try_into().ok()?;
+        let [advance, stride, addition, update] = starts[last - 4..last].try_into().ok()?;
+        let [start, end, step] = [
+            self.long_literal(initial)?,
+            self.long_literal(bound)?,
+            self.long_literal(stride)?,
+        ];
+        let maximum = MAX_SAFE_INTEGER as i64;
+        let (guard, relation) = match step.cmp(&0) {
+            std::cmp::Ordering::Greater => (0x9c, "greaterOrEqual"),
+            std::cmp::Ordering::Less => (0x9e, "lessOrEqual"),
+            std::cmp::Ordering::Equal => return None,
+        };
+        if [start, end, step]
+            .iter()
+            .any(|value| !(-maximum..=maximum).contains(value))
+            || bytes[compare] != 0x94
+            || bytes[branch] != guard
+            || bytes[addition] != 0x61
+        {
+            return None;
+        }
+        let cursor = long_local(bytes, test, false)?;
+        let term = long_local(bytes, bind, true)?;
+        if ![initialize, update]
+            .into_iter()
+            .all(|position| long_local(bytes, position, true) == Some(cursor))
+            || ![copy, advance]
+                .into_iter()
+                .all(|position| long_local(bytes, position, false) == Some(cursor))
+            || self.locals.get(cursor) != Some(&Local::Integer(Kind::Long, Some(start)))
+            || self.locals.get(term) != Some(&Local::Empty)
+        {
+            return None;
+        }
+        let private = starts
+            .iter()
+            .all(|&position| match local_slot(bytes, position) {
+                Some(slot) if slot == cursor => {
+                    [initialize, test, copy, advance, update].contains(&position)
+                }
+                Some(slot) if slot == term => (bind..advance).contains(&position),
+                _ => true,
+            });
+        private.then_some(LiteralRange {
+            cursor,
+            term,
+            end,
+            step,
+            relation,
+            body_start,
+            advance,
+        })
+    }
+
+    fn lift_range(&mut self, range: LiteralRange, cycle: Loop, entry: Vec<Local>) -> Result<()> {
+        use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Store};
+        let cursor = self.slots[range.cursor];
+        let term = self.slots[range.term];
+        let top = format!("jvm_range_top{}", cycle.header);
+        let done = format!("jvm_range_done{}", cycle.header);
+        // Both the comparison and the private cursor update use two longs.
+        self.reader
+            .expect(self.stack_limit >= 4, "instruction stack exceeds max_stack")?;
+        self.code.extend([
+            Label(top.clone()),
+            Load(cursor),
+            Push(range.end as f64),
+            CompareJump(range.relation, done.clone()),
+            Load(cursor),
+        ]);
+        self.push(Value::Number(Kind::Long, None))?;
+        self.local((range.term, Kind::Long, true))?;
+        self.branch_locals.remove(&cursor);
+        self.branch_locals.remove(&term);
+        self.reader.take(range.body_start - self.reader.offset)?;
+        let body_exit = self.section(range.advance, None, None, None)?;
+        self.reader.expect(
+            body_exit == SectionExit::FallThrough,
+            "range body must reach the cursor update",
+        )?;
+        self.require_empty_stack()?;
+        validate_legacy_backedge(&self.reader, &entry, &self.locals)?;
+        self.reader.take(cycle.exit - self.reader.offset)?;
+        self.locals = entry;
+        // A final overshoot can exceed the portable range. It fits in a
+        // native long and remains private to the loop.
+        self.code.extend([
+            Load(cursor),
+            Push(range.step as f64),
+            Arithmetic("add"),
+            Store(cursor),
+            Jump(top),
+            Label(done),
+        ]);
+        self.branch_depth -= 1;
+        Ok(())
+    }
+
     pub(super) fn constant_branch(
         &mut self,
         relation: &'static str,
@@ -187,6 +364,10 @@ impl MainBody<'_, '_, '_> {
         )?;
         self.require_empty_stack()?;
         self.enter_region()?;
+        let range = frame
+            .is_none()
+            .then(|| self.range_controls(cycle))
+            .flatten();
         let changed_slots: BTreeSet<_> = self
             .flow
             .local_writes
@@ -202,6 +383,9 @@ impl MainBody<'_, '_, '_> {
             }
         }
         let entry = self.locals.clone();
+        if let Some(range) = range {
+            return self.lift_range(range, cycle, entry);
+        }
         let guard = self.slot_names.len();
         self.slot_names.push(format!("jvm_loop_guard{guard}"));
         let top = format!("jvm_loop_top{header}");
@@ -243,13 +427,7 @@ impl MainBody<'_, '_, '_> {
         if let Some(frame) = frame {
             self.validate_locals(&frame.locals)?;
         } else {
-            // Locals initialized only in the body are unavailable after the loop.
-            self.reader.expect(
-                entry.iter().zip(&self.locals).all(|(&expected, &actual)| {
-                    expected == Local::Empty || expected.merge(actual) != Local::Empty
-                }),
-                "loop locals do not match the inferred frame",
-            )?;
+            validate_legacy_backedge(&self.reader, &entry, &self.locals)?;
         }
         self.reader.expect(
             entry
