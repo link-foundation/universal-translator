@@ -1,5 +1,5 @@
 // How the shared parser reads arrays: literals, the constructors written as
-// syntax (`new int[n]`, `vec![v; n]`, `[Int](repeating: v, count: n)`),
+// syntax (`new int[n]`, `[v; n]`, `vec![v; n]`, `[Int](repeating: v, count: n)`),
 // indexing with brackets and element assignment. Library
 // calls that create or measure an array are read by the rules in arrays.js.
 
@@ -41,6 +41,15 @@ const constructorReaders = {
   sizeof: 'sizeOf',
   cast: 'namedCast',
 };
+
+// Only numeric literals have portable array element types and no effects
+// when emitters need a fill loop for fixed Rust arrays.
+const fixedRustArrayOperands = (fill, length) =>
+  fill.kind === 'Number' &&
+  length.kind === 'Number' &&
+  length.type !== 'real' &&
+  Number.isSafeInteger(length.value) &&
+  length.value >= 0;
 
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
@@ -90,24 +99,7 @@ const withArrayConstructors = (Base) =>
       }
       this.next();
       this.next();
-      if (this.accept(']')) {
-        return node('ArrayLiteral', { elements: [], growable: true });
-      }
-      const first = this.expression();
-      if (this.accept(';')) {
-        const length = this.expression();
-        this.expect(']');
-        return node('NewArray', { length, fill: first, growable: true });
-      }
-      if (this.accept(']')) {
-        return node('ArrayLiteral', { elements: [first], growable: true });
-      }
-      this.expect(',');
-      const rest = this.elementList(']');
-      return node('ArrayLiteral', {
-        elements: [first, ...rest],
-        growable: true,
-      });
+      return this.rustArray(true);
     }
 
     // Kotlin: IntArray(n) { v }.
@@ -227,6 +219,37 @@ const withArrayExpressions = (Base) =>
       return node('ArrayLiteral', { elements: this.elementList(close) });
     }
 
+    rustArray(growable) {
+      const options = growable ? { growable: true } : {};
+      this.skipLineEnds();
+      if (this.accept(']')) {
+        return node('ArrayLiteral', { elements: [], ...options });
+      }
+      const first = this.expression();
+      this.skipLineEnds();
+      if (this.accept(';')) {
+        this.skipLineEnds();
+        const length = this.expression();
+        this.skipLineEnds();
+        this.expect(']');
+        if (!growable && !fixedRustArrayOperands(first, length)) {
+          throw new SyntaxError(
+            'Rust array repetition requires a numeric literal and a nonnegative literal length',
+            this.peek().line
+          );
+        }
+        return node('NewArray', { length, fill: first, ...options });
+      }
+      if (this.accept(',')) {
+        return node('ArrayLiteral', {
+          elements: [first, ...this.elementList(']')],
+          ...options,
+        });
+      }
+      this.expect(']');
+      return node('ArrayLiteral', { elements: [first], ...options });
+    }
+
     primary() {
       const read = this.arrayPrimary();
       let expression = read ?? super.primary();
@@ -279,6 +302,9 @@ const withArrayExpressions = (Base) =>
     // [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
     bracketPrimary() {
       this.next();
+      if (this.syntax.id === 'rust') {
+        return this.rustArray(false);
+      }
       if (this.is(']') && this.peek(1).type === 'name') {
         this.next();
         const type = sourceType(`[]${this.next().value}`);

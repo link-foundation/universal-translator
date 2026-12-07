@@ -1,5 +1,5 @@
 //! How the shared parser reads arrays: literals, the constructors written as
-//! syntax (`new int[n]`, `vec![v; n]`, `[Int](repeating: v, count: n)`),
+//! syntax (`new int[n]`, `[v; n]`, `vec![v; n]`, `[Int](repeating: v, count: n)`),
 //! indexing with brackets and element assignment. Library calls that create
 //! or measure an array are read by the rules in arrays.rs.
 
@@ -131,6 +131,9 @@ impl Parser {
     /// [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
     fn bracket_primary(&mut self) -> Parsed {
         self.position += 1;
+        if self.syntax.id == "rust" {
+            return self.rust_array(false);
+        }
         if self.is("]") && self.kind(1) == TokenType::Name {
             self.position += 1;
             let kind = source_type(&format!("[]{}", self.next_value()?));
@@ -158,6 +161,45 @@ impl Parser {
             return Ok(new_array(length, fill));
         }
         self.array_literal("]")
+    }
+
+    fn rust_array(&mut self, growable: bool) -> Parsed {
+        self.skip_newlines();
+        let mut elements = Vec::new();
+        if !self.accept("]") {
+            let first = self.expression()?;
+            self.skip_newlines();
+            if self.accept(";") {
+                self.skip_newlines();
+                let length = self.expression()?;
+                self.skip_newlines();
+                self.expect("]")?;
+                // Numeric literals also work for emitters that need a fill loop.
+                if !growable
+                    && (!first.is("Number")
+                        || !length.is("Number")
+                        || length.str("type") == Some("real")
+                        || !length.number("value").is_some_and(|count| {
+                            (0.0..=9_007_199_254_740_991.0).contains(&count) && count.fract() == 0.0
+                        }))
+                {
+                    return Err(GrammarError::syntax(
+                        "Rust array repetition requires a numeric literal and a nonnegative literal length",
+                        self.current().line,
+                    ));
+                }
+                return Ok(new_array(length, first).with_opt("growable", growable.then_some(true)));
+            }
+            elements.push(first);
+            if self.accept(",") {
+                elements.extend(self.element_list("]")?);
+            } else {
+                self.expect("]")?;
+            }
+        }
+        Ok(Node::new("ArrayLiteral")
+            .with("elements", elements)
+            .with_opt("growable", growable.then_some(true)))
     }
 
     fn named_constructor(&mut self, word: &str) -> Parsed<Option<Node>> {
@@ -190,31 +232,7 @@ impl Parser {
         // Rust: vec![a, b] and vec![v; n].
         if word == "vec!" && self.is_at("[", 1) {
             self.position += 2;
-            if self.accept("]") {
-                return Ok(Some(
-                    Node::new("ArrayLiteral")
-                        .with("elements", Vec::<Node>::new())
-                        .with("growable", true),
-                ));
-            }
-            let first = self.expression()?;
-            if self.accept(";") {
-                let length = self.expression()?;
-                self.expect("]")?;
-                return Ok(Some(new_array(length, first).with("growable", true)));
-            }
-            let rest = if self.accept(",") {
-                self.element_list("]")?
-            } else {
-                self.expect("]")?;
-                Vec::new()
-            };
-            let elements: Vec<Node> = std::iter::once(first).chain(rest).collect();
-            return Ok(Some(
-                Node::new("ArrayLiteral")
-                    .with("elements", elements)
-                    .with("growable", true),
-            ));
+            return self.rust_array(true).map(Some);
         }
         // Kotlin: IntArray(n) { v }.
         if matches!(word, "IntArray" | "DoubleArray") && self.is_at("(", 1) {

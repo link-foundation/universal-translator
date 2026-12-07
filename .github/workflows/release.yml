@@ -514,6 +514,7 @@ jobs:
           cargo build --locked --bin universal-translator
           bun experiments/verify-syntax-exchange.mjs
           bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
+          bun experiments/issue-57-session/rust-array-repeat.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 gas,llvm,wat target/debug/universal-translator

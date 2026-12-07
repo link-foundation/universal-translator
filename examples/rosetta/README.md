@@ -82,10 +82,13 @@ clang --target=wasm32 -Os -nostdlib -Wl,--no-entry -Wl,--strip-all \
   examples/rosetta/100-doors/doors.c -o .cache/rosetta-100-doors/doors.wasm
 javac --release 8 -g:none -d .cache/rosetta-100-doors examples/rosetta/100-doors/Main.java
 node experiments/issue-57-100-doors.mjs --native-binaries
+node experiments/issue-57-session/rust-array-repeat.mjs
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
 The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. This WebAssembly example needs mutable linear memory and uses global state, and the JVM example reaches unsupported array allocation. The probe also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
+
+The [independent Rust program](100-doors/doors.rs) uses a fixed array initialized with `[0; 101]`. The focused experiment checks both Rust translation directions and native output against the ten squares in the contract. Pass the built Rust translator as an argument to run these checks with both engines.
 
 ## Repeat a string binary fixtures
 

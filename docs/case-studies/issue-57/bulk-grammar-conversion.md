@@ -421,6 +421,23 @@ hosted inventory check reports 1,792 incomplete tasks and records the
 Cloudflare response from live membership verification.
 [WAT regression](data/2026-12-06-continuation/wat-static-memory.log.gz) · [Hosted inventory log](data/2026-12-06-continuation/job-146305136525.log.gz)
 
+### Fixed Rust arrays in 100 doors
+
+The independent Rust program printed the ten squares in the native run.
+The prior reader rejected the semicolon in `[0; 101]` on line 2. Both
+readers now lower numeric repeat initializers with nonnegative literal
+lengths to the existing filled-array ontology. The regression exercises
+multiline input, length zero, array lists and dynamic vectors. Fixed
+arrays retain their distinction from growable vectors.
+
+The focused experiment checks the JavaScript reference and independent
+Rust source natively, both translation directions and recursive read-back.
+The JavaScript engine passes under Bun and Node. The checks-only workflow
+also runs it with the Rust executable. The full task probe reaches the
+unsupported WebAssembly `i32` host signature and JVM `StackMapTable`.
+The pinned inventory still reports all 1,792 contracts incomplete.
+[Regression experiment](../../../experiments/issue-57-session/rust-array-repeat.mjs) · [Local evidence](data/2026-12-06-continuation/rust-array-repeat.log.gz) · [Hosted WAT inventory](data/2026-12-06-continuation/job-146310717085.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

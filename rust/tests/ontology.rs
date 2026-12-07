@@ -732,6 +732,71 @@ console.log(Math.abs(4), abs(-4), values.length, len(values));
 }
 
 #[test]
+fn reads_fixed_rust_repeat_arrays_and_preserves_vector_growth() {
+    let translator = Translator::new();
+    for (array, emitted) in [
+        ("[\n7\n;\n3\n]", "new Array(3).fill(7)"),
+        ("[-7; 0]", "new Array(0).fill(-7)"),
+        ("[7,\n9,]", "[7, 9]"),
+        ("[]", "[]"),
+    ] {
+        let source =
+            format!(r#"fn main() {{ let values = {array}; println!("{{}}", values.len()); }}"#);
+        let output = translator
+            .translate(&source, "rust", "javascript", Mode::default())
+            .unwrap();
+        assert!(
+            output.contains(&format!("const values = {emitted};")),
+            "{output}"
+        );
+        assert!(output.contains("console.log(values.length);"), "{output}");
+    }
+
+    let vector =
+        "fn main() { let count = 3; let mut values = vec![\n7; count\n]; values.push(8); }";
+    let output = translator
+        .translate(vector, "rust", "javascript", Mode::default())
+        .unwrap();
+    assert!(
+        output.contains("const values = new Array(count).fill(7);"),
+        "{output}"
+    );
+    assert!(output.contains("values.push(8);"), "{output}");
+    let error = translator
+        .translate(
+            &vector.replace("vec![\n7; count\n]", "[7; 3]"),
+            "rust",
+            "javascript",
+            Mode::default(),
+        )
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("does not support unknown-member"),
+        "{error}"
+    );
+
+    for array in [
+        "[7; -1]",
+        "[7; 2.0]",
+        "[7; count]",
+        "[effect(); 3]",
+        "[\"x\"; 3]",
+    ] {
+        let error = translator
+            .to_meta(&format!("fn main() {{ let values = {array}; }}"), "rust")
+            .unwrap_err();
+        assert!(
+            error.to_string().contains(
+                "Rust array repetition requires a numeric literal and a nonnegative literal length"
+            ),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn resolves_array_append_receivers_in_their_own_lexical_scope() {
     let translator = Translator::new();
     let source = r#"

@@ -541,6 +541,50 @@ console.log(Math.abs(4), abs(-4), values.length, len(values));
 });
 
 describe('compound values', () => {
+  it('reads fixed Rust repeat arrays and preserves Rust vector growth', () => {
+    for (const [array, emitted] of [
+      ['[\n7\n;\n3\n]', 'new Array(3).fill(7)'],
+      ['[-7; 0]', 'new Array(0).fill(-7)'],
+      ['[7,\n9,]', '[7, 9]'],
+      ['[]', '[]'],
+    ]) {
+      const source = `fn main() { let values = ${array}; println!("{}", values.len()); }`;
+      const output = translator.translate(source, 'rust', 'javascript');
+      expect(output).toContain(`const values = ${emitted};`);
+      expect(output).toContain('console.log(values.length);');
+    }
+
+    const vector = `fn main() {
+        let count = 3;
+        let mut values = vec![\n7; count\n];
+        values.push(8);
+    }`;
+    const output = translator.translate(vector, 'rust', 'javascript');
+    expect(output).toContain('const values = new Array(count).fill(7);');
+    expect(output).toContain('values.push(8);');
+    expect(() =>
+      translator.translate(
+        vector.replace('vec![\n7; count\n]', '[7; 3]'),
+        'rust',
+        'javascript'
+      )
+    ).toThrow('does not support unknown-member');
+
+    for (const array of [
+      '[7; -1]',
+      '[7; 2.0]',
+      '[7; count]',
+      '[effect(); 3]',
+      '["x"; 3]',
+    ]) {
+      expect(() =>
+        translator.toMeta(`fn main() { let values = ${array}; }`, 'rust')
+      ).toThrow(
+        'Rust array repetition requires a numeric literal and a nonnegative literal length'
+      );
+    }
+  });
+
   it('resolves array append receivers in their own lexical scope', () => {
     const source = `
 function total() {
