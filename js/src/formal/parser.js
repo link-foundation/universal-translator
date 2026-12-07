@@ -1210,7 +1210,7 @@ class BaseParser {
       }
       const typeArguments = cppTemplateArguments(this, expression);
       if (this.is('(')) {
-        expression = this.postfixCall(expression, typeArguments);
+        expression = postfixCall(this, expression, typeArguments);
         continue;
       }
       if (this.isTextCall(expression)) {
@@ -1222,20 +1222,6 @@ class BaseParser {
       }
       return expression;
     }
-  }
-
-  postfixCall(expression, typeArguments) {
-    const pointerArgument = typeArguments
-      ? undefined
-      : cppStringPointerArgument(this, expression);
-    const arguments_ = this.callArguments();
-    if (pointerArgument?.kind === 'Text') {
-      return pointerArgument;
-    }
-    if (pointerArgument) {
-      arguments_[0] = inheritOrigin(pointerArgument, arguments_[0]);
-    }
-    return callExpression(expression, arguments_, typeArguments);
   }
 
   // The arguments of a call, from its "(" to its ")".
@@ -1315,7 +1301,17 @@ class BaseParser {
 
 // Constructing the node outside the parser leaves the entire postfix
 // expression, including its callee, as the observed concrete production.
-function callExpression(expression, values, typeArguments) {
+function postfixCall(parser, expression, typeArguments) {
+  const pointerArgument = typeArguments
+    ? undefined
+    : cppStringPointerArgument(parser, expression);
+  const values = parser.callArguments();
+  if (pointerArgument?.kind === 'Text') {
+    return pointerArgument;
+  }
+  if (pointerArgument) {
+    values[0] = inheritOrigin(pointerArgument, values[0]);
+  }
   const member = expression.kind === 'Method';
   if (!member && expression.kind !== 'Name') {
     return node('Invoke', { target: expression, arguments: values });
