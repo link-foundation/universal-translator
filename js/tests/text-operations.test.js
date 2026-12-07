@@ -159,8 +159,8 @@ console.log(new TextEncoder().encode(text).length);
       translator.translate(read('reverse-a-string'), 'javascript', 'c')
     ).toThrow('no array of owned one-scalar strings');
     expect(() =>
-      translator.translate(read('string-length'), 'javascript', 'python@2')
-    ).toThrow('no Unicode scalar length lowering');
+      translator.translate(read('reverse-a-string'), 'javascript', 'python@2')
+    ).toThrow('text-character-iteration');
     expect(() =>
       translator.translate(
         read('reverse-a-string'),
@@ -260,6 +260,39 @@ describe('Standard library text length views', () => {
 });
 
 describe('Qualified native text length expressions', () => {
+  it('distinguishes Python 2 UTF-8 bytes from scalar counts', () => {
+    const source = readFileSync(
+      'examples/rosetta/string-length/length27.py',
+      'utf8'
+    );
+    const terms = termsOf(translator.toMeta(source, 'python@2'));
+    expect(terms.has('TextLength')).toBe(true);
+    expect(terms.has('TextUtf8Length')).toBe(true);
+    expect(native(translator.translate(source, 'python@2', 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n0\n0\n'
+    );
+    for (const [changed, operation] of [
+      [source.replace('UTF-32LE', 'UTF-32'), 'TextLength'],
+      [source.replace('UTF-32LE', 'UTF32LE'), 'TextLength'],
+      [source.replace('// 4', '// 4.0'), 'TextLength'],
+      [source.replaceAll('.decode("UTF-8")', ''), 'TextUtf8Length'],
+      [
+        source.replace('def report(sample):', 'def report(sample, len):'),
+        'TextLength',
+      ],
+      ['print(len("møøse"))', 'TextLength'],
+    ]) {
+      expect(
+        termsOf(translator.toMeta(changed, 'python@2')).has(operation)
+      ).toBe(false);
+    }
+    const generated = translator.translate(source, 'python@2', 'javascript');
+    const python = translator.translate(generated, 'javascript', 'python@2');
+    const readBack = termsOf(translator.toMeta(python, 'python@2'));
+    expect(readBack.has('TextLength')).toBe(true);
+    expect(readBack.has('TextUtf8Length')).toBe(true);
+  });
+
   it('resolves .NET text encodings with an unambiguous namespace', () => {
     const csharp = readFileSync(
       'examples/rosetta/string-length/Length.cs',

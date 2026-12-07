@@ -31,11 +31,18 @@ static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::
 });
 
 fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
-    let (id, version) = split_version(target);
-    if id == "python" && version == Some("2") {
-        return None;
+    let (id, _) = split_version(target);
+    RUNTIMES
+        .get(target)
+        .or_else(|| RUNTIMES.get(if id == "objc" { "c" } else { id }))
+}
+
+fn runtime_target(syntax: &Syntax) -> &'static str {
+    if syntax.id == "python" && syntax.version == Some("2") {
+        "python@2"
+    } else {
+        syntax.id
     }
-    RUNTIMES.get(if id == "objc" { "c" } else { id })
 }
 
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
@@ -72,7 +79,8 @@ pub(crate) fn prepare_source(
     text_builders: &[String],
 ) -> LibrarySource {
     let mut found = LibrarySource::default();
-    if !MARKERS.iter().any(|marker| source.contains(marker)) || runtime(syntax.id).is_none() {
+    let target = runtime_target(syntax);
+    if !MARKERS.iter().any(|marker| source.contains(marker)) || runtime(target).is_none() {
         return found;
     }
     let mut position = 0;
@@ -102,7 +110,7 @@ pub(crate) fn prepare_source(
         let indent = &line[..line.len() - heading.len()];
         let body = std::iter::once("")
             .chain(text_builders.iter().map(String::as_str))
-            .filter_map(|builder| definition(syntax.id, operation.kind, binding, builder))
+            .filter_map(|builder| definition(target, operation.kind, binding, builder))
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
@@ -181,8 +189,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
 
 pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     let mut lines = Vec::new();
+    let target = runtime_target(&emitter.syntax);
     for (kind, binding) in &emitter.runtime_operations {
-        if let Some(body) = definition(emitter.syntax.id, kind, binding, &emitter.text_builder) {
+        if let Some(body) = definition(target, kind, binding, &emitter.text_builder) {
             lines.push(format!(
                 "{} {} {binding}",
                 emitter.syntax.line_comment,
@@ -196,11 +205,12 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
 }
 
 pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
+    let target = runtime_target(&emitter.syntax);
     let binding = emitter
         .runtime_operations
         .iter()
         .find_map(|(kind, name)| {
-            (expression.is(kind) && supports(kind, emitter.syntax.id)).then(|| name.clone())
+            (expression.is(kind) && supports(kind, target)).then(|| name.clone())
         })
         .ok_or_else(|| {
             GrammarError::new(format!(

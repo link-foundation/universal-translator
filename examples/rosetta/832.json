@@ -97,7 +97,8 @@
     "vb": "Module Program\n    Sub Main()\n        Report(\"møøse\")\n        Report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\n        Report(\"J̲o̲s̲é̲\")\n        Report(\"\")\n    End Sub\n\n    Sub Report(sample As String)\n        Console.WriteLine(System.Text.Encoding.UTF32.GetByteCount(sample) \\ 4)\n        Console.WriteLine(System.Text.Encoding.UTF8.GetByteCount(sample))\n    End Sub\nEnd Module\n",
     "scala": "object Main {\n    def report(sample: String): Unit = {\n        println(sample.codePointCount(0, sample.length))\n        println(sample.getBytes(\"UTF-8\").length)\n    }\n\n    def main(args: Array[String]): Unit = {\n        report(\"møøse\")\n        report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\n        report(\"J̲o̲s̲é̲\")\n        report(\"\")\n    }\n}\n",
     "scala@2.9": "object Main {\n    def report(sample: String): Unit = {\n        println(sample.codePointCount(0, sample.length))\n        println(sample.getBytes(\"UTF-8\").length)\n    }\n\n    def main(args: Array[String]): Unit = {\n        report(\"møøse\")\n        report(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\n        report(\"J̲o̲s̲é̲\")\n        report(\"\")\n    }\n}\n",
-    "groovy": "void report(String sample) {\n    println(sample.codePointCount(0, sample.length()))\n    println(sample.getBytes(\"UTF-8\").length)\n}\n\nreport(\"møøse\")\nreport(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nreport(\"J̲o̲s̲é̲\")\nreport(\"\")\n"
+    "groovy": "void report(String sample) {\n    println(sample.codePointCount(0, sample.length()))\n    println(sample.getBytes(\"UTF-8\").length)\n}\n\nreport(\"møøse\")\nreport(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nreport(\"J̲o̲s̲é̲\")\nreport(\"\")\n",
+    "python@2": "# -*- coding: utf-8 -*-\ndef report(sample):\n    print(len(sample.decode(\"UTF-8\").encode(\"UTF-32LE\")) // 4)\n    print(len(sample.decode(\"UTF-8\").encode(\"UTF-8\")))\n\n\nreport(\"møøse\")\nreport(\"𝔘𝔫𝔦𝔠𝔬𝔡𝔢\")\nreport(\"J̲o̲s̲é̲\")\nreport(\"\")\n"
   },
   "runs": [
     {

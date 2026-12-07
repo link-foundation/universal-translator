@@ -315,6 +315,61 @@ fn is_text(node: &Node, value: &str) -> bool {
     node.is("Text") && node.str("value") == Some(value)
 }
 
+fn python2_encoded_length(
+    current: &Node,
+    encoding: impl Fn(&Node) -> bool,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    if !source.imports.is_empty() || shadowed("len") || !is_call(current, "len") {
+        return None;
+    }
+    let args = current.nodes("arguments");
+    let [encoded] = args.as_slice() else {
+        return None;
+    };
+    let (decoded, args) = method_call(encoded, "encode")?;
+    let [codec] = args.as_slice() else {
+        return None;
+    };
+    if !encoding(codec) {
+        return None;
+    }
+    let (text, args) = method_call(&decoded, "decode")?;
+    let [codec] = args.as_slice() else {
+        return None;
+    };
+    (is_utf8_encoding(codec) && type_of(&text).as_deref() == Some("text")).then_some(text)
+}
+
+fn integer_four(node: &Node, type_of: &impl Fn(&Node) -> Option<String>) -> bool {
+    node.is("Number")
+        && node.number("value") == Some(4.0)
+        && type_of(node).as_deref() == Some("integer")
+}
+
+fn python2_scalar_length(
+    current: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    if current.str("operator") != Some("floorDivide")
+        || !integer_four(current.node("right")?, type_of)
+    {
+        return None;
+    }
+    let utf32_le = |node: &Node| {
+        node.is("Text")
+            && node.str("value").is_some_and(|codec| {
+                codec.eq_ignore_ascii_case("utf-32le") || codec.eq_ignore_ascii_case("utf-32-le")
+            })
+    };
+    let text = python2_encoded_length(current.node("left")?, utf32_le, type_of, source, shadowed)?;
+    text_length("TextLength", text, "len(decoded.encode(UTF-32LE)) // 4")
+}
+
 fn dotnet_encoded_text<'a>(
     current: &'a Node,
     encoding: &str,
@@ -367,12 +422,7 @@ fn dotnet_scalar_length(
     source: &LibrarySource,
     shadowed: &impl Fn(&str) -> bool,
 ) -> Option<Node> {
-    let divisor = current.node("right")?;
-    if current.str("operator") != Some("divide")
-        || !divisor.is("Number")
-        || divisor.number("value") != Some(4.0)
-        || type_of(divisor).as_deref() != Some("integer")
-    {
+    if current.str("operator") != Some("divide") || !integer_four(current.node("right")?, type_of) {
         return None;
     }
     let text = dotnet_encoded_text(
@@ -524,6 +574,9 @@ pub(super) fn resolve_expression(
         return None;
     }
     let (language, version) = split_version(language);
+    if current.is("Binary") && language == "python" && version == Some("2") {
+        return python2_scalar_length(current, &type_of, source, &shadowed);
+    }
     if current.is("Binary") && matches!(language, "csharp" | "vb") {
         return dotnet_scalar_length(current, language, &type_of, source, &shadowed);
     }
@@ -655,6 +708,10 @@ pub(super) fn resolve_expression(
         "lua" => lua_scalar_count(callee, &args, version, &type_of, &shadowed),
         "perl" => perl_text_length(callee, &args, &type_of, source, &shadowed),
         "php" => php_scalar_count(callee, &args, &type_of),
+        "python" if version == Some("2") => {
+            python2_encoded_length(current, is_utf8_encoding, &type_of, source, &shadowed)
+                .and_then(|text| text_length("TextUtf8Length", text, "len(decoded.encode(UTF-8))"))
+        }
         "r" => r_text_length(callee, &args, &type_of, &shadowed),
         _ => None,
     };
@@ -686,7 +743,9 @@ pub(super) fn resolve_expression(
                 return text_length("TextUtf8Length", text, "len(text.encode(UTF-8))");
             }
             match type_of(value).as_deref() {
-                Some("text") if scalar || utf8 => {
+                Some("text")
+                    if (scalar || utf8) && !(language == "python" && version == Some("2")) =>
+                {
                     return text_length(
                         if utf8 { "TextUtf8Length" } else { "TextLength" },
                         (*value).clone(),

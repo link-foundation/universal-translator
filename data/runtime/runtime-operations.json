@@ -23,6 +23,10 @@
     "TextCharacters": "def @NAME@(text):\n    return list(text)",
     "TextCompare": "def @NAME@(left, right):\n    return (left > right) - (left < right)"
   },
+  "python@2": {
+    "TextUtf8Length": "def @NAME@(text):\n    return len(text)",
+    "TextLength": "def @NAME@(text):\n    return len(text.decode(\"utf-8\").encode(\"utf-32-le\")) // 4"
+  },
   "ruby": {
     "TextUtf8Length": "def @NAME@(text)\n    text.encode(\"UTF-8\").bytesize\nend",
     "TextUtf16Length": "def @NAME@(text)\n    text.encode(\"UTF-16LE\").bytesize / 2\nend",

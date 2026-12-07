@@ -41,12 +41,12 @@ export const escapeTextNul = (value, target) =>
   nulEscapes[target] ? value.replaceAll('\0', nulEscapes[target]) : value;
 
 function runtime(target) {
-  const { id, version } = splitVersion(target);
-  if (id === 'python' && version === '2') {
-    return undefined;
-  }
-  return runtimes[id === 'objc' ? 'c' : id];
+  const { id } = splitVersion(target);
+  return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
 }
+
+const runtimeTarget = ({ id, version }) =>
+  id === 'python' && version === '2' ? 'python@2' : id;
 
 export const supportsRuntimeOperation = (kind, target) =>
   Boolean(runtime(target)?.[kind]) &&
@@ -76,7 +76,8 @@ function definition(target, kind, binding, textBuilder = '') {
 export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
   const definitions = [];
   const bindings = [];
-  if (!markers.some((label) => source.includes(label)) || !runtime(syntax.id)) {
+  const target = runtimeTarget(syntax);
+  if (!markers.some((label) => source.includes(label)) || !runtime(target)) {
     return { source, definitions, bindings };
   }
   const lines = [...source.matchAll(/[^\n]*\n|[^\n]+$/gu)];
@@ -93,14 +94,14 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
       (kind) =>
         bindingIs(kind, binding) &&
         prefix.includes(markerFor(kind)) &&
-        supportsRuntimeOperation(kind, syntax.id)
+        supportsRuntimeOperation(kind, target)
     );
     if (!kind) {
       continue;
     }
     const indent = line.slice(0, line.indexOf(prefix));
     const body = textBuilders
-      .map((builder) => definition(syntax.id, kind, binding, builder))
+      .map((builder) => definition(target, kind, binding, builder))
       .find((body) =>
         body?.every(
           (expected, offset) =>
@@ -188,12 +189,13 @@ export function prepareRuntimeOperations(emitter, program) {
 
 export function runtimeOperationDefinitions(emitter) {
   const lines = [];
-  const { id, lineComment } = emitter.syntax;
+  const { lineComment } = emitter.syntax;
+  const target = runtimeTarget(emitter.syntax);
   for (const [kind, binding] of emitter.runtimeOperations) {
-    if (supportsRuntimeOperation(kind, id)) {
+    if (supportsRuntimeOperation(kind, target)) {
       lines.push(
         `${lineComment} ${markerFor(kind)} ${binding}`,
-        ...definition(id, kind, binding, emitter.textBuilder),
+        ...definition(target, kind, binding, emitter.textBuilder),
         ''
       );
     }
@@ -205,7 +207,7 @@ export function writeRuntimeOperation(emitter, expression) {
   const binding = emitter.runtimeOperations?.get(expression.kind);
   if (
     !binding ||
-    !supportsRuntimeOperation(expression.kind, emitter.syntax.id)
+    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
   }

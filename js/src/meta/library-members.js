@@ -382,7 +382,11 @@ function resolveLengthCall(current, language, version, typeOf, type) {
   }
   if (args.length === 1) {
     const [value] = args;
-    if (lengthKind && type === 'text') {
+    if (
+      lengthKind &&
+      type === 'text' &&
+      !(language === 'python' && version === '2')
+    ) {
       return textLengthOperation(lengthKind, value, callee);
     }
     if (language === 'python' && version !== '2' && callee === 'len') {
@@ -439,6 +443,63 @@ const isCall = (value, callee, arity) =>
   value.arguments.length === arity;
 const isText = (node, value) => node?.kind === 'Text' && node.value === value;
 
+function python2EncodedLength(
+  current,
+  encoding,
+  { imports, shadowed, typeOf }
+) {
+  if (imports.size || shadowed('len') || !isCall(current, 'len', 1)) {
+    return undefined;
+  }
+  const [decoded, encoded, ...extra] = methodCall(
+    current.arguments[0],
+    'encode'
+  );
+  if (!decoded || extra.length || !encoding(encoded)) {
+    return undefined;
+  }
+  const [text, codec, ...decodeExtra] = methodCall(decoded, 'decode');
+  return text &&
+    !decodeExtra.length &&
+    utf8Encoding(codec) &&
+    typeOf(text) === 'text'
+    ? text
+    : undefined;
+}
+
+function python2Utf8Length(current, context) {
+  if (context.version !== '2') {
+    return undefined;
+  }
+  const text = python2EncodedLength(current, utf8Encoding, context);
+  return (
+    text &&
+    textLengthOperation('TextUtf8Length', text, 'len(decoded.encode(UTF-8))')
+  );
+}
+
+const utf32LeEncoding = (encoding) =>
+  encoding?.kind === 'Text' && /^utf-32-?le$/iu.test(encoding.value);
+
+function python2ScalarLength(current, context) {
+  const { left, operator, right } = current;
+  if (operator !== 'floorDivide' || !integerFour(right, context.typeOf)) {
+    return undefined;
+  }
+  const text = python2EncodedLength(left, utf32LeEncoding, context);
+  return (
+    text &&
+    textLengthOperation(
+      'TextLength',
+      text,
+      'len(decoded.encode(UTF-32LE)) // 4'
+    )
+  );
+}
+
+const integerFour = (node, typeOf) =>
+  node.kind === 'Number' && node.value === 4 && typeOf(node) === 'integer';
+
 function dotnetEncodedText(
   current,
   encoding,
@@ -472,12 +533,7 @@ function dotnetUtf8Length(current, context) {
 
 function dotnetScalarLength(current, context) {
   const { left, operator, right } = current;
-  if (
-    operator !== 'divide' ||
-    right.kind !== 'Number' ||
-    right.value !== 4 ||
-    context.typeOf(right) !== 'integer'
-  ) {
+  if (operator !== 'divide' || !integerFour(right, context.typeOf)) {
     return undefined;
   }
   const text = dotnetEncodedText(left, 'UTF32', context);
@@ -598,6 +654,7 @@ const configuredTextLengths = {
   lua: luaScalarCount,
   perl: perlTextLength,
   php: phpScalarCount,
+  python: python2Utf8Length,
   r: rTextLength,
   vb: dotnetUtf8Length,
 };
@@ -668,6 +725,15 @@ export function resolveLibraryExpression(
     return current;
   }
   const { id, version } = splitVersion(language);
+  if (current.kind === 'Binary' && id === 'python' && version === '2') {
+    return (
+      python2ScalarLength(current, {
+        imports: source.imports,
+        shadowed,
+        typeOf,
+      }) ?? current
+    );
+  }
   if (current.kind === 'Binary' && ['csharp', 'vb'].includes(id)) {
     return (
       dotnetScalarLength(current, {

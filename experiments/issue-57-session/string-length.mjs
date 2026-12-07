@@ -28,6 +28,7 @@ const defaultTargets = [
   'php',
   'php@5',
   'python',
+  'python@2',
   'python@3.5',
   'python@3.12',
   'python@3.13',
