@@ -568,6 +568,26 @@ shard planner now uses a quoted heredoc, and the hosted actionlint image passes
 locally with ShellCheck enabled.
 [Hosted inventory log](data/2026-12-06-continuation/job-146331309496.log.gz) · [Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47728200344/job/146332310349) · [Hosted workflow lint](https://github.com/link-foundation/universal-translator/actions/runs/47728200324/job/146331433296)
 
+### WebAssembly text handles and file I/O
+
+The original **File input/output** WebAssembly binaries run natively. Both
+binary readers previously rejected the `(i32, i32) -> i64` import signature
+for `env.text_value`. Both readers now resolve static UTF-8 data, track text
+handles through the operand stack and locals, and lift supported host calls
+for text, stdin and files. A separate WABT fixture observes the zero return
+from `write_file` and reads the overwritten file back. The two task cases
+and the extra fixture compare native output and file bytes with the
+JavaScript engine's output and check ontology read-back in Node and Bun.
+The bounds and type regressions reject invalid addresses and attempts to
+exchange integer operands and text handles.
+[WebAssembly execution rules](https://webassembly.github.io/spec/core/exec/instructions.html#variable-instructions) · [Fixture recipes](../../../examples/rosetta/README.md#file-inputoutput) · [Local evidence](data/2026-12-06-continuation/wasm-host-io.log.gz)
+
+The full task probe still rejects the JVM instruction `anewarray` and the
+inventory reports 116 missing independent source fixtures for this task.
+The preceding hosted job verified membership of all 1,792 tasks on line 253
+and reported all 1,792 contracts incomplete on line 240.
+[Hosted inventory log](data/2026-12-06-continuation/job-146335664297.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

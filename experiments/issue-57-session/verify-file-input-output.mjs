@@ -29,11 +29,42 @@ for (const [target, source] of Object.entries(sources)) {
 }
 for (const [format, binaries] of Object.entries(test.binaries)) {
   for (const [index, bytes] of binaries.entries()) {
-    assertBehavior(observeProgram, Buffer.from(bytes, 'base64'), format, [
-      test.runs[index],
-    ]);
+    const sample = Buffer.from(bytes, 'base64');
+    const runs = [test.runs[index]];
+    assertBehavior(observeProgram, sample, format, runs);
+    if (format === 'wasm') {
+      for (const engine of engines) {
+        const output = engine.binary(sample, format);
+        engine.assertMeaning(sample, output, format);
+        assertBehavior(observeProgram, output, 'javascript', runs);
+        console.log(
+          `Verified File input/output for ${format} case ${index + 1} with ${engine.name}`
+        );
+      }
+    }
   }
   console.log(`Verified native File input/output for ${format}`);
+}
+
+const wasmHostIo = await readFile(
+  new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
+);
+const wasmRuns = [
+  {
+    input: 'café\u0000🌍\r\n',
+    files: { 'input.txt': 'before\u0000😀', 'output.txt': 'stale' },
+    stdout: '0café\u0000🌍|before\u0000😀-3',
+    written: { 'output.txt': 'café\u0000🌍' },
+  },
+];
+assertBehavior(observeProgram, wasmHostIo, 'wasm', wasmRuns);
+for (const engine of engines) {
+  const output = engine.binary(wasmHostIo, 'wasm');
+  engine.assertMeaning(wasmHostIo, output, 'wasm');
+  assertBehavior(observeProgram, output, 'javascript', wasmRuns);
+  console.log(
+    `Verified WebAssembly text handles, write return value and I/O order with ${engine.name}`
+  );
 }
 
 const luaLineCases = [

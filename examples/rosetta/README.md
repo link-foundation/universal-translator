@@ -164,8 +164,9 @@ mkdir -p .cache/rosetta-file-io
 clang --target=wasm32 -Os -nostdlib -Wl,--no-entry -Wl,--strip-all \
   examples/rosetta/file-input-output/copy.c -o .cache/rosetta-file-io/copy.wasm
 javac --release 8 -g:none -d .cache/rosetta-file-io examples/rosetta/file-input-output/Main.java
+wat2wasm experiments/issue-57-session/wasm-host-io.wat -o .cache/rosetta-file-io/wasm-host-io.wasm
 LUA=lua5.3 UT_JS_RUNTIME=bun bun experiments/issue-57-session/verify-file-input-output.mjs
 LUA=lua5.3 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 javascript,typescript,python,ruby,rust,lua,lua@5.1
 ```
 
-The experiment checks the textual paths and native binary execution. It also checks stdin and file lines on Lua 5.3 and 5.1, including CRLF, empty lines, NUL bytes and EOF. The full probe also requires binary lifting. It reports an unsupported WebAssembly host function signature and unsupported JVM reference-array allocation (`anewarray`). The contract still lacks independent sources for 116 identifiers.
+The experiment checks the textual paths and native binary execution. It also checks translation and ontology read-back for both WebAssembly runs, plus a separate WebAssembly fixture for stdin, the file-write return value and the order of writes and reads. The Lua cases cover CRLF, empty lines, NUL bytes and EOF on Lua 5.3 and 5.1. The full probe still reports unsupported JVM reference-array allocation (`anewarray`). The contract still lacks independent sources for 116 identifiers.

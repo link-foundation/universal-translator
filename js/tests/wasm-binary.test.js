@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -9,6 +10,9 @@ const fixture = readFileSync(
 );
 const hello = readFileSync(
   new URL('../../examples/rosetta/hello-world/hello.wasm', import.meta.url)
+);
+const hostIo = readFileSync(
+  new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
 );
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
@@ -27,6 +31,58 @@ const moduleWithBody = (body, table = []) =>
     body.length,
     ...body,
   ]);
+
+describe('WebAssembly binary text handles', () => {
+  it('lifts typed text handles and executes a file write before reading its result', () => {
+    const { main } = readWasmBinary(hostIo);
+    const write = main.code.findIndex(
+      ([op, name]) => op === 'host-io' && name === 'write_file'
+    );
+    expect(write).toBeGreaterThan(0);
+    expect(main.code.slice(write, write + 4)).toEqual([
+      ['host-io', 'write_file'],
+      ['pop'],
+      ['push', 0],
+      ['host-io', 'show_integer'],
+    ]);
+    const translator = createTranslator();
+    expect(translator.toMetaWasm(hostIo).kind).toBe('Program');
+    const output = translator.translateWasm(hostIo, 'javascript');
+    const writePosition = output.indexOf('writeFile("output.txt",');
+    expect(writePosition).toBeGreaterThan(0);
+    expect(writePosition).toBeLessThan(
+      output.indexOf('readFile("output.txt")')
+    );
+  });
+
+  it('rejects integer reinterpretation of text handles and invalid text memory ranges', () => {
+    const inputCall = Buffer.from([0x41, 16, 0x41, 9, 0x10, 0, 0x10, 1]);
+    const offset = hostIo.indexOf(inputCall);
+    expect(offset).toBeGreaterThan(0);
+    for (const [position, value, message] of [
+      [1, 0x7f, /text_value range is outside exported memory/u],
+      [7, 5, /expected integer operands on the instruction stack/u],
+      [5, 1, /unsupported opcode 0x41 outside a static text host call/u],
+    ]) {
+      const source = Buffer.from(hostIo);
+      source[offset + position] = value;
+      if (position !== 5) {
+        expect(globalThis.WebAssembly.validate(source)).toBe(true);
+      }
+      assert.throws(() => readWasmBinary(source), message);
+    }
+
+    const invalidHandle = Buffer.from(hostIo);
+    const show = invalidHandle.indexOf(Buffer.from([0x42, 0x7d, 0x10, 5]));
+    expect(show).toBeGreaterThan(0);
+    invalidHandle[show + 3] = 1;
+    expect(globalThis.WebAssembly.validate(invalidHandle)).toBe(true);
+    assert.throws(
+      () => readWasmBinary(invalidHandle),
+      /expected text operands on the instruction stack/u
+    );
+  });
+});
 
 describe('WebAssembly binary', () => {
   it('lifts static UTF-8 output after applying data segments in order', async () => {

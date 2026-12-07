@@ -4,6 +4,7 @@ use std::cell::Cell;
 use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_io::HostIo;
 use super::machine_reader_shared::{
     MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, integer, procedure, program,
     wasm_memory_text,
@@ -158,16 +159,17 @@ struct Signature {
 
 fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
     reader.expect(0x60, "expected a function type")?;
-    let i64_type =
-        |reader: &mut Reader<'_>| reader.expect(0x7e, "only i64 value types are supported");
+    let i64_type = |reader: &mut Reader<'_>| reader.expect(0x7e, "only i64 results are supported");
     let parameters = reader.vector(Reader::byte)?;
     let results = reader.vector(i64_type)?.len();
     if results > 1 {
         return Err(reader.error("multiple function results are unsupported"));
     }
-    let text_parameters = parameters == [0x7f, 0x7f] && results == 0;
+    let text_parameters = parameters == [0x7f, 0x7f];
     if !text_parameters && parameters.iter().any(|&value| value != 0x7e) {
-        return Err(reader.error("only i64 parameters and the print_text signature are supported"));
+        return Err(
+            reader.error("only i64 parameters and static text host signatures are supported")
+        );
     }
     Ok(Signature {
         params: parameters.len(),
@@ -183,13 +185,16 @@ fn signature(reader: &mut Reader<'_>, types: &[Signature]) -> Result<Signature> 
         .ok_or_else(|| reader.error("unknown function type"))
 }
 
-enum PrintImport {
-    Integer,
-    Newline,
-    Text,
+enum HostImport {
+    PrintInteger,
+    PrintNewline,
+    PrintText,
+    TextValue,
+    PrintTextValue,
+    Io(HostIo),
 }
 
-fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<PrintImport> {
+fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImport> {
     let module = reader.name()?;
     let field = reader.name()?;
     reader.expect(0, "only function imports are supported")?;
@@ -201,9 +206,22 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<PrintImpo
         signature.results,
         signature.text_parameters,
     ) {
-        ("env", "print_integer", 1, 0, false) => Ok(PrintImport::Integer),
-        ("env", "print_newline", 0, 0, false) => Ok(PrintImport::Newline),
-        ("env", "print_text", 2, 0, true) => Ok(PrintImport::Text),
+        ("env", "print_integer", 1, 0, false) => Ok(HostImport::PrintInteger),
+        ("env", "print_newline", 0, 0, false) => Ok(HostImport::PrintNewline),
+        ("env", "print_text", 2, 0, true) => Ok(HostImport::PrintText),
+        ("env", "text_value", 2, 1, true) => Ok(HostImport::TextValue),
+        ("env", "print_text_value", 1, 0, false) => Ok(HostImport::PrintTextValue),
+        (
+            "env",
+            "read_line" | "read_file" | "write_file" | "join_text" | "show_integer",
+            params,
+            1,
+            false,
+        ) if let Some(operation) = HostIo::from_name(field)
+            && operation.parameters() == params =>
+        {
+            Ok(HostImport::Io(operation))
+        }
         _ => Err(reader.error(format!("unsupported function import {module}.{field}"))),
     }
 }
@@ -287,10 +305,16 @@ struct StaticMemory<'a> {
 }
 
 impl StaticMemory<'_> {
-    fn read_text(&self, reader: &Reader<'_>, offset: u64, length: u64) -> Result<String> {
+    fn read_text(
+        &self,
+        reader: &Reader<'_>,
+        offset: u64,
+        length: u64,
+        operation: &str,
+    ) -> Result<String> {
         let end = offset + length;
         if !self.exported || offset > i32::MAX as u64 || self.size.is_none_or(|size| end > size) {
-            return Err(reader.error("print_text range is outside exported memory"));
+            return Err(reader.error(format!("{operation} range is outside exported memory")));
         }
         self.remaining_text_bytes.set(
             self.remaining_text_bytes
@@ -371,8 +395,62 @@ fn function_names(
         .collect())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ValueKind {
+    Integer,
+    Text,
+}
+
+impl ValueKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Integer => "integer",
+            Self::Text => "text",
+        }
+    }
+}
+
+use ValueKind::{Integer, Text};
+
+struct Operation {
+    instruction: Instruction,
+    consumed: usize,
+    result: Option<ValueKind>,
+    expects: Option<ValueKind>,
+}
+
+impl Operation {
+    fn integers(instruction: Instruction, consumed: usize, produces: bool) -> Self {
+        Self {
+            instruction,
+            consumed,
+            result: produces.then_some(Integer),
+            expects: Some(Integer),
+        }
+    }
+
+    fn host_io(operation: HostIo) -> Self {
+        let expects = if operation == HostIo::ShowInteger {
+            Integer
+        } else {
+            Text
+        };
+        let result = if operation == HostIo::WriteFile {
+            Integer
+        } else {
+            Text
+        };
+        Self {
+            instruction: Instruction::HostIo(operation),
+            consumed: operation.parameters(),
+            result: Some(result),
+            expects: Some(expects),
+        }
+    }
+}
+
 struct Calls<'a> {
-    imports: &'a [PrintImport],
+    imports: &'a [HostImport],
     signatures: &'a [Signature],
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
@@ -380,64 +458,108 @@ struct Calls<'a> {
 }
 
 impl Calls<'_> {
-    fn read(&self, reader: &mut Reader<'_>) -> Result<(Instruction, usize, usize)> {
+    fn read(&self, reader: &mut Reader<'_>) -> Result<Operation> {
         let index = reader.uint()?;
         if let Some(import) = self.imports.get(index) {
             return match import {
-                PrintImport::Integer => Ok((Instruction::PrintInteger, 1, 0)),
-                PrintImport::Newline => Ok((Instruction::PrintNewline, 0, 0)),
-                PrintImport::Text => Err(reader.error("unsupported call target")),
+                HostImport::PrintInteger => {
+                    Ok(Operation::integers(Instruction::PrintInteger, 1, false))
+                }
+                HostImport::PrintNewline => {
+                    Ok(Operation::integers(Instruction::PrintNewline, 0, false))
+                }
+                HostImport::PrintText | HostImport::TextValue => {
+                    Err(reader.error("unsupported call target"))
+                }
+                HostImport::PrintTextValue => Ok(Operation {
+                    instruction: Instruction::PrintTextValue,
+                    consumed: 1,
+                    result: None,
+                    expects: Some(Text),
+                }),
+                HostImport::Io(operation) => Ok(Operation::host_io(*operation)),
             };
         }
         let index = index - self.imports.len();
         if let Some(name) = self.names.get(index).filter(|name| *name != "main") {
             let signature = self.signatures[index];
-            return Ok((
+            return Ok(Operation::integers(
                 Instruction::Call(name.clone(), signature.params),
                 signature.params,
-                signature.results,
+                signature.results != 0,
             ));
         }
         Err(reader.error("unsupported call target"))
     }
 
-    fn read_static_text(&self, reader: &mut Reader<'_>) -> Result<Instruction> {
-        let unsupported = "unsupported opcode 0x41 outside a static print_text call";
+    fn read_static_text(&self, reader: &mut Reader<'_>) -> Result<Operation> {
+        let unsupported = "unsupported opcode 0x41 outside a static text host call";
         let offset = reader.address()?;
         reader.expect(0x41, unsupported)?;
         let length = reader.address()?;
         reader.expect(0x10, unsupported)?;
-        if !matches!(self.imports.get(reader.uint()?), Some(PrintImport::Text)) {
-            return Err(reader.error(unsupported));
-        }
-        Ok(Instruction::PrintText(
-            self.memory.read_text(reader, offset, length)?,
-        ))
+        let (instruction, result) = match self.imports.get(reader.uint()?) {
+            Some(HostImport::PrintText) => (
+                Instruction::PrintText(self.memory.read_text(
+                    reader,
+                    offset,
+                    length,
+                    "print_text",
+                )?),
+                None,
+            ),
+            Some(HostImport::TextValue) => (
+                Instruction::TextValue(self.memory.read_text(
+                    reader,
+                    offset,
+                    length,
+                    "text_value",
+                )?),
+                Some(Text),
+            ),
+            _ => return Err(reader.error(unsupported)),
+        };
+        Ok(Operation {
+            instruction,
+            consumed: 0,
+            result,
+            expects: None,
+        })
     }
 }
 
 fn read_operation(
     reader: &mut Reader<'_>,
     opcode: u8,
-    slots: usize,
+    values: &mut BodyValues,
     calls: &Calls<'_>,
-) -> Result<(Instruction, usize, usize)> {
+) -> Result<Operation> {
     match opcode {
-        0x41 => Ok((calls.read_static_text(reader)?, 0, 0)),
-        0x42 => Ok((
+        0x41 => calls.read_static_text(reader),
+        0x42 => Ok(Operation::integers(
             Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
             0,
-            1,
+            true,
         )),
         0x20 | 0x21 => {
             let index = reader.uint()?;
-            if index >= slots {
+            let Some(local) = values.locals.get_mut(index) else {
                 return Err(reader.error("unknown local index"));
-            }
+            };
             if opcode == 0x20 {
-                Ok((Instruction::Load(index), 0, 1))
+                Ok(Operation {
+                    instruction: Instruction::Load(index),
+                    consumed: 0,
+                    result: Some(*local.get_or_insert(Integer)),
+                    expects: None,
+                })
             } else {
-                Ok((Instruction::Store(index), 1, 0))
+                Ok(Operation {
+                    instruction: Instruction::Store(index),
+                    consumed: 1,
+                    result: None,
+                    expects: None,
+                })
             }
         }
         0x23 => {
@@ -448,10 +570,19 @@ fn read_operation(
             let Some(value) = global else {
                 return Err(reader.error("only immutable i64 globals can be read"));
             };
-            Ok((Instruction::Push(integer(&value.to_string())?), 0, 1))
+            Ok(Operation::integers(
+                Instruction::Push(integer(&value.to_string())?),
+                0,
+                true,
+            ))
         }
         0x10 => calls.read(reader),
-        0x1a => Ok((Instruction::Pop, 1, 0)),
+        0x1a => Ok(Operation {
+            instruction: Instruction::Pop,
+            consumed: 1,
+            result: None,
+            expects: None,
+        }),
         _ => {
             let operator = match opcode {
                 0x7c => "add",
@@ -461,8 +592,56 @@ fn read_operation(
                 0x81 => "remainder",
                 _ => return Err(reader.error(format!("unsupported opcode 0x{opcode:x}"))),
             };
-            Ok((Instruction::Arithmetic(operator), 2, 1))
+            Ok(Operation::integers(
+                Instruction::Arithmetic(operator),
+                2,
+                true,
+            ))
         }
+    }
+}
+
+struct BodyValues {
+    stack: Vec<ValueKind>,
+    locals: Vec<Option<ValueKind>>,
+}
+
+impl BodyValues {
+    fn apply(&mut self, reader: &Reader<'_>, operation: &Operation) -> Result<()> {
+        let start = self
+            .stack
+            .len()
+            .checked_sub(operation.consumed)
+            .ok_or_else(|| reader.error("instruction stack underflow"))?;
+        let popped = &self.stack[start..];
+        if let Some(expects) = operation.expects
+            && popped.iter().any(|&kind| kind != expects)
+        {
+            return Err(reader.error(format!(
+                "expected {} operands on the instruction stack",
+                expects.name()
+            )));
+        }
+        if let Instruction::Store(slot) = operation.instruction {
+            let actual = popped[0];
+            if self.locals[slot].is_some_and(|kind| kind != actual) {
+                return Err(reader.error("unsupported reinterpretation of a local value"));
+            }
+            self.locals[slot] = Some(actual);
+        }
+        self.stack.truncate(start);
+        self.stack.extend(operation.result);
+        Ok(())
+    }
+
+    fn initializers(&self, params: usize) -> impl Iterator<Item = Instruction> + '_ {
+        // Text locals are first assigned tracked handles. Numeric locals start at zero.
+        self.locals
+            .iter()
+            .enumerate()
+            .skip(params)
+            .filter(|(_, kind)| **kind != Some(Text))
+            .flat_map(|(slot, _)| [Instruction::Push(0.0), Instruction::Store(slot)])
     }
 }
 
@@ -496,11 +675,11 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
         .map(|slot| fresh_name(format!("wasm_local{slot}"), &mut used))
         .collect::<Vec<_>>();
     let mut code = Vec::new();
-    // WebAssembly initializes declared locals to zero before entering the body.
-    for slot in params..slots {
-        code.extend([Instruction::Push(0.0), Instruction::Store(slot)]);
-    }
-    let mut depth = 0;
+    let mut values = BodyValues {
+        stack: Vec::new(),
+        locals: vec![None; slots],
+    };
+    values.locals[..params].fill(Some(Integer));
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
         if matches!(opcode, 0x0f | 0x0b) {
@@ -508,7 +687,7 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
                 reader.expect(0x0b, "unsupported instructions after return")?;
             }
             reader.finish()?;
-            if depth != results {
+            if values.stack.len() != results || values.stack.iter().any(|&kind| kind != Integer) {
                 return Err(reader.error("unexpected values on the function stack"));
             }
             code.push(if results == 0 {
@@ -522,19 +701,31 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
                 slot_names,
                 results != 0,
                 Vec::new(),
-                code,
+                values.initializers(params).chain(code).collect(),
             ));
         }
-        let (instruction, consumed, produced) = read_operation(&mut reader, opcode, slots, calls)?;
-        if depth < consumed {
-            return Err(reader.error("instruction stack underflow"));
-        }
-        depth = depth - consumed + produced;
-        let materialize = produced != 0 && !matches!(&instruction, Instruction::Push(_));
+        let operation = read_operation(&mut reader, opcode, &mut values, calls)?;
+        values.apply(&reader, &operation)?;
+        let instruction = operation.instruction;
+        let writes_file = matches!(&instruction, Instruction::HostIo(HostIo::WriteFile));
+        let materialize = operation.result.is_some()
+            && !matches!(
+                &instruction,
+                Instruction::Push(_) | Instruction::TextValue(_)
+            );
         code.push(instruction);
         // Materialize values when the machine evaluates them, before changes
         // to locals or other calls that could affect the lifted expression.
-        if materialize {
+        if writes_file {
+            // Emit the effect here. The native host returns the numeric constant zero.
+            code.push(Instruction::Pop);
+            if reader.offset < reader.end && reader.source[reader.offset] == 0x1a {
+                reader.byte()?;
+                values.stack.pop();
+            } else {
+                code.push(Instruction::Push(0.0));
+            }
+        } else if materialize {
             let slot = slot_names.len();
             slot_names.push(fresh_name(format!("wasm_value{step}"), &mut used));
             code.extend([Instruction::Store(slot), Instruction::Load(slot)]);

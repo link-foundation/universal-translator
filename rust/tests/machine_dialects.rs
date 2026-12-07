@@ -88,6 +88,64 @@ fn lifts_static_webassembly_text_after_ordered_data_initialization() {
 }
 
 #[test]
+fn lifts_webassembly_text_handles_and_orders_file_io() {
+    let input = include_bytes!("../../examples/programs/binary/wasm-host-io.wasm");
+    let program = read_wasm_binary(input).unwrap();
+    assert!(
+        program
+            .main
+            .code
+            .contains(&Instruction::TextValue("input.txt".into()))
+    );
+    let translator = Translator::new();
+    assert!(translator.to_meta_wasm(input).unwrap().is("Program"));
+    let output = translator
+        .translate_wasm(input, "javascript", Options::default())
+        .unwrap();
+    assert!(
+        output.find("writeFile(\"output.txt\",").unwrap()
+            < output.find("readFile(\"output.txt\")").unwrap()
+    );
+}
+
+#[test]
+fn rejects_unknown_text_handles_and_out_of_bounds_webassembly_text() {
+    let input = include_bytes!("../../examples/programs/binary/wasm-host-io.wasm");
+    let call = [0x41, 16, 0x41, 9, 0x10, 0, 0x10, 1];
+    let offset = input
+        .windows(call.len())
+        .position(|bytes| bytes == call)
+        .unwrap();
+    for (position, value, message) in [
+        (1, 0x7f, "text_value range is outside exported memory"),
+        (7, 5, "expected integer operands on the instruction stack"),
+        (
+            5,
+            1,
+            "unsupported opcode 0x41 outside a static text host call",
+        ),
+    ] {
+        let mut source = input.to_vec();
+        source[offset + position] = value;
+        let error = read_wasm_binary(&source).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+
+    let show = [0x42, 0x7d, 0x10, 5];
+    let offset = input
+        .windows(show.len())
+        .position(|bytes| bytes == show)
+        .unwrap();
+    let mut source = input.to_vec();
+    source[offset + 3] = 1;
+    let error = read_wasm_binary(&source).unwrap_err().to_string();
+    assert!(
+        error.contains("expected text operands on the instruction stack"),
+        "{error}"
+    );
+}
+
+#[test]
 fn reads_and_translates_a_webassembly_binary() {
     let machine = read_wasm_binary(WASM_FIXTURE).unwrap();
     assert_eq!(machine.functions[0].parameter_count, 2);
