@@ -42,9 +42,10 @@ const targets =
   selection === 'controlled'
     ? [...naturalSources]
     : (selection?.split(',') ?? defaultTargets);
-const engines = binary
-  ? [javascriptEngine(), rustEngine(binary)]
-  : [javascriptEngine()];
+const engines = [javascriptEngine()];
+if (binary && binary !== '-') {
+  engines.push(rustEngine(binary));
+}
 
 assertBehavior(observeProgram, task.source, 'javascript', task.runs);
 for (const target of targets) {

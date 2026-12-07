@@ -178,3 +178,45 @@ console.log(new TextEncoder().encode(text).length);
     expect(terms.has('text-length')).toBe(false);
   });
 });
+
+describe('Standard library text length views', () => {
+  it('reads Java code-point counts over the full string and UTF-8 arrays', () => {
+    const source = `
+public class Main {
+    public static void main(String[] args) throws java.io.UnsupportedEncodingException {
+        String word = "mø𝔘é";
+        String other = "two";
+        System.out.println(word.codePointCount(0, word.length()));
+        System.out.println(word.getBytes("UTF-8").length);
+    }
+}
+`;
+    expect(native(translator.translate(source, 'java', 'javascript'))).toBe(
+      '5\n10\n'
+    );
+    for (const [changed, operation] of [
+      [source.replace('0, word.length()', '1, word.length()'), 'TextLength'],
+      [source.replace('0, word.length()', '0, other.length()'), 'TextLength'],
+      [source.replace('"UTF-8"', '"UTF-16"'), 'TextUtf8Length'],
+    ]) {
+      expect(termsOf(translator.toMeta(changed, 'java')).has(operation)).toBe(
+        false
+      );
+    }
+  });
+
+  it('reads Swift Unicode scalar and UTF-8 views of declared text', () => {
+    const source = `
+let sample = "mø𝔘é"
+print(sample.unicodeScalars.count)
+print(sample.utf8.count)
+`;
+    expect(native(translator.translate(source, 'swift', 'javascript'))).toBe(
+      '5\n10\n'
+    );
+    const unrelated = source.replace('"mø𝔘é"', '[1, 2]');
+    const terms = termsOf(translator.toMeta(unrelated, 'swift'));
+    expect(terms.has('TextLength')).toBe(false);
+    expect(terms.has('TextUtf8Length')).toBe(false);
+  });
+});

@@ -167,6 +167,47 @@ fn ecma_encoded_length(
     None
 }
 
+fn whole_java_code_point_count(
+    current: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+) -> Option<Node> {
+    let (text, args) = method_call(current, "codePointCount")?;
+    let [start, end] = args.as_slice() else {
+        return None;
+    };
+    if text.is("Name")
+        && type_of(&text).as_deref() == Some("text")
+        && start.is("Number")
+        && start.number("value") == Some(0.0)
+        && type_of(start).as_deref() == Some("integer")
+        && end.is("TextUtf16Length")
+        && let [operand] = end.nodes("arguments").as_slice()
+        && operand.is("Name")
+        && operand.str("name") == text.str("name")
+    {
+        return text_length("TextLength", text, ".codePointCount(0, text.length())");
+    }
+    None
+}
+
+fn swift_string_view_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+) -> Option<Node> {
+    let receiver = receiver.str("name").filter(|_| receiver.is("Name"))?;
+    for (view, kind, spelling) in [
+        (".unicodeScalars", "TextLength", ".unicodeScalars.count"),
+        (".utf8", "TextUtf8Length", ".utf8.count"),
+    ] {
+        if let Some(text) = receiver.strip_suffix(view).map(name)
+            && type_of(&text).as_deref() == Some("text")
+        {
+            return text_length(kind, text, spelling);
+        }
+    }
+    None
+}
+
 pub(super) fn resolve_expression(
     current: &Node,
     language: &str,
@@ -184,6 +225,12 @@ pub(super) fn resolve_expression(
     }
     let (language, version) = split_version(language);
     let numeric = |value: &Node| matches!(type_of(value).as_deref(), Some("integer" | "real"));
+    if language == "java"
+        && version != Some("1.4")
+        && let Some(count) = whole_java_code_point_count(current, &type_of)
+    {
+        return Some(count);
+    }
     if let Some((form, member, mut receiver)) = member_access(current) {
         if language == "rust"
             && form == "method"
@@ -209,6 +256,23 @@ pub(super) fn resolve_expression(
             && type_of(&text).as_deref() == Some("text")
         {
             return text_length("TextUtf8Length", text, ".encode(UTF-8).bytesize");
+        }
+        if language == "java"
+            && form == "property"
+            && member == "length"
+            && let Some((text, args)) = method_call(&receiver, "getBytes")
+            && let [encoding] = args.as_slice()
+            && is_utf8_encoding(encoding)
+            && type_of(&text).as_deref() == Some("text")
+        {
+            return text_length("TextUtf8Length", text, ".getBytes(UTF-8).length");
+        }
+        if language == "swift"
+            && form == "property"
+            && member == "count"
+            && let Some(count) = swift_string_view_length(&receiver, &type_of)
+        {
+            return Some(count);
         }
         let kind = type_of(&receiver);
         let spelling = || {

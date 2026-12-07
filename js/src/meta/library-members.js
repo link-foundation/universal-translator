@@ -165,53 +165,100 @@ function utf8EncodedText(current, typeOf) {
     : undefined;
 }
 
-function compoundTextLength(
-  form,
-  member,
-  receiver,
-  language,
-  typeOf,
-  sourceBindings
-) {
-  if (form === 'method' && member === 'count' && language === 'rust') {
-    const [text, ...extras] = methodCall(receiver, 'chars');
-    if (text && !extras.length && typeOf(text) === 'text') {
-      return textLengthOperation('TextLength', text, '.chars().count()');
-    }
+function wholeJavaCodePointCount(current, typeOf) {
+  const argumentsWithReceiver = methodCall(current, 'codePointCount');
+  if (argumentsWithReceiver.length !== 3) {
+    return undefined;
   }
+  const [text, start, end] = argumentsWithReceiver;
+  const lengthOperand = end.arguments?.[0];
   if (
-    form === 'property' &&
-    member === 'length' &&
-    ['javascript', 'typescript'].includes(language)
+    text.kind === 'Name' &&
+    typeOf(text) === 'text' &&
+    start.kind === 'Number' &&
+    start.value === 0 &&
+    typeOf(start) === 'integer' &&
+    end.kind === 'TextUtf16Length' &&
+    lengthOperand?.kind === 'Name' &&
+    lengthOperand.name === text.name
   ) {
-    return ecmaEncodedLength(receiver, typeOf, sourceBindings);
+    return textLengthOperation(
+      'TextLength',
+      text,
+      '.codePointCount(0, text.length())'
+    );
   }
-  if (member === 'bytesize' && language === 'ruby') {
-    const text = utf8EncodedText(receiver, typeOf);
-    if (text) {
-      return textLengthOperation(
-        'TextUtf8Length',
-        text,
-        '.encode(UTF-8).bytesize'
-      );
+  return undefined;
+}
+
+function javaEncodedLength(receiver, typeOf) {
+  const [text, encoding, ...extra] = methodCall(receiver, 'getBytes');
+  if (
+    text &&
+    typeOf(text) === 'text' &&
+    utf8Encoding(encoding) &&
+    !extra.length
+  ) {
+    return textLengthOperation(
+      'TextUtf8Length',
+      text,
+      '.getBytes(UTF-8).length'
+    );
+  }
+  return undefined;
+}
+
+function swiftStringViewLength(receiver, typeOf) {
+  if (receiver.kind !== 'Name') {
+    return undefined;
+  }
+  for (const [view, kind] of [
+    ['.unicodeScalars', 'TextLength'],
+    ['.utf8', 'TextUtf8Length'],
+  ]) {
+    if (receiver.name.endsWith(view)) {
+      const text = name(receiver.name.slice(0, -view.length));
+      if (typeOf(text) === 'text') {
+        return textLengthOperation(kind, text, `${view}.count`);
+      }
     }
   }
   return undefined;
 }
+
+function rustCharCount(receiver, typeOf) {
+  const [text, ...extras] = methodCall(receiver, 'chars');
+  return text && !extras.length && typeOf(text) === 'text'
+    ? textLengthOperation('TextLength', text, '.chars().count()')
+    : undefined;
+}
+
+function rubyEncodedLength(receiver, typeOf) {
+  const text = utf8EncodedText(receiver, typeOf);
+  return text
+    ? textLengthOperation('TextUtf8Length', text, '.encode(UTF-8).bytesize')
+    : undefined;
+}
+
+const compoundTextLengths = {
+  java: { 'property:length': javaEncodedLength },
+  javascript: { 'property:length': ecmaEncodedLength },
+  ruby: {
+    'property:bytesize': rubyEncodedLength,
+    'method:bytesize': rubyEncodedLength,
+  },
+  rust: { 'method:count': rustCharCount },
+  swift: { 'property:count': swiftStringViewLength },
+  typescript: { 'property:length': ecmaEncodedLength },
+};
 
 function resolveReceiver(current, language, typeOf, sourceBindings) {
   const [form, member, receiver] = memberAccess(current, typeOf);
   if (!receiver) {
     return undefined;
   }
-  const compoundLength = compoundTextLength(
-    form,
-    member,
-    receiver,
-    language,
-    typeOf,
-    sourceBindings
-  );
+  const compound = compoundTextLengths[language]?.[`${form}:${member}`];
+  const compoundLength = compound?.(receiver, typeOf, sourceBindings);
   if (compoundLength) {
     return compoundLength;
   }
@@ -276,6 +323,12 @@ function resolveLengthCall(current, language, version, typeOf, type) {
 
 function resolveCall(current, language, version, typeOf, shadowed) {
   const { callee, arguments: args } = current;
+  if (language === 'java' && version !== '1.4') {
+    const count = wholeJavaCodePointCount(current, typeOf);
+    if (count) {
+      return count;
+    }
+  }
   if (shadowed(callee.split(/\.|::/u)[0])) {
     return current;
   }

@@ -313,6 +313,8 @@ The _String length_ task requires both code point and encoded byte counts. The P
 
 The contract now includes all 71 controlled language profiles. The standalone programs use each profile's print syntax and quotation marks, including Polish `„”` and Japanese `「」`. Both engines read these programs recursively, generate their own controlled-language translations, and reproduce the expected output through JavaScript execution. The inventory requires 44 more textual variants and both binary formats. [Controlled language verification](data/2026-12-06-continuation/string-length-controlled.log.gz)
 
+The standalone Java and Swift String length programs ran natively, but their string methods reached the emitters as unresolved members. Java now recognizes a proven whole-string `codePointCount` and the length of bytes explicitly encoded as UTF-8. Swift now recognizes the `unicodeScalars` and `utf8` views of a declared string. Both engines pass the four native inputs, generated outputs and read-back checks in each language. The inventory now requires 42 more textual variants and both binary formats. [Java and Swift verification](data/2026-12-06-continuation/string-length-java-swift.log.gz)
+
 ## Requirements, evidence and work remaining
 
 | Requirement                                                                           | Evidence in this PR                                                                                                                                                                                       | Acceptance still open                                                                                                                                                                                                     |
