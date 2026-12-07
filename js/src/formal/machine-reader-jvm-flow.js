@@ -90,7 +90,9 @@ export function liftJvmLoop(
   body.validateFrame();
   const opcode = reader.u1();
   body.forwardTarget(condition, exit);
-  code.push(['compare-jump', body.branchCondition(opcode), stop]);
+  const relation = body.branchCondition(opcode);
+  body.requireEmptyStack();
+  code.push(['compare-jump', relation, stop]);
   body.section(backedge);
   body.validateFrame();
   reader.take(3);

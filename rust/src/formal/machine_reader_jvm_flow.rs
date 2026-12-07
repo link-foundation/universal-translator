@@ -1,6 +1,6 @@
 //! Pre-tested JVM loops with one forward exit and a trailing backedge.
 
-use super::{Instruction, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result};
+use super::{Instruction, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy)]
@@ -79,6 +79,47 @@ pub(super) fn loops(reader: &Reader<'_>) -> Result<BTreeMap<usize, Loop>> {
 }
 
 impl MainBody<'_, '_> {
+    pub(super) fn constant_branch(
+        &mut self,
+        relation: &'static str,
+        position: usize,
+        target: usize,
+        limit: usize,
+    ) -> Result<bool> {
+        use Instruction::{CompareJump, Jump, Label, Load, Store};
+        let start = self.reader.offset;
+        let join = target + 1;
+        if target != start + 4
+            || join > limit
+            || !matches!(
+                &self.reader.source[start..join],
+                [0x02..=0x08, 0xa7, 0, 4, 0x02..=0x08]
+            )
+        {
+            return Ok(false);
+        }
+
+        // Both arms only set the result. The incoming operand prefix is shared.
+        let slot = self.slot_names.len();
+        self.slot_names.push(format!("jvm_branch_value{slot}"));
+        self.branch_locals.insert(slot);
+        let otherwise = format!("jvm_else{position}");
+        let done = format!("jvm_join{position}");
+        let incoming = self.locals.clone();
+        self.code.push(CompareJump(relation, otherwise.clone()));
+        self.section(target, Some(limit), None)?;
+        self.pop(Kind::Int)?;
+        let then = std::mem::replace(&mut self.locals, incoming);
+        self.code
+            .extend([Store(slot), Jump(done.clone()), Label(otherwise)]);
+        self.section(join, None, None)?;
+        self.pop(Kind::Int)?;
+        self.merge_locals(then);
+        self.code.extend([Store(slot), Label(done)]);
+        self.push_integer(Kind::Int, None, Load(slot), false)?;
+        Ok(true)
+    }
+
     pub(super) fn lift_loop(&mut self, cycle: Loop, limit: usize) -> Result<()> {
         use Instruction::{CompareJump, Jump, Label, Load, Push, Store};
         let Loop {
@@ -125,6 +166,7 @@ impl MainBody<'_, '_> {
         let opcode = self.reader.u1()?;
         self.forward_target(condition, exit)?;
         let relation = self.branch_condition(opcode)?;
+        self.require_empty_stack()?;
         self.code.push(CompareJump(relation, stop.clone()));
         self.section(backedge, None, None)?;
         self.validate_frame()?;

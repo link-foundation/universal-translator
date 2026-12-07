@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
-import { createTranslator, readJvmClass } from '../src/index.js';
+import {
+  checkEquivalence,
+  createTranslator,
+  readJvmClass,
+} from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 
 const fixture = readFileSync(
@@ -331,5 +335,40 @@ describe('JVM array bounds', () => {
         undefined
       );
     }
+  });
+});
+
+describe('JVM conditional stack values', () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/BranchValues.class',
+      import.meta.url
+    )
+  );
+
+  it('keeps array addresses and output receivers under a selected integer', () => {
+    const { main } = readJvmClass(bytes);
+    expect(
+      main.slotNames.filter((name) => name.startsWith('jvm_branch_value'))
+        .length
+    ).toBe(5);
+    const translator = createTranslator();
+    for (const language of ['javascript', 'python']) {
+      expect(
+        checkEquivalence(translator, {
+          source: bytes,
+          from: 'jvm-class',
+          to: language,
+        }).differences
+      ).toEqual([]);
+    }
+  });
+
+  it('verifies the type of the conditional result at the join', () => {
+    const frame = [0xff, 0, 0, 0, 2, 7, 0, 25, 7, 0, 27, 0, 3, 7, 0, 27, 1, 1];
+    const invalid = replaceBytes(frame, [...frame.slice(0, -1), 2], bytes);
+    expect(() => readJvmClass(invalid)).toThrow(
+      'stack map operand stack does not match the incoming frame'
+    );
   });
 });

@@ -56,38 +56,36 @@ for (const [engine, language, program] of programs) {
 }
 
 if (args.includes('--native-binaries')) {
-  for (const [label, format] of [
-    ['native WebAssembly', 'wasm'],
-    ['native JVM', 'jvm-class'],
+  const rust = rustBinary ? rustEngine(rustBinary) : null;
+  for (const [dialect, format] of [
+    ['WebAssembly', 'wasm'],
+    ['JVM', 'jvm-class'],
   ]) {
     const bytes = Buffer.from(task.binaries[format][0], 'base64');
-    checkOutput(label, observeProgram(bytes, format, run).stdout);
-  }
-
-  const wasm = Buffer.from(task.binaries.wasm[0], 'base64');
-  const rust = rustBinary ? rustEngine(rustBinary) : null;
-  for (const target of ['javascript', 'python']) {
-    const result = checkEquivalence(translator, {
-      source: wasm,
-      from: 'wasm',
-      to: target,
-    });
-    if (!result.equivalent) {
-      throw new Error(
-        `The WebAssembly translation to ${target} differs: ${JSON.stringify(result.differences)}`
-      );
-    }
-    checkOutput(
-      `JavaScript engine, WebAssembly to ${target}`,
-      observeProgram(result.translation, target, run).stdout
-    );
-    if (rust) {
-      const output = rust.translate(wasm, 'wasm', target);
-      rust.assertMeaning(wasm, output, 'wasm', target);
+    checkOutput(`native ${dialect}`, observeProgram(bytes, format, run).stdout);
+    for (const target of ['javascript', 'python']) {
+      const result = checkEquivalence(translator, {
+        source: bytes,
+        from: format,
+        to: target,
+      });
+      if (!result.equivalent) {
+        throw new Error(
+          `${dialect} translation to ${target} differs: ${JSON.stringify(result.differences)}`
+        );
+      }
       checkOutput(
-        `Rust engine, WebAssembly to ${target}`,
-        observeProgram(output, target, run).stdout
+        `JavaScript engine, ${dialect} to ${target}`,
+        observeProgram(result.translation, target, run).stdout
       );
+      if (rust) {
+        const output = rust.translate(bytes, format, target);
+        rust.assertMeaning(bytes, output, format, target);
+        checkOutput(
+          `Rust engine, ${dialect} to ${target}`,
+          observeProgram(output, target, run).stdout
+        );
+      }
     }
   }
 }

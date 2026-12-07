@@ -721,6 +721,49 @@ fn lifts_dynamic_jvm_array_indices_with_bounds_checks() {
 }
 
 #[test]
+fn lifts_jvm_conditionals_with_an_operand_prefix() {
+    let bytes = include_bytes!("../../examples/programs/binary/BranchValues.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    assert_eq!(
+        machine
+            .main
+            .slot_names
+            .iter()
+            .filter(|name| name.starts_with("jvm_branch_value"))
+            .count(),
+        5
+    );
+    let translator = Translator::new();
+    for language in ["javascript", "python"] {
+        let report = check_binary_equivalence(
+            &translator,
+            (bytes, "jvm-class"),
+            (None, language),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+    }
+}
+
+#[test]
+fn rejects_an_invalid_conditional_join_frame() {
+    let bytes = include_bytes!("../../examples/programs/binary/BranchValues.class");
+    let frame = [0xff, 0, 0, 0, 2, 7, 0, 25, 7, 0, 27, 0, 3, 7, 0, 27, 1, 1];
+    let offset = bytes
+        .windows(frame.len())
+        .position(|value| value == frame)
+        .unwrap();
+    let mut invalid = bytes.to_vec();
+    invalid[offset + frame.len() - 1] = 2;
+    let error = read_jvm_class(&invalid).unwrap_err().to_string();
+    assert!(
+        error.contains("stack map operand stack does not match the incoming frame"),
+        "{error}"
+    );
+}
+
+#[test]
 fn rejects_unsupported_primitive_array_types_and_invalid_operands() {
     let allocation = &[0x07, 0xbc, 0x0a, 0x4c][..];
     for (original, replacement, message) in [

@@ -125,6 +125,7 @@ try {
       '-2147483648\n2147483647\n-2147483647\n0\n-2\n6\n',
     ],
     ['committed Java 8', arrayBounds, '7\n', ['javascript', 'python']],
+    ['committed Java 8', join(fixtures, 'BranchValues.class'), '1\n0\n-1\n'],
   ];
   for (const release of releases) {
     assert.match(release, /^(?:[89]|1[0-9]|2[01])$/u);

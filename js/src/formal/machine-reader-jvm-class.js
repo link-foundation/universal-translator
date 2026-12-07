@@ -992,16 +992,64 @@ class MainBody {
     } else {
       this.code.push(['push', 0]);
     }
-    this.requireEmptyStack();
     return integerBranches[(opcode - 0x99) % integerBranches.length];
+  }
+
+  constantBranch(relation, position, target, limit) {
+    const { reader, code } = this;
+    const start = reader.offset;
+    const join = target + 1;
+    const isConstant = (byte) => byte >= 0x02 && byte <= 0x08;
+    if (
+      target !== start + 4 ||
+      join > limit ||
+      !isConstant(reader.source[start]) ||
+      !isConstant(reader.source[target]) ||
+      reader.source[start + 1] !== 0xa7 ||
+      reader.view.getInt16(start + 2) !== 4
+    ) {
+      return false;
+    }
+
+    // Both arms only set the result. The incoming operand prefix is shared.
+    const slot = this.slotNames.length;
+    this.slotNames.push(`jvm_branch_value${slot}`);
+    this.branchLocals.add(slot);
+    const otherwise = `jvm_else${position}`;
+    const done = `jvm_join${position}`;
+    const incoming = [...this.locals];
+    code.push(['compare-jump', relation, otherwise]);
+    this.section(target, limit);
+    this.pop('int');
+    const then = this.locals;
+    this.locals = incoming;
+    code.push(['store', slot], ['jump', done], ['label', otherwise]);
+    this.section(join);
+    this.pop('int');
+    this.mergeLocals(then);
+    code.push(['store', slot], ['label', done]);
+    this.pushInteger('int', undefined, ['load', slot]);
+    return true;
+  }
+
+  mergeLocals(then) {
+    this.locals = this.locals.map((local, slot) =>
+      mergeLocal(then[slot], local)
+    );
   }
 
   branch(opcode, position, limit) {
     this.enterRegion();
     const target = this.forwardTarget(position, limit);
+    const relation = this.branchCondition(opcode);
+    if (this.constantBranch(relation, position, target, limit)) {
+      this.branchDepth -= 1;
+      return;
+    }
+    this.requireEmptyStack();
     const otherwise = `jvm_else${position}`;
     const done = `jvm_join${position}`;
-    this.code.push(['compare-jump', this.branchCondition(opcode), otherwise]);
+    this.code.push(['compare-jump', relation, otherwise]);
     const incoming = [...this.locals];
     const join = this.section(target, limit);
     this.requireEmptyStack();
@@ -1012,9 +1060,7 @@ class MainBody {
       this.section(join);
       this.requireEmptyStack();
     }
-    this.locals = this.locals.map((local, slot) =>
-      mergeLocal(then[slot], local)
-    );
+    this.mergeLocals(then);
     this.code.push(['label', done]);
     this.branchDepth -= 1;
   }

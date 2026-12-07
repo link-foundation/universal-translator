@@ -1079,16 +1079,20 @@ impl<'pool> MainBody<'_, 'pool> {
         } else {
             self.code.push(Instruction::Push(0.0));
         }
-        self.require_empty_stack()?;
         Ok(relation)
     }
 
     fn branch(&mut self, opcode: u8, position: usize, limit: usize) -> Result<()> {
         self.enter_region()?;
         let target = self.forward_target(position, limit)?;
+        let relation = self.branch_condition(opcode)?;
+        if self.constant_branch(relation, position, target, limit)? {
+            self.branch_depth -= 1;
+            return Ok(());
+        }
+        self.require_empty_stack()?;
         let otherwise = format!("jvm_else{position}");
         let done = format!("jvm_join{position}");
-        let relation = self.branch_condition(opcode)?;
         self.code
             .push(Instruction::CompareJump(relation, otherwise.clone()));
         let incoming = self.locals.clone();
@@ -1103,13 +1107,17 @@ impl<'pool> MainBody<'_, 'pool> {
             self.section(join, None, None)?;
             self.require_empty_stack()?;
         }
+        self.merge_locals(then);
+        self.code.push(Instruction::Label(done));
+        self.branch_depth -= 1;
+        Ok(())
+    }
+
+    fn merge_locals(&mut self, then: Vec<Local>) {
         self.locals
             .iter_mut()
             .zip(then)
             .for_each(|(current, other)| *current = current.merge(other));
-        self.code.push(Instruction::Label(done));
-        self.branch_depth -= 1;
-        Ok(())
     }
 
     fn section(
