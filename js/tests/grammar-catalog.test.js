@@ -10,6 +10,7 @@ import {
 } from '../src/grammar/index.js';
 import { grammarEngine } from '../src/index.js';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
+import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
 import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
 import parserGenerators from '../../data/grammar-parser-generators.json' with { type: 'json' };
@@ -125,6 +126,45 @@ it('round-trips the pinned Go identifier and its reserved keywords in Links', as
     const result = workspace.parse(sample, options);
     expect([feature, result.ok]).toEqual([feature, ok]);
     expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('round-trips pinned C++ raw strings and their delimiters in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/cpp/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'cpp',
+    limits: {
+      maxDepth: 128,
+      stepLimit: 800_000,
+      memoLimit: 35_000,
+      memoryLimit: 60_000,
+    },
+  };
+  const { grammar } = workspace.import({
+    id: 'cpp',
+    language: 'cpp',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  const rawContents = (node) =>
+    node?.kind === 'raw_string_content'
+      ? [node.text]
+      : (node?.children ?? []).flatMap(rawContents);
+  for (const { feature, source: sample, contents } of cppRawStringSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, contents !== null]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+    if (contents !== null) {
+      expect([feature, rawContents(result.tree)]).toEqual([feature, contents]);
+    }
   }
 });
 

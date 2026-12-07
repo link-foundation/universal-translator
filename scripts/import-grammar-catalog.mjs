@@ -16,6 +16,7 @@ import {
 } from '../js/src/grammar/tree-sitter-data.js';
 import { importParserGenerator } from './parser-generator-grammar.mjs';
 import { importPegjsGrammar } from './pegjs-grammar.mjs';
+import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const maxBytes = 16 * 1024 * 1024;
@@ -151,6 +152,21 @@ async function prepareGrammar(entry, inputs, directory, result) {
   }
   await preserveTreeSitter(source, inputs.get(entry.nodeTypes), directory);
   result.diagnostics = treeSitterDiagnostics(source);
+  if (entry.id === 'cpp') {
+    const native = importCppTreeSitterGrammar(source);
+    result.lowering = native.report;
+    result.diagnostics.syntaxCorrections = [
+      {
+        rule: 'raw_string_literal',
+        issue: 'https://github.com/tree-sitter/tree-sitter-cpp/issues/371',
+      },
+      {
+        rule: 'raw_string_literal',
+        issue: 'https://github.com/tree-sitter/tree-sitter-cpp/issues/390',
+      },
+    ];
+    return { ...entry, format: 'links', source: native.links };
+  }
   const native = importTreeSitterNative(source);
   result.lowering = native.report;
   return { ...entry, format: 'links', source: renderTreeSitterNative(native) };

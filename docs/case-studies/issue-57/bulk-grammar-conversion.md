@@ -638,10 +638,54 @@ old native artifact, and both corrected Links files.
 cc -std=c11 -O0 -D_DEFAULT_SOURCE \
   -I .cache/tree-sitter/lib/include -I .cache/tree-sitter/lib/src \
   -o .cache/go-tree-sitter-oracle .cache/tree-sitter/lib/src/lib.c \
-  .cache/tree-sitter-go/src/parser.c experiments/issue-57-session/go-tree-sitter-oracle.c
+  .cache/tree-sitter-go/src/parser.c experiments/issue-57-session/tree-sitter-oracle.c
 node experiments/issue-57-session/go-reserved-words.mjs \
   .cache/go-tree-sitter-oracle .cache/grammar-catalog/native-go/grammar.lino \
   .cache/grammar-catalog/go/executable.lino data/grammars/go/grammar.lino
+```
+
+### C++ raw strings in Links
+
+The pinned Tree-sitter C++ grammar uses an external scanner to capture raw
+string delimiters and match them again at the end of each literal. The Links
+conversion now stores the opening delimiter in a rule action and uses a
+predicate to check each candidate closing suffix. It preserves delimiter and
+payload tokens and matches comment markers and whitespace literally inside
+the payload. It also distinguishes a malformed raw string prefix from the
+valid case of a separate macro followed by an ordinary string literal.
+[C++ string grammar](https://eel.is/c++draft/lex.string) · [C++ basic character set](https://eel.is/c++draft/lex.charset)
+
+Clang 21 in C++26 mode and the corrected Links grammar agree on eight valid
+and five invalid files. The original Links import loses the raw payloads and
+accepts all five invalid inputs. The pinned upstream scanner rejects the
+valid 16-character boundary and accepts two invalid delimiter characters.
+The tested scanner patch agrees with Clang on all 13 files. The workspace
+regressions share those fixtures and check the reconstructed source bytes,
+the named payload tokens, and normalized Links export in both engines.
+[Tree-sitter delimiter length issue](https://github.com/tree-sitter/tree-sitter-cpp/issues/371) · [Tree-sitter delimiter character issue](https://github.com/tree-sitter/tree-sitter-cpp/issues/390) · [Local evidence](data/2026-12-06-continuation/cpp-raw-string-grammar.log.gz)
+
+The bulk importer converts the C++ `translation_unit` grammar with 331
+rules. The catalog now reports 21 converted sources, 26 incomplete sources
+and zero failed downloads. C++ semantic lowering remains unverified.
+
+To reproduce the differential check, build the oracle with Tree-sitter
+`v0.25.10` and the C++ parser at
+`c009222808634c1014f82438d4883753516a2c24`. Build a second oracle using a
+copy of `scanner.c` with the ordering and character changes in the issue.
+Run the bulk importer into `.cache/grammar-catalog` to fetch the pinned
+grammar JSON. The experiment defaults to `clang++` and accepts a path to a
+C++26-capable Clang as its optional fourth argument.
+
+```bash
+for scanner in scanner scanner-proposal; do
+  cc -std=c11 -O0 -D_DEFAULT_SOURCE -DTREE_SITTER_LANGUAGE=tree_sitter_cpp \
+    -I .cache/tree-sitter/lib/include -I .cache/tree-sitter/lib/src \
+    -o ".cache/cpp-$scanner" .cache/tree-sitter/lib/src/lib.c \
+    .cache/tree-sitter-cpp/src/parser.c ".cache/tree-sitter-cpp/src/$scanner.c" \
+    experiments/issue-57-session/tree-sitter-oracle.c
+done
+node --max-old-space-size=256 experiments/issue-57-session/cpp-raw-string-grammar.mjs \
+  .cache/grammar-catalog/cpp/grammar.json .cache/cpp-scanner .cache/cpp-scanner-proposal
 ```
 
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,

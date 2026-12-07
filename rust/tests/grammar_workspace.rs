@@ -264,6 +264,83 @@ fn pinned_go_global_reserved_words_round_trip_in_links() {
 }
 
 #[test]
+fn pinned_cpp_raw_strings_round_trip_in_links() {
+    fn raw_contents<'a>(tree: &SyntaxTree, source: &'a str, contents: &mut Vec<&'a str>) {
+        match tree {
+            SyntaxTree::Node { children, .. } => {
+                for child in children {
+                    raw_contents(child, source, contents);
+                }
+            }
+            SyntaxTree::Token {
+                kind: Some(kind),
+                start,
+                end,
+                ..
+            } if kind == "raw_string_content" => contents.push(&source[*start..*end]),
+            _ => {}
+        }
+    }
+
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/cpp/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("cpp", "cpp", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "cpp", "", Some("cpp")).unwrap();
+    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../data/grammars/cpp/raw-string-samples.json"
+    ))
+    .unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let expected = sample["contents"].as_array();
+        let result = workspace
+            .parse(
+                source,
+                "cpp",
+                "",
+                Some("cpp"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(800_000),
+                    memo_limit: Some(35_000),
+                    memory_limit: Some(60_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            expected.is_some(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        if let Some(expected) = expected {
+            let mut actual = Vec::new();
+            raw_contents(result.outcome.tree.as_ref().unwrap(), source, &mut actual);
+            assert_eq!(
+                actual,
+                expected
+                    .iter()
+                    .map(|value| value.as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                "{}",
+                sample["feature"]
+            );
+        }
+    }
+}
+
+#[test]
 fn imported_unicode_simple_folding_preserves_scalar_and_set_semantics() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammar-case-folding.json")).unwrap();
