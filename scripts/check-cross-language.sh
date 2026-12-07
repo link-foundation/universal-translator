@@ -2,40 +2,70 @@
 # Verify agreement between both translators and their native targets.
 set -euo pipefail
 
-bun scripts/update-meta-grammar.mjs --check
-cargo build --locked --bin universal-translator
-bun experiments/verify-syntax-exchange.mjs
-bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
-bun experiments/issue-57-session/100-doors-array-initializers.mjs target/debug/universal-translator
-bun experiments/issue-57-session/ecmascript-stepped-range.mjs target/debug/universal-translator
-bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator
-bash experiments/issue-57-session/probe-core-rosetta.sh target/debug/universal-translator
-LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator
-bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator controlled
-bun experiments/issue-57-session/string-length-binaries.mjs target/debug/universal-translator
-bun experiments/issue-57-session/java-14-native.mjs target/debug/universal-translator
-bun experiments/issue-57-session/repeat-a-string-binaries.mjs target/debug/universal-translator
-bun experiments/issue-57-session/java-string-builders.mjs target/debug/universal-translator
-bun experiments/issue-57-session/file-byte-operations.mjs target/debug/universal-translator
-WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-16-wasm-binary.mjs
-bun experiments/issue-57-session/100-doors-fortran.mjs target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe 19 arm64,gas,jvm,llvm,nasm,wat target/debug/universal-translator
-bun experiments/issue-57-session/arm64-puts.mjs target/debug/universal-translator
-bun experiments/issue-57-session/nasm-puts.mjs target/debug/universal-translator
-bun experiments/issue-57-session/jasmin-println.mjs target/debug/universal-translator
-bun experiments/issue-57-session/jvm-stack-maps.mjs target/debug/universal-translator
-bun experiments/issue-57-session/jvm-private-calls.mjs target/debug/universal-translator
-bash experiments/issue-57-session/probe-greeting-editions.sh target/debug/universal-translator
-LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs target/debug/universal-translator
-bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
-bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
-bun examples/translation/verify-records.mjs target/debug/universal-translator
-bun examples/programs/collections/verify-native.mjs target/debug/universal-translator
-bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator=target/debug/universal-translator javascript typescript python ruby rust wat nasm gas llvm
-bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=classes,polymorphism,concurrent-computing,sockets --translator=target/debug/universal-translator javascript python rust
-bun experiments/verify-host-io.mjs target/debug/universal-translator wat
-bun examples/translation/dependent-meanings.mjs
+phase="${1:-all}"
+translator=target/debug/universal-translator
+case "$phase" in
+  all|rosetta|controlled|file-io|portable) ;;
+  *)
+    echo "Usage: $0 [all|rosetta|controlled|file-io|portable]" >&2
+    exit 2
+    ;;
+esac
+
+if [[ "$phase" == all ]]; then
+  bun scripts/update-meta-grammar.mjs --check
+  cargo build --locked --bin universal-translator
+elif [[ ! -x "$translator" ]]; then
+  echo "Build $translator before running a translation group." >&2
+  exit 2
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta ]]; then
+  bun experiments/issue-57-100-doors.mjs --native-binaries "$translator"
+  bun experiments/issue-57-session/100-doors-array-initializers.mjs "$translator"
+  bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
+  bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
+  bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
+  LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs "$translator"
+  bun experiments/issue-57-session/string-length-binaries.mjs "$translator"
+  bun experiments/issue-57-session/java-14-native.mjs "$translator"
+  bun experiments/issue-57-session/repeat-a-string-binaries.mjs "$translator"
+  bun experiments/issue-57-session/java-string-builders.mjs "$translator"
+  WASM_RUST_TRANSLATOR="$translator" bun experiments/issue-16-wasm-binary.mjs
+  bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"
+  bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"
+  bun scripts/check-rosetta.mjs probe 96 sql "$translator"
+  bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat "$translator"
+  bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish "$translator"
+  bun scripts/check-rosetta.mjs probe 19 arm64,gas,jvm,llvm,nasm,wat "$translator"
+  bun experiments/issue-57-session/arm64-puts.mjs "$translator"
+  bun experiments/issue-57-session/nasm-puts.mjs "$translator"
+  bun experiments/issue-57-session/jasmin-println.mjs "$translator"
+  bun experiments/issue-57-session/jvm-stack-maps.mjs "$translator"
+  bun experiments/issue-57-session/jvm-private-calls.mjs "$translator"
+  bash experiments/issue-57-session/probe-greeting-editions.sh "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == controlled ]]; then
+  bun experiments/issue-57-session/string-length.mjs "$translator" controlled
+fi
+
+if [[ "$phase" == all || "$phase" == file-io ]]; then
+  bun experiments/issue-57-session/file-byte-operations.mjs "$translator"
+  LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == portable ]]; then
+  if [[ "$phase" == portable ]]; then
+    bun scripts/update-meta-grammar.mjs --check
+  fi
+  bun experiments/verify-syntax-exchange.mjs
+  bun examples/translation/verify-portable-programs.mjs "$translator"
+  bun examples/translation/verify-exceptions.mjs "$translator"
+  bun examples/translation/verify-records.mjs "$translator"
+  bun examples/programs/collections/verify-native.mjs "$translator"
+  bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator="$translator" javascript typescript python ruby rust wat nasm gas llvm
+  bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=classes,polymorphism,concurrent-computing,sockets --translator="$translator" javascript python rust
+  bun experiments/verify-host-io.mjs "$translator" wat
+  bun examples/translation/dependent-meanings.mjs
+fi

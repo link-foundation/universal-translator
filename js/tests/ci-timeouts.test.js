@@ -5,6 +5,9 @@ import { parseArgs as parseWaitArgs } from '../../scripts/wait-for-npm.mjs';
 
 const releaseWorkflow = readWorkflow('.github/workflows/release.yml');
 const linksWorkflow = readWorkflow('.github/workflows/links.yml');
+const crossLanguageWorkflow = readWorkflow(
+  '.github/workflows/cross-language.yml'
+);
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 
 function readWorkflow(filePath) {
@@ -295,7 +298,10 @@ describe('CI timeout policy', () => {
     };
 
     expect(listWorkflowJobs(releaseWorkflow).sort()).toEqual(
-      Object.keys(expectedTimeouts).sort()
+      [...Object.keys(expectedTimeouts), 'cross-language'].sort()
+    );
+    expect(getJobBlock(releaseWorkflow, 'cross-language')).toContain(
+      'uses: ./.github/workflows/cross-language.yml'
     );
 
     for (const [jobName, timeout] of Object.entries(expectedTimeouts)) {
@@ -353,6 +359,28 @@ describe('CI timeout policy', () => {
 const MAX_BUDGET_SHARE_PERCENT = 70;
 
 describe('CI execution budgets', () => {
+  it('keeps every cross-language matrix group within its runner backstop', () => {
+    const groups = crossLanguageWorkflow.matchAll(
+      /^ {10}- group: ([\w-]+)\n {12}budget: (\d+)$/gm
+    );
+    const backstop = getTimeoutMinutes(crossLanguageWorkflow, 'check');
+    expect(backstop).toBe(35);
+    const budgets = Array.from(groups, ([, group, seconds]) => {
+      const workflow = crossLanguageWorkflow.replace(
+        'CHECK_BUDGET: ${{ matrix.budget }}',
+        `CHECK_BUDGET: ${seconds}`
+      );
+      const steps = getStepBudgetSeconds(workflow, 'check');
+      expect(steps.length).toBe(2);
+      expect(
+        getConcurrentBudgetSeconds(steps) * 100 <=
+          backstop * 60 * MAX_BUDGET_SHARE_PERCENT
+      ).toBe(true);
+      return group;
+    });
+    expect(budgets).toEqual(['rosetta', 'controlled', 'file-io', 'portable']);
+  });
+
   it('lets publish and Docker waits complete their default propagation window', async () => {
     let publishWaitSeconds = 0;
     await waitForVersionOnRegistry({

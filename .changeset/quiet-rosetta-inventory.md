@@ -49,3 +49,5 @@ Translate WebAssembly text that reads and writes exact file bytes using mutable 
 Read independently written WebAssembly loops and nested conditions, lift wide comparisons and signed remainder in WebAssembly binaries, and recognize shared forward joins in JVM bytecode. Verify these paths against the partial FizzBuzz contract.
 
 Read bare Bash words as text while preserving variable expansions. Verify the ontology of each translation leg in its own language, including C and C++ integer remainder on return to JavaScript. Extend the FizzBuzz contract to 23 targets.
+
+Read signed JVM integer negation with 32-bit wrapping and return implicit WebAssembly text function results in both translators.

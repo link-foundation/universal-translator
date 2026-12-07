@@ -498,20 +498,41 @@ describe('release workflow change gates', () => {
 describe('translation checks', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
+    const groups = readWorkflow('.github/workflows/cross-language.yml');
     expectOrdered(getJobBlock(workflow, 'translation'), [
       'bun examples/programs/write-translations.mjs --check',
       'bun scripts/build-natural-sources.mjs --check',
       'bun examples/programs/write-natural.mjs --check',
       'bun scripts/check-requirements.mjs',
-      'cargo test --locked',
-      'bash scripts/check-cross-language.sh',
+      'cargo build --locked --bin universal-translator',
+      '"Rust test suite" cargo test --locked',
+      'uses: actions/upload-artifact@v7',
+    ]);
+    expectOrdered(getJobBlock(workflow, 'cross-language'), [
+      'needs: [translation]',
+      'uses: ./.github/workflows/cross-language.yml',
+      'artifact-name: ${{ needs.translation.outputs.artifact-name }}',
+      'source-tree: ${{ needs.translation.outputs.source-tree }}',
+    ]);
+    expectOrdered(getJobBlock(groups, 'check'), [
+      'fail-fast: false',
+      'group: rosetta',
+      'group: controlled',
+      'group: file-io',
+      'group: portable',
+      "git rev-parse 'HEAD^{tree}'",
+      'uses: actions/download-artifact@v8',
+      'bash scripts/run-with-budget-warning.sh "$CHECK_BUDGET"',
+      'bash scripts/check-cross-language.sh "$CHECK_GROUP"',
     ]);
     expectOrdered(readWorkflow('scripts/check-cross-language.sh'), [
       'bun scripts/update-meta-grammar.mjs --check',
+      'bun experiments/issue-57-100-doors.mjs --native-binaries "$translator"',
+      'bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"',
+      'bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish "$translator"',
+      'bun experiments/issue-57-session/string-length.mjs "$translator" controlled',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"',
       'bun experiments/verify-syntax-exchange.mjs',
-      'bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator',
-      'bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator',
-      'bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator',
     ]);
   });
 
@@ -619,6 +640,7 @@ function getManualReleaseContext({
   lintResult = 'success',
   testResult = 'success',
   translationResult = 'success',
+  crossLanguageResult = 'success',
   nativeTranslationResult = 'success',
   rosettaInventoryResult = 'success',
   rosettaConformanceResult = 'success',
@@ -635,6 +657,7 @@ function getManualReleaseContext({
   context.needs.lint.result = lintResult;
   context.needs.test = { result: testResult };
   context.needs.translation = { result: translationResult };
+  context.needs['cross-language'] = { result: crossLanguageResult };
   context.needs['native-translation'] = { result: nativeTranslationResult };
   context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
   context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
@@ -718,6 +741,9 @@ describe('manual release quality gates', () => {
       { lintResult: 'failure' },
       { testResult: 'failure' },
       { translationResult: 'failure' },
+      ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
+        crossLanguageResult,
+      })),
       { nativeTranslationResult: 'failure' },
       { rosettaInventoryResult: 'failure' },
       ...['failure', 'cancelled', 'skipped'].map(

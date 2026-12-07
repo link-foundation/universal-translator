@@ -390,9 +390,9 @@ jobs:
 
   # Exercise the shared data with both implementations and an independent oracle.
   translation:
-    name: Rust and cross-language translation
+    name: Rust translation and parity
     runs-on: ubuntu-24.04
-    # Leave headroom above the Rust tests and command-line comparison budgets.
+    # Leave headroom above Rust compilation and test execution.
     timeout-minutes: 35
     needs:
       [
@@ -417,6 +417,9 @@ jobs:
       (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
+    outputs:
+      artifact-name: ${{ steps.cross-binary.outputs.artifact-name }}
+      source-tree: ${{ steps.cross-binary.outputs.source-tree }}
     env:
       UT_JS_RUNTIME: bun
       CARGO_BUILD_JOBS: '1'
@@ -500,38 +503,33 @@ jobs:
 
       # Cold optimized dependencies took 217s to compile, consuming the test
       # execution budget. Bound compilation separately so every test can run.
-      - name: Build Rust test executables
-        run: bash scripts/run-with-budget-warning.sh 480 "Rust test compilation" cargo test --locked --no-run
+      - name: Build Rust test executables and the CLI
+        run: bash scripts/run-with-budget-warning.sh 480 "Rust compilation" bash -c 'cargo test --locked --no-run && cargo build --locked --bin universal-translator'
 
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked
 
-      - name: Install machine runtimes for Rust I/O fixtures
+      - name: Identify the translator for the CLI checks
+        id: cross-binary
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran php-cli r-base-core fp-compiler gnat gdc nim \
-            gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
+          printf 'artifact-name=cross-language-translator-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          printf 'source-tree=%s\n' "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-      - name: Extract the pinned Rosetta Code runtimes
-        run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
-
-      - uses: actions/cache@v6
+      - name: Upload the tested translator
+        uses: actions/upload-artifact@v7
         with:
-          path: |
-            ${{ runner.temp }}/tools-archives/dart.zip
-            ${{ runner.temp }}/tools-archives/julia.tar.gz
-          key: rust-file-io-dart-3.6.0-julia-1.11.2-linux-x64
-      - name: Install Dart and Julia for Rust file I/O fixtures
-        run: bash scripts/install-native-archives.sh --file-io-only
+          name: ${{ steps.cross-binary.outputs.artifact-name }}
+          path: target/debug/universal-translator
+          if-no-files-found: error
+          retention-days: 7
 
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Check that the JavaScript and Rust command lines agree
-        run: |
-          export PATH="$RUNNER_TEMP/tools/dart-sdk/bin:$RUNNER_TEMP/tools/julia-1.11.2/bin:$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
-          bash scripts/check-cross-language.sh
+  cross-language:
+    needs: [translation]
+    if: needs.translation.result == 'success'
+    uses: ./.github/workflows/cross-language.yml
+    with:
+      artifact-name: ${{ needs.translation.outputs.artifact-name }}
+      source-tree: ${{ needs.translation.outputs.source-tree }}
 
   native-translation:
     name: Native translation (${{ matrix.target-group }})
@@ -914,6 +912,7 @@ jobs:
         test,
         rosetta-inventory,
         translation,
+        cross-language,
         native-translation,
         rosetta-conformance,
         docker-build,
@@ -938,6 +937,7 @@ jobs:
       needs.test.result == 'success' &&
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
       needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -1068,6 +1068,7 @@ jobs:
         test,
         rosetta-inventory,
         translation,
+        cross-language,
         native-translation,
         rosetta-conformance,
         docker-build,
@@ -1083,6 +1084,7 @@ jobs:
       needs.test.result == 'success' &&
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
       needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -1455,6 +1457,7 @@ jobs:
       - test
       - rosetta-inventory
       - translation
+      - cross-language
       - native-translation
       - rosetta-conformance
       - docker-build
