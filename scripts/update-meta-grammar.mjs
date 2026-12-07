@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchMetaLanguage } from '../vendor/meta-language-grammar/patches.mjs';
+import { HttpError, retryRead } from './github-api.mjs';
 
 const defaultRoot = fileURLToPath(
   new URL('../vendor/meta-language-grammar/', import.meta.url)
@@ -58,13 +59,14 @@ async function fetchDependency(path, entry, options) {
   const { repository, revision, fetchSource, updating, trace } = options;
   const upstream = path === 'LICENSE' ? path : `js/${path}`;
   trace(`Downloading ${upstream} at ${revision}`);
-  const response = await fetchSource(
-    `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`
-  );
-  if (!response.ok) {
-    throw new Error(`Could not retrieve ${upstream}: HTTP ${response.status}`);
-  }
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const url = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`;
+  const bytes = await retryRead(async () => {
+    const response = await fetchSource(url);
+    if (!response.ok) {
+      throw new HttpError(response.status, `retrieving ${upstream}`);
+    }
+    return Buffer.from(await response.arrayBuffer());
+  });
   if (bytes.length > 1024 * 1024) {
     throw new Error(`Review unexpectedly large upstream source: ${path}`);
   }

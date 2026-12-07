@@ -179,3 +179,25 @@ describe('pinned Meta Language dependency', () => {
     });
   });
 });
+
+describe('upstream grammar download recovery', () => {
+  it('retries a reset while downloading pinned upstream bytes', async () => {
+    await fixture(async ({ root, bytes }) => {
+      let downloads = 0;
+      const fetchSource = async () => {
+        downloads += 1;
+        if (downloads === 1) {
+          throw new TypeError('fetch failed', {
+            cause: Object.assign(new Error('read ECONNRESET'), {
+              code: 'ECONNRESET',
+            }),
+          });
+        }
+        return { ok: true, arrayBuffer: async () => bytes };
+      };
+      await materializeMetaLanguage({ root, fetchSource });
+      await materializeMetaLanguage({ root, check: true });
+      assert.equal(downloads, 2);
+    });
+  });
+});

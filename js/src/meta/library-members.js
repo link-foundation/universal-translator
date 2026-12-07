@@ -1,5 +1,5 @@
-import { declaredNames, neutralName } from '../formal/names.js';
-import { splitVersion } from '../formal/versions.js';
+import { splitVersion } from './language-id.js';
+import { declaredNames, neutralName } from './names.js';
 import { librarySpellings } from './ontology.js';
 import { runtimeOperation } from './runtime-operations.js';
 import { name, node } from './tree.js';

@@ -12,20 +12,25 @@ import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 describe('cross-language JavaScript runtime', () => {
   itUnless(sandboxed)('starts its executable parity fixtures with Bun', () => {
     const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+    const crossLanguage = 'scripts/check-cross-language.sh';
+    const commands = readFileSync(crossLanguage, 'utf8');
+    expect(workflow).toContain(`bash ${crossLanguage}`);
     for (const script of [
       'examples/translation/verify-records.mjs',
       'examples/programs/collections/verify-native.mjs',
     ]) {
-      expect(workflow).toContain(
+      expect(commands).toContain(
         `bun ${script} target/debug/universal-translator`
       );
     }
     expect(workflow).toContain(
       'bun examples/programs/collections/verify-native.mjs --extended-arrays'
     );
-    expect(workflow).not.toMatch(
-      /^\s+(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
-    );
+    for (const script of [workflow, commands]) {
+      expect(script).not.toMatch(
+        /^\s*(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
+      );
+    }
   });
 
   itUnless(sandboxed, !process.versions.bun)(

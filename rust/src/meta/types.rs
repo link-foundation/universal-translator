@@ -11,9 +11,9 @@ use std::rc::Rc;
 
 use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
+use super::language_id::split_version;
 use super::library_members::{LibrarySource, library_source};
 use super::tree::{Node, Value, walk};
-use crate::formal::versions::split_version;
 
 #[derive(Clone, Default)]
 struct Scope {

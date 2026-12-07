@@ -1,6 +1,6 @@
 import { runtimeOperation, runtimeOperations } from './runtime-operations.js';
 import { librarySource, resolveLibraryExpression } from './library-members.js';
-import { splitVersion } from '../formal/versions.js';
+import { splitVersion } from './language-id.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,

@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
+use super::language_id::split_version;
+use super::names::{declared_names, neutral_name};
 use super::ontology::library_spellings;
 use super::{Node, name};
-use crate::formal::names::{declared_names, neutral_name};
-use crate::formal::versions::split_version;
 
 const ABS: &str = "library-absolute-value";
 const SCALAR_LENGTH: &str = "library-scalar-length";

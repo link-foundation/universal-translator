@@ -9,6 +9,7 @@
 
 use super::languages::{ArrayFill, IntegerDivision, PrintCalls, Syntax};
 use crate::meta::GrammarError;
+pub use crate::meta::language_id::split_version;
 
 pub(crate) const PYTHON_UTF8_DECLARATION: &str = "# -*- coding: utf-8 -*-";
 
@@ -207,14 +208,6 @@ const LANGUAGE_VERSIONS: &[LanguageVersions] = &[
         ],
     },
 ];
-
-/// `python@2` -> (`python`, `Some("2")`).
-pub fn split_version(identifier: &str) -> (&str, Option<&str>) {
-    match identifier.split_once('@') {
-        Some((id, version)) => (id, Some(version)),
-        None => (identifier, None),
-    }
-}
 
 /// The versions of a language, the default first, for menus.
 pub fn versions_of(id: &str) -> Vec<Version> {
