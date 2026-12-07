@@ -539,6 +539,11 @@ pub static LANGUAGES: [Syntax; 32] = [
         operators: BRACE_OPERATORS,
         else_if: Some("elsif"),
         print_line: "puts",
+        print_calls: Some(PrintCalls {
+            line: &["puts"],
+            text: &["print"],
+            adjacent: false,
+        }),
         terms: METHOD_TERMS,
         ..JAVASCRIPT
     },

@@ -133,6 +133,7 @@ export const languages = {
     elseIf: 'elsif',
     commandCalls: true,
     print: { line: 'puts' },
+    printCalls: { line: ['puts'], text: ['print'] },
     entryPoint: 'top-level',
     typed: false,
     terms: { call: 'method call', routine: 'method' },

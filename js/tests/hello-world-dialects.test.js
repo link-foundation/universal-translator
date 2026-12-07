@@ -91,6 +91,12 @@ describe('calls and layouts of the other collection programs', () => {
     );
   });
 
+  it('keeps Ruby print output on the same line as the next puts', () => {
+    expect(toJavaScript('print 0\nputs "!"\n', 'ruby')).toBe(
+      'process.stdout.write(String(0));\nconsole.log("!");\n'
+    );
+  });
+
   it('reads Groovy println without parentheses', () => {
     expect(toJavaScript('println "a"\n', 'groovy')).toBe('console.log("a");\n');
   });

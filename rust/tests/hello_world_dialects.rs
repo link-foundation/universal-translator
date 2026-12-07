@@ -19,6 +19,14 @@ fn error(source: &str, from: &str) -> String {
 }
 
 #[test]
+fn keeps_ruby_print_output_on_the_same_line_as_the_next_puts() {
+    assert_eq!(
+        to_javascript("print 0\nputs \"!\"\n", "ruby"),
+        "process.stdout.write(String(0));\nconsole.log(\"!\");\n"
+    );
+}
+
+#[test]
 fn reads_write_control_lists_new_line_and_concatenation() {
     let source = "program p\nwrite (*, '(a)', advance='no') 'a'\nwrite (*, *) 'b', 1\nprint *, 'x' // new_line('a') // 'y'\nprint *, 'a' // 'b'\nend program p\n";
     assert_eq!(
