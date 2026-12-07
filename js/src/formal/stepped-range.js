@@ -18,9 +18,27 @@ export const swiftRangeError =
   'Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride';
 export const rubyRangeError =
   'Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive';
+export const rustRangeError =
+  'Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
+
+export const isRustStride = (step) =>
+  isIntegerLiteral(step) && step.value > 0 && step.value <= 4294967295;
+
+export function rustSteppedHeader({ variable, start, end, step }, from) {
+  const reversed = step.value < 0;
+  const bound = literalRangeBound(start, end, step, reversed ? -1 : 0);
+  const magnitude = { kind: 'Number', value: Math.abs(step.value) };
+  if (bound === undefined || !isRustStride(magnitude)) {
+    throw new Error(rustRangeError);
+  }
+  const range = reversed
+    ? `(${bound}i64..=${from}).rev()`
+    : `(${from}i64..${bound})`;
+  return `for ${variable} in ${range}.step_by(${magnitude.value})`;
+}
 
 // Shift a literal boundary in the direction of iteration.
 export function literalRangeBound(start, bound, step, adjustment) {

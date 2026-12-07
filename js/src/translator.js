@@ -249,6 +249,7 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
       'julia',
       'kotlin',
       'ruby',
+      'rust',
       'scala',
       'swift',
     ].includes(id)

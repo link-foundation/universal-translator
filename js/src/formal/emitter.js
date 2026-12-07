@@ -64,6 +64,7 @@ import {
   luaRangeBound,
   luaRangeError,
   rubyRangeError,
+  rustSteppedHeader,
   scalaRangeEnd,
   scalaRangeError,
   swiftRangeError,
@@ -989,9 +990,15 @@ class BaseEmitter {
     const from = this.expression(start);
     if (
       step &&
-      ['lua', 'julia', 'kotlin', 'scala', 'swift', 'ruby'].includes(this.id)
+      ['lua', 'julia', 'kotlin', 'scala', 'swift', 'ruby', 'rust'].includes(
+        this.id
+      )
     ) {
-      this.openBlock(this.literalSteppedHeader(loop, from));
+      this.openBlock(
+        this.id === 'rust'
+          ? rustSteppedHeader(loop, from)
+          : this.literalSteppedHeader(loop, from)
+      );
       this.body(body);
       this.closeBlock();
       return;

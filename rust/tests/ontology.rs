@@ -556,6 +556,35 @@ fn round_trips_signed_ruby_numeric_steps_and_preserves_ordinary_range_each() {
 }
 
 #[test]
+fn round_trips_reversed_rust_integer_ranges_and_checks_step_by_controls() {
+    let translator = Translator::new();
+    let rust = "fn main() { for term in (0..8).rev().step_by(2usize) { println!(\"{}\", term); } }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let source = translator.to_meta(python, "python").unwrap();
+    let written = translator.to_meta(rust, "rust").unwrap();
+    assert_eq!(meaning_difference(&source, &written), None);
+    let result = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "rust"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("(0i64..=7).rev().step_by(2)"));
+    for invalid in ["0", "-2", "2i64", "size()", "4294967296"] {
+        let error = translator
+            .to_meta(&rust.replace("2usize", invalid), "rust")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Rust stepped ranges require literal safe integer bounds")
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

@@ -626,10 +626,15 @@ class Lexer {
     if (!number) {
       return false;
     }
-    this.push('number', number[0].replace(/d/i, 'e'));
     this.index += number[0].length;
+    const rustSuffix =
+      this.syntax.id === 'rust' && /^\d+$/.test(number[0])
+        ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
+        : undefined;
+    this.push('number', number[0].replace(/d/i, 'e'), { rustSuffix });
     // R writes integers as 1L and Scala long ones.
-    const suffix = this.syntax.numberSuffix ?? this.syntax.longSuffix;
+    const suffix =
+      rustSuffix ?? this.syntax.numberSuffix ?? this.syntax.longSuffix;
     if (suffix && this.source.startsWith(suffix, this.index)) {
       this.index += suffix.length;
     }

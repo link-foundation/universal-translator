@@ -89,3 +89,5 @@ Read and write stepped Scala ranges in both editions. Preserve signed strides, e
 Read and write qualified Swift standard-library strides with literal integer controls, including descending, empty and inclusive ranges.
 
 Read Ruby literal integer `Range#step` and `Numeric#step` blocks and emit signed strides using `Numeric#step` in both translators.
+
+Read and write Rust literal integer ranges with `step_by` and `rev().step_by` in both translators.

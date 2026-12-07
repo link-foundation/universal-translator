@@ -6,16 +6,82 @@ import { SyntaxError } from './lexer.js';
 import { add, block, node, number } from '../meta/tree.js';
 import {
   juliaRangeError,
+  isRustStride,
   kotlinRangeBound,
   kotlinRangeError,
   literalRangeBound,
   luaRangeBound,
   luaRangeError,
   rubyRangeError,
+  rustRangeError,
   scalaRangeEnd,
   scalaRangeError,
   swiftRangeError,
 } from './stepped-range.js';
+
+function rustStepDirection(parser) {
+  if (parser.syntax.id !== 'rust') {
+    return undefined;
+  }
+  const receiver = parser.closingParenthesis(0);
+  if (receiver === undefined || !parser.is('.', receiver + 1)) {
+    return undefined;
+  }
+  if (parser.is('step_by', receiver + 2)) {
+    return 1;
+  }
+  return ['rev', '(', ')', '.', 'step_by'].every((value, i) =>
+    parser.is(value, receiver + 2 + i)
+  )
+    ? -1
+    : undefined;
+}
+
+function rustRangeLiteral(parser, suffix) {
+  const sign = parser.accept('-') ? -1 : 1;
+  const token = parser.next();
+  const value = Number(token.value) * sign;
+  if (
+    token.type !== 'number' ||
+    !/^\d+$/.test(token.value) ||
+    (token.rustSuffix && token.rustSuffix !== suffix) ||
+    !Number.isSafeInteger(value)
+  ) {
+    throw new SyntaxError(rustRangeError, token.line);
+  }
+  return value;
+}
+
+function rustSteppedRange(parser, direction) {
+  parser.expect('(');
+  const first = rustRangeLiteral(parser, 'i64');
+  const inclusive = Boolean(parser.accept('..='));
+  if (!inclusive) {
+    parser.expect('..');
+  }
+  const last = rustRangeLiteral(parser, 'i64');
+  parser.expect(')');
+  if (direction < 0) {
+    for (const token of ['.', 'rev', '(', ')']) {
+      parser.expect(token);
+    }
+  }
+  for (const token of ['.', 'step_by', '(']) {
+    parser.expect(token);
+  }
+  const magnitude = number(rustRangeLiteral(parser, 'usize'));
+  parser.expect(')');
+  const start = direction > 0 ? first : last - Number(!inclusive);
+  const end = direction > 0 ? last + Number(inclusive) : first - 1;
+  if (!isRustStride(magnitude) || ![start, end].every(Number.isSafeInteger)) {
+    throw new SyntaxError(rustRangeError, parser.peek().line);
+  }
+  return {
+    start: number(start),
+    end: number(end),
+    step: number(direction * magnitude.value),
+  };
+}
 
 function juliaSteppedRange(parser, start, step) {
   const bound = literalRangeBound(start, parser.additive(), step, 1);
@@ -144,6 +210,30 @@ function explicitProgression(parser, start, operator, last) {
     return { start, end: number(end), step };
   }
   return undefined;
+}
+
+function rangeCall(parser) {
+  parser.expect('(');
+  const first = parser.expression();
+  if (parser.syntax.id === 'python') {
+    const rest = [];
+    while (rest.length < 2 && parser.accept(',') && !parser.is(')')) {
+      rest.push(parser.expression());
+    }
+    if (rest.length === 2) {
+      parser.accept(',');
+    }
+    parser.expect(')');
+    const [end, step] = rest;
+    return end
+      ? { start: first, end, ...(step && { step }) }
+      : { start: number(0), end: first };
+  }
+  const second = parser.accept(',') ? parser.expression() : undefined;
+  parser.expect(')');
+  return second
+    ? { start: first, end: second }
+    : { start: number(0), end: first };
 }
 
 // The words and symbols that stand between the loop variable and what it
@@ -472,29 +562,12 @@ const withRanges = (Base) =>
       if (isSwiftStride(this)) {
         return swiftStride(this);
       }
-      if (this.is('range')) {
-        this.next();
-        this.expect('(');
-        const first = this.expression();
-        if (this.syntax.id === 'python') {
-          const rest = [];
-          while (rest.length < 2 && this.accept(',') && !this.is(')')) {
-            rest.push(this.expression());
-          }
-          if (rest.length === 2) {
-            this.accept(',');
-          }
-          this.expect(')');
-          const [end, step] = rest;
-          return end
-            ? { start: first, end, ...(step && { step }) }
-            : { start: number(0), end: first };
-        }
-        const second = this.accept(',') ? this.expression() : undefined;
-        this.expect(')');
-        return second
-          ? { start: first, end: second }
-          : { start: number(0), end: first };
+      const direction = rustStepDirection(this);
+      if (direction !== undefined) {
+        return rustSteppedRange(this, direction);
+      }
+      if (this.accept('range')) {
+        return rangeCall(this);
       }
       const start = this.additive();
       if (!this.isRangeOperator()) {

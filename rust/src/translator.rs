@@ -1059,6 +1059,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     | "julia"
                     | "kotlin"
                     | "ruby"
+                    | "rust"
                     | "scala"
                     | "swift"
             ) || natural::natural_language(id).is_ok_and(|language| {

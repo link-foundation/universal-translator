@@ -432,6 +432,35 @@ it('round trips signed Ruby numeric steps and preserves ordinary Range.each', ()
   }
 });
 
+it('round trips reversed Rust integer ranges and checks step_by controls', () => {
+  const rust =
+    'fn main() { for term in (0..8).rev().step_by(2usize) { println!("{}", term); } }';
+  const pair = {
+    source: 'for term in range(7, -1, -2):\n    print(term)\n',
+    from: 'python',
+    to: 'rust',
+  };
+  expect(
+    checkEquivalence(translator, { ...pair, translation: rust }).equivalent
+  ).toBe(true);
+  const generated = checkEquivalence(translator, pair);
+  expect(generated.equivalent).toBe(true);
+  expect(generated.translation).toContain('(0i64..=7).rev().step_by(2)');
+  expect(
+    checkEquivalence(translator, {
+      ...pair,
+      source: 'for term in range(0, 8, 2):\n    print(term)\n',
+      translation: rust.replace('.rev()', '').replace('2usize', '2'),
+    }).equivalent
+  ).toBe(true);
+  for (const invalid of ['0', '-2', '2i64', 'size()', '4294967296']) {
+    assert.throws(
+      () => translator.toMeta(rust.replace('2usize', invalid), 'rust'),
+      /Rust stepped ranges require literal safe integer bounds/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

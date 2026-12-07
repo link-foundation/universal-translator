@@ -14,6 +14,7 @@ pub(super) const KOTLIN_RANGE_ERROR: &str = "Kotlin stepped ranges require liter
 pub(super) const SCALA_RANGE_ERROR: &str = "Scala stepped ranges require literal safe integer controls, a nonzero stride, and at most 2147483647 terms";
 pub(super) const SWIFT_RANGE_ERROR: &str = "Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 pub(super) const RUBY_RANGE_ERROR: &str = "Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive";
+pub(super) const RUST_RANGE_ERROR: &str = "Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
@@ -26,6 +27,10 @@ fn integer_literal(node: &Node) -> Option<i64> {
     node.number("value")
         .filter(|value| value.abs() <= MAX_SAFE_INTEGER && value.fract() == 0.0)
         .map(|value| value as i64)
+}
+
+pub(super) fn rust_stride(step: &Node) -> Option<i64> {
+    integer_literal(step).filter(|stride| (1..=i64::from(u32::MAX)).contains(stride))
 }
 
 // Shift a literal boundary in the direction of iteration.

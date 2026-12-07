@@ -71,6 +71,7 @@ pub struct Token {
     pub span: Option<(usize, usize)>,
     /// Entire source spelling, including comment markers and quote delimiters.
     pub raw_span: Option<(usize, usize)>,
+    pub rust_integer_suffix: Option<&'static str>,
 }
 
 impl Token {
@@ -589,6 +590,7 @@ impl<'a> Lexer<'a> {
             block: false,
             span: None,
             raw_span: None,
+            rust_integer_suffix: None,
         });
     }
 
@@ -952,11 +954,29 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
-        let suffix = self.syntax.number_suffix.or(self.syntax.long_suffix);
+        let rust_suffix = self.rust_integer_suffix(&value);
+        if let Some(token) = self.tokens.last_mut() {
+            token.rust_integer_suffix = rust_suffix;
+        }
+        let suffix = rust_suffix
+            .or(self.syntax.number_suffix)
+            .or(self.syntax.long_suffix);
         if let Some(suffix) = suffix.filter(|suffix| self.starts_with(suffix, self.index)) {
             self.index += suffix.chars().count();
         }
         true
+    }
+
+    fn rust_integer_suffix(&self, value: &str) -> Option<&'static str> {
+        if self.syntax.id != "rust" || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        ["i64", "usize"].into_iter().find(|suffix| {
+            self.starts_with(suffix, self.index)
+                && !self
+                    .at(suffix.len())
+                    .is_some_and(|next| next == '_' || next.is_alphanumeric())
+        })
     }
 
     /// Names, including Rust macro names such as `println!` (but not `x != y`).

@@ -6,11 +6,12 @@ use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, SCALA_RANGE_ERROR,
-    SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, RUST_RANGE_ERROR,
+    SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound,
+    rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, number};
+use crate::meta::{MAX_SAFE_INTEGER, Node, add, block, number};
 
 /// `++` and `--` written as the compound assignment they stand for.
 pub(super) fn step_operator(symbol: &str) -> Option<&'static str> {
@@ -424,6 +425,77 @@ impl Parser {
         }))
     }
 
+    fn rust_step_reversed(&self) -> Option<bool> {
+        if self.syntax.id != "rust" {
+            return None;
+        }
+        let receiver = self.closing_parenthesis(0)?;
+        if !self.is_at(".", receiver + 1) {
+            return None;
+        }
+        if self.is_at("step_by", receiver + 2) {
+            return Some(false);
+        }
+        ["rev", "(", ")", ".", "step_by"]
+            .into_iter()
+            .enumerate()
+            .all(|(offset, word)| self.is_at(word, receiver + 2 + offset))
+            .then_some(true)
+    }
+
+    fn rust_range_literal(&mut self, suffix: &str) -> Parsed<i64> {
+        let sign = if self.accept("-") { -1 } else { 1 };
+        let token = self.next()?;
+        let value = token.value.parse::<i64>().ok().filter(|value| {
+            token.kind == TokenType::Number
+                && token
+                    .rust_integer_suffix
+                    .is_none_or(|written| written == suffix)
+                && (0..=MAX_SAFE_INTEGER as i64).contains(value)
+        });
+        value
+            .map(|value| value * sign)
+            .ok_or_else(|| GrammarError::syntax(RUST_RANGE_ERROR, token.line))
+    }
+
+    fn rust_stepped_range(&mut self, reversed: bool) -> Parsed<Over> {
+        self.expect("(")?;
+        let first = self.rust_range_literal("i64")?;
+        let inclusive = self.accept("..=");
+        if !inclusive {
+            self.expect("..")?;
+        }
+        let last = self.rust_range_literal("i64")?;
+        self.expect(")")?;
+        if reversed {
+            for word in [".", "rev", "(", ")"] {
+                self.expect(word)?;
+            }
+        }
+        for word in [".", "step_by", "("] {
+            self.expect(word)?;
+        }
+        let magnitude = number(self.rust_range_literal("usize")? as f64);
+        self.expect(")")?;
+        let (start, end, direction) = if reversed {
+            (last - i64::from(!inclusive), first - 1, -1)
+        } else {
+            (first, last + i64::from(inclusive), 1)
+        };
+        let stride = rust_stride(&magnitude)
+            .filter(|_| {
+                [start, end]
+                    .into_iter()
+                    .all(|value| value.abs() <= MAX_SAFE_INTEGER as i64)
+            })
+            .ok_or_else(|| GrammarError::syntax(RUST_RANGE_ERROR, self.current().line))?;
+        Ok(Over::Range(Range {
+            start: number(start as f64),
+            end: number(end as f64),
+            step: Some(number((direction * stride) as f64)),
+        }))
+    }
+
     /// The range a loop counts over, or the array when the loop visits its
     /// elements: `for x in a`, `for (const x of a)`.
     fn range_expression(&mut self, is_array: bool) -> Parsed<Over> {
@@ -437,6 +509,9 @@ impl Parser {
             && self.is_at("stride", 2)
         {
             return self.swift_stride();
+        }
+        if let Some(reversed) = self.rust_step_reversed() {
+            return self.rust_stepped_range(reversed);
         }
         if self.accept("range") {
             self.expect("(")?;

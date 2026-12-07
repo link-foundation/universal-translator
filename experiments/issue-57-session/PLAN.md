@@ -309,3 +309,8 @@ Ruby now verifies the pinned stepped-loop task in both engines, bringing
 the total to 103 textual targets. The native regression uses both integer
 step methods and covers inclusive, exclusive, signed and empty ranges.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/ruby-stepped-range.log.gz)
+
+Rust now verifies both directions for literal integer ranges using `step_by`,
+including `rev().step_by` and short ranges with i64 controls. The pinned task
+verifies 104 of 123 textual targets and both native binaries.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/rust-stepped-range.log.gz)

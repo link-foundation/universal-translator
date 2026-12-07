@@ -15,8 +15,9 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, SCALA_RANGE_ERROR,
-    SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, RUST_RANGE_ERROR,
+    SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound,
+    rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -136,6 +137,27 @@ fn is_literal_range(start: &Node, end: &Node) -> bool {
         (Some(first), Some(last)) => start.is("Number") && end.is("Number") && first < last,
         _ => false,
     }
+}
+
+fn rust_stepped_header(
+    identifier: &str,
+    from: &str,
+    start: &Node,
+    end: &Node,
+    step: &Node,
+) -> Result<String> {
+    let value = step.number("value").unwrap_or_default();
+    let reversed = value < 0.0;
+    let bound = literal_range_bound(start, end, step, if reversed { -1 } else { 0 })
+        .ok_or_else(|| GrammarError::new(RUST_RANGE_ERROR))?;
+    let magnitude =
+        rust_stride(&number(value.abs())).ok_or_else(|| GrammarError::new(RUST_RANGE_ERROR))?;
+    let range = if reversed {
+        format!("({bound}i64..={from}).rev()")
+    } else {
+        format!("({from}i64..{bound})")
+    };
+    Ok(format!("for {identifier} in {range}.step_by({magnitude})"))
 }
 
 pub(crate) type Result<T> = std::result::Result<T, GrammarError>;
@@ -1201,7 +1223,10 @@ impl Emitter {
                     format!("for {identifier} = {from}, {last} do")
                 }
             }
-            "rust" => format!("for {identifier} in {from}..{to}"),
+            "rust" => match statement.node("step") {
+                Some(step) => rust_stepped_header(identifier, &from, start, end, step)?,
+                None => format!("for {identifier} in {from}..{to}"),
+            },
             "kotlin" => match statement.node("step") {
                 Some(step) => kotlin_stepped_header(identifier, &from, start, end, step)?,
                 None => format!("for ({identifier} in {from} until {to})"),
