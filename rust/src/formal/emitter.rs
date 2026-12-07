@@ -1554,6 +1554,15 @@ impl Emitter {
             all.push(String::new());
         }
         all.extend(body);
+        if self.id() == "python" && self.syntax.print_statement {
+            let encoding = "# -*- coding: utf-8 -*-";
+            let index = usize::from(all.first().is_some_and(|line| line.starts_with("#!")));
+            if all.get(index).map(String::as_str) != Some(encoding)
+                && all.iter().any(|line| !line.is_ascii())
+            {
+                all.insert(index, encoding.into());
+            }
+        }
         Ok(all.render(self.syntax.id))
     }
 }

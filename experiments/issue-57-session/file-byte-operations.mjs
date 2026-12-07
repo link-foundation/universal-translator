@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
-import { javascriptEngine, rustEngine } from '../../scripts/check-rosetta.mjs';
+import {
+  javascriptEngine,
+  rustEngine,
+  verifyPair,
+} from '../../scripts/check-rosetta.mjs';
 
 const source = readFileSync(
   new URL(
@@ -54,6 +58,15 @@ for (const engine of engines) {
     () => engine.translate(source, 'javascript', 'javascript@es5'),
     /file-bytes/u
   );
+  verifyPair(
+    {
+      source: '// Keep the program comment.\nconsole.log("café 🌍");',
+      runs: [{ stdout: 'café 🌍\n' }],
+    },
+    'python@2',
+    engine
+  );
+  console.log(`PASS ${engine.name} emitted UTF-8 Python 2 source`);
 }
 
 for (const target of ['python', 'python@2']) {

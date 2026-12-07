@@ -1135,6 +1135,31 @@ class BaseEmitter {
     return header && this.ownSpelling('mainName', header);
   }
 
+  fileHeader(program) {
+    // File comments come first, except where a header must open the file.
+    if (this.id === 'php') {
+      this.lines.push(this.syntax.header ?? '<?php', '');
+    }
+    this.comments(program, 'comments');
+    if (program.comments.length) {
+      this.line();
+    }
+  }
+
+  declareSourceEncoding(lines) {
+    if (this.id !== 'python' || this.syntax.version !== '2') {
+      return;
+    }
+    const encoding = '# -*- coding: utf-8 -*-';
+    const index = String(lines[0]).startsWith('#!') ? 1 : 0;
+    if (
+      String(lines[index]) !== encoding &&
+      lines.some((line) => /[\u0080-\u{10ffff}]/u.test(line))
+    ) {
+      lines.splice(index, 0, encoding);
+    }
+  }
+
   program(program) {
     prepareLibraryWriter(this, program);
     prepareCText(this, program);
@@ -1191,21 +1216,16 @@ class BaseEmitter {
     }
     const body = this.lines;
     this.lines = [];
-    // File comments come first, except where a header must open the file.
-    if (this.id === 'php') {
-      this.lines.push(this.syntax.header ?? '<?php', '');
-    }
-    this.comments(program, 'comments');
-    if (program.comments.length) {
-      this.line();
-    }
-    return renderLines(this, [
+    this.fileHeader(program);
+    const lines = [
       ...this.lines,
       ...this.prelude(program),
       ...textDefinitions,
       ...rangeRuntimeLines(this.rangeIterator, this.id),
       ...body,
-    ]);
+    ];
+    this.declareSourceEncoding(lines);
+    return renderLines(this, lines);
   }
 
   typeDefinition(definition) {
