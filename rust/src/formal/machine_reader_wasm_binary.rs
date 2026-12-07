@@ -222,6 +222,12 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_text", [Integer32, Integer32], None) => Ok(HostImport::PrintText),
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
+        ("env", "read_file_bytes", [Integer], Some(Integer)) => {
+            Ok(HostImport::Io(HostIo::ReadFileBytes))
+        }
+        ("env", "write_file_bytes", [Integer, Integer], Some(Integer)) => {
+            Ok(HostImport::Io(HostIo::WriteFileBytes))
+        }
         (
             "env",
             "read_line" | "read_file" | "write_file" | "join_text" | "show_integer",
@@ -494,6 +500,7 @@ enum ValueKind {
     Integer,
     Integer32,
     Text,
+    FileBytes,
 }
 
 impl ValueKind {
@@ -502,11 +509,16 @@ impl ValueKind {
             Self::Integer => "integer",
             Self::Integer32 => "i32 integer",
             Self::Text => "text",
+            Self::FileBytes => "file bytes",
         }
+    }
+
+    fn is_handle(self) -> bool {
+        matches!(self, Self::Text | Self::FileBytes)
     }
 }
 
-use ValueKind::{Integer, Integer32, Text};
+use ValueKind::{FileBytes, Integer, Integer32, Text};
 
 struct Operation {
     instruction: Instruction,
@@ -526,21 +538,18 @@ impl Operation {
     }
 
     fn host_io(operation: HostIo) -> Self {
-        let expects = if operation == HostIo::ShowInteger {
-            Integer
-        } else {
-            Text
-        };
-        let result = if operation == HostIo::WriteFile {
-            Integer
-        } else {
-            Text
+        let (expects, result) = match operation {
+            HostIo::ShowInteger => (Some(Integer), Text),
+            HostIo::ReadFileBytes => (Some(Text), FileBytes),
+            HostIo::WriteFileBytes => (None, Integer),
+            HostIo::WriteFile => (Some(Text), Integer),
+            _ => (Some(Text), Text),
         };
         Self {
             instruction: Instruction::HostIo(operation),
             consumed: operation.parameters(),
             result: Some(result),
-            expects: Some(expects),
+            expects,
         }
     }
 }
@@ -915,6 +924,15 @@ impl BodyValues {
             .checked_sub(operation.consumed)
             .ok_or_else(|| reader.error("instruction stack underflow"))?;
         let popped = &self.stack[start..];
+        if matches!(
+            operation.instruction,
+            Instruction::HostIo(HostIo::WriteFileBytes)
+        ) && popped != [Text, FileBytes]
+        {
+            return Err(
+                reader.error("expected text and file bytes operands on the instruction stack")
+            );
+        }
         if let Some(expects) = operation.expects
             && popped.iter().any(|&kind| kind != expects)
         {
@@ -928,8 +946,11 @@ impl BodyValues {
             if self.locals[slot].map_or(actual == Integer32, |kind| kind != actual) {
                 return Err(reader.error("unsupported reinterpretation of a local value"));
             }
-            if nested && self.locals[slot].is_none() && actual == Text {
-                return Err(reader.error("text local must be initialized before a block or loop"));
+            if nested && self.locals[slot].is_none() && actual.is_handle() {
+                return Err(reader.error(format!(
+                    "{} local must be initialized before a block or loop",
+                    actual.name()
+                )));
             }
             self.locals[slot] = Some(actual);
         }
@@ -939,12 +960,12 @@ impl BodyValues {
     }
 
     fn initializers(&self, params: usize) -> impl Iterator<Item = Instruction> + '_ {
-        // Text locals are first assigned tracked handles. Numeric locals start at zero.
+        // Handle locals are assigned before use. Numeric locals start at zero.
         self.locals
             .iter()
             .enumerate()
             .skip(params)
-            .filter(|(_, kind)| **kind != Some(Text))
+            .filter(|(_, kind)| !kind.is_some_and(ValueKind::is_handle))
             .flat_map(|(slot, _)| [Instruction::Push(0.0), Instruction::Store(slot)])
     }
 }
@@ -1269,7 +1290,10 @@ fn read_body(
             values.apply(&reader, &operation, control.is_nested())?;
         }
         let instruction = operation.instruction;
-        let writes_file = matches!(&instruction, Instruction::HostIo(HostIo::WriteFile));
+        let writes_file = matches!(
+            &instruction,
+            Instruction::HostIo(HostIo::WriteFile | HostIo::WriteFileBytes)
+        );
         let materialize = operation.result.is_some()
             && !matches!(
                 &instruction,

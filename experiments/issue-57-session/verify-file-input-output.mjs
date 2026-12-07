@@ -17,6 +17,16 @@ const engines = binary
   : [javascriptEngine()];
 
 const sources = { javascript: test.source, ...test.sources };
+const byteTargets = [
+  'javascript',
+  'typescript',
+  'python',
+  'rust',
+  'java',
+  'lua',
+  'lua@5.1',
+  'ruby',
+];
 for (const [target, source] of Object.entries(sources)) {
   assertBehavior(observeProgram, source, target, test.runs);
   for (const engine of engines) {
@@ -28,16 +38,12 @@ for (const [target, source] of Object.entries(sources)) {
   }
 }
 for (const [format, binaries] of Object.entries(test.binaries)) {
-  const targets =
-    format === 'jvm-class'
-      ? ['javascript', 'typescript', 'python', 'rust', 'java']
-      : ['javascript'];
   for (const [index, bytes] of binaries.entries()) {
     const sample = Buffer.from(bytes, 'base64');
     const runs = [test.runs[index]];
     assertBehavior(observeProgram, sample, format, runs);
     for (const engine of engines) {
-      for (const target of targets) {
+      for (const target of byteTargets) {
         const output = engine.binary(sample, format, target);
         engine.assertMeaning(sample, output, format, target);
         assertBehavior(observeProgram, output, target, runs);
@@ -64,6 +70,12 @@ const javaRosetta = await readFile(
   ),
   'utf8'
 );
+const wasmFileBytes = await readFile(
+  new URL(
+    '../../examples/programs/binary/wasm-file-bytes.wasm',
+    import.meta.url
+  )
+);
 const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
 const alternate = Buffer.from([0xff, 0x00, 0x80]);
 const jvmRuns = [
@@ -85,23 +97,23 @@ const jvmRuns = [
     'snapshot.bin': replacement,
   },
 }));
+const wasmByteRuns = jvmRuns.map(({ files, written }) => ({
+  files,
+  stdout: '0',
+  written: {
+    'output.bin': files['replacement.bin'],
+    'snapshot.bin': written['output.bin'],
+  },
+}));
 for (const [label, source, from, runs] of [
   ['pinned Java source', javaRosetta, 'java', test.runs],
   ['independent JVM file bytes', jvmFileBytes, 'jvm-class', jvmRuns],
   ['independent Java file bytes', javaFileBytes, 'java', jvmRuns],
+  ['independent WebAssembly file bytes', wasmFileBytes, 'wasm', wasmByteRuns],
 ]) {
   assertBehavior(observeProgram, source, from, runs);
   for (const engine of engines) {
-    for (const target of [
-      'javascript',
-      'typescript',
-      'python',
-      'rust',
-      'java',
-      'lua',
-      'lua@5.1',
-      'ruby',
-    ]) {
+    for (const target of byteTargets) {
       const output =
         from === 'java'
           ? engine.translate(source, from, target)

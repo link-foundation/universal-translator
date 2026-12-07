@@ -159,6 +159,34 @@ fn lifts_webassembly_text_handles_and_orders_file_io() {
 }
 
 #[test]
+fn lifts_webassembly_binary_file_handles_and_rejects_reversed_operands() {
+    let input = include_bytes!("../../examples/programs/binary/wasm-file-bytes.wasm");
+    let translator = Translator::new();
+    assert!(translator.to_meta_wasm(input).unwrap().is("Program"));
+    let output = translator
+        .translate_wasm(input, "javascript", Options::default())
+        .unwrap();
+    assert!(output.contains("readFileBytes(\"input.bin\")"));
+    assert!(output.contains("writeFileBytes("));
+    let program = read_wasm_binary(input).unwrap();
+    assert!(program.main.code.windows(3).any(|code| {
+        matches!(&code[0], Instruction::HostIo(operation) if operation.name() == "write_file_bytes")
+            && code[1] == Instruction::Pop
+            && code[2] == Instruction::Push(0.0)
+    }));
+
+    let call = [0x20, 1, 0x20, 0, 0x10, 2, 0x10, 3];
+    let offset = input
+        .windows(call.len())
+        .position(|code| code == call)
+        .unwrap();
+    let mut reversed = input.to_vec();
+    reversed.swap(offset + 1, offset + 3);
+    let error = read_wasm_binary(&reversed).unwrap_err().to_string();
+    assert!(error.contains("expected text and file bytes"), "{error}");
+}
+
+#[test]
 fn rejects_unknown_text_handles_and_out_of_bounds_webassembly_text() {
     let input = include_bytes!("../../examples/programs/binary/wasm-host-io.wasm");
     let call = [0x41, 16, 0x41, 9, 0x10, 0, 0x10, 1];

@@ -39,6 +39,9 @@ const i32 = 0x7f;
 const integerValue = 'integer';
 const i32Value = 'i32 integer';
 const textValue = 'text';
+const fileBytesValue = 'file bytes';
+
+const isHandle = (kind) => kind === textValue || kind === fileBytesValue;
 
 const hostImports = new Map([
   ['print_integer', { instruction: ['print-integer'], params: [integerValue] }],
@@ -79,6 +82,24 @@ const hostImports = new Map([
       instruction: ['host-io', 'write_file'],
       params: [integerValue, integerValue],
       expects: textValue,
+      result: integerValue,
+    },
+  ],
+  [
+    'read_file_bytes',
+    {
+      instruction: ['host-io', 'read_file_bytes'],
+      params: [integerValue],
+      expects: textValue,
+      result: fileBytesValue,
+    },
+  ],
+  [
+    'write_file_bytes',
+    {
+      instruction: ['host-io', 'write_file_bytes'],
+      params: [integerValue, integerValue],
+      expects: [textValue, fileBytesValue],
       result: integerValue,
     },
   ],
@@ -722,10 +743,18 @@ class BodyValues {
       throw reader.error('instruction stack underflow');
     }
     const popped = this.stack.splice(this.stack.length - consumed, consumed);
-    if (expects && popped.some((kind) => kind !== expects)) {
-      throw reader.error(
-        `expected ${expects} operands on the instruction stack`
-      );
+    if (expects) {
+      const typed = Array.isArray(expects);
+      if (
+        popped.some(
+          (kind, index) => kind !== (typed ? expects[index] : expects)
+        )
+      ) {
+        const kinds = typed ? expects.join(' and ') : expects;
+        throw reader.error(
+          `expected ${kinds} operands on the instruction stack`
+        );
+      }
     }
     if (instruction[0] === 'store') {
       const index = instruction[1];
@@ -736,9 +765,9 @@ class BodyValues {
       ) {
         throw reader.error('unsupported reinterpretation of a local value');
       }
-      if (nested && !current && popped[0] === textValue) {
+      if (nested && !current && isHandle(popped[0])) {
         throw reader.error(
-          'text local must be initialized before a block or loop'
+          `${popped[0]} local must be initialized before a block or loop`
         );
       }
       this.locals[index] = popped[0];
@@ -749,10 +778,10 @@ class BodyValues {
   }
 
   initializers(params) {
-    // Text locals are first assigned tracked handles. Numeric locals start at zero.
+    // Handle locals are assigned before use. Numeric locals start at zero.
     const code = [];
     for (let index = params; index < this.locals.length; index += 1) {
-      if (this.locals[index] !== textValue) {
+      if (!isHandle(this.locals[index])) {
         code.push(['push', 0], ['store', index]);
       }
     }
@@ -996,7 +1025,10 @@ function readBody(reader, type, context) {
     values.apply(reader, operation, control.frames.length !== 0);
     const [instruction, , produced, , prefix = []] = operation;
     code.push(...prefix, instruction);
-    if (instruction[0] === 'host-io' && instruction[1] === 'write_file') {
+    if (
+      instruction[0] === 'host-io' &&
+      ['write_file', 'write_file_bytes'].includes(instruction[1])
+    ) {
       // Emit the effect here. The native host returns the numeric constant zero.
       code.push(['pop']);
       if (reader.offset < reader.end && reader.source[reader.offset] === 0x1a) {

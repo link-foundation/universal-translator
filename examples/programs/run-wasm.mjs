@@ -12,9 +12,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   readFile,
+  readFileBytes,
   readFileLines,
   readLine,
   writeFile,
+  writeFileBytes,
 } from '../../common-library/common-library.mjs';
 
 export async function runWat(file, options) {
@@ -40,15 +42,22 @@ function hostOperations(exports, write, args, decoder) {
   const handles = new Map();
   const text = (handle) => {
     const value = values[Number(handle)];
-    if (value === undefined) {
+    if (typeof value !== 'string') {
       throw new Error('Invalid WebAssembly text handle');
     }
     return value;
   };
+  const fileBytes = (handle) => {
+    const value = values[Number(handle)];
+    if (!Array.isArray(value)) {
+      throw new Error('Invalid WebAssembly file bytes handle');
+    }
+    return value;
+  };
+  const store = (value) => BigInt(values.push(value) - 1);
   const intern = (value) => {
     if (!handles.has(value)) {
-      handles.set(value, BigInt(values.length));
-      values.push(value);
+      handles.set(value, store(value));
     }
     return handles.get(value);
   };
@@ -83,6 +92,11 @@ function hostOperations(exports, write, args, decoder) {
       read_file_lines: (path) => array(readFileLines(text(path))),
       write_file: (path, value) => {
         writeFile(text(path), text(value));
+        return 0n;
+      },
+      read_file_bytes: (path) => store(readFileBytes(text(path))),
+      write_file_bytes: (path, value) => {
+        writeFileBytes(text(path), fileBytes(value));
         return 0n;
       },
       process_arguments: (includeProgram) =>

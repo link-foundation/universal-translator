@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { createTranslator, readWasmBinary } from '../src/index.js';
 
 const fixture = readFileSync(
@@ -14,6 +15,12 @@ const hello = readFileSync(
 );
 const hostIo = readFileSync(
   new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
+);
+const fileBytes = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-file-bytes.wasm',
+    import.meta.url
+  )
 );
 const integerWidths = readFileSync(
   new URL(
@@ -176,6 +183,60 @@ describe('WebAssembly binary text handles', () => {
       () => readWasmBinary(invalidHandle),
       /expected text operands on the instruction stack/u
     );
+  });
+});
+
+describe('WebAssembly binary file handles', () => {
+  const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
+  const empty = Buffer.alloc(0);
+
+  it('preserves arbitrary bytes, handle snapshots and the write result', () => {
+    const translator = createTranslator();
+    const generated = translator.translateWasm(fileBytes, 'javascript');
+    for (const [input, replacement] of [
+      [octets, empty],
+      [empty, octets],
+    ]) {
+      const fixture = {
+        files: {
+          'input.bin': input,
+          'replacement.bin': replacement,
+          'output.bin': 'stale',
+          'snapshot.bin': 'stale',
+        },
+        written: ['output.bin', 'snapshot.bin'],
+      };
+      const expected = {
+        stdout: '0',
+        files: [
+          ['output.bin', replacement],
+          ['snapshot.bin', input],
+        ],
+      };
+      expect(observeProgram(fileBytes, 'wasm', fixture)).toEqual(expected);
+      expect(observeProgram(generated, 'javascript', fixture)).toEqual(
+        expected
+      );
+    }
+  });
+
+  it('rejects a file byte handle supplied in place of a path', () => {
+    const original = Buffer.from([0x20, 1, 0x20, 0, 0x10, 2, 0x10, 3]);
+    const offset = fileBytes.indexOf(original);
+    assert.ok(offset > 0);
+    const swapped = Buffer.from(fileBytes);
+    swapped[offset + 1] = 0;
+    swapped[offset + 3] = 1;
+    assert.equal(globalThis.WebAssembly.validate(swapped), true);
+    assert.throws(
+      () => readWasmBinary(swapped),
+      /expected text and file bytes/u
+    );
+    expect(() =>
+      observeProgram(swapped, 'wasm', {
+        files: { 'input.bin': octets },
+      })
+    ).toThrow('Invalid WebAssembly text handle');
   });
 });
 
