@@ -128,6 +128,14 @@
     "TextUtf8Length": "long @NAME@(String text) {\n    return text.getBytes(\"UTF-8\").length\n}",
     "TextUtf16Length": "long @NAME@(String text) {\n    return text.length()\n}"
   },
+  "nim": {
+    "TextLength": "import std/unicode\nproc @NAME@(text: string): int =\n    return unicode.runeLen(text)",
+    "TextUtf8Length": "proc @NAME@(text: string): int =\n    return system.len(text)"
+  },
+  "d": {
+    "TextLength": "long @NAME@(string text) {\n    import std.utf;\n    return cast(long) std.utf.count(text);\n}",
+    "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}"
+  },
   "julia": {
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"

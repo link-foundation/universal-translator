@@ -107,10 +107,11 @@ ontology:
     is: library-member
     means: TextUtf8Length
     binding: method len rust
-    binding: call len go
+    binding: call len go nim
     binding: call ncodeunits julia
     binding: call strlen php
     binding: call string.len lua
+    binding: property length d
   library-print-line:
     is: library-member
     means: Print

@@ -259,6 +259,33 @@ describe('Standard library text length views', () => {
   });
 });
 
+describe('Length operations on native UTF-8 strings', () => {
+  for (const [language, importLine] of [
+    ['nim', 'import unicode\n'],
+    ['d', 'import std.utf;\n'],
+  ]) {
+    it(`distinguishes scalar and byte length in ${language}`, () => {
+      const source = readFileSync(
+        `examples/rosetta/string-length/length.${language}`,
+        'utf8'
+      );
+      const withNul = source.replace('report("")', 'report("a\\x00😀")');
+      const meta = translator.toMeta(withNul, language);
+      const emitted = translator.fromMeta(meta, language);
+      expect(emitted).toContain('a\\x00');
+      expect(
+        native(translator.translate(emitted, language, 'javascript'))
+      ).toBe('5\n7\n7\n28\n9\n14\n3\n6\n');
+      const noImport = translator.toMeta(
+        source.replace(importLine, ''),
+        language
+      );
+      expect(termsOf(noImport).has('TextLength')).toBe(false);
+      expect(termsOf(noImport).has('TextUtf8Length')).toBe(true);
+    });
+  }
+});
+
 describe('Qualified native text length expressions', () => {
   it('reads ES5 surrogate and UTF-8 width counting using standard replacements', () => {
     const source = readFileSync(

@@ -96,13 +96,13 @@
 {"id":"rule-set:data/natural/urdu.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/urdu.lino","sha256":"cbabd71242f34ce9e73c699b846d870be9aad167e2f4c0a2d0d11012986076f0"}]}}
 {"id":"rule-set:data/natural/vietnamese.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/vietnamese.lino","sha256":"05aba52caf2c7fd07a3c98634874959ce00c70226cc02b5531a3807ce427a609"}]}}
 {"id":"rule-set:data/natural/vocabulary.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/vocabulary.lino","sha256":"5af2fc61a99d5d9e343d92d7ca864138b5b0d79cab20c31c3d6fc327f860d385"}]}}
-{"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"1f546c9dd3953e2fd0fbb868ad218b04466cbc48ed3e28e768edb8ca5937398b"}]}}
+{"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"3ff40fb40361aa1cc672abf215773cc4bd585170d0bd878ef8d8b81ffd458108"}]}}
 {"id":"rule-set:data/ontology/natural-syntax.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/natural-syntax.lino","sha256":"9f64cae90a4100a696e8cc5dfb23a98107a835c1645645c2c026ef3803162fc8"}]}}
 {"id":"rule-set:data/runtime/managed-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/managed-real-printing.json","sha256":"b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a"}]}}
 {"id":"rule-set:data/runtime/native-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/native-real-printing.json","sha256":"e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f"}]}}
 {"id":"rule-set:data/runtime/real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/real-printing.json","sha256":"79e8c810780fb037bf848948884913628301d4c1fe56fff9f8f582e0f5f3c468"}]}}
 {"id":"rule-set:data/runtime/rocq-reals.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/rocq-reals.json","sha256":"1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3"}]}}
-{"id":"rule-set:data/runtime/runtime-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/runtime-operations.json","sha256":"0f5f44c29683093200be48a3b3b432d70b1aa0a02a43a926961279e3c4b15fda"}]}}
+{"id":"rule-set:data/runtime/runtime-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/runtime-operations.json","sha256":"b7663bbc0553704f2373187292cb0de282ff9dba2f838c3335ccafdc3503cc00"}]}}
 {"id":"rule-set:data/runtime/sql-between.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-between.json","sha256":"cc83d08c5161cd898596990448083734232abb43b0311dc96ab5469d62090970"}]}}
 {"id":"rule-set:data/runtime/sql-in.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-in.json","sha256":"cabf17905226b1dfb1ca8548610fd74f78f07fe58e2f58a37c7ecac01bb4ee00"}]}}
 {"id":"rule-set:data/runtime/sql-values.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-values.json","sha256":"630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7"}]}}

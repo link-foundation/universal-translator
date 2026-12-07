@@ -749,9 +749,15 @@ pub(super) fn resolve_expression(
         return None;
     }
     let args = current.nodes("arguments");
-    if language == "go"
-        && callee == "utf8.RuneCountInString"
-        && source.imports.contains("import \"unicode/utf8\"")
+    let standard_scalar_count: &[&str] = match (language, callee) {
+        ("d", "std.utf.count") => &["import std.utf"],
+        ("go", "utf8.RuneCountInString") => &["import \"unicode/utf8\""],
+        ("nim", "unicode.runeLen") => &["import unicode", "import std/unicode"],
+        _ => &[],
+    };
+    if standard_scalar_count
+        .iter()
+        .any(|import| source.imports.contains(*import))
         && let [text] = args.as_slice()
         && type_of(text).as_deref() == Some("text")
     {

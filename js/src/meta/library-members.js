@@ -456,6 +456,15 @@ function resolveLengthCall(current, language, version, typeOf, type) {
   return { ...current, unresolvedMember: callee };
 }
 
+const qualifiedScalarLengths = {
+  d: { call: 'std.utf.count', imports: ['import std.utf'] },
+  go: { call: 'utf8.RuneCountInString', imports: ['import "unicode/utf8"'] },
+  nim: {
+    call: 'unicode.runeLen',
+    imports: ['import unicode', 'import std/unicode'],
+  },
+};
+
 function qualifiedLengthCall(
   current,
   language,
@@ -474,11 +483,11 @@ function qualifiedLengthCall(
     return wholeCodePointCount(current, typeOf, language);
   }
   const [value] = args;
+  const binding = qualifiedScalarLengths[language];
   if (
-    language === 'go' &&
-    callee === 'utf8.RuneCountInString' &&
-    imports.has('import "unicode/utf8"') &&
-    !shadowed('utf8') &&
+    binding?.call === callee &&
+    binding.imports.some((source) => imports.has(source)) &&
+    !shadowed(callee.split('.')[0]) &&
     args.length === 1 &&
     typeOf(value) === 'text'
   ) {
