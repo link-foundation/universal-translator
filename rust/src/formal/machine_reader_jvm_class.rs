@@ -923,10 +923,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.push(Value::Stdout)?;
             }
             0x57 => {
-                let kind = if matches!(self.stack.last(), Some(Value::FileReference(_))) {
-                    Kind::FileReference
-                } else {
-                    Kind::Builder
+                let kind = match self.stack.last() {
+                    Some(Value::Stdout) => Kind::Stdout,
+                    Some(Value::FileReference(_)) => Kind::FileReference,
+                    _ => Kind::Builder,
                 };
                 self.pop(kind)?;
             }
@@ -938,6 +938,14 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                     self.push(builder)?;
                     self.push(builder)?;
                 }
+            }
+            0x5b => {
+                // Move the output receiver below a category 2 long without emitting it.
+                let receiver = self.pop(Kind::Stdout)?;
+                let value = self.pop(Kind::Long)?;
+                self.push(receiver)?;
+                self.push(value)?;
+                self.push(receiver)?;
             }
             0xb6 => self.virtual_call()?,
             0xb7 => self.initialize_builder()?,
@@ -1264,7 +1272,7 @@ pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
     reader.expect(magic == 0xcafebabe, "expected JVM class file magic")?;
     let minor = reader.u2()?;
     let major = reader.u2()?;
-    if minor != 0 || !(52..=65).contains(&major) {
+    if minor != 0 || !(46..=65).contains(&major) {
         return Err(reader.error(format!("unsupported class file version {major}.{minor}")));
     }
     let pool = Pool::read(&mut reader)?;

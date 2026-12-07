@@ -1064,13 +1064,13 @@ class MethodBody {
 
   referenceInstruction(opcode) {
     switch (opcode) {
-      case 0x57:
+      case 0x57: {
+        const type = this.stack.at(-1)?.type;
         this.pop(
-          this.stack.at(-1)?.type === 'file-reference'
-            ? 'file-reference'
-            : 'builder'
+          type === 'stdout' || type === 'file-reference' ? type : 'builder'
         );
         break;
+      }
       case 0x59: {
         const value = this.stack.at(-1);
         if (value?.type === 'array') {
@@ -1080,6 +1080,15 @@ class MethodBody {
           this.push(builder);
           this.push(builder);
         }
+        break;
+      }
+      case 0x5b: {
+        // Move the output receiver below a category 2 long without emitting it.
+        const receiver = this.pop('stdout');
+        const value = this.pop('long');
+        this.push(receiver);
+        this.push(value);
+        this.push(receiver);
         break;
       }
       case 0xb2:
@@ -1463,7 +1472,7 @@ export function readJvmClass(source) {
   reader.expect(reader.u4(), 0xcafebabe, 'expected JVM class file magic');
   const minor = reader.u2();
   const major = reader.u2();
-  if (minor !== 0 || major < 52 || major > 65) {
+  if (minor !== 0 || major < 46 || major > 65) {
     throw reader.error(`unsupported class file version ${major}.${minor}`);
   }
   const pool = readPool(reader);

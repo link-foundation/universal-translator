@@ -865,6 +865,31 @@ fn lifts_jvm_class_instructions_into_the_translation_pipeline() {
 }
 
 #[test]
+fn lifts_jasmin_long_output_from_a_version_46_class() {
+    let source = include_bytes!("../../examples/programs/binary/JasminLongOutput.class");
+    assert_eq!(&source[4..8], [0, 0, 0, 46]);
+    let translator = Translator::new();
+    let python = translator
+        .translate_jvm_class(source, "python", Options::default())
+        .unwrap();
+    assert_eq!(python.trim(), "print(-17)");
+    let code = [0, 0, 0, 12, 0x14];
+    for (input, message) in [
+        (
+            replace_jvm_bytes(source, &[0, 4, 0, 1, 0, 0, 0, 12], &[0, 3]),
+            "instruction stack exceeds max_stack",
+        ),
+        (
+            replace_jvm_bytes(source, &code, &[0, 0, 0, 12, 0x11, 0xff, 0xef]),
+            "expected long on the instruction stack",
+        ),
+    ] {
+        let error = read_jvm_class(&input).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
 fn lifts_jvm_methods_with_checked_exception_declarations() {
     let source = include_bytes!("../../examples/programs/binary/DeclaredExceptions.class");
     let javascript = Translator::new()

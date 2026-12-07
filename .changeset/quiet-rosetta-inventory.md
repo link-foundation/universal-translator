@@ -103,3 +103,5 @@ Read and write consecutive SQLite scalar recurrences in script order, with indep
 Lower signed literal ranges to all seven machine dialects and read back private cursor loops without exposing the cursor as a source binding.
 
 Read empty-stack WebAssembly dispatchers emitted for void routines and preserve default-zero locals that are read before assignment.
+
+Read straight-line integer output from version 46 Jasmin class files, including its category 2 stack layout.

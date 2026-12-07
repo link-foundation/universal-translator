@@ -130,6 +130,43 @@ describe('JVM double arithmetic', () => {
   });
 });
 
+it('lifts Jasmin long output with a version 46 header', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/JasminLongOutput.class',
+      import.meta.url
+    )
+  );
+  expect(source.readUInt16BE(6)).toBe(46);
+  const translator = createTranslator();
+  const javascript = translator.translateJvmClass(source, 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMetaJvmClass(source),
+      translator.toMeta(javascript, 'javascript')
+    )
+  ).toBe(undefined);
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: javascript,
+      encoding: 'utf8',
+    })
+  ).toBe('-17\n');
+
+  const smallStack = replaceBytes([0, 4, 0, 1, 0, 0, 0, 12], [0, 3], source);
+  expect(() => readJvmClass(smallStack)).toThrow(
+    'instruction stack exceeds max_stack'
+  );
+  const intInstead = replaceBytes(
+    [0, 0, 0, 12, 0x14],
+    [0, 0, 0, 12, 0x11, 0xff, 0xef],
+    source
+  );
+  expect(() => readJvmClass(intInstead)).toThrow(
+    'expected long on the instruction stack'
+  );
+});
+
 describe('JVM class files', () => {
   it('lifts bytecode after verifying compressed and full stack map frames', () => {
     expect(
