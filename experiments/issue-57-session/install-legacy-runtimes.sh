@@ -9,8 +9,16 @@ trap 'rm -rf "$downloads"' EXIT
 
 download() {
   local url=$1 checksum=$2 file=$3
-  curl --fail --location --silent --show-error --retry 3 "$url" --output "$file"
-  printf '%s  %s\n' "$checksum" "$file" | sha256sum --check --quiet
+  local curl_options=(--fail --location --silent --show-error --retry 3)
+  curl "${curl_options[@]}" "$url" --output "$file" || {
+    local status=$?
+    if [[ $status != 92 ]]; then
+      return "$status"
+    fi
+    printf 'Retrying %s over HTTP/1.1\n' "${url##*/}" >&2
+    curl --http1.1 "${curl_options[@]}" "$url" --output "$file" || return "$?"
+  }
+  printf '%s  %s\n' "$checksum" "$file" | sha256sum --check --quiet || return "$?"
   printf 'Verified %s (%s)\n' "${url##*/}" "$checksum"
 }
 
