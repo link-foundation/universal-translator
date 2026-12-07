@@ -9,7 +9,7 @@ const MEMORY_BYTES_LIMIT: u64 = 1024 * 1024;
 const INITIALIZED_BYTES_LIMIT: usize = 4096;
 
 fn guard_address(name: String, size: u64) -> Procedure {
-    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return, Trap};
+    use Instruction::{Arithmetic, Load, Push, Return};
     let last = Push(size as f64 - BYTES_PER_WORD as f64);
     let mut code = Vec::new();
     for (label, left, right, safe) in [
@@ -22,19 +22,24 @@ fn guard_address(name: String, size: u64) -> Procedure {
             "lessOrEqual",
         ),
     ] {
-        let done = format!("{label}_done");
         code.push(left);
         code.extend(right);
-        code.extend([
-            CompareJump(safe, label.into()),
-            Trap,
-            Jump(done.clone()),
-            Label(label.into()),
-            Label(done),
-        ]);
+        trap_unless(&mut code, safe, label);
     }
     code.extend([Load(0), Load(1), Arithmetic("add"), Return]);
     memory_procedure(name, 2, &["base", "offset"], true, code)
+}
+
+fn trap_unless(code: &mut Vec<Instruction>, safe: &'static str, label: &str) {
+    use Instruction::{CompareJump, Jump, Label, Trap};
+    let done = format!("{label}_done");
+    code.extend([
+        CompareJump(safe, label.into()),
+        Trap,
+        Jump(done.clone()),
+        Label(label.into()),
+        Label(done),
+    ]);
 }
 
 fn at_byte(code: &mut Vec<Instruction>, memory: usize, address: usize, byte: usize) {
@@ -139,6 +144,84 @@ fn store_word(name: String, address: &str) -> Procedure {
     )
 }
 
+fn copy_bytes(name: String, size: u64) -> Procedure {
+    use Instruction::{
+        Arithmetic, CompareJump, Jump, Label, Load, LoadElement, Push, ReturnNothing, Store,
+        StoreElement,
+    };
+    let mut code = vec![Load(2), Push(size as f64)];
+    trap_unless(&mut code, "lessOrEqual", "count_fits");
+    code.extend([Load(2), Push(0.0)]);
+    trap_unless(&mut code, "greaterOrEqual", "count_nonnegative");
+    // Check both complete ranges before the first write.
+    for (slot, prefix) in [(0, "destination"), (1, "source")] {
+        code.extend([Load(slot), Push(0.0)]);
+        trap_unless(
+            &mut code,
+            "greaterOrEqual",
+            &format!("{prefix}_nonnegative"),
+        );
+        code.extend([
+            Load(slot),
+            Push(size as f64),
+            Load(2),
+            Arithmetic("subtract"),
+        ]);
+        trap_unless(&mut code, "lessOrEqual", &format!("{prefix}_fits"));
+    }
+    code.extend([
+        Push(1.0),
+        Store(4),
+        Load(0),
+        Load(1),
+        CompareJump("lessOrEqual", "forward".into()),
+        Push(-1.0),
+        Store(4),
+    ]);
+    // Copy backward when the destination begins above the source.
+    for slot in [0, 1] {
+        code.extend([
+            Load(slot),
+            Load(2),
+            Arithmetic("add"),
+            Push(1.0),
+            Arithmetic("subtract"),
+            Store(slot),
+        ]);
+    }
+    code.extend([
+        Jump("copy_ready".into()),
+        Label("forward".into()),
+        Label("copy_ready".into()),
+        Label("copy_top".into()),
+        Load(2),
+        Push(0.0),
+        CompareJump("equal", "copy_done".into()),
+    ]);
+    at_byte(&mut code, 3, 0, 0);
+    at_byte(&mut code, 3, 1, 0);
+    code.extend([LoadElement, StoreElement]);
+    for slot in [0, 1] {
+        code.extend([Load(slot), Load(4), Arithmetic("add"), Store(slot)]);
+    }
+    code.extend([
+        Load(2),
+        Push(1.0),
+        Arithmetic("subtract"),
+        Store(2),
+        Jump("copy_top".into()),
+        Label("copy_done".into()),
+        ReturnNothing,
+    ]);
+    memory_procedure(
+        name,
+        4,
+        &["destination", "source", "count", "memory", "step"],
+        false,
+        code,
+    )
+}
+
 fn memory_procedure(
     name: String,
     params: usize,
@@ -170,9 +253,22 @@ pub(super) fn mark_array(procedure: &mut Procedure, slot: usize) {
 
 pub(super) struct WordMemory {
     pub(super) slot: usize,
-    address: Procedure,
+    size: u64,
+    address: Option<Procedure>,
     load: Option<Procedure>,
     store: Option<Procedure>,
+    copy: Option<Procedure>,
+}
+
+pub(super) fn read_copy_immediates(reader: &mut Reader<'_>) -> Result<()> {
+    let subopcode = reader.uint()?;
+    if subopcode != 10 {
+        return Err(reader.error(format!("unsupported opcode 0xfc {subopcode}")));
+    }
+    if reader.uint()? != 0 || reader.uint()? != 0 {
+        return Err(reader.error("memory.copy only supports memory index 0"));
+    }
+    Ok(())
 }
 
 impl WordMemory {
@@ -211,15 +307,13 @@ impl WordMemory {
         }
         let slot = slot_names.len();
         slot_names.push(fresh_name("wasm_memory".into(), used));
-        let address_name = fresh_name(
-            "wasm_memory_address".into(),
-            &mut calls.i32_helpers.borrow_mut().used_names,
-        );
         Ok(Self {
             slot,
-            address: guard_address(address_name, size),
+            size,
+            address: None,
             load: None,
             store: None,
+            copy: None,
         })
     }
 
@@ -230,10 +324,33 @@ impl WordMemory {
         calls: &Calls<'_>,
         code: &mut Vec<Instruction>,
     ) -> Result<Operation> {
+        if opcode == 0xfc {
+            let helper = self.copy.get_or_insert_with(|| {
+                let name = fresh_name(
+                    "wasm_memory_copy".into(),
+                    &mut calls.i32_helpers.borrow_mut().used_names,
+                );
+                copy_bytes(name, self.size)
+            });
+            code.push(Instruction::Load(self.slot));
+            return Ok(Operation {
+                instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
+                consumed: 3,
+                result: None,
+                expects: Some(Integer32),
+            });
+        }
         if reader.uint()? > 2 {
             return Err(reader.error("invalid alignment for an i32 memory access"));
         }
         let offset = reader.uint()?;
+        let address = self.address.get_or_insert_with(|| {
+            let name = fresh_name(
+                "wasm_memory_address".into(),
+                &mut calls.i32_helpers.borrow_mut().used_names,
+            );
+            guard_address(name, self.size)
+        });
         let loading = opcode == 0x28;
         let (helper, name, build): (_, _, fn(String, &str) -> Procedure) = if loading {
             (&mut self.load, "wasm_memory_load", load_word)
@@ -242,7 +359,7 @@ impl WordMemory {
         };
         let helper = helper.get_or_insert_with(|| {
             let name = fresh_name(name.into(), &mut calls.i32_helpers.borrow_mut().used_names);
-            build(name, &self.address.name)
+            build(name, &address.name)
         });
         code.extend([
             Instruction::Push(offset as f64),
@@ -258,11 +375,12 @@ impl WordMemory {
 
     pub(super) fn initializers(&self, calls: &Calls<'_>) -> Vec<Instruction> {
         use Instruction::{ElementIndex, Load, NewArray, Push, Store, StoreElement};
-        let size = calls
-            .memory
-            .size
-            .expect("memory was checked during initialization");
-        let mut code = vec![Push(size as f64), Push(0.0), NewArray, Store(self.slot)];
+        let mut code = vec![
+            Push(self.size as f64),
+            Push(0.0),
+            NewArray,
+            Store(self.slot),
+        ];
         for segment in &calls.memory.data {
             for (index, &byte) in segment.bytes.iter().enumerate() {
                 code.extend([
@@ -278,7 +396,7 @@ impl WordMemory {
     }
 
     pub(super) fn helpers(self) -> impl Iterator<Item = Procedure> {
-        [Some(self.address), self.load, self.store]
+        [self.address, self.load, self.store, self.copy]
             .into_iter()
             .flatten()
     }

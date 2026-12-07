@@ -31,6 +31,7 @@ const fixtures = [
     'wasm-i32-arithmetic',
     '2147483647\n-2147483648\n1\n-2147483648\n1\n-91\n91\n-2147483648\n0\n-17\n0\n-2147483648\n1073741827\n7\n',
   ],
+  ['wasm-memory-copy', '33620481\n100992003\n67305985\n100992517\n'],
 ];
 
 const translators = [[javascriptRuntime, [cli]]];

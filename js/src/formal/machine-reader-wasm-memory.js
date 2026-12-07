@@ -33,18 +33,22 @@ function guardAddress(name, size) {
       'lessOrEqual',
     ],
   ]) {
-    code.push(
-      ...left,
-      ...right,
-      ['compare-jump', safe, label],
-      ['trap'],
-      ['jump', `${label}_done`],
-      ['label', label],
-      ['label', `${label}_done`]
-    );
+    code.push(...left, ...right);
+    trapUnless(code, safe, label);
   }
   code.push(['load', 0], ['load', 1], ['arithmetic', 'add'], ['return']);
   return procedure(name, ['base', 'offset'], [], true, code);
+}
+
+function trapUnless(code, safe, label) {
+  const done = `${label}_done`;
+  code.push(
+    ['compare-jump', safe, label],
+    ['trap'],
+    ['jump', done],
+    ['label', label],
+    ['label', done]
+  );
 }
 
 function atByte(memory, address, byte) {
@@ -145,6 +149,88 @@ function storeWord(name, address) {
   );
 }
 
+function copyBytes(name, size) {
+  const code = [
+    ['load', 2],
+    ['push', size],
+  ];
+  trapUnless(code, 'lessOrEqual', 'count_fits');
+  code.push(['load', 2], ['push', 0]);
+  trapUnless(code, 'greaterOrEqual', 'count_nonnegative');
+  // Check both complete ranges before the first write.
+  for (const [slot, prefix] of [
+    [0, 'destination'],
+    [1, 'source'],
+  ]) {
+    code.push(['load', slot], ['push', 0]);
+    trapUnless(code, 'greaterOrEqual', `${prefix}_nonnegative`);
+    code.push(
+      ['load', slot],
+      ['push', size],
+      ['load', 2],
+      ['arithmetic', 'subtract']
+    );
+    trapUnless(code, 'lessOrEqual', `${prefix}_fits`);
+  }
+  code.push(
+    ['push', 1],
+    ['store', 4],
+    ['load', 0],
+    ['load', 1],
+    ['compare-jump', 'lessOrEqual', 'forward'],
+    ['push', -1],
+    ['store', 4]
+  );
+  // Copy backward when the destination begins above the source.
+  for (const slot of [0, 1]) {
+    code.push(
+      ['load', slot],
+      ['load', 2],
+      ['arithmetic', 'add'],
+      ['push', 1],
+      ['arithmetic', 'subtract'],
+      ['store', slot]
+    );
+  }
+  code.push(
+    ['jump', 'copy_ready'],
+    ['label', 'forward'],
+    ['label', 'copy_ready'],
+    ['label', 'copy_top'],
+    ['load', 2],
+    ['push', 0],
+    ['compare-jump', 'equal', 'copy_done'],
+    ...atByte(3, 0, 0),
+    ...atByte(3, 1, 0),
+    ['load-element'],
+    ['store-element']
+  );
+  for (const slot of [0, 1]) {
+    code.push(
+      ['load', slot],
+      ['load', 4],
+      ['arithmetic', 'add'],
+      ['store', slot]
+    );
+  }
+  code.push(
+    ['load', 2],
+    ['push', 1],
+    ['arithmetic', 'subtract'],
+    ['store', 2],
+    ['jump', 'copy_top'],
+    ['label', 'copy_done'],
+    ['return-nothing']
+  );
+  return procedure(
+    name,
+    ['destination', 'source', 'count', 'memory'],
+    ['step'],
+    false,
+    code
+  );
+}
+
 export class WasmMemoryAccess {
   constructor(memory, allow, allocateSlot, freshFunction) {
     this.memory = memory;
@@ -177,13 +263,12 @@ export class WasmMemoryAccess {
       );
     }
     this.slot = this.allocateSlot('wasm_memory');
-    this.checkAddress = guardAddress(
-      this.freshFunction('wasm_memory_address'),
-      memory.size
-    );
   }
 
   operation(reader, opcode, kind) {
+    if (opcode === 0xfc) {
+      return this.copyOperation(reader, kind);
+    }
     if (this.slot === null) {
       this.initializeSlot(reader);
     }
@@ -194,6 +279,10 @@ export class WasmMemoryAccess {
     const loading = opcode === 0x28;
     let helper = this.procedures.get(opcode);
     if (!helper) {
+      this.checkAddress ??= guardAddress(
+        this.freshFunction('wasm_memory_address'),
+        this.memory.size
+      );
       const build = loading ? loadWord : storeWord;
       const name = this.freshFunction(
         loading ? 'wasm_memory_load' : 'wasm_memory_store'
@@ -210,6 +299,34 @@ export class WasmMemoryAccess {
         ['push', offset],
         ['load', this.slot],
       ],
+    ];
+  }
+
+  copyOperation(reader, kind) {
+    const subopcode = reader.uint();
+    if (subopcode !== 10) {
+      throw reader.error(`unsupported opcode 0xfc ${subopcode}`);
+    }
+    if (reader.uint() !== 0 || reader.uint() !== 0) {
+      throw reader.error('memory.copy only supports memory index 0');
+    }
+    if (this.slot === null) {
+      this.initializeSlot(reader);
+    }
+    let helper = this.procedures.get(0xfc);
+    if (!helper) {
+      helper = copyBytes(
+        this.freshFunction('wasm_memory_copy'),
+        this.memory.size
+      );
+      this.procedures.set(0xfc, helper);
+    }
+    return [
+      ['call', helper.name, helper.parameterCount],
+      3,
+      undefined,
+      kind,
+      [['load', this.slot]],
     ];
   }
 
@@ -253,6 +370,7 @@ export class WasmMemoryAccess {
           this.checkAddress,
           this.procedures.get(0x28),
           this.procedures.get(0x36),
+          this.procedures.get(0xfc),
         ].filter(Boolean);
   }
 }

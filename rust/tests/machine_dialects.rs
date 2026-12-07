@@ -35,6 +35,8 @@ const WASM_I32_MEMORY: &[u8] =
 const WASM_NUMERIC_SIGNATURES: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-numeric-signatures.wasm");
 const WASM_GLOBALS: &[u8] = include_bytes!("../../examples/programs/binary/wasm-globals.wasm");
+const WASM_MEMORY_COPY: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -436,6 +438,44 @@ fn lifts_fixed_webassembly_word_memory_with_byte_initialization_and_traps() {
     invalid[at + 1] = 3;
     let error = read_wasm_binary(&invalid).unwrap_err().to_string();
     assert!(error.contains("invalid alignment"), "{error}");
+}
+
+#[test]
+fn lifts_webassembly_memory_copy_and_checks_all_operands() {
+    let machine = read_wasm_binary(WASM_MEMORY_COPY).unwrap();
+    let helper = machine
+        .functions
+        .iter()
+        .find(|helper| helper.name == "wasm_memory_copy")
+        .unwrap();
+    assert_eq!(helper.parameter_count, 4);
+    assert_eq!(helper.slot_types[3], "array");
+    let write = helper
+        .code
+        .iter()
+        .position(|operation| *operation == Instruction::StoreElement)
+        .unwrap();
+    assert_eq!(
+        helper.code[..write]
+            .iter()
+            .filter(|operation| **operation == Instruction::Trap)
+            .count(),
+        6
+    );
+    let copy = WASM_MEMORY_COPY
+        .windows(10)
+        .position(|code| code == [0x41, 18, 0x41, 16, 0x41, 6, 0xfc, 10, 0, 0])
+        .unwrap();
+    for (offset, value, message) in [
+        (4, 0x42, "expected i32 integer operands"),
+        (8, 1, "memory index 0"),
+        (9, 1, "memory index 0"),
+    ] {
+        let mut invalid = WASM_MEMORY_COPY.to_vec();
+        invalid[copy + offset] = value;
+        let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 #[test]

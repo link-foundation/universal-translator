@@ -51,6 +51,12 @@ const numericSignatures = readFileSync(
 const globals = readFileSync(
   new URL('../../examples/programs/binary/wasm-globals.wasm', import.meta.url)
 );
+const memoryCopy = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-memory-copy.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -273,14 +279,19 @@ describe('WebAssembly binary integer widths', () => {
 
 describe('WebAssembly linear memory', () => {
   const memory = [5, 3, 1, 0, 1];
+  const copy = [0xfc, 10, 0, 0];
   const invalidAccesses = [
     [0x41, 0x7f, 0x28, 2, 0, 0x1a],
     [0x41, 0xfd, 0xff, 3, 0x28, 2, 0, 0x1a],
     [0x41, 4, 0x28, 2, 0xfc, 0xff, 0xff, 0xff, 0x0f, 0x1a],
     [0x41, 0xfd, 0xff, 3, 0x41, 2, 0x36, 2, 0],
+    [0x41, 0, 0x41, 0, 0x41, 0x7f, ...copy],
+    [0x41, 0, 0x41, 0, 0x41, 0x81, 0x80, 4, ...copy],
+    [0x41, 0x81, 0x80, 4, 0x41, 0, 0x41, 0, ...copy],
+    [0x41, 0, 0x41, 0x80, 0x80, 4, 0x41, 1, ...copy],
   ];
 
-  it('traps on out-of-bounds loads and stores, including unsigned overflow', async () => {
+  it('traps on out-of-bounds memory operations, including unsigned overflow', async () => {
     const translator = createTranslator();
     for (const access of invalidAccesses) {
       const source = moduleWithBody([0, ...access, 0x0b], memory);
@@ -300,15 +311,29 @@ describe('WebAssembly linear memory', () => {
     }
   });
 
-  it('rejects invalid memarg alignment and non-i32 address operands', () => {
+  it('rejects invalid alignment, address operands and memory indices', () => {
     for (const [body, message] of [
       [[0x41, 0, 0x28, 3, 0, 0x1a], 'invalid alignment'],
       [[0x42, 0, 0x28, 2, 0, 0x1a], 'expected i32 integer operands'],
+      [[0x41, 0, 0x41, 0, 0x42, 0, ...copy], 'expected i32 integer operands'],
+      [[0x41, 0, 0x41, 0, 0x41, 0, 0xfc, 10, 0, 1], 'memory index 0'],
     ]) {
       expect(() =>
         readWasmBinary(moduleWithBody([0, ...body, 0x0b], memory))
       ).toThrow(message);
     }
+  });
+
+  it('copies overlapping ranges in both directions and accepts a zero-length copy at the end', async () => {
+    const expected = '33620481\n100992003\n67305985\n100992517\n';
+    assert.equal(await runWasm(memoryCopy), expected);
+    const translator = createTranslator();
+    const result = spawnSync(process.execPath, ['-'], {
+      input: translator.translateWasm(memoryCopy, 'javascript'),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
   });
 });
 

@@ -13,7 +13,7 @@ use crate::meta::GrammarError;
 
 #[path = "machine_reader_wasm_memory.rs"]
 mod memory_operations;
-use memory_operations::{WordMemory, mark_array};
+use memory_operations::{WordMemory, mark_array, read_copy_immediates};
 #[path = "machine_reader_wasm_i32.rs"]
 mod i32_operations;
 
@@ -1170,7 +1170,10 @@ fn read_body(
             }
             return Ok(body);
         }
-        let mut operation = if matches!(opcode, 0x28 | 0x36) {
+        let mut operation = if matches!(opcode, 0x28 | 0x36 | 0xfc) {
+            if opcode == 0xfc {
+                read_copy_immediates(&mut reader)?;
+            }
             let memory = match &mut memory {
                 Some(memory) => memory,
                 None => memory.insert(WordMemory::new(
