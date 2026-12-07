@@ -1,5 +1,5 @@
 import { rejects } from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
@@ -285,6 +285,52 @@ echo "$5"
 });
 
 describe('Rosetta Code execution files', () => {
+  it('launches a named JVM class from its declared package', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-jvm-'));
+    const priorPath = process.env.PATH;
+    const source = readFileSync(
+      new URL('../../examples/programs/binary/Greeting𐐀.class', import.meta.url)
+    );
+    try {
+      writeFileSync(
+        join(directory, 'java'),
+        `#!/bin/sh
+set -eu
+[ "$#" -eq 4 ]
+[ "$1" = -cp ]
+[ "$3" = 'samples.Greeting𐐀' ]
+[ -f "$2/samples/Greeting𐐀.class" ]
+[ -f fixture.txt ]
+printf 'native %s\\n' "$4"
+`,
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${priorPath}`;
+      expect(
+        observeProgram(source, 'jvm-class', {
+          args: ['two words'],
+          files: { 'fixture.txt': 'fixture contents' },
+        })
+      ).toEqual({ stdout: 'native two words\n', files: [] });
+
+      const invalid = Buffer.from(source);
+      const nameStart = invalid.indexOf('samples/');
+      expect(nameStart).toBeGreaterThan(0);
+      for (const prefix of ['../test/', '@samples', '-samples']) {
+        invalid.write(prefix, nameStart);
+        expect(() => observeProgram(invalid, 'jvm-class', {})).toThrow(
+          'invalid native class name'
+        );
+      }
+      expect(() =>
+        observeProgram(source.subarray(0, 20), 'jvm-class', {})
+      ).toThrow('truncated field');
+    } finally {
+      process.env.PATH = priorPath;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   for (const [target, tool, launch] of [
     ['bash', 'bash', 'interpreter'],
     ['php', 'php', 'interpreter'],

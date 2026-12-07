@@ -35,6 +35,7 @@ import { availableParallelism, devNull, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { jvmClassEntryPoint } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
   compareExecution,
@@ -854,19 +855,31 @@ const editionRunners = {
 const binaryRunners = {
   wasm: {
     tool: 'node',
-    file: 'program.wasm',
-    run: (file, _libraries, execution) =>
-      execute('node', [join(folder, 'run-wasm.mjs'), file], execution, {
-        timeout: 30_000,
-      }),
+    prepare(_source, directory) {
+      const file = join(directory, 'program.wasm');
+      return {
+        file,
+        run: (execution) =>
+          execute('node', [join(folder, 'run-wasm.mjs'), file], execution, {
+            timeout: 30_000,
+          }),
+      };
+    },
   },
   'jvm-class': {
     tool: 'java',
-    file: 'Main.class',
-    run: (file, _libraries, execution) =>
-      execute('java', ['-cp', dirname(file), 'Main'], execution, {
-        timeout: 30_000,
-      }),
+    prepare(source, directory) {
+      const name = jvmClassEntryPoint(source);
+      const file = `${join(directory, ...name)}.class`;
+      mkdirSync(dirname(file), { recursive: true });
+      return {
+        file,
+        run: (execution) =>
+          execute('java', ['-cp', directory, name.join('.')], execution, {
+            timeout: 30_000,
+          }),
+      };
+    },
   },
 };
 
@@ -890,6 +903,13 @@ const adjacentLibraryModules = new Set([
   'lua',
 ]);
 
+function nativeSourceFile(target, runner) {
+  return (
+    { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
+    `program${runner.extension ?? extensions[target]}`
+  );
+}
+
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
@@ -903,12 +923,9 @@ export function observeProgram(source, target, fixture) {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
   try {
     const workdir = join(directory, 'files');
-    const file = join(
-      directory,
-      binary?.file ??
-        { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
-        `program${runner.extension ?? extensions[target]}`
-    );
+    const prepared = binary?.prepare(source, directory);
+    const file =
+      prepared?.file ?? join(directory, nativeSourceFile(target, runner));
     writeFileSync(file, source);
     const [base] = target.split('@');
     if (adjacentLibraryModules.has(base)) {
@@ -918,7 +935,9 @@ export function observeProgram(source, target, fixture) {
       binary || hasFixtureIO(fixture)
         ? prepareExecution(workdir, fixture)
         : undefined;
-    const stdout = runner.run(file, [], execution);
+    const stdout = prepared
+      ? prepared.run(execution)
+      : runner.run(file, [], execution);
     return { stdout, files: observeFiles(workdir, fixture) };
   } finally {
     rmSync(directory, { recursive: true, force: true });

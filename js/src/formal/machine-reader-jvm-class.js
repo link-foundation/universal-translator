@@ -174,6 +174,72 @@ const text = (reader, pool, index) => constant(reader, pool, index, 1)[1];
 const className = (reader, pool, index) =>
   text(reader, pool, constant(reader, pool, index, 7)[1]);
 
+// The native launcher needs only this_class and accepts code outside the
+// translator's instruction subset, so skip the values of other constants.
+const nativeConstantWidths = new Map([
+  [3, 4], // Integer
+  [4, 4], // Float
+  [5, 8], // Long
+  [6, 8], // Double
+  [8, 2], // String
+  [9, 4], // Fieldref
+  [10, 4], // Methodref
+  [11, 4], // InterfaceMethodref
+  [12, 4], // NameAndType
+  [15, 3], // MethodHandle
+  [16, 2], // MethodType
+  [17, 4], // Dynamic
+  [18, 4], // InvokeDynamic
+  [19, 2], // Module
+  [20, 2], // Package
+]);
+
+function nativeNamePool(reader) {
+  const count = reader.u2();
+  const pool = Array(count);
+  for (let index = 1; index < count; index += 1) {
+    const tag = reader.u1();
+    if (tag === 1) {
+      pool[index] = [tag, reader.offset];
+      reader.take(reader.u2());
+    } else if (tag === 7) {
+      pool[index] = [tag, reader.u2()];
+    } else {
+      const width = nativeConstantWidths.get(tag);
+      if (!width) {
+        throw reader.error(`unknown constant pool tag ${tag}`);
+      }
+      reader.take(width);
+      if (width === 8) {
+        index += 1;
+        if (index >= count) {
+          throw reader.error('missing second constant pool entry');
+        }
+      }
+    }
+  }
+  return pool;
+}
+
+export function jvmClassEntryPoint(source) {
+  const reader = new Reader(source);
+  reader.expect(reader.u4(), 0xcafebabe, 'invalid class file signature');
+  reader.take(4); // minor_version and major_version
+  const pool = nativeNamePool(reader);
+  reader.take(2); // access_flags
+  const [, nameIndex] = constant(reader, pool, reader.u2(), 7);
+  const [, offset] = constant(reader, pool, nameIndex, 1);
+  const name = modifiedUtf8(new Reader(source, offset));
+  const segments = name.split('/');
+  if (
+    /^[-@]/u.test(name) ||
+    segments.some((part) => !part || /[.[;"*:<>?\\|\p{Cc}]/u.test(part))
+  ) {
+    throw reader.error('invalid native class name');
+  }
+  return segments;
+}
+
 function member(reader, pool, tag) {
   const [, owner, nameAndType] = constant(reader, pool, reader.u2(), tag);
   const [, name, descriptor] = constant(reader, pool, nameAndType, 12);
