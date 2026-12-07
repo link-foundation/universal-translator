@@ -32,6 +32,37 @@ fn preserves_increment_and_decrement_in_c_style_prefix_loop_updates() {
 }
 
 #[test]
+fn lowers_fortran_logical_if_actions_to_the_same_branches_as_block_if() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/100-doors/doors.f90");
+    let expanded = source
+        .replace(
+            ") is_open = .not. is_open",
+            ") then\n        is_open = .not. is_open\n      end if",
+        )
+        .replace(
+            ") print '(i0)', door",
+            ") then\n      print '(i0)', door\n    end if",
+        );
+    let meta = translator.to_meta(source, "fortran").unwrap();
+    let other = translator.to_meta(&expanded, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &other), None);
+    assert!(terms_of(&meta).contains("If"));
+}
+
+#[test]
+fn keeps_then_mandatory_after_fortran_else_if() {
+    let source = "program main\n\
+      if (.false.) then\n\
+        print '(i0)', 1\n\
+      else if (.true.) print '(i0)', 2\n\
+      end if\n\
+    end program main\n";
+    let error = Translator::new().to_meta(source, "fortran").unwrap_err();
+    assert!(error.to_string().contains("Expected \"then\""), "{error}");
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

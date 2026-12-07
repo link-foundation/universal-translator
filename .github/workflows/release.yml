@@ -509,7 +509,7 @@ jobs:
       - name: Install machine runtimes for Rust I/O fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 \
+          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 python3.12 sqlite3 gfortran \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
 
       - name: Extract the pinned Rosetta Code runtimes
@@ -528,6 +528,7 @@ jobs:
           bun experiments/verify-syntax-exchange.mjs
           bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
           bun experiments/issue-57-session/100-doors-array-initializers.mjs target/debug/universal-translator
+          bun experiments/issue-57-session/100-doors-fortran.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat target/debug/universal-translator
@@ -673,6 +674,7 @@ jobs:
               bun experiments/issue-16-wasm-binary.mjs
               bun experiments/issue-16-jvm-class.mjs
               bun experiments/issue-57-session/jvm-stack-maps.mjs
+              bun experiments/issue-57-session/100-doors-fortran.mjs
             '
 
       - name: Verify native Kotlin program observations

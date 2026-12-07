@@ -47,6 +47,36 @@ it('preserves increment and decrement in C-style prefix loop updates', () => {
   expect(termsOf(meta).has('While')).toBe(true);
 });
 
+it('lowers Fortran logical IF actions to the same branches as block IF', () => {
+  const source = readFileSync(
+    new URL('../../examples/rosetta/100-doors/doors.f90', import.meta.url),
+    'utf8'
+  );
+  const expanded = source
+    .replace(
+      ') is_open = .not. is_open',
+      ') then\n        is_open = .not. is_open\n      end if'
+    )
+    .replace(
+      ") print '(i0)', door",
+      ") then\n      print '(i0)', door\n    end if"
+    );
+  const meta = translator.toMeta(source, 'fortran');
+  expect(meta).toEqual(translator.toMeta(expanded, 'fortran'));
+  expect(termsOf(meta).has('If')).toBe(true);
+});
+
+it('keeps THEN mandatory after Fortran ELSE IF', () => {
+  const source = `program main
+  if (.false.) then
+    print '(i0)', 1
+  else if (.true.) print '(i0)', 2
+  end if
+end program main
+`;
+  assert.throws(() => translator.toMeta(source, 'fortran'), /Expected "then"/);
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

@@ -80,42 +80,12 @@ impl ParserDialect for Fortran {
     /// assignments.
     fn statement(&self, p: &mut Parser) -> Parsed {
         if p.accept("if") {
-            return fortran_if(p);
+            return fortran_if(p, false);
         }
         if p.accept("do") {
             return fortran_do(p);
         }
-        if p.accept("print") {
-            p.position += 1;
-            return output(p, "print", false);
-        }
-        if p.accept("write") {
-            return fortran_write(p);
-        }
-        if p.accept("call") {
-            let expression = Parser::called(p.expression()?);
-            return Ok(Node::new("Evaluate").with("expression", expression));
-        }
-        if p.accept("return") {
-            return Ok(Node::new("Return"));
-        }
-        if let Some(close) = p.is_element_assignment() {
-            return p.element_assignment(close);
-        }
-        let name = p.expect_name()?;
-        p.expect("=")?;
-        let value = p.expression()?;
-        // A function returns by setting its result variable and leaving.
-        let result = p.state::<Result_>().name.clone();
-        if result.is_some_and(|result| result.eq_ignore_ascii_case(&name)) {
-            p.skip_lines();
-            p.accept("return");
-            return Ok(Node::new("Return").with("value", value));
-        }
-        Ok(Node::new("Assignment")
-            .with("name", name)
-            .with("operator", "=")
-            .with("value", value))
+        action_statement(p, false)
     }
 
     /// mod(a, b) is the remainder, and logical constants are dotted words.
@@ -146,6 +116,46 @@ impl ParserDialect for Fortran {
         }
         p.base_primary()
     }
+}
+
+fn action_statement(p: &mut Parser, conditional: bool) -> Parsed {
+    if p.accept("print") {
+        p.position += 1;
+        return output(p, "print", false);
+    }
+    if p.accept("write") {
+        return fortran_write(p);
+    }
+    if p.accept("call") {
+        let expression = Parser::called(p.expression()?);
+        return Ok(Node::new("Evaluate").with("expression", expression));
+    }
+    if p.accept("return") {
+        return Ok(Node::new("Return"));
+    }
+    if let Some(close) = p.is_element_assignment() {
+        return p.element_assignment(close);
+    }
+    let name = p.expect_name()?;
+    p.expect("=")?;
+    let value = p.expression()?;
+    // A function returns by setting its result variable and leaving.
+    let result = p.state::<Result_>().name.clone();
+    if result.is_some_and(|result| result.eq_ignore_ascii_case(&name)) {
+        if conditional {
+            return Err(GrammarError::syntax(
+                "Conditional assignment to a Fortran function result is unsupported",
+                p.current().line,
+            ));
+        }
+        p.skip_lines();
+        p.accept("return");
+        return Ok(Node::new("Return").with("value", value));
+    }
+    Ok(Node::new("Assignment")
+        .with("name", name)
+        .with("operator", "=")
+        .with("value", value))
 }
 
 /// write (unit, format, advance='no') items: a write ends its line unless
@@ -344,10 +354,16 @@ fn until(p: &mut Parser, word: &str) -> Parsed {
     Ok(block(statements))
 }
 
-/// if (...) then ... else if (...) then ... else ... end if: the chain
-/// shares a single `end if`.
-fn fortran_if(p: &mut Parser) -> Parsed {
+/// A logical IF guards one action. A block IF chain shares one END IF.
+fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
+    p.expect("(")?;
     let condition = p.expression()?;
+    p.expect(")")?;
+    if !requires_then && (!p.is("then") || p.is_at("=", 1) || p.is_at("(", 1)) {
+        return Ok(Node::new("If")
+            .with("condition", condition)
+            .with("then", block(vec![action_statement(p, true)?])));
+    }
     p.expect("then")?;
     let then = block(statements_until(p, &|p| p.is("else") || p.is("end"))?);
     let found = Node::new("If")
@@ -359,7 +375,7 @@ fn fortran_if(p: &mut Parser) -> Parsed {
         return Ok(found);
     }
     if p.accept("if") {
-        return Ok(found.with("otherwise", fortran_if(p)?));
+        return Ok(found.with("otherwise", fortran_if(p, true)?));
     }
     Ok(found.with("otherwise", until(p, "if")?))
 }

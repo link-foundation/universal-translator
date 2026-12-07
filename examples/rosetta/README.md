@@ -154,6 +154,12 @@ The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in
 
 The [independent Rust program](100-doors/doors.rs) uses a fixed array initialized with `[0; 101]`. The [independent C program](100-doors/native.c) uses `int opened[101] = {0}` and relies on zero initialization of the remaining elements. The focused experiment checks both translation directions and native output against the ten squares in the contract. Pass the built Rust translator as an argument to run these checks with both engines.
 
+The [independent Fortran program](100-doors/doors.f90) toggles each door once per divisor. It uses a single-line logical `IF` to guard the toggle and another to guard printing. This probe uses GNU Fortran to check native output in both translation directions and verifies recursive ontology read-back. Append the path to the built Rust translator to include both engines.
+
+```sh
+node experiments/issue-57-session/100-doors-fortran.mjs
+```
+
 ## Repeat a string binary fixtures
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418530) asks for `ha` repeated five times and optionally a single-character repetition. The contract uses the existing JavaScript loop and independent Python multiplication. The C program fills a WebAssembly buffer and Java builds the string with `StringBuilder`. [WebAssembly source](repeat-a-string/repeat.c) · [JVM source](repeat-a-string/Main.java)

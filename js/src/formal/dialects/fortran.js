@@ -152,6 +152,10 @@ const statements = (Base) =>
       if (this.accept('do')) {
         return this.fortranDo();
       }
+      return this.actionStatement();
+    }
+
+    actionStatement(conditional = false) {
       if (this.accept('print')) {
         this.next();
         return this.output('print');
@@ -174,6 +178,12 @@ const statements = (Base) =>
       const value = this.expression();
       // A function returns by setting its result variable and leaving.
       if (name.toLowerCase() === this.result?.toLowerCase()) {
+        if (conditional) {
+          throw new SyntaxError(
+            'Conditional assignment to a Fortran function result is unsupported',
+            this.peek().line
+          );
+        }
         this.skipLines();
         this.accept('return');
         return node('Return', { value });
@@ -210,10 +220,20 @@ const statements = (Base) =>
       return block(statements);
     }
 
-    // if (...) then ... else if (...) then ... else ... end if: the chain
-    // shares a single `end if`.
-    fortranIf() {
+    // A logical IF guards one action. A block IF chain shares one END IF.
+    fortranIf(requiresThen = false) {
+      this.expect('(');
       const condition = this.expression();
+      this.expect(')');
+      if (
+        !requiresThen &&
+        (!this.is('then') || this.is('=', 1) || this.is('(', 1))
+      ) {
+        return node('If', {
+          condition,
+          then: block([this.actionStatement(true)]),
+        });
+      }
       this.expect('then');
       const then = block(
         this.statementsUntil(() => this.is('else') || this.is('end'))
@@ -224,7 +244,7 @@ const statements = (Base) =>
         return node('If', { condition, then });
       }
       if (this.accept('if')) {
-        return node('If', { condition, then, otherwise: this.fortranIf() });
+        return node('If', { condition, then, otherwise: this.fortranIf(true) });
       }
       return node('If', { condition, then, otherwise: this.until('if') });
     }
