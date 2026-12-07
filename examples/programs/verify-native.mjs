@@ -924,10 +924,8 @@ function runContractSource(runner, source, base, file, execution) {
     /\bCommonLibrary\.(?:read|write)FileBytes\s*\(/u.test(source) &&
     !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source)
   ) {
-    const directory = dirname(file);
-    const library = copyLibraries(directory, base);
-    run('javac', ['-d', directory, ...library]);
-    return execute('java', ['-cp', directory, file], execution);
+    const library = copyLibraries(dirname(file), base);
+    return runner.run(file, library, execution);
   }
   return runner.run(file, [], execution);
 }

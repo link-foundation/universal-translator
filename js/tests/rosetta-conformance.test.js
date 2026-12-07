@@ -473,6 +473,47 @@ echo "$5"
   });
 });
 
+it('launches Java file-byte programs and their library as compiled classes', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
+  const priorPath = process.env.PATH;
+  try {
+    writeFileSync(
+      join(directory, 'javac'),
+      `#!/bin/sh
+set -eu
+[ "$#" -eq 4 ]
+[ "$1" = -d ]
+[ "$3" = "$2/Main.java" ]
+[ -f "$3" ]
+[ "$4" = "$2/CommonLibrary.java" ]
+[ -f "$4" ]
+touch "$2/Main.class" "$2/CommonLibrary.class"
+`,
+      { mode: 0o755 }
+    );
+    writeFileSync(
+      join(directory, 'java'),
+      `#!/bin/sh
+set -eu
+[ "$#" -eq 3 ]
+[ "$1" = -cp ]
+[ "$3" = Main ]
+[ -f "$2/Main.class" ]
+[ -f "$2/CommonLibrary.class" ]
+printf 'compiled\\n'
+`,
+      { mode: 0o755 }
+    );
+    process.env.PATH = `${directory}${delimiter}${priorPath}`;
+    const source =
+      'class Main { public static void main(String[] args) { CommonLibrary.readFileBytes("input.bin"); } }';
+    expect(observeProgram(source, 'java', {}).stdout).toBe('compiled\n');
+  } finally {
+    process.env.PATH = priorPath;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 describe('Rosetta Code execution files', () => {
   it('launches a named JVM class from its declared package', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-jvm-'));
