@@ -10,13 +10,12 @@ import {
 import { runWasm, runWat } from '../examples/programs/run-wasm.mjs';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
-const fixture = path('../examples/programs/binary/wasm-stack.wasm');
-const textFixture = path('../examples/programs/binary/wasm-stack.wat');
 const cli = path('../bin/universal-translator.js');
-const bytes = readFileSync(fixture);
-const output = await runWasm(bytes);
-assert.equal(output, '0\n9\n137\n-3\n-1\n0\n0\n');
-assert.equal(await runWat(textFixture), output);
+
+const fixtures = [
+  ['wasm-stack', '0\n9\n137\n-3\n-1\n0\n0\n'],
+  ['wasm-integer-widths', '0\n-2147483648\n2147483647\n1099511627776\ntext\n'],
+];
 
 const translators = [[javascriptRuntime, [cli]]];
 if (process.env.WASM_RUST_TRANSLATOR) {
@@ -26,29 +25,35 @@ const targets = [
   ['javascript', javascriptRuntime, javascriptStdinArgs()],
   ['python', process.env.PYTHON || 'python3', ['-']],
 ];
-for (const [binary, args] of translators) {
-  for (const [target, executor, executionArgs] of targets) {
-    const translated = execFileSync(
-      binary,
-      [...args, 'translate', 'wasm', target, fixture],
-      { encoding: 'utf8' }
-    );
-    assert.equal(
-      execFileSync(binary, [...args, 'translate', 'wasm', target, '-'], {
-        input: bytes,
-        encoding: 'utf8',
-      }),
-      translated
-    );
-    assert.equal(
-      execFileSync(executor, executionArgs, {
-        input: translated,
-        encoding: 'utf8',
-      }),
-      output
-    );
-    process.stdout.write(
-      `PASS WebAssembly binary → ${target} using ${binary}\n`
-    );
+for (const [name, output] of fixtures) {
+  const fixture = path(`../examples/programs/binary/${name}.wasm`);
+  const textFixture = path(`../examples/programs/binary/${name}.wat`);
+  const bytes = readFileSync(fixture);
+  assert.equal(await runWasm(bytes), output);
+  assert.equal(await runWat(textFixture), output);
+
+  for (const [binary, args] of translators) {
+    for (const [target, executor, executionArgs] of targets) {
+      const translated = execFileSync(
+        binary,
+        [...args, 'translate', 'wasm', target, fixture],
+        { encoding: 'utf8' }
+      );
+      assert.equal(
+        execFileSync(binary, [...args, 'translate', 'wasm', target, '-'], {
+          input: bytes,
+          encoding: 'utf8',
+        }),
+        translated
+      );
+      assert.equal(
+        execFileSync(executor, executionArgs, {
+          input: translated,
+          encoding: 'utf8',
+        }),
+        output
+      );
+      process.stdout.write(`PASS ${name}.wasm → ${target} using ${binary}\n`);
+    }
   }
 }

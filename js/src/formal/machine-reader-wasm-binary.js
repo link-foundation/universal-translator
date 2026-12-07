@@ -25,6 +25,7 @@ const arithmetic = new Map([
 const i64 = 0x7e;
 const i32 = 0x7f;
 const integerValue = 'integer';
+const i32Value = 'i32 integer';
 const textValue = 'text';
 
 const hostImports = new Map([
@@ -79,6 +80,11 @@ const hostImports = new Map([
     },
   ],
 ]);
+const narrowPrint = {
+  instruction: ['print-integer'],
+  params: [i32],
+  expects: i32Value,
+};
 
 class BinaryReader {
   constructor(source, start = 0, end = source.length) {
@@ -98,6 +104,14 @@ class BinaryReader {
       throw this.error('unexpected end of input');
     }
     return this.source[this.offset++];
+  }
+
+  takeIf(value) {
+    if (this.offset < this.end && this.source[this.offset] === value) {
+      this.offset += 1;
+      return true;
+    }
+    return false;
   }
 
   leb(bits, signed = false) {
@@ -209,12 +223,11 @@ function readType(reader) {
   if (results > 1) {
     throw reader.error('multiple function results are unsupported');
   }
-  const staticAddress =
-    parameters.length === 2 && parameters.every((type) => type === i32);
-  if (!staticAddress && parameters.some((type) => type !== i64)) {
-    throw reader.error(
-      'only i64 parameters and static text host signatures are supported'
-    );
+  if (
+    !parameters.every((type) => type === i64) &&
+    !(parameters.length <= 2 && parameters.every((type) => type === i32))
+  ) {
+    throw reader.error('unsupported function parameter types');
   }
   return { params: parameters.length, parameters, results };
 }
@@ -232,7 +245,10 @@ function readImport(reader, types) {
   const field = reader.name();
   reader.expect(0, 'only function imports are supported');
   const type = signature(reader, types);
-  const host = hostImports.get(field);
+  const host =
+    field === 'print_integer' && type.parameters[0] === i32
+      ? narrowPrint
+      : hostImports.get(field);
   if (
     module !== 'env' ||
     !host ||
@@ -326,16 +342,21 @@ function readData(reader, memoryBytes) {
 const isStaticText = (target) =>
   ['print-text', 'text-value'].includes(target?.instruction?.[0]);
 
-function staticText(reader, callable, memory) {
-  const offset = reader.address();
-  const unsupported = 'unsupported opcode 0x41 outside a static text host call';
-  reader.expect(0x41, unsupported);
-  const length = reader.address();
-  reader.expect(0x10, unsupported);
-  const target = callable[reader.uint()];
-  if (!isStaticText(target)) {
-    throw reader.error(unsupported);
+function staticText(reader, address, callable, memory) {
+  const lookahead = new BinaryReader(reader.source, reader.offset, reader.end);
+  if (!lookahead.takeIf(0x41)) {
+    return undefined;
   }
+  const length = lookahead.address();
+  if (!lookahead.takeIf(0x10)) {
+    return undefined;
+  }
+  const target = callable[lookahead.uint()];
+  if (!isStaticText(target)) {
+    return undefined;
+  }
+  reader.offset = lookahead.offset;
+  const offset = Number(BigInt.asUintN(32, address));
   const end = offset + length;
   if (!memory.exported || offset > 0x7fffffff || end > memory.size) {
     throw reader.error(
@@ -423,7 +444,14 @@ function readCall(reader, callable) {
 
 function readOperation(reader, opcode, values, { callable, memory, globals }) {
   if (opcode === 0x41) {
-    return staticText(reader, callable, memory);
+    const value = reader.leb(32, true);
+    return (
+      staticText(reader, value, callable, memory) ?? [
+        ['push', Number(value)],
+        0,
+        i32Value,
+      ]
+    );
   }
   if (opcode === 0x42) {
     return [['push', integer(reader.leb(64, true))], 0, integerValue];
@@ -453,9 +481,9 @@ function readOperation(reader, opcode, values, { callable, memory, globals }) {
 }
 
 class BodyValues {
-  constructor(params, slotCount) {
+  constructor(locals) {
     this.stack = [];
-    this.locals = Array(slotCount).fill(integerValue, 0, params);
+    this.locals = locals;
   }
 
   apply(reader, [instruction, consumed, result, expects = integerValue]) {
@@ -470,7 +498,11 @@ class BodyValues {
     }
     if (instruction[0] === 'store') {
       const index = instruction[1];
-      if (this.locals[index] && this.locals[index] !== popped[0]) {
+      const current = this.locals[index];
+      if (
+        (current && current !== popped[0]) ||
+        (!current && popped[0] === i32Value)
+      ) {
         throw reader.error('unsupported reinterpretation of a local value');
       }
       this.locals[index] = popped[0];
@@ -497,15 +529,18 @@ function readBody(reader, type, context) {
   if (name === 'main' && (params !== 0 || results !== 0)) {
     throw reader.error('main must have no parameters or results');
   }
-  const locals = reader.vector(() => {
+  const groups = reader.vector(() => {
     const count = reader.uint();
-    reader.expect(0x7e, 'only i64 locals are supported');
+    const width = reader.byte();
+    if (width !== i64 && width !== i32) {
+      throw reader.error('only i32 and i64 locals are supported');
+    }
     if (count > maxItems) {
       throw reader.error('too many local slots');
     }
-    return count;
+    return { count, kind: width === i32 ? i32Value : undefined };
   });
-  const slotCount = params + locals.reduce((sum, count) => sum + count, 0);
+  const slotCount = params + groups.reduce((sum, { count }) => sum + count, 0);
   if (slotCount > maxItems) {
     throw reader.error('too many local slots');
   }
@@ -514,7 +549,11 @@ function readBody(reader, type, context) {
     freshName(`wasm_local${i}`, used)
   );
   const code = [];
-  const values = new BodyValues(params, slotCount);
+  const locals = Array(params).fill(integerValue);
+  for (const { count, kind } of groups) {
+    locals.push(...Array(count).fill(kind));
+  }
+  const values = new BodyValues(locals);
   const append = (operation, step) => {
     values.apply(reader, operation);
     const [instruction, , produced] = operation;

@@ -19,6 +19,8 @@ type Reader = fn(&str) -> Result<LoweredProgram, GrammarError>;
 /// The dialects added after NASM, CIL and JVM bytecode.
 const DIALECTS: [&str; 4] = ["gas", "arm64", "llvm", "wat"];
 const WASM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-stack.wasm");
+const WASM_INTEGER_WIDTHS: &[u8] =
+    include_bytes!("../../examples/programs/binary/wasm-integer-widths.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -151,11 +153,7 @@ fn rejects_unknown_text_handles_and_out_of_bounds_webassembly_text() {
     for (position, value, message) in [
         (1, 0x7f, "text_value range is outside exported memory"),
         (7, 5, "expected integer operands on the instruction stack"),
-        (
-            5,
-            1,
-            "unsupported opcode 0x41 outside a static text host call",
-        ),
+        (5, 1, "expected text operands on the instruction stack"),
     ] {
         let mut source = input.to_vec();
         source[offset + position] = value;
@@ -175,6 +173,43 @@ fn rejects_unknown_text_handles_and_out_of_bounds_webassembly_text() {
         error.contains("expected text operands on the instruction stack"),
         "{error}"
     );
+}
+
+#[test]
+fn lifts_typed_webassembly_integer_locals_and_host_prints() {
+    let code = read_wasm_binary(WASM_INTEGER_WIDTHS).unwrap().main.code;
+    assert_eq!(
+        code[..4],
+        [
+            Instruction::Push(0.0),
+            Instruction::Store(0),
+            Instruction::Push(0.0),
+            Instruction::Store(1),
+        ]
+    );
+    for instruction in [
+        Instruction::Push(-2_147_483_648.0),
+        Instruction::Push(2_147_483_647.0),
+        Instruction::Push(1_099_511_627_776.0),
+        Instruction::PrintText("text".into()),
+    ] {
+        assert!(code.contains(&instruction), "missing {instruction:?}");
+    }
+
+    for (slot, call, message) in [
+        (0, 1, "expected integer operands"),
+        (1, 0, "expected i32 integer operands"),
+    ] {
+        let load = [0x20, slot, 0x10, slot];
+        let offset = WASM_INTEGER_WIDTHS
+            .windows(load.len())
+            .position(|bytes| bytes == load)
+            .unwrap();
+        let mut invalid = WASM_INTEGER_WIDTHS.to_vec();
+        invalid[offset + 3] = call;
+        let error = read_wasm_binary(&invalid).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 #[test]

@@ -529,6 +529,7 @@ jobs:
           bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator
           bun experiments/issue-57-session/100-doors-array-initializers.mjs target/debug/universal-translator
           bun experiments/issue-57-session/ecmascript-stepped-range.mjs target/debug/universal-translator
+          WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-16-wasm-binary.mjs
           bun experiments/issue-57-session/100-doors-fortran.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 sql target/debug/universal-translator

@@ -14,6 +14,12 @@ const hello = readFileSync(
 const hostIo = readFileSync(
   new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
 );
+const integerWidths = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-integer-widths.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -62,7 +68,7 @@ describe('WebAssembly binary text handles', () => {
     for (const [position, value, message] of [
       [1, 0x7f, /text_value range is outside exported memory/u],
       [7, 5, /expected integer operands on the instruction stack/u],
-      [5, 1, /unsupported opcode 0x41 outside a static text host call/u],
+      [5, 1, /expected text operands on the instruction stack/u],
     ]) {
       const source = Buffer.from(hostIo);
       source[offset + position] = value;
@@ -81,6 +87,57 @@ describe('WebAssembly binary text handles', () => {
       () => readWasmBinary(invalidHandle),
       /expected text operands on the instruction stack/u
     );
+  });
+});
+
+describe('WebAssembly binary integer widths', () => {
+  it('lifts both widths of integer output alongside static text', async () => {
+    expect(await runWasm(integerWidths)).toBe(
+      '0\n-2147483648\n2147483647\n1099511627776\ntext\n'
+    );
+    const { main } = readWasmBinary(integerWidths);
+    expect(main.code.slice(0, 4)).toEqual([
+      ['push', 0],
+      ['store', 0],
+      ['push', 0],
+      ['store', 1],
+    ]);
+    expect(
+      main.code.filter(
+        ([operation, value]) =>
+          operation === 'print-text' ||
+          (operation === 'push' && Math.abs(value) > 42)
+      )
+    ).toEqual([
+      ['push', -2147483648],
+      ['push', 2147483647],
+      ['push', 1099511627776],
+      ['print-text', 'text'],
+    ]);
+  });
+
+  it('checks the width of integer host operands and local stores', () => {
+    const narrowLoad = integerWidths.indexOf(Buffer.from([0x20, 0, 0x10, 0]));
+    expect(narrowLoad).toBeGreaterThan(0);
+    const wideCall = Buffer.from(integerWidths);
+    wideCall[narrowLoad + 3] = 1;
+    expect(() => readWasmBinary(wideCall)).toThrow('expected integer operands');
+
+    const wideLoad = integerWidths.indexOf(Buffer.from([0x20, 1, 0x10, 1]));
+    expect(wideLoad).toBeGreaterThan(0);
+    const narrowCall = Buffer.from(integerWidths);
+    narrowCall[wideLoad + 3] = 0;
+    expect(() => readWasmBinary(narrowCall)).toThrow('expected i32 integer');
+
+    for (const [width, opcode] of [
+      [0x7e, 0x41],
+      [0x7f, 0x42],
+    ]) {
+      const store = moduleWithBody([1, 1, width, opcode, 0, 0x21, 0, 0x0b]);
+      expect(() => readWasmBinary(store)).toThrow(
+        'unsupported reinterpretation of a local value'
+      );
+    }
   });
 });
 
@@ -204,10 +261,11 @@ describe('WebAssembly binary', () => {
       [moduleWithBody([0, 0x10, 0, 0x0b]), /unsupported call target/],
       [moduleWithBody([0, 0x10, 10, 0x0b]), /unsupported call target/],
       [moduleWithBody([1, 0x81, 2, 0x7e, 0x0b]), /too many local slots/],
-      [moduleWithBody([1, 1, 0x7f, 0x0b]), /only i64 locals/],
+      [moduleWithBody([1, 1, 0x7d, 0x0b]), /only i32 and i64 locals/],
       [moduleWithBody([1, 0, 0x7e, 0x0b, 0]), /unexpected bytes/],
       [moduleWithBody([0, 0x0f, 0x01, 0x0b]), /instructions after return/],
-      [moduleWithBody([0, 0x41, 0, 0x0b]), /unsupported opcode 0x41/],
+      [moduleWithBody([0, 0x41, 0, 0x0b]), /unexpected values/],
+      [moduleWithBody([0, 0x41, ...Array(5).fill(0x80)]), /signed LEB128/],
     ];
     for (const [input, message] of invalid) {
       expect(() => readWasmBinary(input)).toThrow(message);

@@ -1,4 +1,4 @@
-//! Reader for straight-line i64 code and static text in WebAssembly binaries.
+//! Reader for straight-line integer code and static text in WebAssembly binaries.
 
 use std::cell::Cell;
 use std::collections::HashSet;
@@ -16,6 +16,7 @@ const MAX_INSTRUCTIONS: usize = 512;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_MEMORY_PAGES: u64 = 65_536;
 
+#[derive(Clone, Copy)]
 struct Reader<'a> {
     source: &'a [u8],
     offset: usize,
@@ -38,6 +39,14 @@ impl<'a> Reader<'a> {
         let byte = self.source[self.offset];
         self.offset += 1;
         Ok(byte)
+    }
+
+    fn take_if(&mut self, value: u8) -> bool {
+        if self.offset < self.end && self.source[self.offset] == value {
+            self.offset += 1;
+            return true;
+        }
+        false
     }
 
     fn leb(&mut self, bits: u32, signed: bool) -> Result<i128> {
@@ -154,7 +163,14 @@ fn read_vector<'a, T>(
 struct Signature {
     params: usize,
     results: usize,
-    text_parameters: bool,
+    parameter_type: Parameters,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Parameters {
+    I64,
+    I32,
+    StaticText,
 }
 
 fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
@@ -165,16 +181,16 @@ fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
     if results > 1 {
         return Err(reader.error("multiple function results are unsupported"));
     }
-    let text_parameters = parameters == [0x7f, 0x7f];
-    if !text_parameters && parameters.iter().any(|&value| value != 0x7e) {
-        return Err(
-            reader.error("only i64 parameters and static text host signatures are supported")
-        );
-    }
+    let parameter_type = match parameters.as_slice() {
+        [0x7f] => Parameters::I32,
+        [0x7f, 0x7f] => Parameters::StaticText,
+        values if values.iter().all(|&value| value == 0x7e) => Parameters::I64,
+        _ => return Err(reader.error("unsupported function parameter types")),
+    };
     Ok(Signature {
         params: parameters.len(),
         results,
-        text_parameters,
+        parameter_type,
     })
 }
 
@@ -186,7 +202,7 @@ fn signature(reader: &mut Reader<'_>, types: &[Signature]) -> Result<Signature> 
 }
 
 enum HostImport {
-    PrintInteger,
+    PrintInteger(ValueKind),
     PrintNewline,
     PrintText,
     TextValue,
@@ -195,6 +211,8 @@ enum HostImport {
 }
 
 fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImport> {
+    use Parameters::{I32, I64, StaticText};
+
     let module = reader.name()?;
     let field = reader.name()?;
     reader.expect(0, "only function imports are supported")?;
@@ -204,19 +222,20 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         field,
         signature.params,
         signature.results,
-        signature.text_parameters,
+        signature.parameter_type,
     ) {
-        ("env", "print_integer", 1, 0, false) => Ok(HostImport::PrintInteger),
-        ("env", "print_newline", 0, 0, false) => Ok(HostImport::PrintNewline),
-        ("env", "print_text", 2, 0, true) => Ok(HostImport::PrintText),
-        ("env", "text_value", 2, 1, true) => Ok(HostImport::TextValue),
-        ("env", "print_text_value", 1, 0, false) => Ok(HostImport::PrintTextValue),
+        ("env", "print_integer", 1, 0, I64) => Ok(HostImport::PrintInteger(Integer)),
+        ("env", "print_integer", 1, 0, I32) => Ok(HostImport::PrintInteger(Integer32)),
+        ("env", "print_newline", 0, 0, I64) => Ok(HostImport::PrintNewline),
+        ("env", "print_text", 2, 0, StaticText) => Ok(HostImport::PrintText),
+        ("env", "text_value", 2, 1, StaticText) => Ok(HostImport::TextValue),
+        ("env", "print_text_value", 1, 0, I64) => Ok(HostImport::PrintTextValue),
         (
             "env",
             "read_line" | "read_file" | "write_file" | "join_text" | "show_integer",
             params,
             1,
-            false,
+            I64,
         ) if let Some(operation) = HostIo::from_name(field)
             && operation.parameters() == params =>
         {
@@ -398,6 +417,7 @@ fn function_names(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ValueKind {
     Integer,
+    Integer32,
     Text,
 }
 
@@ -405,12 +425,13 @@ impl ValueKind {
     fn name(self) -> &'static str {
         match self {
             Self::Integer => "integer",
+            Self::Integer32 => "i32 integer",
             Self::Text => "text",
         }
     }
 }
 
-use ValueKind::{Integer, Text};
+use ValueKind::{Integer, Integer32, Text};
 
 struct Operation {
     instruction: Instruction,
@@ -462,9 +483,12 @@ impl Calls<'_> {
         let index = reader.uint()?;
         if let Some(import) = self.imports.get(index) {
             return match import {
-                HostImport::PrintInteger => {
-                    Ok(Operation::integers(Instruction::PrintInteger, 1, false))
-                }
+                HostImport::PrintInteger(kind) => Ok(Operation {
+                    instruction: Instruction::PrintInteger,
+                    consumed: 1,
+                    result: None,
+                    expects: Some(*kind),
+                }),
                 HostImport::PrintNewline => {
                     Ok(Operation::integers(Instruction::PrintNewline, 0, false))
                 }
@@ -492,16 +516,20 @@ impl Calls<'_> {
         Err(reader.error("unsupported call target"))
     }
 
-    fn read_static_text(&self, reader: &mut Reader<'_>) -> Result<Operation> {
-        let unsupported = "unsupported opcode 0x41 outside a static text host call";
-        let offset = reader.address()?;
-        reader.expect(0x41, unsupported)?;
-        let length = reader.address()?;
-        reader.expect(0x10, unsupported)?;
-        let (instruction, result) = match self.imports.get(reader.uint()?) {
+    fn read_static_text(&self, reader: &mut Reader<'_>, address: i32) -> Result<Option<Operation>> {
+        let mut lookahead = *reader;
+        if !lookahead.take_if(0x41) {
+            return Ok(None);
+        }
+        let length = lookahead.address()?;
+        if !lookahead.take_if(0x10) {
+            return Ok(None);
+        }
+        let offset = u64::from(address as u32);
+        let (instruction, result) = match self.imports.get(lookahead.uint()?) {
             Some(HostImport::PrintText) => (
                 Instruction::PrintText(self.memory.read_text(
-                    reader,
+                    &lookahead,
                     offset,
                     length,
                     "print_text",
@@ -510,21 +538,22 @@ impl Calls<'_> {
             ),
             Some(HostImport::TextValue) => (
                 Instruction::TextValue(self.memory.read_text(
-                    reader,
+                    &lookahead,
                     offset,
                     length,
                     "text_value",
                 )?),
                 Some(Text),
             ),
-            _ => return Err(reader.error(unsupported)),
+            _ => return Ok(None),
         };
-        Ok(Operation {
+        *reader = lookahead;
+        Ok(Some(Operation {
             instruction,
             consumed: 0,
             result,
             expects: None,
-        })
+        }))
     }
 }
 
@@ -535,7 +564,15 @@ fn read_operation(
     calls: &Calls<'_>,
 ) -> Result<Operation> {
     match opcode {
-        0x41 => calls.read_static_text(reader),
+        0x41 => {
+            let value = reader.leb(32, true)? as i32;
+            Ok(calls.read_static_text(reader, value)?.unwrap_or(Operation {
+                instruction: Instruction::Push(f64::from(value)),
+                consumed: 0,
+                result: Some(Integer32),
+                expects: None,
+            }))
+        }
         0x42 => Ok(Operation::integers(
             Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
             0,
@@ -624,7 +661,7 @@ impl BodyValues {
         }
         if let Instruction::Store(slot) = operation.instruction {
             let actual = popped[0];
-            if self.locals[slot].is_some_and(|kind| kind != actual) {
+            if self.locals[slot].map_or(actual == Integer32, |kind| kind != actual) {
                 return Err(reader.error("unsupported reinterpretation of a local value"));
             }
             self.locals[slot] = Some(actual);
@@ -645,20 +682,29 @@ impl BodyValues {
     }
 }
 
-fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<usize> {
-    let locals = reader.vector(|reader| {
+fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<Vec<Option<ValueKind>>> {
+    let groups = reader.vector(|reader| {
         let count = reader.uint()?;
-        reader.expect(0x7e, "only i64 locals are supported")?;
+        let kind = match reader.byte()? {
+            0x7e => None,
+            0x7f => Some(Integer32),
+            _ => return Err(reader.error("only i32 and i64 locals are supported")),
+        };
         if count > MAX_ITEMS {
             return Err(reader.error("too many local slots"));
         }
-        Ok(count)
+        Ok((count, kind))
     })?;
-    let slots = params + locals.into_iter().sum::<usize>();
+    let slots = params + groups.iter().map(|(count, _)| count).sum::<usize>();
     if slots > MAX_ITEMS {
         return Err(reader.error("too many local slots"));
     }
-    Ok(slots)
+    let mut locals = Vec::with_capacity(slots);
+    locals.resize(params, Some(Integer));
+    for (count, kind) in groups {
+        locals.resize(locals.len() + count, kind);
+    }
+    Ok(locals)
 }
 
 fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<Procedure> {
@@ -669,17 +715,16 @@ fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<
     if name == "main" && (params != 0 || results != 0) {
         return Err(reader.error("main must have no parameters or results"));
     }
-    let slots = local_slots(&mut reader, params)?;
+    let locals = local_slots(&mut reader, params)?;
     let mut used = calls.names.iter().cloned().collect();
-    let mut slot_names = (0..slots)
+    let mut slot_names = (0..locals.len())
         .map(|slot| fresh_name(format!("wasm_local{slot}"), &mut used))
         .collect::<Vec<_>>();
     let mut code = Vec::new();
     let mut values = BodyValues {
         stack: Vec::new(),
-        locals: vec![None; slots],
+        locals,
     };
-    values.locals[..params].fill(Some(Integer));
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
         if matches!(opcode, 0x0f | 0x0b) {
@@ -752,7 +797,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let imports = read_vector(parts[2].take(), |item| read_import(item, &types))?;
     let signatures = read_vector(parts[3].take(), |item| {
         let signature = signature(item, &types)?;
-        if signature.text_parameters {
+        if signature.parameter_type != Parameters::I64 {
             return Err(item.error("only i64 parameters are supported in defined functions"));
         }
         Ok(signature)
