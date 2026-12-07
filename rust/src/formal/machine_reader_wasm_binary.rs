@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
+use super::machine_reader_i32 as i32_operations;
 use super::machine_reader_shared::{
     MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, i32_add_procedure, i32_subtract_procedure,
     integer, procedure, program, signed_remainder_procedure, wasm_memory_text,
@@ -16,8 +17,6 @@ mod memory_operations;
 use memory_operations::{
     WordMemory, mark_array, memory_initializers, read_copy_immediates, validate_memory,
 };
-#[path = "machine_reader_wasm_i32.rs"]
-mod i32_operations;
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;

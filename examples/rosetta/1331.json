@@ -1,0 +1,29 @@
+{
+  "revision": 420406,
+  "source": "function factorial(number) {\n  if (number <= 1) {\n    return 1;\n  }\n  return number * factorial(number - 1);\n}\n\nconsole.log(factorial(0));\nconsole.log(factorial(1));\nconsole.log(factorial(5));\nconsole.log(factorial(10));\n",
+  "sources": {
+    "c": "#include <stdio.h>\n\nint factorial(int number) {\n    int product = 1;\n    while (number > 1) {\n        product *= number;\n        --number;\n    }\n    return product;\n}\n\nint main(void) {\n    printf(\"%d\\n\", factorial(0));\n    printf(\"%d\\n\", factorial(1));\n    printf(\"%d\\n\", factorial(5));\n    printf(\"%d\\n\", factorial(10));\n    return 0;\n}\n",
+    "cpp": "#include <iostream>\n\nint factorial(int n) {\n    if (n > 1) {\n        return factorial(n - 1) * n;\n    }\n    return 1;\n}\n\nint main() {\n    std::cout << factorial(0) << std::endl;\n    std::cout << factorial(1) << std::endl;\n    std::cout << factorial(5) << std::endl;\n    std::cout << factorial(10) << std::endl;\n    return 0;\n}\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc factorial(n int) int {\n    result := 1\n    for factor := 2; factor <= n; factor++ {\n        result = result * factor\n    }\n    return result\n}\n\nfunc main() {\n    fmt.Println(factorial(0))\n    fmt.Println(factorial(1))\n    fmt.Println(factorial(5))\n    fmt.Println(factorial(10))\n}\n",
+    "java": "public final class Main {\n    private static int factorial(int number) {\n        int product = 1;\n        for (int factor = 2; factor <= number; ++factor) {\n            product = product * factor;\n        }\n        return product;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(factorial(0));\n        System.out.println(factorial(1));\n        System.out.println(factorial(5));\n        System.out.println(factorial(10));\n    }\n}\n",
+    "lua": "local function factorial(n)\n    local total = 1\n    for factor = 2, n do\n        total = factor * total\n    end\n    return total\nend\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
+    "python": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
+    "ruby": "def factorial(number)\n  if number > 1\n    return factorial(number - 1) * number\n  end\n  return 1\nend\n\nputs factorial(0)\nputs factorial(1)\nputs factorial(5)\nputs factorial(10)\n",
+    "rust": "fn factorial(number: i64) -> i64 {\n    let mut total = 1;\n    for value in 2..=number {\n        total = total * value;\n    }\n    total\n}\n\nfn main() {\n    println!(\"{}\", factorial(0));\n    println!(\"{}\", factorial(1));\n    println!(\"{}\", factorial(5));\n    println!(\"{}\", factorial(10));\n}\n",
+    "typescript": "function factorial(n: number): number {\n  let value = 1;\n  while (n > 1) {\n    value *= n;\n    n -= 1;\n  }\n  return value;\n}\n\nconsole.log(factorial(0));\nconsole.log(factorial(1));\nconsole.log(factorial(5));\nconsole.log(factorial(10));\n",
+    "wat": "(module\n  (import \"env\" \"print_integer\" (func $number (param i64)))\n  (import \"env\" \"print_newline\" (func $line))\n\n  (func $factorial (param $remaining i64) (result i64)\n    (local $product i64)\n    i64.const 1\n    local.set $product\n    local.get $remaining\n    i64.const 1\n    i64.gt_s\n    if\n      loop $multiply\n        local.get $product\n        local.get $remaining\n        i64.mul\n        local.set $product\n        local.get $remaining\n        i64.const 1\n        i64.sub\n        local.set $remaining\n        local.get $remaining\n        i64.const 1\n        i64.gt_s\n        br_if $multiply\n      end\n    end\n    local.get $product\n    return\n  )\n\n  (func (export \"main\")\n    i64.const 0\n    call $factorial\n    call $number\n    call $line\n    i64.const 1\n    call $factorial\n    call $number\n    call $line\n    i64.const 5\n    call $factorial\n    call $number\n    call $line\n    i64.const 10\n    call $factorial\n    call $number\n    call $line\n  )\n)\n"
+  },
+  "runs": [
+    {
+      "stdout": "1\n1\n120\n3628800\n"
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABDQNgAX4AYAAAYAF+AX4CKQIDZW52DXByaW50X2ludGVnZXIAAANlbnYNcHJpbnRfbmV3bGluZQABAwMCAgEHCAEEbWFpbgADClACKwEBfkIBIQEgAEIBVQRAA0AgASAAfiEBIABCAX0hACAAQgFVDQALCyABDwsiAEIAEAIQABABQgEQAhAAEAFCBRACEAAQAUIKEAIQABABCw=="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAHQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsKAA4ADwcAEAwAEQASAQAETWFpbgEACWZhY3RvcmlhbAEABChJKUkKABQAFQcAFgwAFwAYAQATamF2YS9pby9QcmludFN0cmVhbQEAB3ByaW50bG4BAAQoSSlWAQAEQ29kZQEADVN0YWNrTWFwVGFibGUBAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgAxAA4AAgAAAAAAAwABAAUABgABABkAAAARAAEAAQAAAAUqtwABsQAAAAAACgARABIAAQAZAAAAMQACAAMAAAAVBDwFPRwaowANGxxoPIQCAaf/9BusAAAAAQAaAAAACgAC/QAEAQH6AA4ACQAbABwAAQAZAAAANgACAAEAAAAqsgAHA7gADbYAE7IABwS4AA22ABOyAAcIuAANtgATsgAHEAq4AA22ABOxAAAAAAAA"
+    ]
+  }
+}

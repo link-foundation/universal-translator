@@ -1,6 +1,7 @@
 //! Integer helpers with signed i32 intermediates, including on C targets.
 
-use super::{Instruction, Procedure, procedure};
+use super::lowering::{Instruction, Procedure};
+use super::machine_reader_shared::procedure;
 use Instruction::{Arithmetic, Call, CompareJump, Jump, Label, Load, Push, Return, Store};
 
 const MIN: f64 = i32::MIN as f64;

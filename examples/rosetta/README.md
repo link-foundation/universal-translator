@@ -48,6 +48,26 @@ java -cp .cache/rosetta-hello-world Main
 bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator
 ```
 
+## Factorial
+
+The reference recurses and the standalone Java and WebAssembly programs use
+loops. The expected observations cover `0!`, `1!`, `5!` and `10!`. The binary
+fixtures in `1331.json` come from the Java and WAT sources below.
+
+```sh
+mkdir -p .cache/rosetta-factorial
+javac --release 8 -g:none -d .cache/rosetta-factorial examples/rosetta/factorial/Main.java
+wat2wasm examples/rosetta/factorial/factorial.wat -o .cache/rosetta-factorial/factorial.wasm
+java -cp .cache/rosetta-factorial Main
+node examples/programs/run-wasm.mjs .cache/rosetta-factorial/factorial.wasm
+LUA=lua5.3 node scripts/check-rosetta.mjs probe 1331 javascript,c,cpp,go,java,lua,python,ruby,rust,typescript,wat
+```
+
+Compile `examples/programs/binary/IntegerProducts.java` with `javac --release 8 -g:none`
+and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
+product regression. Pass the built Rust translator as the last argument to
+either probe to compare both engines.
+
 ## Independent LLVM fixtures
 
 _Hello world/Text_ declares `puts` and passes it a private string constant. _Empty program_ defines `main` without external declarations. The UTF-8 regression uses an explicit entry label and a string with bytes after the first NUL. The reader lifts the bytes before NUL to text and preserves the newline added by `puts`.

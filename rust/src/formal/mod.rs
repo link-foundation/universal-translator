@@ -34,6 +34,7 @@ mod machine_managed_io;
 mod machine_native_io;
 pub mod machine_reader;
 pub mod machine_reader_assembly;
+mod machine_reader_i32;
 pub mod machine_reader_jvm_class;
 pub mod machine_reader_llvm;
 pub mod machine_reader_shared;

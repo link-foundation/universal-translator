@@ -5,6 +5,7 @@ import {
   program,
   signedRemainderProcedure,
 } from './machine-reader-shared.js';
+import { i32MultiplyProcedure } from './machine-reader-i32.js';
 import {
   jvmArrayIndex,
   jvmArrayIndexProcedure,
@@ -57,6 +58,7 @@ const stdout = { type: 'stdout', width: 1 };
 const stringBuilder = 'java/lang/StringBuilder';
 const addHelper = 'jvm_i32_add';
 const subtractHelper = 'jvm_i32_subtract';
+const multiplyHelper = 'jvm_i32_multiply';
 const remainderHelper = 'jvm_i32_remainder';
 
 function verificationType(body, pool, code) {
@@ -246,6 +248,7 @@ const binaryOperations = new Map([
   [0x6c, ['divide', (a, b) => a / b]],
   [0x70, ['remainder', (a, b) => a % b]],
 ]);
+const wrappingI32Opcodes = new Set([0x60, 0x64, 0x68]);
 
 const integerBranches = [
   'equal',
@@ -649,7 +652,7 @@ class MethodBody {
   }
 
   arithmetic(opcode) {
-    if (opcode === 0x60 || opcode === 0x64) {
+    if (wrappingI32Opcodes.has(opcode)) {
       this.i32Arithmetic(opcode);
       return;
     }
@@ -696,21 +699,22 @@ class MethodBody {
   i32Arithmetic(opcode) {
     const right = this.pop('int').value;
     const left = this.pop('int').value;
-    const subtract = opcode === 0x64;
+    const calculate = binaryOperations.get(opcode)[1];
     const value =
       left === undefined || right === undefined
         ? undefined
-        : BigInt.asIntN(32, subtract ? left - right : left + right);
+        : BigInt.asIntN(32, calculate(left, right));
+    let helper = addHelper;
     this.usesI32Add = true;
-    if (subtract) {
+    if (opcode === 0x64) {
       this.usesI32Subtract = true;
+      helper = subtractHelper;
     }
-    this.pushInteger(
-      'int',
-      value,
-      ['call', subtract ? subtractHelper : addHelper, 2],
-      true
-    );
+    if (opcode === 0x68) {
+      this.usesI32Multiply = true;
+      helper = multiplyHelper;
+    }
+    this.pushInteger('int', value, ['call', helper, 2], true);
   }
 
   virtualCall() {
@@ -901,6 +905,9 @@ class MethodBody {
     }
     if (this.usesI32Subtract) {
       procedures.push(i32SubtractProcedure(subtractHelper, addHelper));
+    }
+    if (this.usesI32Multiply) {
+      procedures.push(i32MultiplyProcedure(multiplyHelper, addHelper));
     }
     if (this.usesI32Remainder) {
       procedures.push(signedRemainderProcedure(remainderHelper));

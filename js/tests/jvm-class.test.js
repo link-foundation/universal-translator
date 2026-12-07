@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -429,6 +430,40 @@ describe('JVM pre-tested loops', () => {
 });
 
 describe('JVM signed integer arithmetic', () => {
+  it('lifts variable products with exactly the JVM low 32 bits', () => {
+    const bytes = readFileSync(
+      new URL(
+        '../../examples/programs/binary/IntegerProducts.class',
+        import.meta.url
+      )
+    );
+    const machine = readJvmClass(bytes);
+    const product = machine.functions.find(
+      ({ name }) => name === 'jvm_method1'
+    );
+    expect(
+      product.code.some(
+        ([op, name, arity]) =>
+          op === 'call' && name === 'jvm_i32_multiply' && arity === 2
+      )
+    ).toBe(true);
+    const translator = createTranslator();
+    const source = translator.translateJvmClass(bytes, 'javascript');
+    expect(
+      checkEquivalence(translator, {
+        source: bytes,
+        from: 'jvm-class',
+        to: 'javascript',
+        translation: source,
+      }).differences
+    ).toEqual([]);
+    const actual = execFileSync(process.execPath, ['-'], {
+      input: source,
+      encoding: 'utf8',
+    });
+    expect(actual).toBe('-2147483648\n1\n0\n-2\n-63\n-51\n');
+  });
+
   it('lifts wrapping addition and subtraction even for loop-carried operands', () => {
     const bytes = readFileSync(
       new URL(

@@ -1,12 +1,15 @@
 //! Java class files, JVMS §4, with a subset of §6 instructions.
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_reader_i32 as i32_operations;
 use super::machine_reader_shared::{
     i32_add_procedure, i32_subtract_procedure, signed_remainder_procedure,
 };
 use crate::meta::GrammarError;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "machine_reader_jvm_arithmetic.rs"]
+mod arithmetic;
 #[path = "machine_reader_jvm_arrays.rs"]
 mod arrays;
 #[path = "machine_reader_jvm_files.rs"]
@@ -27,6 +30,7 @@ const PRINT_STREAM: &str = "Ljava/io/PrintStream;";
 const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
 const ADD_HELPER: &str = "jvm_i32_add";
 const SUBTRACT_HELPER: &str = "jvm_i32_subtract";
+const MULTIPLY_HELPER: &str = "jvm_i32_multiply";
 const REMAINDER_HELPER: &str = "jvm_i32_remainder";
 type Result<T> = std::result::Result<T, GrammarError>;
 
@@ -596,6 +600,7 @@ struct MainBody<'source, 'pool, 'methods> {
     frames: StackMaps<'pool>,
     uses_i32_add: bool,
     uses_i32_subtract: bool,
+    uses_i32_multiply: bool,
     uses_i32_remainder: bool,
     uses_array_index: bool,
     branch_depth: usize,
@@ -932,7 +937,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     }
 
     fn arithmetic(&mut self, opcode: u8) -> Result<()> {
-        if matches!(opcode, 0x60 | 0x64) {
+        if matches!(opcode, 0x60 | 0x64 | 0x68) {
             return self.i32_arithmetic(opcode);
         }
         if opcode == 0x70 {
@@ -980,28 +985,6 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             }
         };
         self.push_integer(kind, Some(value), Instruction::Arithmetic(name), true)
-    }
-
-    fn i32_arithmetic(&mut self, opcode: u8) -> Result<()> {
-        let right = self.number(Kind::Int)?;
-        let left = self.number(Kind::Int)?;
-        let subtract = opcode == 0x64;
-        let value = left.zip(right).map(|(left, right)| {
-            let (left, right) = (left as i32, right as i32);
-            i64::from(if subtract {
-                left.wrapping_sub(right)
-            } else {
-                left.wrapping_add(right)
-            })
-        });
-        self.uses_i32_add = true;
-        self.uses_i32_subtract |= subtract;
-        let name = if subtract {
-            SUBTRACT_HELPER
-        } else {
-            ADD_HELPER
-        };
-        self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
     }
 
     fn virtual_call(&mut self) -> Result<()> {
@@ -1433,6 +1416,12 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if self.uses_i32_subtract {
             functions.push(i32_subtract_procedure(
                 SUBTRACT_HELPER.into(),
+                ADD_HELPER.into(),
+            ));
+        }
+        if self.uses_i32_multiply {
+            functions.push(i32_operations::multiply(
+                MULTIPLY_HELPER.into(),
                 ADD_HELPER.into(),
             ));
         }

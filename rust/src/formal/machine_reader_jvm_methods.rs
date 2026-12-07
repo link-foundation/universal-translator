@@ -231,6 +231,7 @@ fn read_code<'source, 'pool>(
         frames,
         uses_i32_add: false,
         uses_i32_subtract: false,
+        uses_i32_multiply: false,
         uses_i32_remainder: false,
         uses_array_index: false,
         branch_depth: 0,

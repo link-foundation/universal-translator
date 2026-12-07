@@ -533,6 +533,7 @@ jobs:
           LUA=lua5.3 bun scripts/check-rosetta.mjs probe 563 \
             javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat \
             target/debug/universal-translator
+          LUA=lua5.3 bun scripts/check-rosetta.mjs probe 1331 javascript,c,cpp,go,java,lua,python,ruby,rust,typescript,wat target/debug/universal-translator
           bun experiments/issue-57-session/repeat-a-string-binaries.mjs target/debug/universal-translator
           bun experiments/issue-57-session/java-string-builders.mjs target/debug/universal-translator
           bun experiments/issue-57-session/file-byte-operations.mjs target/debug/universal-translator

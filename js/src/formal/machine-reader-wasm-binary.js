@@ -13,7 +13,7 @@ import {
   i32AndProcedure,
   i32MultiplyProcedure,
   i32Procedure,
-} from './machine-reader-wasm-i32.js';
+} from './machine-reader-i32.js';
 import {
   validateWasmMemory,
   WasmMemoryAccess,
