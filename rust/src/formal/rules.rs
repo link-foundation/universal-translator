@@ -122,6 +122,7 @@ pub fn meaning_rules() -> Vec<Rule> {
         rule("concatenationToInterpolation", |program, settings| {
             normalize_concatenation(program, split_version(&settings.from).0 == "cpp")
         }),
+        rule("raiseBufferedGmlLines", super::gml_output::raise),
         rule(
             "normalizeObjectiveCConditions",
             super::objpak::normalize_objc_conditions,

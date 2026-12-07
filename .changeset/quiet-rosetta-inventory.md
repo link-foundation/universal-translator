@@ -71,3 +71,5 @@ Read and write closed scalar loops with ordered SQLite output before each state 
 Preserve Kotlin writes without a line break and recognize Dart `stdout.writeln` as line output in both translators.
 
 Read bounded Zig for ranges and verify Loops/For against independent programs in 120 textual targets and two binary formats.
+
+Lower bounded literal writes to complete GameMaker output lines and lift the native accumulator pattern back to portable nested loops in both engines.

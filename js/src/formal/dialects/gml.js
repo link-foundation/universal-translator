@@ -2,8 +2,27 @@
 // whose output is show_debug_message and whose template strings are
 // $"text {value}". Arrays are spelled in array-spellings.js.
 
+import { lowerBufferedGmlLines } from '../gml-output.js';
+
 const emitter = (Base) =>
   class GameMakerEmitter extends Base {
+    program(program) {
+      return super.program(lowerBufferedGmlLines(program));
+    }
+
+    countingLoop({ variable, start, end, body, step }) {
+      if (step) {
+        throw new Error('GameMaker counting loops require a unit step');
+      }
+      const initial = this.expression(start);
+      const limit = this.expression(end, 5);
+      this.openBlock(
+        `for (var ${variable} = ${initial}; ${variable} < ${limit}; ${variable}++)`
+      );
+      this.body(body);
+      this.closeBlock();
+    }
+
     quote(value) {
       if (!value.includes('\0')) {
         return super.quote(value);

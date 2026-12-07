@@ -63,6 +63,50 @@ console.log(3 + (-8 % 3) * 2);`;
   );
 });
 
+it('round-trips bounded GameMaker loops that build a line', () => {
+  const source = readFileSync(
+    new URL('../../examples/rosetta/loops-for/triangle.gml', import.meta.url),
+    'utf8'
+  );
+  const canonical = `
+for (let width = 1; width < 6; width++) {
+  for (let column = 0; column < width; column++) {
+    process.stdout.write("*");
+  }
+  console.log("");
+}`;
+  for (const [input, from, to, translation] of [
+    [source, 'gml', 'javascript', canonical],
+    [canonical, 'javascript', 'gml', undefined],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source: input,
+      from,
+      to,
+      translation,
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.equivalent).toBe(true);
+  }
+  const collision = `const utLine0 = "keep";\n${canonical}\nconsole.log(utLine0);`;
+  expect(translator.translate(collision, 'javascript', 'gml')).toContain(
+    'var utLine1 = "";'
+  );
+  const reused = `${source}\nshow_debug_message(row);`;
+  expect(translator.translate(reused, 'gml', 'javascript')).toContain(
+    'console.log(row);'
+  );
+  for (const unsafe of [
+    canonical.replace('width < 6', 'width < 9007199254740991'),
+    canonical.replace('write("*")', 'write(compute())'),
+    canonical.replace('console.log("");', ''),
+  ]) {
+    expect(() => translator.translate(unsafe, 'javascript', 'gml')).toThrow(
+      'writes whole lines only'
+    );
+  }
+});
+
 it('reads pure conditional Rocq definitions and fixpoints', () => {
   const source = readFileSync(
     new URL(

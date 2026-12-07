@@ -232,3 +232,7 @@ formats. The controlled builder covers 71 profiles. Both Zig readers
 recognize the independent nested range program while both writers still emit
 counted while continuations. GML whole-line lowering, SQLite nested output,
 and Swift 1 execution are open. [Fixture recipe](../../examples/rosetta/README.md#loopsfor)
+
+GameMaker now has an independently authored Loops/For source. Its bounded
+local buffer keeps output line endings and lifts back to nested loops in both
+engines. This brings Loops/For to 121 verified textual targets.

@@ -176,12 +176,13 @@ node examples/programs/run-wasm.mjs .cache/rosetta-loops-for/loops-for.wasm
 LUA=lua5.3 node scripts/check-rosetta.mjs probe 1170 javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat
 ```
 
-Both translators have verified 120 textual targets and two binary inputs.
-GML, SQL and Swift 1 still need verified textual fixtures. The focused
+Both translators have verified 121 textual targets and two binary inputs.
+SQL and Swift 1 still need verified textual fixtures. GameMaker builds each
+line in its inner loop and writes it once at the end. The focused
 native and controlled probes below also run in cross-language CI.
 
 ```sh
-bun scripts/check-rosetta.mjs probe 1170 arm64,cil,dart,gas,jvm,kotlin,lean,llvm,nasm,rocq,zig target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 1170 arm64,cil,dart,gas,gml,jvm,kotlin,lean,llvm,nasm,rocq,zig target/debug/universal-translator
 node experiments/issue-57-session/build-controlled-loops-for.mjs --check
 profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 bun scripts/check-rosetta.mjs probe 1170 "$profiles" target/debug/universal-translator

@@ -17,6 +17,7 @@ pub(crate) mod documentation;
 pub mod emitter;
 mod exceptions;
 pub mod for_each;
+mod gml_output;
 pub mod interpolation;
 pub(crate) mod io;
 mod java_nio;

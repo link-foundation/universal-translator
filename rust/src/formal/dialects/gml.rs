@@ -11,6 +11,27 @@ pub(crate) struct GameMaker;
 impl ParserDialect for GameMaker {}
 
 impl EmitterDialect for GameMaker {
+    fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        e.base_program(&crate::formal::gml_output::lower(program))
+    }
+
+    fn counting_loop(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.node("step").is_some() {
+            return Err(GrammarError::new(
+                "GameMaker counting loops require a unit step",
+            ));
+        }
+        let variable = statement.str("variable").unwrap_or_default();
+        let initial = e.expression(field(statement, "start")?)?;
+        let limit = e.expression_in(field(statement, "end")?, 5.0)?;
+        e.open_block(&format!(
+            "for (var {variable} = {initial}; {variable} < {limit}; {variable}++)"
+        ));
+        e.body(field(statement, "body")?)?;
+        e.close_block();
+        Ok(())
+    }
+
     fn quote(&self, e: &Emitter, value: &str) -> String {
         if !value.contains('\0') {
             return e.base_quote(value);

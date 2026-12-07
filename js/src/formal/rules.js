@@ -35,6 +35,7 @@ import {
 import { recognizeSteppedRanges } from './stepped-range.js';
 import { recognizeRealPrinting as unwrapRealPrinting } from './real-printing.js';
 import { lowerTextRepetition } from './text-repetition.js';
+import { raiseBufferedGmlLines } from './gml-output.js';
 import { lowerJavaStringBuilders } from './java-string-builders.js';
 import { lowerJavaNio } from './java-nio.js';
 import { recognizeRecordInstances } from './record-instances.js';
@@ -1063,6 +1064,7 @@ export const meaningRules = [
   raiseForEach,
   raiseIntegerArithmetic,
   concatenationToInterpolation,
+  raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
 ];
 

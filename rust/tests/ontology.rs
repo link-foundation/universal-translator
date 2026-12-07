@@ -110,6 +110,53 @@ console.log(3 + (-8 % 3) * 2);"#;
 }
 
 #[test]
+fn round_trips_bounded_gamemaker_loops_that_build_a_line() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/loops-for/triangle.gml");
+    let canonical = r#"
+for (let width = 1; width < 6; width++) {
+    for (let column = 0; column < width; column++) {
+        process.stdout.write("*");
+    }
+    console.log("");
+}
+"#;
+    for (input, from, expected, to) in [
+        (source, "gml", Some(canonical), "javascript"),
+        (canonical, "javascript", None, "gml"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (expected, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let collision = format!("const utLine0 = \"keep\";\n{canonical}\nconsole.log(utLine0);");
+    let output = translator
+        .translate(&collision, "javascript", "gml", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("var utLine1 = \"\";"));
+    let reused = format!("{source}\nshow_debug_message(row);");
+    let output = translator
+        .translate(&reused, "gml", "javascript", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("console.log(row);"));
+    for input in [
+        canonical.replace("width < 6", "width < 9007199254740991"),
+        canonical.replace("write(\"*\")", "write(compute())"),
+        canonical.replace("console.log(\"\");", ""),
+    ] {
+        let error = translator
+            .translate(&input, "javascript", "gml", Mode::Literal)
+            .unwrap_err();
+        assert!(error.to_string().contains("writes whole lines only"));
+    }
+}
+
+#[test]
 fn reads_pure_conditional_rocq_definitions_and_fixpoints() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/rocq-conditional-result.v");

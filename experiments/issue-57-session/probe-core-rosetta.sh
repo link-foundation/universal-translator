@@ -18,7 +18,7 @@ bun scripts/check-rosetta.mjs probe 1172 \
 bun scripts/check-rosetta.mjs probe 1170 \
   javascript,bash,c,cpp,go,java,lua,perl,php,python,r,ruby,rust,typescript,wat "$translator"
 bun scripts/check-rosetta.mjs probe 1170 \
-  arm64,cil,dart,gas,jvm,kotlin,lean,llvm,nasm,rocq,zig "$translator"
+  arm64,cil,dart,gas,gml,jvm,kotlin,lean,llvm,nasm,rocq,zig "$translator"
 bun scripts/check-rosetta.mjs probe 1173 \
   javascript,c,cpp,go,java,lua,lua@5.1,perl,php,python,r,ruby,rust,typescript "$translator"
 bun scripts/check-rosetta.mjs probe 5330 \
