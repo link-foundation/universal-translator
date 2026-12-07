@@ -504,6 +504,9 @@ describe('translation checks', () => {
       'bun examples/programs/write-natural.mjs --check',
       'bun scripts/check-requirements.mjs',
       'cargo test --locked',
+      'bash scripts/check-cross-language.sh',
+    ]);
+    expectOrdered(readWorkflow('scripts/check-cross-language.sh'), [
       'bun scripts/update-meta-grammar.mjs --check',
       'bun experiments/verify-syntax-exchange.mjs',
       'bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator',
