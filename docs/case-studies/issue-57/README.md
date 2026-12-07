@@ -407,6 +407,8 @@ Pascal, Lean, Jasmin, MATLAB, LLVM IR, Zig and CIL add seven independent textual
 
 The checks-only run on the preceding native-edition revision reported 1,792 incomplete contracts at line 228 and verified live membership at line 241. [Inventory job](data/ci/47877124580-job-146831711712.log.gz)
 
+The independent NASM, GNU assembly and AArch64 programs now pass all nine Greatest common divisor cases through both engines. In the GNU assembly program, the native machine computes the remainder and stacks it before overwriting an operand. Both lifters had delayed the expression until after the write. They now save the affected stack values in order before changing the slot. The regression lifts a native result of 42 that both engines previously translated to 102, and checks that the saved name survives recursive read-back without shadowing a parameter. Four independent textual sources remain. [Assembly regression](../../../experiments/issue-57-session/gas-stacked-value.s) · [Native and regression evidence](data/2026-12-06-continuation/gcd-native-assembly.log.gz)
+
 The inventory gate on `4bbedecd` again reported 1,792 incomplete contracts at line 240. A Cloudflare HTTP 403 blocked live membership verification at line 253. The aggregate reported the inventory as the sole failing job at line 285. [Inventory job](data/ci/47873085077-job-146817520241.log.gz) · [Pipeline Status](data/ci/47873085077-job-146820552593.log.gz)
 
 The Java 1.4 revision's inventory job reports 1,792 incomplete contracts at line 242 and verifies their membership at line 255. [Java 1.4 revision inventory job](data/ci/47870523524-job-146808418948.log.gz)
