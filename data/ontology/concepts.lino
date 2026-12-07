@@ -114,6 +114,7 @@ ontology:
     binding: call strlen php
     binding: call string.len lua
     binding: call String.utf8ByteSize lean
+    binding: property len zig
     binding: property length d
     binding: property utf8ByteSize lean
   library-print-line:

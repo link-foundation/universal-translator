@@ -519,6 +519,10 @@ const qualifiedScalarLengths = {
     call: 'unicode.runeLen',
     imports: ['import unicode', 'import std/unicode'],
   },
+  zig: {
+    call: 'std.unicode.utf8CountCodepoints',
+    imports: ['const std = @ import ( std ) ;'],
+  },
 };
 
 function qualifiedLengthCall(
@@ -529,7 +533,6 @@ function qualifiedLengthCall(
   shadowed,
   imports
 ) {
-  const { callee, arguments: args } = current;
   if (
     (language === 'java' && version !== '1.4') ||
     (['groovy', 'kotlin', 'scala'].includes(language) &&
@@ -538,16 +541,26 @@ function qualifiedLengthCall(
   ) {
     return wholeCodePointCount(current, typeOf, language);
   }
+
+  return importedScalarCount(current, language, typeOf, shadowed, imports);
+}
+
+function importedScalarCount(current, language, typeOf, shadowed, imports) {
+  const { callee, arguments: args } = current;
   const [value] = args;
   const binding = qualifiedScalarLengths[language];
   if (
     binding?.call === callee &&
+    (language !== 'zig' || current.catchUnreachable) &&
     binding.imports.some((source) => imports.has(source)) &&
     !shadowed(callee.split('.')[0]) &&
     args.length === 1 &&
     typeOf(value) === 'text'
   ) {
     return textLengthOperation('TextLength', value, callee);
+  }
+  if (language === 'zig' && binding.call === callee) {
+    return { ...current, unresolvedMember: callee };
   }
   return undefined;
 }

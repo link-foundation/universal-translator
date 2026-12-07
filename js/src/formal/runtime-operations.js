@@ -37,6 +37,7 @@ const nulEscapes = {
   perl: '\\x00',
   lua: '\\000',
   lean: '\\x00',
+  zig: '\\x00',
   d: '\\x00',
   nim: '\\x00',
   rust: '\\u{0}',

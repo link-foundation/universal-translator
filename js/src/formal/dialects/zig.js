@@ -5,7 +5,7 @@
 // the program does not use is discarded with `_ =`.
 
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
-import { decodeEscapes, SyntaxError } from '../lexer.js';
+import { SyntaxError } from '../lexer.js';
 import { sourceType } from '../type-metadata.js';
 import {
   buildsText,
@@ -32,6 +32,42 @@ const placeholders = {
 const builtins = { divTrunc: 'divide', rem: 'remainder' };
 // Arrays of n values live as long as the function, in pages of memory.
 const allocator = 'std.heap.page_allocator';
+
+// Zig's \x escapes supply individual bytes. Decode the whole literal so
+// escaped UTF-8 sequences and ordinary Unicode source text can be mixed.
+function zigText(raw) {
+  const encoder = new globalThis.TextEncoder();
+  const bytes = [];
+  const escapes = { n: '\n', r: '\r', t: '\t', '\\': '\\', '"': '"', "'": "'" };
+  const parts = /[^\\]+|\\(?:x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|.)/guy;
+  while (parts.lastIndex < raw.length) {
+    const [part] = parts.exec(raw) ?? [];
+    if (part?.startsWith('\\x') && part.length === 4) {
+      bytes.push(Number.parseInt(part.slice(2), 16));
+      continue;
+    }
+    let value = part;
+    if (part?.startsWith('\\u{')) {
+      const codePoint = Number.parseInt(part.slice(3, -1), 16);
+      if (codePoint >= 0xd800 && codePoint <= 0xdfff) {
+        throw new RangeError();
+      }
+      value = String.fromCodePoint(codePoint);
+    } else if (part?.startsWith('\\')) {
+      value = escapes[part[1]];
+    }
+    if (value === undefined) {
+      throw new TypeError();
+    }
+    for (const byte of encoder.encode(value)) {
+      bytes.push(byte);
+    }
+  }
+  return new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  }).decode(Uint8Array.from(bytes));
+}
 
 // The parts of a print format: {d}, {s} and {} take the next value, and
 // {{ and }} are braces.
@@ -281,12 +317,23 @@ const printParser = (Base) =>
       return this.formattedPrint(format, values);
     }
 
+    textLiteral(token) {
+      try {
+        return text(zigText(token.value));
+      } catch {
+        throw new SyntaxError(
+          'Zig string literal is outside the UTF-8 text subset',
+          token.line
+        );
+      }
+    }
+
     // The text a format token and its values print.
     formattedPrint(format, values) {
       if (format.type !== 'text') {
         throw new SyntaxError('A format must be text', format.line);
       }
-      const written = decodeEscapes(format.value);
+      const written = this.textLiteral(format).value;
       const newline = written.endsWith('\n');
       const parts = formatParts(
         newline ? written.slice(0, -1) : written,
@@ -376,6 +423,29 @@ const parser = (Base) =>
         this.expect(')');
       }
       return node('While', { condition, update, body: this.block() });
+    }
+
+    postfix() {
+      const value = super.postfix();
+      if (
+        value.kind === 'Call' &&
+        value.callee === 'std.unicode.utf8CountCodepoints' &&
+        !value.catchUnreachable
+      ) {
+        this.expect('catch');
+        this.expect('unreachable');
+        if (
+          ![',', ';', ')', '}', ']'].includes(this.peek().value) &&
+          this.peek().type !== 'end'
+        ) {
+          throw new SyntaxError(
+            'Group the Zig UTF-8 count before using it in an expression',
+            this.peek().line
+          );
+        }
+        return { ...value, catchUnreachable: true };
+      }
+      return value;
     }
 
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
@@ -601,10 +671,12 @@ const emitter = (Base) =>
     }
 
     prelude(program) {
-      // Printing and the allocator of filled arrays need the standard
-      // library.
+      // Printing, allocation and scalar counting use the standard library.
       const lines =
-        this.writes || this.allocates || this.builtText
+        this.writes ||
+        this.allocates ||
+        this.builtText ||
+        this.runtimeOperations.has('TextLength')
           ? ['const std = @import("std");']
           : [];
       if (this.writes) {

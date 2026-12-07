@@ -926,14 +926,20 @@ pub(super) fn resolve_expression(
     let callee = current.str("callee").filter(|_| current.is("Call"))?;
     let root = callee.split(['.', ':']).next()?;
     let shadowed = |word: &str| shadowed(word) || source.lua_bindings.contains(word);
+    let zig_count = language == "zig" && callee == "std.unicode.utf8CountCodepoints";
     if shadowed(root) {
-        return None;
+        return zig_count.then(|| current.clone().with("unresolvedMember", callee));
     }
     let args = current.nodes("arguments");
     let standard_scalar_count: &[&str] = match (language, callee) {
         ("d", "std.utf.count") => &["import std.utf"],
         ("go", "utf8.RuneCountInString") => &["import \"unicode/utf8\""],
         ("nim", "unicode.runeLen") => &["import unicode", "import std/unicode"],
+        ("zig", "std.unicode.utf8CountCodepoints")
+            if current.flag("catchUnreachable") == Some(true) =>
+        {
+            &["const std = @ import ( std ) ;"]
+        }
         _ => &[],
     };
     if standard_scalar_count
@@ -943,6 +949,9 @@ pub(super) fn resolve_expression(
         && type_of(text).as_deref() == Some("text")
     {
         return text_length("TextLength", (*text).clone(), callee);
+    }
+    if zig_count {
+        return Some(current.clone().with("unresolvedMember", callee));
     }
     let configured = match language {
         "csharp" | "vb" => {

@@ -62,6 +62,8 @@ Pass comma-separated targets after the Rust executable to run a subset, such as 
 
 The Bash source uses `C.UTF-8` inside one command substitution for the scalar count and `C` inside another for the byte count. Run the Bash selection under either parent locale on a system where both locales are installed. [Bash source](string-length/length.sh)
 
+Use the `lean,zig` selection with Lean 4 and Zig 0.17.1. The native probes also check a leading byte-order mark and an embedded NUL. The Zig probe mixes byte escapes and literal Unicode in the same string. [Lean source](string-length/length.lean) · [Zig source](string-length/length.zig)
+
 Use `csharp,csharp@5,vb,scala,scala@2.9,groovy` for the JVM and .NET sources. Install the pinned Scala 2.9 wrappers with `experiments/issue-57-session/install-legacy-runtimes.sh` and add their `bin` directory to `PATH` when selecting that edition.
 
 Use the `controlled` selection to check all 71 controlled language profiles. Rebuild the standalone inputs from each profile's print syntax with `node experiments/issue-57-session/build-controlled-string-length.mjs`.

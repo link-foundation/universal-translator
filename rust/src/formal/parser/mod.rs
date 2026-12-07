@@ -10,7 +10,7 @@ use super::dialects::shared::comment_node;
 use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
 use super::interpolation::{Piece, split_interpolation};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
-use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, tokenize};
+use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, tokenize, zig_text};
 use super::numbers::{BINARY_LEVELS, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
@@ -1464,6 +1464,14 @@ impl Parser {
     }
 
     pub(crate) fn text_literal(&self, token: &Token) -> Parsed {
+        if self.syntax.id == "zig" {
+            return zig_text(&token.value).map(text).ok_or_else(|| {
+                GrammarError::syntax(
+                    "Zig string literal is outside the UTF-8 text subset",
+                    token.line,
+                )
+            });
+        }
         let single = token.quote == Some('\'');
         if single && self.syntax.id == "cpp" {
             return Ok(Node::new("CppCharacter").with("raw", token.value.clone()));

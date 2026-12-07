@@ -160,6 +160,10 @@
     "TextLength": "def @NAME@ (text : String) : Int := Int.ofNat (String.length text)",
     "TextUtf8Length": "def @NAME@ (text : String) : Int := Int.ofNat (String.utf8ByteSize text)"
   },
+  "zig": {
+    "TextLength": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(std.unicode.utf8CountCodepoints(text) catch unreachable);\n}",
+    "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}"
+  },
   "julia": {
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"

@@ -9,7 +9,7 @@ use std::collections::{HashSet, VecDeque};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::array_spellings::is_array_declaration;
 use crate::formal::emitter::{Emitter, Format, Result, field};
-use crate::formal::lexer::{Token, TokenType, decode_escapes};
+use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser, source_type};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number, text, walk};
@@ -303,6 +303,25 @@ impl ParserDialect for Zig {
             .with("body", p.block()?))
     }
 
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        let value = p.base_postfix()?;
+        if value.is("Call")
+            && value.str("callee") == Some("std.unicode.utf8CountCodepoints")
+            && value.flag("catchUnreachable") != Some(true)
+        {
+            p.expect("catch")?;
+            p.expect("unreachable")?;
+            if !matches!(p.value(0), "," | ";" | ")" | "}" | "]") && p.kind(0) != TokenType::End {
+                return Err(GrammarError::syntax(
+                    "Group the Zig UTF-8 count before using it in an expression",
+                    p.current().line,
+                ));
+            }
+            return Ok(value.with("catchUnreachable", true));
+        }
+        Ok(value)
+    }
+
     /// @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     /// change the integer type, and .{ a, b } is an array literal.
     fn primary(&self, p: &mut Parser) -> Parsed {
@@ -438,7 +457,7 @@ fn legacy_print(p: &mut Parser, length: usize) -> Parsed {
     }
     p.expect(")")?;
     p.end_statement()?;
-    formatted_print(&format, values)
+    formatted_print(p, &format, values)
 }
 
 /// out.print("format\n", .{ values }) catch {};
@@ -452,20 +471,21 @@ fn print_statement(p: &mut Parser) -> Parsed {
         p.expect(word)?;
     }
     p.end_statement()?;
-    formatted_print(&format, values)
+    formatted_print(p, &format, values)
 }
 
 /// The text a format token and its values print.
-fn formatted_print(format: &Token, values: Vec<Node>) -> Parsed {
+fn formatted_print(p: &Parser, format: &Token, values: Vec<Node>) -> Parsed {
     if format.kind != TokenType::Text {
         return Err(GrammarError::syntax("A format must be text", format.line));
     }
-    let written = decode_escapes(&format.value);
+    let literal = p.text_literal(format)?;
+    let written = literal.str("value").unwrap_or_default();
     let newline = written.ends_with('\n');
     let written = if newline {
         &written[..written.len() - 1]
     } else {
-        &written
+        written
     };
     let mut parts = format_parts(written, values);
     let value = if parts.len() > 1 {
@@ -749,13 +769,18 @@ impl EmitterDialect for Zig {
     }
 
     fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
-        // Printing and the allocator of filled arrays need the standard
-        // library.
+        // Printing, allocation and scalar counting use the standard library.
         let Writing {
             writes, allocates, ..
         } = *e.state::<Writing>();
         let mut lines = Vec::new();
-        if writes || allocates || e.built_text {
+        if writes
+            || allocates
+            || e.built_text
+            || e.runtime_operations
+                .iter()
+                .any(|(kind, _)| *kind == "TextLength")
+        {
             lines.push("const std = @import(\"std\");".to_owned());
         }
         if writes {

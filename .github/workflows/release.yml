@@ -699,12 +699,16 @@ jobs:
             bun examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
 
       - name: Build the shared Rosetta Code translator
-        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
+        if: matrix.target-group == 'other'
         env:
           CARGO_BUILD_JOBS: '1'
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo build --locked --bin universal-translator
+
+      - name: Verify native Lean and Zig string length
+        if: matrix.target-group == 'other'
+        run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator lean,zig
 
       - name: Upload the Rosetta Code translator
         if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'

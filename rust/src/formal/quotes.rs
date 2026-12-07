@@ -11,7 +11,7 @@ impl Emitter {
         let nul = match self.id() {
             "javascript" | "typescript" | "python" | "ruby" | "go" | "java" | "csharp"
             | "kotlin" | "dart" => Some("\\u0000"),
-            "php" | "perl" | "d" | "nim" | "lean" => Some("\\x00"),
+            "php" | "perl" | "d" | "nim" | "lean" | "zig" => Some("\\x00"),
             "lua" | "cpp" => Some("\\000"),
             "rust" | "swift" => Some("\\u{0}"),
             _ => None,

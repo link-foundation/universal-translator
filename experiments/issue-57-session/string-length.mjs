@@ -26,7 +26,6 @@ const defaultTargets = [
   'go',
   'java',
   'julia',
-  'lean',
   'lua',
   'lua@5.1',
   'nim',
@@ -181,6 +180,23 @@ for (const target of targets) {
       verifyPair({ source: javascript, runs }, target, engine);
       verifySource({ sources: { lean: source }, runs }, target, engine);
       console.log(`PASS ${engine.name} Lean byte-order mark and NUL`);
+    }
+  }
+  if (target === 'zig') {
+    const source = independent.replace(
+      'report("");',
+      'report("\\u{FEFF}\\x00\\xc3\\xa9😀 ");'
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n5\n11\n' }];
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\\uFEFF\\u0000é😀 ");'
+    );
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { zig: source }, runs }, target, engine);
+      console.log(`PASS ${engine.name} Zig byte escapes and text boundaries`);
     }
   }
 }

@@ -213,6 +213,12 @@ describe('Standard library text length views', () => {
     ['scala@2.9', 'Main.scala', ['"UTF-8"', '"UTF-16"'], 'TextUtf8Length'],
     ['groovy', 'length.groovy', ['"UTF-8"', '"UTF-16"'], 'TextUtf8Length'],
     ['lean', 'length.lean', ['String.length', 'String.isEmpty'], 'TextLength'],
+    [
+      'zig',
+      'length.zig',
+      ['@import("std")', '@import("custom")'],
+      'TextLength',
+    ],
   ]) {
     it(`reads ${language} scalar counts and byte lengths from native source`, () => {
       const source = readFileSync(
@@ -318,6 +324,31 @@ console.log(double(new TextEncoder().encode(sample).length));`;
     expect(termsOf(translator.toMeta(array, 'lean')).has('TextLength')).toBe(
       false
     );
+  });
+});
+
+describe('Zig UTF-8 length operations', () => {
+  const source = readFileSync(
+    'examples/rosetta/string-length/length.zig',
+    'utf8'
+  );
+
+  it('counts valid UTF-8 byte escapes and preserves NUL inside the slice', () => {
+    const escaped = source
+      .replace('report("");', 'report("\\u{FEFF}\\x00\\xc3\\xa9😀 ");')
+      .replace(
+        'std.unicode.utf8CountCodepoints(sample) catch unreachable',
+        '(std.unicode.utf8CountCodepoints(sample) catch unreachable)'
+      );
+    expect(native(translator.translate(escaped, 'zig', 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n5\n11\n'
+    );
+    expect(() =>
+      translator.toMeta(escaped.replace('\\xc3\\xa9', '\\xff'), 'zig')
+    ).toThrow('Zig string literal is outside the UTF-8 text subset');
+    expect(() =>
+      translator.toMeta(escaped.replace('catch unreachable', 'catch 0'), 'zig')
+    ).toThrow('unreachable');
   });
 });
 
