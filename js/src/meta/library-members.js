@@ -1012,6 +1012,16 @@ export function resolveLibraryExpression(
     return current;
   }
   const { id, version } = splitVersion(language);
+  if (
+    current.kind === 'CUnsignedCharCast' &&
+    ['c', 'objc'].includes(id) &&
+    current.operand.kind === 'Index'
+  ) {
+    const { array, index } = current.operand;
+    if (typeOf(array) === 'text' && typeOf(index) === 'integer') {
+      return runtimeOperation('TextUtf8Byte', [array, index]);
+    }
+  }
   if (current.kind === 'Binary') {
     return (
       binaryTextLengths[id]?.(current, {

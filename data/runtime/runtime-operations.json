@@ -67,6 +67,7 @@
     "TextCompare": "func @NAME@(left string, right string) int {\n    if left < right {\n        return -1\n    }\n    if left > right {\n        return 1\n    }\n    return 0\n}"
   },
   "c": {
+    "TextUtf8Byte": "static int @NAME@(const char *text, int index) {\n    if (index < 0) return 0;\n    while (index > 0 && *text) {\n        ++text;\n        --index;\n    }\n    return index == 0 ? (unsigned char)*text : 0;\n}",
     "TextUtf8Length": "static int @NAME@(const char *text) {\n    int length = 0;\n    while (*text++) ++length;\n    return length;\n}",
     "TextLength": "static int @NAME@(const char *text) {\n    int length = 0;\n    for (const unsigned char *p = (const unsigned char *)text; *p; ++p) {\n        if ((*p & 0xC0) != 0x80) ++length;\n    }\n    return length;\n}",
     "TextCompare": "static int @NAME@(const char *left, const char *right) {\n    const unsigned char *a = (const unsigned char *)left;\n    const unsigned char *b = (const unsigned char *)right;\n    while (*a && *a == *b) {\n        ++a;\n        ++b;\n    }\n    return (*a > *b) - (*a < *b);\n}",

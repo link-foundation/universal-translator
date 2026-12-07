@@ -1310,6 +1310,11 @@ ontology:
   Sub:
     is: node
     surface: vb
+  CUnsignedCharCast:
+    is: expression
+    carries: operand
+    operand: expression
+    gloss: 'a C conversion to unsigned char whose operand may denote a UTF-8 byte in a text object'
   CppStringLiteral:
     is: expression
     carries: raw

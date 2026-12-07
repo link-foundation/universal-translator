@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use super::language_id::split_version;
 use super::names::{declared_names, neutral_name};
 use super::ontology::library_spellings;
+use super::runtime_operations::operation;
 use super::{Node, name, text};
 
 const ABS: &str = "library-absolute-value";
@@ -839,6 +840,15 @@ pub(super) fn resolve_expression(
         return None;
     }
     let (language, version) = split_version(language);
+    if current.is("CUnsignedCharCast")
+        && matches!(language, "c" | "objc")
+        && let Some(operand) = current.node("operand").filter(|node| node.is("Index"))
+        && let (Some(array), Some(index)) = (operand.node("array"), operand.node("index"))
+        && type_of(array).as_deref() == Some("text")
+        && type_of(index).as_deref() == Some("integer")
+    {
+        return operation("TextUtf8Byte")?.expression(vec![array.clone(), index.clone()]);
+    }
     if current.is("Binary") && language == "ada" {
         return ada_text_lengths(current, &type_of, source, &shadowed);
     }

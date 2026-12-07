@@ -88,6 +88,25 @@ console.log(new TextEncoder().encode(sample).length);
       console.log(`PASS ${engine.name} Ada text assignment changes length`);
     }
   }
+  if (target === 'c' || target === 'objc') {
+    const source = independent.replace('""', '"\uFEFFé😀 "');
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\uFEFFé😀 ");'
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n4\n10\n' }];
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { [target]: source }, runs }, target, engine);
+      const generated = engine.translate(source, target, target);
+      engine.assertMeaning(source, generated, target, target);
+      assertBehavior(observeProgram, generated, target, runs);
+      console.log(
+        `PASS ${engine.name} ${target} unsigned-byte counts at UTF-8 boundaries`
+      );
+    }
+  }
   if (target === 'cpp') {
     // Both overloads take a character pointer. Only an explicit count can
     // include the embedded null byte in the resulting string.

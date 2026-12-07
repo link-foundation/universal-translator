@@ -191,11 +191,22 @@ const withArrayConstructors = (Base) =>
     cast() {
       const castType = this.peek(1).value;
       const cppChar = this.syntax.id === 'cpp' && castType === 'char';
+      const family = this.syntax.family ?? this.syntax.id;
+      if (
+        ['c', 'objc'].includes(family) &&
+        this.is('(') &&
+        castType === 'unsigned' &&
+        this.is('char', 2) &&
+        this.is(')', 3)
+      ) {
+        this.position += 4;
+        return node('CUnsignedCharCast', { operand: this.unary() });
+      }
       if (
         this.is('(') &&
         (castTypes.has(castType) || cppChar) &&
         this.is(')', 2) &&
-        ['c', 'objc', 'cpp'].includes(this.syntax.family ?? this.syntax.id)
+        ['c', 'objc', 'cpp'].includes(family)
       ) {
         this.position += 3;
         const operand = this.unary();

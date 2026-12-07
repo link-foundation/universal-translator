@@ -445,7 +445,12 @@ export const runners = {
   objc: {
     tool: objc,
     run: (file, _library, execution) => {
-      if (execution) {
+      if (
+        execution ||
+        /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
+          readFileSync(file, 'utf8')
+        )
+      ) {
         const prefix = run('bash', [objpakBuild]).trim();
         const env = {
           ...process.env,

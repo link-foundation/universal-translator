@@ -706,9 +706,9 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo build --locked --bin universal-translator
 
-      - name: Verify native Ada, Bash, Lean, Octave and Zig string length
+      - name: Verify native Ada, Bash, C, Lean, Objective-C, Octave and Zig string length
         if: matrix.target-group == 'other'
-        run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,lean,matlab,zig
+        run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,c,lean,matlab,objc,zig
 
       - name: Verify native GameMaker string length
         if: matrix.target-group == 'other'

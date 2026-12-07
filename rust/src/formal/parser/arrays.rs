@@ -329,6 +329,17 @@ impl Parser {
     fn cast(&mut self) -> Parsed<Option<Node>> {
         let cast_type = self.value(1);
         let cpp_char = self.syntax.id == "cpp" && cast_type == "char";
+        if ["c", "objc"].contains(&self.family())
+            && self.is("(")
+            && cast_type == "unsigned"
+            && self.is_at("char", 2)
+            && self.is_at(")", 3)
+        {
+            self.position += 4;
+            return Ok(Some(
+                Node::new("CUnsignedCharCast").with("operand", self.unary()?),
+            ));
+        }
         if self.is("(")
             && (CAST_TYPES.contains(&cast_type) || cpp_char)
             && self.is_at(")", 2)
