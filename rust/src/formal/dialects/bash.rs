@@ -1008,6 +1008,9 @@ impl EmitterDialect for Bash {
         let value = field(statement, "value")?;
         let empty = value.is("Text") && value.str("value") == Some("");
         if statement.flag("newline") == Some(true) {
+            if matches!(value.kind.as_str(), "TextLength" | "TextUtf8Length") {
+                return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
+            }
             if empty {
                 return Ok("echo".to_owned());
             }

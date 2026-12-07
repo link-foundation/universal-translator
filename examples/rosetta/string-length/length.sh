@@ -2,8 +2,10 @@
 
 report() {
     local sample=$1
-    local scalars=$(LC_ALL='C.UTF-8'; builtin printf '%s' "${#sample}")
-    local octets=$(LC_ALL='C'; builtin printf '%s' "${#sample}")
+    local scalars
+    local octets
+    scalars=$(LC_ALL='C.UTF-8'; builtin printf '%s' "${#sample}")
+    octets=$(LC_ALL='C'; builtin printf '%s' "${#sample}")
     echo "$scalars"
     echo "$octets"
 }

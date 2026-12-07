@@ -792,6 +792,9 @@ const statementEmitter = (Base) =>
     print({ value, newline }) {
       const empty = value.kind === 'Text' && value.value === '';
       if (newline) {
+        if (value.kind === 'TextLength' || value.kind === 'TextUtf8Length') {
+          return `printf '%s\\n' ${this.word(value)}`;
+        }
         return empty ? 'echo' : `echo ${this.word(value)}`;
       }
       return `printf '%s' ${this.word(value)}`;

@@ -8,5 +8,5 @@ ut_scalar_length() {
 }
 
 input='a😀é'
-echo "$(ut_scalar_length "$input")"
-echo "$(ut_scalar_length '')"
+printf '%s\n' "$(ut_scalar_length "$input")"
+printf '%s\n' "$(ut_scalar_length '')"

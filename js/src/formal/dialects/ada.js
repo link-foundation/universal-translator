@@ -662,6 +662,11 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.builtText = buildsText(program);
+      walk(program, ({ kind, type }) => {
+        if (kind === 'Declaration' && type === 'text') {
+          this.builtText = true;
+        }
+      });
       prepareRuntimeOperations(this, program);
       this.depth = 1;
       const announced = this.announcements(program.functions);

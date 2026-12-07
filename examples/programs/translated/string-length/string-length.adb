@@ -1,6 +1,7 @@
 -- Count the scalar values in a text
 
 with Ada.Text_IO; use Ada.Text_IO;
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 procedure Main is
@@ -12,10 +13,10 @@ procedure Main is
         return Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (" " & Text)'Length - 1;
     end ut_scalar_length;
 
-    Input : String;
+    Input : Unbounded_String;
 
 begin
-    Input := "a😀é";
-    Put (ut_scalar_length(Input), 0); New_Line;
-    Put (ut_scalar_length(""), 0); New_Line;
+    Input := Ada.Strings.Unbounded.To_Unbounded_String ("a😀é");
+    Put (ut_scalar_length(Ada.Strings.Unbounded.To_String (Input)), 0); New_Line;
+    Put (ut_scalar_length(Ada.Strings.Unbounded.To_String (Ada.Strings.Unbounded.To_Unbounded_String (""))), 0); New_Line;
 end Main;

@@ -575,10 +575,11 @@ describe('translation checks', () => {
       "ROSETTA_SHARD_COUNT: '64'",
     ]);
     expectOrdered(native, [
-      '- name: Build the shared Rosetta Code translator',
-      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'",
+      "- name: Build the shared Rosetta Code translator\n        if: matrix.target-group == 'other'",
       'cargo build --locked --bin universal-translator',
+      '- name: Verify native machine string length',
       '- name: Upload the Rosetta Code translator',
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'",
       'name: rosetta-translator',
       'if-no-files-found: error',
     ]);

@@ -74,6 +74,20 @@ for (const target of targets) {
       console.log(`PASS ${engine.name} independent ${target} string length`);
     }
   }
+  if (target === 'ada') {
+    const source = `let sample = "é";
+console.log(Array.from(sample).length);
+console.log(new TextEncoder().encode(sample).length);
+sample = "é😀 ";
+console.log(Array.from(sample).length);
+console.log(new TextEncoder().encode(sample).length);
+`;
+    const runs = [{ stdout: '1\n2\n4\n8\n' }];
+    for (const engine of engines) {
+      verifyPair({ source, runs }, target, engine);
+      console.log(`PASS ${engine.name} Ada text assignment changes length`);
+    }
+  }
   if (target === 'cpp') {
     // Both overloads take a character pointer. Only an explicit count can
     // include the embedded null byte in the resulting string.

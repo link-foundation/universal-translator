@@ -26,6 +26,8 @@ fn base_name(id: &str) -> &'static str {
 pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
     if matches!(e.id(), "pascal" | "ada" | "zig") {
         let (mut interpolations, mut printed) = (0, 0);
+        let mut ada_text_storage = false;
+        let ada = e.id() == "ada";
         walk(program, |current| {
             if current.is("Interpolation") {
                 interpolations += 1;
@@ -33,8 +35,11 @@ pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
             if current.is("Print") && current.node("value").is_some_and(|v| v.is("Interpolation")) {
                 printed += 1;
             }
+            if ada && current.is("Declaration") && current.str("type") == Some("text") {
+                ada_text_storage = true;
+            }
         });
-        e.built_text = interpolations > printed;
+        e.built_text = interpolations > printed || ada_text_storage;
     }
     if !ROUTINES.contains_key(runtime_id(e.id())) {
         return;

@@ -682,10 +682,10 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     );
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
-    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\n";
+    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\nfor letter in word:\n    print(letter)\n";
     assert_eq!(
         declined(text, "python", "bash"),
-        ["text-indexing", "text-length"]
+        ["text-character-iteration", "text-indexing"]
     );
     let error = translator
         .translate(text, "python", "bash", Mode::default())
@@ -693,7 +693,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     assert!(
         error
             .to_string()
-            .starts_with("bash does not support text-indexing: "),
+            .starts_with("bash does not support text-character-iteration: "),
         "{error}"
     );
     // A language writes back what was read from it, and words describe
