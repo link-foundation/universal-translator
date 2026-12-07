@@ -774,6 +774,27 @@ fn compile(description: Description) -> Result<Language, String> {
     };
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
+    if language.templates.get("for-stepped").is_none() {
+        // Keep the profile's loop wording and use the shared quoted operation
+        // for the counting range, including its exclusive bound and stride.
+        let range = super::schema::technical(
+            (&language.quotes.0, &language.quotes.1),
+            "range",
+            &["start", "end", "step"],
+        );
+        let variants = language
+            .templates
+            .get("for")
+            .into_iter()
+            .flatten()
+            .filter_map(|text| {
+                let (prefix, bounds) = text.split_once("{start}")?;
+                let (middle, suffix) = bounds.split_once("{last}")?;
+                (!middle.contains(['{', '}'])).then(|| format!("{prefix}{range}{suffix}"))
+            })
+            .collect();
+        language.templates.insert("for-stepped", variants);
+    }
     for (key, texts) in &language.templates.entries {
         let variants = texts
             .iter()

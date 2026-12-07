@@ -383,6 +383,7 @@ describe('CI execution budgets', () => {
       'rosetta-binaries',
       'controlled',
       'controlled-arithmetic',
+      'controlled-loops',
       'file-io',
       'portable',
     ]);

@@ -74,11 +74,51 @@ function fizzBuzz({ phrase, block, line, name, text }) {
   ].join('\n');
 }
 
+function steppedProgressions({ block, line, name }) {
+  const term = name('term');
+  const multiple = name('multiple');
+  return [
+    block(0, 'for-stepped', { variable: term, start: -4, end: 8, step: 3 }),
+    line(1, 'print-line', { value: term }),
+    block(0, 'for-stepped', { variable: multiple, start: 0, end: 11, step: 5 }),
+    line(1, 'print-line', { value: multiple }),
+    '',
+  ].join('\n');
+}
+
+function doors({ phrase, block, line, name }) {
+  const door = name('door');
+  const divisor = name('divisor');
+  const remainder = name('remainder');
+  const state = name('state');
+  const toggle = phrase('subtract', { left: 1, right: state });
+  return [
+    block(0, 'for', { variable: door, start: 1, last: 100 }),
+    line(1, 'declare', { name: state, value: 0 }),
+    block(1, 'for', { variable: divisor, start: 1, last: door }),
+    line(2, 'declare', {
+      name: remainder,
+      value: phrase('remainder', { left: door, right: divisor }),
+    }),
+    block(2, 'if', {
+      condition: phrase('equal', { left: remainder, right: 0 }),
+    }),
+    line(3, 'assign', { name: state, value: toggle }),
+    block(1, 'if', {
+      condition: phrase('equal', { left: state, right: 1 }),
+    }),
+    line(2, 'print-line', { value: door }),
+    '',
+  ].join('\n');
+}
+
 const check = process.argv.includes('--check');
 const profiles = naturalLanguageIds();
 for (const [page, program] of [
   [1331, factorial],
   [563, fizzBuzz],
+  [2331, steppedProgressions],
+  [564, doors],
 ]) {
   const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
   const contract = JSON.parse(await readFile(path, 'utf8'));

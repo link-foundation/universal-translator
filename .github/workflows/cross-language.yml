@@ -30,6 +30,8 @@ jobs:
             budget: 660
           - group: controlled-arithmetic
             budget: 1200
+          - group: controlled-loops
+            budget: 1380
           - group: file-io
             budget: 1200
           - group: portable

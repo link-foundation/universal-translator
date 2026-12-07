@@ -5,18 +5,13 @@ import {
   checkDescription,
   checkText,
   createTranslator,
-  naturalLanguage,
   naturalLanguageIds,
 } from '../../js/src/index.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 
 const translator = createTranslator();
 const python = process.env.PYTHON ?? 'python';
-const profiles = process.argv.includes('--natural')
-  ? naturalLanguageIds().filter(
-      (id) => naturalLanguage(id).templates['for-stepped']?.length
-    )
-  : [];
+const profiles = process.argv.includes('--natural') ? naturalLanguageIds() : [];
 
 for (const profile of profiles) {
   assert.deepEqual(checkDescription(profile), [], profile);

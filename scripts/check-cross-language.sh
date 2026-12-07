@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|file-io|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|file-io|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|portable]" >&2
     exit 2
     ;;
 esac
@@ -51,7 +51,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bash experiments/issue-57-session/probe-greeting-editions.sh "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-arithmetic ]]; then
+if [[ "$phase" == all || "$phase" == controlled* ]]; then
   profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 fi
 
@@ -59,14 +59,20 @@ if [[ "$phase" == all || "$phase" == controlled ]]; then
   bun experiments/issue-57-session/string-length.mjs "$translator" controlled
   bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --check
   bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator" controlled
-  bun experiments/issue-57-session/build-controlled-loops-for.mjs --check
-  bun scripts/check-rosetta.mjs probe 1170 "$profiles" "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-arithmetic ]]; then
   bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check
   bun scripts/check-rosetta.mjs probe 1331 "$profiles" "$translator"
   bun scripts/check-rosetta.mjs probe 563 "$profiles" "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == controlled-loops ]]; then
+  bun experiments/issue-57-session/build-controlled-loops-for.mjs --check
+  bun scripts/check-rosetta.mjs probe 1170 "$profiles" "$translator"
+  PYTHON=python3 bun experiments/issue-57-session/python-stepped-range.mjs --natural
+  bun scripts/check-rosetta.mjs probe 2331 "$profiles" "$translator"
+  bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == file-io ]]; then

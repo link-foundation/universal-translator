@@ -5,7 +5,7 @@
 
 use universal_translator::Mode;
 use universal_translator::meta::{Node, walk};
-use universal_translator::natural::{natural_language, natural_language_ids};
+use universal_translator::natural::natural_language_ids;
 use universal_translator::translator::{Translator, language_ids, meaning_difference};
 
 const SOURCE: &str = "const numbers = [3, 4, 5];
@@ -251,19 +251,7 @@ fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
     let meta = translator
         .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
         .unwrap();
-    let profiles: Vec<_> = natural_language_ids()
-        .into_iter()
-        .filter(|id| {
-            natural_language(id)
-                .unwrap()
-                .templates
-                .get("for-stepped")
-                .is_some_and(|templates| !templates.is_empty())
-        })
-        .collect();
-    assert!(profiles.contains(&"english"));
-    assert!(profiles.contains(&"minimal-french"));
-    for profile in profiles {
+    for profile in natural_language_ids() {
         let written = translator
             .from_meta(&meta, profile, Some("python"), Mode::ContextDependent)
             .unwrap_or_else(|error| panic!("{profile}: {error}"));
@@ -276,6 +264,12 @@ fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
         "english",
     );
     assert!(signed.contains("For each index from 7 to 0 exclusive in steps of -2, repeat this:"));
+    let japanese = translate(
+        "for index in range(7, 0, -2):\n    print(index)\n",
+        "python",
+        "japanese",
+    );
+    assert!(japanese.contains("「range」 (7) (0) (-2)"));
 }
 
 #[test]

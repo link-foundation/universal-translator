@@ -256,3 +256,14 @@ Lua and Lua 5.1 now preserve signed literal integer strides in both
 translators, bringing the stepped-loop contract to nine textual targets.
 The native probe checks both signs, empty intervals and assignment to an
 iteration variable. [Regression](lua-stepped-range.mjs)
+
+The stepped-loop contract now verifies all 71 controlled profiles in both
+engines, for 80 textual targets and both binary formats. Profiles without
+their own stepped syntax use the local loop instruction and a quoted range
+operation. The separate native Python experiment verifies 284 round trips
+and checks evaluation order, empty intervals and a zero-step error.
+The controlled loops CI job also runs the previously timed-out Loops/For
+probe. [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/controlled-stepped-range.log.gz)
+
+Both engines pass the 100 doors contract with all 71 controlled fixtures and
+both binary formats. The contract now has 84 textual targets. [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/controlled-doors.log.gz)

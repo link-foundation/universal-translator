@@ -257,6 +257,15 @@ function compile(description) {
     ...derivedQueryTemplates(language),
     ...description.templates,
   };
+  if (!language.templates['for-stepped']) {
+    // Keep the profile's loop wording and use the shared quoted operation
+    // for the counting range, including its exclusive bound and stride.
+    const bounds = /\{start\}[^{}]*\{last\}/u;
+    const range = technicalSyntax(language, 'range', ['start', 'end', 'step']);
+    language.templates['for-stepped'] = language.templates.for
+      .filter((text) => bounds.test(text))
+      .map((text) => text.replace(bounds, () => range));
+  }
   language.compiled = Object.fromEntries(
     Object.entries(language.templates).map(([key, texts]) => [
       key,

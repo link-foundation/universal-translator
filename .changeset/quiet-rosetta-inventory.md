@@ -75,3 +75,5 @@ Read bounded Zig for ranges and verify Loops/For against independent programs in
 Lower bounded literal writes to complete GameMaker output lines and lift the native accumulator pattern back to portable nested loops in both engines.
 
 Compile bounded nested counted output to ordered recursive SQLite rows and lift the verified query pattern back to the same loops.
+
+Read and write stepped counting ranges in all controlled-language profiles in both translators. Keep existing localized syntax and provide a quoted range operation within each profile's own loop syntax.

@@ -207,8 +207,10 @@ The contract runs one loop with stride 3 across zero and another with stride 5
 that reaches its inclusive upper bound. The independent Python source uses
 exclusive bounds. Both Lua editions use native numeric loops with inclusive
 limits. The Java and WAT sources each call a reusable progression procedure
-for both inputs. Both engines have verified nine textual targets and the two
-binary inputs. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
+for both inputs. The 71 controlled profiles use their own loop instructions
+with either a localized step phrase or the quoted `range` operation.
+The native Python regression also checks evaluation order, empty ranges, a
+zero-step error and reassignment of a loop variable. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
 
 ```sh
 mkdir -p .cache/rosetta-loops-for-step
@@ -218,6 +220,10 @@ java -cp .cache/rosetta-loops-for-step Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-for-step/progression.wasm
 bun scripts/check-rosetta.mjs probe 2331 javascript,c,go,java,lua,lua@5.1,python,typescript,wat target/debug/universal-translator
 bun experiments/issue-57-session/lua-stepped-range.mjs target/debug/universal-translator
+profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
+bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check
+bun scripts/check-rosetta.mjs probe 2331 "$profiles" target/debug/universal-translator
+PYTHON=python3 bun experiments/issue-57-session/python-stepped-range.mjs --natural
 ```
 
 ## Loops/Foreach
@@ -396,7 +402,7 @@ node experiments/issue-57-session/100-doors-array-initializers.mjs
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
-The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader accepts the `i32` host print signature and locals, then stops at `loop` at byte 132. The JVM reader accepts the stack maps and primitive array allocation, then stops at `if_icmpgt` at byte 345. The independent Python input now reads into the stepped-range ontology and runs as generated JavaScript and TypeScript. Run `node experiments/issue-57-session/ecmascript-stepped-range.mjs` to check the native output and recursive read-back.
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe also lowers both binaries to the recursive ontology and checks that the generated programs print the same ten door numbers. The independent Python input uses a stepped range. Run `node experiments/issue-57-session/ecmascript-stepped-range.mjs` to check its generated JavaScript and TypeScript output and recursive read-back.
 
 Run `node experiments/issue-16-wasm-binary.mjs` to assemble and verify the separate [integer widths fixture](../programs/binary/wasm-integer-widths.wat) in WebAssembly, JavaScript and Python. It exercises typed locals and both widths of the integer print host import. Set `WASM_RUST_TRANSLATOR` to the built Rust translator to include both engines.
 
@@ -416,6 +422,15 @@ The independent C++, Go, Java, Kotlin, PHP, Ruby, Swift and TypeScript programs 
 
 ```sh
 node experiments/issue-57-session/100-doors-squares.mjs
+```
+
+The 71 controlled-language fixtures track one door's state at a time. They
+toggle that state once for each pass number that divides the door number and
+print the door number if it is open after all applicable passes.
+
+```sh
+profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
+bun scripts/check-rosetta.mjs probe 564 "$profiles" target/debug/universal-translator
 ```
 
 ## Greatest common divisor
