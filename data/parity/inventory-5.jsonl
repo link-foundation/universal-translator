@@ -1,3 +1,4 @@
+{"id":"rule-set:data/grammars/javascript/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/mapping.lino","sha256":"94cb133de58248016c7e5bdd7eb441fcf58daa721ec0be60c5a3edb03bbbe8b4"}]}}
 {"id":"rule-set:data/grammars/javascript/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/node-types.lino","sha256":"ef2499df7a26df5921b70f6ff255bf3cc0a47a3dc0fbcc50d26576f57b05eb01"}]}}
 {"id":"rule-set:data/grammars/python/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/coverage.lino","sha256":"1902e0bc0edb875ee33288f4f6ca50aefb07e040b19a6cba793c41ee20630e8c"}]}}
 {"id":"rule-set:data/grammars/python/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/grammar.lino","sha256":"64e6652db519b94f9675a543c43f279620aa191f94d902ec549d0885c65a66eb"}]}}
