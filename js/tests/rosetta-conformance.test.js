@@ -10,6 +10,7 @@ import {
   inventoryProblems,
   requireMatchingTargets,
   rosettaTargets,
+  selectTaskShard,
   verifyContract,
   verifyPair,
   verifySource,
@@ -19,6 +20,7 @@ import {
   checkCatalog,
   fetchCatalog,
   parseCatalog,
+  readCatalog,
   taskCategories,
 } from '../../scripts/rosetta-catalog.mjs';
 
@@ -27,6 +29,26 @@ const page = (pageid, revid) => ({
   ns: 0,
   title: `Task ${pageid}`,
   revisions: [{ revid }],
+});
+
+it('assigns every pinned task to exactly one verification shard', async () => {
+  const tasks = await readCatalog();
+  expect(selectTaskShard(tasks)).toEqual(tasks);
+  for (const count of [7, 64]) {
+    const shards = Array.from({ length: count }, (_, index) =>
+      selectTaskShard(tasks, `${index + 1}/${count}`)
+    );
+    const sizes = shards.map((shard) => shard.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(2);
+    expect(
+      shards.flat().sort((left, right) => left.pageid - right.pageid)
+    ).toEqual(tasks);
+  }
+  for (const invalid of ['0/2', '3/2', '1/0', '01/2', '1/2/3', '1/999999']) {
+    expect(() => selectTaskShard(tasks, invalid)).toThrow(
+      'Invalid Rosetta Code shard'
+    );
+  }
 });
 
 describe('Rosetta Code task catalog', () => {

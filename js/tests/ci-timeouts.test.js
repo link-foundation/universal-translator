@@ -281,6 +281,7 @@ describe('CI timeout policy', () => {
       'rosetta-inventory': 5,
       translation: 35,
       'native-translation': 100,
+      'rosetta-conformance': 100,
       'validate-docs': 5,
       release: 65,
       'instant-release': 65,
@@ -381,13 +382,14 @@ describe('CI execution budgets', () => {
   });
 
   it('allows a cold dependency install before running native translations', () => {
-    const budget = getStepBudgetSeconds(
-      releaseWorkflow,
-      'native-translation'
-    ).find(
-      (entry) => entry.label === 'Native translation dependency installation'
+    const toolchains = readFileSync(
+      '.github/actions/setup-native-toolchains/action.yml',
+      'utf8'
     );
-    expect(budget?.seconds).toBeGreaterThan(60);
+    const budget = toolchains.match(
+      /run-with-budget-warning\.sh (\d+) "Native translation dependency installation"/
+    )?.[1];
+    expect(Number(budget)).toBeGreaterThan(60);
   });
 
   it('keeps every declared step budget under the job backstop', () => {
@@ -407,6 +409,7 @@ describe('CI execution budgets', () => {
       'instant-release',
       'native-translation',
       'release',
+      'rosetta-conformance',
       'rosetta-inventory',
       'test',
       'translation',

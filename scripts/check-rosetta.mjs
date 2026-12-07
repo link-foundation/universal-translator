@@ -149,6 +149,18 @@ export function inventoryProblems(tasks, contracts) {
   });
 }
 
+export function selectTaskShard(tasks, shard = '1/1') {
+  const [, position, total] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
+  const index = Number(position);
+  const count = Number(total);
+  if (!position || index > count || count > tasks.length) {
+    throw new Error(
+      `Invalid Rosetta Code shard ${shard}. Use INDEX/COUNT with 1 <= INDEX <= COUNT <= ${tasks.length}.`
+    );
+  }
+  return tasks.filter((_, offset) => offset % count === index - 1);
+}
+
 export function assertBehavior(observe, code, target, runs) {
   for (const run of runs) {
     const written = Object.entries(run.written ?? {});
@@ -365,21 +377,35 @@ function probe(tasks, contracts, pageId, selection, binary) {
   }
 }
 
+function verifyTasks(tasks, contracts, binary, shard) {
+  const engines = [javascriptEngine(), rustEngine(binary)];
+  for (const task of tasks) {
+    verifyContract(contracts.get(task.pageid), task, engines, reportFailure);
+  }
+  if (!process.exitCode) {
+    const scope = shard ? ` (shard ${shard} of the pinned catalog)` : '';
+    console.log(
+      `Verified ${tasks.length} Rosetta Code tasks${scope} across ${rosettaTargets.length} targets in both engines`
+    );
+  }
+}
+
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
-       node scripts/check-rosetta.mjs verify <Rust translator>
+       node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]`;
 
 async function main(mode, ...args) {
   if (
     !(
       (mode === 'inventory' && args.length === 0) ||
-      (mode === 'verify' && args.length === 1) ||
+      (mode === 'verify' && [1, 2].includes(args.length)) ||
       (mode === 'probe' && [2, 3].includes(args.length))
     )
   ) {
     throw new Error(usage);
   }
   const tasks = await readCatalog();
+  const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
   const contracts = await loadContracts(tasks);
   if (mode === 'probe') {
     probe(tasks, contracts, ...args);
@@ -396,15 +422,7 @@ async function main(mode, ...args) {
       `${gaps.length} of ${tasks.length} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`
     );
   } else if (mode === 'verify') {
-    const engines = [javascriptEngine(), rustEngine(args[0])];
-    for (const task of tasks) {
-      verifyContract(contracts.get(task.pageid), task, engines, reportFailure);
-    }
-    if (!process.exitCode) {
-      console.log(
-        `Verified ${tasks.length} Rosetta Code tasks across ${rosettaTargets.length} targets in both engines`
-      );
-    }
+    verifyTasks(selected, contracts, ...args);
   } else {
     console.log(
       `Found current contracts for all ${tasks.length} Rosetta Code tasks`

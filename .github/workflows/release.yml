@@ -355,6 +355,8 @@ jobs:
     name: Rosetta Code task inventory
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -375,6 +377,16 @@ jobs:
         env:
           ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
+      - name: Plan verification shards
+        id: plan
+        env:
+          ROSETTA_SHARD_COUNT: '64'
+        run: |
+          node -e '
+            const count = Number(process.env.ROSETTA_SHARD_COUNT);
+            const shards = Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
+            console.log(`shards=${JSON.stringify(shards)}`);
+          ' >> "$GITHUB_OUTPUT"
 
   # Exercise the shared data with both implementations and an independent oracle.
   translation:
@@ -598,75 +610,16 @@ jobs:
           persist-credentials: false
 
       - name: Simulate fresh merge with base branch (PR only)
-        if: github.event_name == 'pull_request'
+        # Full Rosetta shards use the same event SHA as the compiler artifact.
+        if: github.event_name == 'pull_request' && needs.rosetta-inventory.result != 'success'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: bash scripts/simulate-fresh-merge.sh
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-          cache: npm
-
-      # A cold install materializes the pinned grammar from GitHub.
-      - name: Install native test dependencies
+      - name: Set up native translation toolchains
+        uses: ./.github/actions/setup-native-toolchains
         env:
           CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
-        run: bash scripts/run-with-budget-warning.sh 240 "Native translation dependency installation" bash scripts/install-native-test-dependencies.sh
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.x'
-
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Install native tools
-        # Free Pascal, GNAT and Octave are the largest packages.
-        timeout-minutes: 7
-        run: bash scripts/install-native-tools.sh
-
-      - name: Cache Dart, Julia, Scala, Groovy and Zig archives
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/tools-archives
-          key: native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1
-
-      - name: Install Dart, Julia, Scala, Groovy and Zig
-        timeout-minutes: 9
-        run: bash scripts/install-native-archives.sh
-
-      # Saved right after the install, so a cold build is kept even when a
-      # later step fails.
-      - name: Restore Lean and Rocq
-        id: provers-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.elan
-            ~/.opam
-          key: native-provers-lean4.35.0-rocq9.3.0-stdlib9.2.0-ocaml-system-noble
-
-      - name: Install Lean and Rocq
-        # A cached install takes seconds; a cold one builds Rocq and its
-        # standard library from source in about ten minutes.
-        timeout-minutes: 15
-        env:
-          CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}
-          OPAMYES: '1'
-          OPAMRETRIES: '3'
-        run: bash scripts/install-provers.sh
-
-      - name: Save Lean and Rocq
-        if: steps.provers-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.elan
-            ~/.opam
-          key: ${{ steps.provers-cache.outputs.cache-primary-key }}
-
       # The program matrices each have their own budget. Keep the focused
       # checks separate so a slow matrix does not spend their runtime budget.
       - name: Run every translation with its native toolchain
@@ -731,22 +684,66 @@ jobs:
           bash scripts/run-with-budget-warning.sh 540 "Common library translations" \
             bun examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
 
-      - name: Extract the pinned Rosetta Code runtimes
-        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
-        run: |
-          bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
-          echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
-
-      - name: Require every Rosetta Code task to translate and run
+      - name: Build the shared Rosetta Code translator
         if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
         env:
           CARGO_BUILD_JOBS: '1'
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'
-          LUA: lua5.4
+        run: cargo build --locked --bin universal-translator
+
+      - name: Upload the Rosetta Code translator
+        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-translator
+          path: target/debug/universal-translator
+          if-no-files-found: error
+          retention-days: 3
+
+  rosetta-conformance:
+    name: Rosetta Code conformance (shard ${{ matrix.shard }})
+    needs: [rosetta-inventory, native-translation]
+    if: |
+      needs.rosetta-inventory.result == 'success' &&
+      needs.native-translation.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.rosetta-inventory.outputs.shards) }}
+    env:
+      UT_JS_RUNTIME: bun
+      LUA: lua5.4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the Rosetta Code translator
+        uses: actions/download-artifact@v8
+        with:
+          name: rosetta-translator
+          path: target/debug
+
+      - name: Set up native translation toolchains
+        uses: ./.github/actions/setup-native-toolchains
+        env:
+          CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
+
+      - name: Extract the pinned Rosetta Code runtimes
         run: |
-          cargo build --locked --bin universal-translator
-          bun scripts/check-rosetta.mjs verify target/debug/universal-translator
+          bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
+          echo "$RUNNER_TEMP/rosetta-legacy/bin" >> "$GITHUB_PATH"
+
+      - name: Require this Rosetta Code shard to translate and run
+        env:
+          ROSETTA_SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x target/debug/universal-translator
+          bash scripts/run-with-budget-warning.sh 3600 "Rosetta Code conformance shard" \
+            bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
 
   docker-build:
     name: Docker Image Build Check
@@ -884,6 +881,7 @@ jobs:
         rosetta-inventory,
         translation,
         native-translation,
+        rosetta-conformance,
         docker-build,
         validate-docs,
         release-preflight,
@@ -907,6 +905,7 @@ jobs:
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
       needs.native-translation.result == 'success' &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1036,6 +1035,7 @@ jobs:
         rosetta-inventory,
         translation,
         native-translation,
+        rosetta-conformance,
         docker-build,
         validate-docs,
         release-preflight,
@@ -1050,6 +1050,7 @@ jobs:
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
       needs.native-translation.result == 'success' &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1421,6 +1422,7 @@ jobs:
       - rosetta-inventory
       - translation
       - native-translation
+      - rosetta-conformance
       - docker-build
       - docker-publish-config
       - docker-publish-build

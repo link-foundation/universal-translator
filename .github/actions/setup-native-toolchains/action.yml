@@ -1,0 +1,67 @@
+name: Set up native translation toolchains
+description: Install the pinned toolchains and dependencies for native translation runs.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.x'
+        cache: npm
+
+    # A cold install materializes the pinned grammar from GitHub.
+    - name: Install native test dependencies
+      shell: bash
+      run: bash scripts/run-with-budget-warning.sh 240 "Native translation dependency installation" bash scripts/install-native-test-dependencies.sh
+
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: '1.x'
+
+    - uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Install native tools
+      # Free Pascal, GNAT and Octave are the largest packages.
+      shell: bash
+      run: bash scripts/run-with-budget-warning.sh 420 "Native tool installation" bash scripts/install-native-tools.sh
+
+    - name: Cache Dart, Julia, Scala, Groovy and Zig archives
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/tools-archives
+        key: native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1
+
+    - name: Install Dart, Julia, Scala, Groovy and Zig
+      shell: bash
+      run: bash scripts/run-with-budget-warning.sh 540 "Native archive installation" bash scripts/install-native-archives.sh
+
+    # Saved right after the install, so a cold build is kept even when a
+    # later step fails.
+    - name: Restore Lean and Rocq
+      id: provers-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.elan
+          ~/.opam
+        key: native-provers-lean4.35.0-rocq9.3.0-stdlib9.2.0-ocaml-system-noble
+
+    - name: Install Lean and Rocq
+      # A cached install takes seconds; a cold one builds Rocq and its
+      # standard library from source in about ten minutes.
+      env:
+        CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}
+        OPAMYES: '1'
+        OPAMRETRIES: '3'
+      shell: bash
+      run: bash scripts/run-with-budget-warning.sh 900 "Native prover installation" bash scripts/install-provers.sh
+
+    - name: Save Lean and Rocq
+      if: steps.provers-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ~/.elan
+          ~/.opam
+        key: ${{ steps.provers-cache.outputs.cache-primary-key }}

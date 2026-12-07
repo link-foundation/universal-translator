@@ -490,6 +490,23 @@ inventory for the preceding prefix update verified all 1,792 live task entries
 at line 253 and reported 1,792 incomplete contracts at line 240.
 [Native regression](../../../experiments/issue-57-session/nasm-puts.mjs) · [Local evidence](data/2026-12-06-continuation/nasm-puts-regression.log.gz) · [Hosted prefix inventory](data/2026-12-06-continuation/job-146319307768.log.gz)
 
+### Full conformance scheduling
+
+Each of the 64 CI shards visits every 64th task in pinned page ID order, from
+its own starting offset. With 1,792 tasks, that assigns 28 tasks to each shard.
+Each shard runs the global inventory check before it starts a native tool or
+engine. CI builds the Rust executable once from the workflow revision, uploads
+it, and shares it with the shards. Both release jobs require the entire matrix
+to pass. The unsharded local command still runs the complete task list.
+[GitHub Actions matrix syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrix)
+
+Focused tests under Node and Bun verify that seven or 64 shards cover the full
+catalog exactly once, reject invalid shard arguments and keep the release gate
+closed if a shard fails or is skipped. A local `verify` call with shard `64/64`
+still reports 1,792 incomplete contracts across 123 targets before the Rust
+binary would be invoked. The hosted shard jobs require the complete inventory
+and have yet to run. [Local evidence](data/2026-12-06-continuation/rosetta-verification-shards.log.gz)
+
 The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original

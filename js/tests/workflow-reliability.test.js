@@ -554,23 +554,42 @@ describe('translation checks', () => {
 
   it('runs the complete Rosetta behavior check on pull request updates when the inventory passes', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
-    const job = getJobBlock(workflow, 'native-translation');
-    const condition = getMultilineIfExpression(job);
+    const inventory = getJobBlock(workflow, 'rosetta-inventory');
+    const native = getJobBlock(workflow, 'native-translation');
+    const conformance = getJobBlock(workflow, 'rosetta-conformance');
+    const condition = getMultilineIfExpression(native);
     const context = createTestJobContext({ eventAction: 'synchronize' });
     context.needs['rosetta-inventory'] = { result: 'success' };
+    context.needs['native-translation'] = { result: 'success' };
 
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    expect(job).toContain(
-      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'"
-    );
-    expectOrdered(job, [
-      '- name: Extract the pinned Rosetta Code runtimes',
+    const shardCondition = getMultilineIfExpression(conformance);
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+    expectOrdered(inventory, [
+      'bun scripts/check-rosetta.mjs inventory',
+      'bun scripts/rosetta-catalog.mjs check',
+      '- name: Plan verification shards',
+      "ROSETTA_SHARD_COUNT: '64'",
+    ]);
+    expectOrdered(native, [
+      '- name: Build the shared Rosetta Code translator',
       "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'",
+      'cargo build --locked --bin universal-translator',
+      '- name: Upload the Rosetta Code translator',
+      'name: rosetta-translator',
+      'if-no-files-found: error',
+    ]);
+    expectOrdered(conformance, [
+      'fail-fast: false',
+      'fromJSON(needs.rosetta-inventory.outputs.shards)',
+      '- name: Download the Rosetta Code translator',
+      'name: rosetta-translator',
+      './.github/actions/setup-native-toolchains',
+      '- name: Extract the pinned Rosetta Code runtimes',
       'bash experiments/issue-57-session/install-legacy-runtimes.sh',
       '>> "$GITHUB_PATH"',
-      '- name: Require every Rosetta Code task to translate and run',
-      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'\n        env:",
-      'bun scripts/check-rosetta.mjs verify',
+      'ROSETTA_SHARD: ${{ matrix.shard }}',
+      'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
     ]);
 
     context.needs.lint.result = 'failure';
@@ -578,8 +597,14 @@ describe('translation checks', () => {
     context.needs.lint.result = 'success';
     context.needs['rosetta-inventory'].result = 'failure';
     expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+
+    context.needs['rosetta-inventory'].result = 'success';
+    context.needs['native-translation'].result = 'failure';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
 
     context.github.event.action = 'ready_for_review';
+    context.needs['rosetta-inventory'].result = 'failure';
     context.needs['detect-changes'].outputs['native-changed'] = 'true';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
   });
@@ -592,6 +617,7 @@ function getManualReleaseContext({
   translationResult = 'success',
   nativeTranslationResult = 'success',
   rosettaInventoryResult = 'success',
+  rosettaConformanceResult = 'success',
   cancelled = false,
 }) {
   const context = createTestJobContext({
@@ -607,6 +633,7 @@ function getManualReleaseContext({
   context.needs.translation = { result: translationResult };
   context.needs['native-translation'] = { result: nativeTranslationResult };
   context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
+  context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
   return context;
 }
 
@@ -683,51 +710,26 @@ describe('manual release quality gates', () => {
       getJobBlock(workflow, 'instant-release')
     );
 
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          lintResult: 'failure',
+    const failures = [
+      { lintResult: 'failure' },
+      { testResult: 'failure' },
+      { translationResult: 'failure' },
+      { nativeTranslationResult: 'failure' },
+      { rosettaInventoryResult: 'failure' },
+      ...['failure', 'cancelled', 'skipped'].map(
+        (rosettaConformanceResult) => ({
+          rosettaConformanceResult,
         })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          testResult: 'failure',
-        })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          translationResult: 'failure',
-        })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          nativeTranslationResult: 'failure',
-        })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          rosettaInventoryResult: 'failure',
-        })
-      )
-    ).toBe(false);
+      ),
+    ];
+    for (const failedGate of failures) {
+      expect(
+        evaluateWorkflowIf(
+          condition,
+          getManualReleaseContext({ releaseMode: 'instant', ...failedGate })
+        )
+      ).toBe(false);
+    }
   });
 
   it('waits for successful lint before creating a manual changeset PR', () => {
@@ -776,6 +778,9 @@ describe('native translation tool setup', () => {
   it('updates signed Ubuntu package indexes before installing native tools', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
+    const toolchains = readWorkflow(
+      '.github/actions/setup-native-toolchains/action.yml'
+    );
 
     expectOrdered(readWorkflow('scripts/install-native-tools.sh'), [
       'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe',
@@ -785,9 +790,12 @@ describe('native translation tool setup', () => {
       'sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
       'ilasm',
     ]);
-    expectOrdered(job, [
+    expectOrdered(toolchains, [
       'name: Install native tools',
       'bash scripts/install-native-tools.sh',
+    ]);
+    expectOrdered(job, [
+      './.github/actions/setup-native-toolchains',
       'name: Run every translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all',
     ]);

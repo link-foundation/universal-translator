@@ -143,7 +143,7 @@ describe('native target cost groups', () => {
     );
     expect(
       workflow.match(/needs\.native-translation\.result == 'success'/g)?.length
-    ).toBe(2);
+    ).toBe(3);
     expect(workflow).toContain('      - native-translation\n');
   });
 
