@@ -10,6 +10,7 @@ const BASE_NAME: &str = "utIntegerRange";
 
 pub(super) const LUA_RANGE_ERROR: &str = "Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic";
 pub(super) const JULIA_RANGE_ERROR: &str = "Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
+pub(super) const KOTLIN_RANGE_ERROR: &str = "Kotlin stepped ranges require literal Int bounds and a step magnitude between 1 and 2147483647";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
@@ -36,6 +37,21 @@ pub(super) fn julia_range_bound(
     let stride = integer_literal(step).filter(|stride| *stride != 0)?;
     let shifted = bound + stride.signum() * if exclusive { -1 } else { 1 };
     is_safe_integer(shifted).then_some(shifted as f64)
+}
+
+pub(super) fn kotlin_range_bound(
+    start: &Node,
+    bound: &Node,
+    step: &Node,
+    adjustment: i64,
+) -> Option<i64> {
+    i32::try_from(integer_literal(start)?).ok()?;
+    let stride = integer_literal(step)?;
+    if stride == 0 || stride.abs() > i64::from(i32::MAX) {
+        return None;
+    }
+    let limit = integer_literal(bound)? + adjustment;
+    i32::try_from(limit).ok().map(i64::from)
 }
 
 pub(super) fn lua_range_bound(

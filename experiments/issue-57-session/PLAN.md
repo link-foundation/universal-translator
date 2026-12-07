@@ -287,3 +287,8 @@ An independent Julia fixture passes the stepped-loop contract in both engines,
 bringing the total to 98 textual targets. The native regression compares
 signed literal strides, empty ranges and a range near the safe-integer limit.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/julia-stepped-range.log.gz)
+
+Kotlin now verifies the pinned stepped-loop task in both engines, bringing
+the total to 99 textual targets. The native regression checks the positive
+step magnitude of descending ranges, empty ranges and both Int endpoints.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/kotlin-stepped-range.log.gz)

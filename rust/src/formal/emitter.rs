@@ -15,7 +15,8 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, lua_range_bound,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, kotlin_range_bound,
+    lua_range_bound,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -95,6 +96,41 @@ pub(crate) fn merge_texts(parts: &[Node]) -> Vec<Node> {
 }
 
 /// Whether a counting range is two numbers counting up.
+fn kotlin_stepped_header(
+    identifier: &str,
+    from: &str,
+    start: &Node,
+    end: &Node,
+    step: &Node,
+) -> Result<String> {
+    let stride = step
+        .number("value")
+        .ok_or_else(|| GrammarError::new(KOTLIN_RANGE_ERROR))?;
+    let descending = stride < 0.0;
+    // The minimum Int cannot be rewritten as a decremented inclusive limit.
+    let use_until = !descending && end.is_number(f64::from(i32::MIN));
+    let adjustment = if use_until {
+        0
+    } else if descending {
+        1
+    } else {
+        -1
+    };
+    let limit = kotlin_range_bound(start, end, step, adjustment)
+        .ok_or_else(|| GrammarError::new(KOTLIN_RANGE_ERROR))?;
+    let operator = if use_until {
+        " until "
+    } else if descending {
+        " downTo "
+    } else {
+        ".."
+    };
+    Ok(format!(
+        "for ({identifier} in {from}{operator}{limit} step {})",
+        stride.abs()
+    ))
+}
+
 fn is_literal_range(start: &Node, end: &Node) -> bool {
     match (approximate_number(start), approximate_number(end)) {
         (Some(first), Some(last)) => start.is("Number") && end.is("Number") && first < last,
@@ -1151,7 +1187,10 @@ impl Emitter {
                 }
             }
             "rust" => format!("for {identifier} in {from}..{to}"),
-            "kotlin" => format!("for ({identifier} in {from} until {to})"),
+            "kotlin" => match statement.node("step") {
+                Some(step) => kotlin_stepped_header(identifier, &from, start, end, step)?,
+                None => format!("for ({identifier} in {from} until {to})"),
+            },
             "swift" => format!("for {identifier} in {from}..<{to}"),
             "perl" => format!("for my {target} ({from} .. {last})"),
             "dart" => {

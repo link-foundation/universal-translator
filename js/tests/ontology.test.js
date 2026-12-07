@@ -319,6 +319,30 @@ it('round trips signed literal Julia ranges and rejects unsafe bounds', () => {
   }
 });
 
+it('round trips Kotlin downTo progressions with a positive step magnitude', () => {
+  const source = `fun main() {
+    for (term in 7 downTo 0 step 2) { println(term) }
+  }`;
+  const python = 'for term in range(7, -1, -2):\n    print(term)\n';
+  const pair = { source: python, from: 'python', to: 'kotlin' };
+  expect(
+    checkEquivalence(translator, { ...pair, translation: source }).equivalent
+  ).toBe(true);
+  const written = checkEquivalence(translator, pair);
+  expect(written.equivalent).toBe(true);
+  expect(written.translation).toContain('7 downTo 0 step 2');
+  for (const invalid of ['0', '-2', '2.0', 'stride', '2147483648']) {
+    assert.throws(
+      () =>
+        translator.toMeta(
+          source.replace('step 2', `step ${invalid}`),
+          'kotlin'
+        ),
+      /Kotlin stepped ranges require literal Int bounds/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

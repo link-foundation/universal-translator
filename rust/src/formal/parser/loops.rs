@@ -6,7 +6,8 @@ use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, lua_range_bound,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, kotlin_range_bound,
+    lua_range_bound,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
@@ -331,7 +332,37 @@ impl Parser {
     fn is_range_operator(&self) -> bool {
         let value = self.value(0);
         ["until", "..<", "...", "..", "..=", "to"].contains(&value)
+            || (value == "downTo" && self.syntax.id == "kotlin")
             || (value == ":" && ["julia", "r"].contains(&self.syntax.id))
+    }
+
+    fn kotlin_progression(
+        &mut self,
+        start: &Node,
+        operator: &str,
+        last: &Node,
+    ) -> Parsed<Option<(f64, f64)>> {
+        if self.syntax.id != "kotlin" || !matches!(operator, ".." | "..<" | "until" | "downTo") {
+            return Ok(None);
+        }
+        let descending = operator == "downTo";
+        let stride = if self.accept("step") {
+            self.binary(ADDITIVE)?
+        } else if descending {
+            number(1.0)
+        } else {
+            return Ok(None);
+        };
+        let (limit, magnitude) = kotlin_range_bound(start, last, &stride, 0)
+            .zip(stride.number("value").filter(|step| *step > 0.0))
+            .ok_or_else(|| GrammarError::syntax(KOTLIN_RANGE_ERROR, self.current().line))?;
+        let direction = if descending { -1.0 } else { 1.0 };
+        let adjustment = if matches!(operator, "until" | "..<") {
+            0.0
+        } else {
+            direction
+        };
+        Ok(Some((limit as f64 + adjustment, direction * magnitude)))
     }
 
     /// The range a loop counts over, or the array when the loop visits its
@@ -391,6 +422,13 @@ impl Parser {
         }
         let operator = self.next_value()?;
         let last = self.binary(ADDITIVE)?;
+        if let Some((end, step)) = self.kotlin_progression(&start, &operator, &last)? {
+            return Ok(Over::Range(Range {
+                start,
+                end: number(end),
+                step: Some(number(step)),
+            }));
+        }
         if operator == ":" && self.syntax.id == "julia" && self.accept(":") {
             let step = last;
             let last = self.binary(ADDITIVE)?;

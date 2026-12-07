@@ -1050,13 +1050,15 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
         let mut without_stepped_range = missing(|id| {
-            matches!(id, "python" | "javascript" | "typescript" | "lua" | "julia")
-                || natural::natural_language(id).is_ok_and(|language| {
-                    language
-                        .templates
-                        .get("for-stepped")
-                        .is_some_and(|templates| !templates.is_empty())
-                })
+            matches!(
+                id,
+                "python" | "javascript" | "typescript" | "lua" | "julia" | "kotlin"
+            ) || natural::natural_language(id).is_ok_and(|language| {
+                language
+                    .templates
+                    .get("for-stepped")
+                    .is_some_and(|templates| !templates.is_empty())
+            })
         });
         without_stepped_range.push("javascript@es5");
         let native_entry_targets = vec!["c", "cpp"];

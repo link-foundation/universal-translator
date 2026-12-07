@@ -59,6 +59,8 @@ import { writeClass, writeObjectExpression } from './objects.js';
 import {
   juliaRangeBound,
   juliaRangeError,
+  kotlinRangeBound,
+  kotlinRangeError,
   luaRangeBound,
   luaRangeError,
   rangeRuntimeLines,
@@ -973,7 +975,7 @@ class BaseEmitter {
       return this.countingWhile(loop);
     }
     const from = this.expression(start);
-    if (step && (this.id === 'lua' || this.id === 'julia')) {
+    if (step && ['lua', 'julia', 'kotlin'].includes(this.id)) {
       this.openBlock(this.literalSteppedHeader(loop, from));
       this.body(body);
       this.closeBlock();
@@ -1018,6 +1020,22 @@ class BaseEmitter {
   }
 
   literalSteppedHeader({ variable, start, end, step }, from) {
+    if (this.id === 'kotlin') {
+      const descending = step.value < 0;
+      // The minimum Int cannot be rewritten as a decremented inclusive limit.
+      const useUntil = !descending && end.value === -2147483648;
+      const adjustment = useUntil ? 0 : descending ? 1 : -1;
+      const limit = kotlinRangeBound(start, end, step, adjustment);
+      if (limit === undefined) {
+        throw new Error(kotlinRangeError);
+      }
+      const progression = useUntil
+        ? `${from} until ${limit}`
+        : descending
+          ? `${from} downTo ${limit}`
+          : `${from}..${limit}`;
+      return `for (${variable} in ${progression} step ${Math.abs(step.value)})`;
+    }
     const lua = this.id === 'lua';
     const rangeBound = lua ? luaRangeBound : juliaRangeBound;
     const last = rangeBound(start, end, step, true);

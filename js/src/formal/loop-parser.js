@@ -7,6 +7,8 @@ import { add, block, node, number } from '../meta/tree.js';
 import {
   juliaRangeBound,
   juliaRangeError,
+  kotlinRangeBound,
+  kotlinRangeError,
   luaRangeBound,
   luaRangeError,
 } from './stepped-range.js';
@@ -17,6 +19,39 @@ function juliaSteppedRange(parser, start, step) {
     throw new SyntaxError(juliaRangeError, parser.peek().line);
   }
   return { start, end: number(bound), step };
+}
+
+function kotlinProgression(parser, start, operator, last) {
+  if (!['..', '..<', 'until', 'downTo'].includes(operator)) {
+    return undefined;
+  }
+  const descending = operator === 'downTo';
+  const stride = parser.accept('step') ? parser.additive() : undefined;
+  if (!stride && !descending) {
+    return undefined;
+  }
+  const magnitude = stride ?? number(1);
+  const limit = kotlinRangeBound(start, last, magnitude);
+  if (limit === undefined || magnitude.value < 0) {
+    throw new SyntaxError(kotlinRangeError, parser.peek().line);
+  }
+  const exclusive = operator === 'until' || operator === '..<';
+  const direction = descending ? -1 : 1;
+  return {
+    start,
+    end: number(limit + (exclusive ? 0 : direction)),
+    step: number(direction * magnitude.value),
+  };
+}
+
+function explicitProgression(parser, start, operator, last) {
+  if (parser.syntax.id === 'kotlin') {
+    return kotlinProgression(parser, start, operator, last);
+  }
+  if (operator === ':' && parser.syntax.id === 'julia' && parser.accept(':')) {
+    return juliaSteppedRange(parser, start, last);
+  }
+  return undefined;
 }
 
 // The words and symbols that stand between the loop variable and what it
@@ -327,6 +362,7 @@ const withRanges = (Base) =>
       const { value } = this.peek();
       return (
         ['until', '..<', '...', '..', '..=', 'to'].includes(value) ||
+        (value === 'downTo' && this.syntax.id === 'kotlin') ||
         (value === ':' && ['julia', 'r'].includes(this.syntax.id))
       );
     }
@@ -391,8 +427,9 @@ const withRanges = (Base) =>
     }
 
     rangeUpTo(start, operator, last) {
-      if (operator === ':' && this.syntax.id === 'julia' && this.accept(':')) {
-        return juliaSteppedRange(this, start, last);
+      const progression = explicitProgression(this, start, operator, last);
+      if (progression) {
+        return progression;
       }
       switch (operator) {
         case 'until':

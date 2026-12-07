@@ -406,6 +406,39 @@ fn round_trips_signed_literal_julia_ranges_and_rejects_unsafe_bounds() {
 }
 
 #[test]
+fn round_trips_kotlin_down_to_progressions_with_a_positive_step_magnitude() {
+    let translator = Translator::new();
+    let source = "fun main() { for (term in 7 downTo 0 step 2) { println(term) } }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let left = translator.to_meta(source, "kotlin").unwrap();
+    let right = translator.to_meta(python, "python").unwrap();
+    assert_eq!(meaning_difference(&left, &right), None);
+    let written = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "kotlin"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(written.equivalent, "{:?}", written.differences);
+    assert!(written.translation.contains("7 downTo 0 step 2"));
+    for invalid in ["0", "-2", "2.0", "stride", "2147483648"] {
+        let error = translator
+            .to_meta(
+                &source.replace("step 2", &format!("step {invalid}")),
+                "kotlin",
+            )
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Kotlin stepped ranges require literal Int bounds"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

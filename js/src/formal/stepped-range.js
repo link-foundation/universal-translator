@@ -10,6 +10,8 @@ export const luaRangeError =
   'Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic';
 export const juliaRangeError =
   'Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride';
+export const kotlinRangeError =
+  'Kotlin stepped ranges require literal Int bounds and a step magnitude between 1 and 2147483647';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
@@ -21,6 +23,21 @@ export function juliaRangeBound(start, bound, step, exclusive = false) {
   }
   const shifted = bound.value + Math.sign(step.value) * (exclusive ? -1 : 1);
   return Number.isSafeInteger(shifted) ? shifted : undefined;
+}
+
+export function kotlinRangeBound(start, bound, step, adjustment = 0) {
+  if (![start, bound, step].every(isIntegerLiteral)) {
+    return undefined;
+  }
+  const max = 2147483647;
+  const limit = bound.value + adjustment;
+  const int = (value) => value >= -max - 1 && value <= max;
+  return int(start.value) &&
+    int(limit) &&
+    step.value !== 0 &&
+    Math.abs(step.value) <= max
+    ? limit
+    : undefined;
 }
 
 export function luaRangeBound(start, bound, step, exclusive = false) {
