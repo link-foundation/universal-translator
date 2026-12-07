@@ -150,7 +150,9 @@ node experiments/issue-57-session/100-doors-array-initializers.mjs
 node scripts/check-rosetta.mjs probe 564 python
 ```
 
-The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader rejects the `i32` host print signature before reaching mutable memory and global state. The JVM reader rejects `StackMapTable` before reaching the array and loop bytecode. The probe also checks the independently written Python solution. Native Python prints the expected squares, and the translator reports an unsupported third `range` argument.
+The experiment runs the pinned binary bytes in Node's WebAssembly runtime and in Java. The probe passes those bytes through the translator's binary readers. The WebAssembly reader stops at the `i32` host print signature at byte 15. The JVM reader accepts the stack maps and primitive array allocation, then stops at `if_icmpgt` at byte 345. Native Python prints the expected squares. The Python reader keeps the third `range` argument in the ontology, and the JavaScript writer still needs to lower it.
+
+An independent Java program exercises the JVM reader's straight-line primitive arrays, including zero initialization, aliasing, writes, reads and length. Rebuild its class with `javac --release 8 -g:none -d examples/programs/binary examples/programs/binary/PrimitiveArrays.java` and run `node experiments/issue-57-session/jvm-primitive-arrays.mjs`. Pass the built Rust translator as an argument to run both engines. [Java fixture](../programs/binary/PrimitiveArrays.java)
 
 The [independent Rust program](100-doors/doors.rs) uses a fixed array initialized with `[0; 101]`. The [independent C program](100-doors/native.c) uses `int opened[101] = {0}` and relies on zero initialization of the remaining elements. The focused experiment checks both translation directions and native output against the ten squares in the contract. Pass the built Rust translator as an argument to run these checks with both engines.
 

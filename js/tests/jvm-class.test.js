@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import { createTranslator, readJvmClass } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
 
 const fixture = readFileSync(
   new URL(
@@ -13,15 +14,21 @@ const fixture = readFileSync(
 const stackFrames = readFileSync(
   new URL('../../examples/programs/binary/StackFrames.class', import.meta.url)
 );
+const primitiveArrays = readFileSync(
+  new URL(
+    '../../examples/programs/binary/PrimitiveArrays.class',
+    import.meta.url
+  )
+);
 // The final method attribute contains 35 frame bytes before the class attributes.
 const frameTable = stackFrames.length - 2 - 35;
 
-function replaceBytes(original, replacement) {
-  const offset = fixture.findIndex((_, index) =>
-    original.every((byte, step) => fixture[index + step] === byte)
+function replaceBytes(original, replacement, source = fixture) {
+  const offset = source.findIndex((_, index) =>
+    original.every((byte, step) => source[index + step] === byte)
   );
   expect(offset).toBeGreaterThan(0);
-  const modified = new Uint8Array(fixture);
+  const modified = new Uint8Array(source);
   modified.set(replacement, offset);
   return modified;
 }
@@ -80,6 +87,37 @@ describe('JVM class files', () => {
     expect(() => readJvmClass(invalid)).toThrow(
       'invalid constant pool reference'
     );
+  });
+
+  it('lifts primitive arrays with zero fill, aliasing and ordered mutation', () => {
+    const { main } = readJvmClass(primitiveArrays);
+    expect(main.code.filter(([kind]) => kind === 'new-array').length).toBe(3);
+    expect(main.code.some(([kind]) => kind === 'store-element')).toBe(true);
+    expect(main.code.some(([kind]) => kind === 'load-element')).toBe(true);
+    expect(main.code.some(([kind]) => kind === 'array-length')).toBe(true);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(primitiveArrays);
+    const text = translator.translateJvmClass(primitiveArrays, 'javascript');
+    expect(meaningDifference(meta, translator.toMeta(text, 'javascript'))).toBe(
+      undefined
+    );
+  });
+
+  it('diagnoses unsupported array types, negative lengths and invalid element accesses', () => {
+    const allocation = [0x07, 0xbc, 0x0a, 0x4c];
+    for (const [original, replacement, message] of [
+      [allocation, [0x07, 0xbc, 8], 'unsupported primitive array type 8'],
+      [allocation, [0x02], 'negative array length'],
+      [allocation, [0x04], 'array index is outside the supported bounds'],
+      [
+        [0x2b, 0x03, 0x2e],
+        [0x2b, 0x03, 0x33],
+        'array element opcode does not match',
+      ],
+    ]) {
+      const source = replaceBytes(original, replacement, primitiveArrays);
+      expect(() => readJvmClass(source)).toThrow(message);
+    }
   });
 
   it('checks instructions and lifts their arithmetic and output through the ordinary pipeline', () => {

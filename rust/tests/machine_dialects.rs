@@ -8,7 +8,9 @@ use universal_translator::formal::machine_reader_jvm_class::read_jvm_class;
 use universal_translator::formal::machine_reader_llvm::read_llvm;
 use universal_translator::formal::machine_reader_wasm::read_wat;
 use universal_translator::formal::machine_reader_wasm_binary::read_wasm_binary;
-use universal_translator::translator::{Translator, languages, machine_target_ids};
+use universal_translator::translator::{
+    Translator, languages, machine_target_ids, meaning_difference,
+};
 use universal_translator::{GrammarError, Mode, Options, translate_fragment};
 
 /// A reader of one machine dialect.
@@ -271,12 +273,18 @@ fn rejects_invalid_webassembly_binary() {
 
 const JVM_FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/StackArithmetic.class");
 const JVM_STACK_FRAMES: &[u8] = include_bytes!("../../examples/programs/binary/StackFrames.class");
+const JVM_PRIMITIVE_ARRAYS: &[u8] =
+    include_bytes!("../../examples/programs/binary/PrimitiveArrays.class");
 // The final method attribute contains 35 frame bytes before the class attributes.
 const JVM_FRAME_TABLE: usize = JVM_STACK_FRAMES.len() - 2 - 35;
 
 fn replace_bytes(original: &[u8], replacement: &[u8]) -> Vec<u8> {
-    let mut source = JVM_FIXTURE.to_vec();
-    let offset = JVM_FIXTURE
+    replace_jvm_bytes(JVM_FIXTURE, original, replacement)
+}
+
+fn replace_jvm_bytes(input: &[u8], original: &[u8], replacement: &[u8]) -> Vec<u8> {
+    let mut source = input.to_vec();
+    let offset = input
         .windows(original.len())
         .position(|window| window == original)
         .unwrap();
@@ -321,6 +329,55 @@ fn lifts_jvm_methods_with_checked_exception_declarations() {
     invalid[source.len() - 4] = 0xff;
     let error = read_jvm_class(&invalid).unwrap_err().to_string();
     assert!(error.contains("invalid constant pool reference"), "{error}");
+}
+
+#[test]
+fn lifts_jvm_primitive_arrays_with_zero_fill_aliasing_and_ordered_mutation() {
+    let source = JVM_PRIMITIVE_ARRAYS;
+    let code = read_jvm_class(source).unwrap().main.code;
+    assert_eq!(
+        code.iter()
+            .filter(|op| **op == Instruction::NewArray)
+            .count(),
+        3
+    );
+    assert!(code.contains(&Instruction::StoreElement));
+    assert!(code.contains(&Instruction::LoadElement));
+    assert!(code.contains(&Instruction::ArrayLength));
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(source).unwrap();
+    let text = translator
+        .translate_jvm_class(source, "javascript", Options::default())
+        .unwrap();
+    let read_back = translator.to_meta(&text, "javascript").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+}
+
+#[test]
+fn rejects_unsupported_primitive_array_types_and_invalid_operands() {
+    let allocation = &[0x07, 0xbc, 0x0a, 0x4c][..];
+    for (original, replacement, message) in [
+        (
+            allocation,
+            &[0x07, 0xbc, 8][..],
+            "unsupported primitive array type 8",
+        ),
+        (allocation, &[0x02], "negative array length"),
+        (
+            allocation,
+            &[0x04],
+            "array index is outside the supported bounds",
+        ),
+        (
+            &[0x2b, 0x03, 0x2e],
+            &[0x2b, 0x03, 0x33],
+            "array element opcode does not match",
+        ),
+    ] {
+        let source = replace_jvm_bytes(JVM_PRIMITIVE_ARRAYS, original, replacement);
+        let error = read_jvm_class(&source).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 #[test]

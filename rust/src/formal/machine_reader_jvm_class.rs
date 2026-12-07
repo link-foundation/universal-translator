@@ -2,6 +2,7 @@
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use crate::meta::GrammarError;
+use std::collections::BTreeMap;
 
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CONSTANTS: usize = 4096;
@@ -441,6 +442,7 @@ fn validate_types<'pool>(
 enum Kind {
     Int,
     Long,
+    Array,
     Text,
     Stdout,
 }
@@ -450,6 +452,7 @@ impl Kind {
         match self {
             Self::Int => "int",
             Self::Long => "long",
+            Self::Array => "array",
             Self::Text => "text",
             Self::Stdout => "stdout",
         }
@@ -465,13 +468,22 @@ impl Kind {
             Self::Long => Verification::Long,
             Self::Text => Verification::Object("java/lang/String"),
             Self::Stdout => Verification::Object("java/io/PrintStream"),
+            Self::Array => Verification::Top,
         }
     }
+}
+
+struct PrimitiveArray {
+    descriptor: &'static str,
+    length: i64,
+    slot: usize,
+    elements: BTreeMap<i64, i64>,
 }
 
 #[derive(Clone, Copy)]
 enum Value<'a> {
     Number(Kind, i64),
+    Array { id: usize, load: usize },
     Text(&'a str),
     Stdout,
 }
@@ -480,6 +492,7 @@ impl Value<'_> {
     fn kind(self) -> Kind {
         match self {
             Self::Number(kind, _) => kind,
+            Self::Array { .. } => Kind::Array,
             Self::Text(_) => Kind::Text,
             Self::Stdout => Kind::Stdout,
         }
@@ -491,14 +504,17 @@ enum Local {
     Empty,
     Reserved,
     Integer(Kind, i64),
+    Array(usize),
 }
 
 fn local_operation(reader: &mut Reader<'_>, opcode: u8) -> Result<Option<(usize, Kind, bool)>> {
     for (generic, compact, kind, write) in [
         (0x15, 0x1a, Kind::Int, false),
         (0x16, 0x1e, Kind::Long, false),
+        (0x19, 0x2a, Kind::Array, false),
         (0x36, 0x3b, Kind::Int, true),
         (0x37, 0x3f, Kind::Long, true),
+        (0x3a, 0x4b, Kind::Array, true),
     ] {
         if opcode == generic {
             return Ok(Some((reader.u1()?.into(), kind, write)));
@@ -517,6 +533,7 @@ struct MainBody<'source, 'pool> {
     depth: usize,
     stack_limit: usize,
     locals: Vec<Local>,
+    arrays: Vec<PrimitiveArray>,
     slot_names: Vec<String>,
     code: Vec<Instruction>,
     frames: StackMaps<'pool>,
@@ -581,6 +598,7 @@ impl<'pool> MainBody<'_, 'pool> {
         if slot == 0
             || matches!(previous, Local::Reserved)
             || matches!(previous, Local::Integer(other, _) if other != kind)
+            || (matches!(previous, Local::Array(_)) && kind != Kind::Array)
             || (kind == Kind::Long
                 && !matches!(
                     self.locals.get(slot + 1),
@@ -588,6 +606,9 @@ impl<'pool> MainBody<'_, 'pool> {
                 ))
         {
             return Err(invalid());
+        }
+        if kind == Kind::Array {
+            return self.array_local(slot, previous, write);
         }
         if write {
             let value = self.number(kind)?;
@@ -600,6 +621,111 @@ impl<'pool> MainBody<'_, 'pool> {
             self.push_integer(kind, value, Instruction::Load(slot), true)?;
         } else {
             return Err(self.reader.error("load before local initialization"));
+        }
+        Ok(())
+    }
+
+    fn push_array(&mut self, id: usize) -> Result<()> {
+        self.push(Value::Array {
+            id,
+            load: self.code.len(),
+        })?;
+        self.code.push(Instruction::Load(self.arrays[id].slot));
+        Ok(())
+    }
+
+    fn pop_array(&mut self) -> Result<(usize, usize)> {
+        match self.pop(Kind::Array)? {
+            Value::Array { id, load } => Ok((id, load)),
+            _ => Err(self.reader.error("expected an array")),
+        }
+    }
+
+    fn array_local(&mut self, slot: usize, previous: Local, write: bool) -> Result<()> {
+        if write {
+            let (id, load) = self.pop_array()?;
+            // Reference locals select the single variable created at allocation.
+            self.locals[slot] = Local::Array(id);
+            self.code.remove(load);
+        } else if let Local::Array(id) = previous {
+            self.push_array(id)?;
+        } else {
+            return Err(self.reader.error("load before local initialization"));
+        }
+        Ok(())
+    }
+
+    fn new_array(&mut self) -> Result<()> {
+        let tag = self.reader.u1()?;
+        let descriptor = match tag {
+            4 => "[Z",
+            10 => "[I",
+            _ => {
+                return Err(self
+                    .reader
+                    .error(format!("unsupported primitive array type {tag}")));
+            }
+        };
+        let length = self.number(Kind::Int)?;
+        self.reader.expect(
+            length >= 0,
+            "negative array length is outside the supported subset",
+        )?;
+        let slot = self.slot_names.len();
+        let id = self.arrays.len();
+        self.arrays.push(PrimitiveArray {
+            descriptor,
+            length,
+            slot,
+            elements: BTreeMap::new(),
+        });
+        self.slot_names.push(format!("jvm_array{slot}"));
+        self.code.extend([
+            Instruction::Push(0.0),
+            Instruction::NewArray,
+            Instruction::Store(slot),
+        ]);
+        self.push_array(id)
+    }
+
+    fn array_element(&mut self, opcode: u8) -> Result<()> {
+        let write = matches!(opcode, 0x4f | 0x54);
+        let boolean = matches!(opcode, 0x33 | 0x54);
+        let value = if write {
+            Some(self.number(Kind::Int)?)
+        } else {
+            None
+        };
+        let index = self.number(Kind::Int)?;
+        let (id, _) = self.pop_array()?;
+        let array = &mut self.arrays[id];
+        self.reader.expect(
+            array.descriptor == if boolean { "[Z" } else { "[I" },
+            "array element opcode does not match the primitive type",
+        )?;
+        self.reader.expect(
+            (0..array.length).contains(&index),
+            "array index is outside the supported bounds",
+        )?;
+        if let Some(value) = value {
+            if boolean && !matches!(value, 0 | 1) {
+                // bastore keeps the low bit, including for a negative input.
+                self.code.extend([
+                    Instruction::Push(2.0),
+                    Instruction::Arithmetic("remainder"),
+                    Instruction::Push(2.0),
+                    Instruction::Arithmetic("add"),
+                    Instruction::Push(2.0),
+                    Instruction::Arithmetic("remainder"),
+                ]);
+            }
+            array
+                .elements
+                .insert(index, if boolean { value & 1 } else { value });
+            self.code.push(Instruction::StoreElement);
+        } else {
+            let value = array.elements.get(&index).copied().unwrap_or_default();
+            self.push_integer(Kind::Int, value, Instruction::LoadElement, true)?;
         }
         Ok(())
     }
@@ -709,7 +835,10 @@ impl<'pool> MainBody<'_, 'pool> {
         validate_types(
             &self.reader,
             &frame.stack,
-            self.stack.iter().map(|value| value.kind().verification()),
+            self.stack.iter().map(|value| match value {
+                Value::Array { id, .. } => Verification::Object(self.arrays[*id].descriptor),
+                value => value.kind().verification(),
+            }),
             "operand stack",
         )?;
         let mut slot = 0;
@@ -719,6 +848,7 @@ impl<'pool> MainBody<'_, 'pool> {
             } else {
                 let actual = match self.locals[slot] {
                     Local::Integer(kind, _) => kind.verification(),
+                    Local::Array(id) => Verification::Object(self.arrays[id].descriptor),
                     Local::Reserved if slot == 0 => Verification::Object(ARGUMENTS_CLASS),
                     _ => Verification::Top,
                 };
@@ -743,6 +873,7 @@ impl<'pool> MainBody<'_, 'pool> {
             }
             match opcode {
                 0x02..=0x0a | 0x10..=0x14 => self.literal(opcode)?,
+                0x2e | 0x33 | 0x4f | 0x54 => self.array_element(opcode)?,
                 0x60..=0x61
                 | 0x64..=0x65
                 | 0x68..=0x69
@@ -763,6 +894,16 @@ impl<'pool> MainBody<'_, 'pool> {
                     self.push(Value::Stdout)?;
                 }
                 0xb6 => self.output()?,
+                0xbc => self.new_array()?,
+                0xbe => {
+                    let (id, _) = self.pop_array()?;
+                    self.push_integer(
+                        Kind::Int,
+                        self.arrays[id].length,
+                        Instruction::ArrayLength,
+                        true,
+                    )?;
+                }
                 0xb1 => {
                     self.frames.finish(&self.reader)?;
                     self.reader.finish()?;
@@ -876,6 +1017,7 @@ fn read_method_code(
                 depth: 0,
                 stack_limit,
                 locals,
+                arrays: Vec::new(),
                 slot_names: (0..slot_count)
                     .map(|slot| format!("jvm_local{slot}"))
                     .collect(),

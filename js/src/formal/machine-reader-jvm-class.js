@@ -344,6 +344,8 @@ function verificationKind(value) {
       return 'class:java/io/PrintStream';
     case 'text':
       return 'class:java/lang/String';
+    case 'array':
+      return `class:${value.array.descriptor}`;
     default:
       return value?.type ?? 'top';
   }
@@ -369,9 +371,16 @@ const binaryOperations = new Map([
 const localOpcodes = [
   [0x15, 0x1a, 'int', false],
   [0x16, 0x1e, 'long', false],
+  [0x19, 0x2a, 'array', false],
   [0x36, 0x3b, 'int', true],
   [0x37, 0x3f, 'long', true],
+  [0x3a, 0x4b, 'array', true],
 ];
+const arrayOpcodes = new Set([0x2e, 0x33, 0x4f, 0x54, 0xbc, 0xbe]);
+const arrayTypes = new Map([
+  [4, '[Z'],
+  [10, '[I'],
+]);
 
 function localOperation(reader, opcode) {
   for (const [generic, compact, kind, write] of localOpcodes) {
@@ -441,6 +450,10 @@ class MainBody {
     ) {
       throw this.reader.error('invalid or retyped local slot');
     }
+    if (type === 'array') {
+      this.arrayLocal(slot, previous, write);
+      return;
+    }
     if (write) {
       this.locals[slot] = this.pop(type);
       if (type === 'long') {
@@ -453,6 +466,92 @@ class MainBody {
       }
       this.pushInteger(type, previous.value, ['load', slot], true);
     }
+  }
+
+  pushArray(array) {
+    this.push({ type: 'array', width: 1, array, load: this.code.length });
+    this.code.push(['load', array.slot]);
+  }
+
+  arrayLocal(slot, previous, write) {
+    if (write) {
+      const value = this.pop('array');
+      // Each allocation has one declared variable. A JVM reference local
+      // selects it without copying the target-language array.
+      this.locals[slot] = value;
+      this.code.splice(value.load, 1);
+    } else if (previous) {
+      this.pushArray(previous.array);
+    } else {
+      throw this.reader.error('load before local initialization');
+    }
+  }
+
+  newArray() {
+    const tag = this.reader.u1();
+    const descriptor = arrayTypes.get(tag);
+    if (!descriptor) {
+      throw this.reader.error(`unsupported primitive array type ${tag}`);
+    }
+    const { value: length } = this.pop('int');
+    if (length < 0n) {
+      throw this.reader.error(
+        'negative array length is outside the supported subset'
+      );
+    }
+    const slot = this.slotNames.length;
+    this.slotNames.push(`jvm_array${slot}`);
+    this.code.push(['push', 0], ['new-array'], ['store', slot]);
+    this.pushArray({ descriptor, length, slot, elements: new Map() });
+  }
+
+  arrayInstruction(opcode) {
+    if (opcode === 0xbc) {
+      this.newArray();
+    } else if (opcode === 0xbe) {
+      const { array } = this.pop('array');
+      this.pushInteger('int', array.length, ['array-length'], true);
+    } else {
+      this.arrayElement(opcode);
+    }
+  }
+
+  arrayElement(opcode) {
+    const write = opcode === 0x4f || opcode === 0x54;
+    const boolean = opcode === 0x33 || opcode === 0x54;
+    const value = write ? this.pop('int').value : undefined;
+    const { value: index } = this.pop('int');
+    const { array } = this.pop('array');
+    if (array.descriptor !== (boolean ? '[Z' : '[I')) {
+      throw this.reader.error(
+        'array element opcode does not match the primitive type'
+      );
+    }
+    if (index < 0n || index >= array.length) {
+      throw this.reader.error('array index is outside the supported bounds');
+    }
+    if (!write) {
+      this.pushInteger(
+        'int',
+        array.elements.get(index) ?? 0n,
+        ['load-element'],
+        true
+      );
+      return;
+    }
+    if (boolean && value !== 0n && value !== 1n) {
+      // bastore keeps the low bit, including for a negative input.
+      this.code.push(
+        ['push', 2],
+        ['arithmetic', 'remainder'],
+        ['push', 2],
+        ['arithmetic', 'add'],
+        ['push', 2],
+        ['arithmetic', 'remainder']
+      );
+    }
+    array.elements.set(index, boolean ? value & 1n : value);
+    this.code.push(['store-element']);
   }
 
   literal(opcode) {
@@ -613,6 +712,8 @@ class MainBody {
       } else if (opcode === 0x85) {
         const { value } = this.pop('int');
         this.push({ type: 'long', width: 2, value });
+      } else if (arrayOpcodes.has(opcode)) {
+        this.arrayInstruction(opcode);
       } else if (opcode === 0xb2) {
         this.loadStdout();
       } else if (opcode === 0xb6) {
