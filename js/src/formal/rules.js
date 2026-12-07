@@ -35,6 +35,7 @@ import {
 import { recognizeSteppedRanges } from './stepped-range.js';
 import { recognizeRealPrinting } from './real-printing.js';
 import { lowerTextRepetition } from './text-repetition.js';
+import { lowerJavaStringBuilders } from './java-string-builders.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { recognizeObjects } from './objects.js';
 import { recognizeArrayGrowth } from './array-growth.js';
@@ -981,6 +982,7 @@ export const understandingRules = [
   recognizeTextHelpers,
   recognizeSteppedRanges,
   recognizeObjpak,
+  lowerJavaStringBuilders,
   findEntryPoint,
   recognizeQuestions,
   concatenationOperator,

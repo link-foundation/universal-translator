@@ -1,3 +1,7 @@
+{"id":"rule-set:data/grammars/javascript/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/node-types.lino","sha256":"ef2499df7a26df5921b70f6ff255bf3cc0a47a3dc0fbcc50d26576f57b05eb01"}]}}
+{"id":"rule-set:data/grammars/python/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/coverage.lino","sha256":"1902e0bc0edb875ee33288f4f6ca50aefb07e040b19a6cba793c41ee20630e8c"}]}}
+{"id":"rule-set:data/grammars/python/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/grammar.lino","sha256":"64e6652db519b94f9675a543c43f279620aa191f94d902ec549d0885c65a66eb"}]}}
+{"id":"rule-set:data/grammars/python/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/mapping.lino","sha256":"e95b671ebf740edd3d27b44044995de31484c336c0dcdfe9131500b6631757e0"}]}}
 {"id":"rule-set:data/grammars/python/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/node-types.lino","sha256":"84b49e91a00f778d24f20150bf6d823badbcd677174d6860701a29ff9a8b1624"}]}}
 {"id":"rule-set:data/grammars/rust/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/coverage.lino","sha256":"4bdfeeadb09c0de1c48907042570a61cf1162865c9463abe816691d0e976de82"}]}}
 {"id":"rule-set:data/grammars/rust/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/grammar.lino","sha256":"2ed32891ac2c9d4bc0288213773dae859aa13505dd0ab40b2a3d095e74f5ddfe"}]}}

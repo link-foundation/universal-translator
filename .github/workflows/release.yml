@@ -531,6 +531,7 @@ jobs:
           bun experiments/issue-57-session/ecmascript-stepped-range.mjs target/debug/universal-translator
           bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator
           bun experiments/issue-57-session/repeat-a-string-binaries.mjs target/debug/universal-translator
+          bun experiments/issue-57-session/java-string-builders.mjs target/debug/universal-translator
           WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-16-wasm-binary.mjs
           bun experiments/issue-57-session/100-doors-fortran.mjs target/debug/universal-translator
           bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator
@@ -679,6 +680,7 @@ jobs:
               bun experiments/issue-16-rust-print.mjs
               bun experiments/issue-16-wasm-binary.mjs
               bun experiments/issue-57-session/repeat-a-string-binaries.mjs
+              bun experiments/issue-57-session/java-string-builders.mjs
               bun experiments/issue-16-jvm-class.mjs
               bun experiments/issue-57-session/jvm-stack-maps.mjs
               bun experiments/issue-57-session/jvm-private-calls.mjs
