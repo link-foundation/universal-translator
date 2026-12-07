@@ -76,6 +76,27 @@ it('lifts a machine conditional whose first arm returns directly', () => {
   ).toThrow('has no jump to its end');
 });
 
+it('preserves a stacked value across a store to one of its operands', () => {
+  const gas = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/gas-stacked-value.s',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected = `
+function step(value, machineSavedValue1) {
+  const machineSavedValue2 = value + machineSavedValue1;
+  value = 100;
+  return machineSavedValue2;
+}
+
+console.log(step(40, 2));`;
+  expect(translator.translate(gas, 'gas', 'javascript')).toBe(
+    translator.translate(expected, 'javascript', 'javascript')
+  );
+});
+
 it('lifts the CIL string WriteLine overload and its newline', () => {
   const hello = readFileSync(
     new URL('../../examples/rosetta/hello-world/Greeting.il', import.meta.url),

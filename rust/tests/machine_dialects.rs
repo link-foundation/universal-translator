@@ -59,6 +59,23 @@ fn lifts_a_machine_conditional_whose_first_arm_returns_directly() {
 }
 
 #[test]
+fn preserves_a_stacked_value_across_a_store_to_one_of_its_operands() {
+    let gas = include_str!("../../experiments/issue-57-session/gas-stacked-value.s");
+    let expected = r#"
+function step(value, machineSavedValue1) {
+  const machineSavedValue2 = value + machineSavedValue1;
+  value = 100;
+  return machineSavedValue2;
+}
+
+console.log(step(40, 2));"#;
+    assert_eq!(
+        translate(gas, "gas", "javascript"),
+        translate(expected, "javascript", "javascript")
+    );
+}
+
+#[test]
 fn round_trips_webassembly_text_file_byte_arrays() {
     let source = r#"import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");

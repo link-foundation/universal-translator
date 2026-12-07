@@ -190,6 +190,9 @@ class BlockLifting {
   }
 
   store(name, value) {
+    if (this.scope.has(name)) {
+      this.saveStackBeforeStore(name);
+    }
     if (this.lifting.isBoolean(value)) {
       this.lifting.booleans.add(name);
     }
@@ -198,6 +201,43 @@ class BlockLifting {
     } else {
       this.scope.add(name);
       this.add({ kind: 'Declaration', name, value });
+    }
+  }
+
+  // Machine operands already on the stack must observe the old slot value.
+  // Save the affected prefix in stack order before assigning to that slot.
+  saveStackBeforeStore(name) {
+    const last = this.stack.findLastIndex((value) => {
+      let readsSlot = false;
+      walk(value, (node) => {
+        readsSlot ||= node.kind === 'Name' && node.name === name;
+      });
+      return readsSlot;
+    });
+    for (let index = 0; index <= last; index += 1) {
+      const value = this.stack[index];
+      if (
+        value.kind === 'Building' ||
+        (value.kind === 'ArrayLiteral' &&
+          this.building.get(value) > value.elements.length)
+      ) {
+        throw liftError('a store interrupts an unfinished array literal');
+      }
+      const saved = this.lifting.savedStackName();
+      if (this.lifting.isBoolean(value)) {
+        this.lifting.booleans.add(saved);
+      }
+      this.scope.add(saved);
+      this.add(
+        withOrigin(
+          { kind: 'Declaration', name: saved, value },
+          combineOrigins(expressionOrigins(value))
+        )
+      );
+      this.stack[index] = inheritOrigin(
+        { kind: 'Name', name: saved, ...(value.type && { type: value.type }) },
+        value
+      );
     }
   }
 
@@ -343,6 +383,21 @@ class FunctionLifting {
     });
     this.booleans = new Set();
     this.slotTypes = [...(item.slotTypes ?? [])];
+    this.savedStackCount = 0;
+  }
+
+  savedStackName() {
+    let name;
+    do {
+      this.savedStackCount += 1;
+      name = `machine-saved-value-${this.savedStackCount}`;
+    } while (
+      this.names.includes(name) ||
+      Array.from(this.functions.keys()).some(
+        (callee) => neutralName(callee) === name
+      )
+    );
+    return name;
   }
 
   at(index) {

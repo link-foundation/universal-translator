@@ -16,7 +16,7 @@
 //! "and", for example). The condition is rebuilt from the last comparison
 //! back to the first.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -233,7 +233,10 @@ impl BlockLifting {
         self.statements.push(statement);
     }
 
-    fn store(&mut self, lifting: &FunctionLifting, variable: String, value: Node) {
+    fn store(&mut self, lifting: &FunctionLifting, variable: String, value: Node) -> Result<()> {
+        if self.scope.contains(&variable) {
+            self.save_stack_before_store(lifting, &variable)?;
+        }
         if lifting.is_boolean(&value) {
             lifting.booleans.borrow_mut().insert(variable.clone());
         }
@@ -252,6 +255,49 @@ impl BlockLifting {
                     .with("value", value),
             );
         }
+        Ok(())
+    }
+
+    /// Machine operands already on the stack must observe the old slot value.
+    /// Save the affected prefix in stack order before assigning to that slot.
+    fn save_stack_before_store(&mut self, lifting: &FunctionLifting, variable: &str) -> Result<()> {
+        let last = self.stack.iter().rposition(|value| {
+            let mut reads_slot = false;
+            walk(value, |node| {
+                reads_slot |= node.is("Name") && node.str("name") == Some(variable);
+            });
+            reads_slot
+        });
+        let Some(last) = last else {
+            return Ok(());
+        };
+        for index in 0..=last {
+            let value = &self.stack[index];
+            if value.is("Building")
+                || (value.is("ArrayLiteral")
+                    && self.building.iter().any(|&(place, _)| place == index))
+            {
+                return Err(lift_error("a store interrupts an unfinished array literal"));
+            }
+            let saved = lifting.saved_stack_name();
+            if lifting.is_boolean(value) {
+                lifting.booleans.borrow_mut().insert(saved.clone());
+            }
+            self.scope.insert(saved.clone());
+            let mut reference = name(&saved);
+            reference.origin = value.origin.clone();
+            if let Some(kind) = value.str("type") {
+                reference.set("type", kind);
+            }
+            let value = std::mem::replace(&mut self.stack[index], reference);
+            let origin = combine_origins(&expression_origins(&value));
+            let mut declaration = Node::new("Declaration")
+                .with("name", saved)
+                .with("value", value);
+            declaration.origin = origin;
+            self.add(declaration);
+        }
+        Ok(())
     }
 
     /// An array literal is lowered as a new array of zeros whose elements are
@@ -374,7 +420,7 @@ impl BlockLifting {
                         types[*slot] = kind.to_owned();
                     }
                 }
-                self.store(lifting, lifting.name(*slot), value);
+                self.store(lifting, lifting.name(*slot), value)?;
             }
             Instruction::Pop | Instruction::PopArray => {
                 let expression = self.pop()?;
@@ -435,6 +481,7 @@ struct FunctionLifting<'a> {
     labels: HashMap<String, usize>,
     booleans: RefCell<HashSet<String>>,
     slot_types: RefCell<Vec<String>>,
+    saved_stack_count: Cell<usize>,
 }
 
 impl<'a> FunctionLifting<'a> {
@@ -468,6 +515,23 @@ impl<'a> FunctionLifting<'a> {
                 types.resize(item.slot_count, String::new());
                 types
             }),
+            saved_stack_count: Cell::new(0),
+        }
+    }
+
+    fn saved_stack_name(&self) -> String {
+        loop {
+            let count = self.saved_stack_count.get() + 1;
+            self.saved_stack_count.set(count);
+            let name = format!("machine-saved-value-{count}");
+            if !self.names.contains(&name)
+                && !self
+                    .functions
+                    .keys()
+                    .any(|callee| neutral_name(callee) == name)
+            {
+                return name;
+            }
         }
     }
 
