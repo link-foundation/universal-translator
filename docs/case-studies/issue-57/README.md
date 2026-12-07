@@ -429,6 +429,8 @@ The automatic inventory job on `b04ddf56` failed the strict gate at line 241. Th
 
 The checks on `194704fe` confirm membership of all 1,792 pinned tasks at line 250. The completeness gate reports 1,792 incomplete contracts across 123 target IDs at line 234. [Hosted inventory job](data/ci/47887602988-job-146868831741.log.gz)
 
+The Workflows run on that revision reports a zizmor self-repository finding at line 909 and propagates it to Pipeline Status at line 1324. The local action reference uses the spelling understood by actionlint. A suppression on that reference applies only to the syntax audit. [Hosted Workflows log](data/ci/47887612754-workflows.log.gz)
+
 _Greatest common divisor_ needs recursive SQLite queries and portable integer output. Both engines previously rejected even `SELECT 9007199254740991;` as a standalone projection. They now preserve the recursive expression tree for single-column output with safe integers, exact arithmetic intermediates and observable line output. The native probe compares six lines in both directions. The regressions also cover refusal of real values, unsafe intermediate results, a zero divisor and JavaScript's negative zero. [Before and after logs](data/2026-12-06-continuation/sqlite-integer-output.log.gz)
 
 ## Requirements, evidence and work remaining

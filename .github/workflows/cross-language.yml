@@ -93,7 +93,8 @@ jobs:
 
       - name: Set up native translation toolchains for Rosetta Code
         if: matrix.group == 'rosetta'
-        uses: ./.github/actions/setup-native-toolchains
+        # actionlint does not yet support GitHub's self-repository spelling.
+        uses: ./.github/actions/setup-native-toolchains # zizmor: ignore[self-repository]
         env:
           INSTALL_ROSETTA_LEGACY: 'true'
 
