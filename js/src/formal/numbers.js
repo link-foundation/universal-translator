@@ -30,7 +30,30 @@ const sharedBinaryLevels = [
   { multiply: ['*'], divide: ['/', '//'], remainder: ['%'] },
 ];
 
+// OpenGML assigns each of these arithmetic operators its own precedence.
+const gmlArithmetic = [
+  { add: ['+'] },
+  { subtract: ['-'] },
+  { remainder: ['%', 'mod'] },
+  { divide: ['div'] },
+  { multiply: ['*'] },
+  { realDivide: ['/'] },
+];
+
+export const gmlPrecedenceStep = 0.25;
+
+export function gmlPrecedence(operator) {
+  const spelling = { modulo: 'remainder', floorDivide: 'divide' };
+  const index = gmlArithmetic.findIndex((level) =>
+    Object.hasOwn(level, spelling[operator] ?? operator)
+  );
+  return index < 0 ? undefined : 5 + index * gmlPrecedenceStep;
+}
+
 export function binaryLevels(syntax) {
+  if (syntax.id === 'gml') {
+    return [...sharedBinaryLevels.slice(0, 4), ...gmlArithmetic];
+  }
   return syntax.id === 'cpp'
     ? [
         ...sharedBinaryLevels.slice(0, 4),

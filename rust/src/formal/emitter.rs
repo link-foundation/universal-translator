@@ -9,7 +9,10 @@ use super::dialects::{EmitterDialect, emitter_dialect};
 use super::languages::{
     Blocks, EntryPoint, ForwardDeclarations, IntegerDivision, Syntax, language_syntax,
 };
-use super::numbers::{approximate_number, number_text, rust_type, symbol, with_real_operands};
+use super::numbers::{
+    GML_PRECEDENCE_STEP, approximate_number, gml_precedence, number_text, rust_type, symbol,
+    with_real_operands,
+};
 use super::power::write_power;
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -564,7 +567,14 @@ impl Emitter {
                 self.id()
             )));
         }
-        let level = precedence(operator);
+        let (level, right_step) = if let Some(level) = (self.syntax.id == "gml")
+            .then(|| gml_precedence(operator))
+            .flatten()
+        {
+            (level, GML_PRECEDENCE_STEP)
+        } else {
+            (precedence(operator), 1.0)
+        };
         let left_node = field(expression, "left")?;
         let right_node = field(expression, "right")?;
         // R's %% and %/% bind tighter than * and /, so their operands that are
@@ -607,7 +617,7 @@ impl Emitter {
         } else if tight {
             7.0
         } else {
-            inner.max(level + 1.0)
+            inner.max(level + right_step)
         };
         let left = self.expression_in(left_node, left_level)?;
         let right = self.expression_in(right_node, right_level)?;

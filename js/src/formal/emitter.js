@@ -77,6 +77,8 @@ import {
   renderLines,
 } from '../translation/emission-map.js';
 import {
+  gmlPrecedence,
+  gmlPrecedenceStep,
   isReal,
   realValue,
   slashIsReal,
@@ -112,6 +114,14 @@ const precedence = {
   remainder: 6,
   modulo: 6,
 };
+
+function binaryPrecedence(syntax, operator) {
+  const level = syntax.id === 'gml' ? gmlPrecedence(operator) : undefined;
+  return level === undefined
+    ? [precedence[operator], 1]
+    : [level, gmlPrecedenceStep];
+}
+
 const comparisons = new Set([
   'equal',
   'notEqual',
@@ -467,7 +477,10 @@ class BaseEmitter {
   }
 
   binary(expression, parent) {
-    const level = precedence[expression.operator];
+    const [level, rightStep] = binaryPrecedence(
+      this.syntax,
+      expression.operator
+    );
     // R's %% and %/% bind tighter than * and /, so their operands that are
     // themselves operations keep parentheses.
     const tight =
@@ -487,7 +500,7 @@ class BaseEmitter {
       comparisonParent(
         expression.operator,
         expression.right,
-        tight ? 7 : Math.max(inner, level + 1)
+        tight ? 7 : Math.max(inner, level + rightStep)
       )
     );
     let result;

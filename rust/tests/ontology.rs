@@ -20,6 +20,53 @@ fn example(task: &str) -> String {
 }
 
 #[test]
+fn preserves_both_gamemaker_remainder_spellings_at_native_precedence() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/gml-remainder.gml");
+    let expected = r#"
+console.log(3 + -8 % (3 * 2));
+console.log(3 + -8 % (3 * 2));
+console.log(3 + (-8 % 3) * 2);"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "gml"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let round_trip = check_equivalence(
+        &translator,
+        (expected, "javascript"),
+        (None, "gml"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(round_trip.equivalent, "{:?}", round_trip.differences);
+}
+
+#[test]
+fn reads_pure_conditional_rocq_definitions_and_fixpoints() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/rocq-conditional-result.v");
+    let expected = r#"
+function identity(value) { return value; }
+function absolute(value) { if (value < 0) { return -value; } else { return value; } }
+function countDown(value) { if (value <= 0) { return absolute(value); } else { return 1 + countDown(value - 1); } }
+console.log(identity(7));
+console.log(countDown(4));
+console.log(countDown(-2));"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "rocq"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
 fn sqlite_script_output_preserves_literal_lines() {
     let translator = Translator::new();
     let sql = "SELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';";

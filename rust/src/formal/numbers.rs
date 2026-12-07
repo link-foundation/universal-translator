@@ -30,6 +30,30 @@ pub(crate) const BINARY_LEVELS: [&[(&str, &[&str])]; 6] = [
     ],
 ];
 
+// OpenGML assigns each of these arithmetic operators its own precedence.
+pub(crate) const GML_ARITHMETIC: [(&str, &[&str]); 6] = [
+    ("add", &["+"]),
+    ("subtract", &["-"]),
+    ("remainder", &["%", "mod"]),
+    ("divide", &["div"]),
+    ("multiply", &["*"]),
+    ("realDivide", &["/"]),
+];
+
+pub(crate) const GML_PRECEDENCE_STEP: f64 = 0.25;
+
+pub(crate) fn gml_precedence(operator: &str) -> Option<f64> {
+    let operator = match operator {
+        "modulo" => "remainder",
+        "floorDivide" => "divide",
+        other => other,
+    };
+    GML_ARITHMETIC
+        .iter()
+        .position(|(name, _)| *name == operator)
+        .map(|index| 5.0 + index as f64 * GML_PRECEDENCE_STEP)
+}
+
 pub(crate) fn symbol(operator: &str) -> &str {
     match operator {
         "stream" => "<<",

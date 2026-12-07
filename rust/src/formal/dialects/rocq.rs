@@ -386,10 +386,27 @@ fn let_statement(p: &mut Parser) -> Parsed {
         .with("value", value))
 }
 
-/// Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the next
-/// function of a group, and Definition main.
+fn result_statement(p: &mut Parser) -> Parsed {
+    p.skip_newlines();
+    let conditional = p.accept("if");
+    let value = p.expression()?;
+    p.skip_newlines();
+    if !conditional {
+        return Ok(Node::new("Return").with("value", value));
+    }
+    p.expect("then")?;
+    let then = block(vec![result_statement(p)?]);
+    p.expect("else")?;
+    let otherwise = block(vec![result_statement(p)?]);
+    Ok(Node::new("If")
+        .with("condition", value)
+        .with("then", then)
+        .with("otherwise", otherwise))
+}
+
+/// Definitions and fixpoints can return a pure term or an action result.
 fn definition(p: &mut Parser) -> Parsed {
-    let declaration = p.next_value()?;
+    p.next()?;
     let function_name = p.expect_name()?;
     let mut parameters = Vec::new();
     while p.accept("(") {
@@ -414,20 +431,21 @@ fn definition(p: &mut Parser) -> Parsed {
     let action = p.is("Action");
     let return_type = type_until(p, ":=")?;
     p.expect(":=")?;
-    while p.kind(0) == TokenType::Newline {
-        p.next()?;
-    }
-    if !p.accept("value") && declaration == "Definition" && !action && return_type != "nothing" {
-        let value = p.expression()?;
-        p.expect(".")?;
+    p.skip_newlines();
+    let wrapped = p.is("value") && p.is_at("(", 1);
+    if !wrapped && !action && return_type != "nothing" {
+        let result = result_statement(p)?;
+        if !p.is("with") {
+            p.expect(".")?;
+        }
         return Ok(Node::new("Function")
             .with("name", function_name)
             .with("parameters", parameters)
             .with("returnType", return_type)
-            .with(
-                "body",
-                block(vec![Node::new("Return").with("value", value)]),
-            ));
+            .with("body", block(vec![result])));
+    }
+    if wrapped {
+        p.next()?;
     }
     p.expect("(")?;
     let mut statements = sequence(p)?.node_list("statements");

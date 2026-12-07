@@ -33,6 +33,60 @@ const targets = [
   ...machineTargetIds,
 ];
 
+it('preserves both GameMaker remainder spellings at native precedence', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/gml-remainder.gml',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected = `
+console.log(3 + -8 % (3 * 2));
+console.log(3 + -8 % (3 * 2));
+console.log(3 + (-8 % 3) * 2);`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'gml',
+    to: 'javascript',
+    translation: expected,
+  });
+  expect(result.equivalent).toBe(true, JSON.stringify(result.differences));
+  const roundTrip = checkEquivalence(translator, {
+    source: expected,
+    from: 'javascript',
+    to: 'gml',
+  });
+  expect(roundTrip.equivalent).toBe(
+    true,
+    JSON.stringify(roundTrip.differences)
+  );
+});
+
+it('reads pure conditional Rocq definitions and fixpoints', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/rocq-conditional-result.v',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected = `
+function identity(value) { return value; }
+function absolute(value) { if (value < 0) { return -value; } else { return value; } }
+function countDown(value) { if (value <= 0) { return absolute(value); } else { return 1 + countDown(value - 1); } }
+console.log(identity(7));
+console.log(countDown(4));
+console.log(countDown(-2));`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'rocq',
+    to: 'javascript',
+    translation: expected,
+  });
+  expect(result.equivalent).toBe(true, JSON.stringify(result.differences));
+});
+
 it('preserves increment and decrement in C-style prefix loop updates', () => {
   const source = readFileSync(
     new URL(

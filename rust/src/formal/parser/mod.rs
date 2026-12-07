@@ -11,7 +11,7 @@ use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
 use super::interpolation::{Piece, split_interpolation};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
 use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, tokenize, zig_text};
-use super::numbers::{BINARY_LEVELS, arithmetic_operator};
+use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
 use crate::meta::{Node, Value, binary, block, decimal_integer_value, name, number, text};
@@ -133,6 +133,14 @@ impl Parser {
             levels.insert(
                 ADDITIVE,
                 vec![("stream", vec!["<<"]), ("rightShift", vec![">>"])],
+            );
+        }
+        if syntax.id == "gml" {
+            levels.splice(
+                ADDITIVE..,
+                GML_ARITHMETIC
+                    .iter()
+                    .map(|(operator, surfaces)| vec![(*operator, surfaces.to_vec())]),
             );
         }
         let dialect = parser_dialect(syntax.id);

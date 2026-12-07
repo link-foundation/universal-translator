@@ -549,6 +549,54 @@ const expressionParser = (Base) =>
     }
   };
 
+function skipNewlines(parser) {
+  while (parser.peek().type === 'newline') {
+    parser.next();
+  }
+}
+
+function resultStatement(parser) {
+  skipNewlines(parser);
+  const conditional = parser.accept('if');
+  const value = parser.expression();
+  skipNewlines(parser);
+  if (!conditional) {
+    return node('Return', { value });
+  }
+  parser.expect('then');
+  const then = node('Block', { statements: [resultStatement(parser)] });
+  parser.expect('else');
+  const otherwise = node('Block', { statements: [resultStatement(parser)] });
+  return node('If', { condition: value, then, otherwise });
+}
+
+// Definitions and fixpoints can return a pure term or an action result.
+function definitionBody(parser, action, returnType) {
+  skipNewlines(parser);
+  const wrapped = parser.is('value') && parser.is('(', 1);
+  if (!wrapped && !action && returnType !== 'nothing') {
+    const result = resultStatement(parser);
+    if (!parser.is('with')) {
+      parser.expect('.');
+    }
+    return node('Block', { statements: [result] });
+  }
+  if (wrapped) {
+    parser.next();
+  }
+  parser.expect('(');
+  const body = parser.sequence();
+  parser.expect(')');
+  parser.accept('.');
+  // `stop default` only gives a value to a function whose last
+  // statement does not return.
+  const last = body.statements.at(-1);
+  if (last?.kind === 'Return' && last.value?.name === 'default') {
+    body.statements.pop();
+  }
+  return body;
+}
+
 const parser = (Base) =>
   class RocqParser extends expressionParser(Base) {
     item() {
@@ -647,10 +695,8 @@ const parser = (Base) =>
       return metaTypes[result ?? spelled] ?? spelled;
     }
 
-    // Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the
-    // next function of a group, and Definition main.
     definition() {
-      const declaration = this.next().value;
+      this.next();
       const functionName = this.expectName();
       const parameters = [];
       while (this.accept('(')) {
@@ -674,39 +720,11 @@ const parser = (Base) =>
       const action = this.is('Action');
       const returnType = this.typeUntil(':=');
       this.expect(':=');
-      while (this.peek().type === 'newline') {
-        this.next();
-      }
-      if (
-        !this.accept('value') &&
-        declaration === 'Definition' &&
-        !action &&
-        returnType !== 'nothing'
-      ) {
-        const value = this.expression();
-        this.expect('.');
-        return node('Function', {
-          name: functionName,
-          parameters,
-          returnType,
-          body: node('Block', { statements: [node('Return', { value })] }),
-        });
-      }
-      this.expect('(');
-      const body = this.sequence();
-      this.expect(')');
-      this.accept('.');
-      // `stop default` only gives a value to a function whose last
-      // statement does not return.
-      const last = body.statements.at(-1);
-      if (last?.kind === 'Return' && last.value?.name === 'default') {
-        body.statements.pop();
-      }
       return node('Function', {
         name: functionName,
         parameters,
         returnType,
-        body,
+        body: definitionBody(this, action, returnType),
       });
     }
   };
