@@ -79,3 +79,5 @@ Compile bounded nested counted output to ordered recursive SQLite rows and lift 
 Read and write stepped counting ranges in all controlled-language profiles in both translators. Keep existing localized syntax and provide a quoted range operation within each profile's own loop syntax.
 
 Read top-level Fortran DO loops with explicit signed integer literal steps in both translators. Preserve the final loop variable after normal completion and its initialized value for empty loops.
+
+Read and write Julia ranges with a signed literal integer step in both translators. Verify the inclusive bound conversion against native Julia and Python.

@@ -20,6 +20,7 @@
     "groovy": "for (int term = -4; term <= 7; term += 3) {\n    println(term)\n}\nfor (int term = 0; term <= 10; term += 5) {\n    println(term)\n}\n",
     "java@1.4": "public final class Main {\n    public static void main(String[] args) {\n        for (int term = -4; term <= 7; term += 3) {\n            System.out.println(term);\n        }\n        for (int term = 0; term <= 10; term += 5) {\n            System.out.println(term);\n        }\n    }\n}\n",
     "javascript@es5": "for (var term = -4; term <= 7; term += 3) {\n    console.log(term);\n}\nfor (var term = 0; term <= 10; term += 5) {\n    console.log(term);\n}\n",
+    "julia": "for term in -4:3:7\n    println(term)\nend\nfor term in 0:5:10\n    println(term)\nend\n",
     "objc": "#include <stdio.h>\n\nint main(void) {\n    for (int term = -4; term <= 7; term += 3) {\n        printf(\"%d\\n\", term);\n    }\n    for (int term = 0; term <= 10; term += 5) {\n        printf(\"%d\\n\", term);\n    }\n    return 0;\n}\n",
     "php": "<?php\nfor ($term = -4; $term <= 7; $term += 3) {\n    echo $term, \"\\n\";\n}\nfor ($term = 0; $term <= 10; $term += 5) {\n    echo $term, \"\\n\";\n}\n",
     "php@5": "<?php\nfor ($term = -4; $term <= 7; $term += 3) {\n    echo $term, \"\\n\";\n}\nfor ($term = 0; $term <= 10; $term += 5) {\n    echo $term, \"\\n\";\n}\n",

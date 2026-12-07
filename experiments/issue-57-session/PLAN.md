@@ -282,3 +282,8 @@ An independent Fortran fixture now passes the stepped-loop contract, bringing
 the total to 97 textual targets. The native regression checks signed steps,
 empty ranges and the visible cursor after the loop.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fortran-stepped-do.log.gz)
+
+An independent Julia fixture passes the stepped-loop contract in both engines,
+bringing the total to 98 textual targets. The native regression compares
+signed literal strides, empty ranges and a range near the safe-integer limit.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/julia-stepped-range.log.gz)

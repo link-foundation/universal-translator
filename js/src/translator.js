@@ -241,7 +241,7 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
   const { id } = splitVersion(target);
   return (
     target === 'javascript@es5' ||
-    !['python', 'javascript', 'typescript', 'lua'].includes(id)
+    !['python', 'javascript', 'typescript', 'lua', 'julia'].includes(id)
   );
 });
 defineSupportGroup(

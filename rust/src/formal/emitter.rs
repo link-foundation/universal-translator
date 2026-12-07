@@ -14,7 +14,9 @@ use super::numbers::{
     with_real_operands,
 };
 use super::power::write_power;
-use super::stepped_range::{LUA_RANGE_ERROR, lua_range_bound};
+use super::stepped_range::{
+    JULIA_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, lua_range_bound,
+};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
 
@@ -1164,7 +1166,16 @@ impl Emitter {
                 };
                 format!("for ({identifier} <- {first} until {to})")
             }
-            "julia" => format!("for {identifier} in {from}:{last}"),
+            "julia" => {
+                if let Some(step) = statement.node("step") {
+                    let last = julia_range_bound(start, end, step, true)
+                        .ok_or_else(|| GrammarError::new(JULIA_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!("for {identifier} in {from}:{stride}:{last}")
+                } else {
+                    format!("for {identifier} in {from}:{last}")
+                }
+            }
             "r" => format!("for ({identifier} in {from}:{last})"),
             "groovy" => format!("for ({identifier} in {from}..<{to})"),
             "nim" => format!("for {identifier} in {from} ..< {to}"),

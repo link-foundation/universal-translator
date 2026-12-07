@@ -5,7 +5,9 @@
 use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
-use crate::formal::stepped_range::{LUA_RANGE_ERROR, lua_range_bound};
+use crate::formal::stepped_range::{
+    JULIA_RANGE_ERROR, LUA_RANGE_ERROR, julia_range_bound, lua_range_bound,
+};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
 
@@ -389,6 +391,17 @@ impl Parser {
         }
         let operator = self.next_value()?;
         let last = self.binary(ADDITIVE)?;
+        if operator == ":" && self.syntax.id == "julia" && self.accept(":") {
+            let step = last;
+            let last = self.binary(ADDITIVE)?;
+            let bound = julia_range_bound(&start, &last, &step, false)
+                .ok_or_else(|| GrammarError::syntax(JULIA_RANGE_ERROR, self.current().line))?;
+            return Ok(Over::Range(Range {
+                start,
+                end: number(bound),
+                step: Some(step),
+            }));
+        }
         let inclusive = |last: Node| add(last, number(1.0));
         let end = match operator.as_str() {
             "until" | "..<" => last,

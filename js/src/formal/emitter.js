@@ -57,6 +57,8 @@ import { withExceptions } from './exceptions.js';
 import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
 import {
+  juliaRangeBound,
+  juliaRangeError,
   luaRangeBound,
   luaRangeError,
   rangeRuntimeLines,
@@ -971,14 +973,8 @@ class BaseEmitter {
       return this.countingWhile(loop);
     }
     const from = this.expression(start);
-    if (this.id === 'lua' && step) {
-      const last = luaRangeBound(start, end, step, true);
-      if (last === undefined) {
-        throw new Error(luaRangeError);
-      }
-      this.openBlock(
-        `for ${identifier} = ${from}, ${last}, ${this.expression(step)} do`
-      );
+    if (step && (this.id === 'lua' || this.id === 'julia')) {
+      this.openBlock(this.literalSteppedHeader(loop, from));
       this.body(body);
       this.closeBlock();
       return;
@@ -1019,6 +1015,19 @@ class BaseEmitter {
     this.openBlock(headers[this.id]);
     this.body(body);
     this.closeBlock();
+  }
+
+  literalSteppedHeader({ variable, start, end, step }, from) {
+    const lua = this.id === 'lua';
+    const rangeBound = lua ? luaRangeBound : juliaRangeBound;
+    const last = rangeBound(start, end, step, true);
+    if (last === undefined) {
+      throw new Error(lua ? luaRangeError : juliaRangeError);
+    }
+    const stride = this.expression(step);
+    return lua
+      ? `for ${variable} = ${from}, ${last}, ${stride} do`
+      : `for ${variable} in ${from}:${stride}:${last}`;
   }
 
   // The loop header is the language's `forEach` template with the loop

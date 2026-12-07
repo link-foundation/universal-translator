@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 const BASE_NAME: &str = "utIntegerRange";
 
 pub(super) const LUA_RANGE_ERROR: &str = "Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic";
+pub(super) const JULIA_RANGE_ERROR: &str = "Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
@@ -21,6 +22,20 @@ fn integer_literal(node: &Node) -> Option<i64> {
     node.number("value")
         .filter(|value| value.abs() <= MAX_SAFE_INTEGER && value.fract() == 0.0)
         .map(|value| value as i64)
+}
+
+// Julia stops on the last yielded value, without advancing past it.
+pub(super) fn julia_range_bound(
+    start: &Node,
+    bound: &Node,
+    step: &Node,
+    exclusive: bool,
+) -> Option<f64> {
+    integer_literal(start)?;
+    let bound = integer_literal(bound)?;
+    let stride = integer_literal(step).filter(|stride| *stride != 0)?;
+    let shifted = bound + stride.signum() * if exclusive { -1 } else { 1 };
+    is_safe_integer(shifted).then_some(shifted as f64)
 }
 
 pub(super) fn lua_range_bound(

@@ -376,6 +376,36 @@ fn preserves_the_visible_fortran_do_variable_on_normal_completion() {
 }
 
 #[test]
+fn round_trips_signed_literal_julia_ranges_and_rejects_unsafe_bounds() {
+    let translator = Translator::new();
+    let source = "for term in 7:-2:0\n    println(term)\nend\n";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let left = translator.to_meta(source, "julia").unwrap();
+    let right = translator.to_meta(python, "python").unwrap();
+    assert_eq!(meaning_difference(&left, &right), None);
+    let written = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "julia"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(written.equivalent, "{:?}", written.differences);
+    assert!(written.translation.contains("7:-2:0"));
+    for invalid in ["7:0:0", "7:-2.0:0", "7:stride:0", "0:2:9007199254740991"] {
+        let error = translator
+            .to_meta(&source.replace("7:-2:0", invalid), "julia")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Julia stepped ranges require literal safe integer bounds"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

@@ -4,7 +4,20 @@
 
 import { SyntaxError } from './lexer.js';
 import { add, block, node, number } from '../meta/tree.js';
-import { luaRangeBound, luaRangeError } from './stepped-range.js';
+import {
+  juliaRangeBound,
+  juliaRangeError,
+  luaRangeBound,
+  luaRangeError,
+} from './stepped-range.js';
+
+function juliaSteppedRange(parser, start, step) {
+  const bound = juliaRangeBound(start, parser.additive(), step);
+  if (bound === undefined) {
+    throw new SyntaxError(juliaRangeError, parser.peek().line);
+  }
+  return { start, end: number(bound), step };
+}
 
 // The words and symbols that stand between the loop variable and what it
 // loops over in the for-each templates of languages.js, such as `of`, `in`,
@@ -378,6 +391,9 @@ const withRanges = (Base) =>
     }
 
     rangeUpTo(start, operator, last) {
+      if (operator === ':' && this.syntax.id === 'julia' && this.accept(':')) {
+        return juliaSteppedRange(this, start, last);
+      }
       switch (operator) {
         case 'until':
         case '..<':

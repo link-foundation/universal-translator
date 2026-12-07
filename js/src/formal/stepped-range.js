@@ -8,9 +8,20 @@ const baseName = 'utIntegerRange';
 
 export const luaRangeError =
   'Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic';
+export const juliaRangeError =
+  'Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
+
+// Julia stops on the last yielded value, without advancing past it.
+export function juliaRangeBound(start, bound, step, exclusive = false) {
+  if (![start, bound, step].every(isIntegerLiteral) || step.value === 0) {
+    return undefined;
+  }
+  const shifted = bound.value + Math.sign(step.value) * (exclusive ? -1 : 1);
+  return Number.isSafeInteger(shifted) ? shifted : undefined;
+}
 
 export function luaRangeBound(start, bound, step, exclusive = false) {
   if (![start, bound, step].every(isIntegerLiteral) || step.value === 0) {

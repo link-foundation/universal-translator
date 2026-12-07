@@ -1050,7 +1050,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
         let mut without_stepped_range = missing(|id| {
-            matches!(id, "python" | "javascript" | "typescript" | "lua")
+            matches!(id, "python" | "javascript" | "typescript" | "lua" | "julia")
                 || natural::natural_language(id).is_ok_and(|language| {
                     language
                         .templates

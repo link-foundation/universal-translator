@@ -209,8 +209,9 @@ exclusive bounds. Both Lua editions use native numeric loops with inclusive
 limits. The Java and WAT sources each call a reusable progression procedure
 for both inputs. The 71 controlled profiles use their own loop instructions
 with either a localized step phrase or the quoted `range` operation.
-Both translators verify 26 formal targets, all 71 controlled profiles and
-both binaries. The independent Fortran source uses two explicit DO strides.
+Both translators verify 27 formal targets, all 71 controlled profiles and
+both binaries. Fortran uses explicit DO strides, and Julia uses native
+`first:step:last` ranges with inclusive ends.
 The native Python regression also checks evaluation order, empty ranges, a
 zero-step error and reassignment of a loop variable. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420056)
 
@@ -220,9 +221,10 @@ javac --release 8 -g:none -d .cache/rosetta-loops-for-step examples/rosetta/loop
 wat2wasm examples/rosetta/loops-for-step/progression.wat -o .cache/rosetta-loops-for-step/progression.wasm
 java -cp .cache/rosetta-loops-for-step Main
 node examples/programs/run-wasm.mjs .cache/rosetta-loops-for-step/progression.wasm
-formal=bash,c,cpp,csharp,csharp@5,d,dart,fortran,go,groovy,java,java@1.4,javascript,javascript@es5,lua,lua@5.1,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,typescript,wat
+formal=bash,c,cpp,csharp,csharp@5,d,dart,fortran,go,groovy,java,java@1.4,javascript,javascript@es5,julia,lua,lua@5.1,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,typescript,wat
 bun scripts/check-rosetta.mjs probe 2331 "$formal" target/debug/universal-translator
 bun experiments/issue-57-session/fortran-stepped-do.mjs target/debug/universal-translator
+bun experiments/issue-57-session/julia-stepped-range.mjs target/debug/universal-translator
 bun experiments/issue-57-session/lua-stepped-range.mjs target/debug/universal-translator
 profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check

@@ -297,6 +297,28 @@ end program progression
   }
 });
 
+it('round trips signed literal Julia ranges and rejects unsafe bounds', () => {
+  const source = 'for term in 7:-2:0\n    println(term)\nend\n';
+  const python = 'for term in range(7, -1, -2):\n    print(term)\n';
+  const pair = { source: python, from: 'python', to: 'julia' };
+  const read = checkEquivalence(translator, { ...pair, translation: source });
+  expect(read.equivalent).toBe(true);
+  const written = checkEquivalence(translator, pair);
+  expect(written.translation).toContain('7:-2:0');
+  expect(written.equivalent).toBe(true);
+  for (const invalid of [
+    '7:0:0',
+    '7:-2.0:0',
+    '7:stride:0',
+    '0:2:9007199254740991',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(source.replace('7:-2:0', invalid), 'julia'),
+      /Julia stepped ranges require literal safe integer bounds/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);
