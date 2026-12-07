@@ -1058,6 +1058,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     | "lua"
                     | "julia"
                     | "kotlin"
+                    | "matlab"
                     | "ruby"
                     | "rust"
                     | "scala"

@@ -91,3 +91,5 @@ Read and write qualified Swift standard-library strides with literal integer con
 Read Ruby literal integer `Range#step` and `Numeric#step` blocks and emit signed strides using `Numeric#step` in both translators.
 
 Read and write Rust literal integer ranges with `step_by` and `rev().step_by` in both translators.
+
+Read and write MATLAB/Octave colon loops with explicit signed 32-bit integer strides in both translators.

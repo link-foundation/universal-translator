@@ -11,6 +11,7 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::stepped_range::literal_range_bound;
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number, text};
 
@@ -18,6 +19,23 @@ pub(crate) struct Matlab;
 
 /// The output variable of every function that returns a value.
 const RESULT: &str = "result";
+const RANGE_ERROR: &str =
+    "MATLAB stepped ranges require literal 32-bit integer controls and a nonzero stride";
+
+fn stepped_bound(start: &Node, bound: &Node, step: &Node, inclusive: bool) -> Option<f64> {
+    let shifted = literal_range_bound(start, bound, step, if inclusive { 1 } else { -1 })?;
+    let last = if inclusive {
+        bound.number("value")?
+    } else {
+        shifted
+    };
+    // Keep the distance and the individual terms exact in the native double range.
+    let controls = [start.number("value")?, last, step.number("value")?];
+    controls
+        .into_iter()
+        .all(|value| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value))
+        .then_some(shifted)
+}
 
 /// The output variable of the function being read.
 #[derive(Default)]
@@ -267,18 +285,23 @@ fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>, usize)> {
     Ok((format.value, values, format.line))
 }
 
-/// for name = first:last ... end: the meta loop stops before its end.
+/// The colon range includes its last bound when the stride reaches it.
 fn matlab_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect("=")?;
     let start = p.expression()?;
     p.expect(":")?;
-    let last = p.expression()?;
-    Ok(Node::new("CountingLoop")
-        .with("variable", variable)
-        .with("start", start)
-        .with("end", add(last, number(1.0)))
-        .with("body", until_end(p)?))
+    let control = p.expression()?;
+    let mut range = Node::new("CountingLoop").with("variable", variable);
+    if p.accept(":") {
+        let last = p.expression()?;
+        let end = stepped_bound(&start, &last, &control, true)
+            .ok_or_else(|| GrammarError::syntax(RANGE_ERROR, p.current().line))?;
+        range = range.with("end", number(end)).with("step", control);
+    } else {
+        range = range.with("end", add(control, number(1.0)));
+    }
+    Ok(range.with("start", start).with("body", until_end(p)?))
 }
 
 fn until_end(p: &mut Parser) -> Parsed {
@@ -434,10 +457,17 @@ impl EmitterDialect for Matlab {
 
     fn counting_loop(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         let variable = statement.str("variable").unwrap_or_default();
-        let end = field(statement, "end")?.clone();
-        let last = e.expression(&add(end, number(-1.0)))?;
-        let start = e.expression(field(statement, "start")?)?;
-        e.line(&format!("for {variable} = {start}:{last}"));
+        let end = field(statement, "end")?;
+        let start = field(statement, "start")?;
+        let suffix = if let Some(step) = statement.node("step") {
+            let last = stepped_bound(start, end, step, false)
+                .ok_or_else(|| GrammarError::new(RANGE_ERROR))?;
+            format!("{}:{last}", e.expression(step)?)
+        } else {
+            e.expression(&add(end.clone(), number(-1.0)))?
+        };
+        let start = e.expression(start)?;
+        e.line(&format!("for {variable} = {start}:{suffix}"));
         indented(e, field(statement, "body")?)?;
         e.line("end");
         Ok(())

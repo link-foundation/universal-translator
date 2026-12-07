@@ -11,10 +11,26 @@ import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
+import { literalRangeBound } from '../stepped-range.js';
 import { eachStatement, keywordParser } from './shared.js';
 
 // The output variable of every function that returns a value.
 const result = 'result';
+const rangeError =
+  'MATLAB stepped ranges require literal 32-bit integer controls and a nonzero stride';
+
+function steppedBound(start, bound, step, inclusive) {
+  const shifted = literalRangeBound(start, bound, step, inclusive ? 1 : -1);
+  const last = inclusive ? bound.value : shifted;
+  // Keep the distance and the individual terms exact in the native double range.
+  return shifted !== undefined &&
+    [start.value, last, step.value].every(
+      (value) => value >= -2147483648 && value <= 2147483647
+    )
+    ? shifted
+    : undefined;
+}
+
 // Escapes of a format: a line end, a tab, a backslash.
 const formatEscapes = { n: '\n', t: '\t', r: '\r', '\\': '\\' };
 
@@ -145,19 +161,31 @@ const statements = (Base) =>
       return [format.value, ...values];
     }
 
-    // for name = first:last ... end: the meta loop stops before its end.
+    // The colon range includes its last bound when the stride reaches it.
     matlabFor() {
       const variable = this.expectName();
       this.expect('=');
       const start = this.expression();
       this.expect(':');
-      const last = this.expression();
+      const control = this.expression();
+      const range = this.accept(':')
+        ? this.steppedRange(start, control)
+        : { end: add(control, number(1)) };
       return node('CountingLoop', {
         variable,
         start,
-        end: add(last, number(1)),
+        ...range,
         body: this.untilEnd(),
       });
+    }
+
+    steppedRange(start, step) {
+      const last = this.expression();
+      const end = steppedBound(start, last, step, true);
+      if (end === undefined) {
+        throw new SyntaxError(rangeError, this.peek().line);
+      }
+      return { end: number(end), step };
     }
 
     untilEnd() {
@@ -331,9 +359,15 @@ const statementEmitter = (Base) =>
       this.line('end');
     }
 
-    countingLoop({ variable, start, end, body }) {
-      const last = this.expression(add(end, number(-1)));
-      this.line(`for ${variable} = ${this.expression(start)}:${last}`);
+    countingLoop({ variable, start, end, step, body }) {
+      const last = step
+        ? steppedBound(start, end, step, false)
+        : this.expression(add(end, number(-1)));
+      if (last === undefined) {
+        throw new Error(rangeError);
+      }
+      const stride = step ? `${this.expression(step)}:` : '';
+      this.line(`for ${variable} = ${this.expression(start)}:${stride}${last}`);
       this.indented(body);
       this.line('end');
     }

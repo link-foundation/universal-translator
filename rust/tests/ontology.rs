@@ -585,6 +585,40 @@ fn round_trips_reversed_rust_integer_ranges_and_checks_step_by_controls() {
 }
 
 #[test]
+fn round_trips_signed_matlab_colon_ranges_and_checks_integer_controls() {
+    let translator = Translator::new();
+    let matlab = "for term = 7:-2:0\n    fprintf('%d\\n', term);\nend\n";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let result = check_equivalence(
+        &translator,
+        (python, "python"),
+        (Some(matlab), "matlab"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let generated = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "matlab"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(generated.equivalent, "{:?}", generated.differences);
+    assert!(generated.translation.contains("for term = 7:-2:0"));
+    for invalid in ["0", "2.0", "n", "2147483648"] {
+        let error = translator
+            .to_meta(&matlab.replace(":-2:", &format!(":{invalid}:")), "matlab")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("MATLAB stepped ranges require literal 32-bit integer controls")
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

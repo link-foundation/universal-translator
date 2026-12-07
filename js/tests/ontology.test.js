@@ -461,6 +461,27 @@ it('round trips reversed Rust integer ranges and checks step_by controls', () =>
   }
 });
 
+it('round trips signed MATLAB colon ranges and checks the integer controls', () => {
+  const matlab = "for term = 7:-2:0\n    fprintf('%d\\n', term);\nend\n";
+  const pair = {
+    source: 'for term in range(7, -1, -2):\n    print(term)\n',
+    from: 'python',
+    to: 'matlab',
+  };
+  expect(
+    checkEquivalence(translator, { ...pair, translation: matlab }).equivalent
+  ).toBe(true);
+  const generated = checkEquivalence(translator, pair);
+  expect(generated.equivalent).toBe(true);
+  expect(generated.translation).toContain('for term = 7:-2:0');
+  for (const invalid of ['0', '2.0', 'n', '2147483648']) {
+    assert.throws(
+      () => translator.toMeta(matlab.replace(':-2:', `:${invalid}:`), 'matlab'),
+      /MATLAB stepped ranges require literal 32-bit integer controls/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

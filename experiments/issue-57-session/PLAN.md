@@ -314,3 +314,10 @@ Rust now verifies both directions for literal integer ranges using `step_by`,
 including `rev().step_by` and short ranges with i64 controls. The pinned task
 verifies 104 of 123 textual targets and both native binaries.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/rust-stepped-range.log.gz)
+
+MATLAB/Octave adds explicit signed colon strides for literal 32-bit integer
+controls. Native Octave and Python agree on forward, descending and empty
+ranges and endpoints at both integer limits. The pinned task verifies 105 of
+123 textual targets and both binary formats. Dynamic controls and observable
+loop variables after a MATLAB/Octave loop still need semantic evidence.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/matlab-stepped-range.log.gz)
