@@ -530,7 +530,7 @@ const parser = (Base) =>
       });
     }
 
-    // name() { local first=$1 second=$2; ... }
+    // The leading local commands bind the function's positional arguments.
     functionDefinition() {
       const name = this.expectName();
       this.expect('(');
@@ -538,27 +538,54 @@ const parser = (Base) =>
       this.expect('{');
       this.skipLines();
       const parameters = [];
+      const statements = [];
+      this.gatherComments(statements);
       this.scalarParameters = new Set();
-      if (this.is('local') && this.is('$', 3)) {
+      while (
+        this.is('local') &&
+        this.is('$', 3) &&
+        this.peek(4).type === 'number'
+      ) {
         this.next();
         while (this.peek().type === 'name' && this.is('=', 1)) {
           const parameter = this.next().value;
+          this.expect('=');
+          this.expect('$');
+          const argument = this.next();
+          const expected = parameters.length + 1;
           if (
-            parameters.length < 9 &&
-            this.is('$', 1) &&
-            this.peek(2).type === 'number' &&
-            this.peek(2).value === String(parameters.length + 1) &&
-            !parameters.some(({ name }) => name === parameter)
+            expected > 9 ||
+            argument.type !== 'number' ||
+            argument.value !== String(expected)
           ) {
-            this.scalarParameters.add(parameter);
-          } else {
-            this.scalarParameters.delete(parameter);
+            throw new SyntaxError(
+              `Expected Bash positional argument $${expected}`,
+              argument.line
+            );
           }
+          if (this.scalarParameters.has(parameter)) {
+            throw new SyntaxError(
+              `Duplicate Bash parameter "${parameter}"`,
+              argument.line
+            );
+          }
+          this.scalarParameters.add(parameter);
           parameters.push({ name: parameter });
-          this.position += 3;
         }
+        if (
+          !this.is(';') &&
+          !['newline', 'comment'].includes(this.peek().type)
+        ) {
+          throw new SyntaxError(
+            'Expected end of Bash local declaration',
+            this.peek().line
+          );
+        }
+        this.skipLines(statements);
+        this.gatherComments(statements);
       }
-      const body = this.upTo('}');
+      statements.push(...this.statementsUntil(() => this.is('}')));
+      const body = block(joinReplies(statements));
       validateLengthBindings(body, this.peek().line);
       this.scalarParameters = undefined;
       this.expect('}');

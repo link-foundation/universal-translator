@@ -48,6 +48,50 @@ it('preserves increment and decrement in C-style prefix loop updates', () => {
   expect(termsOf(meta).has('While')).toBe(true);
 });
 
+it('reads consecutive Bash positional declarations as one function signature', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/bash-positional-bindings.sh',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected =
+    'function weightedSum(first, second, third) { return first * 100 + second * 10 + third; }\nconsole.log(weightedSum(3, 1, 4));';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'bash',
+    to: 'javascript',
+    translation: expected,
+  });
+  expect(result.equivalent).toBe(true);
+  expect(translator.translate(source, 'bash', 'javascript')).toContain(
+    'Keep the second and third arguments'
+  );
+  expect(() =>
+    translator.toMeta(source.replace('second=$2', 'second=$3'), 'bash')
+  ).toThrow('Expected Bash positional argument $2');
+});
+
+it('evaluates Ada object initializers in declaration order before begin', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/ada_initialized_locals.adb',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const translation =
+    'function scale(input) { let shifted = input + 2; const doubled = shifted * 2; shifted = doubled + 1; return shifted; }\nconst bonus = 3;\nconsole.log(scale(4) + bonus);';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'ada',
+    to: 'javascript',
+    translation,
+  });
+  expect(result.equivalent).toBe(true, JSON.stringify(result.differences));
+});
+
 it('preserves the first match and fallback of an expressionless Go switch', () => {
   const source = readFileSync(
     new URL('../../experiments/issue-57-session/go-switch.go', import.meta.url),

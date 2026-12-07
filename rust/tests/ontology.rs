@@ -75,6 +75,48 @@ fn preserves_increment_and_decrement_in_c_style_prefix_loop_updates() {
 }
 
 #[test]
+fn reads_consecutive_bash_positional_declarations_as_one_function_signature() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/bash-positional-bindings.sh");
+    let expected = "function weightedSum(first, second, third) { return first * 100 + second * 10 + third; }\nconsole.log(weightedSum(3, 1, 4));";
+    let result = check_equivalence(
+        &translator,
+        (source, "bash"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let translated = translator
+        .translate(source, "bash", "javascript", Mode::default())
+        .unwrap();
+    assert!(translated.contains("Keep the second and third arguments"));
+    let reordered = source.replace("second=$2", "second=$3");
+    assert!(
+        translator
+            .to_meta(&reordered, "bash")
+            .unwrap_err()
+            .to_string()
+            .contains("Expected Bash positional argument $2")
+    );
+}
+
+#[test]
+fn evaluates_ada_object_initializers_in_declaration_order_before_begin() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/ada_initialized_locals.adb");
+    let translation = "function scale(input) { let shifted = input + 2; const doubled = shifted * 2; shifted = doubled + 1; return shifted; }\nconst bonus = 3;\nconsole.log(scale(4) + bonus);";
+    let result = check_equivalence(
+        &translator,
+        (source, "ada"),
+        (Some(translation), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
 fn preserves_the_first_match_and_fallback_of_an_expressionless_go_switch() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/go-switch.go");

@@ -228,6 +228,36 @@ const expressions = (Base) =>
     }
   };
 
+// Read the initializers of objects whose types the portable ontology knows.
+function objectDeclaration(parser, items) {
+  let end = 0;
+  while (parser.peek(end).type === 'name' && parser.is(',', end + 1)) {
+    end += 2;
+  }
+  const mutable = !parser.is('constant', end + 2);
+  const typeOffset = end + (mutable ? 2 : 3);
+  const type = parser.typeOf(parser.peek(typeOffset).value);
+  if (
+    parser.peek(end).type !== 'name' ||
+    !parser.is(':', end + 1) ||
+    !type ||
+    !parser.is(':=', typeOffset + 1)
+  ) {
+    parser.skipDeclaration();
+    return;
+  }
+  const names = [];
+  for (let index = 0; index <= end; index += 2) {
+    names.push(parser.peek(index).value);
+  }
+  parser.position += typeOffset + 2;
+  const value = parser.expression();
+  parser.expect(';');
+  for (const name of names) {
+    items.push(node('Declaration', { name, type, value, mutable }));
+  }
+}
+
 const parser = (Base) =>
   class AdaParser extends statements(expressions(keywordParser(Base))) {
     // `null;` stands for a block without statements.
@@ -293,7 +323,7 @@ const parser = (Base) =>
             items.push(routine);
           }
         } else if (!this.is('begin')) {
-          this.skipDeclaration();
+          objectDeclaration(this, items);
         }
       }
       items.push(...this.statementsUntil(() => this.is('end')));
@@ -341,10 +371,11 @@ const parser = (Base) =>
         return undefined;
       }
       this.expect('is');
-      this.skipLines();
+      const declarations = [];
+      this.gatherComments(declarations);
       while (!this.accept('begin')) {
-        this.skipDeclaration();
-        this.skipLines();
+        objectDeclaration(this, declarations);
+        this.gatherComments(declarations);
       }
       const body = this.statementsUntil(() => this.is('end'));
       this.expect('end');
@@ -352,6 +383,11 @@ const parser = (Base) =>
       // `Number := Initial_Number;` first declares the copy of a parameter.
       const copied = (statement) =>
         statement.kind === 'Assignment' &&
+        !declarations.some(
+          ({ kind, name }) =>
+            kind === 'Declaration' &&
+            name.toLowerCase() === statement.name.toLowerCase()
+        ) &&
         parameters.some(({ name: source }) => source === statement.value.name);
       for (let index = 0; body[index] && copied(body[index]); index += 1) {
         const { name: copy, value } = body[index];
@@ -361,7 +397,7 @@ const parser = (Base) =>
         name,
         parameters,
         returnType,
-        body: block(body),
+        body: block([...declarations, ...body]),
       });
     }
   };

@@ -78,7 +78,7 @@ impl ParserDialect for Ada {
                     items.push(routine);
                 }
             } else if !p.is("begin") {
-                skip_declaration(p)?;
+                object_declaration(p, &mut items)?;
             }
         }
         items.extend(statements(p, &|p| p.is("end"))?);
@@ -356,6 +356,37 @@ fn skip_declaration(p: &mut Parser) -> Parsed<()> {
     Ok(())
 }
 
+/// Read the initializers of objects whose types the portable ontology knows.
+fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
+    let mut end = 0;
+    while p.kind(end) == TokenType::Name && p.is_at(",", end + 1) {
+        end += 2;
+    }
+    let mutable = !p.is_at("constant", end + 2);
+    let type_offset = end + if mutable { 2 } else { 3 };
+    let Some(kind) = p.type_of(p.value(type_offset)) else {
+        return skip_declaration(p);
+    };
+    if p.kind(end) != TokenType::Name || !p.is_at(":", end + 1) || !p.is_at(":=", type_offset + 1) {
+        return skip_declaration(p);
+    }
+    let names: Vec<_> = (0..=end)
+        .step_by(2)
+        .map(|offset| p.value(offset).to_owned())
+        .collect();
+    p.position += type_offset + 2;
+    let value = p.expression()?;
+    p.expect(";")?;
+    items.extend(names.into_iter().map(|name| {
+        Node::new("Declaration")
+            .with("name", name)
+            .with("type", kind)
+            .with("value", value.clone())
+            .with("mutable", mutable)
+    }));
+    Ok(())
+}
+
 /// function Name (A, B : T; C : T) return T is ... begin ... end Name;
 /// A heading that ends with a semicolon only announces the body.
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
@@ -390,10 +421,11 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
         return Ok(None);
     }
     p.expect("is")?;
-    p.skip_lines();
+    let mut declarations = Vec::new();
+    p.gather_comments(&mut declarations);
     while !p.accept("begin") {
-        skip_declaration(p)?;
-        p.skip_lines();
+        object_declaration(p, &mut declarations)?;
+        p.gather_comments(&mut declarations);
     }
     let mut body = statements(p, &|p| p.is("end"))?;
     p.expect("end")?;
@@ -401,6 +433,13 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     // `Number := Initial_Number;` first declares the copy of a parameter.
     for statement in &mut body {
         let copied = statement.is("Assignment")
+            && !declarations.iter().any(|declaration| {
+                declaration.is("Declaration")
+                    && declaration
+                        .str("name")
+                        .zip(statement.str("name"))
+                        .is_some_and(|(declared, assigned)| declared.eq_ignore_ascii_case(assigned))
+            })
             && statement.node("value").is_some_and(|value| {
                 value.is("Name")
                     && parameters
@@ -417,6 +456,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             .with_opt("value", value)
             .with("mutable", true);
     }
+    declarations.extend(body);
     let parameters: Vec<Node> = parameters
         .into_iter()
         .map(|(parameter, kind)| {
@@ -430,7 +470,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             .with("name", name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
-            .with("body", block(body)),
+            .with("body", block(declarations)),
     ))
 }
 

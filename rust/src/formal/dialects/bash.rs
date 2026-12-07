@@ -573,37 +573,54 @@ impl ParserDialect for Bash {
             .with("items", items))
     }
 
-    /// name() { local first=$1 second=$2; ... }
+    /// The leading local commands bind the function's positional arguments.
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let function = p.expect_name()?;
         p.expect("(")?;
         p.expect(")")?;
         p.expect("{")?;
         p.skip_lines();
-        let mut parameters: Vec<Node> = Vec::new();
+        let mut parameters = Vec::new();
+        let mut statements = Vec::new();
+        p.gather_comments(&mut statements);
         let mut scalar_parameters = HashSet::new();
-        if p.is("local") && p.is_at("$", 3) {
+        while p.is("local") && p.is_at("$", 3) && p.kind(4) == TokenType::Number {
             p.position += 1;
             while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
                 let parameter = p.next()?.value;
-                if parameters.len() < 9
-                    && p.is_at("$", 1)
-                    && p.kind(2) == TokenType::Number
-                    && p.value(2) == (parameters.len() + 1).to_string()
-                    && !parameters
-                        .iter()
-                        .any(|term| term.str("name") == Some(&parameter))
+                p.expect("=")?;
+                p.expect("$")?;
+                let argument = p.next()?;
+                let expected = parameters.len() + 1;
+                if expected > 9
+                    || argument.kind != TokenType::Number
+                    || argument.value != expected.to_string()
                 {
-                    scalar_parameters.insert(parameter.clone());
-                } else {
-                    scalar_parameters.remove(&parameter);
+                    return Err(GrammarError::syntax(
+                        format!("Expected Bash positional argument ${expected}"),
+                        argument.line,
+                    ));
+                }
+                if !scalar_parameters.insert(parameter.clone()) {
+                    return Err(GrammarError::syntax(
+                        format!("Duplicate Bash parameter \"{parameter}\""),
+                        argument.line,
+                    ));
                 }
                 parameters.push(Node::new("Parameter").with("name", parameter));
-                p.position += 3;
             }
+            if !p.is(";") && !matches!(p.kind(0), TokenType::Newline | TokenType::Comment) {
+                return Err(GrammarError::syntax(
+                    "Expected end of Bash local declaration",
+                    p.current().line,
+                ));
+            }
+            p.skip_lines_keeping(&mut statements);
+            p.gather_comments(&mut statements);
         }
         p.state::<ReadScope>().scalar_parameters = scalar_parameters;
-        let body = up_to(p, &["}"])?;
+        statements.extend(p.statements_until(&|parser| parser.is("}"))?);
+        let body = block(join_replies(statements));
         p.state::<ReadScope>().scalar_parameters.clear();
         validate_length_bindings(&body, p.current().line)?;
         p.expect("}")?;
