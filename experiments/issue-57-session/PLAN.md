@@ -304,3 +304,8 @@ the total to 102 textual targets. The native regression uses the qualified
 standard-library stride and checks both signs, empty ranges and integer
 controls near the portable limit. Swift 1 still needs native verification.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/swift-stepped-range.log.gz)
+
+Ruby now verifies the pinned stepped-loop task in both engines, bringing
+the total to 103 textual targets. The native regression uses both integer
+step methods and covers inclusive, exclusive, signed and empty ranges.
+[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/ruby-stepped-range.log.gz)

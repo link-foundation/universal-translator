@@ -63,6 +63,7 @@ import {
   literalRangeBound,
   luaRangeBound,
   luaRangeError,
+  rubyRangeError,
   scalaRangeEnd,
   scalaRangeError,
   swiftRangeError,
@@ -988,7 +989,7 @@ class BaseEmitter {
     const from = this.expression(start);
     if (
       step &&
-      ['lua', 'julia', 'kotlin', 'scala', 'swift'].includes(this.id)
+      ['lua', 'julia', 'kotlin', 'scala', 'swift', 'ruby'].includes(this.id)
     ) {
       this.openBlock(this.literalSteppedHeader(loop, from));
       this.body(body);
@@ -1034,15 +1035,14 @@ class BaseEmitter {
   }
 
   literalSteppedHeader({ variable, start, end, step }, from) {
+    if (this.id === 'ruby') {
+      return this.rubySteppedHeader(variable, from, start, end, step);
+    }
     if (this.id === 'swift') {
       return this.swiftSteppedHeader(variable, from, start, end, step);
     }
     if (this.id === 'scala') {
-      const limit = scalaRangeEnd(start, end, step);
-      if (limit === undefined) {
-        throw new Error(scalaRangeError);
-      }
-      return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
+      return this.scalaSteppedHeader(variable, start, end, step);
     }
     if (this.id === 'kotlin') {
       const descending = step.value < 0;
@@ -1082,6 +1082,22 @@ class BaseEmitter {
       throw new Error(swiftRangeError);
     }
     return `for ${variable} in Swift.stride(from: ${from}, to: ${limit}, by: ${this.expression(step)})`;
+  }
+
+  rubySteppedHeader(variable, from, start, end, step) {
+    const last = literalRangeBound(start, end, step, -1);
+    if (last === undefined) {
+      throw new Error(rubyRangeError);
+    }
+    return `(${from}).step(${last}, ${this.expression(step)}) do |${variable}|`;
+  }
+
+  scalaSteppedHeader(variable, start, end, step) {
+    const limit = scalaRangeEnd(start, end, step);
+    if (limit === undefined) {
+      throw new Error(scalaRangeError);
+    }
+    return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
   }
 
   // The loop header is the language's `forEach` template with the loop

@@ -87,3 +87,5 @@ Read and write Kotlin Int progressions with literal strides in both translators.
 Read and write stepped Scala ranges in both editions. Preserve signed strides, empty ranges, the Int limit on range size and Long literals in loop expressions.
 
 Read and write qualified Swift standard-library strides with literal integer controls, including descending, empty and inclusive ranges.
+
+Read Ruby literal integer `Range#step` and `Numeric#step` blocks and emit signed strides using `Numeric#step` in both translators.

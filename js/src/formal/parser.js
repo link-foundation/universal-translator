@@ -8,7 +8,12 @@ import { block, name, node, number, text } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
-import { assignmentSymbols, stepOperators, withLoops } from './loop-parser.js';
+import {
+  assignmentSymbols,
+  rubyLoopMethod,
+  stepOperators,
+  withLoops,
+} from './loop-parser.js';
 import { withFunctionForms } from './function-forms.js';
 import {
   arithmeticOperator,
@@ -793,8 +798,9 @@ class BaseParser {
     if (word === 'foreach' && this.syntax.forEach?.startsWith('foreach')) {
       return this.foreachStatement();
     }
-    if (this.syntax.id === 'ruby' && this.isRangeEach()) {
-      return this.rangeEach();
+    const rubyLoop = this.syntax.id === 'ruby' && rubyLoopMethod(this);
+    if (rubyLoop) {
+      return this.rubyLoop(rubyLoop);
     }
     if (word && this.syntax.declarations.includes(word)) {
       return this.declaration();

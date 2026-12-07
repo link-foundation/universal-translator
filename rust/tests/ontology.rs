@@ -517,6 +517,45 @@ fn round_trips_swift_stride_calls_and_validates_the_integer_controls() {
 }
 
 #[test]
+fn round_trips_signed_ruby_numeric_steps_and_preserves_ordinary_range_each() {
+    let translator = Translator::new();
+    let ruby = "(-4...8).step(3) do |term|\n  puts term\nend";
+    let python = "for term in range(-4, 8, 3):\n    print(term)\n";
+    let source = translator.to_meta(python, "python").unwrap();
+    let written = translator.to_meta(ruby, "ruby").unwrap();
+    assert_eq!(meaning_difference(&source, &written), None);
+    let descending = check_equivalence(
+        &translator,
+        ("for term in range(7, 0, -2):\n    print(term)\n", "python"),
+        (None, "ruby"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(descending.equivalent, "{:?}", descending.differences);
+    assert!(descending.translation.contains("(7).step(1, -2) do |term|"));
+    let each = translator
+        .to_meta(&ruby.replace("step(3)", "each"), "ruby")
+        .unwrap();
+    let ordinary = translator
+        .to_meta("for term in range(-4, 8):\n    print(term)\n", "python")
+        .unwrap();
+    assert_eq!(meaning_difference(&ordinary, &each), None);
+    for invalid in ["0", "-3", "3.0", "size()"] {
+        let error = translator
+            .to_meta(
+                &ruby.replace("step(3)", &format!("step({invalid})")),
+                "ruby",
+            )
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Ruby numeric steps require literal safe integer controls")
+        );
+    }
+}
+
+#[test]
 fn defines_every_term_by_links_to_other_terms() {
     assert_eq!(ontology().validate(), Vec::<String>::new());
     assert!(ontology().terms().count() > 150);

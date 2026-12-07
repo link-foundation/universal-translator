@@ -11,6 +11,7 @@ import {
   literalRangeBound,
   luaRangeBound,
   luaRangeError,
+  rubyRangeError,
   scalaRangeEnd,
   scalaRangeError,
   swiftRangeError,
@@ -56,6 +57,48 @@ function swiftStride(parser) {
     throw new SyntaxError(swiftRangeError, parser.peek().line);
   }
   return { start, end: number(end), step };
+}
+
+function rubySteppedRange(parser) {
+  const start = parser.additive();
+  const operator = parser.peek().value;
+  const range = operator === '..' || operator === '...';
+  let bound;
+  if (range) {
+    parser.next();
+    bound = parser.additive();
+  }
+  for (const token of [')', '.', 'step', '(']) {
+    parser.expect(token);
+  }
+  if (!range) {
+    bound = parser.expression();
+    parser.expect(',');
+  }
+  const step = parser.expression();
+  parser.expect(')');
+  const end = literalRangeBound(start, bound, step, operator === '...' ? 0 : 1);
+  if (end === undefined || (range && step.value < 0)) {
+    throw new SyntaxError(rubyRangeError, parser.peek().line);
+  }
+  return { start, end: number(end), step };
+}
+
+export function rubyLoopMethod(parser) {
+  const receiver = parser.closingParenthesis(0);
+  if (receiver === undefined || !parser.is('.', receiver + 1)) {
+    return undefined;
+  }
+  if (parser.is('each', receiver + 2)) {
+    return 'each';
+  }
+  if (parser.is('step', receiver + 2)) {
+    const argumentsEnd = parser.closingParenthesis(receiver + 3);
+    if (argumentsEnd !== undefined && parser.is('do', argumentsEnd + 1)) {
+      return 'step';
+    }
+  }
+  return undefined;
 }
 
 function kotlinProgression(parser, start, operator, last) {
@@ -347,35 +390,18 @@ const withLoopStatements = (Base) =>
     }
   };
 
-// Ruby's range blocks, loop updates and the ranges a loop counts over.
+// Ruby's iteration blocks, loop updates and the ranges a loop counts over.
 const withRanges = (Base) =>
   class extends Base {
-    // Ruby: (first..last).each do |variable| ... end
-    isRangeEach() {
-      if (!this.is('(')) {
-        return false;
-      }
-      let depth = 0;
-      for (let offset = 0; ; offset += 1) {
-        const token = this.peek(offset);
-        if (token.type === 'end' || token.type === 'newline') {
-          return false;
-        }
-        if (token.value === '(') {
-          depth += 1;
-        }
-        if (token.value === ')' && --depth === 0) {
-          return this.is('.', offset + 1) && this.is('each', offset + 2);
-        }
-      }
-    }
-
-    rangeEach() {
+    rubyLoop(method) {
       this.expect('(');
-      const range = this.rangeExpression();
-      this.expect(')');
-      this.expect('.');
-      this.expect('each');
+      const range =
+        method === 'step' ? rubySteppedRange(this) : this.rangeExpression();
+      if (method === 'each') {
+        this.expect(')');
+        this.expect('.');
+        this.expect('each');
+      }
       this.expect('do');
       this.expect('|');
       const variable = this.expectName();

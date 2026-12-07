@@ -6,8 +6,8 @@ use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR,
-    kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, SCALA_RANGE_ERROR,
+    SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number};
@@ -239,46 +239,78 @@ impl Parser {
         Ok(block(statements))
     }
 
-    /// Ruby: `(first..last).each do |variable| ... end`
-    pub(crate) fn is_range_each(&self) -> bool {
-        if !self.is("(") {
-            return false;
+    /// Ruby range and numeric iteration methods with blocks.
+    pub(crate) fn ruby_loop_method(&self) -> Option<&'static str> {
+        let receiver = self.closing_parenthesis(0)?;
+        if !self.is_at(".", receiver + 1) {
+            return None;
         }
-        let mut depth = 0;
-        for offset in 0.. {
-            let token = self.peek(offset);
-            if matches!(token.kind, TokenType::End | TokenType::Newline) {
-                return false;
-            }
-            if token.value == "(" {
-                depth += 1;
-            }
-            if token.value == ")" {
-                depth -= 1;
-                if depth == 0 {
-                    return self.is_at(".", offset + 1) && self.is_at("each", offset + 2);
-                }
-            }
+        if self.is_at("each", receiver + 2) {
+            return Some("each");
         }
-        false
+        if self.is_at("step", receiver + 2) {
+            let arguments_end = self.closing_parenthesis(receiver + 3)?;
+            return self.is_at("do", arguments_end + 1).then_some("step");
+        }
+        None
     }
 
-    pub(crate) fn range_each(&mut self) -> Parsed {
+    pub(crate) fn ruby_loop(&mut self, method: &str) -> Parsed {
         self.expect("(")?;
-        let Over::Range(range) = self.range_expression(false)? else {
-            return Err(GrammarError::syntax(
-                "Expected a range",
-                self.current().line,
-            ));
+        let range = if method == "step" {
+            self.ruby_stepped_range()?
+        } else {
+            let Over::Range(range) = self.range_expression(false)? else {
+                return Err(GrammarError::syntax(
+                    "Expected a range",
+                    self.current().line,
+                ));
+            };
+            for word in [")", ".", "each"] {
+                self.expect(word)?;
+            }
+            range
         };
-        for word in [")", ".", "each", "do", "|"] {
-            self.expect(word)?;
-        }
+        self.expect("do")?;
+        self.expect("|")?;
         let variable = self.expect_name()?;
         self.expect("|")?;
         let body = self.block()?;
         self.close_keyword_block()?;
         Ok(counting_node(variable, range, body))
+    }
+
+    fn ruby_stepped_range(&mut self) -> Parsed<Range> {
+        let start = self.binary(ADDITIVE)?;
+        let operator = self.value(0);
+        let range = matches!(operator, ".." | "...");
+        let adjustment = i64::from(operator != "...");
+        let last = if range {
+            self.position += 1;
+            Some(self.binary(ADDITIVE)?)
+        } else {
+            None
+        };
+        for word in [")", ".", "step", "("] {
+            self.expect(word)?;
+        }
+        let last = if let Some(last) = last {
+            last
+        } else {
+            let last = self.expression()?;
+            self.expect(",")?;
+            last
+        };
+        let step = self.expression()?;
+        self.expect(")")?;
+        let end = literal_range_bound(&start, &last, &step, adjustment)
+            .filter(|_| !range || step.number("value").is_some_and(|stride| stride > 0.0))
+            .ok_or_else(|| GrammarError::syntax(RUBY_RANGE_ERROR, self.current().line))?;
+        Ok(Range {
+            start,
+            end: number(end),
+            step: Some(step),
+        })
     }
 
     fn has_for_separators(&self, parenthesized: bool) -> bool {

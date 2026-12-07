@@ -29,6 +29,7 @@
     "python@3.12": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
     "python@3.13": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
     "python@3.5": "for term in range(-4, 8, 3):\n    print(term)\nfor term in range(0, 11, 5):\n    print(term)",
+    "ruby": "(-4..7).step(3) do |term|\n  puts term\nend\n(0..10).step(5) do |term|\n  puts term\nend\n",
     "scala": "object Main {\n  def main(arguments: Array[String]): Unit = {\n    for (term <- -4 to 7 by 3) {\n      println(term)\n    }\n    for (term <- 0 to 10 by 5) {\n      println(term)\n    }\n  }\n}\n",
     "scala@2.9": "object Main {\n  def main(arguments: Array[String]): Unit = {\n    for (term <- -4 to 7 by 3) {\n      println(term)\n    }\n    for (term <- 0 to 10 by 5) {\n      println(term)\n    }\n  }\n}\n",
     "swift": "for term in Swift.stride(from: -4, through: 7, by: 3) {\n    print(term)\n}\nfor term in Swift.stride(from: 0, through: 10, by: 5) {\n    print(term)\n}\n",

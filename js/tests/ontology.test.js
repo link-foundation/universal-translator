@@ -398,6 +398,40 @@ it('round trips Swift stride calls and validates the integer controls', () => {
   );
 });
 
+it('round trips signed Ruby numeric steps and preserves ordinary Range.each', () => {
+  const ruby = '(-4...8).step(3) do |term|\n  puts term\nend';
+  const source = 'for term in range(-4, 8, 3):\n    print(term)\n';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'python',
+    to: 'ruby',
+    translation: ruby,
+  });
+  expect(result.equivalent).toBe(true);
+  expect(
+    checkEquivalence(translator, {
+      source: 'for term in range(7, 0, -2):\n    print(term)\n',
+      from: 'python',
+      to: 'ruby',
+    }).translation
+  ).toContain('(7).step(1, -2) do |term|');
+  expect(
+    checkEquivalence(translator, {
+      source: 'for term in range(-4, 8):\n    print(term)\n',
+      from: 'python',
+      to: 'ruby',
+      translation: ruby.replace('step(3)', 'each'),
+    }).equivalent
+  ).toBe(true);
+  for (const invalid of ['0', '-3', '3.0', 'size()']) {
+    assert.throws(
+      () =>
+        translator.toMeta(ruby.replace('step(3)', `step(${invalid})`), 'ruby'),
+      /Ruby numeric steps require literal safe integer controls/
+    );
+  }
+});
+
 describe('the ontology of the meta language', () => {
   it('defines every term by links to other terms', () => {
     expect(validateOntology()).toEqual([]);

@@ -15,8 +15,8 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR,
-    kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, RUBY_RANGE_ERROR, SCALA_RANGE_ERROR,
+    SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
@@ -1180,7 +1180,16 @@ impl Emitter {
                     format!("for {identifier} in range({from}, {limit})")
                 }
             }
-            "ruby" => format!("for {identifier} in {from}...{to}"),
+            "ruby" => {
+                if let Some(step) = statement.node("step") {
+                    let last = literal_range_bound(start, end, step, -1)
+                        .ok_or_else(|| GrammarError::new(RUBY_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!("({from}).step({last}, {stride}) do |{identifier}|")
+                } else {
+                    format!("for {identifier} in {from}...{to}")
+                }
+            }
             "lua" => {
                 if let Some(step) = statement.node("step") {
                     let last = lua_range_bound(start, end, step, true)

@@ -16,6 +16,8 @@ export const scalaRangeError =
   'Scala stepped ranges require literal safe integer controls, a nonzero stride, and at most 2147483647 terms';
 export const swiftRangeError =
   'Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride';
+export const rubyRangeError =
+  'Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive';
 
 const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);

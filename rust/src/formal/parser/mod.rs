@@ -844,8 +844,10 @@ impl Parser {
             "echo" => return self.echo_statement(),
             _ => {}
         }
-        if self.syntax.id == "ruby" && self.is_range_each() {
-            return self.range_each();
+        if self.syntax.id == "ruby"
+            && let Some(method) = self.ruby_loop_method()
+        {
+            return self.ruby_loop(method);
         }
         if !word.is_empty() && self.syntax.declarations.contains(&word.as_str()) {
             return self.declaration();

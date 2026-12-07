@@ -43,8 +43,9 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bun experiments/issue-57-session/kotlin-stepped-range.mjs "$translator"
   bun experiments/issue-57-session/scala-stepped-range.mjs "$translator"
   bun experiments/issue-57-session/swift-stepped-range.mjs "$translator"
+  bun experiments/issue-57-session/ruby-stepped-range.mjs "$translator"
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 2331 \
-    bash,c,cpp,csharp,csharp@5,d,dart,fortran,go,groovy,java,java@1.4,javascript,javascript@es5,julia,kotlin,lua,lua@5.1,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,scala,scala@2.9,swift,typescript,wat \
+    bash,c,cpp,csharp,csharp@5,d,dart,fortran,go,groovy,java,java@1.4,javascript,javascript@es5,julia,kotlin,lua,lua@5.1,objc,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,ruby,scala,scala@2.9,swift,typescript,wat \
     "$translator"
   bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"
   bun scripts/check-rosetta.mjs probe 96 sql "$translator"
