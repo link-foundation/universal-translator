@@ -17,7 +17,7 @@ const MARKERS: [&str; 4] = [MARKER, UTF16_MARKER, UTF8_MARKER, BINARY64_MARKER];
 fn marker_for(kind: &str) -> &'static str {
     match kind {
         "TextUtf16Length" => UTF16_MARKER,
-        "TextUtf8Length" => UTF8_MARKER,
+        "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
         _ => MARKER,
     }
@@ -50,7 +50,11 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
         && !(target == "javascript@es5"
             && matches!(
                 kind,
-                "TextCharacters" | "TextDecodeUtf8" | "DecodeFloat64LE" | "EncodeFloat64LE"
+                "TextCharacters"
+                    | "TextDecodeUtf8"
+                    | "TextUtf8Byte"
+                    | "DecodeFloat64LE"
+                    | "EncodeFloat64LE"
             ))
 }
 
@@ -252,6 +256,13 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 expression.kind, emitter.syntax.id
             ))
         })?;
+    if emitter.id() == "fortran" {
+        return emitter.expression(
+            &Node::new("Call")
+                .with("callee", binding)
+                .with("arguments", expression.node_list("arguments")),
+        );
+    }
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
         let written = if emitter.id() == "rust" && (index == 0 || expression.is("TextCompare")) {

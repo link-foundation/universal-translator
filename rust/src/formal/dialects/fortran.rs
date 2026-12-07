@@ -1,7 +1,7 @@
 //! Fortran (free form, Fortran 2018): a main program whose variables are
 //! declared before its statements, and procedures after `contains`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::shared::{comment_node, declared_variables};
 use super::{EmitterDialect, ParserDialect};
@@ -10,7 +10,8 @@ use crate::formal::lexer::TokenType;
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
-use crate::meta::{GrammarError, Node, add, block, number, text};
+use crate::meta::runtime_operations::operation;
+use crate::meta::{GrammarError, Node, add, block, name, number, subtract, text};
 
 pub(crate) struct Fortran;
 
@@ -33,6 +34,14 @@ const FORMAT: &str = "'(*(g0))'";
 struct Result_ {
     name: Option<String>,
     formats: HashMap<String, String>,
+    text_scope: TextScope,
+}
+
+#[derive(Default)]
+struct TextScope {
+    integer: HashSet<String>,
+    byte_text: HashSet<String>,
+    intrinsics: HashSet<String>,
 }
 
 // ---- reading ----
@@ -90,6 +99,9 @@ impl ParserDialect for Fortran {
 
     /// mod(a, b) is the remainder, and logical constants are dotted words.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if let Some(measure) = read_text_intrinsic(p) {
+            return Ok(measure);
+        }
         let token = p.current().clone();
         let lower = token.value.to_ascii_lowercase();
         if token.kind == TokenType::Symbol && (lower == ".true." || lower == ".false.") {
@@ -116,6 +128,49 @@ impl ParserDialect for Fortran {
         }
         p.base_primary()
     }
+}
+
+fn read_text_intrinsic(p: &mut Parser) -> Option<Node> {
+    let intrinsic = p.current().value.to_ascii_lowercase();
+    let text = p.peek(2).value.clone();
+    let scope = &p.state::<Result_>().text_scope;
+    if !scope.intrinsics.contains(&intrinsic)
+        || !scope.byte_text.contains(&text.to_ascii_lowercase())
+        || p.kind(0) != TokenType::Name
+        || !p.is_at("(", 1)
+        || p.kind(2) != TokenType::Name
+    {
+        return None;
+    }
+    if intrinsic == "len" && p.is_at(")", 3) {
+        p.position += 4;
+        return operation("TextUtf8Length")?.expression(vec![name(text)]);
+    }
+    if intrinsic == "iachar" {
+        return read_text_octet(p, text);
+    }
+    None
+}
+
+fn read_text_octet(p: &mut Parser, text: String) -> Option<Node> {
+    let position = p.peek(4).value.clone();
+    let integer = p
+        .state::<Result_>()
+        .text_scope
+        .integer
+        .contains(&position.to_ascii_lowercase());
+    if !integer
+        || !p.is_at("(", 3)
+        || p.kind(4) != TokenType::Name
+        || !p.is_at(":", 5)
+        || !p.peek(6).value.eq_ignore_ascii_case(&position)
+        || !p.is_at(")", 7)
+        || !p.is_at(")", 8)
+    {
+        return None;
+    }
+    p.position += 9;
+    operation("TextUtf8Byte")?.expression(vec![name(text), subtract(name(position), number(1.0))])
 }
 
 fn action_statement(p: &mut Parser, conditional: bool) -> Parsed {
@@ -384,6 +439,7 @@ fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
 /// again; the types of dummy arguments are returned.
 fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String, &'static str>> {
     let mut types = HashMap::new();
+    let mut scope = TextScope::default();
     loop {
         p.skip_lines();
         if p.accept("use") {
@@ -392,21 +448,46 @@ fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String
         } else if p.is("implicit") {
             p.skip_line();
         } else if line_has(p, "::") {
-            let kind = type_word(&p.next()?.value);
-            while !p.accept("::") {
-                p.position += 1;
-            }
-            loop {
-                let name = p.expect_name()?.to_ascii_lowercase();
-                if let Some(kind) = kind {
-                    types.insert(name, kind);
-                }
-                if !p.accept(",") {
-                    break;
-                }
-            }
+            declaration(p, &mut types, &mut scope)?;
         } else {
+            p.state::<Result_>().text_scope = scope;
             return Ok(types);
+        }
+    }
+}
+
+fn declaration(
+    p: &mut Parser,
+    types: &mut HashMap<String, &'static str>,
+    scope: &mut TextScope,
+) -> Parsed<()> {
+    let head = p.next_value()?.to_ascii_lowercase();
+    let kind = type_word(&head);
+    let mut modifiers = String::new();
+    while !p.accept("::") {
+        modifiers.push_str(&p.next_value()?.to_ascii_lowercase());
+    }
+    let byte_character = head == "character"
+        && matches!(
+            modifiers.strip_suffix(",intent(in)").unwrap_or(&modifiers),
+            "(*)" | "(len=*)"
+        );
+    loop {
+        let binding = p.expect_name()?.to_ascii_lowercase();
+        if let Some(kind) = kind {
+            types.insert(binding.clone(), kind);
+        }
+        if kind == Some("integer") {
+            scope.integer.insert(binding.clone());
+        }
+        if head == "intrinsic" {
+            scope.intrinsics.insert(binding.clone());
+        }
+        if byte_character {
+            scope.byte_text.insert(binding);
+        }
+        if !p.accept(",") {
+            return Ok(());
         }
     }
 }
@@ -749,9 +830,16 @@ impl EmitterDialect for Fortran {
         e.comments(program, "mainComments");
         e.body(field(program, "main")?)?;
         let functions = program.nodes("functions");
+        let mut unicode_routines = super::super::runtime_operations::definitions(e);
+        if !unicode_routines.is_empty() {
+            unicode_routines.pop();
+        }
         // The routine that writes a real is the last internal procedure: a
         // function may be the first to print one.
-        if !functions.is_empty() || e.uses.contains("text-building") || !routine_lines(e).is_empty()
+        if !functions.is_empty()
+            || e.uses.contains("text-building")
+            || !routine_lines(e).is_empty()
+            || !unicode_routines.is_empty()
         {
             e.depth -= 1;
             e.line("");
@@ -767,6 +855,12 @@ impl EmitterDialect for Fortran {
                 e.line("");
                 for line in super::super::text_building::runtime_lines(e) {
                     e.line(&line);
+                }
+            }
+            if !unicode_routines.is_empty() {
+                e.line("");
+                for line in &unicode_routines {
+                    e.line(line);
                 }
             }
             let routine = routine_lines(e);

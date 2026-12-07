@@ -259,6 +259,42 @@ describe('Standard library text length views', () => {
   });
 });
 
+describe('Fortran length operations on assumed-length character arguments', () => {
+  it('reads Fortran byte counts and single-character substring positions', () => {
+    const source = readFileSync(
+      'examples/rosetta/string-length/length.f90',
+      'utf8'
+    );
+    const boundary = source.replace("report('')", "report('\uFEFF😀 ')");
+    const meta = translator.toMeta(boundary, 'fortran');
+    const terms = termsOf(meta);
+    expect(terms.has('TextUtf8Byte')).toBe(true);
+    expect(terms.has('TextUtf8Length')).toBe(true);
+    const emitted = translator.fromMeta(meta, 'fortran');
+    expect(native(translator.translate(emitted, 'fortran', 'javascript'))).toBe(
+      '5\n7\n7\n28\n9\n14\n3\n8\n'
+    );
+    for (const [declaration, binding] of [
+      ['character(kind=4, len=*), intent(in)', 'intrinsic :: len'],
+      ['character(len=10), intent(in)', 'intrinsic :: len'],
+      ['character(len=*), intent(in)', 'external :: len'],
+    ]) {
+      const measured = `program example
+  implicit none
+contains
+  subroutine report(sample)
+    ${declaration} :: sample
+    ${binding}
+    print '(i0)', len(sample)
+  end subroutine
+end program`;
+      expect(
+        termsOf(translator.toMeta(measured, 'fortran')).has('TextUtf8Length')
+      ).toBe(false);
+    }
+  });
+});
+
 describe('Length operations on native UTF-8 strings', () => {
   it('distinguishes C++ UTF-8 byte length from decoded scalar length', () => {
     const source = readFileSync(

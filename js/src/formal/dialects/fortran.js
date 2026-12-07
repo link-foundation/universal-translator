@@ -2,8 +2,21 @@
 // declared before its statements, and procedures after `contains`.
 
 import { renderLines } from '../../translation/emission-map.js';
-import { add, block, node, number, text as textNode } from '../../meta/tree.js';
+import { runtimeOperation } from '../../meta/runtime-operations.js';
+import {
+  add,
+  block,
+  name,
+  node,
+  number,
+  subtract,
+  text as textNode,
+} from '../../meta/tree.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 import { SyntaxError } from '../lexer.js';
 import { commentNode, declaredVariables, keywordParser } from './shared.js';
 
@@ -15,6 +28,72 @@ const typeWords = {
   character: 'text',
 };
 const format = "'(*(g0))'";
+
+const assumedLengthCharacter = /^\((?:len=)?\*\)(?:,intent\(in\))?$/u;
+
+function readDeclaration(parser, { types, byteText, intrinsics }) {
+  const head = parser.next().value.toLowerCase();
+  const type = typeWords[head];
+  let modifiers = '';
+  while (!parser.accept('::')) {
+    modifiers += parser.next().value.toLowerCase();
+  }
+  const byteCharacter =
+    head === 'character' && assumedLengthCharacter.test(modifiers);
+  do {
+    const binding = parser.expectName().toLowerCase();
+    types[binding] = type;
+    if (head === 'intrinsic') {
+      intrinsics.add(binding);
+    }
+    if (byteCharacter) {
+      byteText.add(binding);
+    }
+  } while (parser.accept(','));
+}
+
+function readTextIntrinsic(parser) {
+  const intrinsic = parser.peek().value.toLowerCase();
+  const text = parser.peek(2).value;
+  const scope = parser.fortranTextScope;
+  if (
+    !scope?.intrinsics.has(intrinsic) ||
+    !scope.byteText.has(text.toLowerCase()) ||
+    parser.peek().type !== 'name' ||
+    !parser.is('(', 1) ||
+    parser.peek(2).type !== 'name'
+  ) {
+    return undefined;
+  }
+  if (intrinsic === 'len' && parser.is(')', 3)) {
+    parser.position += 4;
+    return runtimeOperation('TextUtf8Length', [name(text)]);
+  }
+  return intrinsic === 'iachar'
+    ? readTextOctet(parser, text, scope)
+    : undefined;
+}
+
+function readTextOctet(parser, text, scope) {
+  const position = parser.peek(4).value;
+  const binding = position.toLowerCase();
+  if (
+    !parser.is('(', 3) ||
+    parser.peek(4).type !== 'name' ||
+    scope.types[binding] !== 'integer' ||
+    !parser.is(':', 5) ||
+    parser.peek(6).value.toLowerCase() !== binding ||
+    !parser.is(')', 7) ||
+    !parser.is(')', 8)
+  ) {
+    return undefined;
+  }
+  parser.position += 9;
+  return runtimeOperation('TextUtf8Byte', [
+    name(text),
+    subtract(name(position), number(1)),
+  ]);
+}
 
 // Output statements and the statement lists around them.
 const output = (Base) =>
@@ -251,6 +330,10 @@ const statements = (Base) =>
 
     // mod(a, b) is the remainder, and logical constants are dotted words.
     primary() {
+      const measure = readTextIntrinsic(this);
+      if (measure) {
+        return measure;
+      }
       const token = this.peek();
       if (token.type === 'symbol' && /^\.(true|false)\.$/i.test(token.value)) {
         this.next();
@@ -355,7 +438,12 @@ const parser = (Base) =>
     // use, implicit none and declarations, which the first assignments
     // declare again; the types of dummy arguments are returned.
     specification(items) {
-      const types = {};
+      const scope = {
+        types: Object.create(null),
+        byteText: new Set(),
+        intrinsics: new Set(),
+      };
+      this.fortranTextScope = scope;
       while (true) {
         this.skipLines();
         if (this.accept('use')) {
@@ -363,15 +451,9 @@ const parser = (Base) =>
         } else if (this.is('implicit')) {
           this.skipLine();
         } else if (this.lineHas('::')) {
-          const type = typeWords[this.next().value.toLowerCase()];
-          while (!this.accept('::')) {
-            this.next();
-          }
-          do {
-            types[this.expectName().toLowerCase()] = type;
-          } while (this.accept(','));
+          readDeclaration(this, scope);
         } else {
-          return types;
+          return scope.types;
         }
       }
     }
@@ -648,6 +730,7 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.textBuilder = nameTextBuilder(program, this.id);
+      prepareRuntimeOperations(this, program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -662,12 +745,14 @@ const emitter = (Base) =>
       this.line();
       this.comments(program, 'mainComments');
       this.body(program.main);
+      const unicodeRoutines = runtimeOperationDefinitions(this);
       // The routine that writes a real is the last internal procedure: a
       // function may be the first to print one.
       if (
         program.functions.length ||
         this.uses.has('text-building') ||
-        this.realPrinterLines().length
+        this.realPrinterLines().length ||
+        unicodeRoutines.length
       ) {
         this.depth -= 1;
         this.line();
@@ -684,6 +769,10 @@ const emitter = (Base) =>
           textRuntimeLines(this.id, this.textBuilder).forEach((line) =>
             this.line(line)
           );
+        }
+        if (unicodeRoutines.length) {
+          this.line();
+          unicodeRoutines.slice(0, -1).forEach((line) => this.line(line));
         }
         const routine = this.realPrinterLines();
         if (routine.length) {

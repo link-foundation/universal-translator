@@ -4,7 +4,7 @@ import {
   runtimeOperations,
   usesNativeByteText,
 } from '../meta/runtime-operations.js';
-import { number, rewrite, walk } from '../meta/tree.js';
+import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
@@ -17,6 +17,7 @@ const markerFor = (kind) =>
   ({
     TextUtf16Length: utf16Marker,
     TextUtf8Length: utf8Marker,
+    TextUtf8Byte: utf8Marker,
     DecodeFloat64LE: binary64Marker,
     EncodeFloat64LE: binary64Marker,
   })[kind] ?? marker;
@@ -58,6 +59,7 @@ export const supportsRuntimeOperation = (kind, target) =>
     [
       'TextCharacters',
       'TextDecodeUtf8',
+      'TextUtf8Byte',
       'DecodeFloat64LE',
       'EncodeFloat64LE',
     ].includes(kind)
@@ -250,6 +252,11 @@ export function writeRuntimeOperation(emitter, expression) {
     !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
+  }
+  if (emitter.id === 'fortran') {
+    return emitter.expression(
+      node('Call', { callee: binding, arguments: expression.arguments })
+    );
   }
   const arguments_ = expression.arguments.map((value, index) => {
     const written = emitter.expression(

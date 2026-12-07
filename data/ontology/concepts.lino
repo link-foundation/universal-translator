@@ -1136,6 +1136,13 @@ ontology:
     type: integer
     yields: integer
     gloss: 'the number of bytes in the UTF-8 encoding of a text'
+  TextUtf8Byte:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
   TextLength:
     is: expression
     carries: arguments type
@@ -1560,6 +1567,9 @@ ontology:
   text-utf8-length:
     is: capability
     means: TextUtf8Length
+  text-utf8-byte:
+    is: capability
+    means: TextUtf8Byte
   absolute-value:
     is: capability
     means: AbsoluteValue

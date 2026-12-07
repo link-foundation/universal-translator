@@ -21,6 +21,7 @@ const defaultTargets = [
   'csharp@5',
   'd',
   'dart',
+  'fortran',
   'go',
   'java',
   'julia',
@@ -90,6 +91,19 @@ for (const target of targets) {
         assertBehavior(observeProgram, generated, target, runs);
         console.log(`PASS ${engine.name} native and read-back for ${sample}`);
       }
+    }
+  }
+  if (target === 'fortran') {
+    const source = independent.replace("report('')", "report('\uFEFF😀 ')");
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n3\n8\n' }];
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      const generated = engine.translate(source, target, target);
+      engine.assertMeaning(source, generated, target, target);
+      assertBehavior(observeProgram, generated, target, runs);
+      console.log(
+        `PASS ${engine.name} Fortran with a leading BOM and trailing blank`
+      );
     }
   }
 }

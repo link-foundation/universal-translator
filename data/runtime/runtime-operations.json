@@ -1,5 +1,6 @@
 {
   "javascript": {
+    "TextUtf8Byte": "function @NAME@(text, index) {\n    return new globalThis.TextEncoder().encode(text)[index] ?? 0;\n}",
     "TextUtf8Length": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(text) {\n    var count = 0;\n    for (var index = 0; index < text.length; index++) {\n        var unit = text.charCodeAt(index);\n        var next = text.charCodeAt(index + 1);\n        if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {\n            count += 4;\n            index++;\n        } else {\n            count += unit <= 0x7F ? 1 : unit <= 0x7FF ? 2 : 3;\n        }\n    }\n    return count;\n}\n/* eslint-enable no-var */",
     "DecodeFloat64LE": "function @NAME@(bytes, start) {\n    if (!Number.isInteger(start) || start < 0 || start > bytes.length - 8) {\n        throw new RangeError(\"binary64 read is outside the byte array\");\n    }\n    const octets = Uint8Array.from(bytes.slice(start, start + 8));\n    return new DataView(octets.buffer).getFloat64(0, true);\n}",
     "EncodeFloat64LE": "function @NAME@(value) {\n    if (Number.isNaN(value)) {\n        throw new RangeError(\"binary64 NaN payload preservation is unsupported\");\n    }\n    const octets = new Uint8Array(8);\n    new DataView(octets.buffer).setFloat64(0, value, true);\n    return Array.from(octets);\n}",
@@ -12,6 +13,7 @@
     "TextCompare": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(left, right) {\n    var a = left.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    var b = right.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    function scalar(character) {\n        var high = character.charCodeAt(0);\n        return character.length === 1 ? high\n            : (high - 0xD800) * 0x400 + character.charCodeAt(1) - 0xDC00 + 0x10000;\n    }\n    for (var index = 0; index < Math.min(a.length, b.length); index++) {\n        var order = scalar(a[index]) - scalar(b[index]);\n        if (order !== 0) {\n            return order < 0 ? -1 : 1;\n        }\n    }\n    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;\n}\n/* eslint-enable no-var */"
   },
   "python": {
+    "TextUtf8Byte": "def @NAME@(text, index):\n    encoded = text.encode('utf-8')\n    return encoded[index] if 0 <= index < len(encoded) else 0",
     "TextUtf8Length": "def @NAME@(text):\n    return len(text.encode(\"utf-8\"))",
     "DecodeFloat64LE": "def @NAME@(octets, start):\n    import struct\n    if not isinstance(start, int) or start < 0 or start > len(octets) - 8:\n        raise IndexError(\"binary64 read is outside the byte array\")\n    return struct.unpack(\"<d\", bytes(octets[start:start + 8]))[0]",
     "EncodeFloat64LE": "def @NAME@(value):\n    import struct\n    if value != value:\n        raise ValueError(\"binary64 NaN payload preservation is unsupported\")\n    return list(struct.pack(\"<d\", value))",
@@ -37,6 +39,7 @@
     "TextCompare": "def @NAME@(left, right)\n    left <=> right\nend"
   },
   "rust": {
+    "TextUtf8Byte": "fn @NAME@(text: &str, index: i64) -> i64 {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.as_bytes().get(index))\n        .map_or(0, |byte| *byte as i64)\n}",
     "TextUtf8Length": "fn @NAME@(text: &str) -> i64 {\n    text.len() as i64\n}",
     "TextUtf16Length": "fn @NAME@(text: &str) -> i64 {\n    text.encode_utf16().count() as i64\n}",
     "TextLength": "fn @NAME@(text: &str) -> i64 {\n    text.chars().count() as i64\n}",
@@ -44,6 +47,11 @@
     "TextSlice": "fn @NAME@(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}",
     "TextCharacters": "fn @NAME@(text: &str) -> Vec<String> {\n    text.chars().map(|value| value.to_string()).collect()\n}",
     "TextCompare": "fn @NAME@(left: &str, right: &str) -> i64 {\n    match left.cmp(right) {\n        std::cmp::Ordering::Less => -1,\n        std::cmp::Ordering::Equal => 0,\n        std::cmp::Ordering::Greater => 1,\n    }\n}"
+  },
+  "fortran": {
+    "TextUtf8Length": "integer(8) function @NAME@(text) result(octets)\n    character(len=*), intent(in) :: text\n    octets = len(text, kind=8)\nend function @NAME@",
+    "TextUtf8Byte": "integer(8) function @NAME@(text, index) result(octet)\n    character(len=*), intent(in) :: text\n    integer(8), intent(in) :: index\n    octet = 0_8\n    if (index >= 0_8 .and. index < len(text, kind=8)) then\n        octet = iachar(text(index+1_8:index+1_8), kind=8)\n    end if\nend function @NAME@",
+    "TextLength": "integer(8) function @NAME@(text) result(scalars)\n    character(len=*), intent(in) :: text\n    integer(8) :: index, octet\n    scalars = 0_8\n    do index = 1_8, len(text, kind=8)\n        octet = iachar(text(index:index), kind=8)\n        if (octet < 128_8 .or. octet >= 192_8) scalars = scalars + 1_8\n    end do\nend function @NAME@"
   },
   "go": {
     "TextUtf8Length": "func @NAME@(text string) int {\n    return len(text)\n}",
