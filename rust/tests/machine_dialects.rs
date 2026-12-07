@@ -25,6 +25,7 @@ const WASM_INTEGER_WIDTHS: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-integer-widths.wasm");
 const WASM_STRUCTURED_CONTROL: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-structured-control.wasm");
+const WASM_I32_ADD: &[u8] = include_bytes!("../../examples/programs/binary/wasm-i32-add.wasm");
 
 #[test]
 fn lifts_cil_string_write_line_and_its_newline() {
@@ -259,6 +260,28 @@ fn lifts_webassembly_structured_control_to_recursive_ontology() {
     invalid[branch + 3] = 1;
     let error = read_wasm_binary(&invalid).unwrap_err().to_string();
     assert!(error.contains("innermost block or loop"), "{error}");
+}
+
+#[test]
+fn lifts_webassembly_i32_add_with_a_collision_free_helper() {
+    let machine = read_wasm_binary(WASM_I32_ADD).unwrap();
+    let names = machine
+        .functions
+        .iter()
+        .map(|item| item.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(names, ["wasm_i32_add", "wasm_i32_add_private"]);
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|instruction| matches!(
+                instruction, Instruction::Call(name, 2) if name == "wasm_i32_add_private"
+            ))
+            .count(),
+        6
+    );
 }
 
 #[test]

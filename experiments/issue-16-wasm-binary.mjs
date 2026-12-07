@@ -19,6 +19,7 @@ const fixtures = [
     '0\n-2147483648\n2147483647\n1099511627776\n1099511627776\n17\n-17\ntext\n',
   ],
   ['wasm-structured-control', '1\n2\n-1\n3\n4\n99\n'],
+  ['wasm-i32-add', '-2147483648\n2147483647\n0\n-2\n-1\n42\n'],
 ];
 
 const translators = [[javascriptRuntime, [cli]]];

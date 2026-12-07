@@ -443,7 +443,12 @@ function readCall(reader, callable) {
   return [instruction, target.params, result, target.expects];
 }
 
-function readOperation(reader, opcode, values, { callable, memory, globals }) {
+function readOperation(
+  reader,
+  opcode,
+  values,
+  { callable, memory, globals, i32Add }
+) {
   if (opcode === 0x41) {
     const value = reader.leb(32, true);
     return (
@@ -475,10 +480,65 @@ function readOperation(reader, opcode, values, { callable, memory, globals }) {
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
   }
+  if (opcode === 0x6a) {
+    i32Add.used = true;
+    return [['call', i32Add.name, 2], 2, i32Value, i32Value];
+  }
   if (arithmetic.has(opcode)) {
     return [['arithmetic', arithmetic.get(opcode)], 2, integerValue];
   }
   throw reader.error(`unsupported opcode 0x${opcode.toString(16)}`);
+}
+
+// Test for each wrap without computing a signed sum outside the i32 range.
+function i32AddProcedure(name) {
+  const code = [];
+  for (const [direction, limit, otherLimit, offset, sign, noWrap] of [
+    ['positive', 2147483647, -2147483648, -1, 'less', 'lessOrEqual'],
+    [
+      'negative',
+      -2147483648,
+      2147483647,
+      1,
+      'greaterOrEqual',
+      'greaterOrEqual',
+    ],
+  ]) {
+    const next = `after_${direction}`;
+    const gap = [
+      ['push', limit],
+      ['load', 1],
+      ['arithmetic', 'subtract'],
+    ];
+    code.push(
+      ['load', 1],
+      ['push', 0],
+      ['compare-jump', sign, next],
+      ['load', 0],
+      ...gap,
+      ['compare-jump', noWrap, next],
+      ['load', 0],
+      ...gap,
+      ['arithmetic', 'subtract'],
+      ['push', offset],
+      ['arithmetic', 'add'],
+      ['push', otherLimit],
+      ['arithmetic', 'add'],
+      ['return'],
+      ['jump', `${next}_done`],
+      ['label', next],
+      ['label', `${next}_done`]
+    );
+  }
+  code.push(['load', 0], ['load', 1], ['arithmetic', 'add'], ['return']);
+  return {
+    name,
+    parameterCount: 2,
+    slotNames: ['first', 'second'],
+    returns: true,
+    comments: [],
+    code,
+  };
 }
 
 class BodyValues {
@@ -785,18 +845,27 @@ export function readWasmBinary(source) {
     data: readVector(parts.get(11), (item) => readData(item, memories[0])),
   };
   const named = exportNames(parts.get(7), imports, functions, memory);
+  const functionNames = named.map(({ name }) => name);
+  const i32Add = {
+    name: freshName('wasm_i32_add', new Set(functionNames)),
+    used: false,
+  };
   const context = {
     callable: [...imports, ...named],
-    functionNames: named.map(({ name }) => name),
+    functionNames,
     memory,
     globals: readVector(parts.get(6), readGlobal),
+    i32Add,
   };
   const bodies = readVector(parts.get(10), (item) => item.slice());
   if (named.length !== bodies.length) {
     throw reader.error('function and code counts differ');
   }
-  return program(
-    [],
-    bodies.map((body, index) => readBody(body, named[index], context))
+  const procedures = bodies.map((body, index) =>
+    readBody(body, named[index], context)
   );
+  if (i32Add.used) {
+    procedures.push(i32AddProcedure(i32Add.name));
+  }
+  return program([], procedures);
 }

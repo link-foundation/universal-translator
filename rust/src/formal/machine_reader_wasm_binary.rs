@@ -477,6 +477,8 @@ struct Calls<'a> {
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
     globals: &'a [Option<i128>],
+    i32_add: &'a str,
+    uses_i32_add: Cell<bool>,
 }
 
 impl Calls<'_> {
@@ -621,6 +623,15 @@ fn read_operation(
             result: None,
             expects: None,
         }),
+        0x6a => {
+            calls.uses_i32_add.set(true);
+            Ok(Operation {
+                instruction: Instruction::Call(calls.i32_add.into(), 2),
+                consumed: 2,
+                result: Some(Integer32),
+                expects: Some(Integer32),
+            })
+        }
         _ => {
             let operator = match opcode {
                 0x7c => "add",
@@ -637,6 +648,51 @@ fn read_operation(
             ))
         }
     }
+}
+
+// Test for each wrap without computing a signed sum outside the i32 range.
+fn i32_add_procedure(name: String) -> Procedure {
+    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return};
+    let mut code = Vec::new();
+    for (direction, limit, other_limit, offset, sign, no_wrap) in [
+        ("positive", i32::MAX, i32::MIN, -1.0, "less", "lessOrEqual"),
+        (
+            "negative",
+            i32::MIN,
+            i32::MAX,
+            1.0,
+            "greaterOrEqual",
+            "greaterOrEqual",
+        ),
+    ] {
+        let next = format!("after_{direction}");
+        let done = format!("{next}_done");
+        let gap = || [Push(f64::from(limit)), Load(1), Arithmetic("subtract")];
+        code.extend([Load(1), Push(0.0), CompareJump(sign, next.clone()), Load(0)]);
+        code.extend(gap());
+        code.extend([CompareJump(no_wrap, next.clone()), Load(0)]);
+        code.extend(gap());
+        code.extend([
+            Arithmetic("subtract"),
+            Push(offset),
+            Arithmetic("add"),
+            Push(f64::from(other_limit)),
+            Arithmetic("add"),
+            Return,
+            Jump(done.clone()),
+            Label(next),
+            Label(done),
+        ]);
+    }
+    code.extend([Load(0), Load(1), Arithmetic("add"), Return]);
+    procedure(
+        name,
+        2,
+        vec!["first".into(), "second".into()],
+        true,
+        Vec::new(),
+        code,
+    )
 }
 
 struct BodyValues {
@@ -1005,6 +1061,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         signatures.len(),
         &mut memory,
     )?;
+    let i32_add = fresh_name("wasm_i32_add".into(), &mut names.iter().cloned().collect());
     let globals = read_vector(parts[6].take(), read_global)?;
     let calls = Calls {
         imports: &imports,
@@ -1012,15 +1069,20 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         names: &names,
         memory: &memory,
         globals: &globals,
+        i32_add: &i32_add,
+        uses_i32_add: Cell::new(false),
     };
     let bodies = read_vector(parts[10].take(), Reader::slice)?;
     if names.len() != bodies.len() {
         return Err(reader.error("function and code counts differ"));
     }
-    let procedures = bodies
+    let mut procedures = bodies
         .into_iter()
         .enumerate()
         .map(|(index, body)| read_body(body, index, &calls))
         .collect::<Result<Vec<_>>>()?;
+    if calls.uses_i32_add.get() {
+        procedures.push(i32_add_procedure(i32_add));
+    }
     program(Vec::new(), procedures)
 }

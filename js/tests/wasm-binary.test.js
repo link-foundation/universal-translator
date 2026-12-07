@@ -26,6 +26,9 @@ const structuredControl = readFileSync(
     import.meta.url
   )
 );
+const i32Add = readFileSync(
+  new URL('../../examples/programs/binary/wasm-i32-add.wasm', import.meta.url)
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -149,6 +152,24 @@ describe('WebAssembly binary integer widths', () => {
         );
       }
     }
+  });
+
+  it('uses a collision-free helper for signed i32 wrapping addition', () => {
+    const { main, functions } = readWasmBinary(i32Add);
+    expect(functions.map(({ name }) => name)).toEqual([
+      'wasm_i32_add',
+      'wasm_i32_add_private',
+    ]);
+    const calls = main.code.filter(([instruction]) => instruction === 'call');
+    expect(calls.length).toBe(6);
+    expect(calls.every(([, name]) => name === 'wasm_i32_add_private')).toBe(
+      true
+    );
+    const invalid = moduleWithBody([0, 0x42, 0, 0x41, 0, 0x6a, 0x1a, 0x0b]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /expected i32 integer operands/
+    );
   });
 });
 
