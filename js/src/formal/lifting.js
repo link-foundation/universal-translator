@@ -387,17 +387,22 @@ class FunctionLifting {
   }
 
   savedStackName() {
-    let name;
-    do {
+    for (;;) {
       this.savedStackCount += 1;
-      name = `machine-saved-value-${this.savedStackCount}`;
-    } while (
-      this.names.includes(name) ||
-      Array.from(this.functions.keys()).some(
-        (callee) => neutralName(callee) === name
-      )
-    );
-    return name;
+      // The digits stay with the word when a camelCase reader sees the name.
+      const name = `machine-saved-value${this.savedStackCount}`;
+      const alternate = `machine-saved-value-${this.savedStackCount}`;
+      const taken = (identifier) =>
+        identifier === name || identifier === alternate;
+      if (
+        !this.names.some(taken) &&
+        !Array.from(this.functions.keys()).some((callee) =>
+          taken(neutralName(callee))
+        )
+      ) {
+        return name;
+      }
+    }
   }
 
   at(index) {

@@ -523,12 +523,15 @@ impl<'a> FunctionLifting<'a> {
         loop {
             let count = self.saved_stack_count.get() + 1;
             self.saved_stack_count.set(count);
-            let name = format!("machine-saved-value-{count}");
-            if !self.names.contains(&name)
+            // The digits stay with the word when a camelCase reader sees the name.
+            let name = format!("machine-saved-value{count}");
+            let alternate = format!("machine-saved-value-{count}");
+            let taken = |identifier: &str| identifier == name || identifier == alternate;
+            if !self.names.iter().any(|name| taken(name))
                 && !self
                     .functions
                     .keys()
-                    .any(|callee| neutral_name(callee) == name)
+                    .any(|callee| taken(&neutral_name(callee)))
             {
                 return name;
             }

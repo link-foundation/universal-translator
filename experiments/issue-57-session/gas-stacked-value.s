@@ -7,14 +7,14 @@ newline_format: .asciz "\n"
 .type step, @function
 step:
     .set step.value, -8
-    .set step.machine_saved_value_1, -16
+    .set step.machine_saved_value1, -16
     pushq %rbp
     movq %rsp, %rbp
     subq $16, %rsp
     movq %rdi, step.value(%rbp)
-    movq %rsi, step.machine_saved_value_1(%rbp)
+    movq %rsi, step.machine_saved_value1(%rbp)
     pushq step.value(%rbp)
-    pushq step.machine_saved_value_1(%rbp)
+    pushq step.machine_saved_value1(%rbp)
     popq %rcx
     popq %rax
     addq %rcx, %rax

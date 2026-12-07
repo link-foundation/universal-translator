@@ -12,7 +12,7 @@ use universal_translator::translator::{
     Translator, languages, machine_target_ids, meaning_difference,
 };
 use universal_translator::{
-    GrammarError, Mode, Options, check_binary_equivalence, translate_fragment,
+    GrammarError, Mode, Options, check_binary_equivalence, check_equivalence, translate_fragment,
 };
 
 /// A reader of one machine dialect.
@@ -73,6 +73,15 @@ console.log(step(40, 2));"#;
         translate(gas, "gas", "javascript"),
         translate(expected, "javascript", "javascript")
     );
+    let translator = Translator::new();
+    let report = check_equivalence(
+        &translator,
+        (gas, "gas"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
 }
 
 #[test]

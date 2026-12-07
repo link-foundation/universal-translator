@@ -10,6 +10,7 @@ import { readCil, readJvm, readNasm } from '../src/formal/machine-reader.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
 import { readLlvm } from '../src/formal/machine-reader-llvm.js';
 import { readWat } from '../src/formal/machine-reader-wasm.js';
+import { checkEquivalence } from '../src/translation/equivalence.js';
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 
@@ -95,6 +96,13 @@ console.log(step(40, 2));`;
   expect(translator.translate(gas, 'gas', 'javascript')).toBe(
     translator.translate(expected, 'javascript', 'javascript')
   );
+  expect(
+    checkEquivalence(translator, {
+      source: gas,
+      from: 'gas',
+      to: 'javascript',
+    }).equivalent
+  ).toBe(true);
 });
 
 it('lifts the CIL string WriteLine overload and its newline', () => {
