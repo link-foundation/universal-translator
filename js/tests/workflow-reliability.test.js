@@ -507,8 +507,8 @@ describe('translation checks', () => {
       'bun scripts/update-meta-grammar.mjs --check',
       'bun experiments/verify-syntax-exchange.mjs',
       'bun experiments/issue-57-100-doors.mjs --native-binaries target/debug/universal-translator',
-      'bun scripts/check-rosetta.mjs probe 96 python target/debug/universal-translator',
-      'bun scripts/check-rosetta.mjs probe 19 python target/debug/universal-translator',
+      'bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator',
+      'bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish target/debug/universal-translator',
     ]);
   });
 

@@ -5,6 +5,7 @@ import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import { runCli } from '../../bin/universal-translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { checkText, naturalLanguageIds } from '../src/index.js';
 import {
   caseProblems,
   inventoryProblems,
@@ -26,6 +27,19 @@ import {
 } from '../../scripts/rosetta-catalog.mjs';
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+
+it('preserves the independent greeting and empty program in every controlled profile', () => {
+  const engine = javascriptEngine();
+  for (const test of [greeting, empty]) {
+    for (const profile of naturalLanguageIds()) {
+      const source = test.sources[profile];
+      expect(typeof source).toBe('string');
+      expect(checkText(source, profile)).toEqual([]);
+      const translation = engine.translate(source, profile, 'javascript');
+      engine.assertMeaning(test.source, translation);
+    }
+  }
+});
 
 it('reads independent Lean unit actions outside do syntax', () => {
   const engine = javascriptEngine();

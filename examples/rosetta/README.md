@@ -25,6 +25,16 @@ Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and ta
 
 The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. Lua 5.1 uses `lua5.1`, JavaScript ES5 uses Node 0.10 as `node-es5`, and PHP 5 uses `php5`. Each interpreter adapter checks its version before running the first program. C# 5 uses the .NET SDK with `LangVersion` set to `5`. Scala 2.9 uses `scalac-2.9` and `scala-2.9`. Its compiler wrapper reports `-version` on stdout. The _Hello world/Text_ contract exercises all four Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 in the Rust and JavaScript CLI check. The [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) extracts pinned Linux x86-64 tools and Python standard-library packages into a user-owned directory. The complete CI verifier uses the same installer.
 
+## Controlled-language fixtures
+
+Each of the 71 controlled profiles has its own greeting and accepts a zero-byte empty program. The experiment checks vocabulary, recursive ontology equivalence and JavaScript execution for both the independent source and the generated round trip.
+
+```sh
+bun experiments/issue-57-session/rosetta-controlled-text.mjs
+```
+
+Append the path to the built Rust translator to include both engines.
+
 ## Hello world/Text binary fixtures
 
 The WebAssembly program initializes two overlapping data segments. The second writes the exclamation mark, and `main` prints the resulting text from exported memory. The independent JVM program writes the same line using `System.out.println`. Build the fixtures with WABT and a JDK, then run the same probe that CI uses. [WebAssembly source](hello-world/hello.wat) · [JVM source](hello-world/Main.java)

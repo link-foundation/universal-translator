@@ -442,6 +442,27 @@ fn machine_targets_round_trip_equality_of_host_io_text() {
 }
 
 #[test]
+fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
+    let translator = Translator::new();
+    for contract in [
+        include_str!("../../examples/rosetta/19.json"),
+        include_str!("../../examples/rosetta/96.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(contract).unwrap();
+        let expected = translator
+            .to_meta(task["source"].as_str().unwrap(), "javascript")
+            .unwrap();
+        for profile in universal_translator::natural::natural_language_ids() {
+            let source = task["sources"][profile].as_str().unwrap();
+            let meta = translator
+                .to_meta(source, profile)
+                .unwrap_or_else(|error| panic!("{profile}: {error}"));
+            assert_eq!(meaning_difference(&expected, &meta), None, "{profile}");
+        }
+    }
+}
+
+#[test]
 fn reads_lean_unit_actions_outside_do_syntax() {
     let translator = Translator::new();
     for (action, line) in [
