@@ -94,18 +94,17 @@ describe('native translation setup scripts', () => {
     expect(
       step(crossLanguage, 'Install Dart and Julia for native comparisons')
     ).toContain('bash scripts/install-native-archives.sh --file-io-only');
+    const rosettaTools = step(
+      crossLanguage,
+      'Set up native translation toolchains for Rosetta Code'
+    );
+    expect(rosettaTools).toContain(
+      'uses: ./.github/actions/setup-native-toolchains'
+    );
+    expect(rosettaTools).toContain("INSTALL_ROSETTA_LEGACY: 'true'");
     expect(
-      step(
-        crossLanguage,
-        'Install Dart, Julia, Scala, Groovy and Zig for Rosetta Code'
-      ).trimEnd()
-    ).toMatch(/run: bash scripts\/install-native-archives\.sh$/);
-    expect(step(crossLanguage, 'Install Lean for Rosetta Code')).toContain(
-      'bash scripts/install-provers.sh --lean-only'
-    );
-    expect(step(crossLanguage, 'Install ILAsm for Rosetta Code')).toContain(
-      'bash scripts/install-ilasm.sh'
-    );
+      step(crossLanguage, 'Compare the JavaScript and Rust command lines')
+    ).toContain('OGM: ${{ runner.temp }}/opengml-bin/ogm');
     const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(
       'CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}'
