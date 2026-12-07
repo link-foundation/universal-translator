@@ -44,7 +44,7 @@ fn lifts_cil_string_write_line_and_its_newline() {
     assert!(error.to_string().contains("unknown instruction"));
     assert_eq!(
         Translator::new()
-            .translate(hello, "cil", "javascript", Options::default())
+            .translate(hello, "cil", "javascript", Mode::default())
             .unwrap(),
         "console.log(\"Hello world!\");\n"
     );
@@ -61,7 +61,7 @@ fn lifts_jasmin_string_println_and_wide_string_constants() {
     );
     assert_eq!(
         Translator::new()
-            .translate(hello, "jvm", "javascript", Options::default())
+            .translate(hello, "jvm", "javascript", Mode::default())
             .unwrap(),
         "console.log(\"Hello world!\");\n"
     );

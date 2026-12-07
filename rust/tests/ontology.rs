@@ -459,7 +459,7 @@ fn reads_lean_unit_actions_outside_do_syntax() {
         let block = format!("def main : IO Unit := do\n  {action}\n");
         let emit = |source| {
             translator
-                .translate(source, "lean", "javascript", Options::default())
+                .translate(source, "lean", "javascript", Mode::default())
                 .unwrap()
         };
         let output = emit(&direct);
