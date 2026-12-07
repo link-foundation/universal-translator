@@ -520,6 +520,42 @@ fn lifts_independent_llvm_entry_points_and_utf8_puts_calls() {
 }
 
 #[test]
+fn lifts_an_independent_gnu_assembly_puts_call_from_read_only_utf8_data() {
+    let hello = include_str!("../../examples/rosetta/hello-world/hello.s");
+    let puts = include_str!("../../experiments/issue-57-session/gas-puts-unicode.s");
+    let empty: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/96.json")).unwrap();
+    assert_eq!(
+        translate(hello, "gas", "javascript"),
+        "console.log(\"Hello world!\");\n"
+    );
+    assert_eq!(
+        translate(puts, "gas", "javascript"),
+        "console.log(\"café\");\n"
+    );
+    assert_eq!(
+        read_gas(empty["sources"]["gas"].as_str().unwrap())
+            .unwrap()
+            .main
+            .code,
+        [Instruction::ReturnNothing]
+    );
+    for (needle, replacement) in [
+        (".section .rodata", ".data"),
+        ("café", r"caf\377"),
+        ("greeting(%rip)", "missing(%rip)"),
+        ("main:", "unrelated:"),
+        (".size main, .-main", ""),
+    ] {
+        let error = read_gas(&puts.replacen(needle, replacement, 1)).unwrap_err();
+        assert!(
+            error.to_string().contains("Cannot read gas line"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn reports_code_it_does_not_recognize() {
     let translator = Translator::new();
     for target in DIALECTS {

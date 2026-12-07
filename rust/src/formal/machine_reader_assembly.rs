@@ -77,7 +77,7 @@ fn arm_epilogue() -> Vec<String> {
 }
 
 /// The bytes of a ".asciz" string, with its escapes undone.
-fn asciiz(literal: &str) -> String {
+fn asciiz_bytes(literal: &str) -> Vec<u8> {
     let characters: Vec<char> = literal.chars().collect();
     let mut bytes: Vec<u8> = Vec::new();
     let mut index = 0;
@@ -108,7 +108,7 @@ fn asciiz(literal: &str) -> String {
             index += digits.len();
         }
     }
-    decode_bytes(&bytes)
+    bytes
 }
 
 fn assembly_texts(lines: &[String]) -> HashMap<String, String> {
@@ -116,7 +116,12 @@ fn assembly_texts(lines: &[String]) -> HashMap<String, String> {
     lines
         .iter()
         .filter_map(|line| declaration.captures(line))
-        .map(|found| (group(&found, 1).to_owned(), asciiz(group(&found, 2))))
+        .map(|found| {
+            (
+                group(&found, 1).to_owned(),
+                decode_bytes(&asciiz_bytes(group(&found, 2))),
+            )
+        })
         .collect()
 }
 
@@ -145,6 +150,9 @@ fn assembly_functions(
             }));
         } else if let Some(found) = header.captures(line) {
             let name = group(&found, 1).to_owned();
+            if lines.get(index + 1) != Some(&format!("{name}:")) {
+                return Err(read_error(target, line, "no label for the function"));
+            }
             let size = format!(".size {name},");
             let end = (index + 1..lines.len())
                 .find(|&at| lines[at].starts_with(&size))
@@ -152,7 +160,7 @@ fn assembly_functions(
             items.push(AssemblyFunction {
                 name,
                 comments: std::mem::take(&mut pending),
-                body: cloned_source_lines(&lines[(index + 2).min(end)..end]),
+                body: cloned_source_lines(&lines[index + 2..end]),
             });
             index = end;
         } else if !line.is_empty() {
@@ -263,9 +271,37 @@ fn label_rule<'a>(
 // x86-64 in GNU as, AT&T syntax
 // ---------------------------------------------------------------------------
 
+fn gas_puts_texts(lines: &[String]) -> HashMap<String, String> {
+    let declaration = pattern_regex(
+        r#"^([$.A-Za-z_][$.A-Za-z0-9_]*): \.asciz "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$"#,
+    );
+    let mut texts = HashMap::new();
+    let mut reading = false;
+    for line in lines {
+        if line == ".section .rodata" {
+            reading = true;
+        } else if reading && !line.is_empty() && !line.starts_with('#') {
+            let Some(found) = declaration.captures(line) else {
+                reading = false;
+                continue;
+            };
+            let bytes = asciiz_bytes(group(&found, 2));
+            let nul = bytes
+                .iter()
+                .position(|&byte| byte == 0)
+                .unwrap_or(bytes.len());
+            if let Ok(text) = std::str::from_utf8(&bytes[..nul]) {
+                texts.insert(group(&found, 1).to_owned(), text.to_owned());
+            }
+        }
+    }
+    texts
+}
+
 fn gas_rules<'a>(
     name: &'a str,
     texts: &'a HashMap<String, String>,
+    puts_texts: &'a HashMap<String, String>,
     slots: &'a HashMap<String, usize>,
 ) -> Vec<ReadRule<'a>> {
     let slot = slot_lookup(slots);
@@ -438,6 +474,25 @@ fn gas_rules<'a>(
                 Ok(Some(vec![Some(Instruction::PrintText(text))]))
             },
         ),
+        rule(
+            &[
+                r"^leaq ([A-Za-z0-9_.$]+)\(%rip\), %rdi$".to_owned(),
+                exact("call puts@PLT"),
+            ],
+            move |m| {
+                let text = puts_texts.get(group(&m[0], 1)).ok_or_else(|| {
+                    read_error(
+                        "gas",
+                        group(&m[0], 0),
+                        "puts requires a read-only UTF-8 string",
+                    )
+                })?;
+                Ok(Some(vec![
+                    Some(Instruction::PrintText(text.clone())),
+                    Some(Instruction::PrintNewline),
+                ]))
+            },
+        ),
         fixed(
             &[exact("call print_newline")],
             vec![Instruction::PrintNewline],
@@ -465,7 +520,11 @@ fn gas_rules<'a>(
     rules
 }
 
-fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) -> Result<Procedure> {
+fn read_gas_function(
+    item: AssemblyFunction,
+    texts: &HashMap<String, String>,
+    puts_texts: &HashMap<String, String>,
+) -> Result<Procedure> {
     let AssemblyFunction {
         name,
         comments,
@@ -500,7 +559,11 @@ fn read_gas_function(item: AssemblyFunction, texts: &HashMap<String, String>) ->
     let mut instructions =
         crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
     let (return_type, types) = machine_types(&mut instructions);
-    let raw = read_instructions(&instructions, &gas_rules(&name, texts, &slots), "gas")?;
+    let raw = read_instructions(
+        &instructions,
+        &gas_rules(&name, texts, puts_texts, &slots),
+        "gas",
+    )?;
     finish_function(Finished {
         name: &name,
         comments,
@@ -520,9 +583,10 @@ pub fn read_gas(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "#", r"^\.globl main$");
     let texts = assembly_texts(&rest);
+    let puts_texts = gas_puts_texts(&lines);
     let items = assembly_functions(&rest, "#", "gas")?
         .into_iter()
-        .map(|item| read_gas_function(item, &texts))
+        .map(|item| read_gas_function(item, &texts, &puts_texts))
         .collect::<Result<Vec<_>>>()?;
     program(comments, items)
 }

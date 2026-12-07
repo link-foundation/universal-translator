@@ -159,3 +159,8 @@ declaration and lifts `puts` calls on private, immutable, NUL-terminated UTF-8
 constants. The _Hello world/Text_ and _Empty program_ contracts exercise native
 execution and ontology read-back. The separate `llvm-puts-unicode.ll` regression
 checks the exact bytes at the first NUL and the printed newline.
+
+The GNU assembly reader lifts the System V x86-64 calling sequence for `puts`
+and rejects invalid UTF-8, unknown or writable data, and truncated function
+metadata. The native regression checks the UTF-8 bytes before a NUL and the
+newline, and both task contracts also include this target.

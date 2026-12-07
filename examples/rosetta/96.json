@@ -8,6 +8,7 @@
     "csharp": "class Program {\n    static void Main() {}\n}\n",
     "csharp@5": "class Program {\n    static void Main() {}\n}\n",
     "fortran": "program main\nend program main\n",
+    "gas": "    .text\n    .globl main\n    .type main, @function\nmain:\n    pushq %rbp\n    movq %rsp, %rbp\n    xorl %eax, %eax\n    leave\n    ret\n    .size main, .-main\n\n    .section .note.GNU-stack,\"\",@progbits\n",
     "go": "package main\n\nfunc main() {}\n",
     "java": "public class Main {\n    public static void main(String[] args) {}\n}\n",
     "javascript@es5": "",

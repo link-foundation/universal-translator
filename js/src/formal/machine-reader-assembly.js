@@ -72,7 +72,7 @@ const armEpilogue = [
 ];
 
 // The bytes of a ".asciz" string, with its escapes undone.
-function asciiz(literal) {
+function asciizBytes(literal) {
   const bytes = [];
   const characters = [...literal];
   for (let index = 0; index < characters.length; index += 1) {
@@ -93,7 +93,7 @@ function asciiz(literal) {
       );
     }
   }
-  return decodeBytes(bytes);
+  return bytes;
 }
 
 function assemblyTexts(lines) {
@@ -101,7 +101,7 @@ function assemblyTexts(lines) {
   for (const line of lines) {
     const match = line.match(/^(text_\d+): \.asciz "(.*)"$/);
     if (match) {
-      texts.set(match[1], asciiz(match[2]));
+      texts.set(match[1], decodeBytes(asciizBytes(match[2])));
     }
   }
   return texts;
@@ -109,7 +109,7 @@ function assemblyTexts(lines) {
 
 // The functions of a file: ".type name, @function" (or %function), the label
 // and the lines up to ".size name".
-function assemblyFunctions(lines, prefix) {
+function assemblyFunctions(lines, prefix, target) {
   const items = [];
   let pending = [];
   for (let index = 0; index < lines.length; index += 1) {
@@ -122,9 +122,15 @@ function assemblyFunctions(lines, prefix) {
         linesOrigin(lines, index)
       );
     } else if (header) {
+      if (lines[index + 1] !== `${header[1]}:`) {
+        throw readError(target, line, 'no label for the function');
+      }
       const end = lines.findIndex(
         (item, at) => at > index && item.startsWith(`.size ${header[1]},`)
       );
+      if (end < 0) {
+        throw readError(target, line, 'no .size for the function');
+      }
       items.push({
         name: header[1],
         comments: pending,
@@ -252,7 +258,42 @@ function gasRealRules(label) {
   ];
 }
 
-function gasRules(name, texts, slot) {
+function gasPutsTexts(lines) {
+  const texts = new Map();
+  const declaration =
+    /^([$.A-Za-z_][$.\w]*): \.asciz "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$/;
+  const decoder = new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  });
+  let reading = false;
+  for (const line of lines) {
+    if (line === '.section .rodata') {
+      reading = true;
+    } else if (reading && line && !line.startsWith('#')) {
+      const found = line.match(declaration);
+      if (!found) {
+        reading = false;
+        continue;
+      }
+      const bytes = asciizBytes(found[2]);
+      const nul = bytes.indexOf(0);
+      try {
+        texts.set(
+          found[1],
+          decoder.decode(
+            Uint8Array.from(bytes.slice(0, nul < 0 ? bytes.length : nul))
+          )
+        );
+      } catch {
+        // The text ontology requires valid UTF-8 before the terminator.
+      }
+    }
+  }
+  return texts;
+}
+
+function gasRules(name, { texts, putsTexts }, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
   const callRule = (count) => [
     [
@@ -341,6 +382,19 @@ function gasRules(name, texts, slot) {
       [/^leaq (text_\d+)\(%rip\), %rdi$/, exact('call print_text')],
       ([, text]) => [['print-text', texts.get(text)]],
     ],
+    [
+      [/^leaq ([\w.$]+)\(%rip\), %rdi$/, exact('call puts@PLT')],
+      ([line, symbol]) => {
+        if (!putsTexts.has(symbol)) {
+          throw readError(
+            'gas',
+            line,
+            'puts requires a read-only UTF-8 string'
+          );
+        }
+        return [['print-text', putsTexts.get(symbol)], ['print-newline']];
+      },
+    ],
     [[exact('call print_newline')], () => [['print-newline']]],
     [
       [exact('xorl %eax, %eax'), exact('leave'), exact('ret')],
@@ -352,7 +406,7 @@ function gasRules(name, texts, slot) {
   ];
 }
 
-function readGasFunction({ name, comments, body }, texts) {
+function readGasFunction({ name, comments, body }, constants) {
   const { slots, index: first } = readSlots(name, body, 'gas');
   const slot = slotLookup(slots);
   let index = first;
@@ -367,8 +421,9 @@ function readGasFunction({ name, comments, body }, texts) {
   }
   let parameterCount = 0;
   while (
+    parameterCount < gasArguments.length &&
     body[index]?.match(/^movq %(\w+), [\w.]+\(%rbp\)$/)?.[1] ===
-    gasArguments[parameterCount]
+      gasArguments[parameterCount]
   ) {
     parameterCount += 1;
     index += 1;
@@ -379,7 +434,7 @@ function readGasFunction({ name, comments, body }, texts) {
   const { lines: instructions, types } = readMachineTypes(body.slice(index));
   const raw = readInstructions(
     instructions,
-    gasRules(name, texts, slot),
+    gasRules(name, constants, slot),
     'gas'
   );
   return finishFunction({
@@ -397,10 +452,15 @@ function readGasFunction({ name, comments, body }, texts) {
 export function readGas(source) {
   const lines = sourceLines(nativeRealSource(source, 'gas'));
   const { comments, rest } = leadingComments(lines, '#', /^\.globl main$/);
-  const texts = assemblyTexts(rest);
+  const constants = {
+    texts: assemblyTexts(rest),
+    putsTexts: gasPutsTexts(lines),
+  };
   return program(
     comments,
-    assemblyFunctions(rest, '#').map((item) => readGasFunction(item, texts))
+    assemblyFunctions(rest, '#', 'gas').map((item) =>
+      readGasFunction(item, constants)
+    )
   );
 }
 
@@ -605,6 +665,8 @@ export function readArm64(source) {
   const texts = assemblyTexts(rest);
   return program(
     comments,
-    assemblyFunctions(rest, '//').map((item) => readArm64Function(item, texts))
+    assemblyFunctions(rest, '//', 'arm64').map((item) =>
+      readArm64Function(item, texts)
+    )
   );
 }

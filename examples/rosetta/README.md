@@ -47,6 +47,20 @@ UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 llvm target/debug/unive
 UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 llvm target/debug/universal-translator
 ```
 
+## Independent GNU assembly fixtures
+
+_Hello world/Text_ passes a read-only string to `puts` using the System V x86-64 ABI. _Empty program_ returns zero from a function without any data declarations. The UTF-8 regression uses `.asciz` with an embedded NUL.
+
+```sh
+mkdir -p .cache/rosetta-gas
+gcc -o .cache/rosetta-gas/hello examples/rosetta/hello-world/hello.s
+.cache/rosetta-gas/hello
+gcc -o .cache/rosetta-gas/unicode experiments/issue-57-session/gas-puts-unicode.s
+.cache/rosetta-gas/unicode | od -An -tx1
+UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 19 gas target/debug/universal-translator
+UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 96 gas target/debug/universal-translator
+```
+
 ## 100 doors binary fixtures
 
 Build the two inputs in `564.json` using Clang and its WebAssembly linker, and a JDK with Java 8 bytecode support. The C program uses the repository's WebAssembly print host. Both programs independently toggle doors and print the open ones. [WebAssembly source](100-doors/doors.c) · [JVM source](100-doors/Main.java)

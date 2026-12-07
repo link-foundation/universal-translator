@@ -208,6 +208,25 @@ describe('reading the dialects back', () => {
     }
   });
 
+  it('reports code it does not recognize', () => {
+    for (const target of dialects) {
+      expect(() => translator.translate('nonsense', target, 'c')).toThrow();
+    }
+    const broken = golden('factorial', 'gas').replace('imulq', 'mulqq');
+    expect(() => translator.translate(broken, 'gas', 'c')).toThrow(
+      'Cannot read gas line'
+    );
+  });
+
+  it('reads a long LLVM text line in linear time', () => {
+    const line = `@text.0 =  c"${' c"a'.repeat(50000)}`;
+    const start = performance.now();
+    expect(() => readLlvm(line)).toThrow();
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe('reading independent machine programs', () => {
   it('lifts independent LLVM entry points and UTF-8 puts calls', () => {
     const hello = readFileSync(
       new URL('../../examples/rosetta/hello-world/hello.ll', import.meta.url),
@@ -244,20 +263,36 @@ describe('reading the dialects back', () => {
     }
   });
 
-  it('reports code it does not recognize', () => {
-    for (const target of dialects) {
-      expect(() => translator.translate('nonsense', target, 'c')).toThrow();
-    }
-    const broken = golden('factorial', 'gas').replace('imulq', 'mulqq');
-    expect(() => translator.translate(broken, 'gas', 'c')).toThrow(
-      'Cannot read gas line'
+  it('lifts an independent GNU assembly puts call from read-only UTF-8 data', () => {
+    const hello = readFileSync(
+      new URL('../../examples/rosetta/hello-world/hello.s', import.meta.url),
+      'utf8'
     );
-  });
-
-  it('reads a long LLVM text line in linear time', () => {
-    const line = `@text.0 =  c"${' c"a'.repeat(50000)}`;
-    const start = performance.now();
-    expect(() => readLlvm(line)).toThrow();
-    expect(performance.now() - start).toBeLessThan(1000);
+    const puts = readFileSync(
+      new URL(
+        '../../experiments/issue-57-session/gas-puts-unicode.s',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    expect(hello).toBe(greeting.sources.gas);
+    expect(translator.translate(hello, 'gas', 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+    expect(translator.translate(puts, 'gas', 'javascript')).toBe(
+      'console.log("café");\n'
+    );
+    expect(readGas(empty.sources.gas).main.code).toEqual([['return-nothing']]);
+    for (const [needle, replacement] of [
+      ['.section .rodata', '.data'],
+      ['café', 'caf\\377'],
+      ['greeting(%rip)', 'missing(%rip)'],
+      ['main:', 'unrelated:'],
+      ['.size main, .-main', ''],
+    ]) {
+      expect(() => readGas(puts.replace(needle, replacement))).toThrow(
+        'Cannot read gas line'
+      );
+    }
   });
 });
