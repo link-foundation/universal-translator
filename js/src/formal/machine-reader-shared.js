@@ -187,3 +187,26 @@ export function i32AddProcedure(name) {
     code,
   };
 }
+
+export function i32SubtractProcedure(name, add) {
+  // Complementing a signed operand with -1 - value stays in range.
+  return {
+    name,
+    parameterCount: 2,
+    slotNames: ['first', 'second', 'sum'],
+    returns: true,
+    comments: [],
+    code: [
+      ['push', -1],
+      ['load', 0],
+      ['arithmetic', 'subtract'],
+      ['load', 1],
+      ['call', add, 2],
+      ['store', 2],
+      ['push', -1],
+      ['load', 2],
+      ['arithmetic', 'subtract'],
+      ['return'],
+    ],
+  };
+}

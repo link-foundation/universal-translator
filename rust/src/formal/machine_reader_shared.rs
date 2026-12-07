@@ -395,3 +395,27 @@ pub(super) fn i32_add_procedure(name: String) -> Procedure {
         code,
     )
 }
+
+pub(super) fn i32_subtract_procedure(name: String, add: String) -> Procedure {
+    use Instruction::{Arithmetic, Call, Load, Push, Return, Store};
+    // Complementing a signed operand with -1 - value stays in range.
+    procedure(
+        name,
+        2,
+        vec!["first".into(), "second".into(), "sum".into()],
+        true,
+        Vec::new(),
+        vec![
+            Push(-1.0),
+            Load(0),
+            Arithmetic("subtract"),
+            Load(1),
+            Call(add, 2),
+            Store(2),
+            Push(-1.0),
+            Load(2),
+            Arithmetic("subtract"),
+            Return,
+        ],
+    )
+}

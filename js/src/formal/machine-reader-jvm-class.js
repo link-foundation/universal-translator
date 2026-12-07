@@ -1,5 +1,9 @@
 // Java class files, JVMS §4, with a subset of §6 instructions.
-import { i32AddProcedure, program } from './machine-reader-shared.js';
+import {
+  i32AddProcedure,
+  i32SubtractProcedure,
+  program,
+} from './machine-reader-shared.js';
 import {
   isJvmIntegerBranch,
   jvmLoops,
@@ -28,7 +32,8 @@ const printTypes = new Map([
 ]);
 const padding = Symbol('second long local slot');
 const stdout = { type: 'stdout', width: 1 };
-const incrementHelper = 'jvm_i32_add';
+const addHelper = 'jvm_i32_add';
+const subtractHelper = 'jvm_i32_subtract';
 const supportedAttributes = {
   class: new Set(['SourceFile']),
   code: new Set(['LineNumberTable', 'LocalVariableTable']),
@@ -563,11 +568,11 @@ class MainBody {
           ? undefined
           : BigInt.asIntN(32, local.value + amount),
     };
-    this.usesIncrement = true;
+    this.usesI32Add = true;
     this.code.push(
       ['load', slot],
       ['push', Number(amount)],
-      ['call', incrementHelper, 2],
+      ['call', addHelper, 2],
       ['store', slot]
     );
   }
@@ -745,6 +750,10 @@ class MainBody {
   }
 
   arithmetic(opcode) {
+    if (opcode === 0x60 || opcode === 0x64) {
+      this.i32Arithmetic(opcode);
+      return;
+    }
     const type = opcode % 2 ? 'long' : 'int';
     const right = this.pop(type).value;
     if (right === undefined) {
@@ -769,6 +778,26 @@ class MainBody {
       );
     }
     this.pushInteger(type, calculate(left, right), ['arithmetic', name], true);
+  }
+
+  i32Arithmetic(opcode) {
+    const right = this.pop('int').value;
+    const left = this.pop('int').value;
+    const subtract = opcode === 0x64;
+    const value =
+      left === undefined || right === undefined
+        ? undefined
+        : BigInt.asIntN(32, subtract ? left - right : left + right);
+    this.usesI32Add = true;
+    if (subtract) {
+      this.usesI32Subtract = true;
+    }
+    this.pushInteger(
+      'int',
+      value,
+      ['call', subtract ? subtractHelper : addHelper, 2],
+      true
+    );
   }
 
   output() {
@@ -839,9 +868,14 @@ class MainBody {
         ...this.code,
       ],
     };
-    return this.usesIncrement
-      ? [main, i32AddProcedure(incrementHelper)]
-      : [main];
+    const procedures = [main];
+    if (this.usesI32Add) {
+      procedures.push(i32AddProcedure(addHelper));
+    }
+    if (this.usesI32Subtract) {
+      procedures.push(i32SubtractProcedure(subtractHelper, addHelper));
+    }
+    return procedures;
   }
 
   validateFrame() {

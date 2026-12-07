@@ -1,7 +1,7 @@
 //! Java class files, JVMS §4, with a subset of §6 instructions.
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine_reader_shared::i32_add_procedure;
+use super::machine_reader_shared::{i32_add_procedure, i32_subtract_procedure};
 use crate::meta::GrammarError;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,7 +14,8 @@ const MAX_INSTRUCTIONS: usize = 512;
 const MAX_BRANCH_DEPTH: usize = 32;
 const PRINT_STREAM: &str = "Ljava/io/PrintStream;";
 const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
-const INCREMENT_HELPER: &str = "jvm_i32_add";
+const ADD_HELPER: &str = "jvm_i32_add";
+const SUBTRACT_HELPER: &str = "jvm_i32_subtract";
 type Result<T> = std::result::Result<T, GrammarError>;
 
 struct Reader<'a> {
@@ -561,7 +562,8 @@ struct MainBody<'source, 'pool> {
     slot_names: Vec<String>,
     code: Vec<Instruction>,
     frames: StackMaps<'pool>,
-    uses_increment: bool,
+    uses_i32_add: bool,
+    uses_i32_subtract: bool,
     branch_depth: usize,
     branch_locals: BTreeSet<usize>,
     loops: BTreeMap<usize, flow::Loop>,
@@ -636,11 +638,11 @@ impl<'pool> MainBody<'_, 'pool> {
             return Err(self.reader.error("iinc requires an initialized int local"));
         };
         *value = value.map(|value| i64::from((value as i32).wrapping_add(amount)));
-        self.uses_increment = true;
+        self.uses_i32_add = true;
         self.code.extend([
             Instruction::Load(slot),
             Instruction::Push(f64::from(amount)),
-            Instruction::Call(INCREMENT_HELPER.into(), 2),
+            Instruction::Call(ADD_HELPER.into(), 2),
             Instruction::Store(slot),
         ]);
         Ok(())
@@ -841,6 +843,9 @@ impl<'pool> MainBody<'_, 'pool> {
     }
 
     fn arithmetic(&mut self, opcode: u8) -> Result<()> {
+        if matches!(opcode, 0x60 | 0x64) {
+            return self.i32_arithmetic(opcode);
+        }
         let kind = if opcode & 1 == 0 {
             Kind::Int
         } else {
@@ -870,6 +875,28 @@ impl<'pool> MainBody<'_, 'pool> {
             }
         };
         self.push_integer(kind, Some(value), Instruction::Arithmetic(name), true)
+    }
+
+    fn i32_arithmetic(&mut self, opcode: u8) -> Result<()> {
+        let right = self.number(Kind::Int)?;
+        let left = self.number(Kind::Int)?;
+        let subtract = opcode == 0x64;
+        let value = left.zip(right).map(|(left, right)| {
+            let (left, right) = (left as i32, right as i32);
+            i64::from(if subtract {
+                left.wrapping_sub(right)
+            } else {
+                left.wrapping_add(right)
+            })
+        });
+        self.uses_i32_add = true;
+        self.uses_i32_subtract |= subtract;
+        let name = if subtract {
+            SUBTRACT_HELPER
+        } else {
+            ADD_HELPER
+        };
+        self.push_integer(Kind::Int, value, Instruction::Call(name.into(), 2), true)
     }
 
     fn output(&mut self) -> Result<()> {
@@ -1139,13 +1166,19 @@ impl<'pool> MainBody<'_, 'pool> {
                 .chain(self.code)
                 .collect(),
         };
+        let mut functions = Vec::new();
+        if self.uses_i32_add {
+            functions.push(i32_add_procedure(ADD_HELPER.into()));
+        }
+        if self.uses_i32_subtract {
+            functions.push(i32_subtract_procedure(
+                SUBTRACT_HELPER.into(),
+                ADD_HELPER.into(),
+            ));
+        }
         Ok(LoweredProgram {
             comments: Vec::new(),
-            functions: if self.uses_increment {
-                vec![i32_add_procedure(INCREMENT_HELPER.into())]
-            } else {
-                Vec::new()
-            },
+            functions,
             main,
         })
     }
@@ -1236,7 +1269,8 @@ fn read_method_code(
                     .collect(),
                 code: Vec::new(),
                 frames,
-                uses_increment: false,
+                uses_i32_add: false,
+                uses_i32_subtract: false,
                 branch_depth: 0,
                 branch_locals: BTreeSet::new(),
                 loops,

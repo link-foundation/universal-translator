@@ -147,7 +147,7 @@ describe('JVM class files', () => {
     expect(javascript).toContain('Café 😀 ');
   });
 
-  it('rejects unsupported versions, invalid stack types, overflow and truncated bytes', () => {
+  it('rejects unsupported versions, invalid types, long constants and truncated bytes', () => {
     const invalidVersion = new Uint8Array(fixture);
     invalidVersion[7] = 66;
     const invalid = [
@@ -162,7 +162,10 @@ describe('JVM class files', () => {
         /expected long on the instruction stack/u,
       ],
       [
-        replaceBytes([3, 0, 0, 0x9c, 0x40], [3, 0x80, 0, 0, 1]),
+        replaceBytes(
+          [5, 0, 0, 0, 0, 0, 0, 0, 17],
+          [5, 0, 0, 0, 0, 0x80, 0, 0, 0]
+        ),
         /exceeds the portable signed range/u,
       ],
       [
@@ -261,6 +264,35 @@ describe('JVM pre-tested loops', () => {
     expect(
       main.code.filter(
         ([kind, label]) => kind === 'label' && label.startsWith('jvm_loop_top')
+      ).length
+    ).toBe(3);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(bytes);
+    for (const language of ['javascript', 'python']) {
+      const source = translator.translateJvmClass(bytes, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+});
+
+describe('JVM signed integer arithmetic', () => {
+  it('lifts wrapping addition and subtraction even for loop-carried operands', () => {
+    const bytes = readFileSync(
+      new URL(
+        '../../examples/programs/binary/IntegerWrap.class',
+        import.meta.url
+      )
+    );
+    const { main, functions } = readJvmClass(bytes);
+    expect(functions.map(({ name }) => name)).toEqual([
+      'jvm_i32_add',
+      'jvm_i32_subtract',
+    ]);
+    expect(
+      main.code.filter(
+        ([kind, name]) => kind === 'call' && name === 'jvm_i32_subtract'
       ).length
     ).toBe(3);
     const translator = createTranslator();

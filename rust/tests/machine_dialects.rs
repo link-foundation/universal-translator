@@ -657,6 +657,33 @@ fn lifts_nested_jvm_backedges_for_pretested_loops() {
 }
 
 #[test]
+fn lifts_wrapping_jvm_integer_addition_and_subtraction() {
+    let bytes = include_bytes!("../../examples/programs/binary/IntegerWrap.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    assert_eq!(machine.functions.len(), 2);
+    assert_eq!(machine.functions[0].name, "jvm_i32_add");
+    assert_eq!(machine.functions[1].name, "jvm_i32_subtract");
+    assert_eq!(
+        machine
+            .main
+            .code
+            .iter()
+            .filter(|op| { matches!(op, Instruction::Call(name, 2) if name == "jvm_i32_subtract") })
+            .count(),
+        3
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(bytes).unwrap();
+    for language in ["javascript", "python"] {
+        let text = translator
+            .translate_jvm_class(bytes, language, Options::default())
+            .unwrap();
+        let read_back = translator.to_meta(&text, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+}
+
+#[test]
 fn rejects_unsupported_primitive_array_types_and_invalid_operands() {
     let allocation = &[0x07, 0xbc, 0x0a, 0x4c][..];
     for (original, replacement, message) in [
@@ -746,7 +773,10 @@ fn rejects_unsupported_and_malformed_jvm_classes() {
             "expected long on the instruction stack",
         ),
         (
-            replace_bytes(&[3, 0, 0, 0x9c, 0x40], &[3, 0x80, 0, 0, 1]),
+            replace_bytes(
+                &[5, 0, 0, 0, 0, 0, 0, 0, 17],
+                &[5, 0, 0, 0, 0, 0x80, 0, 0, 0],
+            ),
             "exceeds the portable signed range",
         ),
         (
