@@ -286,6 +286,7 @@ enum Kind {
     Long,
     Double,
     Array,
+    PrimitiveArray(&'static str),
     Builder,
     FileReference,
     Text,
@@ -298,7 +299,7 @@ impl Kind {
             Self::Int => "int",
             Self::Long => "long",
             Self::Double => "double",
-            Self::Array => "array",
+            Self::Array | Self::PrimitiveArray(_) => "array",
             Self::Builder => "StringBuilder",
             Self::FileReference => "JVM file reference",
             Self::Text => "text",
@@ -315,6 +316,7 @@ impl Kind {
             Self::Int => Verification::Integer,
             Self::Long => Verification::Long,
             Self::Double => Verification::Double,
+            Self::PrimitiveArray(descriptor) => Verification::Object(descriptor),
             Self::Text => Verification::Object("java/lang/String"),
             Self::Stdout => Verification::Object("java/io/PrintStream"),
             Self::Array | Self::FileReference => Verification::Top,
@@ -326,6 +328,8 @@ impl Kind {
         match self {
             Self::Double => Some("real"),
             Self::Text => Some("text"),
+            Self::PrimitiveArray("[D") => Some("array<real>"),
+            Self::PrimitiveArray(_) => Some("array"),
             _ => None,
         }
     }
@@ -333,7 +337,7 @@ impl Kind {
 
 struct PrimitiveArray {
     descriptor: &'static str,
-    length: i64,
+    length: Option<i64>,
     slot: usize,
     elements: BTreeMap<i64, Option<i64>>,
     unknown_elements: bool,
@@ -793,7 +797,16 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             )));
         };
         for &kind in method.parameters().iter().rev() {
-            self.pop(kind)?;
+            if let Kind::PrimitiveArray(descriptor) = kind {
+                let (id, _) = self.pop_array()?;
+                self.reader.expect(
+                    self.arrays[id].descriptor == descriptor,
+                    "array argument does not match the primitive type",
+                )?;
+                self.arrays[id].unknown_elements = true;
+            } else {
+                self.pop(kind)?;
+            }
         }
         self.code.push(Instruction::Call(
             method.binding(),
@@ -862,7 +875,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         }
         match opcode {
             0x02..=0x0a | 0x0e..=0x14 => self.literal(opcode)?,
-            0x2e | 0x33 | 0x4f | 0x54 => self.array_element(opcode)?,
+            0x2e | 0x31 | 0x33 | 0x4f | 0x52 | 0x54 => self.array_element(opcode)?,
             0x60..=0x61 | 0x64..=0x65 | 0x68..=0x69 | 0x6c..=0x6d | 0x70..=0x71 | 0x74..=0x75 => {
                 self.arithmetic(opcode)?
             }
@@ -890,9 +903,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.pop(kind)?;
             }
             0x59 => {
-                let builder = self.pop(Kind::Builder)?;
-                self.push(builder)?;
-                self.push(builder)?;
+                if let Some(Value::Array { id, .. }) = self.stack.last() {
+                    self.push_array(*id)?;
+                } else {
+                    let builder = self.pop(Kind::Builder)?;
+                    self.push(builder)?;
+                    self.push(builder)?;
+                }
             }
             0xb6 => self.virtual_call()?,
             0xb7 => self.initialize_builder()?,
@@ -905,7 +922,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 let (id, _) = self.pop_array()?;
                 self.push_integer(
                     Kind::Int,
-                    Some(self.arrays[id].length),
+                    self.arrays[id].length,
                     Instruction::ArrayLength,
                     true,
                 )?;

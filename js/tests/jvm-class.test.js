@@ -628,6 +628,40 @@ describe('JVM signed integer arithmetic', () => {
 });
 
 describe('JVM array bounds', () => {
+  it('uses the passed double array and traps an index outside its runtime length', () => {
+    const bytes = readFileSync(
+      new URL(
+        '../../examples/rosetta/sum-of-squares/Main.class',
+        import.meta.url
+      )
+    );
+    const { main, functions } = readJvmClass(bytes);
+    const norm = functions.find(({ name }) => name === 'jvm_method1');
+    expect(norm.slotTypes[0]).toBe('array<real>');
+    expect(norm.code.some(([op]) => op === 'load-real-element')).toBe(true);
+    expect(
+      norm.code.some(
+        ([op, name, arity]) =>
+          op === 'call' && name === 'jvm_array_index' && arity === 2
+      )
+    ).toBe(true);
+    expect(main.code.some(([op]) => op === 'store-real-element')).toBe(true);
+
+    // Replace the loop index on daload with bipush 99, preserving the frame.
+    const beyond = replaceBytes(
+      [0x2d, 0x15, 5, 0x31],
+      [0x2d, 0x10, 99, 0x31],
+      bytes
+    );
+    const translator = createTranslator();
+    const result = spawnSync(process.execPath, ['-'], {
+      input: translator.translateJvmClass(beyond, 'javascript'),
+      encoding: 'utf8',
+    });
+    expect(result.stdout).toBe('0\n');
+    expect(result.status).toBe(1);
+  });
+
   it('checks loop-carried array indices before loading or storing', () => {
     const bytes = readFileSync(
       new URL(

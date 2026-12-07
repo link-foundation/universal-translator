@@ -33,3 +33,15 @@ fn rejects_nonfinite_literals_and_loads_from_the_second_slot() {
     let error = read_jvm_class(&middle).err().unwrap();
     assert!(error.to_string().contains("invalid or retyped local slot"));
 }
+
+#[test]
+fn lifts_double_array_parameters_and_checks_the_real_index_against_its_length() {
+    let bytes = include_bytes!("../../examples/rosetta/sum-of-squares/Main.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    let norm = machine.functions.iter().find(|f| f.name == "jvm_method1").unwrap();
+    assert_eq!(norm.slot_types[0], "array<real>");
+    assert!(norm.code.contains(&Instruction::ArrayLength));
+    assert!(norm.code.contains(&Instruction::LoadRealElement));
+    assert!(norm.code.contains(&Instruction::Call("jvm_array_index".into(), 2)));
+    assert!(machine.main.code.contains(&Instruction::StoreRealElement));
+}

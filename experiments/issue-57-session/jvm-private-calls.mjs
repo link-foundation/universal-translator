@@ -1,11 +1,31 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
-import { javascriptEngine, rustEngine } from '../../scripts/check-rosetta.mjs';
+import {
+  assertBehavior,
+  javascriptEngine,
+  rustEngine,
+} from '../../scripts/check-rosetta.mjs';
+import sum from '../../examples/rosetta/780.json' with { type: 'json' };
 
 const engines = [javascriptEngine()];
 if (process.argv[2]) {
   engines.push(rustEngine(process.argv[2]));
+}
+
+const sumClass = readFileSync(
+  new URL('../../examples/rosetta/sum-of-squares/Main.class', import.meta.url)
+);
+assert.equal(sumClass.toString('base64'), sum.binaries['jvm-class'][0]);
+assertBehavior(observeProgram, sumClass, 'jvm-class', sum.runs);
+console.log('PASS native JVM Sum of squares');
+for (const engine of engines) {
+  for (const target of ['javascript', 'python']) {
+    const output = engine.binary(sumClass, 'jvm-class', target);
+    engine.assertMeaning(sumClass, output, 'jvm-class', target);
+    assertBehavior(observeProgram, output, target, sum.runs);
+    console.log(`PASS ${engine.name} JVM Sum of squares to ${target}`);
+  }
 }
 for (const [fixture, stdout] of [
   ['PrivateCalls', '11\ncafé\nelse\n🌍\n'],

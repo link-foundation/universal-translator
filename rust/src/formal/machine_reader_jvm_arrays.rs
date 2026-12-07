@@ -1,10 +1,22 @@
-//! Bounds check for dynamically indexed primitive JVM arrays.
+//! Lift JVM primitive arrays, including a reusable runtime bounds check.
 
 use super::{Instruction, Kind, Local, MainBody, PrimitiveArray, Procedure, Result, Value};
 use crate::formal::machine_reader_shared::procedure;
 use std::collections::BTreeMap;
 
 pub(super) const ARRAY_INDEX: &str = "jvm_array_index";
+
+impl PrimitiveArray {
+    pub(super) fn new(descriptor: &'static str, slot: usize, length: Option<i64>) -> Self {
+        Self {
+            descriptor,
+            length,
+            slot,
+            elements: BTreeMap::new(),
+            unknown_elements: length.is_none(),
+        }
+    }
+}
 
 impl MainBody<'_, '_, '_> {
     pub(super) fn push_array(&mut self, id: usize) -> Result<()> {
@@ -41,6 +53,7 @@ impl MainBody<'_, '_, '_> {
         let tag = self.reader.u1()?;
         let descriptor = match tag {
             4 => "[Z",
+            7 => "[D",
             10 => "[I",
             _ => {
                 return Err(self
@@ -57,27 +70,41 @@ impl MainBody<'_, '_, '_> {
             })?;
         let slot = self.slot_names.len();
         let id = self.arrays.len();
-        self.arrays.push(PrimitiveArray {
-            descriptor,
-            length,
-            slot,
-            elements: BTreeMap::new(),
-            unknown_elements: false,
-        });
+        self.arrays
+            .push(PrimitiveArray::new(descriptor, slot, Some(length)));
         self.slot_names.push(format!("jvm_array{slot}"));
-        self.code.extend([
-            Instruction::Push(0.0),
-            Instruction::NewArray,
-            Instruction::Store(slot),
-        ]);
+        if descriptor == "[D" {
+            self.set_slot_type(slot, "array<real>");
+            self.code
+                .extend([Instruction::PushReal(0.0), Instruction::NewRealArray]);
+        } else {
+            self.set_slot_type(slot, "array");
+            self.code
+                .extend([Instruction::Push(0.0), Instruction::NewArray]);
+        }
+        self.code.push(Instruction::Store(slot));
         self.push_array(id)
     }
 
     pub(super) fn array_element(&mut self, opcode: u8) -> Result<()> {
-        let write = matches!(opcode, 0x4f | 0x54);
-        let boolean = matches!(opcode, 0x33 | 0x54);
+        let (descriptor, write) = match opcode {
+            0x2e => ("[I", false),
+            0x31 => ("[D", false),
+            0x33 => ("[Z", false),
+            0x4f => ("[I", true),
+            0x52 => ("[D", true),
+            0x54 => ("[Z", true),
+            _ => unreachable!("array element opcode is already selected"),
+        };
+        let boolean = descriptor == "[Z";
+        let real = descriptor == "[D";
         let value = if write {
-            Some(self.number(Kind::Int)?)
+            if real {
+                self.pop(Kind::Double)?;
+                None
+            } else {
+                self.number(Kind::Int)?
+            }
         } else {
             None
         };
@@ -85,19 +112,27 @@ impl MainBody<'_, '_, '_> {
         let (id, _) = self.pop_array()?;
         let array = &self.arrays[id];
         self.reader.expect(
-            array.descriptor == if boolean { "[Z" } else { "[I" },
+            array.descriptor == descriptor,
             "array element opcode does not match the primitive type",
         )?;
-        if let Some(index) = index {
+        if let (Some(index), Some(length)) = (index, array.length) {
             self.reader.expect(
-                (0..array.length).contains(&index),
+                (0..length).contains(&index),
                 "array index is outside the supported bounds",
             )?;
         } else {
-            self.check_array_index(array.length, write);
+            self.check_array_index(id, write, real);
+        }
+        if real {
+            return if write {
+                self.code.push(Instruction::StoreRealElement);
+                Ok(())
+            } else {
+                self.push_double(Instruction::LoadRealElement, true)
+            };
         }
         let array = &mut self.arrays[id];
-        if let Some(value) = value {
+        if write {
             if boolean && !matches!(value, Some(0 | 1)) {
                 // bastore keeps the low bit, including for a negative input.
                 self.code.extend([
@@ -127,17 +162,24 @@ impl MainBody<'_, '_, '_> {
         Ok(())
     }
 
-    pub(super) fn check_array_index(&mut self, length: i64, write: bool) {
+    fn check_array_index(&mut self, id: usize, write: bool, real: bool) {
         self.uses_array_index = true;
         let temporary = self.slot_names.len();
         if write {
             self.slot_names.push(format!("jvm_array_write{temporary}"));
+            if real {
+                self.set_slot_type(temporary, "real");
+            }
             self.code.push(Instruction::Store(temporary));
         }
-        self.code.extend([
-            Instruction::Push(length as f64),
-            Instruction::Call(ARRAY_INDEX.into(), 2),
-        ]);
+        let array = &self.arrays[id];
+        if let Some(length) = array.length {
+            self.code.push(Instruction::Push(length as f64));
+        } else {
+            self.code
+                .extend([Instruction::Load(array.slot), Instruction::ArrayLength]);
+        }
+        self.code.push(Instruction::Call(ARRAY_INDEX.into(), 2));
         if write {
             self.code.push(Instruction::Load(temporary));
         }

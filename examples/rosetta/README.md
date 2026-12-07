@@ -72,11 +72,13 @@ either probe to compare both engines.
 
 ## Sum of squares
 
-The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The [standalone sources](sum-of-squares/) compute the five results. Run the following probe to check their native behavior and ontology read-back. The probe reports missing JVM and WebAssembly binary inputs until those fixtures are added.
+The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The [standalone sources](sum-of-squares/) compute the five results. Run the following probe to check their native behavior and ontology read-back. The probe still reports a missing independent WebAssembly binary fixture.
 
 ```sh
 LUA=lua5.3 WAT2WASM=wat2wasm node scripts/check-rosetta.mjs probe 780 javascript,go,java,lua,python,ruby,rust,typescript,wat
 ```
+
+Compile the pinned JVM fixture with `javac --release 8 -g:none -d examples/rosetta/sum-of-squares examples/rosetta/sum-of-squares/Main.java`. Run `node experiments/issue-57-session/jvm-private-calls.mjs` to compare the class with generated JavaScript and Python and check read-back. Pass the built Rust translator as the last argument to include both engines.
 
 Run `WAT2WASM=wat2wasm node experiments/issue-16-wasm-binary.mjs` to compare native execution of the standalone WebAssembly text source with WebAssembly text generated from the JavaScript source. Set `WASM_RUST_TRANSLATOR` to the built Rust translator to include both engines.
 

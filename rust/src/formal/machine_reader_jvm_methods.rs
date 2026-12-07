@@ -1,8 +1,8 @@
 //! Validate JVM method descriptors and read their code in class scope.
 
 use super::{
-    ARGUMENTS_CLASS, Kind, Local, LoweredProgram, MainBody, Pool, Procedure, Reader, Result,
-    StackMaps, Verification, attributes, debug_attribute, flow, validate_types,
+    ARGUMENTS_CLASS, Kind, Local, LoweredProgram, MainBody, Pool, PrimitiveArray, Procedure,
+    Reader, Result, StackMaps, Verification, attributes, debug_attribute, flow, validate_types,
 };
 use crate::formal::machine_reader_shared::program;
 use std::collections::{BTreeSet, HashSet};
@@ -35,7 +35,7 @@ impl MethodKind {
                     "V" => None,
                     other => {
                         let (kind, remainder) = read_type(other)?;
-                        if !remainder.is_empty() {
+                        if !remainder.is_empty() || matches!(kind, Kind::PrimitiveArray(_)) {
                             return None;
                         }
                         Some(kind)
@@ -63,6 +63,9 @@ fn read_type(types: &str) -> Option<(Kind, &str)> {
         ("I", Kind::Int),
         ("J", Kind::Long),
         ("D", Kind::Double),
+        ("[I", Kind::PrimitiveArray("[I")),
+        ("[Z", Kind::PrimitiveArray("[Z")),
+        ("[D", Kind::PrimitiveArray("[D")),
         ("Ljava/lang/String;", Kind::Text),
     ]
     .into_iter()
@@ -181,6 +184,7 @@ fn read_code<'source, 'pool>(
         return Ok(Vec::new());
     }
     let mut locals = vec![Local::Empty; slot_count];
+    let mut arrays = Vec::new();
     let mut parameters = Vec::new();
     let mut slot_types = Vec::new();
     let mut raw = 0;
@@ -190,6 +194,11 @@ fn read_code<'source, 'pool>(
         locals[raw] = match kind {
             Kind::Text => Local::Text,
             Kind::Double => Local::Double,
+            Kind::PrimitiveArray(descriptor) => {
+                let id = arrays.len();
+                arrays.push(PrimitiveArray::new(descriptor, parameters.len() - 1, None));
+                Local::Array(id)
+            }
             _ => Local::Integer(kind, None),
         };
         if kind.width() == 2 {
@@ -217,7 +226,7 @@ fn read_code<'source, 'pool>(
         depth: 0,
         stack_limit,
         locals,
-        arrays: Vec::new(),
+        arrays,
         pending_builder: None,
         slot_names: (0..slot_count)
             .map(|slot| format!("jvm_local{slot}"))

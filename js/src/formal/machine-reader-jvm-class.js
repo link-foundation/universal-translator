@@ -87,7 +87,7 @@ function verificationKind(value) {
 
 function staticSignature(descriptor) {
   const [signature, parameters, result] =
-    /^\(((?:[IJD]|Ljava\/lang\/String;)*)\)([IJD]|Ljava\/lang\/String;|V)$/u.exec(
+    /^\(((?:\[[IZD]|[IJD]|Ljava\/lang\/String;)*)\)([IJD]|Ljava\/lang\/String;|V)$/u.exec(
       descriptor
     ) ?? [];
   if (!signature) {
@@ -100,9 +100,9 @@ function staticSignature(descriptor) {
     'Ljava/lang/String;': 'text',
   };
   return {
-    parameters: (parameters.match(/[IJD]|Ljava\/lang\/String;/gu) ?? []).map(
-      (type) => types[type]
-    ),
+    parameters: (
+      parameters.match(/\[[IZD]|[IJD]|Ljava\/lang\/String;/gu) ?? []
+    ).map((type) => types[type] ?? type),
     result: types[result],
   };
 }
@@ -112,7 +112,11 @@ function methodLocals(method) {
     ? [argumentsClass]
     : method.constructorBody
       ? ['uninitialized-this']
-      : method.parameters.map((type) => verificationKind({ type }));
+      : method.parameters.map((type) =>
+          arrayParameterTypes.has(type)
+            ? `class:${type}`
+            : verificationKind({ type })
+        );
 }
 
 const binaryOperations = new Map([
@@ -205,11 +209,31 @@ const localOpcodes = [
   [0x39, 0x47, 'double', true],
   [0x3a, 0x4b, 'reference', true],
 ];
-const arrayOpcodes = new Set([0x2e, 0x33, 0x4f, 0x54, 0xbc, 0xbe]);
+const arrayElementOpcodes = new Map([
+  [0x2e, ['[I', false]],
+  [0x31, ['[D', false]],
+  [0x33, ['[Z', false]],
+  [0x4f, ['[I', true]],
+  [0x52, ['[D', true]],
+  [0x54, ['[Z', true]],
+]);
 const arrayTypes = new Map([
   [4, '[Z'],
+  [7, '[D'],
   [10, '[I'],
 ]);
+const arrayParameterTypes = new Map([
+  ['[Z', 'array'],
+  ['[I', 'array'],
+  ['[D', 'array<real>'],
+]);
+const primitiveArray = (descriptor, slot, length) => ({
+  descriptor,
+  length,
+  slot,
+  elements: new Map(),
+  unknownElements: length === undefined,
+});
 const returnTypes = new Map([
   [0xac, 'int'],
   [0xad, 'long'],
@@ -244,9 +268,15 @@ class MethodBody {
     const parameterSlots = [];
     let slot = 0;
     for (const type of method.parameters) {
-      const width = verificationWidth(verificationKind({ type }));
+      const width = verificationWidth(type);
+      this.locals[slot] = arrayParameterTypes.has(type)
+        ? {
+            type: 'array',
+            width,
+            array: primitiveArray(type, parameterSlots.length),
+          }
+        : { type, width };
       parameterSlots.push(slot);
-      this.locals[slot] = { type, width };
       if (width === 2) {
         this.locals[slot + 1] = padding;
       }
@@ -265,7 +295,7 @@ class MethodBody {
     });
     this.slotNames = Array.from(this.locals, (_, i) => `jvm_local${i}`);
     this.slotTypes = method.parameters.map(
-      (type) => machineType(type) ?? 'integer'
+      (type) => arrayParameterTypes.get(type) ?? machineType(type) ?? 'integer'
     );
     this.code = [];
     this.frames = frames;
@@ -464,8 +494,14 @@ class MethodBody {
     }
     const slot = this.slotNames.length;
     this.slotNames.push(`jvm_array${slot}`);
-    this.code.push(['push', 0], ['new-array'], ['store', slot]);
-    this.pushArray({ descriptor, length, slot, elements: new Map() });
+    const real = descriptor === '[D';
+    this.slotTypes[slot] = arrayParameterTypes.get(descriptor);
+    this.code.push(
+      [real ? 'push-real' : 'push', 0],
+      [real ? 'new-real-array' : 'new-array'],
+      ['store', slot]
+    );
+    this.pushArray(primitiveArray(descriptor, slot, length));
   }
 
   arrayInstruction(opcode) {
@@ -480,41 +516,55 @@ class MethodBody {
   }
 
   arrayElement(opcode) {
-    const write = opcode === 0x4f || opcode === 0x54;
-    const boolean = opcode === 0x33 || opcode === 0x54;
-    const value = write ? this.pop('int').value : undefined;
+    const [descriptor, write] = arrayElementOpcodes.get(opcode);
+    const real = descriptor === '[D';
+    const value = write ? this.pop(real ? 'double' : 'int').value : undefined;
     const { value: index } = this.pop('int');
     const { array } = this.pop('array');
-    if (array.descriptor !== (boolean ? '[Z' : '[I')) {
+    if (array.descriptor !== descriptor) {
       throw this.reader.error(
         'array element opcode does not match the primitive type'
       );
     }
-    if (index === undefined) {
-      this.checkArrayIndex(array.length, write);
+    if (index === undefined || array.length === undefined) {
+      this.checkArrayIndex(array, write, real);
     } else if (index < 0n || index >= array.length) {
       throw this.reader.error('array index is outside the supported bounds');
     }
-    if (!write) {
+    if (write) {
+      if (real) {
+        this.code.push(['store-real-element']);
+      } else {
+        this.storeArrayElement(array, index, descriptor === '[Z', value);
+      }
+    } else if (real) {
+      this.pushDouble(['load-real-element'], true);
+    } else {
       this.pushInteger(
         'int',
         this.knownElement(array, index),
         ['load-element'],
         true
       );
-      return;
     }
-    this.storeArrayElement(array, index, boolean, value);
   }
 
-  checkArrayIndex(length, write) {
+  checkArrayIndex(array, write, real) {
     this.usesArrayIndex = true;
     const temporary = this.slotNames.length;
     if (write) {
       this.slotNames.push(`jvm_array_write${temporary}`);
+      if (real) {
+        this.slotTypes[temporary] = 'real';
+      }
       this.code.push(['store', temporary]);
     }
-    this.code.push(['push', Number(length)], ['call', jvmArrayIndex, 2]);
+    if (array.length === undefined) {
+      this.code.push(['load', array.slot], ['array-length']);
+    } else {
+      this.code.push(['push', Number(array.length)]);
+    }
+    this.code.push(['call', jvmArrayIndex, 2]);
     if (write) {
       this.code.push(['load', temporary]);
     }
@@ -836,7 +886,17 @@ class MethodBody {
       );
     }
     for (const type of method.parameters.toReversed()) {
-      this.pop(type);
+      if (arrayParameterTypes.has(type)) {
+        const { array } = this.pop('array');
+        if (array.descriptor !== type) {
+          throw this.reader.error(
+            'array argument does not match the primitive type'
+          );
+        }
+        array.unknownElements = true;
+      } else {
+        this.pop(type);
+      }
     }
     this.code.push(['call', method.binding, method.parameters.length]);
     if (method.result) {
@@ -953,7 +1013,11 @@ class MethodBody {
       this.arithmetic(opcode);
     } else if ([0x84, 0x85, 0xc4].includes(opcode)) {
       this.integerInstruction(opcode);
-    } else if (arrayOpcodes.has(opcode)) {
+    } else if (
+      opcode === 0xbc ||
+      opcode === 0xbe ||
+      arrayElementOpcodes.has(opcode)
+    ) {
       this.arrayInstruction(opcode);
     } else {
       this.referenceInstruction(opcode);
@@ -970,9 +1034,14 @@ class MethodBody {
         );
         break;
       case 0x59: {
-        const builder = this.pop('builder');
-        this.push(builder);
-        this.push(builder);
+        const value = this.stack.at(-1);
+        if (value?.type === 'array') {
+          this.pushArray(value.array);
+        } else {
+          const builder = this.pop('builder');
+          this.push(builder);
+          this.push(builder);
+        }
         break;
       }
       case 0xb2:
