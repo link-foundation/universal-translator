@@ -16,6 +16,7 @@ import {
   normalizeSourceIntegerZero,
 } from '../meta/integer-arithmetic.js';
 import { splitVersion } from '../formal/versions.js';
+import { normalizeSqliteRecurrence } from '../formal/sqlite-recurrence.js';
 
 // Fields that do not change what a program does.
 const WITHOUT_EFFECT = new Set([
@@ -111,7 +112,10 @@ export function checkEquivalence(
       splitVersion(to).id
     );
   }
-  const sourceLines = linesOf(lowerSqlOutput(program, splitVersion(to).id));
+  const lowered = lowerSqlOutput(program, splitVersion(to).id);
+  const sourceLines = linesOf(
+    splitVersion(to).id === 'sql' ? normalizeSqliteRecurrence(lowered) : lowered
+  );
   const targetLines = linesOf(translator.toMeta(target, to));
   const differences = differencesOf(sourceLines, targetLines);
   return {

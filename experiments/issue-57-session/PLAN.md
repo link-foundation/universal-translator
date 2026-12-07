@@ -189,19 +189,18 @@ task-and-language pairs where only a later block first passed help prioritize
 which native programs to author and verify.
 [Catalog report](../../docs/case-studies/issue-57/data/2026-12-06-continuation/pinned-source-catalog.jsonl.gz)
 
-The Greatest common divisor contract now verifies all nine cases through
-both engines for 49 independent native programs, 71 controlled profiles and
-the two binary inputs. The GameMaker regression exercises both remainder
-spellings and grouping. The Rocq regression exercises a pure definition and a
-recursive fixpoint with lazy branches. A recursive SQLite query produces the
-expected results natively. The existing SQL reader accepts SELECT statements
-and has no recursive WITH lowering. Swift 1 needs a runnable Xcode 6 toolchain.
-[Native evidence](../../docs/case-studies/issue-57/data/2026-12-06-continuation/gcd-native-gml-rocq.log.gz)
+The Greatest common divisor contract verifies all nine cases through both
+engines for 50 independent native programs, 71 controlled profiles and the two
+binary inputs. The GameMaker regression exercises both remainder spellings and
+grouping. The Rocq regression exercises a pure definition and a recursive
+fixpoint with lazy branches. Swift 1 needs a runnable Xcode 6 toolchain.
+[GameMaker and Rocq evidence](../../docs/case-studies/issue-57/data/2026-12-06-continuation/gcd-native-gml-rocq.log.gz)
 
 Both engines read and write standalone SQLite integer output with safe
 intermediate values, preserving expression trees. The native regression covers
-signed remainder, grouping, zero and the highest safe integer. Both engines also
-lift the independent recursive SQLite GCD query and verify its generated
-JavaScript and recursive read-back. The opposite direction still needs SQL
-generation for the source contract's integer control flow.
+signed remainder, grouping, zero and the highest safe integer. Both engines
+lift and regenerate the independent recursive SQLite GCD query and compile the
+JavaScript GCD contract to native SQLite. The recursive read-back checks the
+generated transition program and detects a changed final selection. The
+regression exercises lazy branches, unsafe arithmetic and nontermination.
 [SQLite integer experiment](sqlite-integer-output.mjs) · [Recursive query experiment](sqlite-recursive-query.mjs)

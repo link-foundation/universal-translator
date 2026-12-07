@@ -10,6 +10,8 @@ Read and write safe integer and arithmetic output in standalone SQLite scripts w
 
 Read closed recursive SQLite queries with ordered integer seed rows and prove that their updates terminate with portable integer values.
 
+Compile closed integer functions with ordered output calls to recursive SQLite queries. Verify generated and independently written SQLite Greatest common divisor programs in both engines.
+
 Lower Python text repetition to the shared ontology and check WebAssembly and JVM translations against the decoded source program. Import pinned external grammar productions to native Links and report scanner and semantic lowering gaps.
 
 Read WebAssembly binaries with a private, unused 32-bit function table in both translators.

@@ -65,6 +65,65 @@ fn sqlite_recursive_cte_checks_order_cardinality_arithmetic_and_termination() {
     }
 }
 
+const SQLITE_FUNCTION: &str =
+    include_str!("../../experiments/issue-57-session/sqlite-closed-integer-function.mjs");
+
+#[test]
+fn sqlite_recursive_compilation_preserves_order_loops_and_lazy_branches() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (SQLITE_FUNCTION, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE"));
+    assert!(result.translation.contains("CASE WHEN"));
+    let rewritten = check_equivalence(
+        &translator,
+        (&result.translation, "sql"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(rewritten.equivalent, "{:?}", rewritten.differences);
+    let altered = result
+        .translation
+        .replace("SELECT sqlite_state3 FROM", "SELECT sqlite_state3 + 1 FROM");
+    let changed = check_equivalence(
+        &translator,
+        (SQLITE_FUNCTION, "javascript"),
+        (Some(&altered), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!changed.equivalent);
+}
+
+#[test]
+fn sqlite_recursive_compilation_declines_unsafe_values_and_nontermination() {
+    let translator = Translator::new();
+    let plain = SQLITE_FUNCTION.replace("Math.abs(value)", "value");
+    for (before, after) in [
+        ("total(1, 2)", "total(1, 1)"),
+        ("5 % (steps - 1)", "9007199254740991 + steps"),
+        ("steps = steps - 1", "steps = steps"),
+        ("return value", "return -value * 0"),
+    ] {
+        let error = translator
+            .translate(
+                &plain.replace(before, after),
+                "javascript",
+                "sql",
+                Mode::Literal,
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("non-query-program"), "{error}");
+    }
+}
+
 #[test]
 fn sqlite_round_trips_safe_integer_output_without_folding_arithmetic() {
     let translator = Translator::new();

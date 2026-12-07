@@ -17,6 +17,7 @@ import { parseLinks } from './links.js';
 import { ontologySources } from './ontology-sources.js';
 import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
+import { planSqliteRecurrence } from '../formal/sqlite-recurrence.js';
 
 const sourceOf = (file) => {
   const source = ontologySources[file];
@@ -413,14 +414,16 @@ function hasFileScopeReferences({ main, functions }) {
 // Shapes of nodes and fields in the typed program.
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
-  'non-selection-program': ({ functions, main }) => {
+  'non-selection-program': (program) => {
+    const { functions, main } = program;
     const statements =
       main?.statements?.filter(
         ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
       ) ?? [];
     return Boolean(
-      functions?.length ||
-      (!statements.every(isSqlSelection) && !statements.every(isSqlOutput))
+      functions?.length
+        ? !planSqliteRecurrence(program)
+        : !statements.every(isSqlSelection) && !statements.every(isSqlOutput)
     );
   },
   deferred: (value) => value === false,
@@ -774,6 +777,14 @@ export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
   for (const term of present) {
+    if (
+      term === 'absolute-value' &&
+      target === 'sql' &&
+      !route.ways?.length &&
+      planSqliteRecurrence(meta)
+    ) {
+      continue;
+    }
     const reason = unsupportedReason(term, target, route);
     if (reason !== undefined) {
       const spellings = memberSpellings.get(term);

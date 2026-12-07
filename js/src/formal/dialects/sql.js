@@ -11,7 +11,11 @@ import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { asciiLowercase, SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
-import { readSqliteRecurrence } from '../sqlite-recurrence.js';
+import {
+  planSqliteRecurrence,
+  readSqliteRecurrence,
+  writeSqliteRecurrence,
+} from '../sqlite-recurrence.js';
 
 // In SQLite, NOT binds below comparisons, BETWEEN and IN and above AND. A
 // prefix can also occur on a binary operand, so it has its own binding power.
@@ -569,8 +573,13 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
-      for (const item of program.main.statements) {
-        this.statement(item);
+      const recurrence = planSqliteRecurrence(program);
+      if (recurrence) {
+        this.lines.push(writeSqliteRecurrence(recurrence));
+      } else {
+        for (const item of program.main.statements) {
+          this.statement(item);
+        }
       }
       return this.lines.join('\n') + (this.lines.length ? '\n' : '');
     }

@@ -343,7 +343,7 @@ node experiments/issue-57-session/100-doors-squares.mjs
 
 ## Greatest common divisor
 
-The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. Forty-nine independent native programs and 71 controlled profiles implement Euclidean division. The experiment checks native output, generated translations and recursive ontology read-back. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
+The contract checks nine pairs, covering reversed operands, mixed and negative signs, zero in either position, consecutive Fibonacci numbers, and a larger common factor. The JavaScript reference uses repeated subtraction. Fifty independent native programs and 71 controlled profiles implement Euclidean division. The experiment checks native output, generated translations and recursive ontology read-back. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420262)
 
 ```sh
 bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator
@@ -355,7 +355,10 @@ bun experiments/issue-57-session/probe-gcd-native-candidates.mjs llvm,zig target
 bun experiments/issue-57-session/probe-gcd-native-candidates.mjs cil target/debug/universal-translator
 bun experiments/issue-57-session/probe-gcd-native-candidates.mjs nasm,gas,arm64 target/debug/universal-translator
 OGM=/path/to/ogm bun experiments/issue-57-session/probe-gcd-native-candidates.mjs gml,rocq target/debug/universal-translator
+bun experiments/issue-57-session/sqlite-recursive-query.mjs target/debug/universal-translator
 ```
+
+The independent SQLite query carries the two operands through simultaneous updates, emits the ordered terminal rows and applies `abs` to the final divisor. The verification also runs the recursive SQL generated from the JavaScript subtraction algorithm. [SQLite source](greatest-common-divisor/gcd.sql)
 
 Use the [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) for Java 1.4. Rebuild the JVM class and WebAssembly binary using the independently written inputs, then run either command to check both binaries as well as the selected sources. [Java source](greatest-common-divisor/Main.java) · [WebAssembly text](greatest-common-divisor/gcd.wat)
 

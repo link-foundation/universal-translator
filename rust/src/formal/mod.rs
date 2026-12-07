@@ -68,7 +68,7 @@ pub(crate) mod runtime_operations;
 mod rust_print;
 mod rust_texts;
 mod sql_values;
-mod sqlite_recurrence;
+pub(crate) mod sqlite_recurrence;
 mod stepped_range;
 pub(crate) mod text_building;
 pub(crate) mod text_repetition;

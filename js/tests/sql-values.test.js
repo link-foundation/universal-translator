@@ -1,6 +1,7 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   createTranslator,
   checkText,
@@ -186,6 +187,62 @@ describe('closed recursive SQLite queries', () => {
       assert.throws(
         () => translator.toMeta(sql.replace(old, value), 'sql'),
         reason
+      );
+    }
+  });
+});
+
+describe('SQLite integer function compilation', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/sqlite-closed-integer-function.mjs',
+      import.meta.url
+    ),
+    'utf8'
+  );
+
+  it('preserves ordered calls, loops and lazy branches in recursive SQL', () => {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /WITH RECURSIVE[\s\S]+CASE WHEN/u);
+    const rewrite = checkEquivalence(translator, {
+      source: result.translation,
+      from: 'sql',
+      to: 'sql',
+    });
+    assert.ok(rewrite.equivalent, JSON.stringify(rewrite.differences));
+    const changed = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+      translation: result.translation.replace(
+        'SELECT sqlite_state3 FROM',
+        'SELECT sqlite_state3 + 1 FROM'
+      ),
+    });
+    assert.equal(changed.equivalent, false);
+  });
+
+  it('declines reached unsafe arithmetic, nontermination and signed zero', () => {
+    const plain = source.replace('Math.abs(value)', 'value');
+    for (const [before, after] of [
+      ['total(1, 2)', 'total(1, 1)'],
+      ['5 % (steps - 1)', '9007199254740991 + steps'],
+      ['steps = steps - 1', 'steps = steps'],
+      ['return value', 'return -value * 0'],
+    ]) {
+      assert.throws(
+        () =>
+          translator.translate(
+            plain.replace(before, after),
+            'javascript',
+            'sql'
+          ),
+        /non-query-program/
       );
     }
   });
