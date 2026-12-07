@@ -17,6 +17,16 @@ const commonLibrary = 'common';
 
 const isFunction = (item) => item.kind === 'Function';
 
+function needsOwnedReturn(item) {
+  // Rust can elide an output lifetime when one input carries a borrow.
+  return (
+    item.returnType === 'text' &&
+    (item.parameters ?? []).filter(
+      ({ type }) => type === 'text' || type?.startsWith('source:&')
+    ).length !== 1
+  );
+}
+
 // The texts a program builds at run time: per scope the variables that hold
 // one, and the functions that return one. A variable is built when a value
 // it receives is built, or when it is returned where a built text is.
@@ -33,7 +43,9 @@ export function builtTexts(program) {
     },
   ];
   const variables = new Map(scopes.map(({ id }) => [id, new Set()]));
-  const returning = new Set();
+  const returning = new Set(
+    functions.filter(needsOwnedReturn).map((item) => item.name)
+  );
   const isBuilt = (value, scope) =>
     isBuiltText(value, variables.get(scope), returning);
   let changed = true;

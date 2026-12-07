@@ -323,6 +323,18 @@ LUA=lua5.3 node scripts/check-rosetta.mjs probe 563 \
   javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat
 ```
 
+## Leap year and Even or odd
+
+The leap-year contract exercises the Gregorian rule at ordinary years and century boundaries. The parity contract includes zero, negative and positive operands, and both endpoints of the signed 32-bit range. Each has independently authored Java and WebAssembly sources with binary fixtures, and the Python source exercises a different control flow. [Pinned Leap year](https://rosettacode.org/wiki/Special:PermanentLink/420268) · [Pinned Even or odd](https://rosettacode.org/wiki/Special:PermanentLink/420419)
+
+```sh
+export LUA=lua5.3
+node scripts/check-rosetta.mjs probe 5330 javascript,c,go,java,lua,python,ruby,rust,typescript,wat
+node scripts/check-rosetta.mjs probe 8088 javascript,c,go,java,lua,python,ruby,rust,typescript,wat
+```
+
+The probe runs the native inputs, generated translations and recursive ontology read-back. Append the path to the built Rust translator to include both engines. Rebuild the JVM inputs with `javac --release 8 -g:none` and the WebAssembly inputs with `wat2wasm`. [Leap year sources](leap-year) · [Even or odd sources](even-or-odd)
+
 ## Repeat a string binary fixtures
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418530) asks for `ha` repeated five times and optionally a single-character repetition. The contract uses the existing JavaScript loop and independent Python multiplication. The C program fills a WebAssembly buffer and Java builds the string with `StringBuilder`. [WebAssembly source](repeat-a-string/repeat.c) · [JVM source](repeat-a-string/Main.java)
