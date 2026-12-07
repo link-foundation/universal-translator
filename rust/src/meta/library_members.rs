@@ -111,14 +111,30 @@ fn is_utf8_encoding(value: &Node) -> bool {
         })
 }
 
-pub(super) fn ecma_source_bindings(program: &Node, language: Option<&str>) -> HashSet<String> {
-    if !language
+#[derive(Default)]
+pub(super) struct LibrarySource {
+    ecma_bindings: HashSet<String>,
+    imports: HashSet<String>,
+}
+
+pub(super) fn library_source(program: &Node, language: Option<&str>) -> LibrarySource {
+    let imports = program.texts("imports");
+    let ecma_bindings = if language
         .is_some_and(|language| matches!(split_version(language).0, "javascript" | "typescript"))
     {
-        return HashSet::new();
+        ecma_source_bindings(program, &imports)
+    } else {
+        HashSet::new()
+    };
+    LibrarySource {
+        ecma_bindings,
+        imports: imports.into_iter().collect(),
     }
+}
+
+fn ecma_source_bindings(program: &Node, imports: &[String]) -> HashSet<String> {
     let mut bindings = declared_names(program);
-    for line in program.texts("imports") {
+    for line in imports {
         if let Some((clause, _)) = line
             .strip_prefix("import ")
             .and_then(|line| line.split_once(" from "))
@@ -167,9 +183,10 @@ fn ecma_encoded_length(
     None
 }
 
-fn whole_java_code_point_count(
+fn whole_code_point_count(
     current: &Node,
     type_of: &impl Fn(&Node) -> Option<String>,
+    language: &str,
 ) -> Option<Node> {
     let (text, args) = method_call(current, "codePointCount")?;
     let [start, end] = args.as_slice() else {
@@ -185,7 +202,67 @@ fn whole_java_code_point_count(
         && operand.is("Name")
         && operand.str("name") == text.str("name")
     {
-        return text_length("TextLength", text, ".codePointCount(0, text.length())");
+        let spelling = if language == "java" {
+            ".codePointCount(0, text.length())"
+        } else {
+            ".codePointCount(0, text.length)"
+        };
+        return text_length("TextLength", text, spelling);
+    }
+    None
+}
+
+fn text_before_view(
+    receiver: &Node,
+    suffix: &str,
+    type_of: &impl Fn(&Node) -> Option<String>,
+) -> Option<Node> {
+    let receiver = receiver.str("name").filter(|_| receiver.is("Name"))?;
+    let text = name(receiver.strip_suffix(suffix)?);
+    (type_of(&text).as_deref() == Some("text")).then_some(text)
+}
+
+fn dart_text_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    if let Some(text) = text_before_view(receiver, ".runes", type_of) {
+        return text_length("TextLength", text, ".runes.length");
+    }
+    if receiver.is("Call")
+        && receiver.str("callee") == Some("utf8.encode")
+        && source.imports.contains("import \"dart:convert\"")
+        && !shadowed("utf8")
+        && let [text] = receiver.nodes("arguments").as_slice()
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length(
+            "TextUtf8Length",
+            (*text).clone(),
+            "utf8.encode(text).length",
+        );
+    }
+    None
+}
+
+fn kotlin_encoded_length(
+    receiver: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    source: &LibrarySource,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let (text, args) = method_call(receiver, "toByteArray")?;
+    if source.imports.is_empty()
+        && !shadowed("to-byte-array")
+        && !shadowed("charsets")
+        && type_of(&text).as_deref() == Some("text")
+        && let [encoding] = args.as_slice()
+        && encoding.is("Name")
+        && encoding.str("name") == Some("Charsets.UTF_8")
+    {
+        return text_length("TextUtf8Length", text, ".toByteArray(Charsets.UTF_8).size");
     }
     None
 }
@@ -194,14 +271,11 @@ fn swift_string_view_length(
     receiver: &Node,
     type_of: &impl Fn(&Node) -> Option<String>,
 ) -> Option<Node> {
-    let receiver = receiver.str("name").filter(|_| receiver.is("Name"))?;
     for (view, kind, spelling) in [
         (".unicodeScalars", "TextLength", ".unicodeScalars.count"),
         (".utf8", "TextUtf8Length", ".utf8.count"),
     ] {
-        if let Some(text) = receiver.strip_suffix(view).map(name)
-            && type_of(&text).as_deref() == Some("text")
-        {
+        if let Some(text) = text_before_view(receiver, view, type_of) {
             return text_length(kind, text, spelling);
         }
     }
@@ -213,7 +287,7 @@ pub(super) fn resolve_expression(
     language: &str,
     type_of: impl Fn(&Node) -> Option<String>,
     shadowed: impl Fn(&str) -> bool,
-    source_bindings: &HashSet<String>,
+    source: &LibrarySource,
 ) -> Option<Node> {
     if language.is_empty()
         || !matches!(current.kind.as_str(), "Name" | "Call" | "Method")
@@ -225,9 +299,9 @@ pub(super) fn resolve_expression(
     }
     let (language, version) = split_version(language);
     let numeric = |value: &Node| matches!(type_of(value).as_deref(), Some("integer" | "real"));
-    if language == "java"
-        && version != Some("1.4")
-        && let Some(count) = whole_java_code_point_count(current, &type_of)
+    if (language == "java" && version != Some("1.4")
+        || language == "kotlin" && source.imports.is_empty() && !shadowed("code-point-count"))
+        && let Some(count) = whole_code_point_count(current, &type_of, language)
     {
         return Some(count);
     }
@@ -244,7 +318,21 @@ pub(super) fn resolve_expression(
         if matches!(language, "javascript" | "typescript")
             && form == "property"
             && member == "length"
-            && let Some(length) = ecma_encoded_length(&receiver, &type_of, source_bindings)
+            && let Some(length) = ecma_encoded_length(&receiver, &type_of, &source.ecma_bindings)
+        {
+            return Some(length);
+        }
+        if language == "dart"
+            && form == "property"
+            && member == "length"
+            && let Some(length) = dart_text_length(&receiver, &type_of, source, &shadowed)
+        {
+            return Some(length);
+        }
+        if language == "kotlin"
+            && form == "property"
+            && member == "size"
+            && let Some(length) = kotlin_encoded_length(&receiver, &type_of, source, &shadowed)
         {
             return Some(length);
         }
@@ -316,6 +404,14 @@ pub(super) fn resolve_expression(
         return None;
     }
     let args = current.nodes("arguments");
+    if language == "go"
+        && callee == "utf8.RuneCountInString"
+        && source.imports.contains("import \"unicode/utf8\"")
+        && let [text] = args.as_slice()
+        && type_of(text).as_deref() == Some("text")
+    {
+        return text_length("TextLength", (*text).clone(), callee);
+    }
     if has_spelling(ABS, "call", callee, language) {
         if let [value] = args.as_slice()
             && numeric(value)

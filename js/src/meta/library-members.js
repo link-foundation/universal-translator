@@ -86,7 +86,7 @@ const textLengthOperation = (kind, text, spelling) =>
 const utf8Encoding = (encoding) =>
   encoding?.kind === 'Text' && /^utf-?8$/iu.test(encoding.value);
 
-export function ecmaSourceBindings(program, language) {
+function ecmaSourceBindings(program, language) {
   if (
     !language ||
     !['javascript', 'typescript'].includes(splitVersion(language).id)
@@ -109,12 +109,19 @@ export function ecmaSourceBindings(program, language) {
   return bindings;
 }
 
-function ecmaEncodedLength(receiver, typeOf, sourceBindings) {
+export function librarySource(program, language) {
+  return {
+    ecmaBindings: ecmaSourceBindings(program, language),
+    imports: new Set(program.imports ?? []),
+  };
+}
+
+function ecmaEncodedLength(receiver, typeOf, { ecmaBindings }) {
   if (
     receiver.kind === 'Call' &&
     receiver.callee === 'Array.from' &&
     receiver.arguments.length === 1 &&
-    !sourceBindings.has('array') &&
+    !ecmaBindings.has('array') &&
     typeOf(receiver.arguments[0]) === 'text'
   ) {
     return textLengthOperation(
@@ -128,7 +135,7 @@ function ecmaEncodedLength(receiver, typeOf, sourceBindings) {
     encoder?.kind === 'Call' &&
     encoder.callee === 'new TextEncoder' &&
     !encoder.arguments.length &&
-    !sourceBindings.has('text-encoder') &&
+    !ecmaBindings.has('text-encoder') &&
     text &&
     !extras.length &&
     typeOf(text) === 'text'
@@ -165,7 +172,7 @@ function utf8EncodedText(current, typeOf) {
     : undefined;
 }
 
-function wholeJavaCodePointCount(current, typeOf) {
+function wholeCodePointCount(current, typeOf, language) {
   const argumentsWithReceiver = methodCall(current, 'codePointCount');
   if (argumentsWithReceiver.length !== 3) {
     return undefined;
@@ -185,7 +192,9 @@ function wholeJavaCodePointCount(current, typeOf) {
     return textLengthOperation(
       'TextLength',
       text,
-      '.codePointCount(0, text.length())'
+      language === 'java'
+        ? '.codePointCount(0, text.length())'
+        : '.codePointCount(0, text.length)'
     );
   }
   return undefined;
@@ -208,19 +217,67 @@ function javaEncodedLength(receiver, typeOf) {
   return undefined;
 }
 
-function swiftStringViewLength(receiver, typeOf) {
-  if (receiver.kind !== 'Name') {
-    return undefined;
+function textBeforeView(receiver, suffix, typeOf) {
+  if (receiver.kind === 'Name' && receiver.name.endsWith(suffix)) {
+    const text = name(receiver.name.slice(0, -suffix.length));
+    if (typeOf(text) === 'text') {
+      return text;
+    }
   }
+  return undefined;
+}
+
+function dartTextLength(receiver, typeOf, { imports }, shadowed) {
+  const text = textBeforeView(receiver, '.runes', typeOf);
+  if (text) {
+    return textLengthOperation('TextLength', text, '.runes.length');
+  }
+  if (
+    receiver.kind === 'Call' &&
+    receiver.callee === 'utf8.encode' &&
+    imports.has('import "dart:convert"') &&
+    !shadowed('utf8') &&
+    receiver.arguments.length === 1 &&
+    typeOf(receiver.arguments[0]) === 'text'
+  ) {
+    return textLengthOperation(
+      'TextUtf8Length',
+      receiver.arguments[0],
+      'utf8.encode(text).length'
+    );
+  }
+  return undefined;
+}
+
+function kotlinEncodedLength(receiver, typeOf, { imports }, shadowed) {
+  const [text, encoding, ...extra] = methodCall(receiver, 'toByteArray');
+  if (
+    !imports.size &&
+    !shadowed('to-byte-array') &&
+    !shadowed('charsets') &&
+    text &&
+    typeOf(text) === 'text' &&
+    encoding?.kind === 'Name' &&
+    encoding.name === 'Charsets.UTF_8' &&
+    !extra.length
+  ) {
+    return textLengthOperation(
+      'TextUtf8Length',
+      text,
+      '.toByteArray(Charsets.UTF_8).size'
+    );
+  }
+  return undefined;
+}
+
+function swiftStringViewLength(receiver, typeOf) {
   for (const [view, kind] of [
     ['.unicodeScalars', 'TextLength'],
     ['.utf8', 'TextUtf8Length'],
   ]) {
-    if (receiver.name.endsWith(view)) {
-      const text = name(receiver.name.slice(0, -view.length));
-      if (typeOf(text) === 'text') {
-        return textLengthOperation(kind, text, `${view}.count`);
-      }
+    const text = textBeforeView(receiver, view, typeOf);
+    if (text) {
+      return textLengthOperation(kind, text, `${view}.count`);
     }
   }
   return undefined;
@@ -241,8 +298,10 @@ function rubyEncodedLength(receiver, typeOf) {
 }
 
 const compoundTextLengths = {
+  dart: { 'property:length': dartTextLength },
   java: { 'property:length': javaEncodedLength },
   javascript: { 'property:length': ecmaEncodedLength },
+  kotlin: { 'property:size': kotlinEncodedLength },
   ruby: {
     'property:bytesize': rubyEncodedLength,
     'method:bytesize': rubyEncodedLength,
@@ -252,13 +311,13 @@ const compoundTextLengths = {
   typescript: { 'property:length': ecmaEncodedLength },
 };
 
-function resolveReceiver(current, language, typeOf, sourceBindings) {
+function resolveReceiver(current, language, typeOf, source, shadowed) {
   const [form, member, receiver] = memberAccess(current, typeOf);
   if (!receiver) {
     return undefined;
   }
   const compound = compoundTextLengths[language]?.[`${form}:${member}`];
-  const compoundLength = compound?.(receiver, typeOf, sourceBindings);
+  const compoundLength = compound?.(receiver, typeOf, source, shadowed);
   if (compoundLength) {
     return compoundLength;
   }
@@ -321,13 +380,54 @@ function resolveLengthCall(current, language, version, typeOf, type) {
   return { ...current, unresolvedMember: callee };
 }
 
-function resolveCall(current, language, version, typeOf, shadowed) {
+function qualifiedLengthCall(
+  current,
+  language,
+  version,
+  typeOf,
+  shadowed,
+  imports
+) {
   const { callee, arguments: args } = current;
-  if (language === 'java' && version !== '1.4') {
-    const count = wholeJavaCodePointCount(current, typeOf);
-    if (count) {
-      return count;
-    }
+  if (
+    (language === 'java' && version !== '1.4') ||
+    (language === 'kotlin' && !imports.size && !shadowed('code-point-count'))
+  ) {
+    return wholeCodePointCount(current, typeOf, language);
+  }
+  const [value] = args;
+  if (
+    language === 'go' &&
+    callee === 'utf8.RuneCountInString' &&
+    imports.has('import "unicode/utf8"') &&
+    !shadowed('utf8') &&
+    args.length === 1 &&
+    typeOf(value) === 'text'
+  ) {
+    return textLengthOperation('TextLength', value, callee);
+  }
+  return undefined;
+}
+
+function resolveCall(
+  current,
+  language,
+  version,
+  typeOf,
+  shadowed,
+  { imports }
+) {
+  const { callee, arguments: args } = current;
+  const qualified = qualifiedLengthCall(
+    current,
+    language,
+    version,
+    typeOf,
+    shadowed,
+    imports
+  );
+  if (qualified) {
+    return qualified;
   }
   if (shadowed(callee.split(/\.|::/u)[0])) {
     return current;
@@ -358,7 +458,7 @@ export function resolveLibraryExpression(
   language,
   typeOf,
   shadowed,
-  sourceBindings
+  source
 ) {
   if (
     !language ||
@@ -369,9 +469,9 @@ export function resolveLibraryExpression(
   }
   const { id, version } = splitVersion(language);
   return (
-    resolveReceiver(current, id, typeOf, sourceBindings) ??
+    resolveReceiver(current, id, typeOf, source, shadowed) ??
     (current.kind === 'Call'
-      ? resolveCall(current, id, version, typeOf, shadowed)
+      ? resolveCall(current, id, version, typeOf, shadowed, source)
       : current)
   );
 }

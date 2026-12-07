@@ -180,6 +180,66 @@ console.log(new TextEncoder().encode(text).length);
 });
 
 describe('Standard library text length views', () => {
+  for (const [language, file, changed, operation] of [
+    ['go', 'length.go', ['"unicode/utf8"', '"example.org/utf8"'], 'TextLength'],
+    [
+      'dart',
+      'length.dart',
+      ["'dart:convert'", "'example.dart'"],
+      'TextUtf8Length',
+    ],
+    [
+      'kotlin',
+      'Length.kt',
+      ['Charsets.UTF_8', 'Charsets.UTF_16'],
+      'TextUtf8Length',
+    ],
+  ]) {
+    it(`reads ${language} scalar counts and byte lengths from native source`, () => {
+      const source = readFileSync(
+        `examples/rosetta/string-length/${file}`,
+        'utf8'
+      );
+      const terms = termsOf(translator.toMeta(source, language));
+      expect(terms.has('TextLength')).toBe(true);
+      expect(terms.has('TextUtf8Length')).toBe(true);
+      expect(native(translator.translate(source, language, 'javascript'))).toBe(
+        '5\n7\n7\n28\n9\n14\n0\n0\n'
+      );
+      const different = termsOf(
+        translator.toMeta(source.replace(...changed), language)
+      );
+      expect(different.has(operation)).toBe(false);
+    });
+  }
+
+  it('leaves a Kotlin partial range and a Dart non-string view unresolved', () => {
+    const kotlin = readFileSync(
+      'examples/rosetta/string-length/Length.kt',
+      'utf8'
+    );
+    const dart = readFileSync(
+      'examples/rosetta/string-length/length.dart',
+      'utf8'
+    );
+    expect(
+      termsOf(
+        translator.toMeta(
+          kotlin.replace('0, sample.length', '1, sample.length'),
+          'kotlin'
+        )
+      ).has('TextLength')
+    ).toBe(false);
+    expect(
+      termsOf(
+        translator.toMeta(
+          dart.replace('String sample', 'List<int> sample'),
+          'dart'
+        )
+      ).has('TextLength')
+    ).toBe(false);
+  });
+
   it('reads Java code-point counts over the full string and UTF-8 arrays', () => {
     const source = `
 public class Main {

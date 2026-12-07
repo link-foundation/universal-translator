@@ -1,8 +1,5 @@
 import { runtimeOperation, runtimeOperations } from './runtime-operations.js';
-import {
-  ecmaSourceBindings,
-  resolveLibraryExpression,
-} from './library-members.js';
+import { librarySource, resolveLibraryExpression } from './library-members.js';
 import { splitVersion } from '../formal/versions.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
@@ -230,7 +227,7 @@ function annotate(expression, scope, signatures) {
       signatures.memberLanguage,
       (value) => value.type ?? expressionType(value, scope, signatures),
       (word) => scope.has(word) || signatures.has(word),
-      signatures.ecmaSourceBindings
+      signatures.librarySource
     ),
     current
   );
@@ -541,7 +538,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
   );
   signatures.nativeByteText = nativeByteText;
   signatures.memberLanguage = memberLanguage;
-  signatures.ecmaSourceBindings = ecmaSourceBindings(program, memberLanguage);
+  signatures.librarySource = librarySource(program, memberLanguage);
   // The variables of each function that are given a real.
   const promoted = new Map();
   const reals = (owner, body) => {
