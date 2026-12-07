@@ -178,3 +178,10 @@ The initial 15-task sample found 27 language sections whose first equivalent
 candidate came after an earlier candidate. Use the reports to prioritize
 independent, runnable contracts and parser regressions.
 [Diagnostic](rosetta-pinned-coverage.mjs)
+
+All eight diagnostic shards completed. The archive covers the same 1,792 page
+and revision pairs as the pinned catalog. Among 40,318 candidate blocks, 3,190
+reached strict JavaScript translation and recursive read-back. The 603
+task-and-language pairs where only a later block first passed help prioritize
+which native programs to author and verify.
+[Catalog report](../../docs/case-studies/issue-57/data/2026-12-06-continuation/pinned-source-catalog.jsonl.gz)
