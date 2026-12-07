@@ -419,3 +419,39 @@ pub(super) fn i32_subtract_procedure(name: String, add: String) -> Procedure {
         ],
     )
 }
+
+pub(super) fn signed_remainder_procedure(name: String) -> Procedure {
+    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return, Trap};
+    procedure(
+        name,
+        2,
+        vec!["dividend".into(), "divisor".into()],
+        true,
+        Vec::new(),
+        vec![
+            Load(1),
+            Push(0.0),
+            CompareJump("notEqual", "nonzero".into()),
+            Trap,
+            Jump("checked".into()),
+            Label("nonzero".into()),
+            Label("checked".into()),
+            // Avoid signed overflow in C for the minimum integer modulo -1.
+            Load(1),
+            Push(-1.0),
+            CompareJump("notEqual", "ordinary".into()),
+            Push(0.0),
+            Return,
+            Jump("finished".into()),
+            Label("ordinary".into()),
+            Label("finished".into()),
+            Load(0),
+            Load(1),
+            Arithmetic("remainder"),
+            // ECMAScript produces negative zero for an exact negative dividend.
+            Push(0.0),
+            Arithmetic("add"),
+            Return,
+        ],
+    )
+}

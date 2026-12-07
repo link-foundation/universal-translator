@@ -20,7 +20,7 @@ import {
   wasmPageBytes,
 } from './machine-reader-shared.js';
 import { floatingArithmetic, readMachineTypes } from './machine-reals.js';
-import { includeLine, linesOrigin } from './machine-source.js';
+import { expandLines, includeLine, linesOrigin } from './machine-source.js';
 
 import {
   machineIoOperations,
@@ -44,6 +44,15 @@ const watArithmetic = {
   'i64.rem_s': 'remainder',
 };
 const relationPattern = /^(i64\.(?:eq|ne|lt_s|le_s|gt_s|ge_s))$/;
+const loopHeader = /^loop(?: (\$\S+))?$/;
+const invertedComparison = new Map([
+  ['i64.eq', 'i64.ne'],
+  ['i64.ne', 'i64.eq'],
+  ['i64.lt_s', 'i64.ge_s'],
+  ['i64.le_s', 'i64.gt_s'],
+  ['i64.gt_s', 'i64.le_s'],
+  ['i64.ge_s', 'i64.lt_s'],
+]);
 const header =
   /^\(func (?:\$(\S+?)(?: \(export "main"\))?|\(export "main"\))((?: \(param \$\S+ i64\))*)( \(result i64\))?$/;
 const memoryDeclaration =
@@ -178,6 +187,133 @@ function stripFrame(lines) {
     return !frame;
   });
   return { labels, lines: kept };
+}
+
+function openWatLoop(label, index, slots, usedSlots) {
+  let guard = `wat_loop_guard${index}`;
+  while (usedSlots.has(guard)) {
+    guard += '_';
+  }
+  usedSlots.add(guard);
+  slots.push(guard);
+  const top = `wat_loop_top${index}`;
+  const exit = `wat_loop_exit${index}`;
+  return { label, guard, top, exit, repeats: false };
+}
+
+function continueWatLoop(frame, line, index, next, hasPredicate) {
+  const target = line.slice(6);
+  if (
+    !frame?.guard ||
+    (target !== '0' && target !== frame.label) ||
+    next !== 'end' ||
+    !hasPredicate
+  ) {
+    throw readError(
+      'wat',
+      line,
+      'expected a trailing integer comparison branch to the innermost loop'
+    );
+  }
+  // The lifted loop continues when its guard is still one after the body.
+  frame.repeats = true;
+  const again = `wat_loop_again${index}`;
+  const done = `wat_loop_test${index}`;
+  return [
+    `br_if $${again}`,
+    'i64.const 0',
+    `local.set $${frame.guard}`,
+    `br $${done}`,
+    `end ;; ${again}`,
+    `end ;; ${done}`,
+  ];
+}
+
+function closeWatControl(frame) {
+  if (!frame) {
+    throw readError('wat', 'end', 'unexpected end');
+  }
+  if (frame.otherwise) {
+    return [
+      ...(frame.hasElse
+        ? []
+        : [`br $${frame.done}`, `end ;; ${frame.otherwise}`]),
+      `end ;; ${frame.done}`,
+    ];
+  }
+  return [
+    ...(frame.repeats ? [] : ['i64.const 0', `local.set $${frame.guard}`]),
+    `br $${frame.top}`,
+    `end ;; ${frame.exit}`,
+  ];
+}
+
+function lowerStructuredControl(body, slotNames) {
+  const frames = [];
+  const usedSlots = new Set(slotNames);
+  const lines = expandLines(body, (line, index) => {
+    const frame = frames.at(-1);
+    const loop = line.match(loopHeader);
+    const comparison = body[index - 1];
+    const hasPredicate =
+      comparison === 'i64.eqz' || invertedComparison.has(comparison);
+    const next = body[index + 1];
+    if ((line === 'if' || loop) && frames.length === 64) {
+      throw readError('wat', line, 'structured control is nested too deeply');
+    }
+    if (line === 'if') {
+      if (!hasPredicate) {
+        throw readError('wat', line, 'if requires an integer comparison');
+      }
+      const otherwise = `wat_else${index}`;
+      frames.push({ otherwise, done: `wat_join${index}`, hasElse: false });
+      return [`br_if $${otherwise}`];
+    }
+    if (loop) {
+      const cycle = openWatLoop(loop[1], index, slotNames, usedSlots);
+      frames.push(cycle);
+      return [
+        'i64.const 1',
+        `local.set $${cycle.guard}`,
+        `end ;; ${cycle.top}`,
+        `local.get $${cycle.guard}`,
+        'i64.const 0',
+        'i64.eq',
+        `br_if $${cycle.exit}`,
+      ];
+    }
+    if (line === 'else') {
+      if (!frame?.otherwise || frame.hasElse) {
+        throw readError('wat', line, 'unexpected else');
+      }
+      frame.hasElse = true;
+      return [`br $${frame.done}`, `end ;; ${frame.otherwise}`];
+    }
+    if (line.startsWith('br_if ')) {
+      return continueWatLoop(frame, line, index, next, hasPredicate);
+    }
+    if (line === 'end') {
+      return closeWatControl(frames.pop());
+    }
+    return lowerWatPredicate(line, next, frame);
+  });
+  if (frames.length) {
+    throw readError('wat', body.at(-1), 'unclosed structured control');
+  }
+  return lines;
+}
+
+function lowerWatPredicate(line, next, frame) {
+  if (/^(?:block|br|end)\b/.test(line) || (frame && line === 'return')) {
+    throw readError('wat', line, 'unsupported structured control instruction');
+  }
+  if (next === 'if' && invertedComparison.has(line)) {
+    return [invertedComparison.get(line)];
+  }
+  if (line === 'i64.eqz' && (next === 'if' || next?.startsWith('br_if '))) {
+    return ['i64.const 0', next === 'if' ? 'i64.ne' : 'i64.eq'];
+  }
+  return [line];
 }
 
 function watRealRules(backward, jumpTarget) {
@@ -430,9 +566,25 @@ function readWatFunction(match, comments, lines, module) {
     );
   });
   const slotNames = [...parameters, ...locals];
-  const { labels, lines: instructions } = name
-    ? stripFrame(body)
-    : { labels: [], lines: body };
+  const writtenFrame =
+    name &&
+    (body.some((line) => line.startsWith('br_table ')) ||
+      (body.some((line) => line.startsWith('block $')) &&
+        body.some((line) => line.startsWith('end ;; '))));
+  const directControl = body.some(
+    (line) =>
+      line === 'if' ||
+      line === 'else' ||
+      line === 'end' ||
+      loopHeader.test(line)
+  );
+  const { labels, lines: instructions } =
+    writtenFrame || (name && !directControl)
+      ? stripFrame(body)
+      : {
+          labels: [],
+          lines: directControl ? lowerStructuredControl(body, slotNames) : body,
+        };
   const slotOf = (slotName) => {
     const index = slotNames.indexOf(slotName);
     return index < 0 ? undefined : index;

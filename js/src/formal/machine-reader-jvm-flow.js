@@ -20,10 +20,11 @@ function instructionSize(bytes, position) {
   return 1;
 }
 
-export function jvmLoops(reader, limit) {
+export function jvmFlow(reader, limit) {
   const starts = new Set();
   const branches = new Map();
   const backedges = [];
+  const forwardJumps = new Map();
   const { offset, end, source, view } = reader;
   for (let position = offset; position < end; ) {
     if (starts.size === limit) {
@@ -37,9 +38,13 @@ export function jvmLoops(reader, limit) {
     const opcode = source[position];
     if (opcode === 0xa7 || isJvmIntegerBranch(opcode)) {
       const target = position + view.getInt16(position + 1);
-      if (opcode === 0xa7 && target < position) {
-        backedges.push([target, position]);
-      } else if (opcode !== 0xa7) {
+      if (opcode === 0xa7) {
+        if (target < position) {
+          backedges.push([target, position]);
+        } else if (target > position) {
+          forwardJumps.set(position + size, target);
+        }
+      } else {
         branches.set(target, [...(branches.get(target) ?? []), position]);
       }
     }
@@ -55,7 +60,7 @@ export function jvmLoops(reader, limit) {
       loops.set(header, { header, condition: guards[0], backedge, exit });
     }
   }
-  return loops;
+  return { loops, forwardJumps };
 }
 
 export function liftJvmLoop(

@@ -1,4 +1,4 @@
-//! Pre-tested JVM loops with one forward exit and a trailing backedge.
+//! JVM control-flow boundaries and structured loops.
 
 use super::{Instruction, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,6 +11,11 @@ pub(super) struct Loop {
     pub(super) exit: usize,
 }
 
+pub(super) struct ControlFlow {
+    pub(super) loops: BTreeMap<usize, Loop>,
+    pub(super) forward_jumps: BTreeMap<usize, usize>,
+}
+
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
     match bytes[position] {
         0x10 | 0x12 | 0x15 | 0x16 | 0x19 | 0x36 | 0x37 | 0x3a | 0xbc => 2,
@@ -20,10 +25,11 @@ fn instruction_size(bytes: &[u8], position: usize) -> usize {
     }
 }
 
-pub(super) fn loops(reader: &Reader<'_>) -> Result<BTreeMap<usize, Loop>> {
+pub(super) fn read(reader: &Reader<'_>) -> Result<ControlFlow> {
     let mut starts = BTreeSet::new();
     let mut branches = BTreeMap::<usize, Vec<usize>>::new();
     let mut backedges = Vec::new();
+    let mut forward_jumps = BTreeMap::new();
     let bytes = &reader.source[..reader.end];
     let mut position = reader.offset;
     while position < reader.end {
@@ -43,9 +49,13 @@ pub(super) fn loops(reader: &Reader<'_>) -> Result<BTreeMap<usize, Loop>> {
                 bytes[position + 2],
             ]));
             if let Some(target) = position.checked_add_signed(delta) {
-                if opcode == 0xa7 && target < position {
-                    backedges.push((target, position));
-                } else if opcode != 0xa7 {
+                if opcode == 0xa7 {
+                    if target < position {
+                        backedges.push((target, position));
+                    } else if target > position {
+                        forward_jumps.insert(position + size, target);
+                    }
+                } else {
                     branches.entry(target).or_default().push(position);
                 }
             }
@@ -61,21 +71,25 @@ pub(super) fn loops(reader: &Reader<'_>) -> Result<BTreeMap<usize, Loop>> {
             .flatten()
             .copied()
             .filter(|position| (header..backedge).contains(position));
-        if let (Some(condition), None) = (guards.next(), guards.next()) {
-            if starts.contains(&header) && !loops.contains_key(&header) {
-                loops.insert(
+        if let (Some(condition), None) = (guards.next(), guards.next())
+            && starts.contains(&header)
+            && !loops.contains_key(&header)
+        {
+            loops.insert(
+                header,
+                Loop {
                     header,
-                    Loop {
-                        header,
-                        condition,
-                        backedge,
-                        exit,
-                    },
-                );
-            }
+                    condition,
+                    backedge,
+                    exit,
+                },
+            );
         }
     }
-    Ok(loops)
+    Ok(ControlFlow {
+        loops,
+        forward_jumps,
+    })
 }
 
 impl MainBody<'_, '_, '_> {
@@ -107,12 +121,12 @@ impl MainBody<'_, '_, '_> {
         let done = format!("jvm_join{position}");
         let incoming = self.locals.clone();
         self.code.push(CompareJump(relation, otherwise.clone()));
-        self.section(target, Some(limit), None)?;
+        self.section(target, Some(limit), None, None)?;
         self.pop(Kind::Int)?;
         let then = std::mem::replace(&mut self.locals, incoming);
         self.code
             .extend([Store(slot), Jump(done.clone()), Label(otherwise)]);
-        self.section(join, None, None)?;
+        self.section(join, None, None, None)?;
         self.pop(Kind::Int)?;
         self.merge_locals(then);
         self.code.extend([Store(slot), Label(done)]);
@@ -161,14 +175,14 @@ impl MainBody<'_, '_, '_> {
             Push(0.0),
             CompareJump("equal", done.clone()),
         ]);
-        self.section(condition, None, Some(header))?;
+        self.section(condition, None, Some(header), None)?;
         self.validate_frame()?;
         let opcode = self.reader.u1()?;
-        self.forward_target(condition, exit)?;
+        self.forward_target(condition, exit, None)?;
         let relation = self.branch_condition(opcode)?;
         self.require_empty_stack()?;
         self.code.push(CompareJump(relation, stop.clone()));
-        self.section(backedge, None, None)?;
+        self.section(backedge, None, None, None)?;
         self.validate_frame()?;
         self.reader.take(3)?;
         self.require_empty_stack()?;

@@ -72,7 +72,7 @@ impl MainBody<'_, '_, '_> {
 
     pub(super) fn new_file_arguments(&mut self) -> Result<()> {
         self.file_straight_line()?;
-        let index = usize::from(self.reader.u2()?);
+        let index = self.reader.u2()?;
         let descriptor = match self.pool.class_name(&self.reader, index)? {
             "java/lang/String" => STRINGS,
             "java/nio/file/OpenOption" => OPTIONS,

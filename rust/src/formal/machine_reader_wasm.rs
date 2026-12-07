@@ -17,13 +17,14 @@ use super::machine_reader_shared::{
     trimmed_lines, wasm_memory_text, without_results,
 };
 use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
-use crate::emission_map::{clone_source_line, include_source_line};
+use crate::emission_map::{clone_source_line, include_source_line, map_source_line};
 use crate::meta::GrammarError;
 
 const RELATION_PATTERN: &str = r"^(i64\.(?:eq|ne|lt_s|le_s|gt_s|ge_s))$";
 const HEADER: &str = r#"^\(func (?:\$(\S+?)(?: \(export "main"\))?|\(export "main"\))((?: \(param \$\S+ i64\))*)( \(result i64\))?$"#;
 const STATIC_ADDRESS: &str = r"^i32\.const ([0-9]+)$";
 const NAMED_CALL: &str = r"^call \$(\S+)$";
+const LOOP_HEADER: &str = r"^loop(?: (\$\S+))?$";
 
 fn wat_relation(relation: &str) -> &'static str {
     match relation {
@@ -223,6 +224,173 @@ fn strip_frame(lines: &[String]) -> (Vec<String>, Vec<String>) {
         }
     }
     (labels, kept)
+}
+
+fn inverted_comparison(line: &str) -> Option<&'static str> {
+    Some(match line {
+        "i64.eq" => "i64.ne",
+        "i64.ne" => "i64.eq",
+        "i64.lt_s" => "i64.ge_s",
+        "i64.le_s" => "i64.gt_s",
+        "i64.gt_s" => "i64.le_s",
+        "i64.ge_s" => "i64.lt_s",
+        _ => return None,
+    })
+}
+
+enum WatControl<'a> {
+    If {
+        index: usize,
+        has_else: bool,
+    },
+    Loop {
+        index: usize,
+        label: Option<&'a str>,
+        guard: String,
+        repeats: bool,
+    },
+}
+
+fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<Vec<String>> {
+    let mut frames = Vec::new();
+    let mut used_slots: HashSet<_> = slots.iter().cloned().collect();
+    let mut result = Vec::new();
+    let loop_header = pattern_regex(LOOP_HEADER);
+    for (index, line) in body.iter().enumerate() {
+        let next = body.get(index + 1).map(String::as_str);
+        let prior = index.checked_sub(1).map(|previous| body[previous].as_str());
+        let has_predicate = prior.is_some_and(|comparison| {
+            comparison == "i64.eqz" || inverted_comparison(comparison).is_some()
+        });
+        let error = |message| read_error("wat", line, message);
+        let cycle = loop_header.captures(line);
+        if (line == "if" || cycle.is_some()) && frames.len() == 64 {
+            return Err(error("structured control is nested too deeply"));
+        }
+        let lines = if let Some(cycle) = cycle {
+            let mut guard = format!("wat_loop_guard{index}");
+            while !used_slots.insert(guard.clone()) {
+                guard.push('_');
+            }
+            slots.push(guard.clone());
+            frames.push(WatControl::Loop {
+                index,
+                label: cycle.get(1).map(|label| label.as_str()),
+                guard: guard.clone(),
+                repeats: false,
+            });
+            vec![
+                "i64.const 1".into(),
+                format!("local.set ${guard}"),
+                format!("end ;; wat_loop_top{index}"),
+                format!("local.get ${guard}"),
+                "i64.const 0".into(),
+                "i64.eq".into(),
+                format!("br_if $wat_loop_exit{index}"),
+            ]
+        } else if line == "if" {
+            if !has_predicate {
+                return Err(error("if requires an integer comparison"));
+            }
+            frames.push(WatControl::If {
+                index,
+                has_else: false,
+            });
+            vec![format!("br_if $wat_else{index}")]
+        } else if line == "else" {
+            let Some(WatControl::If { index, has_else }) = frames.last_mut() else {
+                return Err(error("unexpected else"));
+            };
+            if std::mem::replace(has_else, true) {
+                return Err(error("unexpected else"));
+            }
+            vec![
+                format!("br $wat_join{index}"),
+                format!("end ;; wat_else{index}"),
+            ]
+        } else if let Some(target) = line.strip_prefix("br_if ") {
+            const BRANCH_ERROR: &str =
+                "expected a trailing integer comparison branch to the innermost loop";
+            let Some(WatControl::Loop {
+                label,
+                guard,
+                repeats,
+                ..
+            }) = frames.last_mut()
+            else {
+                return Err(error(BRANCH_ERROR));
+            };
+            if (target != "0" && *label != Some(target)) || next != Some("end") || !has_predicate {
+                return Err(error(BRANCH_ERROR));
+            }
+            *repeats = true;
+            vec![
+                format!("br_if $wat_loop_again{index}"),
+                "i64.const 0".into(),
+                format!("local.set ${guard}"),
+                format!("br $wat_loop_test{index}"),
+                format!("end ;; wat_loop_again{index}"),
+                format!("end ;; wat_loop_test{index}"),
+            ]
+        } else if line == "end" {
+            match frames.pop() {
+                Some(WatControl::If { index, has_else }) => {
+                    let mut lines = Vec::new();
+                    if !has_else {
+                        lines.push(format!("br $wat_join{index}"));
+                        lines.push(format!("end ;; wat_else{index}"));
+                    }
+                    lines.push(format!("end ;; wat_join{index}"));
+                    lines
+                }
+                Some(WatControl::Loop {
+                    index,
+                    guard,
+                    repeats,
+                    ..
+                }) => {
+                    let mut lines = Vec::new();
+                    if !repeats {
+                        lines.extend(["i64.const 0".into(), format!("local.set ${guard}")]);
+                    }
+                    lines.push(format!("br $wat_loop_top{index}"));
+                    lines.push(format!("end ;; wat_loop_exit{index}"));
+                    lines
+                }
+                None => return Err(error("unexpected end")),
+            }
+        } else if (line.starts_with("block ")
+            || line.starts_with("br ")
+            || line.starts_with("end ")
+            || line == "return")
+            && (!frames.is_empty() || line != "return")
+        {
+            return Err(error("unsupported structured control instruction"));
+        } else if line == "i64.eqz"
+            && next.is_some_and(|next| next == "if" || next.starts_with("br_if "))
+        {
+            let relation = if next == Some("if") {
+                "i64.ne"
+            } else {
+                "i64.eq"
+            };
+            vec!["i64.const 0".into(), relation.into()]
+        } else if let Some(inverse) = inverted_comparison(line).filter(|_| next == Some("if")) {
+            vec![inverse.into()]
+        } else {
+            result.push(clone_source_line(line));
+            continue;
+        };
+        result.extend(lines.into_iter().map(|new| map_source_line(line, |_| new)));
+    }
+    if !frames.is_empty() {
+        return Err(read_error(
+            "wat",
+            body.last().map_or("", String::as_str),
+            "unclosed structured control",
+        ));
+    }
+    Ok(result)
 }
 
 fn jump_target(labels: &[String], number: &str) -> Result<String> {
@@ -564,8 +732,21 @@ fn read_wat_function(
         }
     }
     let (return_type, types) = machine_types(&mut body);
-    let (labels, instructions) = if name.is_some() {
+    let written_frame = name.is_some()
+        && (body.iter().any(|line| line.starts_with("br_table "))
+            || (body.iter().any(|line| line.starts_with("block $"))
+                && body.iter().any(|line| line.starts_with("end ;; "))));
+    let loop_header = pattern_regex(LOOP_HEADER);
+    let direct_control = body
+        .iter()
+        .any(|line| matches!(line.as_str(), "if" | "else" | "end") || loop_header.is_match(line));
+    let (labels, instructions) = if written_frame || (name.is_some() && !direct_control) {
         strip_frame(&body)
+    } else if direct_control {
+        (
+            Vec::new(),
+            lower_structured_control(&body, &mut slot_names)?,
+        )
     } else {
         (Vec::new(), body)
     };

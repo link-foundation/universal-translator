@@ -209,6 +209,21 @@ node scripts/check-rosetta.mjs probe 790 c,go,python,ruby,rust,typescript
 
 The probe reports missing WebAssembly and JVM inputs alongside any translation errors.
 
+## FizzBuzz
+
+The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420294) prints the numbers 1 through 100 with substitutions for multiples of 3, 5 and 15. The expected output in `563.json` follows a fixed 15-number cycle. The Java class contains nested conditions that share a forward join. The WebAssembly program uses nested conditions in a loop that checks its continuation after each iteration. [Java source](fizzbuzz/Main.java) · [WAT source](fizzbuzz/fizzbuzz.wat) · [Python source](fizzbuzz/fizzbuzz.py)
+
+```sh
+mkdir -p .cache/rosetta-fizzbuzz
+javac --release 8 -g:none -d .cache/rosetta-fizzbuzz examples/rosetta/fizzbuzz/Main.java
+wat2wasm examples/rosetta/fizzbuzz/fizzbuzz.wat -o .cache/rosetta-fizzbuzz/fizzbuzz.wasm
+cmp .cache/rosetta-fizzbuzz/Main.class examples/rosetta/fizzbuzz/Main.class
+cmp .cache/rosetta-fizzbuzz/fizzbuzz.wasm examples/rosetta/fizzbuzz/fizzbuzz.wasm
+node scripts/check-rosetta.mjs probe 563 javascript,java,perl,python,ruby,wat
+```
+
+Append the built Rust translator to include both engines. The [binary control regression](../programs/binary/wasm-i64-conditions.wat) verifies signed and unsigned 64-bit comparisons on exactly representable operands, an `if` without `else`, and 32-bit signed remainder with negative operands and the minimum 32-bit dividend. Run `node experiments/issue-16-wasm-binary.mjs` to compare native execution and recursive read-back.
+
 ## Repeat a string binary fixtures
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418530) asks for `ha` repeated five times and optionally a single-character repetition. The contract uses the existing JavaScript loop and independent Python multiplication. The C program fills a WebAssembly buffer and Java builds the string with `StringBuilder`. [WebAssembly source](repeat-a-string/repeat.c) · [JVM source](repeat-a-string/Main.java)

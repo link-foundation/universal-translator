@@ -8,6 +8,7 @@ import {
   readJvmClass,
 } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
+import fizzBuzz from '../../examples/rosetta/563.json' with { type: 'json' };
 
 const fixture = readFileSync(
   new URL(
@@ -54,6 +55,33 @@ function replaceBytes(original, replacement, source = fixture) {
   modified.set(replacement, offset);
   return modified;
 }
+
+it('joins nested javac branches at the same forward exit', () => {
+  const source = readFileSync(
+    new URL('../../examples/rosetta/fizzbuzz/Main.class', import.meta.url)
+  );
+  expect(source.toString('base64')).toBe(fizzBuzz.binaries['jvm-class'][0]);
+  const machine = readJvmClass(source);
+  expect(
+    machine.main.code.filter(
+      ([kind, name]) => kind === 'call' && name === 'jvm_i32_remainder'
+    ).length
+  ).toBe(3);
+  const translator = createTranslator();
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'jvm-class',
+      to: 'javascript',
+    }).differences
+  ).toEqual([]);
+
+  // Redirect one inner jump from the common join to the loop exit.
+  const otherExit = replaceBytes([0xa7, 0, 38, 0xb2], [0xa7, 0, 45], source);
+  expect(() => readJvmClass(otherExit)).toThrow(
+    'outside the enclosing forward region'
+  );
+});
 
 describe('JVM class files', () => {
   it('lifts bytecode after verifying compressed and full stack map frames', () => {

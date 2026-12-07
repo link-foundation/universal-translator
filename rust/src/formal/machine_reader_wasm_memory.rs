@@ -330,7 +330,7 @@ impl WordMemory {
             let helper = self.copy.get_or_insert_with(|| {
                 let name = fresh_name(
                     "wasm_memory_copy".into(),
-                    &mut calls.i32_helpers.borrow_mut().used_names,
+                    &mut calls.integer_helpers.borrow_mut().used_names,
                 );
                 copy_bytes(name, self.size)
             });
@@ -349,7 +349,7 @@ impl WordMemory {
         let address = self.address.get_or_insert_with(|| {
             let name = fresh_name(
                 "wasm_memory_address".into(),
-                &mut calls.i32_helpers.borrow_mut().used_names,
+                &mut calls.integer_helpers.borrow_mut().used_names,
             );
             guard_address(name, self.size)
         });
@@ -360,7 +360,10 @@ impl WordMemory {
             (&mut self.store, "wasm_memory_store", store_word)
         };
         let helper = helper.get_or_insert_with(|| {
-            let name = fresh_name(name.into(), &mut calls.i32_helpers.borrow_mut().used_names);
+            let name = fresh_name(
+                name.into(),
+                &mut calls.integer_helpers.borrow_mut().used_names,
+            );
             build(name, &address.name)
         });
         code.extend([

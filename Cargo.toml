@@ -11,6 +11,7 @@ include = [
     "/rust/tests/**",
     "/examples/translation/**",
     "/examples/programs/**",
+    "/examples/rosetta/fizzbuzz/**",
     "/examples/rosetta/564.json",
     "/examples/texts/growing-text.js",
     "/examples/layout/**",
@@ -98,6 +99,10 @@ path = "rust/tests/arrow_functions.rs"
 [[test]]
 name = "machine_dialects"
 path = "rust/tests/machine_dialects.rs"
+
+[[test]]
+name = "rosetta_fizzbuzz"
+path = "rust/tests/rosetta_fizzbuzz.rs"
 
 [[test]]
 name = "natural"

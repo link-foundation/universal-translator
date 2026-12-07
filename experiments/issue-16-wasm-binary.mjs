@@ -24,6 +24,10 @@ const fixtures = [
     'wasm-i32-comparisons',
     '1\n0\n1\n0\n1\n0\n1\n0\n1\n0\n1\n1\n0\n1\n0\n0\n1\n0\n1\n0\n1\n1\n0\n1\n0\n1\n',
   ],
+  [
+    'wasm-i64-conditions',
+    '1\n1\n1\n1\n0\n0\n1\n0\n1\n1\n0\n1\n42\n-1\n1\n0\n0\n',
+  ],
   ['wasm-i32-memory', '0\n305397880\n305419896\n1193046\n-2147483648\n-1\n'],
   ['wasm-numeric-signatures', '42\n1099511627789\n'],
   ['wasm-globals', '1\n6\n-19\n11\n11\n1099511627776\n'],

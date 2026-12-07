@@ -3,6 +3,7 @@ import {
   i32AddProcedure,
   i32SubtractProcedure,
   program,
+  signedRemainderProcedure,
 } from './machine-reader-shared.js';
 import {
   jvmArrayIndex,
@@ -15,7 +16,7 @@ import {
 } from './machine-reader-jvm-files.js';
 import {
   isJvmIntegerBranch,
-  jvmLoops,
+  jvmFlow,
   liftJvmLoop,
 } from './machine-reader-jvm-flow.js';
 
@@ -56,6 +57,7 @@ const stdout = { type: 'stdout', width: 1 };
 const stringBuilder = 'java/lang/StringBuilder';
 const addHelper = 'jvm_i32_add';
 const subtractHelper = 'jvm_i32_subtract';
+const remainderHelper = 'jvm_i32_remainder';
 
 function verificationType(body, pool, code) {
   const tag = body.u1();
@@ -349,7 +351,7 @@ class MethodBody {
     this.frames = frames;
     this.branchDepth = 0;
     this.branchLocals = new Set();
-    this.loops = jvmLoops(reader, maxInstructions);
+    this.flow = jvmFlow(reader, maxInstructions);
   }
 
   push(value) {
@@ -651,6 +653,20 @@ class MethodBody {
       this.i32Arithmetic(opcode);
       return;
     }
+    if (opcode === 0x70) {
+      const right = this.pop('int').value;
+      const left = this.pop('int').value;
+      if (right === 0n) {
+        throw this.reader.error(
+          'division by zero is outside the supported subset'
+        );
+      }
+      const value =
+        left === undefined || right === undefined ? undefined : left % right;
+      this.usesI32Remainder = true;
+      this.pushInteger('int', value, ['call', remainderHelper, 2], true);
+      return;
+    }
     const type = opcode % 2 ? 'long' : 'int';
     const right = this.pop(type).value;
     if (right === undefined) {
@@ -886,6 +902,9 @@ class MethodBody {
     if (this.usesI32Subtract) {
       procedures.push(i32SubtractProcedure(subtractHelper, addHelper));
     }
+    if (this.usesI32Remainder) {
+      procedures.push(signedRemainderProcedure(remainderHelper));
+    }
     if (this.usesArrayIndex) {
       procedures.push(jvmArrayIndexProcedure());
     }
@@ -993,11 +1012,15 @@ class MethodBody {
     return opcode;
   }
 
-  forwardTarget(position, limit) {
+  forwardTarget(position, limit, sharedExit) {
     const { reader } = this;
     const delta = Number(BigInt.asIntN(16, BigInt(reader.u2())));
     const target = position + delta;
-    if (target < reader.offset || target > limit || target >= reader.end) {
+    if (
+      target < reader.offset ||
+      (target > limit && target !== sharedExit) ||
+      target >= reader.end
+    ) {
       throw reader.error(
         'unsupported branch outside the enclosing forward region'
       );
@@ -1070,7 +1093,7 @@ class MethodBody {
     );
   }
 
-  branch(opcode, position, limit) {
+  branch(opcode, position, limit, sharedExit) {
     this.enterRegion();
     const target = this.forwardTarget(position, limit);
     const relation = this.branchCondition(opcode);
@@ -1083,18 +1106,31 @@ class MethodBody {
     const done = `jvm_join${position}`;
     this.code.push(['compare-jump', relation, otherwise]);
     const incoming = [...this.locals];
-    const join = this.section(target, limit);
+    const trailingJump = this.flow.forwardJumps.get(target);
+    // javac can give both arms of a nested conditional its enclosing join.
+    const thenExit =
+      trailingJump <= limit && this.frames.frameAt(trailingJump)
+        ? trailingJump
+        : sharedExit;
+    const join = this.section(target, limit, undefined, thenExit);
     this.requireEmptyStack();
     const then = this.locals;
     this.locals = incoming;
     this.code.push(['jump', done], ['label', otherwise]);
-    if (join !== undefined) {
+    if (join > limit) {
+      const elseExit = this.section(limit, limit, undefined, sharedExit);
+      if (join !== sharedExit || elseExit !== join) {
+        throw this.reader.error('conditional arms must reach the shared join');
+      }
+      this.requireEmptyStack();
+    } else if (join !== undefined) {
       this.section(join);
       this.requireEmptyStack();
     }
     this.mergeLocals(then);
     this.code.push(['label', done]);
     this.branchDepth -= 1;
+    return join > limit ? join : undefined;
   }
 
   requireEmptyStack() {
@@ -1116,12 +1152,12 @@ class MethodBody {
     this.code.push([type ? 'return' : 'return-nothing']);
   }
 
-  section(end, jumpLimit, currentLoop) {
+  section(end, jumpLimit, currentLoop, sharedExit) {
     const { reader } = this;
     while (reader.offset < end) {
       this.validateFrame();
       const position = reader.offset;
-      const loop = this.loops.get(position);
+      const loop = this.flow.loops.get(position);
       if (loop && position !== currentLoop) {
         liftJvmLoop(this, loop, end);
         continue;
@@ -1132,10 +1168,13 @@ class MethodBody {
         return;
       }
       if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
-        return this.forwardTarget(position, jumpLimit);
+        return this.forwardTarget(position, jumpLimit, sharedExit);
       }
       if (isJvmIntegerBranch(opcode)) {
-        this.branch(opcode, position, end);
+        const exit = this.branch(opcode, position, end, sharedExit);
+        if (exit !== undefined) {
+          return exit;
+        }
       } else {
         this.instruction(opcode);
       }

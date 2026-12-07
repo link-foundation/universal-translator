@@ -5,6 +5,7 @@ import {
   integer,
   maxWasmStaticTextBytes,
   program,
+  signedRemainderProcedure,
   wasmMemoryText,
   wasmPageBytes,
 } from './machine-reader-shared.js';
@@ -616,10 +617,11 @@ const i32Arithmetic = new Map([
   [0x6a, ['add', i32AddProcedure]],
   [0x6b, ['sub', i32SubtractProcedure]],
   [0x6c, ['mul', i32MultiplyProcedure]],
+  [0x6f, ['rem', signedRemainderProcedure]],
   [0x71, ['and', i32AndProcedure]],
 ]);
 
-function i32Helper(opcode, procedures, used) {
+function integerHelper(opcode, procedures, used) {
   if (procedures.has(opcode)) {
     return procedures.get(opcode);
   }
@@ -630,11 +632,13 @@ function i32Helper(opcode, procedures, used) {
     const name = freshName(`wasm_i32_${suffix}`, used);
     const add =
       opcode === 0x6b || opcode === 0x6c
-        ? i32Helper(0x6a, procedures, used).name
+        ? integerHelper(0x6a, procedures, used).name
         : undefined;
     helper = build(name, add);
   } else {
-    helper = i32ComparisonProcedure(i32Comparisons.get(opcode), used);
+    const wide = isI64Comparison(opcode);
+    const comparison = integerComparisons[opcode - (wide ? 0x50 : 0x45)];
+    helper = integerComparisonProcedure(comparison, wide ? 'i64' : 'i32', used);
   }
   procedures.set(opcode, helper);
   return helper;
@@ -643,12 +647,18 @@ function i32Helper(opcode, procedures, used) {
 function readArithmeticOperation(
   reader,
   opcode,
-  { i32Procedures, usedFunctions }
+  { integerProcedures, usedFunctions }
 ) {
-  if (i32Arithmetic.has(opcode) || i32Comparisons.has(opcode)) {
-    const helper = i32Helper(opcode, i32Procedures, usedFunctions);
+  const wide = isI64Comparison(opcode);
+  if (wide || i32Arithmetic.has(opcode) || (opcode >= 0x45 && opcode <= 0x4f)) {
+    const helper = integerHelper(opcode, integerProcedures, usedFunctions);
     const { name, parameterCount } = helper;
-    return [['call', name, parameterCount], parameterCount, i32Value, i32Value];
+    return [
+      ['call', name, parameterCount],
+      parameterCount,
+      i32Value,
+      wide ? integerValue : i32Value,
+    ];
   }
   if (arithmetic.has(opcode)) {
     return [['arithmetic', arithmetic.get(opcode)], 2, integerValue];
@@ -657,19 +667,21 @@ function readArithmeticOperation(
 }
 
 // Comparison jumps take the inverse of the predicate that returns one.
-const i32Comparisons = new Map([
-  [0x45, ['eqz', 'notEqual']],
-  [0x46, ['eq', 'notEqual']],
-  [0x47, ['ne', 'equal']],
-  [0x48, ['lt_s', 'greaterOrEqual']],
-  [0x49, ['lt_u', 'greaterOrEqual', false]],
-  [0x4a, ['gt_s', 'lessOrEqual']],
-  [0x4b, ['gt_u', 'lessOrEqual', true]],
-  [0x4c, ['le_s', 'greater']],
-  [0x4d, ['le_u', 'greater', false]],
-  [0x4e, ['ge_s', 'less']],
-  [0x4f, ['ge_u', 'less', true]],
-]);
+const integerComparisons = [
+  ['eqz', 'notEqual'],
+  ['eq', 'notEqual'],
+  ['ne', 'equal'],
+  ['lt_s', 'greaterOrEqual'],
+  ['lt_u', 'greaterOrEqual', false],
+  ['gt_s', 'lessOrEqual'],
+  ['gt_u', 'lessOrEqual', true],
+  ['le_s', 'greater'],
+  ['le_u', 'greater', false],
+  ['ge_s', 'less'],
+  ['ge_u', 'less', true],
+];
+
+const isI64Comparison = (opcode) => opcode >= 0x50 && opcode <= 0x5a;
 
 function finishComparison(code, label, result) {
   code.push(
@@ -681,13 +693,17 @@ function finishComparison(code, label, result) {
   );
 }
 
-function i32ComparisonProcedure([suffix, inverse, unsignedCrossSign], used) {
-  const name = freshName(`wasm_i32_${suffix}`, used);
+function integerComparisonProcedure(
+  [suffix, inverse, unsignedCrossSign],
+  width,
+  used
+) {
+  const name = freshName(`wasm_${width}_${suffix}`, used);
   const unary = suffix === 'eqz';
   const code = [];
   if (unsignedCrossSign !== undefined) {
-    // Same-sign operands have the same ordering as signed i32. Across signs,
-    // a negative operand represents an unsigned value at least 2^31.
+    // Same-sign operands keep their signed order. Across signs, interpreting a
+    // negative signed operand as unsigned places it above all positive ones.
     for (const [label, first, second, result] of [
       ['negative_first', 'greaterOrEqual', 'less', unsignedCrossSign],
       ['negative_second', 'less', 'greaterOrEqual', !unsignedCrossSign],
@@ -812,12 +828,22 @@ class StructuredControl {
   open(opcode, step) {
     this.reader.expect(
       0x40,
-      'only empty block and loop signatures are supported'
+      'only empty structured control signatures are supported'
     );
+    if (opcode === 0x04 && this.values.stack.pop() !== i32Value) {
+      throw this.reader.error('if requires an i32 operand');
+    }
     this.emptyStack();
     this.enter();
     if (opcode === 0x02) {
       this.frames.push({ exits: [] });
+      return;
+    }
+    if (opcode === 0x04) {
+      const otherwise = `wasm_if_else${step}`;
+      const done = `wasm_if_end${step}`;
+      this.code.push(['push', 0], ['compare-jump', 'equal', otherwise]);
+      this.frames.push({ otherwise, done, hasElse: false });
       return;
     }
     const guard = this.newSlot(`wasm_loop_guard${step}`);
@@ -835,7 +861,7 @@ class StructuredControl {
   }
 
   branch(frame, step) {
-    if (this.reader.uint() !== 0 || !frame) {
+    if (this.reader.uint() !== 0 || !frame || frame.otherwise) {
       throw this.reader.error(
         'only branches to the innermost block or loop are supported'
       );
@@ -863,6 +889,15 @@ class StructuredControl {
     }
   }
 
+  alternate(frame) {
+    if (!frame?.otherwise || frame.hasElse) {
+      throw this.reader.error('unexpected else');
+    }
+    this.emptyStack();
+    frame.hasElse = true;
+    this.code.push(['jump', frame.done], ['label', frame.otherwise]);
+  }
+
   close(frame) {
     this.emptyStack();
     this.frames.pop();
@@ -876,6 +911,11 @@ class StructuredControl {
           ['label', done]
         );
       }
+    } else if (frame.otherwise) {
+      if (!frame.hasElse) {
+        this.alternate(frame);
+      }
+      this.code.push(['label', frame.done]);
     } else {
       if (!frame.repeats) {
         this.code.push(['push', 0], ['store', frame.guard]);
@@ -895,8 +935,10 @@ class StructuredControl {
 
   read(opcode, step) {
     const frame = this.frames.at(-1);
-    if (opcode === 0x02 || opcode === 0x03) {
+    if (opcode >= 0x02 && opcode <= 0x04) {
       this.open(opcode, step);
+    } else if (opcode === 0x05) {
+      this.alternate(frame);
     } else if (opcode === 0x0d) {
       this.branch(frame, step);
     } else if (opcode === 0x0b && frame) {
@@ -1079,7 +1121,7 @@ function liftBodies(bodies, named, context, shareMemory) {
   const lifted = {
     ...context,
     shareMemory,
-    i32Procedures: new Map(),
+    integerProcedures: new Map(),
     memoryProcedures: [],
     usedFunctions: new Set(context.functionNames),
   };
@@ -1090,7 +1132,10 @@ function liftBodies(bodies, named, context, shareMemory) {
       lifted
     )
   );
-  procedures.push(...lifted.i32Procedures.values(), ...lifted.memoryProcedures);
+  procedures.push(
+    ...lifted.integerProcedures.values(),
+    ...lifted.memoryProcedures
+  );
   return program([], procedures);
 }
 

@@ -210,3 +210,38 @@ export function i32SubtractProcedure(name, add) {
     ],
   };
 }
+
+export function signedRemainderProcedure(name) {
+  return {
+    name,
+    parameterCount: 2,
+    slotNames: ['dividend', 'divisor'],
+    returns: true,
+    comments: [],
+    code: [
+      ['load', 1],
+      ['push', 0],
+      ['compare-jump', 'notEqual', 'nonzero'],
+      ['trap'],
+      ['jump', 'checked'],
+      ['label', 'nonzero'],
+      ['label', 'checked'],
+      // Avoid signed overflow in C for the minimum integer modulo -1.
+      ['load', 1],
+      ['push', -1],
+      ['compare-jump', 'notEqual', 'ordinary'],
+      ['push', 0],
+      ['return'],
+      ['jump', 'finished'],
+      ['label', 'ordinary'],
+      ['label', 'finished'],
+      ['load', 0],
+      ['load', 1],
+      ['arithmetic', 'remainder'],
+      // ECMAScript produces negative zero for an exact negative dividend.
+      ['push', 0],
+      ['arithmetic', 'add'],
+      ['return'],
+    ],
+  };
+}

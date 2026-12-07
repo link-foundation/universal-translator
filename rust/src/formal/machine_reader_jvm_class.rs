@@ -1,7 +1,9 @@
 //! Java class files, JVMS §4, with a subset of §6 instructions.
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine_reader_shared::{i32_add_procedure, i32_subtract_procedure};
+use super::machine_reader_shared::{
+    i32_add_procedure, i32_subtract_procedure, signed_remainder_procedure,
+};
 use crate::meta::GrammarError;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -25,6 +27,7 @@ const PRINT_STREAM: &str = "Ljava/io/PrintStream;";
 const ARGUMENTS_CLASS: &str = "[Ljava/lang/String;";
 const ADD_HELPER: &str = "jvm_i32_add";
 const SUBTRACT_HELPER: &str = "jvm_i32_subtract";
+const REMAINDER_HELPER: &str = "jvm_i32_remainder";
 type Result<T> = std::result::Result<T, GrammarError>;
 
 #[derive(Clone, Copy)]
@@ -593,10 +596,11 @@ struct MainBody<'source, 'pool, 'methods> {
     frames: StackMaps<'pool>,
     uses_i32_add: bool,
     uses_i32_subtract: bool,
+    uses_i32_remainder: bool,
     uses_array_index: bool,
     branch_depth: usize,
     branch_locals: BTreeSet<usize>,
-    loops: BTreeMap<usize, flow::Loop>,
+    flow: flow::ControlFlow,
 }
 
 impl<'pool> MainBody<'_, 'pool, '_> {
@@ -669,7 +673,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     fn increment(&mut self, wide: bool) -> Result<()> {
         let (slot, amount) = if wide {
             (
-                usize::from(self.reader.u2()?),
+                self.reader.u2()?,
                 i32::from(i16::from_be_bytes(self.reader.bytes()?)),
             )
         } else {
@@ -931,6 +935,22 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if matches!(opcode, 0x60 | 0x64) {
             return self.i32_arithmetic(opcode);
         }
+        if opcode == 0x70 {
+            let right = self.number(Kind::Int)?;
+            let left = self.number(Kind::Int)?;
+            if right == Some(0) {
+                return Err(self
+                    .reader
+                    .error("division by zero is outside the supported subset"));
+            }
+            self.uses_i32_remainder = true;
+            return self.push_integer(
+                Kind::Int,
+                left.zip(right).map(|(left, right)| left % right),
+                Instruction::Call(REMAINDER_HELPER.into(), 2),
+                true,
+            );
+        }
         let kind = if opcode & 1 == 0 {
             Kind::Int
         } else {
@@ -1179,12 +1199,19 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         Ok(())
     }
 
-    fn forward_target(&mut self, position: usize, limit: usize) -> Result<usize> {
+    fn forward_target(
+        &mut self,
+        position: usize,
+        limit: usize,
+        shared_exit: Option<usize>,
+    ) -> Result<usize> {
         let delta = isize::from(i16::from_be_bytes(self.reader.bytes()?));
         let target = position
             .checked_add_signed(delta)
             .filter(|target| {
-                (*target >= self.reader.offset) && (*target <= limit) && (*target < self.reader.end)
+                *target >= self.reader.offset
+                    && (*target <= limit || Some(*target) == shared_exit)
+                    && *target < self.reader.end
             })
             .ok_or_else(|| {
                 self.reader
@@ -1231,13 +1258,19 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         Ok(relation)
     }
 
-    fn branch(&mut self, opcode: u8, position: usize, limit: usize) -> Result<()> {
+    fn branch(
+        &mut self,
+        opcode: u8,
+        position: usize,
+        limit: usize,
+        shared_exit: Option<usize>,
+    ) -> Result<Option<usize>> {
         self.enter_region()?;
-        let target = self.forward_target(position, limit)?;
+        let target = self.forward_target(position, limit, None)?;
         let relation = self.branch_condition(opcode)?;
         if self.constant_branch(relation, position, target, limit)? {
             self.branch_depth -= 1;
-            return Ok(());
+            return Ok(None);
         }
         self.require_empty_stack()?;
         let otherwise = format!("jvm_else{position}");
@@ -1245,21 +1278,39 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         self.code
             .push(Instruction::CompareJump(relation, otherwise.clone()));
         let incoming = self.locals.clone();
-        let join = self.section(target, Some(limit), None)?;
+        // javac can give both arms of a nested conditional its enclosing join.
+        let then_exit = self
+            .flow
+            .forward_jumps
+            .get(&target)
+            .copied()
+            .filter(|&jump| jump <= limit && self.frames.frame_at(jump).is_some())
+            .or(shared_exit);
+        let join = self.section(target, Some(limit), None, then_exit)?;
         self.require_empty_stack()?;
         let then = std::mem::replace(&mut self.locals, incoming);
         self.code.extend([
             Instruction::Jump(done.clone()),
             Instruction::Label(otherwise),
         ]);
+        let mut exit = None;
         if let Some(join) = join {
-            self.section(join, None, None)?;
+            if join > limit {
+                let else_exit = self.section(limit, Some(limit), None, shared_exit)?;
+                self.reader.expect(
+                    Some(join) == shared_exit && else_exit == Some(join),
+                    "conditional arms must reach the shared join",
+                )?;
+                exit = Some(join);
+            } else {
+                self.section(join, None, None, None)?;
+            }
             self.require_empty_stack()?;
         }
         self.merge_locals(then);
         self.code.push(Instruction::Label(done));
         self.branch_depth -= 1;
-        Ok(())
+        Ok(exit)
     }
 
     fn merge_locals(&mut self, then: Vec<Local>) {
@@ -1274,15 +1325,16 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         end: usize,
         jump_limit: Option<usize>,
         current_loop: Option<usize>,
+        shared_exit: Option<usize>,
     ) -> Result<Option<usize>> {
         while self.reader.offset < end {
             self.validate_frame()?;
             let position = self.reader.offset;
-            if let Some(cycle) = self.loops.get(&position).copied() {
-                if Some(position) != current_loop {
-                    self.lift_loop(cycle, end)?;
-                    continue;
-                }
+            if let Some(cycle) = self.flow.loops.get(&position).copied()
+                && Some(position) != current_loop
+            {
+                self.lift_loop(cycle, end)?;
+                continue;
             }
             let opcode = self.reader.u1()?;
             self.reader.expect(
@@ -1296,10 +1348,18 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 }
                 0xa7 if position + 3 == end && jump_limit.is_some() => {
                     return self
-                        .forward_target(position, jump_limit.expect("a trailing jump is allowed"))
+                        .forward_target(
+                            position,
+                            jump_limit.expect("a trailing jump is allowed"),
+                            shared_exit,
+                        )
                         .map(Some);
                 }
-                0x99..=0xa4 => self.branch(opcode, position, end)?,
+                0x99..=0xa4 => {
+                    if let Some(exit) = self.branch(opcode, position, end, shared_exit)? {
+                        return Ok(Some(exit));
+                    }
+                }
                 _ => self.instruction(opcode)?,
             }
         }
@@ -1336,7 +1396,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     }
 
     fn read(mut self) -> Result<Vec<Procedure>> {
-        self.section(self.reader.end, None, None)?;
+        self.section(self.reader.end, None, None, None)?;
         self.frames.finish(&self.reader)?;
         self.reader.finish()?;
         self.reader.expect(
@@ -1375,6 +1435,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 SUBTRACT_HELPER.into(),
                 ADD_HELPER.into(),
             ));
+        }
+        if self.uses_i32_remainder {
+            functions.push(signed_remainder_procedure(REMAINDER_HELPER.into()));
         }
         if self.uses_array_index {
             functions.push(arrays::array_index_procedure());

@@ -7,7 +7,7 @@ use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{
     MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, i32_add_procedure, i32_subtract_procedure,
-    integer, procedure, program, wasm_memory_text,
+    integer, procedure, program, signed_remainder_procedure, wasm_memory_text,
 };
 use crate::meta::GrammarError;
 
@@ -565,15 +565,15 @@ struct Calls<'a> {
     main_only: bool,
     has_text_imports: bool,
     needs_shared_memory: &'a Cell<bool>,
-    i32_helpers: RefCell<I32Helpers>,
+    integer_helpers: RefCell<IntegerHelpers>,
 }
 
-struct I32Helpers {
+struct IntegerHelpers {
     used_names: HashSet<String>,
     procedures: Vec<(u8, Procedure)>,
 }
 
-impl I32Helpers {
+impl IntegerHelpers {
     fn helper(&mut self, opcode: u8) -> &Procedure {
         if let Some(index) = self
             .procedures
@@ -592,8 +592,11 @@ impl I32Helpers {
                 let name = fresh_name("wasm_i32_mul".into(), &mut self.used_names);
                 i32_operations::multiply(name, self.helper(0x6a).name.clone())
             }
+            0x6f => {
+                signed_remainder_procedure(fresh_name("wasm_i32_rem".into(), &mut self.used_names))
+            }
             0x71 => i32_operations::and(fresh_name("wasm_i32_and".into(), &mut self.used_names)),
-            _ => i32_comparison_procedure(opcode, &mut self.used_names),
+            _ => integer_comparison_procedure(opcode, &mut self.used_names),
         };
         self.procedures.push((opcode, helper));
         &self.procedures.last().expect("helper was just inserted").1
@@ -605,7 +608,11 @@ impl I32Helpers {
             instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
             consumed: helper.parameter_count,
             result: Some(Integer32),
-            expects: Some(Integer32),
+            expects: Some(if is_i64_comparison(opcode) {
+                Integer
+            } else {
+                Integer32
+            }),
         }
     }
 }
@@ -803,7 +810,9 @@ fn read_operation(
             result: None,
             expects: None,
         }),
-        0x45..=0x4f | 0x6a..=0x6c | 0x71 => Ok(calls.i32_helpers.borrow_mut().operation(opcode)),
+        0x45..=0x5a | 0x6a..=0x6c | 0x6f | 0x71 => {
+            Ok(calls.integer_helpers.borrow_mut().operation(opcode))
+        }
         _ => {
             let operator = match opcode {
                 0x7c => "add",
@@ -834,29 +843,35 @@ fn finish_comparison(code: &mut Vec<Instruction>, label: String, result: bool) {
     ]);
 }
 
-fn i32_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure {
+fn is_i64_comparison(opcode: u8) -> bool {
+    (0x50..=0x5a).contains(&opcode)
+}
+
+fn integer_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure {
     use Instruction::{CompareJump, Load, Push, Return};
     // Comparison jumps take the inverse of the predicate that returns one.
-    let (suffix, inverse, unsigned_cross_sign) = match opcode {
-        0x45 => ("eqz", "notEqual", None),
-        0x46 => ("eq", "notEqual", None),
-        0x47 => ("ne", "equal", None),
-        0x48 => ("lt_s", "greaterOrEqual", None),
-        0x49 => ("lt_u", "greaterOrEqual", Some(false)),
-        0x4a => ("gt_s", "lessOrEqual", None),
-        0x4b => ("gt_u", "lessOrEqual", Some(true)),
-        0x4c => ("le_s", "greater", None),
-        0x4d => ("le_u", "greater", Some(false)),
-        0x4e => ("ge_s", "less", None),
-        0x4f => ("ge_u", "less", Some(true)),
-        _ => unreachable!("opcode must be an i32 comparison"),
-    };
-    let unary = opcode == 0x45;
-    let name = fresh_name(format!("wasm_i32_{suffix}"), used);
+    let wide = is_i64_comparison(opcode);
+    let offset = usize::from(opcode - if wide { 0x50 } else { 0x45 });
+    let (suffix, inverse, unsigned_cross_sign) = [
+        ("eqz", "notEqual", None),
+        ("eq", "notEqual", None),
+        ("ne", "equal", None),
+        ("lt_s", "greaterOrEqual", None),
+        ("lt_u", "greaterOrEqual", Some(false)),
+        ("gt_s", "lessOrEqual", None),
+        ("gt_u", "lessOrEqual", Some(true)),
+        ("le_s", "greater", None),
+        ("le_u", "greater", Some(false)),
+        ("ge_s", "less", None),
+        ("ge_u", "less", Some(true)),
+    ][offset];
+    let unary = offset == 0;
+    let width = if wide { "i64" } else { "i32" };
+    let name = fresh_name(format!("wasm_{width}_{suffix}"), used);
     let mut code = Vec::new();
     if let Some(cross_sign) = unsigned_cross_sign {
-        // Same-sign operands have the same ordering as signed i32. Across signs,
-        // a negative operand represents an unsigned value at least 2^31.
+        // Same-sign operands keep their signed order. Across signs, interpreting a
+        // negative signed operand as unsigned places it above all positive ones.
         for (label, first, second, result) in [
             ("negative_first", "greaterOrEqual", "less", cross_sign),
             ("negative_second", "less", "greaterOrEqual", !cross_sign),
@@ -879,10 +894,10 @@ fn i32_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure
     ]);
     finish_comparison(&mut code, "compare_false".into(), true);
     code.extend([Push(0.0), Return]);
-    i32_procedure(name, if unary { 1 } else { 2 }, code)
+    comparison_procedure(name, if unary { 1 } else { 2 }, code)
 }
 
-fn i32_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Procedure {
+fn comparison_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Procedure {
     procedure(
         name,
         parameters,
@@ -972,6 +987,10 @@ impl BodyValues {
 
 enum ControlFrame {
     Block(Vec<usize>),
+    If {
+        step: usize,
+        has_else: bool,
+    },
     Loop {
         step: usize,
         guard: usize,
@@ -1011,11 +1030,18 @@ impl StructuredControl {
     fn open(
         &mut self,
         reader: &mut Reader<'_>,
-        values: &BodyValues,
+        values: &mut BodyValues,
         code: &mut Vec<Instruction>,
         loop_slot: Option<(usize, usize)>,
+        if_step: Option<usize>,
     ) -> Result<()> {
-        reader.expect(0x40, "only empty block and loop signatures are supported")?;
+        reader.expect(
+            0x40,
+            "only empty structured control signatures are supported",
+        )?;
+        if if_step.is_some() && values.stack.pop() != Some(Integer32) {
+            return Err(reader.error("if requires an i32 operand"));
+        }
         Self::empty_stack(reader, values)?;
         Self::enter(&mut self.depth, reader)?;
         let frame = if let Some((step, guard)) = loop_slot {
@@ -1031,6 +1057,15 @@ impl StructuredControl {
                 step,
                 guard,
                 repeats: false,
+            }
+        } else if let Some(step) = if_step {
+            code.extend([
+                Instruction::Push(0.0),
+                Instruction::CompareJump("equal", format!("wasm_if_else{step}")),
+            ]);
+            ControlFrame::If {
+                step,
+                has_else: false,
             }
         } else {
             ControlFrame::Block(Vec::new())
@@ -1070,7 +1105,33 @@ impl StructuredControl {
                 code.push(Instruction::Store(*guard));
                 *repeats = true;
             }
+            ControlFrame::If { .. } => {
+                return Err(
+                    reader.error("only branches to the innermost block or loop are supported")
+                );
+            }
         }
+        Ok(())
+    }
+
+    fn alternate(
+        &mut self,
+        reader: &Reader<'_>,
+        values: &BodyValues,
+        code: &mut Vec<Instruction>,
+    ) -> Result<()> {
+        let Some(ControlFrame::If { step, has_else }) = self.frames.last_mut() else {
+            return Err(reader.error("unexpected else"));
+        };
+        if *has_else {
+            return Err(reader.error("unexpected else"));
+        }
+        Self::empty_stack(reader, values)?;
+        *has_else = true;
+        code.extend([
+            Instruction::Jump(format!("wasm_if_end{step}")),
+            Instruction::Label(format!("wasm_if_else{step}")),
+        ]);
         Ok(())
     }
 
@@ -1093,6 +1154,16 @@ impl StructuredControl {
                         Instruction::Label(done),
                     ]);
                 }
+            }
+            ControlFrame::If { step, has_else } => {
+                let done = format!("wasm_if_end{step}");
+                if !has_else {
+                    code.extend([
+                        Instruction::Jump(done.clone()),
+                        Instruction::Label(format!("wasm_if_else{step}")),
+                    ]);
+                }
+                code.push(Instruction::Label(done));
             }
             ControlFrame::Loop {
                 step,
@@ -1186,13 +1257,23 @@ fn read_body(
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
         match opcode {
-            0x02 | 0x03 => {
+            0x02..=0x04 => {
                 let loop_slot = (opcode == 0x03).then(|| {
                     let guard = slot_names.len();
                     slot_names.push(fresh_name(format!("wasm_loop_guard{step}"), &mut used));
                     (step, guard)
                 });
-                control.open(&mut reader, &values, &mut code, loop_slot)?;
+                control.open(
+                    &mut reader,
+                    &mut values,
+                    &mut code,
+                    loop_slot,
+                    (opcode == 0x04).then_some(step),
+                )?;
+                continue;
+            }
+            0x05 => {
+                control.alternate(&reader, &values, &mut code)?;
                 continue;
             }
             0x0d => {
@@ -1379,7 +1460,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
                     .iter()
                     .any(|import| matches!(import, HostImport::PrintText | HostImport::TextValue)),
                 needs_shared_memory: &needs_shared_memory,
-                i32_helpers: RefCell::new(I32Helpers {
+                integer_helpers: RefCell::new(IntegerHelpers {
                     used_names: names.iter().cloned().collect(),
                     procedures: Vec::new(),
                 }),
@@ -1404,7 +1485,7 @@ fn lift_bodies(bodies: &[Reader<'_>], calls: Calls<'_>) -> Result<LoweredProgram
         .collect::<Result<Vec<_>>>()?;
     procedures.extend(
         calls
-            .i32_helpers
+            .integer_helpers
             .into_inner()
             .procedures
             .into_iter()

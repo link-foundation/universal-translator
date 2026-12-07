@@ -6,6 +6,8 @@ import { describe, expect, it } from 'test-anywhere';
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { createTranslator, readWasmBinary } from '../src/index.js';
+import fizzBuzz from '../../examples/rosetta/563.json' with { type: 'json' };
+import { readWat } from '../src/formal/machine-reader-wasm.js';
 
 const fixture = readFileSync(
   new URL('../../examples/programs/binary/wasm-stack.wasm', import.meta.url)
@@ -46,6 +48,12 @@ const i32Arithmetic = readFileSync(
 const i32Comparisons = readFileSync(
   new URL(
     '../../examples/programs/binary/wasm-i32-comparisons.wasm',
+    import.meta.url
+  )
+);
+const i64Conditions = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-i64-conditions.wasm',
     import.meta.url
   )
 );
@@ -93,6 +101,66 @@ const moduleWithBody = (body, table = []) =>
     body.length,
     ...body,
   ]);
+
+it('preserves the independent FizzBuzz loop and nested conditions from WAT', async () => {
+  const wat = readFileSync(
+    new URL('../../examples/rosetta/fizzbuzz/fizzbuzz.wat', import.meta.url),
+    'utf8'
+  );
+  const wasm = readFileSync(
+    new URL('../../examples/rosetta/fizzbuzz/fizzbuzz.wasm', import.meta.url)
+  );
+  assert.equal(wat, fizzBuzz.sources.wat);
+  assert.equal(wasm.toString('base64'), fizzBuzz.binaries.wasm[0]);
+  assert.equal(await runWasm(wasm), fizzBuzz.runs[0].stdout);
+  const translator = createTranslator();
+  const generated = translator.translate(wat, 'wat', 'javascript');
+  const result = spawnSync(process.execPath, ['-'], {
+    input: generated,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, fizzBuzz.runs[0].stdout);
+  assert.throws(
+    () => readWat(wat.replace('br_if $next', 'br_if $outer')),
+    /innermost loop/u
+  );
+});
+
+it('matches native wide comparisons, optional else branches and signed remainders', async () => {
+  const expected = '1\n1\n1\n1\n0\n0\n1\n0\n1\n1\n0\n1\n42\n-1\n1\n0\n0\n';
+  assert.equal(await runWasm(i64Conditions), expected);
+  const translator = createTranslator();
+  const generated = translator.translateWasm(i64Conditions, 'javascript');
+  const result = spawnSync(process.execPath, ['-'], {
+    input: generated,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, expected);
+
+  const exactRemainder = Buffer.from([0x41, 0x7a, 0x41, 3, 0x10, 3]);
+  const aborting = Buffer.from(i64Conditions);
+  const divisor = aborting.indexOf(exactRemainder) + 3;
+  assert.ok(divisor > 3);
+  aborting[divisor] = 0;
+  let nativePrefix = '';
+  await assert.rejects(
+    runWasm(aborting, {
+      sink: (text) => {
+        nativePrefix += text;
+      },
+    }),
+    globalThis.WebAssembly.RuntimeError
+  );
+  const trapped = spawnSync(process.execPath, ['-'], {
+    input: translator.translateWasm(aborting, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(trapped.status, 1);
+  assert.equal(trapped.stdout, nativePrefix);
+  assert.match(trapped.stderr, /Machine trap/u);
+});
 
 describe('WebAssembly binary text handles', () => {
   const expected = '\uFEFFcafé 🌍�\0\n\uFEFFcafé 🌍�\0\nOK\n';
@@ -502,7 +570,10 @@ describe('WebAssembly structured control', () => {
     const end = 0x0b;
     const zero = [0x41, 0];
     const cases = [
-      [[block, 0x7f, ...zero, end, 0x1a], /empty block and loop signatures/],
+      [
+        [block, 0x7f, ...zero, end, 0x1a],
+        /empty structured control signatures/,
+      ],
       [[loop, empty, ...zero, 0x0d, 0, ...zero, 0x1a, end], /precede its end/],
       [[block, empty, block, empty, ...zero, 0x0d, 1, end, end], /innermost/],
       [[...zero, block, empty, end, 0x1a], /empty operand stack/],
