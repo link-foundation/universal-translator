@@ -1,10 +1,12 @@
 import { rejects } from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import { runCli } from '../../bin/universal-translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
 import { checkText, naturalLanguageIds } from '../src/index.js';
 import {
   assertBehavior,
@@ -22,6 +24,7 @@ import {
   catalogDrift,
   checkCatalog,
   fetchCatalog,
+  fetchPinnedRevisions,
   parseCatalog,
   readCatalog,
   taskCategories,
@@ -95,6 +98,121 @@ const page = (pageid, revid) => ({
   ns: 0,
   title: `Task ${pageid}`,
   revisions: [{ revid }],
+});
+
+async function collectPinnedRevisions(tasks, get) {
+  const revisions = [];
+  for await (const revision of fetchPinnedRevisions(tasks, get)) {
+    revisions.push(revision);
+  }
+  return revisions;
+}
+
+const revisionPages = (tasks, content) =>
+  tasks.map(({ pageid, revision }) => ({
+    ...page(pageid, revision),
+    revisions: [
+      {
+        revid: revision,
+        sha1: createHash('sha1').update(content).digest('hex'),
+        slots: { main: { contentmodel: 'wikitext', content } },
+      },
+    ],
+  }));
+
+it('fetches exact historical task text and verifies its digest in catalog order', async () => {
+  const tasks = [
+    { pageid: 1, revision: 101 },
+    { pageid: 2, revision: 102 },
+  ];
+  const content = 'Pinned historic text\n';
+  const pages = revisionPages(tasks, content).reverse();
+  const actual = await collectPinnedRevisions(tasks, async (parameters) => {
+    expect(parameters).toEqual({
+      prop: 'revisions',
+      revids: '101|102',
+      rvprop: 'ids|sha1|content',
+      rvslots: 'main',
+    });
+    return { query: { pages } };
+  });
+  expect(actual).toEqual(
+    tasks.map((task) => ({
+      ...task,
+      sha1: pages[0].revisions[0].sha1,
+      wikitext: content,
+    }))
+  );
+});
+
+it('rejects missing revisions, substituted revisions and mismatched pinned content', async () => {
+  const tasks = [{ pageid: 1, revision: 101 }];
+  const [substitute] = revisionPages(
+    [{ pageid: 1, revision: 102 }],
+    'original'
+  );
+  const [corrupted] = revisionPages(tasks, 'original');
+  corrupted.revisions[0].slots.main.content = 'corrupted';
+  for (const pages of [[], [substitute], [corrupted]]) {
+    await rejects(
+      collectPinnedRevisions(tasks, async () => ({ query: { pages } })),
+      /Missing or invalid content for page 1, revision 101/
+    );
+  }
+});
+
+it('counts later source candidates after translation and read-back failures', () => {
+  const task = { pageid: 1, revision: 101 };
+  const python = [
+    'parse error',
+    'meaning changed',
+    'equivalent',
+    'x'.repeat(32769),
+  ];
+  const wikitext = [
+    '=={{header|Python}}==',
+    ...python.map(
+      (code) => `<syntaxhighlight lang="python">${code}</syntaxhighlight>`
+    ),
+  ].join('\n');
+  const translationLanguages = [];
+  const engine = {
+    translate: (code, sourceLanguage, targetLanguage) => {
+      translationLanguages.push([sourceLanguage, targetLanguage]);
+      if (code === 'parse error\n') {
+        throw new Error(code);
+      }
+      return 'generated';
+    },
+    assertMeaning: (code) => {
+      if (code === 'meaning changed\n') {
+        throw new Error(code);
+      }
+    },
+  };
+  expect(inspectRevision({ ...task, wikitext }, engine)).toEqual({
+    ...task,
+    languages: {
+      python: {
+        blocks: 4,
+        translated: 2,
+        equivalent: 1,
+        limited: 1,
+        firstEquivalent: 3,
+      },
+    },
+  });
+  expect(
+    inspectRevision({ ...task, wikitext: 'No candidates.' }, engine)
+  ).toEqual({
+    ...task,
+    languages: {},
+  });
+  expect(translationLanguages).toEqual([
+    ['python', 'javascript'],
+    ['python', 'javascript'],
+    ['python', 'javascript'],
+  ]);
 });
 
 it('assigns every pinned task to exactly one verification shard', async () => {

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const api = 'https://rosettacode.org/w/api.php';
@@ -28,8 +30,11 @@ async function request(parameters, fetchResponse = fetch) {
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
-    const category = parameters.gcmtitle ?? parameters.cmtitle;
-    const detail = `Could not verify ${category}: Rosetta Code returned HTTP ${response.status}`;
+    const subject =
+      parameters.gcmtitle ??
+      parameters.cmtitle ??
+      `revisions ${parameters.revids}`;
+    const detail = `Could not verify ${subject}: Rosetta Code returned HTTP ${response.status}`;
     if (
       response.status === 403 &&
       response.headers.get('cf-mitigated') === 'challenge'
@@ -163,6 +168,47 @@ export function parseCatalog(text) {
 
 export const readCatalog = async () =>
   parseCatalog(await readFile(catalogFile, 'utf8'));
+
+function verifiedRevision(task, page) {
+  const [revision, extra] = page?.revisions ?? [];
+  const slot = revision?.slots?.main;
+  if (
+    page?.ns !== 0 ||
+    extra !== undefined ||
+    revision?.revid !== task.revision ||
+    slot?.contentmodel !== 'wikitext' ||
+    typeof slot.content !== 'string' ||
+    createHash('sha1').update(slot.content).digest('hex') !== revision.sha1
+  ) {
+    throw new Error(
+      `Missing or invalid content for page ${task.pageid}, revision ${task.revision}`
+    );
+  }
+  return { ...task, sha1: revision.sha1, wikitext: slot.content };
+}
+
+// Fetch historical text without resolving titles to their latest revisions.
+// Bound each response and give the server time before the next request.
+export async function* fetchPinnedRevisions(tasks, get = request) {
+  const batchSize = 10;
+  for (let offset = 0; offset < tasks.length; offset += batchSize) {
+    const batch = tasks.slice(offset, offset + batchSize);
+    const response = await get({
+      prop: 'revisions',
+      revids: batch.map(({ revision }) => revision).join('|'),
+      rvprop: 'ids|sha1|content',
+      rvslots: 'main',
+    });
+    const pages = response.query?.pages ?? [];
+    const byId = new Map(pages.map((page) => [page.pageid, page]));
+    for (const task of batch) {
+      yield verifiedRevision(task, byId.get(task.pageid));
+    }
+    if (get === request && offset + batchSize < tasks.length) {
+      await delay(500);
+    }
+  }
+}
 
 export function catalogDrift(pinned, live) {
   const pinnedById = new Map(pinned.map((row) => [row.pageid, row]));

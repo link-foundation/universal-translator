@@ -170,3 +170,11 @@ resolves print imports by local name and reads initialized linear memory with
 later data segments taking precedence. The UTF-8 regression covers an
 overlapping segment and the embedded zero byte. Tests also reject invalid
 data ranges, unsupported escapes and incomplete function declarations.
+
+The pinned-source diagnostic checks strict translation and recursive read-back
+of every bounded candidate in the historical extractor's known language
+sections. Supply comma-separated page IDs or a shard such as `1/8`.
+The initial 15-task sample found 27 language sections whose first equivalent
+candidate came after an earlier candidate. Use the reports to prioritize
+independent, runnable contracts and parser regressions.
+[Diagnostic](rosetta-pinned-coverage.mjs)
