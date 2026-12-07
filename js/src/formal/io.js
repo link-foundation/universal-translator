@@ -39,6 +39,7 @@ export function supportsFileBytes(target) {
       'ruby',
       'java',
       'php',
+      'cpp',
       'wat',
     ].includes(id) &&
     version !== 'es5' &&
@@ -88,6 +89,12 @@ function importsOperation(program, language, callee) {
         /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u.test(
           line
         )
+      );
+    }
+    if (language === 'cpp') {
+      return (
+        ['read_file_bytes', 'write_file_bytes'].includes(callee) &&
+        /^#\s*include\s+"common_library\.hpp"$/u.test(line)
       );
     }
     const match =

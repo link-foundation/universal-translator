@@ -23,7 +23,16 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
     let (id, version) = split_version(target);
     matches!(
         id,
-        "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby" | "java" | "php" | "wat"
+        "javascript"
+            | "typescript"
+            | "python"
+            | "rust"
+            | "lua"
+            | "ruby"
+            | "java"
+            | "php"
+            | "cpp"
+            | "wat"
     ) && !matches!(version, Some("es5" | "2"))
 }
 
@@ -57,6 +66,9 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^require_once\s+(?:__DIR__\s*\.\s*['"]/common_library\.php['"]|['"]common_library\.php['"]);?$"#)
             .expect("PHP library import")
     });
+    static CPP: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
+    });
     let bindings = match language {
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
@@ -64,6 +76,10 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "php" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes")
                 && imports.iter().any(|line| PHP.is_match(line));
+        }
+        "cpp" => {
+            return matches!(callee, "read_file_bytes" | "write_file_bytes")
+                && imports.iter().any(|line| CPP.is_match(line));
         }
         "lean" => {
             return callee.starts_with("CommonLibrary.")

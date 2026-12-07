@@ -1,8 +1,11 @@
-// Standard-output operations of the common library for C++.
+// Common library operations for C++.
 #pragma once
 
+#include <fstream>
 #include <iostream>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 inline void print_line(const std::string &text) { std::cout << text << "\n"; }
 
@@ -11,3 +14,42 @@ inline void write_text(const std::string &text) { std::cout << text; }
 inline void write_integer(long long integer) { std::cout << integer; }
 
 inline void end_line() { std::cout << "\n"; }
+
+inline std::vector<int> read_file_bytes(const std::string &path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        throw std::runtime_error("Could not open file for reading: " + path);
+    }
+
+    std::vector<int> bytes;
+    for (char byte; input.get(byte);) {
+        bytes.push_back(static_cast<unsigned char>(byte));
+    }
+    if (!input.eof() || input.bad()) {
+        throw std::runtime_error("Could not read bytes from " + path);
+    }
+    return bytes;
+}
+
+inline void write_file_bytes(const std::string &path, const std::vector<int> &bytes) {
+    std::vector<unsigned char> payload;
+    payload.reserve(bytes.size());
+    for (const int byte : bytes) {
+        if (byte < 0 || byte > 255) {
+            throw std::out_of_range("File byte values must be integers from 0 to 255");
+        }
+        payload.push_back(static_cast<unsigned char>(byte));
+    }
+
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output) {
+        throw std::runtime_error("Could not open file for writing: " + path);
+    }
+    if (!payload.empty()) {
+        output.write(reinterpret_cast<const char *>(payload.data()), payload.size());
+    }
+    output.close();
+    if (!output) {
+        throw std::runtime_error("Could not write bytes to " + path);
+    }
+}

@@ -30,10 +30,19 @@ const byteTargets = [
   'lua@5.1',
   'php',
   'php@5',
+  'cpp',
   'ruby',
   'wat',
 ];
-for (const [target, source] of Object.entries(sources)) {
+const selected = process.env.ROSETTA_FILE_IO_TARGET;
+if (selected && !byteTargets.includes(selected)) {
+  throw new Error(`No native file-byte fixture for ${selected}`);
+}
+const outputTargets = selected ? [selected] : byteTargets;
+const sourceCases = selected
+  ? [[selected, sources[selected]]]
+  : Object.entries(sources);
+for (const [target, source] of sourceCases) {
   if (!natural.has(target)) {
     assertBehavior(observeProgram, source, target, test.runs);
   }
@@ -51,7 +60,7 @@ for (const [format, binaries] of Object.entries(test.binaries)) {
     const runs = [test.runs[index]];
     assertBehavior(observeProgram, sample, format, runs);
     for (const engine of engines) {
-      for (const target of byteTargets) {
+      for (const target of outputTargets) {
         const output = engine.binary(sample, format, target);
         engine.assertMeaning(sample, output, format, target);
         assertBehavior(observeProgram, output, target, runs);
@@ -121,7 +130,7 @@ for (const [label, source, from, runs] of [
 ]) {
   assertBehavior(observeProgram, source, from, runs);
   for (const engine of engines) {
-    for (const target of byteTargets) {
+    for (const target of outputTargets) {
       const output =
         from === 'java'
           ? engine.translate(source, from, target)

@@ -31,6 +31,7 @@ for (const engine of engines) {
     'java',
     'php',
     'php@5',
+    'cpp',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
@@ -79,3 +80,20 @@ try {
   }
   console.log(`PASS ${target} rejected invalid bytes before writing`);
 }
+
+const invalidCppWrite = `#include "common_library.hpp"
+int main() {
+    try {
+        write_file_bytes("output.bin", {0, 256});
+    } catch (const std::out_of_range &) {
+        print_line("invalid byte");
+    }
+}
+`;
+const { stdout, files } = observeProgram(invalidCppWrite, 'cpp', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(stdout, 'invalid byte\n');
+assert.deepEqual(files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS cpp rejected invalid bytes before writing');
