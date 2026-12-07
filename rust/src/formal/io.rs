@@ -24,8 +24,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
     matches!(
         id,
         "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby"
-    )
-        && !matches!(version, Some("es5" | "2"))
+    ) && !matches!(version, Some("es5" | "2"))
 }
 
 pub(crate) fn supports_arguments(target: &str) -> bool {
