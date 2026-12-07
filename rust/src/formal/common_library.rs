@@ -69,7 +69,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
         "python" => vec![format!("from common_library import {names}")],
         "ruby" => vec!["require_relative \"common_library\"".into()],
         "lua" => vec!["local common_library = require(\"common_library\")".into()],
-        "php" => vec!["require_once 'common_library.php';".into()],
+        "php" => vec!["require_once __DIR__ . '/common_library.php';".into()],
         "c" => vec!["#include \"common_library.h\"".into()],
         "cpp" => vec!["#include \"common_library.hpp\"".into()],
         "perl" => vec!["require \"./common_library.pl\";".into()],

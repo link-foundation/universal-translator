@@ -38,6 +38,7 @@ export function supportsFileBytes(target) {
       'lua',
       'ruby',
       'java',
+      'php',
       'wat',
     ].includes(id) &&
     version !== 'es5' &&
@@ -81,6 +82,14 @@ function importsOperation(program, language, callee) {
         !callee.includes('.')
       );
     }
+    if (language === 'php') {
+      return (
+        ['readFileBytes', 'writeFileBytes'].includes(callee) &&
+        /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u.test(
+          line
+        )
+      );
+    }
     const match =
       bindings[language === 'typescript' ? 'javascript' : language]?.exec(line);
     return match?.[1].split(',').some((item) => item.trim() === callee);
@@ -88,10 +97,11 @@ function importsOperation(program, language, callee) {
 }
 
 export function recognizeIo(current, program, language, operation, luaLibrary) {
+  const { id } = splitVersion(language ?? '');
   const values = current.arguments;
   const spec = operationsByName.get(operation);
   const argumentsCall =
-    (libraryArguments(language) || language === 'rocq') &&
+    (libraryArguments(id) || id === 'rocq') &&
     operation === 'process-arguments';
   if (
     (!spec && !argumentsCall) ||
@@ -100,7 +110,7 @@ export function recognizeIo(current, program, language, operation, luaLibrary) {
       ? /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
           current.callee
         )
-      : importsOperation(program, language, current.callee))
+      : importsOperation(program, id, current.callee))
   ) {
     return undefined;
   }

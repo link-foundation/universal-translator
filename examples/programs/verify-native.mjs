@@ -909,6 +909,7 @@ const adjacentLibraryModules = new Set([
   'ruby',
   'rust',
   'lua',
+  'php',
 ]);
 
 function nativeSourceFile(target, runner) {

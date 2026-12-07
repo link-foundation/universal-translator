@@ -28,6 +28,8 @@ const byteTargets = [
   'java',
   'lua',
   'lua@5.1',
+  'php',
+  'php@5',
   'ruby',
   'wat',
 ];

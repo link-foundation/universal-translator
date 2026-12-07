@@ -29,6 +29,8 @@ for (const engine of engines) {
     'lua@5.1',
     'ruby',
     'java',
+    'php',
+    'php@5',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
@@ -37,6 +39,7 @@ for (const engine of engines) {
         files: {
           'input.bin': bytes,
           'output.bin': Buffer.alloc(512, 0x5a),
+          'common_library.php': '<?php echo "fixture file was executed";',
         },
         written: ['output.bin'],
       });
@@ -51,4 +54,28 @@ for (const engine of engines) {
       /file-bytes/u
     );
   }
+}
+
+for (const target of ['php', 'php@5']) {
+  for (const [contents, error] of [
+    ['array(0, 256)', 'RangeException'],
+    ['array(0, 2 => 128)', 'RangeException'],
+    ['"octets"', 'InvalidArgumentException'],
+  ]) {
+    const source = `<?php
+require_once __DIR__ . '/common_library.php';
+try {
+    writeFileBytes('output.bin', ${contents});
+} catch (Exception $error) {
+    echo get_class($error);
+}
+`;
+    const { stdout, files } = observeProgram(source, target, {
+      files: { 'output.bin': Buffer.from([255, 0]) },
+      written: ['output.bin'],
+    });
+    assert.equal(stdout, error);
+    assert.deepEqual(files, [['output.bin', Buffer.from([255, 0])]]);
+  }
+  console.log(`PASS ${target} rejected invalid bytes before writing`);
 }

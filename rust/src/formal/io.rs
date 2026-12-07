@@ -23,7 +23,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
     let (id, version) = split_version(target);
     matches!(
         id,
-        "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby" | "java" | "wat"
+        "javascript" | "typescript" | "python" | "rust" | "lua" | "ruby" | "java" | "php" | "wat"
     ) && !matches!(version, Some("es5" | "2"))
 }
 
@@ -53,10 +53,18 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static RUST: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"^use\s+common_library::\{([^}]*)\}").expect("Rust library import")
     });
+    static PHP: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^require_once\s+(?:__DIR__\s*\.\s*['"]/common_library\.php['"]|['"]common_library\.php['"]);?$"#)
+            .expect("PHP library import")
+    });
     let bindings = match language {
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
         "rust" => &*RUST,
+        "php" => {
+            return matches!(callee, "readFileBytes" | "writeFileBytes")
+                && imports.iter().any(|line| PHP.is_match(line));
+        }
         "lean" => {
             return callee.starts_with("CommonLibrary.")
                 && imports.iter().any(|line| line == "import CommonLibrary");
@@ -88,6 +96,7 @@ pub(crate) fn recognize(
     operation: &str,
     lua_library: bool,
 ) -> Option<Node> {
+    let (language, _) = split_version(language);
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     let callee = current.str("callee")?;
     let arguments_call = (library_arguments(language, false) || language == "rocq")

@@ -49,7 +49,7 @@ export const commonLibraryAccess = {
     imports: () => ['local common_library = require("common_library")'],
     prefix: 'common_library.',
   },
-  php: { imports: () => ["require_once 'common_library.php';"] },
+  php: { imports: () => ["require_once __DIR__ . '/common_library.php';"] },
   c: { imports: () => ['#include "common_library.h"'] },
   cpp: { imports: () => ['#include "common_library.hpp"'] },
   csharp: { prefix: 'CommonLibrary.' },
