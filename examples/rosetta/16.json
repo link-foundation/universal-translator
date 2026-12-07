@@ -83,6 +83,7 @@
     "nim": "import common_library\n\nlet destination = \"output.txt\"\nlet octets = readFileBytes(\"input.txt\")\nwriteFileBytes(destination, octets)\n",
     "d": "import common_library;\n\nvoid main() {\n    auto octets = readFileBytes(\"input.txt\");\n    writeFileBytes(\"output.txt\", octets);\n}\n",
     "dart": "import 'common_library.dart';\n\nvoid main() {\n  final octets = readFileBytes('input.txt');\n  writeFileBytes('output.txt', octets);\n}\n",
+    "julia": "include(\"common_library.jl\")\n\nfunction main()\n    destination = \"output.txt\"\n    contents = read_file_bytes(\"input.txt\")\n    write_file_bytes(destination, contents)\nend\n\nmain()\n",
     "php": "<?php\nrequire_once __DIR__ . '/common_library.php';\n\nwriteFileBytes('output.txt', readFileBytes('input.txt'));\n",
     "php@5": "<?php\nrequire_once 'common_library.php';\n\n$destination = 'output.txt';\nwriteFileBytes($destination, readFileBytes('input.txt'));\n",
     "ruby": "require_relative \"common_library\"\n\npayload = read_file_bytes(\"input.txt\")\nwrite_file_bytes(\"output.txt\", payload)\n",

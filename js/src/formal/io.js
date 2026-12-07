@@ -43,6 +43,7 @@ export function supportsFileBytes(target) {
       'nim',
       'd',
       'dart',
+      'julia',
       'wat',
     ].includes(id) && version !== 'es5'
   );
@@ -118,7 +119,25 @@ function importsOperation(program, language, callee) {
   });
 }
 
-export function recognizeIo(current, program, language, operation, luaLibrary) {
+function importedOperation(program, id, callee, callLoadedLibrary) {
+  if (callLoadedLibrary && id === 'lua') {
+    return /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
+      callee
+    );
+  }
+  if (callLoadedLibrary && id === 'julia') {
+    return ['read_file_bytes', 'write_file_bytes'].includes(callee);
+  }
+  return importsOperation(program, id, callee);
+}
+
+export function recognizeIo(
+  current,
+  program,
+  language,
+  operation,
+  callLoadedLibrary
+) {
   const { id } = splitVersion(language ?? '');
   const values = current.arguments;
   const spec = operationsByName.get(operation);
@@ -128,11 +147,7 @@ export function recognizeIo(current, program, language, operation, luaLibrary) {
   if (
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||
-    !(luaLibrary
-      ? /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
-          current.callee
-        )
-      : importsOperation(program, id, current.callee))
+    !importedOperation(program, id, current.callee, callLoadedLibrary)
   ) {
     return undefined;
   }

@@ -419,7 +419,8 @@ export const runners = {
   },
   julia: {
     tool: 'julia',
-    run: (file) => run('julia', ['--startup-file=no', file]),
+    run: (file, _library, execution) =>
+      execute('julia', ['--startup-file=no', file], execution),
   },
   r: {
     tool: 'Rscript',
@@ -922,6 +923,7 @@ const adjacentLibraryModules = new Set([
   'cpp',
   'nim',
   'dart',
+  'julia',
 ]);
 
 function nativeSourceFile(target, runner) {

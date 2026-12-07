@@ -87,9 +87,9 @@ describe('native translation setup scripts', () => {
     expect(
       step(toolchains, 'Install Dart, Julia, Scala, Groovy and Zig')
     ).toContain('bash scripts/install-native-archives.sh');
-    expect(step(workflow, 'Install Dart for Rust file I/O fixtures')).toContain(
-      'bash scripts/install-native-archives.sh --dart-only'
-    );
+    expect(
+      step(workflow, 'Install Dart and Julia for Rust file I/O fixtures')
+    ).toContain('bash scripts/install-native-archives.sh --file-io-only');
     const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(
       'CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}'
@@ -124,7 +124,7 @@ describe('native translation setup scripts', () => {
   );
 
   itUnless(sandboxed, noPosixShell)(
-    'can install only Dart without modifying the workflow environment',
+    'can install only the file I/O runtimes without modifying the workflow environment',
     () => {
       const result = runWithStubs(
         'scripts/install-native-archives.sh',
@@ -132,14 +132,16 @@ describe('native translation setup scripts', () => {
           curl: 'echo "curl $*" >> "$CALLS"; for last; do :; done; touch "$last"',
           sha256sum: 'cat >/dev/null',
           unzip: 'echo "unzip $*" >> "$CALLS"',
-          tar: 'echo "tar $*" >> "$CALLS"; exit 1',
+          tar: 'echo "tar $*" >> "$CALLS"',
         },
-        { args: ['--dart-only'] }
+        { args: ['--file-io-only'] }
       );
       expect(result.status).toBe(0);
       expect(result.calls).toContain('dartsdk-linux-x64-release.zip');
       expect(result.calls).toContain('unzip -qo');
-      expect(result.calls).not.toContain('julia.tar.gz');
+      expect(result.calls).toContain('julia-1.11.2-linux-x86_64.tar.gz');
+      expect(result.calls).toContain('tar -xzf');
+      expect(result.calls.match(/^curl /gm)?.length).toBe(2);
       expect(result.githubPath).toBe('');
       expect(result.githubEnv).toBe('');
     }

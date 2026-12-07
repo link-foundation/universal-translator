@@ -35,6 +35,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
             | "nim"
             | "d"
             | "dart"
+            | "julia"
             | "wat"
     ) && version != Some("es5")
 }
@@ -123,15 +124,15 @@ pub(crate) fn recognize(
     imports: &[String],
     language: &str,
     operation: &str,
-    lua_library: bool,
+    call_loaded_library: bool,
 ) -> Option<Node> {
     let (language, _) = split_version(language);
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     let callee = current.str("callee")?;
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
-    let imported = if lua_library {
-        matches!(
+    let imported = match (language, call_loaded_library) {
+        ("lua", true) => matches!(
             callee,
             "common_library.read_line"
                 | "common_library.read_file"
@@ -139,9 +140,9 @@ pub(crate) fn recognize(
                 | "common_library.write_file"
                 | "common_library.read_file_bytes"
                 | "common_library.write_file_bytes"
-        )
-    } else {
-        imports_operation(imports, language, callee)
+        ),
+        ("julia", true) => matches!(callee, "read_file_bytes" | "write_file_bytes"),
+        _ => imports_operation(imports, language, callee),
     };
     if (spec.is_none() && !arguments_call)
         || !crate::meta::ontology::common_library_member(operation)

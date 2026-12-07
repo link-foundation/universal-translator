@@ -38,6 +38,7 @@ const byteTargets = [
   'nim',
   'd',
   'dart',
+  'julia',
   'ruby',
   'wat',
 ];

@@ -249,25 +249,40 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
     merged
 }
 
+fn loads_library(call: Option<&Node>, callee: &str, path: &str) -> bool {
+    call.is_some_and(|call| {
+        call.is("Call")
+            && call.str("callee") == Some(callee)
+            && matches!(
+                call.nodes("arguments").as_slice(),
+                [argument] if argument.is("Text") && argument.str("value") == Some(path)
+            )
+    })
+}
+
+fn loads_io_library(program: &Node, language: &str, own_functions: &HashSet<String>) -> bool {
+    let Some(main) = program.node("main") else {
+        return false;
+    };
+    match language {
+        "lua" => main.nodes("statements").into_iter().any(|statement| {
+            statement.is("Declaration")
+                && statement.str("name") == Some("common_library")
+                && loads_library(statement.node("value"), "require", "common_library")
+        }),
+        "julia" if !own_functions.contains("include") => {
+            main.nodes("statements").into_iter().any(|statement| {
+                statement.is("Evaluate")
+                    && loads_library(statement.node("expression"), "include", "common_library.jl")
+            })
+        }
+        _ => false,
+    }
+}
+
 /// Read library calls as neutral collection operations and print statements.
 pub fn recognize_common_library(program: Node, language: &str) -> Node {
     let imports = program.texts("imports");
-    let lua_library = split_version(language).0 == "lua"
-        && program.node("main").is_some_and(|main| {
-            main.nodes("statements").into_iter().any(|statement| {
-                statement.is("Declaration")
-                    && statement.str("name") == Some("common_library")
-                    && statement.node("value").is_some_and(|value| {
-                        value.is("Call")
-                            && value.str("callee") == Some("require")
-                            && matches!(
-                                value.nodes("arguments").as_slice(),
-                                [argument] if argument.is("Text")
-                                    && argument.str("value") == Some("common_library")
-                            )
-                    })
-            })
-        });
     let imported = imports.iter().any(|line| is_library_import(line))
         || program
             .node("main")
@@ -277,6 +292,7 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
         .iter()
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
+    let call_loaded_library = loads_io_library(&program, split_version(language).0, &own_functions);
     let recognized = rewrite(program, |current| {
         if current.is("Declaration")
             && let Some(value) = current
@@ -294,8 +310,13 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
             if !own_functions.contains(callee)
-                && let Some(io) =
-                    super::io::recognize(&current, &imports, language, &operation, lua_library)
+                && let Some(io) = super::io::recognize(
+                    &current,
+                    &imports,
+                    language,
+                    &operation,
+                    call_loaded_library,
+                )
             {
                 return io;
             }

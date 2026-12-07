@@ -517,10 +517,12 @@ jobs:
 
       - uses: actions/cache@v6
         with:
-          path: ${{ runner.temp }}/tools-archives/dart.zip
-          key: rust-native-dart-3.6.0-linux-x64
-      - name: Install Dart for Rust file I/O fixtures
-        run: bash scripts/install-native-archives.sh --dart-only
+          path: |
+            ${{ runner.temp }}/tools-archives/dart.zip
+            ${{ runner.temp }}/tools-archives/julia.tar.gz
+          key: rust-file-io-dart-3.6.0-julia-1.11.2-linux-x64
+      - name: Install Dart and Julia for Rust file I/O fixtures
+        run: bash scripts/install-native-archives.sh --file-io-only
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -528,7 +530,7 @@ jobs:
 
       - name: Check that the JavaScript and Rust command lines agree
         run: |
-          export PATH="$RUNNER_TEMP/tools/dart-sdk/bin:$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          export PATH="$RUNNER_TEMP/tools/dart-sdk/bin:$RUNNER_TEMP/tools/julia-1.11.2/bin:$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
           bash scripts/check-cross-language.sh
 
   native-translation:

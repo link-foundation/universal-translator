@@ -180,21 +180,44 @@ function mergeLibraryPrints(statements) {
   return merged;
 }
 
-// Read library calls as neutral collection operations and print statements.
-export function recognizeCommonLibrary(program, { from } = {}) {
-  const ownFunctions = new Set(program.functions.map((item) => item.name));
-  const luaLibrary =
-    splitVersion(from ?? '').id === 'lua' &&
-    program.main.statements.some(
+function loadsLibrary(call, callee, path) {
+  return (
+    call?.kind === 'Call' &&
+    call.callee === callee &&
+    call.arguments.length === 1 &&
+    call.arguments[0].kind === 'Text' &&
+    call.arguments[0].value === path
+  );
+}
+
+function loadsIoLibrary(program, id, ownFunctions) {
+  const statements = program.main.statements;
+  if (id === 'lua') {
+    return statements.some(
       ({ kind, name, value }) =>
         kind === 'Declaration' &&
         name === 'common_library' &&
-        value?.kind === 'Call' &&
-        value.callee === 'require' &&
-        value.arguments.length === 1 &&
-        value.arguments[0].kind === 'Text' &&
-        value.arguments[0].value === 'common_library'
+        loadsLibrary(value, 'require', 'common_library')
     );
+  }
+  if (id === 'julia' && !ownFunctions.has('include')) {
+    return statements.some(
+      ({ kind, expression }) =>
+        kind === 'Evaluate' &&
+        loadsLibrary(expression, 'include', 'common_library.jl')
+    );
+  }
+  return false;
+}
+
+// Read library calls as neutral collection operations and print statements.
+export function recognizeCommonLibrary(program, { from } = {}) {
+  const ownFunctions = new Set(program.functions.map((item) => item.name));
+  const callLoadedLibrary = loadsIoLibrary(
+    program,
+    splitVersion(from ?? '').id,
+    ownFunctions
+  );
   const imported =
     program.imports.some(isLibraryImport) ||
     program.main.statements.some(isLibraryLoad);
@@ -205,7 +228,13 @@ export function recognizeCommonLibrary(program, { from } = {}) {
     const io =
       imported &&
       mayRead(current) &&
-      recognizeIo(current, program, from, operationOf(current), luaLibrary);
+      recognizeIo(
+        current,
+        program,
+        from,
+        operationOf(current),
+        callLoadedLibrary
+      );
     return io || collection || recognizeOutput(current, mayRead);
   });
   const leanArguments =

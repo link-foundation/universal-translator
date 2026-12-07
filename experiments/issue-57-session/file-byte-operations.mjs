@@ -40,6 +40,7 @@ for (const engine of engines) {
     'nim',
     'd',
     'dart',
+    'julia',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
@@ -181,3 +182,22 @@ const invalidDart = observeProgram(invalidDartWrite, 'dart', {
 assert.equal(invalidDart.stdout, 'invalid byte\n');
 assert.deepEqual(invalidDart.files, [['output.bin', Buffer.from([255, 0])]]);
 console.log('PASS dart rejected invalid bytes before writing');
+
+const invalidJuliaWrite = `include("common_library.jl")
+
+contents = read_file_bytes("output.bin")
+contents[1] = 256
+try
+    write_file_bytes("output.bin", contents)
+catch error
+    error isa InexactError || rethrow()
+    print_line("invalid byte")
+end
+`;
+const invalidJulia = observeProgram(invalidJuliaWrite, 'julia', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(invalidJulia.stdout, 'invalid byte\n');
+assert.deepEqual(invalidJulia.files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS julia rejected invalid bytes before writing');
