@@ -118,6 +118,12 @@ try {
     ['committed Java 8', join(fixtures, 'StackArithmetic.class'), arithmetic],
     ['committed Java 8', join(fixtures, 'LocalIncrement.class'), increment],
     ['committed Java 8', join(fixtures, 'IntegerBranches.class'), '7\n7\n'],
+    [
+      'committed Java 8',
+      join(fixtures, 'EarlyReturns.class'),
+      'zero\nnonzero\n-1\n0\n1\n-64\n1\npositive\nzero or negative\n',
+      ['javascript', 'python'],
+    ],
     ['committed Java 8', join(fixtures, 'IntegerLoops.class'), '1\n2\n2\n3\n'],
     [
       'committed Java 8',

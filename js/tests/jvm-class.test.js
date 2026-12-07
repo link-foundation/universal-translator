@@ -303,6 +303,57 @@ describe('JVM private static methods', () => {
   });
 });
 
+describe('JVM early method returns', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/EarlyReturns.class',
+      import.meta.url
+    )
+  );
+
+  it('lifts conditional void, int, long and text returns', () => {
+    const counts = readJvmClass(source)
+      .functions.map(
+        ({ code }) =>
+          code.filter(
+            ([kind]) => kind === 'return' || kind === 'return-nothing'
+          ).length
+      )
+      .sort();
+    expect(counts).toEqual([2, 2, 2, 3]);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(source);
+    for (const language of ['javascript', 'python']) {
+      const written = translator.translateJvmClass(source, language);
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+  });
+
+  it('validates early returns against the descriptor and operand stack', () => {
+    const negative = [0x9c, 0, 5, 0x02, 0xac];
+    for (const [original, replacement, message] of [
+      [negative, [0x9c, 0, 5, 0x02, 0xb1], 'return does not match'],
+      [
+        negative,
+        [0x9c, 0, 5, 0xac, 0xac],
+        'return must end the current region',
+      ],
+      [
+        [0x14, 0, 23, 0xad],
+        [0x11, 0xff, 0xc0, 0xad],
+        'expected long on the instruction stack',
+      ],
+    ]) {
+      assert.throws(
+        () => readJvmClass(replaceBytes(original, replacement, source)),
+        (error) => error.message.includes(message)
+      );
+    }
+  });
+});
+
 describe('JVM text builders', () => {
   it('lifts independent objects, aliases, nested appends and text snapshots', () => {
     const { main } = readJvmClass(stringBuilders);

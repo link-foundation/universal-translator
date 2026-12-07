@@ -37,6 +37,7 @@ export { jvmClassEntryPoint } from './machine-reader-jvm-pool.js';
 const maxBytes = 4 * 1024 * 1024;
 const maxInstructions = 512;
 const maxBranchDepth = 32;
+const returned = Symbol('returned');
 const argumentsClass = 'class:[Ljava/lang/String;';
 const verificationKinds = [
   'top',
@@ -1177,20 +1178,26 @@ class MethodBody {
     const then = this.locals;
     this.locals = incoming;
     this.code.push(['jump', done], ['label', otherwise]);
-    if (join > limit) {
-      const elseExit = this.section(limit, limit, undefined, sharedExit);
-      if (join !== sharedExit || elseExit !== join) {
+    let elseExit;
+    if (typeof join === 'number' && join > limit) {
+      elseExit = this.section(limit, limit, undefined, sharedExit);
+      if (join !== sharedExit || (elseExit !== join && elseExit !== returned)) {
         throw this.reader.error('conditional arms must reach the shared join');
       }
       this.requireEmptyStack();
-    } else if (join !== undefined) {
-      this.section(join);
+    } else if (typeof join === 'number') {
+      elseExit = this.section(join);
       this.requireEmptyStack();
     }
-    this.mergeLocals(then);
+    // A returning arm cannot supply locals to the surviving path.
+    if (elseExit === returned) {
+      this.locals = then;
+    } else if (join !== returned) {
+      this.mergeLocals(then);
+    }
     this.code.push(['label', done]);
     this.branchDepth -= 1;
-    return join > limit ? join : undefined;
+    return typeof join === 'number' && join > limit ? join : undefined;
   }
 
   requireEmptyStack() {
@@ -1223,9 +1230,12 @@ class MethodBody {
         continue;
       }
       const opcode = this.nextOpcode();
-      if (opcode >= 0xac && opcode <= 0xb1 && !this.branchDepth) {
+      if (opcode >= 0xac && opcode <= 0xb1) {
+        if (reader.offset !== end) {
+          throw reader.error('return must end the current region');
+        }
         this.returnInstruction(opcode);
-        return;
+        return returned;
       }
       if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
         return this.forwardTarget(position, jumpLimit, sharedExit);

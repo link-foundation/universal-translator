@@ -3,6 +3,13 @@
 use super::{Instruction, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SectionExit {
+    FallThrough,
+    Jump(usize),
+    Return,
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Loop {
     pub(super) header: usize,
@@ -175,14 +182,22 @@ impl MainBody<'_, '_, '_> {
             Push(0.0),
             CompareJump("equal", done.clone()),
         ]);
-        self.section(condition, None, Some(header), None)?;
+        let condition_exit = self.section(condition, None, Some(header), None)?;
+        self.reader.expect(
+            condition_exit == SectionExit::FallThrough,
+            "loop condition must reach the guard",
+        )?;
         self.validate_frame()?;
         let opcode = self.reader.u1()?;
         self.forward_target(condition, exit, None)?;
         let relation = self.branch_condition(opcode)?;
         self.require_empty_stack()?;
         self.code.push(CompareJump(relation, stop.clone()));
-        self.section(backedge, None, None, None)?;
+        let body_exit = self.section(backedge, None, None, None)?;
+        self.reader.expect(
+            body_exit == SectionExit::FallThrough,
+            "loop body must reach the backedge",
+        )?;
         self.validate_frame()?;
         self.reader.take(3)?;
         self.require_empty_stack()?;

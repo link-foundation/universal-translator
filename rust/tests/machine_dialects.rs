@@ -730,6 +730,57 @@ fn lifts_jvm_methods_with_checked_exception_declarations() {
 }
 
 #[test]
+fn lifts_jvm_conditional_void_integer_long_and_text_returns() {
+    let bytes = include_bytes!("../../examples/programs/binary/EarlyReturns.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    let mut return_counts: Vec<_> = machine
+        .functions
+        .iter()
+        .map(|procedure| {
+            procedure
+                .code
+                .iter()
+                .filter(|op| matches!(op, Instruction::Return | Instruction::ReturnNothing))
+                .count()
+        })
+        .collect();
+    return_counts.sort_unstable();
+    assert_eq!(return_counts, [2, 2, 2, 3]);
+    let translator = Translator::new();
+    let meta = translator.to_meta_jvm_class(bytes).unwrap();
+    for language in ["javascript", "python"] {
+        let written = translator
+            .translate_jvm_class(bytes, language, Options::default())
+            .unwrap();
+        let read_back = translator.to_meta(&written, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+
+    let negative = [0x9c, 0, 5, 0x02, 0xac];
+    for (original, replacement, message) in [
+        (
+            &negative[..],
+            &[0x9c, 0, 5, 0x02, 0xb1][..],
+            "return does not match",
+        ),
+        (
+            &negative[..],
+            &[0x9c, 0, 5, 0xac, 0xac][..],
+            "return must end the current region",
+        ),
+        (
+            &[0x14, 0, 23, 0xad][..],
+            &[0x11, 0xff, 0xc0, 0xad][..],
+            "expected long on the instruction stack",
+        ),
+    ] {
+        let invalid = replace_jvm_bytes(bytes, original, replacement);
+        let error = read_jvm_class(&invalid).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
 fn lifts_jvm_primitive_arrays_with_zero_fill_aliasing_and_ordered_mutation() {
     let source = JVM_PRIMITIVE_ARRAYS;
     let code = read_jvm_class(source).unwrap().main.code;

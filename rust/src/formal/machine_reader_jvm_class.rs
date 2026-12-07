@@ -20,6 +20,7 @@ mod flow;
 mod methods;
 #[path = "machine_reader_jvm_text.rs"]
 mod text;
+use flow::SectionExit;
 use methods::{Method, read_methods};
 
 const MAX_BYTES: usize = 4 * 1024 * 1024;
@@ -1266,20 +1267,28 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             Instruction::Label(otherwise),
         ]);
         let mut exit = None;
-        if let Some(join) = join {
+        let mut else_exit = SectionExit::FallThrough;
+        if let SectionExit::Jump(join) = join {
             if join > limit {
-                let else_exit = self.section(limit, Some(limit), None, shared_exit)?;
+                else_exit = self.section(limit, Some(limit), None, shared_exit)?;
                 self.reader.expect(
-                    Some(join) == shared_exit && else_exit == Some(join),
+                    Some(join) == shared_exit
+                        && (else_exit == SectionExit::Return
+                            || else_exit == SectionExit::Jump(join)),
                     "conditional arms must reach the shared join",
                 )?;
                 exit = Some(join);
             } else {
-                self.section(join, None, None, None)?;
+                else_exit = self.section(join, None, None, None)?;
             }
             self.require_empty_stack()?;
         }
-        self.merge_locals(then);
+        // A returning arm cannot supply locals to the surviving path.
+        if else_exit == SectionExit::Return {
+            self.locals = then;
+        } else if join != SectionExit::Return {
+            self.merge_locals(then);
+        }
         self.code.push(Instruction::Label(done));
         self.branch_depth -= 1;
         Ok(exit)
@@ -1298,7 +1307,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         jump_limit: Option<usize>,
         current_loop: Option<usize>,
         shared_exit: Option<usize>,
-    ) -> Result<Option<usize>> {
+    ) -> Result<SectionExit> {
         while self.reader.offset < end {
             self.validate_frame()?;
             let position = self.reader.offset;
@@ -1314,9 +1323,13 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 "new StringBuilder requires immediate construction",
             )?;
             match opcode {
-                0xac..=0xb1 if self.branch_depth == 0 => {
+                0xac..=0xb1 => {
+                    self.reader.expect(
+                        self.reader.offset == end,
+                        "return must end the current region",
+                    )?;
                     self.return_value(opcode)?;
-                    return Ok(None);
+                    return Ok(SectionExit::Return);
                 }
                 0xa7 if position + 3 == end && jump_limit.is_some() => {
                     return self
@@ -1325,11 +1338,11 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                             jump_limit.expect("a trailing jump is allowed"),
                             shared_exit,
                         )
-                        .map(Some);
+                        .map(SectionExit::Jump);
                 }
                 0x99..=0xa4 => {
                     if let Some(exit) = self.branch(opcode, position, end, shared_exit)? {
-                        return Ok(Some(exit));
+                        return Ok(SectionExit::Jump(exit));
                     }
                 }
                 _ => self.instruction(opcode)?,
@@ -1339,7 +1352,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             self.reader.offset == end && self.branch_depth > 0,
             "expected an instruction boundary or terminal return",
         )?;
-        Ok(None)
+        Ok(SectionExit::FallThrough)
     }
 
     fn return_value(&mut self, opcode: u8) -> Result<()> {

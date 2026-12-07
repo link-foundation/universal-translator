@@ -93,14 +93,18 @@ export function liftJvmLoop(
   const done = `jvm_loop_done${header}`;
   code.push(['push', 1], ['store', guard], ['label', top]);
   code.push(['load', guard], ['push', 0], ['compare-jump', 'equal', done]);
-  body.section(condition, undefined, header);
+  if (body.section(condition, undefined, header) !== undefined) {
+    throw reader.error('loop condition must reach the guard');
+  }
   body.validateFrame();
   const opcode = reader.u1();
   body.forwardTarget(condition, exit);
   const relation = body.branchCondition(opcode);
   body.requireEmptyStack();
   code.push(['compare-jump', relation, stop]);
-  body.section(backedge);
+  if (body.section(backedge) !== undefined) {
+    throw reader.error('loop body must reach the backedge');
+  }
   body.validateFrame();
   reader.take(3);
   body.requireEmptyStack();

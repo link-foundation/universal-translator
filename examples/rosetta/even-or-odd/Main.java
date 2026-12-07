@@ -2,9 +2,9 @@ public class Main {
     private static void parity(int value) {
         if (value % 2 != 0) {
             System.out.println("odd");
-        } else {
-            System.out.println("even");
+            return;
         }
+        System.out.println("even");
     }
 
     public static void main(String[] args) {

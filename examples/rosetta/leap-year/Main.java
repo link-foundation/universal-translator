@@ -2,13 +2,17 @@ public class Main {
     private static void classification(int year) {
         if (year % 400 == 0) {
             System.out.println("leap");
-        } else if (year % 100 == 0) {
-            System.out.println("common");
-        } else if (year % 4 == 0) {
-            System.out.println("leap");
-        } else {
-            System.out.println("common");
+            return;
         }
+        if (year % 100 == 0) {
+            System.out.println("common");
+            return;
+        }
+        if (year % 4 == 0) {
+            System.out.println("leap");
+            return;
+        }
+        System.out.println("common");
     }
 
     public static void main(String[] args) {
