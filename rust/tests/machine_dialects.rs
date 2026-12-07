@@ -39,6 +39,26 @@ const WASM_MEMORY_COPY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
 
 #[test]
+fn lifts_a_machine_conditional_whose_first_arm_returns_directly() {
+    let translator = Translator::new();
+    let jasmin = include_str!("../../experiments/issue-57-session/JasminReturnGuard.j");
+    let expected = "function clamp(value, maximum) { if (value > maximum) { return maximum; } return value; }\n\nconsole.log(clamp(47, 11));";
+    assert_eq!(
+        translator
+            .translate(jasmin, "jvm", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(expected, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
+    let falls_through = jasmin.replace("    lreturn\nwithin_limit:", "    pop2\nwithin_limit:");
+    let error = translator
+        .translate(&falls_through, "jvm", "javascript", Mode::default())
+        .unwrap_err();
+    assert!(error.to_string().contains("has no jump to its end"));
+}
+
+#[test]
 fn round_trips_webassembly_text_file_byte_arrays() {
     let source = r#"import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");

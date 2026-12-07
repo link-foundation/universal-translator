@@ -54,6 +54,28 @@ const withoutComments = (text) =>
     .filter((line) => !/^\s*(?:\/\/|;;?|#)/.test(line))
     .join('\n');
 
+it('lifts a machine conditional whose first arm returns directly', () => {
+  const jasmin = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/JasminReturnGuard.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected =
+    'function clamp(value, maximum) { if (value > maximum) { return maximum; } return value; }\n\nconsole.log(clamp(47, 11));';
+  expect(translator.translate(jasmin, 'jvm', 'javascript')).toBe(
+    translator.translate(expected, 'javascript', 'javascript')
+  );
+  expect(() =>
+    translator.translate(
+      jasmin.replace('    lreturn\nwithin_limit:', '    pop2\nwithin_limit:'),
+      'jvm',
+      'javascript'
+    )
+  ).toThrow('has no jump to its end');
+});
+
 it('lifts the CIL string WriteLine overload and its newline', () => {
   const hello = readFileSync(
     new URL('../../examples/rosetta/hello-world/Greeting.il', import.meta.url),

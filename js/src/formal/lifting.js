@@ -688,7 +688,7 @@ class FunctionLifting {
             )
           );
         } else {
-          index = this.branch(found, lifted);
+          index = this.branch(found, lifted, end);
         }
       } else {
         lifted.instruction(operation, operands, lifted.origin);
@@ -716,15 +716,23 @@ class FunctionLifting {
   }
 
   // condition → O; then; jump D; label O; otherwise; label D
-  branch({ condition, end, falseLabel }, lifted) {
+  // A return at the end of the true arm needs no jump over the false label.
+  branch({ condition, end, falseLabel }, lifted, limit) {
     const otherwise = this.labelIndex(falseLabel);
     const [jump, done] = this.at(otherwise - 1);
-    if (jump !== 'jump') {
+    const returns =
+      otherwise > end &&
+      otherwise < limit &&
+      ['return', 'return-nothing'].includes(jump);
+    if (jump !== 'jump' && !returns) {
       throw liftError(`the "if" before "${falseLabel}" has no jump to its end`);
     }
-    const doneIndex = this.labelIndex(done);
-    const then = this.block(end, otherwise - 1, lifted.scope);
-    const rest = this.block(otherwise + 1, doneIndex, lifted.scope);
+    const doneIndex = returns ? otherwise : this.labelIndex(done);
+    const then = this.block(
+      end,
+      returns ? otherwise : otherwise - 1,
+      lifted.scope
+    );
     const statement = withOrigin(
       { kind: 'If', condition, then },
       combineOrigins([
@@ -734,10 +742,13 @@ class FunctionLifting {
         ),
       ])
     );
-    if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
-      statement.otherwise = rest.statements[0];
-    } else if (rest.statements.length) {
-      statement.otherwise = rest;
+    if (!returns) {
+      const rest = this.block(otherwise + 1, doneIndex, lifted.scope);
+      if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
+        statement.otherwise = rest.statements[0];
+      } else if (rest.statements.length) {
+        statement.otherwise = rest;
+      }
     }
     lifted.add(statement);
     return doneIndex + 1;

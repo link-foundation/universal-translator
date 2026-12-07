@@ -810,7 +810,7 @@ impl<'a> FunctionLifting<'a> {
                         condition.origin = combine_origins(&origins);
                         lifted.stack.push(condition);
                     } else {
-                        index = self.branch(found, &mut lifted)?;
+                        index = self.branch(found, &mut lifted, end)?;
                     }
                 }
                 other => {
@@ -837,18 +837,24 @@ impl<'a> FunctionLifting<'a> {
     }
 
     /// condition → O; then; jump D; label O; otherwise; label D
-    fn branch(&self, found: Found, lifted: &mut BlockLifting) -> Result<usize> {
+    /// A return at the end of the true arm needs no jump over the false label.
+    fn branch(&self, found: Found, lifted: &mut BlockLifting, limit: usize) -> Result<usize> {
         let otherwise = self.label_index(&found.false_label)?;
-        let Some(Instruction::Jump(done)) = otherwise.checked_sub(1).and_then(|at| self.at(at))
-        else {
-            return Err(lift_error(format!(
-                "the \"if\" before \"{}\" has no jump to its end",
-                found.false_label
-            )));
+        let (then_end, done_index) = match otherwise.checked_sub(1).and_then(|at| self.at(at)) {
+            Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
+            Some(Instruction::Return | Instruction::ReturnNothing)
+                if found.end < otherwise && otherwise < limit =>
+            {
+                (otherwise, otherwise)
+            }
+            _ => {
+                return Err(lift_error(format!(
+                    "the \"if\" before \"{}\" has no jump to its end",
+                    found.false_label
+                )));
+            }
         };
-        let done_index = self.label_index(done)?;
-        let then = self.block(found.end, otherwise - 1, &lifted.scope)?;
-        let rest = self.block(otherwise + 1, done_index, &lifted.scope)?;
+        let then = self.block(found.end, then_end, &lifted.scope)?;
         let mut statement = Node::new("If")
             .with("condition", found.condition)
             .with("then", then);
@@ -857,11 +863,14 @@ impl<'a> FunctionLifting<'a> {
             origins.extend(instruction_origins(&self.item.code[index]));
         }
         statement.origin = combine_origins(&origins);
-        let mut rest_statements = rest.node_list("statements");
-        if rest_statements.len() == 1 && rest_statements[0].is("If") {
-            statement.set("otherwise", rest_statements.remove(0));
-        } else if !rest_statements.is_empty() {
-            statement.set("otherwise", rest);
+        if then_end != otherwise {
+            let rest = self.block(otherwise + 1, done_index, &lifted.scope)?;
+            let mut rest_statements = rest.node_list("statements");
+            if rest_statements.len() == 1 && rest_statements[0].is("If") {
+                statement.set("otherwise", rest_statements.remove(0));
+            } else if !rest_statements.is_empty() {
+                statement.set("otherwise", rest);
+            }
         }
         lifted.add(statement);
         Ok(done_index + 1)
