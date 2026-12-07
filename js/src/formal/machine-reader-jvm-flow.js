@@ -279,8 +279,18 @@ function rangeControls(body, header, condition, backedge) {
   return { cursor, term, ...literals, bodyStart, advance };
 }
 
+function termBounds(start, end, step) {
+  const forward = step > 0n;
+  const distance = forward ? end - start : start - end;
+  const stride = forward ? step : -step;
+  const hops = distance > 0n ? (distance - 1n) / stride : 0n;
+  const last = start + step * hops;
+  return forward ? [start, last] : [last, start];
+}
+
 function liftJvmRange(body, range, header, exit, entry) {
-  const { cursor, term, end, step, relation, bodyStart, advance } = range;
+  const { cursor, term, start, end, step, relation, bodyStart, advance } =
+    range;
   const { code, reader } = body;
   const cursorSlot = body.slots[cursor];
   const termSlot = body.slots[term];
@@ -293,7 +303,7 @@ function liftJvmRange(body, range, header, exit, entry) {
     'instruction stack exceeds max_stack'
   );
   body.validateLocal(term, 'long', body.locals[term]);
-  body.push({ type: 'long', width: 2 });
+  body.push({ type: 'long', width: 2, bounds: termBounds(start, end, step) });
   code.push(['label', top], ['load', cursorSlot], ['push', Number(end)]);
   code.push(['compare-jump', relation, done], ['load', cursorSlot]);
   body.storeLocal(term, 'long', termSlot, undefined);
@@ -343,7 +353,7 @@ export function liftJvmLoop(
       local?.type === 'int' ||
       (local?.type === 'long' && changedSlots.has(slot))
     ) {
-      return { ...local, value: undefined };
+      return { ...local, value: undefined, bounds: undefined };
     }
     return local;
   });

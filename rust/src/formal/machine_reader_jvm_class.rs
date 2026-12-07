@@ -352,7 +352,7 @@ struct TextLocal {
 
 #[derive(Clone, Copy)]
 enum Value<'a> {
-    Number(Kind, Option<i64>),
+    Number(Kind, Option<IntegerBounds>),
     LongComparison,
     Array { id: usize, load: usize },
     Builder(usize),
@@ -379,11 +379,30 @@ impl Value<'_> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+struct IntegerBounds {
+    lower: i64,
+    upper: i64,
+}
+
+impl IntegerBounds {
+    fn exact(value: i64) -> Self {
+        Self {
+            lower: value,
+            upper: value,
+        }
+    }
+
+    fn single(self) -> Option<i64> {
+        (self.lower == self.upper).then_some(self.lower)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Local {
     Empty,
     Reserved,
     Arguments,
-    Integer(Kind, Option<i64>),
+    Integer(Kind, Option<IntegerBounds>),
     Double,
     Array(usize),
     Builder(usize),
@@ -477,12 +496,16 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         Ok(value)
     }
 
-    fn number(&mut self, kind: Kind) -> Result<Option<i64>> {
+    fn number_bounds(&mut self, kind: Kind) -> Result<Option<IntegerBounds>> {
         match self.pop(kind)? {
             Value::Number(_, value) => Ok(value),
             Value::Utf16Length(_) => Ok(None),
             _ => Err(self.reader.error("expected an integer")),
         }
+    }
+
+    fn number(&mut self, kind: Kind) -> Result<Option<i64>> {
+        Ok(self.number_bounds(kind)?.and_then(IntegerBounds::single))
     }
 
     fn push_integer(
@@ -492,16 +515,33 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         instruction: Instruction,
         materialize: bool,
     ) -> Result<()> {
+        self.push_integer_bounds(
+            kind,
+            value.map(IntegerBounds::exact),
+            instruction,
+            materialize,
+        )
+    }
+
+    fn push_integer_bounds(
+        &mut self,
+        kind: Kind,
+        bounds: Option<IntegerBounds>,
+        instruction: Instruction,
+        materialize: bool,
+    ) -> Result<()> {
         let range = if kind == Kind::Long {
             -(MAX_SAFE_INTEGER as i64)..=MAX_SAFE_INTEGER as i64
         } else {
             i64::from(i32::MIN)..=i64::from(i32::MAX)
         };
         self.reader.expect(
-            value.is_none_or(|value| range.contains(&value)),
+            bounds.is_none_or(|bounds| {
+                range.contains(&bounds.lower) && range.contains(&bounds.upper)
+            }),
             "integer result exceeds the portable signed range",
         )?;
-        self.push(Value::Number(kind, value))?;
+        self.push(Value::Number(kind, bounds))?;
         self.code.push(instruction);
         if materialize {
             self.materialize(None);
@@ -550,7 +590,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         let Some(Local::Integer(Kind::Int, value)) = self.locals.get_mut(slot) else {
             return Err(self.reader.error("iinc requires an initialized int local"));
         };
-        *value = value.map(|value| i64::from((value as i32).wrapping_add(amount)));
+        *value = value
+            .and_then(IntegerBounds::single)
+            .map(|value| IntegerBounds::exact(i64::from((value as i32).wrapping_add(amount))));
         self.uses_i32_add = true;
         let slot = self.slots[slot];
         self.code.extend([
@@ -630,14 +672,14 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.locals[slot] = Local::Double;
                 self.set_slot_type(mapped, "real");
             } else {
-                self.locals[slot] = Local::Integer(kind, self.number(kind)?);
+                self.locals[slot] = Local::Integer(kind, self.number_bounds(kind)?);
             }
             if kind.width() == 2 {
                 self.locals[slot + 1] = Local::Reserved;
             }
             self.code.push(Instruction::Store(mapped));
-        } else if let Local::Integer(_, value) = previous {
-            self.push_integer(kind, value, Instruction::Load(mapped), true)?;
+        } else if let Local::Integer(_, bounds) = previous {
+            self.push_integer_bounds(kind, bounds, Instruction::Load(mapped), true)?;
         } else if previous == Local::Double {
             self.push_double(Instruction::Load(mapped), true)?;
         } else if previous == Local::Text {
@@ -701,6 +743,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     }
 
     fn arithmetic(&mut self, opcode: u8) -> Result<()> {
+        if opcode == 0x61 {
+            return self.long_addition();
+        }
         if matches!(opcode, 0x60 | 0x64 | 0x68) {
             return self.i32_arithmetic(opcode);
         }
@@ -922,8 +967,8 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             0x63 | 0x67 | 0x6b | 0x77 => self.double_arithmetic(opcode)?,
             0x84 => self.increment(false)?,
             0x85 => {
-                let value = self.number(Kind::Int)?;
-                self.push(Value::Number(Kind::Long, value))?;
+                let bounds = self.number_bounds(Kind::Int)?;
+                self.push(Value::Number(Kind::Long, bounds))?;
             }
             0x94 => {
                 self.reader.expect(

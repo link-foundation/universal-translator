@@ -329,12 +329,20 @@ it('lifts private signed long ranges from legacy JVM classes', () => {
   ).toBe('7\n5\n3\n1\n-3\n0\n9007199254740990\n');
 
   const reversedGuard = replaceBytes([0x94, 0x9e, 0, 21], [0x94, 0x9c], source);
-  const cursorRead = replaceBytes([0x21, 0xb6, 0, 24], [0x1f], source);
+  const cursorRead = replaceBytes([0x21, 0xb6, 0, 26], [0x1f], source);
   for (const invalid of [reversedGuard, cursorRead]) {
     expect(() => readJvmClass(invalid)).toThrow(
       'arithmetic with variable integers is unsupported'
     );
   }
+  const overflow = replaceBytes(
+    [0x16, 11, 0x14, 0, 21, 0x61],
+    [0x16, 11, 0x14, 0, 14],
+    source
+  );
+  expect(() => readJvmClass(overflow)).toThrow(
+    'integer result exceeds the portable signed range'
+  );
 });
 
 describe('JVM class files', () => {

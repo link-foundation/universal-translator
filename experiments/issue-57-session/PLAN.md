@@ -257,8 +257,10 @@ output and pre-tested integer loops. They read long comparisons used by
 branches. They accept known long values up to the portable integer limits,
 reject arithmetic results that leave that range, and retain known long
 locals with no writes inside a pre-tested loop. Private literal ranges with
-either sign now match native outputs in both engines. The full signed range
-probe still needs to prove the bounds of the variable operands in its body.
+either sign now match native outputs in both engines. Exact term bounds prove
+addition in nested range bodies. The assembled example verifies native output
+and recursive read-back from the class in all four writer-reader pairings.
+The original Python's ontology still differs in names and temporary locals.
 [Jasmin range probe](machine-stepped-jvm-binary.mjs)
 
 Loops/For with a specified step has a partial contract. The two independent

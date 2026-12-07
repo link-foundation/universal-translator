@@ -2,7 +2,7 @@
 .super java/lang/Object
 
 .method public static main([Ljava/lang/String;)V
-  .limit stack 4
+  .limit stack 5
   .limit locals 13
   ldc2_w 7
   lstore_1
@@ -51,6 +51,8 @@ limit:
   lstore 11
   getstatic java/lang/System/out Ljava/io/PrintStream;
   lload 11
+  ldc2_w 0
+  ladd
   invokevirtual java/io/PrintStream/println(J)V
   lload 9
   ldc2_w 9007199254740991

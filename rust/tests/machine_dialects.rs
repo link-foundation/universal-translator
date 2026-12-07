@@ -1008,7 +1008,7 @@ fn lifts_private_signed_long_ranges_from_legacy_jvm_classes() {
 
     for invalid in [
         replace_jvm_bytes(source, &[0x94, 0x9e, 0, 21], &[0x94, 0x9c]),
-        replace_jvm_bytes(source, &[0x21, 0xb6, 0, 24], &[0x1f]),
+        replace_jvm_bytes(source, &[0x21, 0xb6, 0, 26], &[0x1f]),
     ] {
         let error = read_jvm_class(&invalid).unwrap_err().to_string();
         assert!(
@@ -1016,6 +1016,16 @@ fn lifts_private_signed_long_ranges_from_legacy_jvm_classes() {
             "{error}"
         );
     }
+    let overflow = replace_jvm_bytes(
+        source,
+        &[0x16, 11, 0x14, 0, 21, 0x61],
+        &[0x16, 11, 0x14, 0, 14],
+    );
+    let error = read_jvm_class(&overflow).unwrap_err().to_string();
+    assert!(
+        error.contains("integer result exceeds the portable signed range"),
+        "{error}"
+    );
 }
 
 #[test]

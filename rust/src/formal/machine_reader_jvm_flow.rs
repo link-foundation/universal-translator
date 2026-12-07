@@ -1,7 +1,8 @@
 //! JVM control-flow boundaries and structured loops.
 
 use super::{
-    Constant, Instruction, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result, Value,
+    Constant, Instruction, IntegerBounds, Kind, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result,
+    Value,
 };
 use crate::meta::MAX_SAFE_INTEGER;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,11 +33,32 @@ pub(super) struct ControlFlow {
 struct LiteralRange {
     cursor: usize,
     term: usize,
+    start: i64,
     end: i64,
     step: i64,
     relation: &'static str,
     body_start: usize,
     advance: usize,
+}
+
+impl LiteralRange {
+    fn term_bounds(&self) -> IntegerBounds {
+        let distance = if self.step > 0 {
+            self.end - self.start
+        } else {
+            self.start - self.end
+        };
+        let hops = if distance > 0 {
+            (distance - 1) / self.step.abs()
+        } else {
+            0
+        };
+        let last = self.start + self.step * hops;
+        IntegerBounds {
+            lower: self.start.min(last),
+            upper: self.start.max(last),
+        }
+    }
 }
 
 fn instruction_size(bytes: &[u8], position: usize) -> usize {
@@ -229,7 +251,11 @@ impl MainBody<'_, '_, '_> {
             || ![copy, advance]
                 .into_iter()
                 .all(|position| long_local(bytes, position, false) == Some(cursor))
-            || self.locals.get(cursor) != Some(&Local::Integer(Kind::Long, Some(start)))
+            || self.locals.get(cursor)
+                != Some(&Local::Integer(
+                    Kind::Long,
+                    Some(IntegerBounds::exact(start)),
+                ))
             || self.locals.get(term) != Some(&Local::Empty)
         {
             return None;
@@ -246,6 +272,7 @@ impl MainBody<'_, '_, '_> {
         private.then_some(LiteralRange {
             cursor,
             term,
+            start,
             end,
             step,
             relation,
@@ -270,7 +297,7 @@ impl MainBody<'_, '_, '_> {
             CompareJump(range.relation, done.clone()),
             Load(cursor),
         ]);
-        self.push(Value::Number(Kind::Long, None))?;
+        self.push(Value::Number(Kind::Long, Some(range.term_bounds())))?;
         self.local((range.term, Kind::Long, true))?;
         self.branch_locals.remove(&cursor);
         self.branch_locals.remove(&term);

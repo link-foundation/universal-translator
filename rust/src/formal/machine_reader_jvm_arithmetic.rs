@@ -1,10 +1,30 @@
 use super::{
-    ADD_HELPER, DIVIDE_HELPER, Instruction, Kind, MULTIPLY_HELPER, MainBody, Procedure,
-    REMAINDER_HELPER, Result, SUBTRACT_HELPER,
+    ADD_HELPER, DIVIDE_HELPER, Instruction, IntegerBounds, Kind, MULTIPLY_HELPER, MainBody,
+    Procedure, REMAINDER_HELPER, Result, SUBTRACT_HELPER,
 };
 use crate::formal::machine_reader_shared::procedure;
 
 impl MainBody<'_, '_, '_> {
+    pub(super) fn long_addition(&mut self) -> Result<()> {
+        let right = self.number_bounds(Kind::Long)?;
+        let left = self.number_bounds(Kind::Long)?;
+        let bounds = left.zip(right).map(|(left, right)| IntegerBounds {
+            // Both bounds fit the portable range, so their sum fits an i64.
+            lower: left.lower + right.lower,
+            upper: left.upper + right.upper,
+        });
+        let bounds = bounds.ok_or_else(|| {
+            self.reader
+                .error("arithmetic with variable integers is unsupported")
+        })?;
+        self.push_integer_bounds(
+            Kind::Long,
+            Some(bounds),
+            Instruction::Arithmetic("add"),
+            true,
+        )
+    }
+
     pub(super) fn i32_arithmetic(&mut self, opcode: u8) -> Result<()> {
         let right = self.number(Kind::Int)?;
         let left = self.number(Kind::Int)?;

@@ -24,6 +24,10 @@ import {
   readJvmLongComparison,
 } from './machine-reader-jvm-flow.js';
 import {
+  pushJvmLongBounds,
+  readJvmLongAddition,
+} from './machine-reader-jvm-arithmetic.js';
+import {
   invokeJvmStringMethod,
   stringClass,
 } from './machine-reader-jvm-text.js';
@@ -200,9 +204,9 @@ function mergeLocal(first, second) {
       return first;
     case 'int':
     case 'long':
-      return first.value === second.value
+      return first.value === second.value && first.bounds === second.bounds
         ? first
-        : { ...first, value: undefined };
+        : { ...first, value: undefined, bounds: undefined };
     default:
       return undefined;
   }
@@ -441,6 +445,8 @@ class MethodBody {
       this.materialize('text');
     } else if (type === 'double') {
       this.pushDouble(['load', mapped], true);
+    } else if (previous.bounds) {
+      pushJvmLongBounds(this, previous.bounds, ['load', mapped]);
     } else {
       this.pushInteger(type, previous.value, ['load', mapped], true);
     }
@@ -673,6 +679,10 @@ class MethodBody {
   }
 
   arithmetic(opcode) {
+    if (opcode === 0x61) {
+      readJvmLongAddition(this);
+      return;
+    }
     if (wrappingI32Opcodes.has(opcode)) {
       this.i32Arithmetic(opcode);
       return;
