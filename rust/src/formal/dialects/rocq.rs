@@ -389,7 +389,7 @@ fn let_statement(p: &mut Parser) -> Parsed {
 /// Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the next
 /// function of a group, and Definition main.
 fn definition(p: &mut Parser) -> Parsed {
-    p.next()?;
+    let declaration = p.next_value()?;
     let function_name = p.expect_name()?;
     let mut parameters = Vec::new();
     while p.accept("(") {
@@ -411,9 +411,24 @@ fn definition(p: &mut Parser) -> Parsed {
         p.expect("}")?;
     }
     p.expect(":")?;
+    let action = p.is("Action");
     let return_type = type_until(p, ":=")?;
     p.expect(":=")?;
-    p.accept("value");
+    while p.kind(0) == TokenType::Newline {
+        p.next()?;
+    }
+    if !p.accept("value") && declaration == "Definition" && !action && return_type != "nothing" {
+        let value = p.expression()?;
+        p.expect(".")?;
+        return Ok(Node::new("Function")
+            .with("name", function_name)
+            .with("parameters", parameters)
+            .with("returnType", return_type)
+            .with(
+                "body",
+                block(vec![Node::new("Return").with("value", value)]),
+            ));
+    }
     p.expect("(")?;
     let mut statements = sequence(p)?.node_list("statements");
     p.expect(")")?;
@@ -524,6 +539,13 @@ fn atom(p: &mut Parser) -> Parsed {
         p.expect(")")?;
         return Ok(inner);
     }
+    if p.accept("fun") {
+        let parameter = p.expect_name()?;
+        p.expect("=>")?;
+        return Ok(Node::new("Lambda")
+            .with("parameters", vec![parameter])
+            .with("body", p.expression()?));
+    }
     if p.accept("[") {
         let mut elements = Vec::new();
         while !p.accept("]") {
@@ -588,13 +610,25 @@ impl ParserDialect for Rocq {
         if p.is("Fixpoint") || p.is("with") || p.is("Definition") {
             return definition(p);
         }
-        if p.is("Eval")
-            && (p.is_at("compute", 1) || p.is_at("vm_compute", 1))
-            && p.is_at("in", 2)
-            && p.kind(3) == TokenType::Text
-            && p.is_at(".", 4)
-        {
-            return literal_output(p);
+        if p.is("Eval") && (p.is_at("compute", 1) || p.is_at("vm_compute", 1)) && p.is_at("in", 2) {
+            if p.kind(3) == TokenType::Text && p.is_at(".", 4) {
+                return literal_output(p);
+            }
+            if let Some(close) = p.closing_parenthesis(3)
+                && p.is_at(":", close - 2)
+                && p.is_at("Z", close - 1)
+                && p.is_at(".", close + 1)
+            {
+                p.position += 4;
+                let value = p.expression()?;
+                p.expect(":")?;
+                p.expect("Z")?;
+                p.expect(")")?;
+                p.expect(".")?;
+                return Ok(Node::new("Print")
+                    .with("value", value)
+                    .with("newline", true));
+            }
         }
         // The generated Eval command displays output from the main action.
         skip_command(p)?;

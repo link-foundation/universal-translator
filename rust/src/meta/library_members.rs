@@ -411,6 +411,67 @@ fn is_call(value: &Node, callee: &str) -> bool {
     value.is("Call") && value.str("callee") == Some(callee)
 }
 
+fn exact_arguments<'a, const N: usize>(value: &'a Node, callee: &str) -> Option<[&'a Node; N]> {
+    if !is_call(value, callee) {
+        return None;
+    }
+    value.nodes("arguments").try_into().ok()
+}
+
+fn rocq_text_length(
+    current: &Node,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    const OF_NAT: &str = "Stdlib.ZArith.BinInt.Z.of_nat";
+    if shadowed("Stdlib") || shadowed("Corelib") {
+        return None;
+    }
+    let [length] = exact_arguments(current, OF_NAT)?;
+    if let Some([sample]) = exact_arguments(length, "Stdlib.Strings.String.length") {
+        if type_of(sample).as_deref() != Some("text") {
+            return None;
+        }
+        return text_length(
+            "TextUtf8Length",
+            sample.clone(),
+            "Z.of_nat (String.length text)",
+        );
+    }
+    let [filter] = exact_arguments(length, "Stdlib.Lists.List.length")?;
+    let [predicate, characters] = exact_arguments(filter, "Stdlib.Lists.List.filter")?;
+    let [sample] = exact_arguments(characters, "Stdlib.Strings.String.list_ascii_of_string")?;
+    let parameters = predicate.texts("parameters");
+    let [parameter] = parameters.as_slice() else {
+        return None;
+    };
+    if !predicate.is("Lambda") || type_of(sample).as_deref() != Some("text") {
+        return None;
+    }
+    let [lower, upper] = exact_arguments(predicate.node("body")?, "Corelib.Init.Datatypes.orb")?;
+    let [lower_octet, lower_bound] = exact_arguments(lower, "Stdlib.ZArith.BinInt.Z.ltb")?;
+    let [upper_bound, upper_octet] = exact_arguments(upper, "Stdlib.ZArith.BinInt.Z.leb")?;
+    let matches_octet = |value: &Node| {
+        let [code] = exact_arguments(value, OF_NAT)?;
+        let [octet] = exact_arguments(code, "Stdlib.Strings.Ascii.nat_of_ascii")?;
+        (octet.is("Name") && octet.str("name") == Some(parameter)).then_some(())
+    };
+    matches_octet(lower_octet)?;
+    matches_octet(upper_octet)?;
+    if lower_bound.is("Number")
+        && lower_bound.number("value") == Some(128.0)
+        && upper_bound.is("Number")
+        && upper_bound.number("value") == Some(192.0)
+    {
+        return text_length(
+            "TextLength",
+            sample.clone(),
+            "List.filter UTF-8 start bytes",
+        );
+    }
+    None
+}
+
 fn is_text(node: &Node, value: &str) -> bool {
     node.is("Text") && node.str("value") == Some(value)
 }
@@ -863,6 +924,11 @@ pub(super) fn resolve_expression(
     }
     if !matches!(current.kind.as_str(), "Name" | "Call" | "Method") {
         return None;
+    }
+    if language == "rocq"
+        && let Some(length) = rocq_text_length(current, &type_of, &shadowed)
+    {
+        return Some(length);
     }
     let numeric = |value: &Node| matches!(type_of(value).as_deref(), Some("integer" | "real"));
     if (language == "java" && version != Some("1.4")

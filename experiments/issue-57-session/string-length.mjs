@@ -232,6 +232,23 @@ console.log(new TextEncoder().encode(sample).length);
       console.log(`PASS ${engine.name} Zig byte escapes and text boundaries`);
     }
   }
+  if (target === 'rocq') {
+    const source = independent.replaceAll('""', '"\uFEFF\u0000😀 "');
+    const javascript = task.source.replace(
+      'showLengths("");',
+      'showLengths("\\uFEFF\\u0000😀 ");'
+    );
+    const runs = [{ stdout: '5\n7\n7\n28\n9\n14\n4\n9\n' }];
+    assertBehavior(observeProgram, source, target, runs);
+    for (const engine of engines) {
+      verifyPair({ source: javascript, runs }, target, engine);
+      verifySource({ sources: { rocq: source }, runs }, target, engine);
+      const generated = engine.translate(source, target, target);
+      engine.assertMeaning(source, generated, target, target);
+      assertBehavior(observeProgram, generated, target, runs);
+      console.log(`PASS ${engine.name} Rocq byte-order mark and NUL`);
+    }
+  }
   if (target === 'gml') {
     const source = independent.replace(
       'report("");',

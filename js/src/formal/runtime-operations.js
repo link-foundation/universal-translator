@@ -14,6 +14,7 @@ const utf16Marker = 'Universal Translator UTF-16 operation:';
 const utf8Marker = 'Universal Translator UTF-8 operation:';
 const binary64Marker = 'Universal Translator binary64 operation:';
 const markers = [marker, utf16Marker, utf8Marker, binary64Marker];
+const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
     TextUtf16Length: utf16Marker,
@@ -91,6 +92,7 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
   const definitions = [];
   const bindings = [];
   const target = runtimeTarget(syntax);
+  const suffix = markerSuffix(syntax);
   if (!markers.some((label) => source.includes(label)) || !runtime(target)) {
     return { source, definitions, bindings };
   }
@@ -100,10 +102,13 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
     const prefix = markers
       .map((label) => `${syntax.lineComment} ${label} `)
       .find((candidate) => heading.startsWith(candidate));
-    if (!prefix) {
+    if (!prefix || !heading.endsWith(suffix)) {
       continue;
     }
-    const binding = heading.slice(prefix.length);
+    const binding = heading.slice(
+      prefix.length,
+      heading.length - suffix.length
+    );
     const kind = Object.keys(runtimeOperations).find(
       (kind) =>
         bindingIs(kind, binding) &&
@@ -238,7 +243,7 @@ export function runtimeOperationDefinitions(emitter) {
   for (const [kind, binding] of emitter.runtimeOperations) {
     if (supportsRuntimeOperation(kind, target)) {
       lines.push(
-        `${lineComment} ${markerFor(kind)} ${binding}`,
+        `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
         ...definition(target, kind, binding, emitter.textBuilder),
         ''
       );
@@ -269,6 +274,9 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   if (emitter.id === 'lean') {
     return emitter.application(binding, expression.arguments, 9);
+  }
+  if (emitter.id === 'rocq') {
+    return emitter.application(binding, expression.arguments, 8);
   }
   const arguments_ = expression.arguments.map((value, index) => {
     const written = emitter.expression(

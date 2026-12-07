@@ -161,6 +161,10 @@
     "TextLength": "def @NAME@ (text : String) : Int := Int.ofNat (String.length text)",
     "TextUtf8Length": "def @NAME@ (text : String) : Int := Int.ofNat (String.utf8ByteSize text)"
   },
+  "rocq": {
+    "TextLength": "Definition @NAME@ (text : string) : Z :=\n  Z.of_nat (List.length (List.filter\n    (fun octet => orb (Nat.ltb (Ascii.nat_of_ascii octet) 128)\n                      (Nat.leb 192 (Ascii.nat_of_ascii octet)))\n    (String.list_ascii_of_string text))).",
+    "TextUtf8Length": "Definition @NAME@ (text : string) : Z := Z.of_nat (String.length text)."
+  },
   "zig": {
     "TextLength": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(std.unicode.utf8CountCodepoints(text) catch unreachable);\n}",
     "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}"

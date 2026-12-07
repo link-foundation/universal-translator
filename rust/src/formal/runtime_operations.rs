@@ -23,6 +23,10 @@ fn marker_for(kind: &str) -> &'static str {
     }
 }
 
+fn marker_suffix(syntax: &Syntax) -> &'static str {
+    if syntax.id == "rocq" { " *)" } else { "" }
+}
+
 static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::new(|| {
     serde_json::from_str(include_str!(
         "../../../data/runtime/runtime-operations.json"
@@ -105,6 +109,7 @@ pub(crate) fn prepare_source(
         let Some((marker, binding)) = prefixes.iter().find_map(|(marker, prefix)| {
             heading
                 .strip_prefix(prefix)
+                .and_then(|binding| binding.strip_suffix(marker_suffix(syntax)))
                 .map(|binding| (*marker, binding))
         }) else {
             continue;
@@ -224,9 +229,10 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     for (kind, binding) in &emitter.runtime_operations {
         if let Some(body) = definition(target, kind, binding, &emitter.text_builder) {
             lines.push(format!(
-                "{} {} {binding}",
+                "{} {} {binding}{}",
                 emitter.syntax.line_comment,
-                marker_for(kind)
+                marker_for(kind),
+                marker_suffix(&emitter.syntax)
             ));
             lines.extend(body.lines().map(str::to_owned));
             lines.push(String::new());
@@ -268,6 +274,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     }
     if emitter.id() == "lean" {
         return super::dialects::lean::call(emitter, &binding, &expression.nodes("arguments"), 9.0);
+    }
+    if emitter.id() == "rocq" {
+        return super::dialects::rocq::call(emitter, &binding, &expression.nodes("arguments"), 8.0);
     }
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {

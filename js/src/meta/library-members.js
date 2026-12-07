@@ -571,6 +571,81 @@ const isCall = (value, callee, arity) =>
   value.arguments.length === arity;
 const isText = (node, value) => node?.kind === 'Text' && node.value === value;
 
+const rocqOfNat = 'Stdlib.ZArith.BinInt.Z.of_nat';
+const rocqString = 'Stdlib.Strings.String';
+
+function rocqScalarSample(length) {
+  if (!isCall(length, 'Stdlib.Lists.List.length', 1)) {
+    return undefined;
+  }
+  const [filter] = length.arguments;
+  if (!isCall(filter, 'Stdlib.Lists.List.filter', 2)) {
+    return undefined;
+  }
+  const [predicate, characters] = filter.arguments;
+  if (
+    predicate.kind !== 'Lambda' ||
+    predicate.parameters.length !== 1 ||
+    !isCall(characters, `${rocqString}.list_ascii_of_string`, 1) ||
+    !isCall(predicate.body, 'Corelib.Init.Datatypes.orb', 2)
+  ) {
+    return undefined;
+  }
+  const [parameter] = predicate.parameters;
+  const isOctet = (value) => {
+    const code = isCall(value, rocqOfNat, 1) && value.arguments[0];
+    if (!isCall(code, 'Stdlib.Strings.Ascii.nat_of_ascii', 1)) {
+      return false;
+    }
+    const [octet] = code.arguments;
+    return octet.kind === 'Name' && octet.name === parameter;
+  };
+  const [lower, upper] = predicate.body.arguments;
+  if (
+    isCall(lower, 'Stdlib.ZArith.BinInt.Z.ltb', 2) &&
+    isCall(upper, 'Stdlib.ZArith.BinInt.Z.leb', 2) &&
+    isOctet(lower.arguments[0]) &&
+    lower.arguments[1].kind === 'Number' &&
+    lower.arguments[1].value === 128 &&
+    upper.arguments[0].kind === 'Number' &&
+    upper.arguments[0].value === 192 &&
+    isOctet(upper.arguments[1])
+  ) {
+    return characters.arguments[0];
+  }
+  return undefined;
+}
+
+function rocqTextLength(current, { typeOf, shadowed }) {
+  if (
+    !isCall(current, rocqOfNat, 1) ||
+    shadowed('Stdlib') ||
+    shadowed('Corelib')
+  ) {
+    return undefined;
+  }
+  const [length] = current.arguments;
+  if (isCall(length, `${rocqString}.length`, 1)) {
+    const [sample] = length.arguments;
+    return typeOf(sample) === 'text'
+      ? textLengthOperation(
+          'TextUtf8Length',
+          sample,
+          'Z.of_nat (String.length text)'
+        )
+      : undefined;
+  }
+  const sample = rocqScalarSample(length);
+  if (sample && typeOf(sample) === 'text') {
+    return textLengthOperation(
+      'TextLength',
+      sample,
+      'List.filter UTF-8 start bytes'
+    );
+  }
+  return undefined;
+}
+
 const adaUtf8Package = 'ada.strings.utf_encoding.wide_wide_strings';
 
 function adaEncodingCall(current, method, arity) {
@@ -926,6 +1001,7 @@ const configuredTextLengths = {
   php: phpScalarCount,
   python: python2Utf8Length,
   r: rTextLength,
+  rocq: rocqTextLength,
   vb: dotnetUtf8Length,
 };
 

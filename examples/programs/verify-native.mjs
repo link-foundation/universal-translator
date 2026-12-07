@@ -252,17 +252,21 @@ export function available(command) {
   return spawnSync('sh', ['-c', `command -v "${command}"`]).status === 0;
 }
 
-// Textual evaluation results, in order, with their doubled quotes undone.
+// Evaluation results, in order, with text quotes and integer lines decoded.
 function rocqOutput(printed) {
   const results = [
     ...printed.matchAll(
-      /^[ \t]*=[ \t]*(?:\r?\n[ \t]*)?"((?:[^"]|"")*)"[ \t]*\r?\n[ \t]*:[ \t]*(?:String\.)?string[ \t]*\r?$/gm
+      /^[ \t]*=[ \t]*(?:\r?\n[ \t]*)?(?:"((?:[^"]|"")*)"[ \t]*\r?\n[ \t]*:[ \t]*(?:String\.)?string|(-?\d+)[ \t]*\r?\n[ \t]*:[ \t]*Z)[ \t]*\r?$/gm
     ),
   ];
   if (!results.length) {
-    throw new Error(`Rocq printed no output string:\n${printed}`);
+    throw new Error(`Rocq printed no evaluation result:\n${printed}`);
   }
-  return results.map(([, value]) => value.replace(/""/g, '"')).join('');
+  return results
+    .map(([, value, integer]) =>
+      integer === undefined ? value.replace(/""/g, '"') : `${integer}\n`
+    )
+    .join('');
 }
 
 // The installed .NET is asked for its version once per worker.

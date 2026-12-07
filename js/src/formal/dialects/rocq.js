@@ -505,6 +505,14 @@ const expressionParser = (Base) =>
         this.expect(')');
         return inner;
       }
+      if (this.accept('fun')) {
+        const parameter = this.expectName();
+        this.expect('=>');
+        return node('Lambda', {
+          parameters: [parameter],
+          body: this.expression(),
+        });
+      }
       if (this.accept('[')) {
         const elements = [];
         while (!this.accept(']')) {
@@ -563,18 +571,43 @@ const parser = (Base) =>
       if (this.is('Fixpoint') || this.is('with') || this.is('Definition')) {
         return this.definition();
       }
-      if (
-        this.is('Eval') &&
-        (this.is('compute', 1) || this.is('vm_compute', 1)) &&
-        this.is('in', 2) &&
-        this.peek(3).type === 'text' &&
-        this.is('.', 4)
-      ) {
-        return this.literalOutput();
+      if (this.is('Eval')) {
+        const output = this.evaluation();
+        if (output) {
+          return output;
+        }
       }
       // The generated Eval command displays output from the main action.
       this.skipCommand();
       return node('Statements', { statements: [] });
+    }
+
+    evaluation() {
+      if (
+        !(this.is('compute', 1) || this.is('vm_compute', 1)) ||
+        !this.is('in', 2)
+      ) {
+        return undefined;
+      }
+      if (this.peek(3).type === 'text' && this.is('.', 4)) {
+        return this.literalOutput();
+      }
+      const close = this.closingParenthesis(3);
+      if (
+        close === undefined ||
+        !this.is(':', close - 2) ||
+        !this.is('Z', close - 1) ||
+        !this.is('.', close + 1)
+      ) {
+        return undefined;
+      }
+      this.position += 4;
+      const value = this.expression();
+      this.expect(':');
+      this.expect('Z');
+      this.expect(')');
+      this.expect('.');
+      return node('Print', { value, newline: true });
     }
 
     literalOutput() {
@@ -617,7 +650,7 @@ const parser = (Base) =>
     // Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the
     // next function of a group, and Definition main.
     definition() {
-      this.next();
+      const declaration = this.next().value;
       const functionName = this.expectName();
       const parameters = [];
       while (this.accept('(')) {
@@ -638,9 +671,27 @@ const parser = (Base) =>
         this.expect('}');
       }
       this.expect(':');
+      const action = this.is('Action');
       const returnType = this.typeUntil(':=');
       this.expect(':=');
-      this.accept('value');
+      while (this.peek().type === 'newline') {
+        this.next();
+      }
+      if (
+        !this.accept('value') &&
+        declaration === 'Definition' &&
+        !action &&
+        returnType !== 'nothing'
+      ) {
+        const value = this.expression();
+        this.expect('.');
+        return node('Function', {
+          name: functionName,
+          parameters,
+          returnType,
+          body: node('Block', { statements: [node('Return', { value })] }),
+        });
+      }
       this.expect('(');
       const body = this.sequence();
       this.expect(')');
