@@ -546,17 +546,7 @@ jobs:
           bun experiments/issue-57-session/jasmin-println.mjs target/debug/universal-translator
           bun experiments/issue-57-session/jvm-stack-maps.mjs target/debug/universal-translator
           bun experiments/issue-57-session/jvm-private-calls.mjs target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 python@2 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 python@3.5 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 python@3.12 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 python@3.13 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 lua@5.1 target/debug/universal-translator
-          LUA=lua5.3 bun scripts/check-rosetta.mjs probe 19 lua target/debug/universal-translator
-          LUA=lua5.3 bun scripts/check-rosetta.mjs probe 96 lua target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 javascript@es5 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 php@5 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 csharp@5 target/debug/universal-translator
-          bun scripts/check-rosetta.mjs probe 19 scala@2.9 target/debug/universal-translator
+          bash experiments/issue-57-session/probe-greeting-editions.sh target/debug/universal-translator
           LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs target/debug/universal-translator
           bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
           bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
