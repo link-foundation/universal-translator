@@ -1,5 +1,6 @@
 {
   "javascript": {
+    "TextDecodeUtf8": "function @NAME@(bytes, start, length) {\n    if (!Number.isInteger(start) || !Number.isInteger(length) || start < 0 || length < 0 || start > bytes.length - length) {\n        throw new RangeError(\"UTF-8 slice is outside the byte array\");\n    }\n    return new TextDecoder(\"utf-8\", { ignoreBOM: true }).decode(Uint8Array.from(bytes.slice(start, start + length)));\n}",
     "TextUtf16Length": "function @NAME@(text) {\n    return text.length;\n}",
     "TextLength": "// prettier-ignore\nfunction @NAME@(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}",
     "TextItem": "// prettier-ignore\nfunction @NAME@(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}",
@@ -8,6 +9,7 @@
     "TextCompare": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(left, right) {\n    var a = left.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    var b = right.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    function scalar(character) {\n        var high = character.charCodeAt(0);\n        return character.length === 1 ? high\n            : (high - 0xD800) * 0x400 + character.charCodeAt(1) - 0xDC00 + 0x10000;\n    }\n    for (var index = 0; index < Math.min(a.length, b.length); index++) {\n        var order = scalar(a[index]) - scalar(b[index]);\n        if (order !== 0) {\n            return order < 0 ? -1 : 1;\n        }\n    }\n    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;\n}\n/* eslint-enable no-var */"
   },
   "python": {
+    "TextDecodeUtf8": "def @NAME@(octets, start, length):\n    if start < 0 or length < 0 or start > len(octets) - length:\n        raise ValueError(\"UTF-8 slice is outside the byte array\")\n    return bytes(octets[start:start + length]).decode(\"utf-8\", errors=\"replace\")",
     "TextUtf16Length": "def @NAME@(text):\n    return text.encode(\"utf-16-le\", \"surrogatepass\").__len__() // 2",
     "TextLength": "def @NAME@(text):\n    return len(text)",
     "TextItem": "def @NAME@(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"",
@@ -121,6 +123,7 @@
     "TextCompare": "int @NAME@(String left, String right) {\n    final a = left.runes.iterator;\n    final b = right.runes.iterator;\n    while (true) {\n        final hasA = a.moveNext();\n        final hasB = b.moveNext();\n        if (!hasA || !hasB) return hasA == hasB ? 0 : hasA ? 1 : -1;\n        final order = a.current.compareTo(b.current);\n        if (order != 0) return order;\n    }\n}"
   },
   "typescript": {
+    "TextDecodeUtf8": "function @NAME@(bytes: number[], start: number, length: number): string {\n    if (!Number.isInteger(start) || !Number.isInteger(length) || start < 0 || length < 0 || start > bytes.length - length) {\n        throw new RangeError(\"UTF-8 slice is outside the byte array\");\n    }\n    return new TextDecoder(\"utf-8\", { ignoreBOM: true }).decode(Uint8Array.from(bytes.slice(start, start + length)));\n}",
     "TextUtf16Length": "function @NAME@(text: string): number {\n    return text.length;\n}",
     "TextLength": "// prettier-ignore\nfunction @NAME@(text: string) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}",
     "TextItem": "// prettier-ignore\nfunction @NAME@(text: string, index: number) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}",

@@ -13,7 +13,9 @@ use crate::meta::GrammarError;
 
 #[path = "machine_reader_wasm_memory.rs"]
 mod memory_operations;
-use memory_operations::{WordMemory, mark_array, memory_initializers, read_copy_immediates};
+use memory_operations::{
+    WordMemory, mark_array, memory_initializers, read_copy_immediates, validate_memory,
+};
 #[path = "machine_reader_wasm_i32.rs"]
 mod i32_operations;
 
@@ -604,7 +606,23 @@ impl Calls<'_> {
         usize::from(self.share_globals) + usize::from(self.share_memory)
     }
 
-    fn read(&self, reader: &mut Reader<'_>, stack: &[ValueKind]) -> Result<Operation> {
+    fn require_shared_memory<T>(&self, reader: &Reader<'_>) -> Result<T> {
+        validate_memory(reader, self.memory)?;
+        if !self.main_only {
+            return Err(
+                reader.error("shared linear memory requires main as the only function export")
+            );
+        }
+        self.needs_shared_memory.set(true);
+        Err(reader.error("retry with shared linear memory"))
+    }
+
+    fn read(
+        &self,
+        reader: &mut Reader<'_>,
+        values: &BodyValues,
+        code: &mut Vec<Instruction>,
+    ) -> Result<Operation> {
         let index = reader.uint()?;
         if let Some(import) = self.imports.get(index) {
             return match import {
@@ -618,7 +636,26 @@ impl Calls<'_> {
                     Ok(Operation::integers(Instruction::PrintNewline, 0, false))
                 }
                 HostImport::PrintText | HostImport::TextValue => {
-                    Err(reader.error("unsupported call target"))
+                    if !self.memory.exported {
+                        return Err(reader.error("text calls require exported linear memory"));
+                    }
+                    let Some(slot) = values.memory_slot else {
+                        return self.require_shared_memory(reader);
+                    };
+                    code.push(Instruction::Load(slot));
+                    let decode = Instruction::HostIo(HostIo::DecodeUtf8Slice);
+                    let (instruction, result) = if matches!(import, HostImport::PrintText) {
+                        code.push(decode);
+                        (Instruction::PrintTextValue, None)
+                    } else {
+                        (decode, Some(Text))
+                    };
+                    Ok(Operation {
+                        instruction,
+                        consumed: 2,
+                        result,
+                        expects: Some(Integer32),
+                    })
                 }
                 HostImport::PrintTextValue => Ok(Operation {
                     instruction: Instruction::PrintTextValue,
@@ -633,7 +670,7 @@ impl Calls<'_> {
         if let Some(name) = self.names.get(index).filter(|name| *name != "main") {
             let signature = self.signatures[index];
             let consumed = signature.params.len();
-            if stack.len() >= consumed && !stack.ends_with(&signature.params) {
+            if values.stack.len() >= consumed && !values.stack.ends_with(&signature.params) {
                 return Err(reader.error("operand types do not match function parameters"));
             }
             return Ok(Operation {
@@ -698,12 +735,17 @@ fn read_operation(
     match opcode {
         0x41 => {
             let value = reader.leb(32, true)? as i32;
-            Ok(calls.read_static_text(reader, value)?.unwrap_or(Operation {
+            if !calls.share_memory
+                && let Some(operation) = calls.read_static_text(reader, value)?
+            {
+                return Ok(operation);
+            }
+            Ok(Operation {
                 instruction: Instruction::Push(f64::from(value)),
                 consumed: 0,
                 result: Some(Integer32),
                 expects: None,
-            }))
+            })
         }
         0x42 => Ok(Operation::integers(
             Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
@@ -740,7 +782,7 @@ fn read_operation(
             new_slot,
         ),
         0x10 => {
-            let operation = calls.read(reader, &values.stack)?;
+            let operation = calls.read(reader, values, code)?;
             if matches!(operation.instruction, Instruction::Call(_, _)) {
                 code.extend(values.state_slots().map(Instruction::Load));
             }
@@ -1321,7 +1363,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         )
     };
     let result = lift(false);
-    // Re-read only when private calls need the same mutable byte array.
+    // Re-read when calls depend on the current byte array.
     if needs_shared_memory.get() {
         return lift(true);
     }

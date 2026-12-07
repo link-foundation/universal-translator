@@ -18,6 +18,7 @@ pub enum HostIo {
     ProcessArguments,
     JoinText,
     ShowInteger,
+    DecodeUtf8Slice,
 }
 
 impl HostIo {
@@ -48,6 +49,9 @@ impl HostIo {
     }
 
     pub fn name(self) -> &'static str {
+        if self == Self::DecodeUtf8Slice {
+            return "decode_utf8_slice";
+        }
         Self::OPERATIONS
             .iter()
             .find_map(|(name, _, op)| (*op == self).then_some(*name))
@@ -62,11 +66,18 @@ impl HostIo {
         match self {
             Self::ReadLine => 0,
             Self::WriteFile | Self::JoinText => 2,
+            Self::DecodeUtf8Slice => 3,
             _ => 1,
         }
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        if self == Self::DecodeUtf8Slice {
+            args.rotate_right(1);
+            return crate::meta::text_operations::operation("TextDecodeUtf8")
+                .and_then(|operation| operation.expression(args))
+                .ok_or_else(|| GrammarError::new("UTF-8 slice needs memory, offset and length"));
+        }
         let kind = Self::OPERATIONS
             .iter()
             .find_map(|(_, kind, op)| (*op == self).then_some(*kind))

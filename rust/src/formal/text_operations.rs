@@ -34,7 +34,7 @@ fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
 
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
     runtime(target).is_some_and(|runtime| runtime.contains_key(kind))
-        && !(kind == "TextCharacters" && target == "javascript@es5")
+        && !(target == "javascript@es5" && matches!(kind, "TextCharacters" | "TextDecodeUtf8"))
 }
 
 fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Option<String> {

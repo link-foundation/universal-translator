@@ -271,6 +271,25 @@ pub(super) fn read_copy_immediates(reader: &mut Reader<'_>) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn validate_memory(reader: &Reader<'_>, memory: &StaticMemory<'_>) -> Result<u64> {
+    let Some(size) = memory.size else {
+        return Err(reader.error("linear memory access requires a declared memory"));
+    };
+    if size > MEMORY_BYTES_LIMIT {
+        return Err(reader.error("linear memory exceeds the supported initial size"));
+    }
+    if memory
+        .data
+        .iter()
+        .map(|segment| segment.bytes.len())
+        .sum::<usize>()
+        > INITIALIZED_BYTES_LIMIT
+    {
+        return Err(reader.error("linear memory data exceeds the supported initial size"));
+    }
+    Ok(size)
+}
+
 impl WordMemory {
     pub(super) fn new(
         reader: &Reader<'_>,
@@ -280,40 +299,15 @@ impl WordMemory {
         slot_names: &mut Vec<String>,
         used: &mut HashSet<String>,
     ) -> Result<Self> {
-        let Some(size) = calls.memory.size else {
-            return Err(reader.error("linear memory access requires a declared memory"));
-        };
-        if size > MEMORY_BYTES_LIMIT {
-            return Err(reader.error("linear memory exceeds the supported initial size"));
-        }
-        if calls
-            .memory
-            .data
-            .iter()
-            .map(|segment| segment.bytes.len())
-            .sum::<usize>()
-            > INITIALIZED_BYTES_LIMIT
-        {
-            return Err(reader.error("linear memory data exceeds the supported initial size"));
-        }
-        if calls.has_text_imports {
-            return Err(
-                reader.error("linear memory access is unsupported with static text imports")
-            );
-        }
+        let size = validate_memory(reader, calls.memory)?;
         let slot = match shared_slot {
             Some(slot) => slot,
-            None if name == "main" => {
+            None if name == "main" && !calls.has_text_imports => {
                 let slot = slot_names.len();
                 slot_names.push(fresh_name("wasm_memory".into(), used));
                 slot
             }
-            None => {
-                calls.needs_shared_memory.set(calls.main_only);
-                return Err(
-                    reader.error("shared linear memory requires main as the only function export")
-                );
-            }
+            None => return calls.require_shared_memory(reader),
         };
         Ok(Self {
             slot,

@@ -4,6 +4,41 @@ use universal_translator::formal::{
 
 const SHARED_MEMORY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-shared-memory.wasm");
+const MEMORY_TEXT: &[u8] = include_bytes!("../../examples/programs/binary/wasm-memory-text.wasm");
+
+#[test]
+fn decodes_a_text_snapshot_before_mutating_its_wasm_memory() {
+    use Instruction::{HostIo, PrintTextValue, Store};
+
+    let machine = read_wasm_binary(MEMORY_TEXT).unwrap();
+    let is_decode = |instruction: &Instruction| matches!(instruction, HostIo(operation) if operation.name() == "decode_utf8_slice");
+    assert!(
+        machine.functions[0]
+            .code
+            .windows(2)
+            .any(|pair| is_decode(&pair[0]) && pair[1] == PrintTextValue)
+    );
+    assert!(
+        machine
+            .main
+            .code
+            .windows(2)
+            .any(|pair| is_decode(&pair[0]) && matches!(pair[1], Store(_)))
+    );
+
+    let mut invalid = MEMORY_TEXT.to_vec();
+    let offset = invalid
+        .windows(7)
+        .position(|bytes| bytes == [0x41, 0xc0, 0, 0x41, 2, 0x10, 0])
+        .unwrap();
+    invalid[offset + 3] = 0x42;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("expected i32 integer operands")
+    );
+}
 
 #[test]
 fn shares_linear_memory_across_private_calls_with_mutable_globals() {

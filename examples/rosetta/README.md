@@ -220,10 +220,11 @@ clang --target=wasm32 -Os -fno-unroll-loops -nostdlib -Wl,--no-entry -Wl,--strip
 javac --release 8 -g:none -d .cache/rosetta-repeat examples/rosetta/repeat-a-string/Main.java
 node examples/programs/run-wasm.mjs .cache/rosetta-repeat/repeat.wasm
 java -cp .cache/rosetta-repeat Main
+node experiments/issue-57-session/repeat-a-string-binaries.mjs
 bun scripts/check-rosetta.mjs probe 2710 python
 ```
 
-Both binaries, the Python source and the Java source print the expected lines natively. The JavaScript probe verifies the Python path. The WebAssembly decoder reaches an unsupported function signature. The JVM decoder rejects the additional method before reaching its loop or `StringBuilder` operations. The Java reader recognizes the postfix decrement in the condition, and the Java probe reaches the unmodeled `StringBuilder` operations. The contract still lacks independent sources for 120 identifiers.
+Both binaries, the Python source and the Java source print the expected lines natively. The WebAssembly experiment checks native output, translated output and recursive ontology read-back. Append the path to the built Rust translator to include both engines. The JVM decoder rejects the additional method before reaching its loop or `StringBuilder` operations. The Java reader recognizes the postfix decrement in the condition, and the Java probe reaches the unmodeled `StringBuilder` operations. The contract still lacks independent sources for 120 identifiers.
 
 ## File input/output
 

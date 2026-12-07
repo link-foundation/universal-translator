@@ -11,6 +11,13 @@ const define = (capability, natural, native, arity, result) => ({
 // Positions are zero-based. Slice bounds clamp to [0, length]. An out-of-range
 // item and a slice with end <= start both return empty text.
 export const textOperations = {
+  TextDecodeUtf8: define(
+    'text-decode-utf8',
+    'decode-utf8',
+    'ut_decode_utf8',
+    3,
+    'text'
+  ),
   TextUtf16Length: define(
     'text-utf16-length',
     'utf16-length',

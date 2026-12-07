@@ -182,6 +182,8 @@ support:
     matlab: 'An anonymous function handle only permits an expression'
     lean: 'The writer has no effect analysis for a statement lambda'
     rocq: 'The writer has no action lowering for a statement lambda'
+  text-decode-utf8:
+    writer-text-decode-utf8: 'The writer has no UTF-8 byte slice decoder'
   text-utf16-length:
     writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
   absolute-value:

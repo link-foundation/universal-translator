@@ -232,10 +232,10 @@ export function javascriptEngine() {
         );
       }
     },
-    binary(source, from) {
+    binary(source, from, to = 'javascript') {
       return from === 'wasm'
-        ? translator.translateWasm(source, 'javascript', { mode: 'literal' })
-        : translator.translateJvmClass(source, 'javascript', {
+        ? translator.translateWasm(source, to, { mode: 'literal' })
+        : translator.translateJvmClass(source, to, {
             mode: 'literal',
           });
     },
@@ -273,7 +273,7 @@ export function rustEngine(path) {
         rmSync(directory, { recursive: true, force: true });
       }
     },
-    binary: (source, from) => translate(source, from, 'javascript'),
+    binary: (source, from, to = 'javascript') => translate(source, from, to),
   };
 }
 

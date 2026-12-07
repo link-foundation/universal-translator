@@ -1,4 +1,5 @@
 import { ioOperations } from '../meta/io.js';
+import { textOperation } from '../meta/text-operations.js';
 import { node } from '../meta/tree.js';
 
 const operations = new Map(
@@ -18,9 +19,14 @@ export const machineIoName = new Map(
   [...operations].map(([name, { kind }]) => [kind, name])
 );
 export const machineIoOperations = new Set(operations.keys());
-export const machineIoParameters = (name) => operations.get(name).parameters;
+export const machineIoParameters = (name) =>
+  name === 'decode_utf8_slice' ? 3 : operations.get(name).parameters;
 
 export function liftMachineIo(name, args) {
+  if (name === 'decode_utf8_slice') {
+    const [start, length, octets] = args;
+    return textOperation('TextDecodeUtf8', [octets, start, length]);
+  }
   const { kind } = operations.get(name);
   if (kind === 'ProcessArguments') {
     const [flag] = args;

@@ -13,7 +13,10 @@ import {
   i32MultiplyProcedure,
   i32Procedure,
 } from './machine-reader-wasm-i32.js';
-import { WasmMemoryAccess } from './machine-reader-wasm-memory.js';
+import {
+  validateWasmMemory,
+  WasmMemoryAccess,
+} from './machine-reader-wasm-memory.js';
 
 const maxItems = 256;
 const maxInstructions = 512;
@@ -407,7 +410,10 @@ function readData(reader, memoryBytes) {
 const isStaticText = (target) =>
   ['print-text', 'text-value'].includes(target?.instruction?.[0]);
 
-function staticText(reader, address, callable, memory) {
+function staticText(reader, address, { callable, memory, shareMemory }) {
+  if (shareMemory) {
+    return undefined;
+  }
   const lookahead = new BinaryReader(reader.source, reader.offset, reader.end);
   if (!lookahead.takeIf(0x41)) {
     return undefined;
@@ -494,12 +500,33 @@ function exportNames(reader, imports, functions, memory) {
   }));
 }
 
-function readCall(reader, callable, { stack, stateSlots }) {
+function readCall(reader, context, { stack, stateSlots, memorySlot }) {
+  const { callable, memory } = context;
   const target = callable[reader.uint()];
-  if (!target || target.name === 'main' || isStaticText(target)) {
+  if (!target || target.name === 'main') {
     throw reader.error('unsupported call target');
   }
   const { instruction, params, result, expects } = target;
+  if (isStaticText(target)) {
+    if (!memory.exported) {
+      throw reader.error('text import needs exported memory');
+    }
+    if (memorySlot === undefined) {
+      requireSharedMemory(reader, context);
+    }
+    const decode = ['host-io', 'decode_utf8_slice'];
+    const prefix = [['load', memorySlot]];
+    if (result === textValue) {
+      return [decode, params.length, result, i32Value, prefix];
+    }
+    return [
+      ['print-text-value'],
+      params.length,
+      undefined,
+      i32Value,
+      [...prefix, decode],
+    ];
+  }
   if (instruction) {
     return [instruction, params.length, result, expects];
   }
@@ -520,11 +547,11 @@ function readCall(reader, callable, { stack, stateSlots }) {
 }
 
 function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
-  const { callable, memory, globals } = context;
+  const { globals } = context;
   if (opcode === 0x41) {
     const value = reader.leb(32, true);
     return (
-      staticText(reader, value, callable, memory) ?? [
+      staticText(reader, value, context) ?? [
         ['push', Number(value)],
         0,
         i32Value,
@@ -553,7 +580,7 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
     );
   }
   if (opcode === 0x10) {
-    return readCall(reader, callable, values);
+    return readCall(reader, context, values);
   }
   if (opcode === 0x1a) {
     return [['pop'], 1, undefined, null];
@@ -676,6 +703,7 @@ class BodyValues {
     this.locals = locals;
     this.params = params;
     this.globalSlot = globalSlot;
+    this.memorySlot = memorySlot;
     this.stateSlots = [globalSlot, memorySlot].filter(
       (slot) => slot !== undefined
     );
@@ -918,6 +946,16 @@ function finishBody(reader, opcode, type, context, body) {
 
 class SharedMemoryRequired extends Error {}
 
+function requireSharedMemory(reader, context) {
+  validateWasmMemory(reader, context.memory);
+  if (!context.mainOnly) {
+    throw reader.error(
+      'shared linear memory requires main as the only function export'
+    );
+  }
+  throw new SharedMemoryRequired();
+}
+
 function readBody(reader, type, context) {
   const { params, name, result } = type;
   if (name === 'main' && (params.length !== 0 || result)) {
@@ -946,20 +984,10 @@ function readBody(reader, type, context) {
   const memoryAccess = new WasmMemoryAccess(context.memory, {
     sharedSlot: memorySlot,
     allocateSlot(at) {
-      if (context.hasTextImports) {
-        throw at.error(
-          'linear memory access is unsupported with static text imports'
-        );
-      }
-      if (name === 'main') {
+      if (name === 'main' && !context.hasTextImports) {
         return newSlot('wasm_memory');
       }
-      if (context.mainOnly) {
-        throw new SharedMemoryRequired();
-      }
-      throw at.error(
-        'shared linear memory requires main as the only function export'
-      );
+      return requireSharedMemory(at, context);
     },
     freshFunction: (base) => freshName(base, context.usedFunctions),
   });
@@ -1082,8 +1110,8 @@ export function readWasmBinary(source) {
     if (!(error instanceof SharedMemoryRequired)) {
       throw error;
     }
-    // Keep statically lifted modules unchanged and re-read bodies only when
-    // private calls need the same mutable byte array.
+    // Re-read with one byte array when calls need runtime memory, including
+    // text calls that would otherwise read only the initial data.
     return liftBodies(bodies, named, context, true);
   }
 }

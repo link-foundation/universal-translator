@@ -33,6 +33,7 @@ const fixtures = [
   ],
   ['wasm-memory-copy', '33620481\n100992003\n67305985\n100992517\n'],
   ['wasm-shared-memory', '17\n6\n17\n'],
+  ['wasm-memory-text', '\uFEFFcafé 🌍�\0\n\uFEFFcafé 🌍�\0\nOK\n'],
 ];
 
 const translators = [[javascriptRuntime, [cli]]];

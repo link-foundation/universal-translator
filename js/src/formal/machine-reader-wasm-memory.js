@@ -4,6 +4,21 @@ const memoryType = 'array';
 const memoryBytesLimit = 1024 * 1024;
 const initializedBytesLimit = 4096;
 
+export function validateWasmMemory(reader, memory) {
+  if (memory.size === undefined) {
+    throw reader.error('linear memory access requires a declared memory');
+  }
+  if (memory.size > memoryBytesLimit) {
+    throw reader.error('linear memory exceeds the supported initial size');
+  }
+  if (
+    memory.data.reduce((sum, { bytes }) => sum + bytes.length, 0) >
+    initializedBytesLimit
+  ) {
+    throw reader.error('linear memory data exceeds the supported initial size');
+  }
+}
+
 function procedure(name, parameters, locals, returns, code) {
   const slotNames = [...parameters, ...locals];
   const slotTypes = slotNames.map((slot) =>
@@ -241,21 +256,7 @@ export class WasmMemoryAccess {
   }
 
   initializeSlot(reader) {
-    const { memory } = this;
-    if (memory.size === undefined) {
-      throw reader.error('linear memory access requires a declared memory');
-    }
-    if (memory.size > memoryBytesLimit) {
-      throw reader.error('linear memory exceeds the supported initial size');
-    }
-    if (
-      memory.data.reduce((sum, { bytes }) => sum + bytes.length, 0) >
-      initializedBytesLimit
-    ) {
-      throw reader.error(
-        'linear memory data exceeds the supported initial size'
-      );
-    }
+    validateWasmMemory(reader, this.memory);
     this.slot = this.allocateSlot(reader);
   }
 

@@ -1082,6 +1082,13 @@ ontology:
     type: number
     yields: number
     gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+  TextDecodeUtf8:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
   TextUtf16Length:
     is: expression
     carries: arguments type
@@ -1485,6 +1492,9 @@ ontology:
     is: capability
     means: PropertyAssignment
     with: library library-binding
+  text-decode-utf8:
+    is: capability
+    means: TextDecodeUtf8
   text-utf16-length:
     is: capability
     means: TextUtf16Length

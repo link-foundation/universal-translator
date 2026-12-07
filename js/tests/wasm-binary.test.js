@@ -63,6 +63,12 @@ const sharedMemory = readFileSync(
     import.meta.url
   )
 );
+const memoryText = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-memory-text.wasm',
+    import.meta.url
+  )
+);
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -82,6 +88,46 @@ const moduleWithBody = (body, table = []) =>
   ]);
 
 describe('WebAssembly binary text handles', () => {
+  const expected = '\uFEFFcafé 🌍�\0\n\uFEFFcafé 🌍�\0\nOK\n';
+
+  it('decodes current memory and retains decoded text when the bytes change', async () => {
+    assert.equal(await runWasm(memoryText), expected);
+    const translator = createTranslator();
+    const generated = translator.translateWasm(memoryText, 'javascript');
+    const result = spawnSync(process.execPath, ['-'], {
+      input: generated,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
+  });
+
+  it('preserves a dynamic range failure after earlier output and rejects non-i32 operands', async () => {
+    const call = Buffer.from([0x41, 0xc0, 0, 0x41, 2, 0x10, 0]);
+    const offset = memoryText.indexOf(call);
+    assert.ok(offset > 0);
+
+    const outOfBounds = Buffer.from(memoryText);
+    outOfBounds[offset + 4] = 0x7f;
+    assert.equal(globalThis.WebAssembly.validate(outOfBounds), true);
+    await assert.rejects(runWasm(outOfBounds), RangeError);
+    const result = spawnSync(process.execPath, ['-'], {
+      input: createTranslator().translateWasm(outOfBounds, 'javascript'),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, expected.slice(0, -3));
+    assert.match(result.stderr, /UTF-8 slice is outside the byte array/u);
+
+    const wrongType = Buffer.from(memoryText);
+    wrongType[offset + 3] = 0x42;
+    assert.equal(globalThis.WebAssembly.validate(wrongType), false);
+    assert.throws(
+      () => readWasmBinary(wrongType),
+      /expected i32 integer operands/u
+    );
+  });
+
   it('lifts typed text handles and executes a file write before reading its result', () => {
     const { main } = readWasmBinary(hostIo);
     const write = main.code.findIndex(

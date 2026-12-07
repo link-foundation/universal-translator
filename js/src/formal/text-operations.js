@@ -41,7 +41,10 @@ function runtime(target) {
 
 export const supportsTextOperation = (kind, target) =>
   Boolean(runtime(target)?.[kind]) &&
-  !(kind === 'TextCharacters' && target === 'javascript@es5');
+  !(
+    target === 'javascript@es5' &&
+    (kind === 'TextCharacters' || kind === 'TextDecodeUtf8')
+  );
 
 function definition(target, kind, binding, textBuilder = '') {
   const body = runtime(target)?.[kind];
