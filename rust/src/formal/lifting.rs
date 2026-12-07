@@ -700,9 +700,16 @@ impl<'a> FunctionLifting<'a> {
                 let operand = pop(stack)?;
                 let real = matches!(instruction, Instruction::RealNegate)
                     || operand.str("type") == Some("real");
-                let expression = Node::new("Unary")
-                    .with("operator", "negate")
-                    .with("operand", operand);
+                let literal = real
+                    .then(|| operand.number("value"))
+                    .flatten()
+                    .filter(|_| operand.kind == "Number");
+                let expression = match literal {
+                    Some(value) => number(-value),
+                    None => Node::new("Unary")
+                        .with("operator", "negate")
+                        .with("operand", operand),
+                };
                 stack.push(if real {
                     expression.with("type", "real")
                 } else {

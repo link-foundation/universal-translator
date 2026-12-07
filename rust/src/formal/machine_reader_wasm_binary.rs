@@ -1,4 +1,4 @@
-//! Reader for a bounded integer, control flow and static text WebAssembly subset.
+//! Reader for a bounded numeric, control flow and static text WebAssembly subset.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -93,6 +93,20 @@ impl<'a> Reader<'a> {
         Ok(u64::from(self.leb(32, true)? as u32))
     }
 
+    fn real(&mut self) -> Result<f64> {
+        if self.end - self.offset < 8 {
+            return Err(self.error("truncated f64 constant"));
+        }
+        let next = self.offset + 8;
+        let bytes = self.source[self.offset..next].try_into().unwrap();
+        self.offset = next;
+        let value = f64::from_le_bytes(bytes);
+        if !value.is_finite() {
+            return Err(self.error("non-finite f64 constant is unsupported"));
+        }
+        Ok(value)
+    }
+
     fn expect(&mut self, value: u8, message: &str) -> Result<()> {
         if self.byte()? != value {
             return Err(self.error(message));
@@ -172,20 +186,26 @@ struct Signature {
     result: Option<ValueKind>,
 }
 
-fn read_integer_type(reader: &mut Reader<'_>, message: &str) -> Result<ValueKind> {
+fn read_numeric_type(
+    reader: &mut Reader<'_>,
+    message: &str,
+    allow_real: bool,
+) -> Result<ValueKind> {
     match reader.byte()? {
         0x7f => Ok(Integer32),
         0x7e => Ok(Integer),
+        0x7c if allow_real => Ok(Real),
         _ => Err(reader.error(message)),
     }
 }
 
 fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
     reader.expect(0x60, "expected a function type")?;
-    let params =
-        reader.vector(|item| read_integer_type(item, "unsupported function parameter types"))?;
-    let results =
-        reader.vector(|item| read_integer_type(item, "only i32 and i64 results are supported"))?;
+    let params = reader
+        .vector(|item| read_numeric_type(item, "unsupported function parameter types", true))?;
+    let results = reader.vector(|item| {
+        read_numeric_type(item, "only i32, i64 and f64 results are supported", true)
+    })?;
     if results.len() > 1 {
         return Err(reader.error("multiple function results are unsupported"));
     }
@@ -203,6 +223,7 @@ fn signature<'a>(reader: &mut Reader<'_>, types: &'a [Signature]) -> Result<&'a 
 
 enum HostImport {
     PrintInteger(ValueKind),
+    PrintReal,
     PrintNewline,
     PrintText,
     TextValue,
@@ -216,7 +237,10 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
     reader.expect(0, "only function imports are supported")?;
     let signature = signature(reader, types)?;
     match (module, field, signature.params.as_slice(), signature.result) {
-        ("env", "print_integer", [kind], None) => Ok(HostImport::PrintInteger(*kind)),
+        ("env", "print_integer", [kind @ (Integer | Integer32)], None) => {
+            Ok(HostImport::PrintInteger(*kind))
+        }
+        ("env", "print_real", [Real], None) => Ok(HostImport::PrintReal),
         ("env", "print_newline", [], None) => Ok(HostImport::PrintNewline),
         ("env", "print_text", [Integer32, Integer32], None) => Ok(HostImport::PrintText),
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
@@ -282,7 +306,7 @@ struct Global {
 }
 
 fn read_global(reader: &mut Reader<'_>) -> Result<Global> {
-    let kind = read_integer_type(reader, "only i32 and i64 globals are supported")?;
+    let kind = read_numeric_type(reader, "only i32 and i64 globals are supported", false)?;
     let mutable = reader.byte()?;
     if mutable > 1 {
         return Err(reader.error("invalid global mutability"));
@@ -498,6 +522,7 @@ fn function_names(
 enum ValueKind {
     Integer,
     Integer32,
+    Real,
     Text,
     FileBytes,
 }
@@ -507,6 +532,7 @@ impl ValueKind {
         match self {
             Self::Integer => "integer",
             Self::Integer32 => "i32 integer",
+            Self::Real => "real",
             Self::Text => "text",
             Self::FileBytes => "file bytes",
         }
@@ -517,7 +543,7 @@ impl ValueKind {
     }
 }
 
-use ValueKind::{FileBytes, Integer, Integer32, Text};
+use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
 
 struct Operation {
     instruction: Instruction,
@@ -533,6 +559,15 @@ impl Operation {
             consumed,
             result: produces.then_some(Integer),
             expects: Some(Integer),
+        }
+    }
+
+    fn reals(instruction: Instruction, consumed: usize, produces: bool) -> Self {
+        Self {
+            instruction,
+            consumed,
+            result: produces.then_some(Real),
+            expects: Some(Real),
         }
     }
 
@@ -647,6 +682,7 @@ impl Calls<'_> {
                     result: None,
                     expects: Some(*kind),
                 }),
+                HostImport::PrintReal => Ok(Operation::reals(Instruction::PrintReal, 1, false)),
                 HostImport::PrintNewline => {
                     Ok(Operation::integers(Instruction::PrintNewline, 0, false))
                 }
@@ -767,6 +803,20 @@ fn read_operation(
             0,
             true,
         )),
+        0x44 => Ok(Operation::reals(
+            Instruction::PushReal(reader.real()?),
+            0,
+            true,
+        )),
+        0x9a => Ok(Operation::reals(Instruction::RealNegate, 1, true)),
+        0xa0..=0xa2 => {
+            let operator = ["add", "subtract", "multiply"][usize::from(opcode - 0xa0)];
+            Ok(Operation::reals(
+                Instruction::RealArithmetic(operator),
+                2,
+                true,
+            ))
+        }
         0x20..=0x22 => {
             let index = values.local_index(reader.uint()?);
             let Some(local) = values.locals.get_mut(index) else {
@@ -957,7 +1007,7 @@ impl BodyValues {
         }
         if let Instruction::Store(slot) = operation.instruction {
             let actual = popped[0];
-            if self.locals[slot].map_or(actual == Integer32, |kind| kind != actual) {
+            if self.locals[slot].map_or(matches!(actual, Integer32 | Real), |kind| kind != actual) {
                 return Err(reader.error("unsupported reinterpretation of a local value"));
             }
             if nested && self.locals[slot].is_none() && actual.is_handle() {
@@ -980,7 +1030,14 @@ impl BodyValues {
             .enumerate()
             .skip(params)
             .filter(|(_, kind)| !kind.is_some_and(ValueKind::is_handle))
-            .flat_map(|(slot, _)| [Instruction::Push(0.0), Instruction::Store(slot)])
+            .flat_map(|(slot, kind)| {
+                let zero = if *kind == Some(Real) {
+                    Instruction::PushReal(0.0)
+                } else {
+                    Instruction::Push(0.0)
+                };
+                [zero, Instruction::Store(slot)]
+            })
     }
 }
 
@@ -1189,15 +1246,11 @@ fn local_slots(
 ) -> Result<Vec<Option<ValueKind>>> {
     let groups = reader.vector(|reader| {
         let count = reader.uint()?;
-        let kind = match reader.byte()? {
-            0x7e => None,
-            0x7f => Some(Integer32),
-            _ => return Err(reader.error("only i32 and i64 locals are supported")),
-        };
+        let kind = read_numeric_type(reader, "only i32, i64 and f64 locals are supported", true)?;
         if count > MAX_ITEMS {
             return Err(reader.error("too many local slots"));
         }
-        Ok((count, kind))
+        Ok((count, (kind != Integer).then_some(kind)))
     })?;
     let slots = params.len() + groups.iter().map(|(count, _)| count).sum::<usize>();
     if slots > MAX_ITEMS {
@@ -1330,6 +1383,17 @@ fn read_body(
             for slot in global_slot.into_iter().chain(memory_slot) {
                 mark_array(&mut body, slot);
             }
+            for (slot, kind) in values.locals.iter().enumerate() {
+                if *kind == Some(Real) {
+                    if body.slot_types.len() <= slot {
+                        body.slot_types.resize(body.slot_count, String::new());
+                    }
+                    body.slot_types[slot] = "real".into();
+                }
+            }
+            if *result == Some(Real) {
+                body.return_type = "real".into();
+            }
             return Ok(body);
         }
         let mut operation = if matches!(opcode, 0x28 | 0x36 | 0xfc) {
@@ -1377,7 +1441,7 @@ fn read_body(
         let materialize = operation.result.is_some()
             && !matches!(
                 &instruction,
-                Instruction::Push(_) | Instruction::TextValue(_)
+                Instruction::Push(_) | Instruction::PushReal(_) | Instruction::TextValue(_)
             );
         code.push(instruction);
         // Materialize values when the machine evaluates them, before changes

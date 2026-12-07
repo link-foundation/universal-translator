@@ -84,6 +84,22 @@ const memoryText = readFileSync(
     import.meta.url
   )
 );
+const realArithmetic = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-real-arithmetic.wasm',
+    import.meta.url
+  )
+);
+
+it('lifts native f64 calls, locals and arithmetic from WebAssembly bytes', async () => {
+  const native = await runWasm(realArithmetic);
+  assert.equal(native, '21.0625\n-2.625\n');
+  const translator = createTranslator();
+  for (const target of ['javascript', 'python']) {
+    const generated = translator.translateWasm(realArithmetic, target);
+    assert.equal(observeProgram(generated, target, {}).stdout, native);
+  }
+});
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
@@ -756,7 +772,20 @@ describe('WebAssembly binary program lifting', () => {
       [moduleWithBody([0, 0x10, 0, 0x0b]), /unsupported call target/],
       [moduleWithBody([0, 0x10, 10, 0x0b]), /unsupported call target/],
       [moduleWithBody([1, 0x81, 2, 0x7e, 0x0b]), /too many local slots/],
-      [moduleWithBody([1, 1, 0x7d, 0x0b]), /only i32 and i64 locals/],
+      [moduleWithBody([1, 1, 0x7d, 0x0b]), /only i32, i64 and f64 locals/],
+      [moduleWithBody([0, 0x44, 0, 0x0b]), /truncated f64 constant/],
+      [
+        moduleWithBody([0, 0x44, 0, 0, 0, 0, 0, 0, 0xf0, 0x7f, 0x1a, 0x0b]),
+        /non-finite f64 constant/,
+      ],
+      [
+        moduleWithBody([1, 1, 0x7e, 0x44, ...Array(8).fill(0), 0x21, 0, 0x0b]),
+        /unsupported reinterpretation of a local value/,
+      ],
+      [
+        moduleWithBody([0, 0x42, 0, 0x9a, 0x1a, 0x0b]),
+        /expected real operands/,
+      ],
       [moduleWithBody([1, 0, 0x7e, 0x0b, 0]), /unexpected bytes/],
       [moduleWithBody([0, 0x0f, 0x01, 0x0b]), /instructions after return/],
       [moduleWithBody([0, 0x41, 0, 0x0b]), /unexpected values/],

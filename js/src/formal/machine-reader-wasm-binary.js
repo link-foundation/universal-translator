@@ -37,8 +37,10 @@ const arithmetic = new Map([
 ]);
 const i64 = 0x7e;
 const i32 = 0x7f;
+const f64 = 0x7c;
 const integerValue = 'integer';
 const i32Value = 'i32 integer';
+const realValue = 'real';
 const textValue = 'text';
 const fileBytesValue = 'file bytes';
 
@@ -46,6 +48,10 @@ const isHandle = (kind) => kind === textValue || kind === fileBytesValue;
 
 const hostImports = new Map([
   ['print_integer', { instruction: ['print-integer'], params: [integerValue] }],
+  [
+    'print_real',
+    { instruction: ['print-real'], params: [realValue], expects: realValue },
+  ],
   ['print_newline', { instruction: ['print-newline'], params: [] }],
   ['print_text', { instruction: ['print-text'], params: [i32Value, i32Value] }],
   [
@@ -187,6 +193,23 @@ class BinaryReader {
     return Number(BigInt.asUintN(32, this.leb(32, true)));
   }
 
+  real() {
+    if (this.end - this.offset < 8) {
+      throw this.error('truncated f64 constant');
+    }
+    const view = new DataView(
+      this.source.buffer,
+      this.source.byteOffset + this.offset,
+      8
+    );
+    this.offset += 8;
+    const value = view.getFloat64(0, true);
+    if (!Number.isFinite(value)) {
+      throw this.error('non-finite f64 constant is unsupported');
+    }
+    return value;
+  }
+
   expect(value, message) {
     if (this.byte() !== value) {
       throw this.error(message);
@@ -256,24 +279,28 @@ function readVector(reader, read) {
   return values;
 }
 
-function readIntegerType(reader, message) {
+function readNumericType(reader, message, allowReal = true) {
   switch (reader.byte()) {
     case i32:
       return i32Value;
     case i64:
       return integerValue;
-    default:
-      throw reader.error(message);
+    case f64:
+      if (allowReal) {
+        return realValue;
+      }
+      break;
   }
+  throw reader.error(message);
 }
 
 function readType(reader) {
   reader.expect(0x60, 'expected a function type');
   const params = reader.vector(() =>
-    readIntegerType(reader, 'unsupported function parameter types')
+    readNumericType(reader, 'unsupported function parameter types')
   );
   const results = reader.vector(() =>
-    readIntegerType(reader, 'only i32 and i64 results are supported')
+    readNumericType(reader, 'only i32, i64 and f64 results are supported')
   );
   if (results.length > 1) {
     throw reader.error('multiple function results are unsupported');
@@ -339,9 +366,10 @@ function readMemory(reader) {
 }
 
 function readGlobal(reader) {
-  const kind = readIntegerType(
+  const kind = readNumericType(
     reader,
-    'only i32 and i64 globals are supported'
+    'only i32 and i64 globals are supported',
+    false
   );
   const mutable = reader.byte();
   if (mutable > 1) {
@@ -649,6 +677,16 @@ function readArithmeticOperation(
   opcode,
   { integerProcedures, usedFunctions }
 ) {
+  if (opcode === 0x44) {
+    return [['push-real', reader.real()], 0, realValue];
+  }
+  if (opcode === 0x9a) {
+    return [['real-negate'], 1, realValue, realValue];
+  }
+  if (opcode >= 0xa0 && opcode <= 0xa2) {
+    const operator = ['add', 'subtract', 'multiply'][opcode - 0xa0];
+    return [['real-arithmetic', operator], 2, realValue, realValue];
+  }
   const wide = isI64Comparison(opcode);
   if (wide || i32Arithmetic.has(opcode) || (opcode >= 0x45 && opcode <= 0x4f)) {
     const helper = integerHelper(opcode, integerProcedures, usedFunctions);
@@ -777,7 +815,7 @@ class BodyValues {
       const current = this.locals[index];
       if (
         (current && current !== popped[0]) ||
-        (!current && popped[0] === i32Value)
+        (!current && [i32Value, realValue].includes(popped[0]))
       ) {
         throw reader.error('unsupported reinterpretation of a local value');
       }
@@ -798,7 +836,8 @@ class BodyValues {
     const code = [];
     for (let index = params; index < this.locals.length; index += 1) {
       if (!isHandle(this.locals[index])) {
-        code.push(['push', 0], ['store', index]);
+        const push = this.locals[index] === realValue ? 'push-real' : 'push';
+        code.push([push, 0], ['store', index]);
       }
     }
     return code;
@@ -953,14 +992,14 @@ class StructuredControl {
 function localSlots(reader, params, stateSlots) {
   const groups = reader.vector(() => {
     const count = reader.uint();
-    const width = reader.byte();
-    if (width !== i64 && width !== i32) {
-      throw reader.error('only i32 and i64 locals are supported');
-    }
+    const kind = readNumericType(
+      reader,
+      'only i32, i64 and f64 locals are supported'
+    );
     if (count > maxItems) {
       throw reader.error('too many local slots');
     }
-    return { count, kind: width === i32 ? i32Value : undefined };
+    return { count, kind: kind === integerValue ? undefined : kind };
   });
   const slotCount =
     params.length + groups.reduce((sum, { count }) => sum + count, 0);
@@ -994,6 +1033,11 @@ function finishBody(reader, opcode, type, context, body) {
   const { globalSlot } = values;
   const stateSlots = values.stateSlots.length;
   const slotTypes = memoryAccess.slotTypes();
+  values.locals.forEach((kind, slot) => {
+    if (kind === realValue) {
+      slotTypes[slot] = realValue;
+    }
+  });
   if (globalSlot !== undefined) {
     slotTypes[globalSlot] = 'array';
   }
@@ -1002,6 +1046,7 @@ function finishBody(reader, opcode, type, context, body) {
     parameterCount: params.length + (name === 'main' ? 0 : stateSlots),
     slotNames,
     slotTypes,
+    returnType: result === realValue ? realValue : undefined,
     returns: !!result,
     comments: [],
     code: [
@@ -1079,7 +1124,10 @@ function readBody(reader, type, context) {
       } else {
         code.push(['push', 0]);
       }
-    } else if (produced && !['push', 'text-value'].includes(instruction[0])) {
+    } else if (
+      produced &&
+      !['push', 'push-real', 'text-value'].includes(instruction[0])
+    ) {
       // Materialize values that can change, call another function or trap.
       const slot = newSlot(`wasm_value${step}`);
       code.push(['store', slot], ['load', slot]);

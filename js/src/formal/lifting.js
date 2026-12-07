@@ -601,6 +601,10 @@ class FunctionLifting {
       case 'real-negate': {
         const operand = pop();
         const real = operation === 'real-negate' || operand.type === 'real';
+        if (real && operand.kind === 'Number') {
+          stack.push({ kind: 'Number', value: -operand.value, type: 'real' });
+          return;
+        }
         stack.push({
           kind: 'Unary',
           operator: 'negate',
