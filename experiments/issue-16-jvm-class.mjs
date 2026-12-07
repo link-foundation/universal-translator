@@ -66,6 +66,7 @@ try {
     ['committed Java 8', join(fixtures, 'StackArithmetic.class'), arithmetic],
     ['committed Java 8', join(fixtures, 'LocalIncrement.class'), increment],
     ['committed Java 8', join(fixtures, 'IntegerBranches.class'), '7\n7\n'],
+    ['committed Java 8', join(fixtures, 'IntegerLoops.class'), '1\n2\n2\n3\n'],
   ];
   for (const release of releases) {
     assert.match(release, /^(?:[89]|1[0-9]|2[01])$/u);

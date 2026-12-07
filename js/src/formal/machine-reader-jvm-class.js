@@ -1,5 +1,10 @@
 // Java class files, JVMS §4, with a subset of §6 instructions.
 import { i32AddProcedure, program } from './machine-reader-shared.js';
+import {
+  isJvmIntegerBranch,
+  jvmLoops,
+  liftJvmLoop,
+} from './machine-reader-jvm-flow.js';
 
 const maxBytes = 4 * 1024 * 1024;
 const maxConstants = 4096;
@@ -397,8 +402,8 @@ class StackMaps {
     return undefined;
   }
 
-  hasFrame(offset) {
-    return this.frames.some((frame) => frame.offset === offset);
+  frameAt(offset) {
+    return this.frames.find((frame) => frame.offset === offset);
   }
 
   finish(code) {
@@ -505,9 +510,9 @@ class MainBody {
     this.slotNames = Array.from(this.locals, (_, i) => `jvm_local${i}`);
     this.code = [];
     this.frames = frames;
-    this.steps = 0;
     this.branchDepth = 0;
     this.branchLocals = new Set();
+    this.loops = jvmLoops(reader, maxInstructions);
   }
 
   push(value) {
@@ -676,7 +681,7 @@ class MainBody {
     if (!write) {
       this.pushInteger(
         'int',
-        array.elements.has(index) ? array.elements.get(index) : 0n,
+        this.knownElement(array, index),
         ['load-element'],
         true
       );
@@ -700,6 +705,13 @@ class MainBody {
     const stored = value === undefined || !boolean ? value : value & 1n;
     array.elements.set(index, this.branchDepth ? undefined : stored);
     this.code.push(['store-element']);
+  }
+
+  knownElement(array, index) {
+    if (array.unknownElements) {
+      return undefined;
+    }
+    return array.elements.has(index) ? array.elements.get(index) : 0n;
   }
 
   literal(opcode) {
@@ -843,6 +855,10 @@ class MainBody {
       this.stack.map(verificationKind),
       'operand stack'
     );
+    this.validateLocals(frame);
+  }
+
+  validateLocals(frame) {
     let slot = 0;
     for (const type of frame.locals) {
       if (type === 'top') {
@@ -894,22 +910,22 @@ class MainBody {
         'unsupported branch outside the enclosing forward region'
       );
     }
-    if (!this.frames.hasFrame(target)) {
+    if (!this.frames.frameAt(target)) {
       throw reader.error('branch target has no stack map frame');
     }
     return target;
   }
 
-  branch(opcode, position, limit) {
+  enterRegion() {
     this.branchDepth += 1;
     if (this.branchDepth > maxBranchDepth) {
       throw this.reader.error(
         'conditional nesting exceeds the supported depth'
       );
     }
-    const target = this.forwardTarget(position, limit);
-    const otherwise = `jvm_else${position}`;
-    const done = `jvm_join${position}`;
+  }
+
+  branchCondition(opcode) {
     this.pop('int');
     if (opcode >= 0x9f) {
       this.pop('int');
@@ -917,8 +933,15 @@ class MainBody {
       this.code.push(['push', 0]);
     }
     this.requireEmptyStack();
-    const relation = integerBranches[(opcode - 0x99) % integerBranches.length];
-    this.code.push(['compare-jump', relation, otherwise]);
+    return integerBranches[(opcode - 0x99) % integerBranches.length];
+  }
+
+  branch(opcode, position, limit) {
+    this.enterRegion();
+    const target = this.forwardTarget(position, limit);
+    const otherwise = `jvm_else${position}`;
+    const done = `jvm_join${position}`;
+    this.code.push(['compare-jump', this.branchCondition(opcode), otherwise]);
     const incoming = [...this.locals];
     const join = this.section(target, limit);
     this.requireEmptyStack();
@@ -944,15 +967,16 @@ class MainBody {
     }
   }
 
-  section(end, jumpLimit) {
+  section(end, jumpLimit, currentLoop) {
     const { reader } = this;
     while (reader.offset < end) {
-      this.steps += 1;
-      if (this.steps > maxInstructions) {
-        throw reader.error('too many instructions in a method');
-      }
       this.validateFrame();
       const position = reader.offset;
+      const loop = this.loops.get(position);
+      if (loop && position !== currentLoop) {
+        liftJvmLoop(this, loop, end);
+        continue;
+      }
       const opcode = reader.u1();
       if (opcode === 0xb1 && !this.branchDepth) {
         return;
@@ -960,7 +984,7 @@ class MainBody {
       if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
         return this.forwardTarget(position, jumpLimit);
       }
-      if (opcode >= 0x99 && opcode <= 0xa4) {
+      if (isJvmIntegerBranch(opcode)) {
         this.branch(opcode, position, end);
       } else {
         this.instruction(opcode);

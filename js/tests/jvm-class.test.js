@@ -248,3 +248,28 @@ describe('JVM integer branches', () => {
     }
   });
 });
+
+describe('JVM pre-tested loops', () => {
+  it('lifts nested backedges, loop-carried locals and an untaken body', () => {
+    const bytes = readFileSync(
+      new URL(
+        '../../examples/programs/binary/IntegerLoops.class',
+        import.meta.url
+      )
+    );
+    const { main } = readJvmClass(bytes);
+    expect(
+      main.code.filter(
+        ([kind, label]) => kind === 'label' && label.startsWith('jvm_loop_top')
+      ).length
+    ).toBe(3);
+    const translator = createTranslator();
+    const meta = translator.toMetaJvmClass(bytes);
+    for (const language of ['javascript', 'python']) {
+      const source = translator.translateJvmClass(bytes, language);
+      expect(meaningDifference(meta, translator.toMeta(source, language))).toBe(
+        undefined
+      );
+    }
+  });
+});

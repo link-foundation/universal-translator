@@ -1,0 +1,154 @@
+//! Pre-tested JVM loops with one forward exit and a trailing backedge.
+
+use super::{Instruction, Local, MAX_INSTRUCTIONS, MainBody, Reader, Result};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy)]
+pub(super) struct Loop {
+    pub(super) header: usize,
+    pub(super) condition: usize,
+    pub(super) backedge: usize,
+    pub(super) exit: usize,
+}
+
+fn instruction_size(bytes: &[u8], position: usize) -> usize {
+    match bytes[position] {
+        0x10 | 0x12 | 0x15 | 0x16 | 0x19 | 0x36 | 0x37 | 0x3a | 0xbc => 2,
+        0x11 | 0x13 | 0x14 | 0x84 | 0x99..=0xa4 | 0xa7 | 0xb2 | 0xb6 => 3,
+        0xc4 if bytes.get(position + 1) == Some(&0x84) => 6,
+        _ => 1,
+    }
+}
+
+pub(super) fn loops(reader: &Reader<'_>) -> Result<BTreeMap<usize, Loop>> {
+    let mut starts = BTreeSet::new();
+    let mut branches = BTreeMap::<usize, Vec<usize>>::new();
+    let mut backedges = Vec::new();
+    let bytes = &reader.source[..reader.end];
+    let mut position = reader.offset;
+    while position < reader.end {
+        reader.expect(
+            starts.len() < MAX_INSTRUCTIONS,
+            "too many instructions in a method",
+        )?;
+        let size = instruction_size(bytes, position);
+        if position + size > reader.end {
+            break;
+        }
+        starts.insert(position);
+        let opcode = bytes[position];
+        if matches!(opcode, 0x99..=0xa4 | 0xa7) {
+            let delta = isize::from(i16::from_be_bytes([
+                bytes[position + 1],
+                bytes[position + 2],
+            ]));
+            if let Some(target) = position.checked_add_signed(delta) {
+                if opcode == 0xa7 && target < position {
+                    backedges.push((target, position));
+                } else if opcode != 0xa7 {
+                    branches.entry(target).or_default().push(position);
+                }
+            }
+        }
+        position += size;
+    }
+    let mut loops = BTreeMap::new();
+    for (header, backedge) in backedges {
+        let exit = backedge + 3;
+        let mut guards = branches
+            .get(&exit)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|position| (header..backedge).contains(position));
+        if let (Some(condition), None) = (guards.next(), guards.next()) {
+            if starts.contains(&header) && !loops.contains_key(&header) {
+                loops.insert(
+                    header,
+                    Loop {
+                        header,
+                        condition,
+                        backedge,
+                        exit,
+                    },
+                );
+            }
+        }
+    }
+    Ok(loops)
+}
+
+impl MainBody<'_, '_> {
+    pub(super) fn lift_loop(&mut self, cycle: Loop, limit: usize) -> Result<()> {
+        use Instruction::{CompareJump, Jump, Label, Load, Push, Store};
+        let Loop {
+            header,
+            condition,
+            backedge,
+            exit,
+        } = cycle;
+        let frame = self
+            .frames
+            .frame_at(header)
+            .cloned()
+            .filter(|_| exit <= limit)
+            .ok_or_else(|| {
+                self.reader
+                    .error("loop must stay in its region and have a stack map")
+            })?;
+        self.require_empty_stack()?;
+        self.enter_region()?;
+        for local in &mut self.locals {
+            match local {
+                Local::Array(id) => self.arrays[*id].unknown_elements = true,
+                Local::Integer(_, value) => *value = None,
+                _ => {}
+            }
+        }
+        let entry = self.locals.clone();
+        let guard = self.slot_names.len();
+        self.slot_names.push(format!("jvm_loop_guard{guard}"));
+        let top = format!("jvm_loop_top{header}");
+        let stop = format!("jvm_loop_stop{header}");
+        let again = format!("jvm_loop_again{header}");
+        let done = format!("jvm_loop_done{header}");
+        self.code.extend([
+            Push(1.0),
+            Store(guard),
+            Label(top.clone()),
+            Load(guard),
+            Push(0.0),
+            CompareJump("equal", done.clone()),
+        ]);
+        self.section(condition, None, Some(header))?;
+        self.validate_frame()?;
+        let opcode = self.reader.u1()?;
+        self.forward_target(condition, exit)?;
+        let relation = self.branch_condition(opcode)?;
+        self.code.push(CompareJump(relation, stop.clone()));
+        self.section(backedge, None, None)?;
+        self.validate_frame()?;
+        self.reader.take(3)?;
+        self.require_empty_stack()?;
+        self.validate_locals(&frame.locals)?;
+        self.reader.expect(
+            entry
+                .iter()
+                .zip(&self.locals)
+                .all(|(before, after)| !matches!(before, Local::Array(_)) || before == after),
+            "loop reassigns an array local across the backedge",
+        )?;
+        self.locals = entry;
+        self.code.extend([
+            Jump(again.clone()),
+            Label(stop),
+            Push(0.0),
+            Store(guard),
+            Label(again),
+            Jump(top),
+            Label(done),
+        ]);
+        self.branch_depth -= 1;
+        Ok(())
+    }
+}

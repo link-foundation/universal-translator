@@ -1,0 +1,111 @@
+// Recognize the forward exit and trailing backedge of a pre-tested JVM loop.
+export const isJvmIntegerBranch = (opcode) => opcode >= 0x99 && opcode <= 0xa4;
+
+function instructionSize(bytes, position) {
+  const opcode = bytes[position];
+  if ([0x10, 0x12, 0x15, 0x16, 0x19, 0x36, 0x37, 0x3a, 0xbc].includes(opcode)) {
+    return 2;
+  }
+  if (
+    [0x11, 0x13, 0x14, 0x84, 0xa7, 0xb2, 0xb6].includes(opcode) ||
+    isJvmIntegerBranch(opcode)
+  ) {
+    return 3;
+  }
+  if (opcode === 0xc4 && bytes[position + 1] === 0x84) {
+    return 6;
+  }
+  return 1;
+}
+
+export function jvmLoops(reader, limit) {
+  const starts = new Set();
+  const branches = new Map();
+  const backedges = [];
+  const { offset, end, source, view } = reader;
+  for (let position = offset; position < end; ) {
+    if (starts.size === limit) {
+      throw reader.error('too many instructions in a method');
+    }
+    const size = instructionSize(source, position);
+    if (position + size > end) {
+      break;
+    }
+    starts.add(position);
+    const opcode = source[position];
+    if (opcode === 0xa7 || isJvmIntegerBranch(opcode)) {
+      const target = position + view.getInt16(position + 1);
+      if (opcode === 0xa7 && target < position) {
+        backedges.push([target, position]);
+      } else if (opcode !== 0xa7) {
+        branches.set(target, [...(branches.get(target) ?? []), position]);
+      }
+    }
+    position += size;
+  }
+  const loops = new Map();
+  for (const [header, backedge] of backedges) {
+    const exit = backedge + 3;
+    const guards = (branches.get(exit) ?? []).filter(
+      (position) => position >= header && position < backedge
+    );
+    if (starts.has(header) && guards.length === 1 && !loops.has(header)) {
+      loops.set(header, { header, condition: guards[0], backedge, exit });
+    }
+  }
+  return loops;
+}
+
+export function liftJvmLoop(
+  body,
+  { header, condition, backedge, exit },
+  limit
+) {
+  const { reader, code } = body;
+  const frame = body.frames.frameAt(header);
+  if (!frame || exit > limit) {
+    throw reader.error('loop must stay in its region and have a stack map');
+  }
+  body.requireEmptyStack();
+  body.enterRegion();
+  const entry = body.locals.map((local) => {
+    if (local?.type === 'array') {
+      local.array.unknownElements = true;
+    }
+    if (local?.type === 'int' || local?.type === 'long') {
+      return { ...local, value: undefined };
+    }
+    return local;
+  });
+  body.locals = [...entry];
+  const guard = body.slotNames.length;
+  body.slotNames.push(`jvm_loop_guard${guard}`);
+  const top = `jvm_loop_top${header}`;
+  const stop = `jvm_loop_stop${header}`;
+  const again = `jvm_loop_again${header}`;
+  const done = `jvm_loop_done${header}`;
+  code.push(['push', 1], ['store', guard], ['label', top]);
+  code.push(['load', guard], ['push', 0], ['compare-jump', 'equal', done]);
+  body.section(condition, undefined, header);
+  body.validateFrame();
+  const opcode = reader.u1();
+  body.forwardTarget(condition, exit);
+  code.push(['compare-jump', body.branchCondition(opcode), stop]);
+  body.section(backedge);
+  body.validateFrame();
+  reader.take(3);
+  body.requireEmptyStack();
+  body.validateLocals(frame);
+  if (
+    entry.some(
+      (local, slot) =>
+        local?.type === 'array' && local.array !== body.locals[slot]?.array
+    )
+  ) {
+    throw reader.error('loop reassigns an array local across the backedge');
+  }
+  body.locals = entry;
+  code.push(['jump', again], ['label', stop], ['push', 0], ['store', guard]);
+  code.push(['label', again], ['jump', top], ['label', done]);
+  body.branchDepth -= 1;
+}

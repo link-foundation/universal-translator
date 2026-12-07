@@ -5,6 +5,9 @@ use super::machine_reader_shared::i32_add_procedure;
 use crate::meta::GrammarError;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "machine_reader_jvm_flow.rs"]
+mod flow;
+
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CONSTANTS: usize = 4096;
 const MAX_INSTRUCTIONS: usize = 512;
@@ -317,6 +320,7 @@ fn verification_types<'pool>(
         .collect()
 }
 
+#[derive(Clone)]
 struct StackFrame<'pool> {
     offset: usize,
     locals: Vec<Verification<'pool>>,
@@ -330,8 +334,8 @@ struct StackMaps<'pool> {
 }
 
 impl<'pool> StackMaps<'pool> {
-    fn has_frame(&self, offset: usize) -> bool {
-        self.frames.iter().any(|frame| frame.offset == offset)
+    fn frame_at(&self, offset: usize) -> Option<&StackFrame<'pool>> {
+        self.frames.iter().find(|frame| frame.offset == offset)
     }
 
     fn read(
@@ -485,6 +489,7 @@ struct PrimitiveArray {
     length: i64,
     slot: usize,
     elements: BTreeMap<i64, Option<i64>>,
+    unknown_elements: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -557,9 +562,9 @@ struct MainBody<'source, 'pool> {
     code: Vec<Instruction>,
     frames: StackMaps<'pool>,
     uses_increment: bool,
-    steps: usize,
     branch_depth: usize,
     branch_locals: BTreeSet<usize>,
+    loops: BTreeMap<usize, flow::Loop>,
 }
 
 impl<'pool> MainBody<'_, 'pool> {
@@ -741,6 +746,7 @@ impl<'pool> MainBody<'_, 'pool> {
             length,
             slot,
             elements: BTreeMap::new(),
+            unknown_elements: false,
         });
         self.slot_names.push(format!("jvm_array{slot}"));
         self.code.extend([
@@ -791,7 +797,11 @@ impl<'pool> MainBody<'_, 'pool> {
                 .insert(index, if self.branch_depth == 0 { stored } else { None });
             self.code.push(Instruction::StoreElement);
         } else {
-            let value = array.elements.get(&index).copied().unwrap_or(Some(0));
+            let value = if array.unknown_elements {
+                None
+            } else {
+                array.elements.get(&index).copied().unwrap_or(Some(0))
+            };
             self.push_integer(Kind::Int, value, Instruction::LoadElement, true)?;
         }
         Ok(())
@@ -914,8 +924,13 @@ impl<'pool> MainBody<'_, 'pool> {
             }),
             "operand stack",
         )?;
+        let locals = frame.locals.clone();
+        self.validate_locals(&locals)
+    }
+
+    fn validate_locals(&mut self, verification: &[Verification<'pool>]) -> Result<()> {
         let mut slot = 0;
-        for &kind in &frame.locals {
+        for &kind in verification {
             if kind == Verification::Top {
                 self.locals[slot] = Local::Empty;
             } else {
@@ -993,7 +1008,7 @@ impl<'pool> MainBody<'_, 'pool> {
                     .error("unsupported branch outside the enclosing forward region")
             })?;
         self.reader.expect(
-            self.frames.has_frame(target),
+            self.frames.frame_at(target).is_some(),
             "branch target has no stack map frame",
         )?;
         Ok(target)
@@ -1006,7 +1021,15 @@ impl<'pool> MainBody<'_, 'pool> {
         )
     }
 
-    fn branch(&mut self, opcode: u8, position: usize, limit: usize) -> Result<()> {
+    fn enter_region(&mut self) -> Result<()> {
+        self.branch_depth += 1;
+        self.reader.expect(
+            self.branch_depth <= MAX_BRANCH_DEPTH,
+            "conditional nesting exceeds the supported depth",
+        )
+    }
+
+    fn branch_condition(&mut self, opcode: u8) -> Result<&'static str> {
         const RELATIONS: [&str; 6] = [
             "equal",
             "notEqual",
@@ -1015,14 +1038,6 @@ impl<'pool> MainBody<'_, 'pool> {
             "greater",
             "lessOrEqual",
         ];
-        self.branch_depth += 1;
-        self.reader.expect(
-            self.branch_depth <= MAX_BRANCH_DEPTH,
-            "conditional nesting exceeds the supported depth",
-        )?;
-        let target = self.forward_target(position, limit)?;
-        let otherwise = format!("jvm_else{position}");
-        let done = format!("jvm_join{position}");
         let relation = RELATIONS[usize::from(opcode - 0x99) % RELATIONS.len()];
         self.pop(Kind::Int)?;
         if opcode >= 0x9f {
@@ -1031,10 +1046,19 @@ impl<'pool> MainBody<'_, 'pool> {
             self.code.push(Instruction::Push(0.0));
         }
         self.require_empty_stack()?;
+        Ok(relation)
+    }
+
+    fn branch(&mut self, opcode: u8, position: usize, limit: usize) -> Result<()> {
+        self.enter_region()?;
+        let target = self.forward_target(position, limit)?;
+        let otherwise = format!("jvm_else{position}");
+        let done = format!("jvm_join{position}");
+        let relation = self.branch_condition(opcode)?;
         self.code
             .push(Instruction::CompareJump(relation, otherwise.clone()));
         let incoming = self.locals.clone();
-        let join = self.section(target, Some(limit))?;
+        let join = self.section(target, Some(limit), None)?;
         self.require_empty_stack()?;
         let then = std::mem::replace(&mut self.locals, incoming);
         self.code.extend([
@@ -1042,7 +1066,7 @@ impl<'pool> MainBody<'_, 'pool> {
             Instruction::Label(otherwise),
         ]);
         if let Some(join) = join {
-            self.section(join, None)?;
+            self.section(join, None, None)?;
             self.require_empty_stack()?;
         }
         self.locals
@@ -1054,15 +1078,21 @@ impl<'pool> MainBody<'_, 'pool> {
         Ok(())
     }
 
-    fn section(&mut self, end: usize, jump_limit: Option<usize>) -> Result<Option<usize>> {
+    fn section(
+        &mut self,
+        end: usize,
+        jump_limit: Option<usize>,
+        current_loop: Option<usize>,
+    ) -> Result<Option<usize>> {
         while self.reader.offset < end {
-            self.steps += 1;
-            self.reader.expect(
-                self.steps <= MAX_INSTRUCTIONS,
-                "too many instructions in a method",
-            )?;
             self.validate_frame()?;
             let position = self.reader.offset;
+            if let Some(cycle) = self.loops.get(&position).copied() {
+                if Some(position) != current_loop {
+                    self.lift_loop(cycle, end)?;
+                    continue;
+                }
+            }
             let opcode = self.reader.u1()?;
             match opcode {
                 0xb1 if self.branch_depth == 0 => return Ok(None),
@@ -1083,7 +1113,7 @@ impl<'pool> MainBody<'_, 'pool> {
     }
 
     fn read(mut self) -> Result<LoweredProgram> {
-        self.section(self.reader.end, None)?;
+        self.section(self.reader.end, None, None)?;
         self.frames.finish(&self.reader)?;
         self.reader.finish()?;
         self.reader.expect(
@@ -1191,6 +1221,7 @@ fn read_method_code(
     if main {
         let mut locals = vec![Local::Empty; slot_count];
         locals[0] = Local::Reserved;
+        let loops = flow::loops(&code)?;
         Ok(Some(
             MainBody {
                 reader: code,
@@ -1206,9 +1237,9 @@ fn read_method_code(
                 code: Vec::new(),
                 frames,
                 uses_increment: false,
-                steps: 0,
                 branch_depth: 0,
                 branch_locals: BTreeSet::new(),
+                loops,
             }
             .read()?,
         ))
