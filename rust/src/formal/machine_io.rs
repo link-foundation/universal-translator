@@ -75,7 +75,7 @@ impl HostIo {
         match (target, kind) {
             ("wat", "ReadFileBytes") => Some(Self::ReadFileBytes),
             ("wat", "WriteFileBytes") => Some(Self::WriteFileBytes),
-            ("wat" | "jvm" | "nasm" | "gas" | "arm64" | "llvm", "RandomBelow") => {
+            ("wat" | "jvm" | "cil" | "nasm" | "gas" | "arm64" | "llvm", "RandomBelow") => {
                 Some(Self::RandomBelow)
             }
             _ => Self::from_kind(kind),

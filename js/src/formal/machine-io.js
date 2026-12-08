@@ -49,7 +49,7 @@ const extraMachineIoNames = new Map([
       ['RandomBelow', 'random_below'],
     ]),
   ],
-  ...['jvm', 'nasm', 'gas', 'arm64', 'llvm'].map((target) => [
+  ...['jvm', 'cil', 'nasm', 'gas', 'arm64', 'llvm'].map((target) => [
     target,
     randomMachineIoNames,
   ]),

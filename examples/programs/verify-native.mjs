@@ -290,7 +290,7 @@ const execute = (command, args, execution, options) =>
       })
     : run(command, args, options);
 
-function executeNativeMachine(command, args, execution) {
+function executeNativeMachine(command, args, execution, replayEnv) {
   const fixture = execution?.randomDraws;
   const options = fixture
     ? {
@@ -298,6 +298,7 @@ function executeNativeMachine(command, args, execution) {
           ...process.env,
           UT_NATIVE_RANDOM_BOUND: String(fixture.bound),
           UT_NATIVE_RANDOM_VALUES: fixture.values.join(','),
+          ...replayEnv,
         },
       }
     : undefined;
@@ -819,7 +820,10 @@ export const runners = {
     run: (file, _libraries, io) => {
       const cwd = dirname(file);
       const assembly = join(cwd, 'Program.dll');
+      const host = join(cwd, 'MachineHostIO.dll');
+      const replay = Boolean(io?.randomDraws);
       if (
+        replay ||
         readFileSync(file, 'utf8').includes('.assembly extern MachineHostIO')
       ) {
         const project = join(cwd, 'host');
@@ -832,6 +836,12 @@ export const runners = {
           join(libraryFolder, 'MachineHostIO.cs'),
           join(project, 'MachineHostIO.cs')
         );
+        if (replay) {
+          copyFileSync(
+            join(folder, 'drivers', 'ReplayCilRandom.cs'),
+            join(project, 'ReplayCilRandom.cs')
+          );
+        }
         const output = join(project, 'out');
         run('dotnet', [
           'build',
@@ -841,12 +851,10 @@ export const runners = {
           '-v',
           'quiet',
           '--disable-build-servers',
+          ...(replay ? ['-p:DefineConstants=UT_REPLAY_RANDOM'] : []),
           project,
         ]);
-        copyFileSync(
-          join(output, 'MachineHostIO.dll'),
-          join(cwd, 'MachineHostIO.dll')
-        );
+        copyFileSync(join(output, 'MachineHostIO.dll'), host);
       }
       run(ilasm, ['-dll', '-quiet', `-output=${assembly}`, file]);
       const version = run('dotnet', ['--list-runtimes'])
@@ -863,7 +871,9 @@ export const runners = {
           },
         })
       );
-      return execute('dotnet', [assembly], io);
+      return executeNativeMachine('dotnet', [assembly], io, {
+        DOTNET_STARTUP_HOOKS: host,
+      });
     },
   },
   jvm: {
@@ -1122,6 +1132,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'wasm',
       'jvm',
       'jvm-class',
+      'cil',
       ...nativeMachineTargets,
     ].includes(base)
   ) {

@@ -726,3 +726,9 @@ replay, plus recursive read-back. The LLVM readers verify that each draw
 stays in execution order before reconstructing it. Loops/Break covers 88
 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-native-machine.log.gz)
+
+The CIL fixture uses a typed .NET host method. Both engines pass the
+native replay and recursive read-back. The native driver rejects extra
+or missing draws even when the program omits the host entirely.
+Loops/Break covers 89 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-cil.log.gz)

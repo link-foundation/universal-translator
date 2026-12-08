@@ -35,6 +35,19 @@ public static class MachineHostIO
     public static long show_integer(long value) => text_value(value.ToString(CultureInfo.InvariantCulture));
     public static void print_text_value(long value) => Console.Write(Text(value));
 
+    public static long random_below(long limit)
+    {
+        if (limit <= 0 || limit > int.MaxValue)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit), "Invalid CIL random draw bound");
+        }
+#if UT_REPLAY_RANDOM
+        return StartupHook.Draw((int)limit);
+#else
+        return Random.Shared.Next((int)limit);
+#endif
+    }
+
     public static long text_utf8_length(long handle) => Utf8.GetByteCount(Text(handle));
     public static long text_utf16_length(long handle) => Text(handle).Length;
 

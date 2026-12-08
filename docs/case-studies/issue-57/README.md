@@ -825,6 +825,12 @@ limit. Its 27 source and binary probe commands now run from a shared shell
 script. The workflow retains the split and is 1,473 lines long.
 [Hosted line-limit check](https://github.com/link-foundation/universal-translator/actions/runs/48009538681/job/147284038902)
 
+Two Bun workflow tests still expected inline probe commands after the split.
+The hosted log identifies the failing assertions at lines 2969 and 3854.
+The tests now verify both step budgets and the script commands. All 41
+focused workflow and runtime tests pass locally.
+[Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/48010363958/job/147286940436)
+
 The NASM, GNU x86-64, GNU AArch64 and LLVM IR writers originally rejected
 the bounded draw. Both engines now lower and read back calls through the
 native `ut_host_random_below` ABI. The replay driver verifies exact bound and
@@ -834,3 +840,11 @@ an integer print. Delayed or repeated uses can change the draw order during
 recursive read-back, so the readers reject them. Loops/Break covers 88 of
 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-native-machine.log.gz)
+
+Both CIL writers now emit the typed `MachineHostIO::random_below(int64)`
+call, and both readers recover the bounded draw. The .NET startup hook
+checks the tape before, during and after running the original entry point.
+The regression includes an executable with no host calls to verify it
+cannot silently leave the tape untouched. Loops/Break covers 89 of 123
+textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-cil.log.gz)
