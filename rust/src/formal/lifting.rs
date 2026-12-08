@@ -20,12 +20,12 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use super::loop_control::current_loop_continue;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
 use super::names::neutral_name;
 use crate::emission_map::{Origins, active_instruction, current, instruction_origins};
 use crate::meta::GrammarError;
+use crate::meta::loop_control::current_loop_continue;
 use crate::meta::tree::is_literal_empty_array;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Node, Value, binary, block, name, number, text, walk};

@@ -1,5 +1,5 @@
 // Parsing and library contracts retain a separate lossless concrete record.
-import { validateLoopControl } from './loop-control.js';
+import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';

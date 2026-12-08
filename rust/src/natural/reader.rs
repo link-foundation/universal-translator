@@ -1205,7 +1205,7 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
         if orphan {
             Err("Documentation must begin a function definition".into())
         } else {
-            crate::formal::loop_control::validate(&program, false)
+            crate::meta::loop_control::validate(&program, false)
                 .map_err(|error| error.to_string())?;
             Ok(raise_for_each(program))
         }

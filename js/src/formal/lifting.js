@@ -27,7 +27,7 @@ import {
 
 import { liftMachineIo, machineIoParameters } from './machine-io.js';
 import { readMachineRange, slotSpans } from './machine-stepped-range.js';
-import { currentLoopContinue } from './loop-control.js';
+import { currentLoopContinue } from '../meta/loop-control.js';
 
 const opposite = {
   equal: 'notEqual',

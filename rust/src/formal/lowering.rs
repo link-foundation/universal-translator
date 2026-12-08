@@ -23,13 +23,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::loop_control::current_loop_continue;
 use super::machine_io::HostIo;
 use super::machine_stepped_range::{safe_range, slot_mentions};
 use super::names::neutral_name;
 use super::numbers::approximate_number;
 use crate::meta::GrammarError;
 use crate::meta::Node;
+use crate::meta::loop_control::current_loop_continue;
 use crate::meta::{number, walk};
 
 /// One stack machine instruction.

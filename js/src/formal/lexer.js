@@ -6,6 +6,9 @@ import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
+import { SyntaxError } from '../translation/source-syntax.js';
+
+export { SyntaxError };
 
 // Bash command substitution inside double quotes has its own quoting context.
 export function bashDelimiterEnd(source, start, delimiter) {
@@ -108,13 +111,6 @@ const escapes = {
   '`': '`',
   $: '$',
 };
-
-export class SyntaxError extends Error {
-  constructor(message, line) {
-    super(`${message} (line ${line})`);
-    this.line = line;
-  }
-}
 
 // Text between quotes. Most languages escape with a backslash; Pascal, Ada,
 // Fortran and Visual Basic write a quote inside text as two quotes instead,

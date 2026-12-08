@@ -9,7 +9,7 @@ import { absoluteValue } from '../meta/library-members.js';
 // names), and literal words only match outside parentheses.
 
 import { add, block, name, node, number, walk } from '../meta/tree.js';
-import { validateLoopControl } from '../formal/loop-control.js';
+import { validateLoopControl } from '../meta/loop-control.js';
 import { raiseForEach } from '../meta/for-each.js';
 import { naturalLanguage } from './catalog.js';
 import { tokenize } from './tokens.js';

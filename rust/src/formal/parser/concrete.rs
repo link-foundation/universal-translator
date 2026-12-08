@@ -72,7 +72,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let tokens = tokenize(&masked, syntax)?;
     let mut parser = Parser::new(tokens.clone(), syntax.clone()).with_source(source);
     let mut tree = parser.program()?;
-    crate::formal::loop_control::validate(&tree, false)?;
+    crate::meta::loop_control::validate(&tree, false)?;
     if !library.bindings.is_empty() {
         tree.set("objpakBindings", library.bindings.clone());
     }

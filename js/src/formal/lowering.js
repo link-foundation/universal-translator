@@ -24,7 +24,7 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 import { number, walk } from '../meta/tree.js';
-import { currentLoopContinue } from './loop-control.js';
+import { currentLoopContinue } from '../meta/loop-control.js';
 import { machineIoName, machineIoParameters } from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import { machineTargetIds } from './machine-targets.js';
