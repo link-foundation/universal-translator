@@ -44,6 +44,8 @@ extern "C"
 #endif
 uint64_t ut_host_random_below(uint64_t limit) {
     while (__atomic_test_and_set(&replay_lock, __ATOMIC_ACQUIRE)) {}
+    /* Free Pascal's static startup can skip C object constructors. */
+    if (!next_draw) prepare_replay();
     if (limit != replay_bound) fail("random draw bound differs from fixture");
     if (!*next_draw) fail("random draw after fixture exhaustion");
 

@@ -78,18 +78,18 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         );
     }
     let mut tree = parser.program()?;
-    if syntax.id == "fortran" {
+    if crate::formal::runtime_operations::requires_complete_draws(syntax.id) {
         let draws = runtime_operations
             .bindings
             .iter()
             .filter(|binding| crate::formal::runtime_operations::is_random_binding(binding))
             .collect::<Vec<_>>();
         if !draws.is_empty() {
-            crate::formal::dialects::fortran::assert_random_draws(&tree, |node| {
+            crate::formal::runtime_operations::assert_complete_draws(&tree, syntax.id, |node| {
                 node.is("Call")
-                    && node
-                        .str("callee")
-                        .is_some_and(|callee| draws.iter().any(|name| callee == *name))
+                    && node.str("callee").is_some_and(|callee| {
+                        draws.iter().any(|name| callee.eq_ignore_ascii_case(name))
+                    })
             })?;
         }
     }

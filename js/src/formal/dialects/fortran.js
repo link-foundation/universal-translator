@@ -16,7 +16,6 @@ import {
 } from '../../meta/tree.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import {
-  assertFortranRandomDraws,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
@@ -916,9 +915,6 @@ const emitter = (Base) =>
       this.textBuilder = nameTextBuilder(program, this.id);
       this.nullAlias = nullAlias(program);
       prepareRuntimeOperations(this, program);
-      if (this.runtimeOperations.has('RandomBelow')) {
-        assertFortranRandomDraws(program);
-      }
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();

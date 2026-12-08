@@ -1085,3 +1085,15 @@ generated programs. Loops/Break covers 114 of 123 textual targets and both
 binary formats.
 [GNU Fortran random API](https://gcc.gnu.org/onlinedocs/gfortran/RANDOM_005fNUMBER.html) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-fortran.log.gz)
+
+The Free Pascal fixture uses `System.Randomize`, power-of-two draws and
+rejection sampling. Its statically linked C replay driver reproduced a bound
+mismatch on the first valid draw because Free Pascal skipped the C constructor.
+The driver now initializes lazily when required. Free Pascal with `{$B+}` also
+consumed the right-hand draw of a false conjunction. Both readers and writers
+require an entire assignment, return, or single print value for bounded draws
+in Pascal. Both tapes and recursive read-back pass for the independent source
+and generated programs. Loops/Break covers 115 of 123 textual targets and both
+binary formats.
+[Free Pascal Random API](https://www.freepascal.org/docs-html/rtl/system/random.html) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-pascal.log.gz)

@@ -4,7 +4,8 @@ import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
 import {
-  assertFortranRandomDraws,
+  assertCompleteRandomDraws,
+  completeDrawLanguages,
   isRandomRuntimeBinding,
   runtimeOperationSource,
 } from './runtime-operations.js';
@@ -38,14 +39,19 @@ export function parseSource(source, syntax, LanguageParser) {
     );
   }
   const tree = parser.program();
-  if (syntax.id === 'fortran' && runtimeOperations.bindings.length) {
+  if (
+    completeDrawLanguages.has(syntax.id) &&
+    runtimeOperations.bindings.length
+  ) {
     const draws = new Set(
       runtimeOperations.bindings.filter(isRandomRuntimeBinding)
     );
     if (draws.size) {
-      assertFortranRandomDraws(
+      assertCompleteRandomDraws(
         tree,
-        (current) => current.kind === 'Call' && draws.has(current.callee)
+        syntax.id,
+        (current) =>
+          current.kind === 'Call' && draws.has(current.callee?.toLowerCase())
       );
     }
   }

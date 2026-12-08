@@ -42,3 +42,19 @@ export function runFortranSource(file, library, execution, dependencies) {
   );
   return executeNativeReplay(file, binary, [], execution);
 }
+
+export function runPascalSource(file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const binary = `${file}.out`;
+  const replay = execution?.randomDraws
+    ? [
+        '-dUT_REPLAY_RANDOM',
+        `-Fl${dirname(run('gcc', ['-print-file-name=crtbegin.o']).trim())}`,
+        `-k${compileNativeRandomDriver(file)}`,
+      ]
+    : [];
+  run('fpc', ['-v0', '-Sew', `-o${binary}`, ...replay, file], {
+    cwd: dirname(file),
+  });
+  return executeNativeReplay(file, binary, [], execution);
+}

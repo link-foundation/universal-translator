@@ -36,7 +36,11 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDSource } from './d-source.mjs';
-import { runFortranSource, runRustSource } from './compiled-source.mjs';
+import {
+  runFortranSource,
+  runPascalSource,
+  runRustSource,
+} from './compiled-source.mjs';
 import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
@@ -714,12 +718,8 @@ export const runners = {
   // Free Pascal finds the CommonLibrary unit beside the program.
   pascal: {
     tool: 'fpc',
-    run: (file) => (
-      run('fpc', ['-v0', '-Sew', `-o${file}.out`, file], {
-        cwd: dirname(file),
-      }),
-      run(`${file}.out`, [])
-    ),
+    run: (file, _library, execution) =>
+      runPascalSource(file, execution, compiledReplay),
   },
   // The common library module is compiled before the program that uses it.
   fortran: {
@@ -1193,6 +1193,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'd',
       'rust',
       'fortran',
+      'pascal',
       'bash',
       'go',
       'perl',

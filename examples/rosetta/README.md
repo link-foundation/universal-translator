@@ -349,6 +349,9 @@ requested bound. The replay build selects the fixture implementation with
 Fortran uses `random_number` and rejection sampling. Compile with
 `gfortran -cpp -std=f2018`. The replay build selects the fixture
 implementation with `-DUT_REPLAY_RANDOM` and links the compiled driver.
+Free Pascal seeds its native generator with `System.Randomize` and uses
+power-of-two draws with rejection sampling. The replay build selects the
+fixture implementation with `-dUT_REPLAY_RANDOM` and links the C driver.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -375,6 +378,7 @@ bun experiments/issue-57-session/loops-break-nim-d.mjs target/debug/universal-tr
 bun experiments/issue-57-session/loops-break-bash.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-rust.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-fortran.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-pascal.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

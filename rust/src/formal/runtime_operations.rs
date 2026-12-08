@@ -176,11 +176,65 @@ pub(crate) fn prepare_source(
     found
 }
 
+pub(crate) fn requires_complete_draws(target: &str) -> bool {
+    matches!(target, "fortran" | "pascal")
+}
+
+// Fortran may omit operands, and Pascal can change boolean evaluation with
+// a compiler directive. A draw used as a complete value executes once.
+pub(crate) fn assert_complete_draws(
+    program: &Node,
+    target: &str,
+    is_draw: impl Fn(&Node) -> bool,
+) -> Result<(), GrammarError> {
+    let output = if target == "fortran" {
+        &["print", "write"]
+    } else {
+        &["write", "writeln"]
+    };
+    let mut draws = 0_i64;
+    walk(program, |current| {
+        draws += i64::from(is_draw(current));
+        let value = match current.kind.as_str() {
+            "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
+            "Evaluate" => current
+                .node("expression")
+                .filter(|expression| {
+                    expression.is("Call")
+                        && expression.str("callee").is_some_and(|callee| {
+                            let name = callee.to_ascii_lowercase();
+                            output.contains(&name.strip_prefix("system.").unwrap_or(&name))
+                        })
+                })
+                .and_then(
+                    |expression| match expression.nodes("arguments").as_slice() {
+                        [value] => Some(*value),
+                        _ => None,
+                    },
+                ),
+            _ => None,
+        };
+        draws -= i64::from(value.is_some_and(&is_draw));
+    });
+    if draws != 0 {
+        let language = if target == "fortran" {
+            "Fortran"
+        } else {
+            "Pascal"
+        };
+        return Err(GrammarError::new(format!(
+            "{language} requires a bounded draw to be a complete value"
+        )));
+    }
+    Ok(())
+}
+
 pub(super) fn recognize(mut program: Node) -> Node {
     let bindings = program.texts("textOperationBindings");
     if bindings.is_empty() {
         return program;
     }
+    let ignore_case = program.str("language").is_some_and(requires_complete_draws);
     program.fields.remove("textOperationBindings");
     let bindings: HashMap<_, _> = bindings
         .iter()
@@ -189,7 +243,11 @@ pub(super) fn recognize(mut program: Node) -> Node {
     rewrite(program, |node| {
         if node.is("Call")
             && let Some(binding) = node.str("callee")
-            && let Some(operation) = bindings.get(binding)
+            && let Some(operation) = if ignore_case {
+                bindings.get(binding.to_ascii_lowercase().as_str())
+            } else {
+                bindings.get(binding)
+            }
             && let Some(expression) = operation.expression(node.node_list("arguments"))
         {
             return expression;
@@ -213,7 +271,7 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
     (receiver.str("name") == Some(spelling.strip_suffix(".size")?)).then_some(receiver)
 }
 
-pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
+pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
     let mut used = HashSet::new();
     let mut taken = HashSet::new();
     walk(program, |node| {
@@ -228,6 +286,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
             }
         }
     });
+    if requires_complete_draws(emitter.id()) && used.contains("RandomBelow") {
+        assert_complete_draws(program, emitter.id(), |node| node.is("RandomBelow"))?;
+    }
     for operation in &OPERATIONS {
         if used.contains(operation.kind) {
             let mut binding = operation.native.to_owned();
@@ -257,6 +318,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
     {
         emitter.uses.insert("text-building");
     }
+    Ok(())
 }
 
 pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {

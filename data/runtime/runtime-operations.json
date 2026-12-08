@@ -183,6 +183,7 @@
     "TextUtf8Length": "function @NAME@ (Text : String) return Long_Long_Integer is\nbegin\n    return Text'Length;\nend @NAME@;"
   },
   "pascal": {
+    "RandomBelow": "{$ifdef UT_REPLAY_RANDOM}\n{$linklib c}\nfunction @NAME@_replay(limit: Int64): Int64; cdecl; external name 'ut_host_random_below';\n{$else}\n{$push}\n{$J+}\n{$endif}\nfunction @NAME@(limit: Int64): Int64;\n{$ifndef UT_REPLAY_RANDOM}\nconst\n    seeded: Boolean = False;\nvar\n    candidate, ceiling: Int64;\n{$endif}\nbegin\n{$ifdef UT_REPLAY_RANDOM}\n    Exit(@NAME@_replay(limit));\n{$else}\n    if (limit < 1) or (limit > 2147483647) then\n    begin\n        System.WriteLn(System.StdErr, 'invalid bounded random draw');\n        System.Halt(1);\n    end;\n    if not seeded then\n    begin\n        System.Randomize;\n        seeded := True;\n    end;\n    ceiling := 2147483648 - (2147483648 mod limit);\n    repeat\n        candidate := Int64(System.Random(1073741824)) * 2 + System.Random(2);\n    until candidate < ceiling;\n    Exit(candidate mod limit);\n{$endif}\nend;\n{$ifndef UT_REPLAY_RANDOM}\n{$pop}\n{$endif}",
     "TextLength": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(System.UnicodeStringToUCS4String(System.UTF8Decode(text))) - 1);\nend;",
     "TextUtf8Length": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(text));\nend;"
   },

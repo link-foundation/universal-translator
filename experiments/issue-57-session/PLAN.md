@@ -847,6 +847,7 @@ Bash passes both native tapes and recursive read-back in both engines.
 The probe checks progress from subshells, early exit, bounds, original
 arguments and eager evaluation of arithmetic short-circuit operands.
 Loops/Break covers 112 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-bash.log.gz)
 
 Rust independently executes both tapes and passes recursive read-back in
 both engines. The stock generator and exact post-exit consumption checks
@@ -856,4 +857,10 @@ Fortran independently executes both tapes and passes recursive read-back in
 both engines. A native conjunction still consumed its draw with GNU Fortran
 when JavaScript would skip it. Both engines now reject embedded draws for
 Fortran. Loops/Break covers 114 of 123 textual targets and both binaries.
-[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-bash.log.gz)
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-fortran.log.gz)
+
+Free Pascal passes the independent and generated replays and recursive
+read-back in both engines. The regression reproduces skipped C constructors
+and eager Boolean evaluation under `{$B+}`. Loops/Break covers 115 of 123
+textual targets and both binaries.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-pascal.log.gz)

@@ -184,12 +184,20 @@ function bindingIs(kind, binding) {
 export const isRandomRuntimeBinding = (binding) =>
   bindingIs('RandomBelow', binding);
 
-// Fortran may omit or reorder operands during expression evaluation. A
-// complete assignment or a single output item evaluates the draw once.
-export function assertFortranRandomDraws(
+export const completeDrawLanguages = new Set(['fortran', 'pascal']);
+
+// Fortran may omit operands, and Pascal can change boolean evaluation with
+// a compiler directive. A draw used as a complete value executes once.
+export function assertCompleteRandomDraws(
   program,
+  target,
   isDraw = (current) => current.kind === 'RandomBelow'
 ) {
+  if (!completeDrawLanguages.has(target)) {
+    return;
+  }
+  const output =
+    target === 'fortran' ? ['print', 'write'] : ['write', 'writeln'];
   let draws = 0;
   walk(program, (current) => {
     if (isDraw(current)) {
@@ -203,7 +211,9 @@ export function assertFortranRandomDraws(
     } else if (
       current.kind === 'Evaluate' &&
       current.expression.kind === 'Call' &&
-      ['print', 'write'].includes(current.expression.callee) &&
+      output.includes(
+        current.expression.callee?.toLowerCase().replace(/^system\./u, '')
+      ) &&
       current.expression.arguments.length === 1
     ) {
       [value] = current.expression.arguments;
@@ -213,7 +223,10 @@ export function assertFortranRandomDraws(
     }
   });
   if (draws) {
-    throw new Error('Fortran requires a bounded draw to be a complete value');
+    const language = target === 'fortran' ? 'Fortran' : 'Pascal';
+    throw new Error(
+      `${language} requires a bounded draw to be a complete value`
+    );
   }
 }
 
@@ -222,18 +235,21 @@ export function recognizeRuntimeHelpers(program) {
   if (!textOperationBindings.length) {
     return program;
   }
+  const bindingName = (name) =>
+    completeDrawLanguages.has(program.language) ? name?.toLowerCase() : name;
   const bindings = new Map(
     textOperationBindings.map((binding) => [
       binding,
       Object.keys(runtimeOperations).find((kind) => bindingIs(kind, binding)),
     ])
   );
-  return rewrite(rest, (current) =>
-    current.kind === 'Call' && bindings.has(current.callee)
-      ? (runtimeOperation(bindings.get(current.callee), current.arguments) ??
-        current)
-      : current
-  );
+  return rewrite(rest, (current) => {
+    const kind =
+      current.kind === 'Call' && bindings.get(bindingName(current.callee));
+    return kind
+      ? (runtimeOperation(kind, current.arguments) ?? current)
+      : current;
+  });
 }
 
 function nativeCppLengthReceiver(target, expression) {
@@ -275,6 +291,9 @@ export function prepareRuntimeOperations(emitter, program) {
       }
     }
   });
+  if (used.has('RandomBelow')) {
+    assertCompleteRandomDraws(program, emitter.id);
+  }
   emitter.runtimeOperations = new Map();
   for (const [kind, { native: base }] of Object.entries(runtimeOperations)) {
     if (!used.has(kind)) {

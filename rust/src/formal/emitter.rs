@@ -1749,7 +1749,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     super::sql_values::prepare_emitter(&mut emitter, program);
     super::real_printing::prepare_emitter(&mut emitter, program);
     super::text_building::prepare_emitter(&mut emitter, program);
-    super::runtime_operations::prepare(&mut emitter, program);
+    super::runtime_operations::prepare(&mut emitter, program)?;
     if emitter.syntax.id == "csharp" {
         emitter.program(&super::query_writer::csharp_query_names(program.clone()))
     } else {
