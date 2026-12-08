@@ -8,6 +8,47 @@ use universal_translator::{Mode, Options, Translator, check_equivalence, reconst
 const COUNTDOWN: &str = include_str!("../../experiments/issue-57-session/sqlite-recursive-sum.js");
 const CONDITIONAL_RANGE: &str =
     include_str!("../../experiments/issue-57-session/sqlite-conditional-range.js");
+const FIBONACCI: &str = include_str!("../../examples/rosetta/fibonacci/fibonacci.js");
+
+#[test]
+fn sqlite_counted_integer_function_keeps_sequential_scoped_updates() {
+    let translator = Translator::new();
+    let checked = check_equivalence(
+        &translator,
+        (FIBONACCI, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    assert!(checked.translation.contains("WITH RECURSIVE"));
+}
+
+#[test]
+fn sqlite_counted_integer_function_requires_scoped_and_safe_state() {
+    let translator = Translator::new();
+    for (before, after) in [
+        ("return previous;", "return next;"),
+        (
+            "const next = previous + current;",
+            "const next = next + current;",
+        ),
+        ("previous = current;", "index = index - 1;"),
+        (
+            "previous + current",
+            "previous * 9007199254740991 + current",
+        ),
+        ("previous + current", "previous % 0"),
+    ] {
+        let source = FIBONACCI.replace(before, after);
+        assert_ne!(source, FIBONACCI);
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
 
 #[test]
 fn sqlite_conditional_range_keeps_text_and_integer_rows() {

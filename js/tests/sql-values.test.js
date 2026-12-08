@@ -18,6 +18,7 @@ import {
   nativeJavaScriptBatch,
 } from '../../examples/queries/native-expression.mjs';
 import cases from '../../examples/queries/nullable.json' with { type: 'json' };
+import fibonacci from '../../examples/rosetta/1022.json' with { type: 'json' };
 import betweenMethods from '../../data/runtime/sql-between.json' with { type: 'json' };
 import inMethods from '../../data/runtime/sql-in.json' with { type: 'json' };
 
@@ -48,6 +49,32 @@ const conditionalRange = readFileSync(
   ),
   'utf8'
 );
+
+describe('SQLite counted integer function', () => {
+  it('round trips the initial values and sequential loop-local updates', () => {
+    const checked = checkEquivalence(translator, {
+      source: fibonacci.source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+    assert.match(checked.translation, /WITH RECURSIVE/u);
+  });
+
+  it('rejects escaping locals, a changing bound and unsafe intermediates', () => {
+    for (const [before, after] of [
+      ['return previous;', 'return next;'],
+      ['const next = previous + current;', 'const next = next + current;'],
+      ['previous = current;', 'index = index - 1;'],
+      ['previous + current', 'previous * 9007199254740991 + current'],
+      ['previous + current', 'previous % 0'],
+    ]) {
+      const source = fibonacci.source.replace(before, after);
+      assert.notEqual(source, fibonacci.source);
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
 
 describe('SQLite conditional ranges', () => {
   it('round trips indexed branches with text and integer rows', () => {

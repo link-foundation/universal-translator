@@ -121,3 +121,5 @@ Verify portable JVM long sums using bounds proven for signed range terms in both
 Translate bounded indexed array updates and ordered scans through recursive SQLite queries in both engines.
 
 Translate closed recursive integer sums and products to SQLite when every reached step is safe and the original recursion depth is bounded.
+
+Translate single counted loops in closed integer functions to SQLite when scoped state, loop bounds and integer arithmetic can be verified.

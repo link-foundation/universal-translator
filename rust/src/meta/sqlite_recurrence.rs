@@ -1,7 +1,7 @@
 //! Plan, validate and normalize closed recursive SQLite queries over portable values.
 use super::tree::MAX_SAFE_INTEGER;
 use super::{GrammarError, Node, Value, binary, block, name, number, text};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 type Result<T> = std::result::Result<T, GrammarError>;
 
@@ -691,6 +691,113 @@ fn control_plan(function: &Node, mut rows: Vec<Vec<f64>>, fail: Diagnostic) -> O
     })
 }
 
+// Flatten one counted loop into the existing instruction plan. Check each
+// value against the bindings that are visible at that point in the program.
+fn counted_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<Plan> {
+    let body = function.node("body")?;
+    let statements = body
+        .nodes("statements")
+        .into_iter()
+        .filter(|item| !item.is("Blank"))
+        .collect::<Vec<_>>();
+    let [initial @ .., loop_, result] = statements.as_slice() else {
+        return None;
+    };
+    if !body.is("Block")
+        || !loop_.is("CountingLoop")
+        || loop_.node("step").is_some()
+        || !result.is("Return")
+    {
+        return None;
+    }
+    let loop_body = loop_.node("body").filter(|body| body.is("Block"))?;
+    let counter = loop_.str("variable")?;
+    let start = counted_literal(loop_.node("start")?)?;
+    let end = loop_.node("end")?;
+    let mut parameters = function.node_list("parameters");
+    let mut scope = function
+        .nodes("parameters")
+        .into_iter()
+        .map(|parameter| parameter.str("name").map(|binding| (binding, binding)))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    if scope.len() != parameters.len()
+        || (counted_literal(end).is_none() && !scope.keys().any(|binding| is_name(end, binding)))
+    {
+        return None;
+    }
+
+    let mut seeds = Vec::new();
+    let mut writable = BTreeSet::new();
+    let mut add_local = |scope: &mut BTreeMap<_, _>, binding, size| {
+        if parameters.len() >= 12 || scope.insert(binding, binding).is_some() {
+            return None;
+        }
+        parameters.push(
+            Node::new("Parameter")
+                .with("name", binding)
+                .with("type", "integer"),
+        );
+        seeds.push(size);
+        Some(())
+    };
+    for declaration in initial {
+        if !declaration.is("Declaration") || declaration.str("type") != Some("integer") {
+            return None;
+        }
+        let binding = declaration.str("name")?;
+        add_local(
+            &mut scope,
+            binding,
+            counted_literal(declaration.node("value")?)?,
+        )?;
+        if declaration.flag("mutable") == Some(true) {
+            writable.insert(binding);
+        }
+    }
+    integer_expression(result.node("value")?, &scope, fail, false).ok()?;
+    add_local(&mut scope, counter, start)?;
+    let mut updates = Vec::new();
+    for statement in loop_body
+        .nodes("statements")
+        .into_iter()
+        .filter(|item| !item.is("Blank"))
+    {
+        let bind = statement.str("name")?;
+        let value = statement.node("value")?;
+        integer_expression(value, &scope, fail, false).ok()?;
+        if statement.is("Declaration") && statement.str("type") == Some("integer") {
+            add_local(&mut scope, bind, 0.0)?;
+            if statement.flag("mutable") == Some(true) {
+                writable.insert(bind);
+            }
+        } else if assigned_value(statement, bind).is_none() || !writable.contains(bind) {
+            return None;
+        }
+        updates.push(assignment(bind, value.clone()));
+    }
+    let cursor = name(counter);
+    updates.push(assignment(
+        counter,
+        binary("add", cursor.clone(), number(1.0)),
+    ));
+    let loop_ = Node::new("While")
+        .with("condition", binary("less", cursor, end.clone()))
+        .with("body", block(updates));
+    let lowered = function
+        .clone()
+        .with("parameters", parameters)
+        .with("body", block(vec![loop_, (*result).clone()]));
+    let rows = rows
+        .iter()
+        .map(|row| row.iter().chain(&seeds).copied().collect())
+        .collect();
+    control_plan(&lowered, rows, fail)
+}
+
+fn counted_literal(value: &Node) -> Option<f64> {
+    integer_literal(value).filter(|number| *number != 0.0 || !number.is_sign_negative())
+}
+
 fn assigned_value<'a>(update: &'a Node, binding: &str) -> Option<&'a Node> {
     (update.is("Assignment")
         && update.str("operator") == Some("=")
@@ -1077,7 +1184,9 @@ pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
         let (plan, require_positive_zero) = match recover_plan(function, &rows, &fail) {
             Some(plan) => (plan, false),
             None => (
-                countdown_plan(function, &rows).or_else(|| control_plan(function, rows, &fail))?,
+                countdown_plan(function, &rows)
+                    .or_else(|| counted_plan(function, &rows, &fail))
+                    .or_else(|| control_plan(function, rows, &fail))?,
                 true,
             ),
         };

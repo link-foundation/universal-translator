@@ -423,6 +423,12 @@ Six machine and managed targets pass the generated stages and need independent
 source checks. SQLite rejects the counted function and Swift 1 needs a native
 toolchain. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci-two-step.log.gz)
 
+Both engines now lower the closed Fibonacci counting loop to ordered SQLite
+rows with bounded, scoped integer state. The independent SQLite countdown and
+the generated query pass native execution and recursive read-back. The Rust
+SQL suite passed in the focused build after the full Cargo build exhausted its
+memory budget. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci-sqlite-counted.log.gz)
+
 Integer comparison verifies independently authored Python, TypeScript and Ruby
 sources and both engines' generated programs. Six cases exercise actual
 standard input, including explicit signs and adjacent safe integers. Both

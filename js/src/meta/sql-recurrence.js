@@ -606,6 +606,120 @@ function controlPlan(function_, inputs, fail) {
   };
 }
 
+function fixedCountingLoop(loop, scope) {
+  return (
+    loop.kind === 'CountingLoop' &&
+    !loop.step &&
+    loop.variable &&
+    portableInteger(loop.start, false) &&
+    loop.body?.kind === 'Block' &&
+    (portableInteger(loop.end, false) ||
+      (scope.has(loop.end?.name) && isName(loop.end, loop.end.name)))
+  );
+}
+
+function loopAssignments(statements, scope, writable, addLocal, fail) {
+  const updates = [];
+  for (const statement of statements) {
+    if (statement.kind === 'Blank') {
+      continue;
+    }
+    integerExpression(statement.value, scope, fail, false);
+    if (statement.kind === 'Declaration' && statement.type === 'integer') {
+      addLocal(statement.name, 0, statement.mutable);
+    } else if (
+      statement.kind !== 'Assignment' ||
+      statement.operator !== '=' ||
+      !writable.has(statement.name)
+    ) {
+      return undefined;
+    }
+    updates.push(assignment(statement.name, statement.value));
+  }
+  return updates;
+}
+
+function integerSeed(statement) {
+  return (
+    statement.kind === 'Declaration' &&
+    statement.type === 'integer' &&
+    portableInteger(statement.value, false)
+  );
+}
+
+// Flatten one counted loop into the existing instruction plan. A local is
+// visible only after its declaration and loop locals cannot escape the body.
+function countedPlan(function_, inputs, fail) {
+  const statements = function_.body?.statements?.filter(
+    ({ kind }) => kind !== 'Blank'
+  );
+  if (
+    function_.body?.kind !== 'Block' ||
+    !statements ||
+    statements.length < 2
+  ) {
+    return undefined;
+  }
+  const loop = statements.at(-2);
+  const result = statements.at(-1);
+  const locals = statements.slice(0, -2);
+  const parameters = [...function_.parameters];
+  const scope = new Map(
+    parameters.map(({ name: binding }) => [binding, binding])
+  );
+  if (
+    result.kind !== 'Return' ||
+    scope.size !== parameters.length ||
+    !fixedCountingLoop(loop, scope) ||
+    !locals.every(integerSeed)
+  ) {
+    return undefined;
+  }
+
+  const seeds = [];
+  const writable = new Set();
+  const addLocal = (binding, value, mutable) => {
+    if (!binding || scope.has(binding) || parameters.length >= 12) {
+      return fail('expected a distinct local integer binding');
+    }
+    scope.set(binding, binding);
+    parameters.push({ name: binding, type: 'integer' });
+    seeds.push(value);
+    if (mutable === true) {
+      writable.add(binding);
+    }
+  };
+  for (const statement of locals) {
+    addLocal(statement.name, statement.value.value, statement.mutable);
+  }
+  integerExpression(result.value, scope, fail, false);
+  addLocal(loop.variable, loop.start.value, false);
+  const updates = loopAssignments(
+    loop.body.statements,
+    scope,
+    writable,
+    addLocal,
+    fail
+  );
+  if (!updates) {
+    return undefined;
+  }
+  const cursor = name(loop.variable);
+  updates.push(assignment(loop.variable, binary('add', cursor, number(1))));
+  const body = block([
+    node('While', {
+      condition: binary('less', cursor, loop.end),
+      body: block(updates),
+    }),
+    result,
+  ]);
+  const rows = inputs.map(({ key, arguments: args }) => ({
+    key,
+    arguments: [...args, ...seeds],
+  }));
+  return controlPlan({ ...function_, parameters, body }, rows, fail);
+}
+
 class UnsupportedRecurrence extends Error {}
 
 function recoverUpdate(statement, binding, variables, fail) {
@@ -793,6 +907,7 @@ export function planSqliteRecurrences(program) {
     const plan =
       recurrence ??
       countdownPlan(function_, rows) ??
+      countedPlan(function_, rows, fail) ??
       controlPlan(function_, rows, fail);
     if (plan) {
       validateTransitions(plan, fail, !recurrence);
