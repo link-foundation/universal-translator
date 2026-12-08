@@ -551,19 +551,25 @@ LUA=lua5.3 node scripts/check-rosetta.mjs probe 563 \
   javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat
 ```
 
-The contract verifies 116 of 123 textual targets and both binary formats in
-JavaScript and Rust. The independent SQLite implementation checks the multiples
-of five first. Both translators lower the canonical counting loop to ordered
+The contract verifies 122 of 123 textual targets and both binary formats in
+JavaScript and Rust. Swift 1 still needs native execution. The independent
+SQLite implementation checks the multiples of five first.
+Both translators lower the canonical counting loop to ordered
 SQLite rows with conditional text and integer values. The native regression also
 checks empty ranges and a remainder evaluated only on the selected branch.
 [SQLite source](fizzbuzz/fizzbuzz.sql)
 
 ```sh
 bun scripts/check-rosetta.mjs probe 563 \
-  ada,csharp,csharp@5,d,dart,gml,groovy,java@1.4,julia,kotlin,lean,matlab,nim,objc,pascal,rocq,scala,scala@2.9,sql,swift,vb,zig \
+  ada,arm64,cil,csharp,csharp@5,d,dart,gas,gml,groovy,java@1.4,julia,jvm,kotlin,lean,llvm,matlab,nasm,nim,objc,pascal,rocq,scala,scala@2.9,sql,swift,vb,zig \
   target/debug/universal-translator
 bun experiments/issue-57-session/sqlite-conditional-range.mjs target/debug/universal-translator
 ```
+
+The independent machine sources use the individual remainders for three and
+five. The assembly sources refer to named read-only strings. Both AArch64
+readers verify that the two parts of the string address refer to the same
+symbol. [Machine sources](fizzbuzz)
 
 ## Leap year and Even or odd
 

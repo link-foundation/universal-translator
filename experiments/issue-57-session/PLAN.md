@@ -403,3 +403,10 @@ translators lower its counting loop to an ordered SQLite conditional query and
 recover equivalent branch semantics on read-back. The six remaining machine
 and managed targets need independent source checks. Swift 1 needs a native
 toolchain. [Fixture recipe](../../examples/rosetta/README.md#fizzbuzz)
+
+FizzBuzz now verifies 122 of 123 textual targets and both binaries. All six
+independent machine sources pass native and recursive checks with JavaScript
+and Rust. AArch64, NASM and GNU assembly readers support named strings in
+read-only storage. Both AArch64 readers reject inconsistent relocations.
+Swift 1 still needs native execution.
+[Machine logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fizzbuzz-machine-targets.log.gz)

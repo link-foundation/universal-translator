@@ -39,6 +39,23 @@ const WASM_MEMORY_COPY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
 
 #[test]
+fn requires_matching_aarch64_page_and_offset_symbols_for_printed_text() {
+    let arm = Translator::new()
+        .translate(
+            "console.log('first'); console.log('second');",
+            "javascript",
+            "arm64",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(read_arm64(&arm).is_ok());
+    let mismatched = arm.replace(":lo12:text_0", ":lo12:text_1");
+    assert_ne!(mismatched, arm);
+    let error = read_arm64(&mismatched).unwrap_err();
+    assert!(error.to_string().contains("same text symbol"), "{error}");
+}
+
+#[test]
 fn round_trips_signed_literal_ranges_with_a_separate_iteration_variable() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/machine-stepped-range.py");

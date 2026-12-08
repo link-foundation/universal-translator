@@ -49,6 +49,18 @@ const golden = (task, target) =>
     join(programs, 'translated', task, `${task}${extensions[target]}`),
     'utf8'
   );
+it('requires matching AArch64 page and offset symbols for printed text', () => {
+  const arm = translator.translate(
+    "console.log('first'); console.log('second');",
+    'javascript',
+    'arm64'
+  );
+  expect(() => readArm64(arm)).not.toThrow();
+  const mismatched = arm.replace(':lo12:text_0', ':lo12:text_1');
+  expect(mismatched).not.toBe(arm);
+  expect(() => readArm64(mismatched)).toThrow(/same text symbol/);
+});
+
 // A program without its comments, which name the language they are written in.
 const withoutComments = (text) =>
   text

@@ -368,10 +368,16 @@ fn nasm_rules<'a>(
             Ok(Some(vec![Some(Instruction::Jump(group(&m[0], 1).into()))]))
         }),
         rule(
-            &[r"^lea rdi, \[(text_\d+)\]$", r"^call print_text$"],
+            &[r"^lea rdi, \[([A-Za-z_][\w.$]*)\]$", r"^call print_text$"],
             move |m| {
-                let text = texts.get(group(&m[0], 1)).cloned().unwrap_or_default();
-                Ok(Some(vec![Some(Instruction::PrintText(text))]))
+                let text = texts.get(group(&m[0], 1)).ok_or_else(|| {
+                    read_error(
+                        "nasm",
+                        group(&m[0], 0),
+                        "print_text requires a defined UTF-8 string",
+                    )
+                })?;
+                Ok(Some(vec![Some(Instruction::PrintText(text.clone()))]))
             },
         ),
         fixed(&[r"^call print_newline$"], vec![Instruction::PrintNewline]),
@@ -483,7 +489,8 @@ pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
         ";",
         r"^(?:default rel|global main|extern puts|section \.(?:text|rodata))$",
     );
-    let texts = nasm_texts(&rest);
+    let mut texts = nasm_read_only_strings(&lines);
+    texts.extend(nasm_texts(&rest));
     let start = rest.iter().position(|line| line == "section .text");
     let text = &rest[start.map_or(0, |position| position + 1)..];
     let label = pattern_regex(r"^(\w+):$");

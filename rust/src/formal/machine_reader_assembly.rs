@@ -129,6 +129,18 @@ fn assembly_texts(lines: &[String]) -> HashMap<String, String> {
         .collect()
 }
 
+fn print_assembly_text(
+    target: &str,
+    texts: &HashMap<String, String>,
+    line: &str,
+    label: &str,
+) -> Result<Instruction> {
+    let value = texts
+        .get(label)
+        .ok_or_else(|| read_error(target, line, "print_text requires a defined UTF-8 string"))?;
+    Ok(Instruction::PrintText(value.clone()))
+}
+
 struct AssemblyFunction {
     name: String,
     comments: Vec<String>,
@@ -481,12 +493,12 @@ fn gas_rules<'a>(
         label_rule(r"^jmp \.L(\w+)$", name, Instruction::Jump),
         rule(
             &[
-                r"^leaq (text_\d+)\(%rip\), %rdi$".to_owned(),
+                r"^leaq ([$.A-Za-z_][$.\w]*)\(%rip\), %rdi$".to_owned(),
                 exact("call print_text"),
             ],
             move |m| {
-                let text = texts.get(group(&m[0], 1)).cloned().unwrap_or_default();
-                Ok(Some(vec![Some(Instruction::PrintText(text))]))
+                let text = print_assembly_text("gas", texts, group(&m[0], 0), group(&m[0], 1))?;
+                Ok(Some(vec![Some(text)]))
             },
         ),
         rule(
@@ -597,8 +609,9 @@ pub fn read_gas(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "gas");
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "#", r"^\.globl main$");
-    let texts = assembly_texts(&rest);
     let puts_texts = read_only_strings(&lines, "#");
+    let mut texts = puts_texts.clone();
+    texts.extend(assembly_texts(&rest));
     let items = assembly_functions(&rest, "#", "gas")?
         .into_iter()
         .map(|item| read_gas_function(item, &texts, &puts_texts))
@@ -785,13 +798,21 @@ fn arm_rules<'a>(
         label_rule(r"^b \.L(\w+)$", name, Instruction::Jump),
         rule(
             &[
-                r"^adrp x0, (text_\d+)$".to_owned(),
-                r"^add x0, x0, :lo12:text_\d+$".to_owned(),
+                r"^adrp x0, ([$.A-Za-z_][$.\w]*)$".to_owned(),
+                r"^add x0, x0, :lo12:([$.A-Za-z_][$.\w]*)$".to_owned(),
                 exact("bl print_text"),
             ],
             move |m| {
-                let text = texts.get(group(&m[0], 1)).cloned().unwrap_or_default();
-                Ok(Some(vec![Some(Instruction::PrintText(text))]))
+                let symbol = group(&m[0], 1);
+                if symbol != group(&m[1], 1) {
+                    return Err(read_error(
+                        "arm64",
+                        group(&m[1], 0),
+                        "expected the same text symbol in both relocations",
+                    ));
+                }
+                let text = print_assembly_text("arm64", texts, group(&m[0], 0), symbol)?;
+                Ok(Some(vec![Some(text)]))
             },
         ),
         fixed(
@@ -948,13 +969,15 @@ pub fn read_arm64(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "arm64");
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.global main$");
-    let texts = assembly_texts(&rest);
+    let read_only_texts = read_only_strings(&lines, "//");
+    let mut texts = read_only_texts.clone();
+    texts.extend(assembly_texts(&rest));
     let puts_definition =
         pattern_regex(r"^(?:puts\s*[:=]|\.(?:set|equ|equiv|eqv|weakref|comm|lcomm)\s+puts\s*,)");
     let puts_texts = if lines.iter().any(|line| puts_definition.is_match(line)) {
         HashMap::new()
     } else {
-        read_only_strings(&lines, "//")
+        read_only_texts
     };
     let items = assembly_functions(&rest, "//", "arm64")?
         .into_iter()

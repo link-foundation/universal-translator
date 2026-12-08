@@ -111,6 +111,14 @@ function assemblyTexts(lines) {
   return texts;
 }
 
+function printAssemblyText(target, texts, [line, symbol]) {
+  const value = texts.get(symbol);
+  if (value === undefined) {
+    throw readError(target, line, 'print_text requires a defined UTF-8 string');
+  }
+  return [['print-text', value]];
+}
+
 // The functions of a file: ".type name, @function" (or %function), the label
 // and the lines up to ".size name".
 function assemblyFunctions(lines, prefix, target) {
@@ -389,8 +397,8 @@ function gasRules(name, { texts, putsTexts }, slot) {
     [[new RegExp(`^${label}:$`)], ([, target]) => [['label', target]]],
     [[new RegExp(`^jmp ${label}$`)], ([, target]) => [['jump', target]]],
     [
-      [/^leaq (text_\d+)\(%rip\), %rdi$/, exact('call print_text')],
-      ([, text]) => [['print-text', texts.get(text)]],
+      [/^leaq ([$.A-Za-z_][$.\w]*)\(%rip\), %rdi$/, exact('call print_text')],
+      (reference) => printAssemblyText('gas', texts, reference),
     ],
     [
       [/^leaq ([\w.$]+)\(%rip\), %rdi$/, exact('call puts@PLT')],
@@ -462,9 +470,10 @@ function readGasFunction({ name, comments, body }, constants) {
 export function readGas(source) {
   const lines = sourceLines(nativeRealSource(source, 'gas'));
   const { comments, rest } = leadingComments(lines, '#', /^\.globl main$/);
+  const putsTexts = readOnlyStrings(lines, '#');
   const constants = {
-    texts: assemblyTexts(rest),
-    putsTexts: readOnlyStrings(lines, '#'),
+    texts: new Map([...putsTexts, ...assemblyTexts(rest)]),
+    putsTexts,
   };
   return program(
     comments,
@@ -477,6 +486,26 @@ export function readGas(source) {
 // ---------------------------------------------------------------------------
 // AArch64 in GNU as
 // ---------------------------------------------------------------------------
+
+function armPrintTextRule(texts) {
+  return [
+    [
+      /^adrp x0, ([$.A-Za-z_][$.\w]*)$/,
+      /^add x0, x0, :lo12:([$.A-Za-z_][$.\w]*)$/,
+      exact('bl print_text'),
+    ],
+    (page, [line, offset]) => {
+      if (page[1] !== offset) {
+        throw readError(
+          'arm64',
+          line,
+          'expected the same text symbol in both relocations'
+        );
+      }
+      return printAssemblyText('arm64', texts, page);
+    },
+  ];
+}
 
 function armRules(name, texts, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
@@ -612,14 +641,7 @@ function armRules(name, texts, slot) {
     ],
     [[new RegExp(`^${label}:$`)], ([, target]) => [['label', target]]],
     [[new RegExp(`^b ${label}$`)], ([, target]) => [['jump', target]]],
-    [
-      [
-        /^adrp x0, (text_\d+)$/,
-        /^add x0, x0, :lo12:text_\d+$/,
-        exact('bl print_text'),
-      ],
-      ([, text]) => [['print-text', texts.get(text)]],
-    ],
+    armPrintTextRule(texts),
     [[exact('bl print_newline')], () => [['print-newline']]],
     ...[8, 7, 6, 5, 4, 3, 2, 1, 0].map(callRule),
     [[armPush], () => [['result']]],
@@ -727,13 +749,14 @@ function readArm64Function({ name, comments, body }, texts, putsTexts) {
 export function readArm64(source) {
   const lines = sourceLines(nativeRealSource(source, 'arm64'));
   const { comments, rest } = leadingComments(lines, '//', /^\.global main$/);
-  const texts = assemblyTexts(rest);
+  const readOnlyTexts = readOnlyStrings(lines, '//');
+  const texts = new Map([...readOnlyTexts, ...assemblyTexts(rest)]);
   const shadowsPuts = lines.some((line) =>
     /^(?:puts\s*[:=]|\.(?:set|equ|equiv|eqv|weakref|comm|lcomm)\s+puts\s*,)/.test(
       line
     )
   );
-  const putsTexts = shadowsPuts ? new Map() : readOnlyStrings(lines, '//');
+  const putsTexts = shadowsPuts ? new Map() : readOnlyTexts;
   return program(
     comments,
     assemblyFunctions(rest, '//', 'arm64').map((item) =>

@@ -342,8 +342,18 @@ function nasmRules(texts, slots) {
     [[/^\.(\w+):$/], ([, label]) => [['label', label]]],
     [[/^jmp \.(\w+)$/], ([, label]) => [['jump', label]]],
     [
-      [/^lea rdi, \[(text_\d+)\]$/, /^call print_text$/],
-      ([, label]) => [['print-text', texts.get(label)]],
+      [/^lea rdi, \[([A-Za-z_][\w.$]*)\]$/, /^call print_text$/],
+      ([line, label]) => {
+        const value = texts.get(label);
+        if (value === undefined) {
+          throw readError(
+            'nasm',
+            line,
+            'print_text requires a defined UTF-8 string'
+          );
+        }
+        return [['print-text', value]];
+      },
     ],
     [[/^call print_newline$/], () => [['print-newline']]],
     [nasmMainReturn, () => [['return-nothing']]],
@@ -414,7 +424,7 @@ export function readNasm(source) {
     ';',
     /^(?:default rel|global main|extern puts|section \.(?:text|rodata))$/
   );
-  const texts = nasmTexts(rest);
+  const texts = new Map([...nasmReadOnlyStrings(lines), ...nasmTexts(rest)]);
   const start = rest.indexOf('section .text');
   const text = rest.slice(start + 1);
   const items = [];
