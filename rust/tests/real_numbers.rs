@@ -77,6 +77,31 @@ console.log(utRealText(total));
 }
 
 #[test]
+fn reads_c_family_array_declarators_with_a_separate_count() {
+    let source = include_str!("../../experiments/issue-57-session/c-array-parameter.c");
+    let translator = Translator::new();
+    for language in ["c", "objc"] {
+        let original = translator.to_meta(source, language).unwrap();
+        assert!(format_meta(&original).contains("parameter values (type array<real>)"));
+        let written = translate(source, language, "javascript");
+        assert!(written.contains("function squares(values, count)"));
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, "javascript").unwrap()
+        ));
+        let pointer_size =
+            source.replace("index < count", "index < sizeof values / sizeof values[0]");
+        assert!(
+            translator
+                .to_meta(&pointer_size, language)
+                .unwrap_err()
+                .to_string()
+                .contains("sizeof on a C array parameter measures a pointer")
+        );
+    }
+}
+
+#[test]
 fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

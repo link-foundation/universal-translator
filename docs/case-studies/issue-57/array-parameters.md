@@ -129,3 +129,26 @@ bun test js/tests/real-numbers.test.js --test-name-pattern 'Perl references'
 cargo test --locked --test real_numbers round_trips_perl_array_references_with_length_iteration_and_element_updates
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 perl target/debug/universal-translator
 ```
+
+## C and Objective-C
+
+The shared prefix parser took the last token of `const double values[]`
+as the parameter name. It now reads `values` as a numeric array parameter
+and keeps an explicit count as a separate argument. The independent
+program passes one array with counts of zero, one and three. Native C and
+Objective-C and the JavaScript read-back from both engines produce the
+same three totals. Both readers also preserve the same recursive tree on
+read-back.
+
+The readers reject `sizeof values` for these parameters because a C array
+parameter adjusts to a pointer. Dividing the pointer size by the element
+size cannot recover the number of elements. Both writers still need a
+native representation that carries the logical array length.
+[Before and after logs](data/2026-12-07-continuation/c-array-parameter.log.gz)
+
+```sh
+cc -std=c11 -Wall -Werror -pedantic-errors experiments/issue-57-session/c-array-parameter.c -o /tmp/ut-array-parameter
+/tmp/ut-array-parameter
+bun test js/tests/real-numbers.test.js --test-name-pattern 'separate count'
+cargo test --locked --test real_numbers reads_c_family_array_declarators_with_a_separate_count
+```

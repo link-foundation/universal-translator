@@ -27,6 +27,7 @@ import { powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
   prototypeLength,
+  rejectCArrayParameterSize,
   typeDepth,
   typeHeadLength,
   withAnnotations,
@@ -661,6 +662,7 @@ class BaseParser {
           )
         : this.block();
     this.closeKeywordBlock();
+    rejectCArrayParameterSize(this, parameters, body);
     // Perl: sub name { my ($first, $second) = @_; ... }
     if (body.statements[0]?.kind === 'Parameters') {
       parameters = body.statements

@@ -1015,3 +1015,9 @@ Both Ada engines preserve inline integer and real array arguments. The
 native example covers zero-based indexing, iteration and a zero-length
 aggregate with explicit bounds. GNAT and recursive equivalence passed for
 both emitted programs. [Ada regressions](../../docs/case-studies/issue-57/array-parameters.md#ada)
+
+The C and Objective-C readers now preserve numeric array declarators and
+explicit counts. The independent program ran natively and after recursive
+read-back in both engines with three different counts for the same array.
+The native writers still need to carry the logical length.
+[C and Objective-C reader regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)

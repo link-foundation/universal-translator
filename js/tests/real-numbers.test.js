@@ -174,6 +174,37 @@ console.log(total([1.5]));
   );
 });
 
+it('reads C-family array declarators with a separate count', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/c-array-parameter.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const language of ['c', 'objc']) {
+    const original = translator.toMeta(source, language);
+    assert.match(
+      formatMeta(original),
+      /parameter values \(type array<real>\)/u
+    );
+    const written = translate(source, language, 'javascript');
+    assert.match(written, /function squares\(values, count\)/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, 'javascript')));
+    assert.throws(
+      () =>
+        translator.toMeta(
+          source.replace(
+            'index < count',
+            'index < sizeof values / sizeof values[0]'
+          ),
+          language
+        ),
+      /sizeof on a C array parameter measures a pointer/u
+    );
+  }
+});
+
 describe('numeric array parameters', () => {
   it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
     const source = `function total(values) {

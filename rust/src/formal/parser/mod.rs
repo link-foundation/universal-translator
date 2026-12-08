@@ -641,6 +641,7 @@ impl Parser {
             Self::block,
         )?;
         self.close_keyword_block()?;
+        self.reject_c_array_parameter_size(&parameters, &body)?;
         // Perl: sub name { my ($first, $second) = @_; ... }
         let mut statements = body.node_list("statements");
         if statements
