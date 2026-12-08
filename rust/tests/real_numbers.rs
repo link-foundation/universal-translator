@@ -120,17 +120,43 @@ fn round_trips_numeric_array_parameters_with_explicit_c_counts() {
             &original,
             &translator.to_meta(&coerced, language).unwrap()
         ));
-
-        let implicit = source.replace("index < count", "index < values.length");
-        let implicit = translator.to_meta(&implicit, "javascript").unwrap();
-        assert!(
-            translator
-                .from_meta(&implicit, language, Some("javascript"), Mode::default())
-                .unwrap_err()
-                .to_string()
-                .contains("C array parameters require an explicit element count")
-        );
     }
+}
+
+#[test]
+fn carries_numeric_array_lengths_through_c_family_calls() {
+    let source = include_str!("../../examples/programs/collections/numeric-array-lengths.js")
+        .replace(
+            "return values[values.length - 1];",
+            "values[0] += 1.0; return values[values.length - 1];",
+        );
+    let translator = Translator::new();
+    for language in ["c", "objc"] {
+        let written = translate(&source, "javascript", language);
+        assert!(written.contains("typedef int ut_array_length;"));
+        assert!(written.contains("return update(values, ut_count2);"));
+        assert!(written.contains("sizeof samples / sizeof samples[0]"));
+        assert!(written.contains("forward((double[]){0.0}, 0)"));
+        read_back(&source, language);
+        for invalid in [
+            written.replace("sizeof samples[0]", "sizeof samples"),
+            written.replace("update((double[]){4.0}, 1)", "update((double[]){4.0}, 2)"),
+        ] {
+            assert_ne!(invalid, written);
+            assert!(
+                translator
+                    .to_meta(&invalid, language)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("does not pass the length of its array argument")
+            );
+        }
+    }
+    let collision = source.replace(
+        "console.log(samples[0]);",
+        "function ut_array_length(value) { return value; } console.log(ut_array_length(samples[0]));",
+    );
+    assert!(translate(&collision, "javascript", "c").contains("typedef int ut_array_length2;"));
 }
 
 #[test]

@@ -1,6 +1,7 @@
 // Parsing and library contracts retain a separate lossless concrete record.
 import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
+import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { binary64Source, realPrintingSource } from './real-printing.js';
 import {
@@ -19,7 +20,8 @@ import {
 import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
-  const textLibrary = textBuildingSource(source, syntax);
+  const arrayLengths = cArrayLengthSource(source, syntax);
+  const textLibrary = textBuildingSource(arrayLengths.source, syntax);
   const runtimeOperations = runtimeOperationSource(textLibrary.source, syntax, [
     '',
     ...textLibrary.bindings,
@@ -98,6 +100,7 @@ export function parseSource(source, syntax, LanguageParser) {
     ({ rawSpan }) =>
       ![
         ...library.definitions,
+        ...arrayLengths.definitions,
         ...runtimeOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
@@ -109,9 +112,10 @@ export function parseSource(source, syntax, LanguageParser) {
       )
   );
   return {
-    ...tree,
+    ...readCArrayLengths(tree, arrayLengths.alias),
     syntax: [
       [library, undefined],
+      [arrayLengths, 'cArrayLengthLibrary'],
       [sqlLibrary, 'sqlValueLibrary'],
       [realLibrary, 'realPrintingLibrary'],
       [binary64, 'binary64Library'],

@@ -72,6 +72,12 @@ const cases = extendedArrays
         ['c', 'objc'].filter((target) => available(runners[target].tool)),
         false,
       ],
+      [
+        'numeric-array-lengths',
+        '2.25\n1.5\n4\n0\n1\n',
+        ['c', 'objc'].filter((target) => available(runners[target].tool)),
+        false,
+      ],
       ['record-write', '9 2\n', ['rust'], false],
       ['record-write', '9 2\n', ['rust'], true],
       [

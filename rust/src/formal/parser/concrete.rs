@@ -1,5 +1,6 @@
 use super::{Parsed, Parser};
 use crate::formal::{
+    c_array_lengths,
     languages::Syntax,
     lexer::{TokenType, tokenize},
     objpak, objpak_reader, stepped_range,
@@ -63,9 +64,11 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         crate::formal::runtime_operations::prepare_source(source, syntax, &text_library.bindings);
     let range_library = stepped_range::prepare_source(source, syntax);
     let library = objpak_reader::prepare(source, syntax);
+    let array_lengths = c_array_lengths::prepare_source(source, syntax);
     let definitions = library
         .definitions
         .iter()
+        .chain(&array_lengths.definitions)
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
         .chain(&binary64.definitions)
@@ -150,6 +153,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         parser.productions,
         [
             (&library, "objpakLibrary"),
+            (&array_lengths, "cArrayLengthLibrary"),
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
             (&binary64, "binary64Library"),
@@ -158,5 +162,6 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             (&range_library, "steppedRangeLibrary"),
         ],
     );
+    let tree = c_array_lengths::read(tree, array_lengths.bindings.first().map(String::as_str))?;
     Ok(tree.with("syntax", concrete))
 }

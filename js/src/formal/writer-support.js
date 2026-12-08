@@ -37,7 +37,6 @@ defineSupportGroup(
   machineTargetIds.filter((target) => target !== 'wat')
 );
 const usesCArrayParameters = (target) => ['c', 'objc'].includes(baseId(target));
-defineSupportGroup('writer-c-array-parameter', usesCArrayParameters);
 defineSupportGroup(
   'writer-without-c-expressions',
   (target) => !['c', 'cpp', 'objc'].includes(baseId(target))

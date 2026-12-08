@@ -1111,7 +1111,6 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .filter(|id| *id != "wat")
                     .collect(),
             ),
-            ("writer-c-array-parameter", vec!["c", "objc"]),
             (
                 "writer-without-c-expressions",
                 missing(|id| matches!(id, "c" | "cpp" | "objc")),

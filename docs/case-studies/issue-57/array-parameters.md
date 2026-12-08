@@ -144,9 +144,6 @@ The writers now spell typed parameters as `double values[]` or `int
 values[]`. The generated C and Objective-C versions both compile and
 match the independent program for the same three counts. The readers
 reject `sizeof values` because a C array parameter adjusts to a pointer.
-The public capability check reports when a function requires the array's
-logical length. Sum of squares still needs a native representation that
-carries that length.
 [Reader evidence](data/2026-12-07-continuation/c-array-parameter.log.gz)
 [Writer evidence](data/2026-12-07-continuation/c-array-parameter-writer.log.gz)
 
@@ -157,11 +154,24 @@ apply C's truncation rules to integer elements. Both native compilers and
 both recursive read-back checks passed with named and inline arrays.
 [Compound literal evidence](data/2026-12-07-continuation/c-array-compound.log.gz)
 
+When a function reads a parameter's logical length, both writers now pass
+one companion integer per numeric array. Named local arrays supply their
+extent through the ratio of array size to element size. Calls that forward a
+parameter pass its companion length. Inline empty arrays use one physical
+element and a count of zero. Both readers validate these forms and recover
+the original parameters, calls and length operations. The C and Objective-C
+native tests cover forwarded parameters, multiple arrays, inline empties
+and element mutation after a call. Sum of squares also needs a representation
+for a named zero-length array.
+[Hosted Bun regression](https://github.com/link-foundation/universal-translator/actions/runs/48125883116/job/147689424311)
+[Hosted Rust regression](https://github.com/link-foundation/universal-translator/actions/runs/48125883116/job/147689424269)
+[Verification log](data/2026-12-07-continuation/c-array-logical-length.log.gz)
+
 ```sh
 cc -std=c11 -Wall -Werror -pedantic-errors experiments/issue-57-session/c-array-parameter.c -o /tmp/ut-array-parameter
 /tmp/ut-array-parameter
-bun test js/tests/real-numbers.test.js --test-name-pattern 'count'
-cargo test --locked --test real_numbers count
+bun test js/tests/real-numbers.test.js js/tests/identifiers.test.js
+cargo test --locked --test real_numbers --test identifiers
 ```
 
 ## Machine targets

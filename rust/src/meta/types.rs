@@ -767,11 +767,14 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// Later call sites refine a provisional integer to a real or system handle.
+/// Later call sites refine a provisional integer to a real, array or system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
     if slot.is_none()
         || (slot.as_deref() == Some("integer")
-            && next.is_some_and(|kind| kind == "real" || super::io::rust_type(kind).is_some()))
+            && next.is_some_and(|kind| {
+                matches!(kind, "real" | "array" | "array<real>")
+                    || super::io::rust_type(kind).is_some()
+            }))
     {
         *slot = known(next);
     }

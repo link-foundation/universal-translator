@@ -1033,3 +1033,11 @@ Both C-family writers now emit typed compound literals for inline numeric
 array arguments. C and Objective-C native execution and recursive read-back
 passed with both engines for the counted array example.
 [Compound literal regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)
+
+Both C and Objective-C writers now pass companion lengths when functions
+read the length of a numeric array parameter. The regression covers native
+execution and read-back in both engines, forwarded lengths, element
+mutation and validation failures for fabricated counts. The identifier
+tests that failed in hosted CI pass locally. Named empty arrays still block
+the full Sum of squares contract in these targets.
+[Logical length regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)

@@ -1766,6 +1766,10 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    let carried = super::c_array_lengths::carry(program, &syntax)?;
+    let (program, prelude) = carried
+        .as_ref()
+        .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
     let mut emitter = Emitter::new(syntax);
     super::objpak_writer::prepare(&mut emitter, program);
     super::sql_values::prepare_emitter(&mut emitter, program);
@@ -1775,6 +1779,8 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     if emitter.syntax.id == "csharp" {
         emitter.program(&super::query_writer::csharp_query_names(program.clone()))
     } else {
-        emitter.program(program)
+        emitter
+            .program(program)
+            .map(|written| prelude.to_owned() + &written)
     }
 }

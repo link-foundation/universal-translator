@@ -481,9 +481,13 @@ function known(type) {
   return type || undefined;
 }
 
-// Later call sites refine a provisional integer to a real or system handle.
+// Later call sites refine a provisional integer to a real, array or system handle.
 const mergeArgumentType = (previous, next) =>
-  previous === 'integer' && (next === 'real' || systemRustTypes.has(next))
+  previous === 'integer' &&
+  (next === 'real' ||
+    next === 'array' ||
+    next === 'array<real>' ||
+    systemRustTypes.has(next))
     ? next
     : (previous ?? next);
 

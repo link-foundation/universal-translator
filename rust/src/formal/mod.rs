@@ -6,6 +6,7 @@
 pub(crate) mod array_growth;
 pub mod array_spellings;
 pub mod arrays;
+mod c_array_lengths;
 mod c_exceptions;
 mod callable_writer;
 pub(crate) mod collection_writer;

@@ -229,20 +229,50 @@ it('round-trips numeric array parameters with explicit counts in C and Objective
         translator.toMeta(written.replace('{8, -9}', '{8.75, -9.75}'), language)
       )
     );
-
-    const implicit = source.replace('index < count', 'index < values.length');
-    assert.throws(
-      () =>
-        translator.fromMeta(
-          translator.toMeta(implicit, 'javascript'),
-          language,
-          {
-            from: 'javascript',
-          }
-        ),
-      /C array parameters require an explicit element count/u
-    );
   }
+});
+
+it('carries numeric array lengths through C and Objective-C calls', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-lengths.js',
+      import.meta.url
+    ),
+    'utf8'
+  ).replace(
+    'return values[values.length - 1];',
+    'values[0] += 1.0; return values[values.length - 1];'
+  );
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.match(written, /typedef int ut_array_length;/u);
+    assert.match(written, /update\(values, ut_count[0-9]*\)/u);
+    assert.match(written, /sizeof samples \/ sizeof samples\[0\]/u);
+    assert.match(written, /forward\(\(double\[\]\)\{0\.0\}, 0\)/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    for (const invalid of [
+      written.replace('sizeof samples[0]', 'sizeof samples'),
+      written.replace(
+        'update((double[]){4.0}, 1)',
+        'update((double[]){4.0}, 2)'
+      ),
+    ]) {
+      assert.notEqual(invalid, written);
+      assert.throws(
+        () => translator.toMeta(invalid, language),
+        /does not pass the length of its array argument/u
+      );
+    }
+  }
+  const collision = source.replace(
+    'console.log(samples[0]);',
+    'function ut_array_length(value) { return value; } console.log(ut_array_length(samples[0]));'
+  );
+  assert.match(
+    translate(collision, 'javascript', 'c'),
+    /typedef int ut_array_length2;/u
+  );
 });
 
 it('round-trips an empty literal passed to a WebAssembly real array parameter', () => {

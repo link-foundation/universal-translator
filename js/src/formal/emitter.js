@@ -1,3 +1,4 @@
+import { carryCArrayLengths } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
@@ -1452,7 +1453,11 @@ export function emitProgram(program, languageId) {
   const LanguageEmitter = emitterFor(languageId);
   const syntax = languageSyntax(languageId);
   requireProgramWriterSupport(program, languageId, syntax);
-  return mappedEmitter(new LanguageEmitter(syntax)).program(program);
+  const carried = carryCArrayLengths(program, syntax);
+  return (
+    carried.prelude +
+    mappedEmitter(new LanguageEmitter(syntax)).program(carried.program)
+  );
 }
 
 // Module items have crate scope. Reuse the Rust expression writer for the

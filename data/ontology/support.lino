@@ -121,8 +121,6 @@ support:
     writer-array-growth: 'The target writer uses fixed-size arrays or has no growable-array lowering'
   numeric-array-parameter:
     writer-machine-without-array-parameters: 'The machine writer has no calling convention for numeric arrays'
-  numeric-array-parameter-length:
-    writer-c-array-parameter: 'C array parameters require an explicit element count'
   common-collections:
     writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
   standard-input:
