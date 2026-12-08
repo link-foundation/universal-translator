@@ -68,6 +68,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-control
   bun experiments/issue-57-session/gml-loop-transfers.mjs "$translator"
   bun experiments/issue-57-session/sqlite-periodic-lines.mjs "$translator"
   bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"
+  bun experiments/issue-57-session/scala-loop-exits.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-continue ]]; then

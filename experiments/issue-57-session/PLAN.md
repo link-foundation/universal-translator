@@ -787,3 +787,10 @@ draw. Both engines now pass independent and generated Groovy replay and
 recursive read-back. The Groovy launcher passes the original arguments to
 the Java replay driver and the regression checks exact tape accounting.
 Loops/Break covers 104 of 123 textual targets and both binary formats.
+
+Both engines now write and read nearest-loop exits for Scala 3 and Scala 2.9.
+The focused regression runs nested and counting loops in both compilers and
+checks recursive read-back, binding collisions, cross-loop transfers, and
+protected statements. This verifies Scala loop transfers independently of
+the Loops/Break random-draw contract.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/scala-loop-exits.log.gz)

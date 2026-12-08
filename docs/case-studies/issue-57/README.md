@@ -961,3 +961,12 @@ native tapes and recursive read-back. The probe also checks wrong bounds, extra
 and unused draws, explicit exit, original arguments, and the default bounds.
 Loops/Break covers 104 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-groovy.log.gz)
+
+Both Scala editions now use a separate `scala.util.control.Breaks` instance
+for each loop that has an early exit. Before the change both writers rejected
+`break`. The two compilers now execute nested and counting loops with the
+same output as JavaScript. Both readers reconstruct the nearest loop exit
+and reject an outer transfer from an inner loop, shadowed bindings, and
+escaping references to the transfer object. The writers reject transfers
+from protected statements, where an exception handler could intercept them.
+[Before and after logs](data/2026-12-07-continuation/scala-loop-exits.log.gz)

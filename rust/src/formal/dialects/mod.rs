@@ -18,6 +18,7 @@ mod pascal;
 pub(super) mod rocq;
 mod ruby;
 pub(crate) mod rust;
+mod scala;
 pub(crate) mod shared;
 mod sql;
 mod vb;
@@ -195,6 +196,7 @@ pub(crate) fn emitter_dialect(language: &str) -> &'static dyn EmitterDialect {
         "rocq" => &rocq::Rocq,
         "ruby" => &ruby::Ruby,
         "rust" => &rust::Rust,
+        "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
         "zig" => &zig::Zig,
@@ -217,6 +219,7 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "rocq" => &rocq::Rocq,
         "ruby" => &ruby::Ruby,
         "rust" => &rust::Rust,
+        "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
         "zig" => &zig::Zig,

@@ -12,6 +12,7 @@ import { matlab } from './matlab.js';
 import { pascal } from './pascal.js';
 import { rocq } from './rocq.js';
 import { ruby } from './ruby.js';
+import { scala } from './scala.js';
 import { vb } from './vb.js';
 import { zig } from './zig.js';
 import { sql } from './sql.js';
@@ -26,6 +27,7 @@ export const dialects = {
   cpp: { emitter: withCppLibrary },
   rust: { emitter: withOwnedTexts, parser: withBorrows },
   ruby,
+  scala,
   pascal,
   fortran,
   ada,
