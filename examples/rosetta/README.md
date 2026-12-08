@@ -534,15 +534,17 @@ assembles the independent WAT source and compiles the independent Java source
 in the contract. Ada uses `GNAT.IO.Standard_Error`, Bash redirects `printf` to
 descriptor 2, and MATLAB passes file identifier 2 to `fprintf`. Fortran uses
 the intrinsic `error_unit`, and Pascal uses the qualified `System.StdErr`.
-The dialect
-experiment checks an unterminated stdout fragment and both stderr forms with
-Unicode, quoting, a percent sign and a literal backslash.
+CIL calls `Console.Error`, Lean uses `IO.eprintln`, and Zig uses
+`std.debug.print`. The dialect experiment checks an unterminated stdout
+fragment and both stderr forms with Unicode, quoting, a percent sign and a
+literal backslash.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Contract](1623.json)
 
 ```sh
 bun scripts/check-rosetta.mjs probe-text 1623 javascript,python,rust target/debug/universal-translator
 bun scripts/check-rosetta.mjs probe 1623 wat,jvm target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 1623 cil,lean,zig target/debug/universal-translator
 bun experiments/issue-57-session/build-standard-error-machine.mjs --check
 bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator javascript,python,rust
 bun experiments/issue-57-session/standard-error-dialects.mjs target/debug/universal-translator
