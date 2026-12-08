@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -191,7 +191,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   bun experiments/issue-57-session/wasm-pretested-loop.mjs "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == controlled-arithmetic || "$phase" == controlled-loops || "$phase" == controlled-loops-for || "$phase" == controlled-loop-variants || "$phase" == controlled-loop-control ]]; then
+if [[ "$phase" == all || "$phase" == controlled-arithmetic || "$phase" == controlled-loops || "$phase" == controlled-loops-for || "$phase" == controlled-loop-variants || "$phase" == controlled-loop-control || "$phase" == controlled-loop-continue || "$phase" == controlled-loop-break ]]; then
   profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 fi
 
@@ -223,10 +223,13 @@ if [[ "$phase" == all || "$phase" == controlled-loops || "$phase" == controlled-
   bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == controlled-loop-control ]]; then
+if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == controlled-loop-continue ]]; then
   bun experiments/issue-57-session/build-controlled-loop-control.mjs --check
   bun experiments/issue-57-session/controlled-loop-control.mjs "$translator"
   bun scripts/check-rosetta.mjs probe-text 1185 "$profiles" "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == controlled-loop-break ]]; then
   bun scripts/check-rosetta.mjs probe-text 2206 "$profiles" "$translator"
 fi
 

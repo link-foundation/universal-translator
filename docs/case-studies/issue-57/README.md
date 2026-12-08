@@ -1359,3 +1359,12 @@ execution commands and the fixture drift check. The original shell phase
 still invokes the two groups in order. All 52 focused workflow tests pass.
 [Hosted loop timeout and local checks](data/2026-12-07-continuation/controlled-loops-split.log.gz) ·
 [Hosted newline and stderr checks](data/2026-12-07-continuation/ci-48067868899-newline.log.gz)
+
+The two hosted For groups subsequently passed on `d5d45828`. In the same
+run, the combined controlled Continue and Break job finished its fixture checks,
+six nested-loop regressions, and the 71-profile Continue comparison. At lines
+355–356 the 660-second budget ended with exit 124 while Break was running.
+Continue and Break now have independent matrix jobs with their original budget,
+and the combined shell command still runs both. The 52 focused workflow tests pass.
+[Hosted checks-only run](https://github.com/link-foundation/universal-translator/actions/runs/48076320010) ·
+[Job log excerpts and local tests](data/2026-12-07-continuation/controlled-loop-transfer-split.log.gz)

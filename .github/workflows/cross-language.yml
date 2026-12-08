@@ -54,7 +54,9 @@ jobs:
             budget: 1380
           - group: controlled-loop-variants
             budget: 1380
-          - group: controlled-loop-control
+          - group: controlled-loop-continue
+            budget: 660
+          - group: controlled-loop-break
             budget: 660
           - group: file-io-sources
             budget: 1200
