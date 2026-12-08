@@ -211,7 +211,7 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for 117 textual targets, including
+generated and independently written sources for 119 textual targets, including
 all 71 controlled profiles. Both also read the independent JVM and WebAssembly
 binaries. The Java compiler
 turns continue into a jump to the counter update. The WebAssembly source
@@ -236,6 +236,9 @@ The Visual Basic fixture rewrites the pinned `Else` as `Continue For` and
 the nested regression checks both `For` and `While` transfers.
 Lua and Scala use the pinned conditional branches in both their current
 and historical runtimes. The Scala fixture wraps the loop in a main method.
+The Ada fixture uses a conditional branch and unpadded integer output.
+The Lean fixture uses the native `continue` inside a `do` block. A second
+probe verifies while-loop restarts and exits in both languages.
 Ten edition targets also run their own checked sources. The Go reader
 allows continue through an expressionless switch and break in a
 nested loop. A break from the switch itself still requires its own lowering.

@@ -100,7 +100,7 @@ pub(crate) fn update_before_continue(branch: &mut Node, update: &Node) {
 }
 
 pub(crate) fn uses_conditional_restart(language: &str) -> bool {
-    matches!(language, "lua" | "scala")
+    matches!(language, "ada" | "lua" | "scala")
 }
 
 fn is_continue(value: &Value) -> bool {

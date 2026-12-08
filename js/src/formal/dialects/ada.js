@@ -37,6 +37,17 @@ const statements = (Base) =>
       if (this.accept('for')) {
         return this.adaFor();
       }
+      if (this.accept('exit')) {
+        const transfer = node('LoopControl', { action: 'break' });
+        const result = this.accept('when')
+          ? node('If', {
+              condition: this.expression(),
+              then: block([transfer]),
+            })
+          : transfer;
+        this.expect(';');
+        return result;
+      }
       if (this.accept('return')) {
         const value = this.is(';') ? undefined : this.expression();
         return node('Return', { value });

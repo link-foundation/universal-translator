@@ -105,6 +105,18 @@ impl ParserDialect for Ada {
         if p.accept("for") {
             return ada_for(p);
         }
+        if p.accept("exit") {
+            let transfer = Node::new("LoopControl").with("action", "break");
+            let result = if p.accept("when") {
+                Node::new("If")
+                    .with("condition", p.expression()?)
+                    .with("then", block(vec![transfer]))
+            } else {
+                transfer
+            };
+            p.expect(";")?;
+            return Ok(result);
+        }
         if p.accept("return") {
             let value = if p.is(";") {
                 None

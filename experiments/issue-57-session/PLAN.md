@@ -665,3 +665,11 @@ inequivalence with a loop exit. Both engines verified current Lua, Lua 5.1,
 Scala 3 and Scala 2.9 with independent native sources. Loops/Continue covers
 117 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/conditional-loop-restart.log.gz)
+
+Ada now lowers bounded conditional restarts and reads unconditional exits
+and `exit when` as transfers to the nearest loop. Lean reads and writes
+both transfers in native `do` blocks. The unit-range and while-loop
+regressions and both independent native sources pass recursive verification
+in both engines. Loops/Continue covers 119 of 123 textual targets and two
+binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-ada-lean.log.gz)

@@ -16,6 +16,7 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { loopControlAction } from '../loop-control.js';
 import { commentNode, defaultValues } from './shared.js';
 import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
@@ -34,6 +35,8 @@ const keywords = new Set([
   'return',
   'for',
   'while',
+  'break',
+  'continue',
   'fun',
   'def',
   'partial',
@@ -101,6 +104,12 @@ const statementParser = (Base) =>
       }
       if (this.is('for')) {
         return this.forStatement();
+      }
+      const action = loopControlAction('lean', this.peek().value);
+      if (action) {
+        this.next();
+        this.endStatement();
+        return node('LoopControl', { action });
       }
       if (this.is('return')) {
         this.next();

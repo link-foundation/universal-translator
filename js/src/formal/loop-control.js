@@ -16,6 +16,7 @@ const conventional = new Set([
   'javascript',
   'julia',
   'kotlin',
+  'lean',
   'matlab',
   'nim',
   'objc',
@@ -27,26 +28,21 @@ const conventional = new Set([
   'zig',
 ]);
 
+const specialized = new Map([
+  ['ada', { break: 'exit' }],
+  ['bash', { break: 'builtin break', continue: 'builtin continue' }],
+  ['fortran', { break: 'exit', continue: 'cycle' }],
+  ['pascal', { break: 'System.Break', continue: 'System.Continue' }],
+  ['perl', { break: 'last', continue: 'next' }],
+  ['r', { break: 'break', continue: 'next' }],
+  ['ruby', { break: 'break', continue: 'next' }],
+]);
+
 export function loopControlWord(id, action) {
   if (action !== 'break' && action !== 'continue') {
     return undefined;
   }
-  if (id === 'r' || id === 'ruby') {
-    return action === 'continue' ? 'next' : 'break';
-  }
-  if (id === 'perl') {
-    return action === 'continue' ? 'next' : 'last';
-  }
-  if (id === 'bash') {
-    return `builtin ${action}`;
-  }
-  if (id === 'fortran') {
-    return action === 'continue' ? 'cycle' : 'exit';
-  }
-  if (id === 'pascal') {
-    return action === 'continue' ? 'System.Continue' : 'System.Break';
-  }
-  return conventional.has(id) ? action : undefined;
+  return conventional.has(id) ? action : specialized.get(id)?.[action];
 }
 
 export function loopControlAction(id, word) {

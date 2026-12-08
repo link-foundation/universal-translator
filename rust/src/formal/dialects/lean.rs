@@ -20,9 +20,9 @@ use crate::meta::{GrammarError, Node, block, later_calls, name, number, walk};
 pub(crate) struct Lean;
 
 /// Words that end an application: `if f x then`, `for i in ... do`.
-const KEYWORDS: [&str; 14] = [
+const KEYWORDS: [&str; 16] = [
     "then", "else", "do", "in", "with", "if", "let", "mut", "return", "for", "while", "fun", "def",
-    "partial",
+    "partial", "break", "continue",
 ];
 
 /// Marks `()`, the argument of a function without parameters.
@@ -571,6 +571,11 @@ impl ParserDialect for Lean {
         }
         if p.is("for") {
             return for_statement(p);
+        }
+        if let Some(action) = crate::formal::loop_control::action("lean", &p.current().value) {
+            p.next()?;
+            p.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
         }
         if p.accept("return") {
             let value = if is_statement_end(p) {
