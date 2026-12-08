@@ -1480,6 +1480,18 @@ impl Emitter {
                 "static {returns} {name}({})",
                 typed(self, &|id, kind| format!("{kind} {id}"))
             ),
+            "c" => {
+                let parameters = parameters
+                    .iter()
+                    .map(|(id, kind)| match kind.as_str() {
+                        "array<real>" => format!("double {id}[]"),
+                        "array" => format!("int {id}[]"),
+                        _ => format!("{} {id}", self.type_name(kind)),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{returns} {name}({parameters})")
+            }
             _ => format!(
                 "{returns} {name}({})",
                 typed(self, &|id, kind| format!("{kind} {id}"))
@@ -1740,6 +1752,7 @@ pub fn spaced_after<N: std::borrow::Borrow<Node>>(functions: &[N], index: usize)
 pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let syntax = language_syntax(language)?;
     if syntax.id == "sql"
+        || matches!(syntax.id, "c" | "objc")
         || !program.nodes("definitions").is_empty()
         || !program.nodes("mainParameters").is_empty()
     {

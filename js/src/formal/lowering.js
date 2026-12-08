@@ -548,18 +548,28 @@ class FunctionLowering {
     if (!callee) {
       throw unsupported(`a call to the unknown function "${node.callee}"`);
     }
+    const argumentsToLower = node.arguments.slice();
     if (this.target === 'wat') {
       callee.parameters.forEach(({ type }, index) => {
-        if (isWasmArrayType(type) && node.arguments[index]?.type !== type) {
-          throw unsupported(
-            `argument ${index + 1} of "${node.callee}" as ${type}`
-          );
+        const argument = argumentsToLower[index];
+        if (!isWasmArrayType(type) || argument?.type === type) {
+          return;
         }
+        if (
+          argument?.kind === 'ArrayLiteral' &&
+          argument.elements.length === 0
+        ) {
+          argumentsToLower[index] = { ...argument, type };
+          return;
+        }
+        throw unsupported(
+          `argument ${index + 1} of "${node.callee}" as ${type}`
+        );
       });
     }
-    node.arguments.forEach((argument, index) =>
-      this.valueAs(argument, callee.parameters[index]?.type)
-    );
+    argumentsToLower.forEach((argument, index) => {
+      this.valueAs(argument, callee.parameters[index]?.type);
+    });
     this.emit('call', node.callee, node.arguments.length);
   }
 

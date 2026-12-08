@@ -140,15 +140,32 @@ Objective-C and the JavaScript read-back from both engines produce the
 same three totals. Both readers also preserve the same recursive tree on
 read-back.
 
-The readers reject `sizeof values` for these parameters because a C array
-parameter adjusts to a pointer. Dividing the pointer size by the element
-size cannot recover the number of elements. Both writers still need a
-native representation that carries the logical array length.
-[Before and after logs](data/2026-12-07-continuation/c-array-parameter.log.gz)
+The writers now spell typed parameters as `double values[]` or `int
+values[]`. The generated C and Objective-C versions both compile and
+match the independent program for the same three counts. The readers
+reject `sizeof values` because a C array parameter adjusts to a pointer.
+The public capability check reports when a function requires the array's
+logical length. Sum of squares still needs a native representation that
+carries that length.
+[Reader evidence](data/2026-12-07-continuation/c-array-parameter.log.gz)
+[Writer evidence](data/2026-12-07-continuation/c-array-parameter-writer.log.gz)
 
 ```sh
 cc -std=c11 -Wall -Werror -pedantic-errors experiments/issue-57-session/c-array-parameter.c -o /tmp/ut-array-parameter
 /tmp/ut-array-parameter
-bun test js/tests/real-numbers.test.js --test-name-pattern 'separate count'
-cargo test --locked --test real_numbers reads_c_family_array_declarators_with_a_separate_count
+bun test js/tests/real-numbers.test.js --test-name-pattern 'count'
+cargo test --locked --test real_numbers count
 ```
+
+## Machine targets
+
+The Ada inline-array regression exposed inconsistent capability reports
+for machine targets. The ontology now reports numeric array parameters
+where the writer lacks a calling convention for them. The WebAssembly
+writer uses the callee's element type for an empty inline literal. It
+previously treated an empty literal as an integer array and refused to
+pass it to a real array parameter. The regression exercises both types,
+including an empty real array, in the same native and recursive checks.
+[Failing Bun check](https://github.com/link-foundation/universal-translator/actions/runs/48122793335/job/147678317119)
+[Failing Rust check](https://github.com/link-foundation/universal-translator/actions/runs/48122793335/job/147678316578)
+[Verification log](data/2026-12-07-continuation/machine-array-parameter.log.gz)

@@ -432,6 +432,12 @@ ontology:
   invalid-c-entry-signature:
     is: shape
     gloss: 'a nonempty parameter list other than an integer count followed by a text vector'
+  has-numeric-array-parameter:
+    is: shape
+    gloss: 'a function parameter list that includes an integer or real array'
+  has-numeric-array-parameter-length:
+    is: shape
+    gloss: 'a function that reads the element count of an integer or real array parameter'
   duplicate-record-names:
     is: shape
     gloss: 'a list of record definitions with a repeated name'
@@ -1515,6 +1521,14 @@ ontology:
   array-growth:
     is: capability
     means: ArrayAppend
+  numeric-array-parameter:
+    is: capability
+    means: Function
+    with: parameters has-numeric-array-parameter
+  numeric-array-parameter-length:
+    is: capability
+    means: Function
+    with: has-numeric-array-parameter-length
   common-collections:
     is: capability
     means: CollectionCall map stack queue

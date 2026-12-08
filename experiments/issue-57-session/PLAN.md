@@ -1019,5 +1019,12 @@ both emitted programs. [Ada regressions](../../docs/case-studies/issue-57/array-
 The C and Objective-C readers now preserve numeric array declarators and
 explicit counts. The independent program ran natively and after recursive
 read-back in both engines with three different counts for the same array.
-The native writers still need to carry the logical length.
-[C and Objective-C reader regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)
+Both native writers now handle the explicit-count form. Implicit length
+requires a native representation that carries the logical length.
+[C and Objective-C regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)
+
+Both engines report the numeric array parameter restriction for machine
+targets where no calling convention is available. WebAssembly preserves
+the element type of empty literals passed to real array parameters and
+round-trips the shared Ada regression program.
+[Machine target regression](../../docs/case-studies/issue-57/array-parameters.md#machine-targets)

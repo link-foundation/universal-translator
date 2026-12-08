@@ -5,15 +5,13 @@
 //! the array and a fill loop from `expand_array_fills` (arrays.rs) instead,
 //! and languages that count from 1 add 1 to every index here.
 //!
-//! C has no array that knows its own length, so an array is a local
-//! variable-length array (`int a[n];`) whose length is `sizeof a / sizeof
-//! a[0]`; that is why arrays are only ever local variables.
+//! C local arrays expose their length through sizeof. Array parameters
+//! adjust to pointers, so the caller supplies the count separately.
 
 use super::arrays::offset;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
-use crate::meta::GrammarError;
-use crate::meta::Node;
+use crate::meta::{GrammarError, Node};
 
 /// An array literal of the written elements.
 fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Option<String> {

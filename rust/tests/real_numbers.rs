@@ -102,6 +102,31 @@ fn reads_c_family_array_declarators_with_a_separate_count() {
 }
 
 #[test]
+fn round_trips_numeric_array_parameters_with_explicit_c_counts() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/numeric-array-counts.js");
+    let original = translator.to_meta(source, "javascript").unwrap();
+    for language in ["c", "objc"] {
+        let written = translate(source, "javascript", language);
+        assert!(written.contains("double squares(double values[], int count)"));
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, language).unwrap()
+        ));
+
+        let implicit = source.replace("index < count", "index < values.length");
+        let implicit = translator.to_meta(&implicit, "javascript").unwrap();
+        assert!(
+            translator
+                .from_meta(&implicit, language, Some("javascript"), Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("C array parameters require an explicit element count")
+        );
+    }
+}
+
+#[test]
 fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
@@ -151,6 +176,17 @@ fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
             .to_string()
             .contains("Ada array literal indices must start at zero and be consecutive")
     );
+}
+
+#[test]
+fn round_trips_empty_literal_passed_to_a_webassembly_real_array_parameter() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
+    let written = translate(source, "javascript", "wat");
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &translator.to_meta(&written, "wat").unwrap(),
+    ));
 }
 
 #[test]

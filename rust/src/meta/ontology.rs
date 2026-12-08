@@ -555,8 +555,35 @@ fn has_file_scope_references(program: &Node) -> bool {
         })
 }
 
+fn is_numeric_array_parameter(node: &Node) -> bool {
+    matches!(node.str("type"), Some("array" | "array<real>"))
+}
+
+fn has_numeric_array_parameter_length(function: &Node) -> bool {
+    let arrays: BTreeSet<_> = function
+        .nodes("parameters")
+        .into_iter()
+        .filter(|parameter| is_numeric_array_parameter(parameter))
+        .filter_map(|parameter| parameter.str("name"))
+        .collect();
+    let mut found = false;
+    if !arrays.is_empty()
+        && let Some(body) = function.node("body")
+    {
+        walk(body, |node| {
+            found |= node.is("Length")
+                && node
+                    .node("array")
+                    .and_then(|array| array.str("name"))
+                    .is_some_and(|name| arrays.contains(name));
+        });
+    }
+    found
+}
+
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
+        "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()
                 || node.node("main").is_some_and(|main| {
@@ -631,6 +658,9 @@ fn has_shape(shape: &str, held: Option<&Value>, declared: &BTreeSet<String>) -> 
                 .collect();
             names.len() != parts.len()
         }
+        ("has-numeric-array-parameter", Some(Value::List(parts))) => parts
+            .iter()
+            .any(|part| part.as_node().is_some_and(is_numeric_array_parameter)),
         ("short-row-projection", Some(Value::Node(projection))) => {
             projection.is("ArrayLiteral") && projection.nodes("elements").len() < 2
         }

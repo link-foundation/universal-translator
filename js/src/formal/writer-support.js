@@ -33,6 +33,12 @@ defineSupportGroup(
 defineSupportGroup('writer-c-entry', supportsNativeEntry);
 defineSupportGroup('writer-machine', machineTargetIds);
 defineSupportGroup(
+  'writer-machine-without-array-parameters',
+  machineTargetIds.filter((target) => target !== 'wat')
+);
+const usesCArrayParameters = (target) => ['c', 'objc'].includes(baseId(target));
+defineSupportGroup('writer-c-array-parameter', usesCArrayParameters);
+defineSupportGroup(
   'writer-without-c-expressions',
   (target) => !['c', 'cpp', 'objc'].includes(baseId(target))
 );
@@ -73,6 +79,7 @@ defineSupportGroup('writer-record-definition', (target) =>
 export function requireProgramWriterSupport(program, target, syntax) {
   if (
     syntax.query ||
+    usesCArrayParameters(target) ||
     program.definitions?.length ||
     program.mainParameters?.length
   ) {

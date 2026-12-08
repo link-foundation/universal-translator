@@ -1105,6 +1105,14 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ("writer-c-entry", native_entry_targets),
             ("writer-machine", machine_target_ids()),
             (
+                "writer-machine-without-array-parameters",
+                machine_target_ids()
+                    .into_iter()
+                    .filter(|id| *id != "wat")
+                    .collect(),
+            ),
+            ("writer-c-array-parameter", vec!["c", "objc"]),
+            (
                 "writer-without-c-expressions",
                 missing(|id| matches!(id, "c" | "cpp" | "objc")),
             ),

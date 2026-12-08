@@ -1141,7 +1141,9 @@ class BaseEmitter {
       this.type(this.id === 'cpp' ? (cppType ?? type) : type);
     const typed = (render) =>
       item.parameters
-        .map((parameter) => render(parameter.name, parameterType(parameter)))
+        .map((parameter) =>
+          render(parameter.name, parameterType(parameter), parameter.type)
+        )
         .join(', ');
     const names = item.parameters.map((parameter) => parameter.name).join(', ');
     const returns = item.returnType;

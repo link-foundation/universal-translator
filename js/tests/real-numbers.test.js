@@ -205,6 +205,52 @@ it('reads C-family array declarators with a separate count', () => {
   }
 });
 
+it('round-trips numeric array parameters with explicit counts in C and Objective-C', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-counts.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.match(written, /double squares\(double values\[\], int count\)/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+
+    const implicit = source.replace('index < count', 'index < values.length');
+    assert.throws(
+      () =>
+        translator.fromMeta(
+          translator.toMeta(implicit, 'javascript'),
+          language,
+          {
+            from: 'javascript',
+          }
+        ),
+      /C array parameters require an explicit element count/u
+    );
+  }
+});
+
+it('round-trips an empty literal passed to a WebAssembly real array parameter', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-arguments.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const written = translate(source, 'javascript', 'wat');
+  assert.ok(
+    sameMeaning(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(written, 'wat')
+    )
+  );
+});
+
 describe('numeric array parameters', () => {
   it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
     const source = `function total(values) {

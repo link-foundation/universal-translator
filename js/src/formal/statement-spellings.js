@@ -192,6 +192,16 @@ export const signatures = {
   r: ({ name, names }) => `${name} <- function(${names})`,
   nim: ({ name, typed, after }) =>
     `proc ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')} =`,
+  c: ({ name, typed, returns }) =>
+    `${returns} ${name}(${typed((id, native, type) => {
+      if (type === 'array<real>') {
+        return `double ${id}[]`;
+      }
+      if (type === 'array') {
+        return `int ${id}[]`;
+      }
+      return `${native} ${id}`;
+    })})`,
   typedPrefix: ({ name, typed, returns }) =>
     `${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
 };

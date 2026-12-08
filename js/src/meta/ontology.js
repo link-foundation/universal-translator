@@ -421,6 +421,23 @@ function hasFileScopeReferences({ main, functions }) {
 }
 
 // Shapes of nodes and fields in the typed program.
+const isNumericArray = (type) => type === 'array' || type === 'array<real>';
+
+function hasNumericArrayParameterLength({ parameters = [], body }) {
+  const arrays = new Set(
+    parameters
+      .filter(({ type }) => isNumericArray(type))
+      .map(({ name }) => name)
+  );
+  let found = false;
+  if (arrays.size) {
+    walk(body, (node) => {
+      found ||= node.kind === 'Length' && arrays.has(node.array?.name);
+    });
+  }
+  return found;
+}
+
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
   'non-selection-program': ({ functions, main }) => {
@@ -440,6 +457,10 @@ const shapes = {
     (parameters.length !== 2 ||
       parameters[0]?.type !== 'integer' ||
       parameters[1]?.type !== 'array<text>'),
+  'has-numeric-array-parameter': (parameters) =>
+    Array.isArray(parameters) &&
+    parameters.some(({ type }) => isNumericArray(type)),
+  'has-numeric-array-parameter-length': hasNumericArrayParameterLength,
   'duplicate-record-names': (definitions) =>
     Array.isArray(definitions) &&
     new Set(definitions.map(({ name }) => name)).size !== definitions.length,

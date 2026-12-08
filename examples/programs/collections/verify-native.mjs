@@ -63,7 +63,13 @@ const cases = extendedArrays
       [
         'numeric-array-arguments',
         '9.25\n7\n0\n8\n',
-        ['ada'].filter((target) => available(runners[target].tool)),
+        ['ada', 'wat'].filter((target) => available(runners[target].tool)),
+        false,
+      ],
+      [
+        'numeric-array-counts',
+        '0\n2.25\n23.3125\n',
+        ['c', 'objc'].filter((target) => available(runners[target].tool)),
         false,
       ],
       ['record-write', '9 2\n', ['rust'], false],

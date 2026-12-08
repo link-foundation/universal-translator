@@ -488,10 +488,9 @@ impl<'a> FunctionLowering<'a> {
     }
 
     /// `[a, b]` is a new array of two zeros whose elements become a and b.
-    fn array_literal(&mut self, node: &Node) -> Result<()> {
+    fn array_literal(&mut self, node: &Node, real: bool) -> Result<()> {
         let elements = node.nodes("elements");
         self.emit(Instruction::Push(elements.len() as f64));
-        let real = node.str("type") == Some("array<real>");
         self.emit(if real {
             Instruction::PushReal(0.0)
         } else {
@@ -777,10 +776,11 @@ impl<'a> FunctionLowering<'a> {
                 if self.target == "wat" {
                     for (index, kind) in signature.parameters.iter().enumerate() {
                         if is_wasm_array_type(kind)
-                            && arguments
-                                .get(index)
-                                .and_then(|argument| argument.str("type"))
-                                != Some(kind.as_str())
+                            && arguments.get(index).is_none_or(|argument| {
+                                argument.str("type") != Some(kind.as_str())
+                                    && !(argument.is("ArrayLiteral")
+                                        && argument.nodes("elements").is_empty())
+                            })
                         {
                             return Err(unsupported(&format!(
                                 "argument {} of \"{callee}\" as {kind}",
@@ -790,11 +790,16 @@ impl<'a> FunctionLowering<'a> {
                     }
                 }
                 for (index, argument) in arguments.iter().enumerate() {
-                    let real = signature
-                        .parameters
-                        .get(index)
-                        .is_some_and(|kind| kind == "real");
-                    self.value_as(argument, real)?;
+                    let kind = signature.parameters.get(index).map(String::as_str);
+                    if self.target == "wat"
+                        && kind == Some("array<real>")
+                        && argument.is("ArrayLiteral")
+                        && argument.nodes("elements").is_empty()
+                    {
+                        self.array_literal(argument, true)?;
+                    } else {
+                        self.value_as(argument, kind == Some("real"))?;
+                    }
                 }
                 self.emit(Instruction::Call(callee.to_owned(), arguments.len()));
             }
@@ -832,7 +837,7 @@ impl<'a> FunctionLowering<'a> {
                 }
                 None => self.boolean_value(node)?,
             },
-            "ArrayLiteral" => self.array_literal(node)?,
+            "ArrayLiteral" => self.array_literal(node, node.str("type") == Some("array<real>"))?,
             "NewArray" => {
                 self.value(field(node, "length")?)?;
                 let real = node.str("type") == Some("array<real>");
