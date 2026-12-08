@@ -936,9 +936,11 @@ still identifies Swift 1 native verification as missing from this contract.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/hello-no-newline.log.gz)
 
 Hello world/Standard error now requires an empty stdout and exact stderr. Its
-33 formal sources and editions pass native execution in both engines. All 71
+36 formal sources and editions pass native execution in both engines. All 71
 controlled profiles have independent textual sources using their evaluation
 phrase and both translators preserve the output channel. The independent
 WebAssembly and JVM text and binary sources pass native and recursive
-verification in both engines. The gate identifies 19 missing textual fixtures.
+verification in both engines. Ada, Bash and MATLAB also pass mixed-stream
+native execution with an unterminated stdout fragment and literal stderr text.
+The gate identifies 16 missing textual fixtures.
 [Fixture instructions](../../examples/rosetta/README.md#hello-worldstandard-error)

@@ -531,7 +531,10 @@ arguments in C, Go, Julia, Lua, Objective-C, PHP, Python and Ruby and stream
 insertion in C++. The WebAssembly input calls the host's `print_error_text`
 import. The JVM text and class fixtures use `System.err`. The binary builder
 assembles the independent WAT source and compiles the independent Java source
-in the contract.
+in the contract. Ada uses `GNAT.IO.Standard_Error`, Bash redirects `printf` to
+descriptor 2, and MATLAB passes file identifier 2 to `fprintf`. The dialect
+experiment checks an unterminated stdout fragment and both stderr forms with
+Unicode, quoting, a percent sign and a literal backslash.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Contract](1623.json)
 
@@ -540,6 +543,7 @@ bun scripts/check-rosetta.mjs probe-text 1623 javascript,python,rust target/debu
 bun scripts/check-rosetta.mjs probe 1623 wat,jvm target/debug/universal-translator
 bun experiments/issue-57-session/build-standard-error-machine.mjs --check
 bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator javascript,python,rust
+bun experiments/issue-57-session/standard-error-dialects.mjs target/debug/universal-translator
 ```
 
 ## Loops/For with a specified step
