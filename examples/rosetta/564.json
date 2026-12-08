@@ -22,7 +22,7 @@
     "dart": "import 'dart:io';\n\nvoid main() {\n    for (int root = 1; root <= 10; root++) {\n        stdout.writeln(root * root);\n    }\n}\n",
     "groovy": "for (int root = 1; root <= 10; root++) {\n    println(root * root)\n}\n",
     "java@1.4": "public class Main {\n    public static void main(String[] args) {\n        for (int root = 1; root <= 10; ++root) {\n            System.out.println(root * root);\n        }\n    }\n}\n",
-    "javascript@es5": "for (var root = 1; root <= 10; root++) {\n  console.log(root * root);\n}\n",
+    "javascript@es5": "/* eslint-disable no-var -- This fixture runs on ECMAScript 5. */\nfor (var root = 1; root <= 10; root++) {\n  console.log(root * root);\n}\n",
     "julia": "for root in 1:10\n    println(root * root)\nend\n",
     "lua": "for root = 1, 10 do\n    print(root * root)\nend\n",
     "lua@5.1": "for root = 1, 10 do\n    print(root * root)\nend\n",
