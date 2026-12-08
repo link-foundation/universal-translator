@@ -888,3 +888,18 @@ works for both exit paths without modifying the VM.
 [Reproducer](../../../experiments/issue-57-session/LegacyJavaShutdown.java) ·
 [Kaffe 1.1.8 launcher](https://github.com/kaffe/kaffe/blob/Release_1_1_8/kaffe/kaffe/main.c#L287-L302) ·
 [VM teardown](https://github.com/kaffe/kaffe/blob/Release_1_1_8/kaffe/kaffevm/jni/jni-base.c#L399-L420)
+
+Hosted Bun on `3ef28b10` caught a change in the modern Java runner's
+compiled-class invocation at line 2789. The runner again uses `-cp` for
+modern Java and retains `-classpath` for Java 1.4. All 37 focused
+conformance tests pass with that change.
+[Hosted job](https://github.com/link-foundation/universal-translator/actions/runs/48015171137/job/147302998198) ·
+[Failure and focused rerun](data/2026-12-07-continuation/java-runner-classpath.log.gz)
+
+C#, C# 5 and Visual Basic now share the bounded draw contract. The source
+runner uses a .NET startup hook to supply a replay implementation of
+`System.Random.Next`. The CIL runner continues to call its existing draw
+entry point. A separate native probe checks invalid bounds, tape exhaustion,
+unused draws, explicit exit without a draw, and the default source's bounds.
+Loops/Break covers 99 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-dotnet.log.gz)

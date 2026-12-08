@@ -35,6 +35,7 @@ import { availableParallelism, devNull, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { runDotNetSource } from './dotnet-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -452,28 +453,13 @@ let framework;
 const dotnetFramework = () =>
   (framework ??= `net${run('dotnet', ['--version']).split('.')[0]}.0`);
 
-// A .NET project around one C# or Visual Basic file and the library.
-function dotnet(file, library, execution, languageVersion) {
-  const project = join(dirname(file), 'project');
-  const extension = extname(file);
-  mkdirSync(project, { recursive: true });
-  const framework = dotnetFramework();
-  const language = languageVersion
-    ? `<LangVersion>${languageVersion}</LangVersion>`
-    : '';
-  writeFileSync(
-    join(project, `Program${extension}proj`),
-    `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>${framework}</TargetFramework><ImplicitUsings>disable</ImplicitUsings>${language}</PropertyGroup></Project>`
-  );
-  writeFileSync(
-    join(project, `Program${extension}`),
-    readFileSync(file, 'utf8')
-  );
-  for (const path of library) {
-    copyFileSync(path, join(project, basename(path)));
-  }
-  return execute('dotnet', ['run', '--project', project, '--'], execution);
-}
+const dotnet = (file, library, execution, languageVersion) =>
+  runDotNetSource(file, library, execution, languageVersion, {
+    framework: dotnetFramework(),
+    run,
+    execute,
+    executeWithRandomFixture,
+  });
 
 // How to run a single source file in each language.
 export const runners = {
@@ -915,8 +901,8 @@ export const runners = {
         );
         if (replay) {
           copyFileSync(
-            join(folder, 'drivers', 'ReplayCilRandom.cs'),
-            join(project, 'ReplayCilRandom.cs')
+            join(folder, 'drivers', 'ReplayDotNetRandom.cs'),
+            join(project, 'ReplayDotNetRandom.cs')
           );
         }
         const output = join(project, 'out');
@@ -1197,6 +1183,8 @@ function prepareContractExecution(binary, workdir, fixture, target) {
   if (
     ![
       'javascript',
+      'csharp',
+      'vb',
       'typescript',
       'python',
       'java',

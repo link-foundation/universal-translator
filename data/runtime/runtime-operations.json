@@ -136,6 +136,7 @@
     "TextCompare": "fun @NAME@(left: String, right: String): Int {\n    val a = left.codePoints().iterator()\n    val b = right.codePoints().iterator()\n    while (a.hasNext() && b.hasNext()) {\n        val order = a.nextInt().compareTo(b.nextInt())\n        if (order != 0) return order\n    }\n    return a.hasNext().compareTo(b.hasNext())\n}"
   },
   "csharp": {
+    "RandomBelow": "private static System.Random @NAME@_source = new System.Random();\nprivate static int @NAME@(int limit) {\n    if (limit <= 0) throw new System.ArgumentOutOfRangeException(\"limit\");\n    return @NAME@_source.Next(limit);\n}",
     "TextUtf8Length": "static int @NAME@(string text) {\n    return System.Text.Encoding.UTF8.GetByteCount(text);\n}",
     "TextUtf16Length": "static int @NAME@(string text) {\n    return text.Length;\n}",
     "TextLength": "static int @NAME@(string text) {\n    int length = 0;\n    foreach (char unit in text) {\n        if (!char.IsLowSurrogate(unit)) ++length;\n    }\n    return length;\n}",
@@ -145,6 +146,7 @@
     "TextCompare": "static int @NAME@(string left, string right) {\n    int a = 0, b = 0;\n    while (a < left.Length && b < right.Length) {\n        int order = char.ConvertToUtf32(left, a).CompareTo(char.ConvertToUtf32(right, b));\n        if (order != 0) return order;\n        a += char.IsHighSurrogate(left[a]) ? 2 : 1;\n        b += char.IsHighSurrogate(right[b]) ? 2 : 1;\n    }\n    return (a < left.Length).CompareTo(b < right.Length);\n}"
   },
   "vb": {
+    "RandomBelow": "Private @NAME@_source As New Global.System.Random()\nPrivate Function @NAME@(limit As Long) As Long\n    If limit <= 0 Then Throw New Global.System.ArgumentOutOfRangeException(\"limit\")\n    Return @NAME@_source.Next(Global.System.Convert.ToInt32(limit))\nEnd Function",
     "TextLength": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF32.GetByteCount(text) \\ 4\nEnd Function",
     "TextUtf8Length": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF8.GetByteCount(text)\nEnd Function"
   },
