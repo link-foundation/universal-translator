@@ -921,3 +921,9 @@ and empty inputs. The regressions include Rust's default reverse step, Nim's
 qualified countdown with a non-unit stride, and Visual Basic's inclusive
 `For ... Step` with a `Long` counter.
 [Fixture instructions](../../examples/rosetta/README.md#loopsdownward-for)
+
+The Sum of first n cubes draft has an independent triangular-number solution
+in 122 textual targets and both binary formats. Both translators agree with
+the 50-term reference, which is checked against the closed form. The native
+probes cover generated output and recursive read-back of independent sources.
+[Fixture instructions](../../examples/rosetta/README.md#sum-of-first-n-cubes)

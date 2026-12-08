@@ -1239,3 +1239,15 @@ all 50 values, including 0 and 1500625, in native execution and recursive
 read-back from both engines.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420674) ·
 [Before and after logs](data/2026-12-07-continuation/sqlite-parallel-state.log.gz)
+
+The draft contract now covers 122 of 123 textual targets and both binary
+formats. The reference checks an accumulated sum against the closed form.
+Independent programs square the running triangular number and are exercised
+through native execution and recursive read-back. The first run exposed
+source constructs outside the supported reader grammars. Ada uses an explicit
+long integer declaration, Fortran uses a separate assignment, Julia keeps
+its accumulator local, Rocq uses an unannotated state rebinding within
+`for_range`, and Jasmin stores the square before calling `println`. Swift 1
+still requires a native toolchain.
+[Fixture instructions](../../../examples/rosetta/README.md#sum-of-first-n-cubes) ·
+[Native verification logs](data/2026-12-07-continuation/sum-first-cubes.log.gz)

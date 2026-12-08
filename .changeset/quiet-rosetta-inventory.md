@@ -161,3 +161,5 @@ Verify bounded draws and while-loop exits in Rocq through native OCaml extractio
 Verify ordered SQLite loop output and bounded draws using a recursive query and a native SQLite extension in both translators.
 
 Read inclusive descending ranges in Ada, Free Pascal, Nim, Rust, and Visual Basic. Verify the pinned countdown through independent source and binary programs.
+
+Preserve simultaneous ordered SQLite state updates in both translators. Verify the 50 prefix sums in the pinned Sum of first n cubes draft through independent native source and binary programs.

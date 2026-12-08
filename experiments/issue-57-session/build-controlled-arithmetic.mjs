@@ -131,6 +131,23 @@ function countdown({ block, line, name }) {
   ].join('\n');
 }
 
+function cubeSums({ phrase, block, line, name }) {
+  const term = name('term');
+  const triangle = name('triangle');
+  return [
+    line(0, 'declare', { name: triangle, value: 0 }),
+    block(0, 'for', { variable: term, start: 0, last: 49 }),
+    line(1, 'assign', {
+      name: triangle,
+      value: phrase('add', { left: triangle, right: term }),
+    }),
+    line(1, 'print-line', {
+      value: phrase('multiply', { left: triangle, right: triangle }),
+    }),
+    '',
+  ].join('\n');
+}
+
 function doors({ phrase, block, line, name }) {
   const door = name('door');
   const divisor = name('divisor');
@@ -165,6 +182,7 @@ for (const [page, program] of [
   [1022, fibonacci],
   [2331, steppedProgressions],
   [1181, countdown],
+  [13628, cubeSums],
   [564, doors],
 ]) {
   const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);

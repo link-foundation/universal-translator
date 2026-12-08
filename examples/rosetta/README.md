@@ -479,6 +479,27 @@ To regenerate the fixture, run the two builders in the same order without
 `--check`. The first builder uses Java's `javac --release 8` and WABT's
 `wat2wasm`. Set `JAVAC` or `WAT2WASM` to select an installed executable.
 
+## Sum of first n cubes
+
+The program prints the fifty prefix sums for terms 0 through 49. The
+reference adds each cube to its running sum. The independent programs
+accumulate a triangular number and square it. The fixture computes its
+expected output directly from the triangular-number formula.
+[Pinned draft task](https://rosettacode.org/wiki/Special:PermanentLink/420674) ·
+[Standalone programs](sum-first-cubes/)
+
+The cross-language group checks the generated and independent translations,
+native execution and recursive read-back, including both binary formats.
+
+```sh
+bash scripts/check-cross-language.sh rosetta-cubes
+node experiments/issue-57-session/build-controlled-arithmetic.mjs --check
+```
+
+To regenerate the fixture, run `build-sum-first-cubes.mjs` and then
+`build-controlled-arithmetic.mjs` from `experiments/issue-57-session/`
+without `--check`. The first builder uses `javac` and `wat2wasm`.
+
 ## Loops/For with a specified step
 
 The contract runs one loop with stride 3 across zero and another with stride 5
