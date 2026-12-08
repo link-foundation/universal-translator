@@ -23,7 +23,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
-  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -48,6 +47,7 @@ import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
 import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
+import { createRocqRunner } from './rocq-source.mjs';
 import { runSwiftSource } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
@@ -215,9 +215,7 @@ const objpakBuild = join(folder, '../../experiments/build-objpak.sh');
 const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
-const rocq = process.env.ROCQ || 'rocq';
 const ogm = process.env.OGM || 'ogm';
-const ocamlfind = process.env.OCAMLFIND || 'ocamlfind';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
 const run = (command, args, options = {}) => {
@@ -438,23 +436,6 @@ export function available(command) {
     return available('java');
   }
   return spawnSync('sh', ['-c', `command -v "${command}"`]).status === 0;
-}
-
-// Evaluation results, in order, with text quotes and integer lines decoded.
-function rocqOutput(printed) {
-  const results = [
-    ...printed.matchAll(
-      /^[ \t]*=[ \t]*(?:\r?\n[ \t]*)?(?:"((?:[^"]|"")*)"[ \t]*\r?\n[ \t]*:[ \t]*(?:String\.)?string|(-?\d+)[ \t]*\r?\n[ \t]*:[ \t]*Z)[ \t]*\r?$/gm
-    ),
-  ];
-  if (!results.length) {
-    throw new Error(`Rocq printed no evaluation result:\n${printed}`);
-  }
-  return results
-    .map(([, value, integer]) =>
-      integer === undefined ? value.replace(/""/g, '"') : `${integer}\n`
-    )
-    .join('');
 }
 
 // The installed .NET is asked for its version once per worker.
@@ -793,41 +774,7 @@ export const runners = {
       );
     },
   },
-  // ROCQ names the Rocq prover when it is not on PATH. A program computes
-  // its output as a string, which the last command evaluates and prints.
-  rocq: {
-    tool: rocq,
-    run: (file, _library, execution) => {
-      const cwd = dirname(file);
-      const printed = run(rocq, ['compile', file], { cwd });
-      if (!existsSync(join(cwd, 'extracted.ml'))) {
-        return rocqOutput(printed);
-      }
-      writeFileSync(
-        join(cwd, 'run.ml'),
-        'let () = ignore (Extracted.main () "")\n'
-      );
-      const program = join(cwd, 'program');
-      run(
-        ocamlfind,
-        [
-          'ocamlopt',
-          '-thread',
-          '-package',
-          'rocq-runtime.kernel',
-          '-linkpkg',
-          'rocq_host_io.ml',
-          'extracted.mli',
-          'extracted.ml',
-          'run.ml',
-          '-o',
-          program,
-        ],
-        { cwd }
-      );
-      return execute(program, [], execution, { cwd });
-    },
-  },
+  rocq: createRocqRunner({ run, execute, executeNativeReplay }),
   // The repository has no pinned GML engine and project runner installed.
   gml: { unavailable: 'No configured native runtime for GML' },
   nasm: {
@@ -1138,6 +1085,7 @@ const adjacentLibraryModules = new Set([
   'dart',
   'julia',
   'r',
+  'rocq',
 ]);
 
 function nativeSourceFile(target, runner, randomDraws) {
@@ -1207,6 +1155,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'matlab',
       'lean',
       'gml',
+      'rocq',
       'bash',
       'go',
       'perl',

@@ -79,6 +79,9 @@ export function supportsRuntimeOperation(kind, target) {
   if (target === 'sql') {
     return kind === 'TextLength' || kind === 'TextUtf8Length';
   }
+  if (target === 'rocq' && kind === 'RandomBelow') {
+    return true; // A HostIO action, supplied by the common library.
+  }
   return (
     Boolean(runtimeBody(target, kind)) &&
     !(
@@ -312,7 +315,8 @@ export function prepareRuntimeOperations(emitter, program) {
   walk(program, (current) => {
     if (
       runtimeOperations[current.kind] &&
-      !nativeCppLengthReceiver(emitter.id, current)
+      !nativeCppLengthReceiver(emitter.id, current) &&
+      !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
     ) {
       used.add(current.kind);
     }

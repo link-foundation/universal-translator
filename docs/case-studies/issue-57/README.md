@@ -1146,3 +1146,20 @@ is invalid. Loops/Break covers 120 of 123 textual targets and both binary
 formats.
 [OpenGML report](https://github.com/maiple/opengml/issues/20) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-gml.log.gz)
+
+Both Rocq writers rejected bounded draws and lacked a way to exit `while`
+without returning from the enclosing function. Extracted actions now draw
+with OCaml's bounded sampler or record each replay request. The loop action
+preserves assignments before a break and propagates returns through nested
+loops. The Rust writer initially evaluated a filled array's draw for its
+value before the draw for its length. It now evaluates the length first.
+The filled-array regression also caught the unsigned integer library's
+`size` shadowing the runtime's list length. A qualified reference keeps
+both operations available.
+Both engines pass native replay and recursive read-back for the independent
+source and generated code. The regression exercises nested exits, guarded
+operands, and reordered or duplicated draw bindings. Loops/Break covers
+121 of 123 textual targets and both binary formats. SQLite and Swift 1
+remain incomplete for this task.
+[Rocq source](../../../examples/rosetta/loops-break/draw_until_ten.v) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-rocq.log.gz)

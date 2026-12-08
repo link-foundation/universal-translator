@@ -10,6 +10,7 @@ export const derivedModules = new Map([
 const portPaths = new Map([
   ['formal/annotations.js', ['formal/parser/annotations.rs']],
   ['formal/array-parser.js', ['formal/parser/arrays.rs']],
+  ['formal/dialects/rocq-actions.js', ['formal/dialects/rocq.rs']],
   ['formal/evaluation-parser.js', ['formal/parser/evaluation.rs']],
   ['formal/exception-handlers.js', ['formal/exceptions.rs']],
   ['formal/exception-parser.js', ['formal/parser/exceptions.rs']],

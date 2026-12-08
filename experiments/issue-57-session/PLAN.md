@@ -895,3 +895,9 @@ translators recover the verified helper. The native probe checks the largest
 bound, rejected draws, and draw order in loop and short-circuit conditions.
 Loops/Break covers 120 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-gml.log.gz)
+
+Rocq passes native replay and recursive read-back in both translators.
+The regression checks ordered draws, short-circuit evaluation, state at
+break and returns from nested loops. Loops/Break covers 121 of 123 textual
+targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-rocq.log.gz)

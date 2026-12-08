@@ -155,3 +155,5 @@ Preserve break and continue in Groovy, Julia, PHP, and R in both translators. Ve
 Verify bounded draws and loop exits in Fortran, Free Pascal, Ada, Zig, Lean, and the MATLAB dialect in both translators. Run independent and generated programs with deterministic native replay.
 
 Verify bounded draws and loop exits in GameMaker Language in both translators using the pinned OpenGML headless runner.
+
+Verify bounded draws and while-loop exits in Rocq through native OCaml extraction in both translators.

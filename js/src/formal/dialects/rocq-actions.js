@@ -1,0 +1,300 @@
+import { ioOperations } from '../../meta/io.js';
+import { runtimeOperation } from '../../meta/runtime-operations.js';
+import { node, rewrite, walk } from '../../meta/tree.js';
+
+const ioBindings = new Map(
+  [...ioOperations].map(([kind, spec]) => [
+    kind,
+    `HostIO.${spec.name.replaceAll('-', '_')}`,
+  ])
+);
+ioBindings.set('ProcessArguments', 'HostIO.process_arguments');
+ioBindings.set('RandomBelow', 'HostIO.random_below');
+
+const inputPrefix = 'ut_io_value_';
+const inputActions = new Set([
+  ...[...ioBindings.values()].map((binding) => binding.slice('HostIO.'.length)),
+  'result',
+  'and_values',
+  'or_values',
+]);
+export const actionScope = () => ({ inputs: new Map(), pending: [] });
+
+function containsDraw(tree) {
+  let found = false;
+  walk(tree, (part) => {
+    found ||= part.kind === 'RandomBelow';
+  });
+  return found;
+}
+
+// Only eager positions may inline a draw that already ran outside them.
+const eagerFields = {
+  ArrayLiteral: ['elements'],
+  Assignment: ['value'],
+  Binary: ['left', 'right'],
+  Call: ['arguments'],
+  CountingLoop: ['start', 'end'],
+  Declaration: ['value'],
+  Evaluate: ['expression'],
+  ForEach: ['array'],
+  If: ['condition'],
+  Index: ['array', 'index'],
+  IndexAssignment: ['index', 'value'],
+  Length: ['array'],
+  NewArray: ['length', 'fill'],
+  Print: ['value'],
+  Return: ['value'],
+  Unary: ['operand'],
+};
+
+function verifyInputOrder(tree, { inputs, pending }, references) {
+  const actions = new Map(pending);
+  const seen = new Set();
+  let next = 0;
+  const invalid = () => {
+    throw new Error('Rocq bounded draw binds must run once, in source order');
+  };
+  function visit(part) {
+    if (!part) {
+      return;
+    }
+    if (Array.isArray(part)) {
+      part.forEach(visit);
+      return;
+    }
+    if (part.kind === 'Name' && inputs.has(part.name)) {
+      if (!actions.has(part.name) || seen.has(part.name)) {
+        invalid();
+      }
+      seen.add(part.name);
+      visit(actions.get(part.name));
+      if (
+        pending[next++]?.[0] !== part.name ||
+        references.get(part.name) !== 2
+      ) {
+        invalid();
+      }
+      return;
+    }
+    const guarded =
+      part.kind === 'Binary' && ['and', 'or'].includes(part.operator);
+    const fields = guarded
+      ? ['left']
+      : (eagerFields[part.kind] ??
+        (ioBindings.has(part.kind) ? ['arguments'] : []));
+    fields.forEach((field) => visit(part[field]));
+  }
+  visit(tree);
+  if (next !== pending.length) {
+    invalid();
+  }
+}
+export const hasHostIo = (program, effects) => {
+  let usesIo = false;
+  walk(program, ({ kind, callee }) => {
+    usesIo ||=
+      ioBindings.has(kind) || (kind === 'Call' && effects?.has(callee));
+  });
+  return usesIo;
+};
+
+export function hostFunctions(functions) {
+  const effects = new Set();
+  let count;
+  do {
+    count = effects.size;
+    for (const { name: identifier, body } of functions) {
+      if (!effects.has(identifier) && hasHostIo(body, effects)) {
+        effects.add(identifier);
+      }
+    }
+  } while (count !== effects.size);
+  return effects;
+}
+
+export const ioParser = (Base) =>
+  class RocqIOParser extends Base {
+    resolveInputs(tree, inputs) {
+      return inputs.size
+        ? rewrite(tree, (part) =>
+            part.kind === 'Name' ? (inputs.get(part.name) ?? part) : part
+          )
+        : tree;
+    }
+
+    consumeInputs(tree, scope) {
+      if (
+        scope.pending.length &&
+        (containsDraw(tree) ||
+          scope.pending.some(([, action]) => containsDraw(action)))
+      ) {
+        this.inputReferences ??= new Map();
+        if (!this.inputReferences.size) {
+          for (const { type, value } of this.tokens) {
+            if (type === 'name' && value.startsWith(inputPrefix)) {
+              this.inputReferences.set(
+                value,
+                (this.inputReferences.get(value) ?? 0) + 1
+              );
+            }
+          }
+        }
+        verifyInputOrder(tree, scope, this.inputReferences);
+      }
+      scope.pending.length = 0;
+      return this.resolveInputs(tree, scope.inputs);
+    }
+
+    randomBinding() {
+      return (
+        this.peek().type === 'name' &&
+        this.is('<-', 1) &&
+        this.is('HostIO', 2) &&
+        this.is('.', 3) &&
+        this.is('random_below', 4)
+      );
+    }
+
+    randomAction() {
+      if (!this.hostLibraryLoaded) {
+        throw new Error('Rocq bounded draws require Load common_library_io.');
+      }
+      const call = this.expression();
+      const draw =
+        call.kind === 'Call' &&
+        call.callee === 'HostIO.random_below' &&
+        runtimeOperation('RandomBelow', call.arguments);
+      if (!draw) {
+        throw new Error('Rocq bounded draws require a valid constant bound');
+      }
+      return draw;
+    }
+
+    inputBinding({ inputs, pending }) {
+      if (
+        !this.peek().value.startsWith(inputPrefix) ||
+        !this.is('<-', 1) ||
+        !this.is('HostIO', 2) ||
+        !this.is('.', 3) ||
+        !inputActions.has(this.peek(4).value)
+      ) {
+        return false;
+      }
+      const variable = this.next().value;
+      this.expect('<-');
+      let action;
+      const operation = { and_values: 'and', or_values: 'or' }[
+        this.peek(2).value
+      ];
+      if (operation) {
+        this.position += 3;
+        this.expect('(');
+        const left = this.inputValue();
+        this.expect(')');
+        this.expect('(');
+        const right = this.inputValue();
+        this.expect(')');
+        action = node('Binary', { operator: operation, left, right });
+      } else {
+        action = this.is('random_below', 2)
+          ? this.randomAction()
+          : this.expression();
+      }
+      pending.push([variable, action]);
+      inputs.set(variable, this.resolveInputs(action, inputs));
+      this.expect(';;');
+      return true;
+    }
+
+    inputValue() {
+      const scope = actionScope();
+      while (this.inputBinding(scope)) {
+        // Each action binds the value used by the remaining expression.
+      }
+      this.expect('pure');
+      return this.consumeInputs(this.atom(), scope);
+    }
+  };
+
+// Host actions produce values through monadic binds.
+export const ioEmitter = (Base) =>
+  class RocqIOEmitter extends Base {
+    ioAction(expression) {
+      if (expression.kind === 'Call') {
+        return `HostIO.result ${this.expression(expression, 8)}`;
+      }
+      const values =
+        expression.kind === 'ProcessArguments'
+          ? [node('Boolean', { value: expression.includeProgram })]
+          : expression.arguments;
+      return this.application(ioBindings.get(expression.kind), values, 0);
+    }
+
+    bindInputs(statement) {
+      const bound = { ...statement };
+      const fields = ['index', 'value', 'expression', 'start', 'end', 'array'];
+      if (statement.kind === 'If') {
+        fields.push('condition');
+      }
+      for (const field of fields) {
+        if (bound[field]) {
+          bound[field] = this.bindExpression(
+            bound[field],
+            (line) => this.line(line),
+            statement.kind === 'Evaluate' && field === 'expression'
+          );
+        }
+      }
+      return bound;
+    }
+
+    // Bind host actions in evaluation order. A guarded operand owns its binds.
+    bindExpression(expression, line, directWrite = false) {
+      if (Array.isArray(expression)) {
+        return expression.map((item) => this.bindExpression(item, line));
+      }
+      if (!expression?.kind) {
+        return expression;
+      }
+      let action;
+      if (
+        expression.kind === 'Binary' &&
+        ['and', 'or'].includes(expression.operator) &&
+        hasHostIo(expression.right, this.ioFunctions)
+      ) {
+        action = `HostIO.${expression.operator}_values (${this.inputValue(expression.left)}) (${this.inputValue(expression.right)})`;
+      } else {
+        expression = Object.fromEntries(
+          Object.entries(expression).map(([field, value]) => [
+            field,
+            this.bindExpression(value, line),
+          ])
+        );
+        if (
+          (ioBindings.has(expression.kind) &&
+            (!directWrite || expression.kind !== 'WriteFile')) ||
+          (expression.kind === 'Call' &&
+            this.ioFunctions.has(expression.callee))
+        ) {
+          action = this.ioAction(expression);
+        }
+      }
+      if (!action) {
+        return expression;
+      }
+      let variable;
+      do {
+        variable = `${inputPrefix}${++this.inputCount}`;
+      } while (this.usedNames.has(variable));
+      line(`${variable} <- ${action} ;;`);
+      return node('RocqBoundValue', { name: variable, type: expression.type });
+    }
+
+    inputValue(expression) {
+      const lines = [];
+      const value = this.bindExpression(expression, (line) => lines.push(line));
+      lines.push(`pure (${this.expression(value)})`);
+      return lines.join(' ');
+    }
+  };

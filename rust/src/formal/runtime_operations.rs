@@ -81,6 +81,9 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if target == "sql" {
         return matches!(kind, "TextLength" | "TextUtf8Length");
     }
+    if target == "rocq" && kind == "RandomBelow" {
+        return true; // A HostIO action, supplied by the common library.
+    }
     runtime_body(target, kind).is_some()
         && !(target == "javascript@es5"
             && matches!(
@@ -276,6 +279,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     walk(program, |node| {
         if let Some(operation) = operation(&node.kind)
             && native_cpp_length_receiver(emitter.id(), node).is_none()
+            && !(emitter.id() == "rocq" && node.is("RandomBelow"))
         {
             used.insert(operation.kind);
         }
