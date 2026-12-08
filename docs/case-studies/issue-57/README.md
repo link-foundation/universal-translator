@@ -1303,7 +1303,7 @@ literal Rust format braces. The Groovy runner had a separate native path for
 ordinary programs that bypassed stderr capture. It now uses the shared native
 executor for all fixture runs.
 
-The independent fixtures cover 36 formal targets and editions. Both engines
+The independent fixtures cover 38 formal targets and editions. Both engines
 recognize Python's explicit `file=sys.stderr` and preserve dynamic destinations
 as native calls. The fixtures also cover C and Objective-C's `fputs`, C++ stream
 insertion, Go's `fmt.Fprintln`, and the stream arguments in Julia, Lua, PHP and
@@ -1316,11 +1316,25 @@ reproduce the stream in native execution. Ada's qualified GNAT stream, Bash's
 file descriptor redirection and MATLAB's `fprintf` file identifier also pass
 the pinned contract in both engines. Their mixed-stream regression preserves a
 fragment on stdout and a line plus a fragment on stderr through every native
-runner. The strict gate still requires 16 textual targets for this task.
+runner. Fortran uses the intrinsic `iso_fortran_env` error unit and preserves
+nonadvancing writes. Pascal qualifies both `Write` and `StdErr` with
+`System`. Both engines pass the mixed native streams and the pinned fixture.
+The Fortran emitter avoids name collisions when it imports the error unit.
+The strict gate still requires 14 textual targets for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
 [Native stream regression logs](data/2026-12-07-continuation/standard-error-native-calls.log.gz) ·
 [WebAssembly and JVM regression logs](data/2026-12-07-continuation/standard-error-machine.log.gz) ·
 [Ada, Bash and MATLAB regression logs](data/2026-12-07-continuation/standard-error-dialects.log.gz) ·
-[Hosted release log on `834a0bf3`](data/2026-12-07-continuation/ci-48071163830-release.log.gz)
+[Fortran and Pascal regression logs](data/2026-12-07-continuation/standard-error-diagnostic.log.gz) ·
+[Hosted release log on `37abb34d`](data/2026-12-07-continuation/ci-48073933520-release.log.gz)
+
+The checks-only run on `22b364d7` completed the three controlled For and
+Downward For matrices at lines 337, 343 and 345. Each took roughly six minutes.
+The combined command exceeded its 1,380-second budget at line 346 before
+the countdown matrix reported a result. Two hosted groups retain all five
+execution commands and the fixture drift check. The original shell phase
+still invokes the two groups in order. All 52 focused workflow tests pass.
+[Hosted loop timeout and local checks](data/2026-12-07-continuation/controlled-loops-split.log.gz) ·
+[Hosted newline and stderr checks](data/2026-12-07-continuation/ci-48067868899-newline.log.gz)
