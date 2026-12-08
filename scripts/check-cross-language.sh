@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -146,17 +146,27 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-countdown ]]
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1181 "$targets" "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-cubes ]]; then
-  bun experiments/issue-57-session/build-sum-first-cubes.mjs --check
+check_rosetta_native_and_controlled() {
+  local task="$1" profiles targets
   profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
-  targets=$(bun --eval '
-    import contract from "./examples/rosetta/13628.json";
+  targets=$(ROSETTA_TASK="$task" bun --eval '
     import { naturalLanguageIds } from "./js/src/natural/catalog.js";
+    const contract = await Bun.file("examples/rosetta/" + process.env.ROSETTA_TASK + ".json").json();
     const controlled = new Set(naturalLanguageIds());
     console.log(["javascript", ...Object.keys(contract.sources).filter((id) => !controlled.has(id))].join(","));
   ')
-  LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 13628 "$targets" "$translator"
-  bun scripts/check-rosetta.mjs probe-text 13628 "$profiles" "$translator"
+  LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe "$task" "$targets" "$translator"
+  bun scripts/check-rosetta.mjs probe-text "$task" "$profiles" "$translator"
+}
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-cubes ]]; then
+  bun experiments/issue-57-session/build-sum-first-cubes.mjs --check
+  check_rosetta_native_and_controlled 13628
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-newline-omission ]]; then
+  bun experiments/issue-57-session/build-hello-no-newline.mjs --check
+  check_rosetta_native_and_controlled 7485
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then

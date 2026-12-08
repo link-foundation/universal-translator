@@ -500,6 +500,24 @@ To regenerate the fixture, run `build-sum-first-cubes.mjs` and then
 `build-controlled-arithmetic.mjs` from `experiments/issue-57-session/`
 without `--check`. The first builder uses `javac` and `wat2wasm`.
 
+## Hello world/Newline omission
+
+The contract expects exactly `Goodbye, World!` with no trailing newline.
+It checks generated output and independent implementations, including a Java
+class file and WebAssembly module. The Ada program writes to the explicit
+`GNAT.IO.Standard_Output` stream. The SQLite shell sets an empty row separator,
+and the headless GameMaker program writes to the inherited stdout pipe.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/415862) ·
+[Standalone programs](hello-no-newline/)
+
+```sh
+bash scripts/check-cross-language.sh rosetta-newline-omission
+node experiments/issue-57-session/build-hello-no-newline.mjs --check
+```
+
+Run the builder without `--check` to regenerate the contract with `javac`
+and `wat2wasm`.
+
 ## Loops/For with a specified step
 
 The contract runs one loop with stride 3 across zero and another with stride 5

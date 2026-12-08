@@ -1,0 +1,2 @@
+.separator "|" ""
+SELECT 'Goodbye, World!';

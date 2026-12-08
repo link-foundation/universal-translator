@@ -927,3 +927,10 @@ in 122 textual targets and both binary formats. Both translators agree with
 the 50-term reference, which is checked against the closed form. The native
 probes cover generated output and recursive read-back of independent sources.
 [Fixture instructions](../../examples/rosetta/README.md#sum-of-first-n-cubes)
+
+Hello world/Newline omission covers 122 textual targets and both binary
+formats. Both engines match exact stdout, including Ada, OpenGML, SQLite,
+the repaired assembly fixtures and all 71 controlled profiles. The inventory
+still identifies Swift 1 native verification as missing from this contract.
+[Fixture instructions](../../examples/rosetta/README.md#hello-worldnewline-omission) ·
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/hello-no-newline.log.gz)

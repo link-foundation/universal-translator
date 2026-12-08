@@ -32,6 +32,8 @@ jobs:
             budget: 1380
           - group: rosetta-cubes
             budget: 1380
+          - group: rosetta-newline-omission
+            budget: 1380
           - group: rosetta-loop-control
             budget: 660
           - group: rosetta-loop-continue

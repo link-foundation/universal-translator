@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,792 incomplete contracts**. Of these, 1,768 lack a pinned contract. The 24 partial fixtures cover _Empty program_, _Hello world/Text_, _FizzBuzz_, _100 doors_, _Greatest common divisor_, _Factorial_, _Loops/For_, _Loops/Downward for_, _Loops/For with a specified step_, _Loops/Foreach_, _Loops/While_, _Loops/Do-while_, _Loops/Continue_, _Loops/Break_, _Repeat a string_, _File input/output_, _Leap year_, _Even or odd_, _Sum of squares_, _String length_, _Fibonacci sequence_, _Sum digits of an integer_, _Integer comparison_ and _Palindrome detection_. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+The conformance inventory has **1,792 incomplete contracts across 123 textual target IDs**. Of these, 1,766 lack pinned contracts and 26 have partial fixtures. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
 
 ## Timeline and archived evidence
 
@@ -1251,3 +1251,34 @@ its accumulator local, Rocq uses an unannotated state rebinding within
 still requires a native toolchain.
 [Fixture instructions](../../../examples/rosetta/README.md#sum-of-first-n-cubes) ·
 [Native verification logs](data/2026-12-07-continuation/sum-first-cubes.log.gz)
+
+### Exact output for Hello world/Newline omission
+
+The pinned task requires the exact UTF-8 bytes for `Goodbye, World!`. The
+contract covers 122 of 123 textual targets and both binary formats. Ada's
+text runtime appended a newline at exit even after `Ada.Text_IO.Put`.
+Both engines now use `GNAT.IO` for closed programs that print text fragments
+and keep the output channel explicit. OpenGML uses a closed file-text
+sequence on `/dev/stdout`. The native runner gives that sequence a POSIX pipe
+because reopening the stdout socket from `spawnSync` produced no bytes.
+SQLite uses the CLI's literal empty record separator for fragment queries and
+restores normal line endings for subsequent statements. The readers recognize
+these forms in both engines. The initial native sweep isolated Ada and two
+assembly fixtures. The focused replay passed Ada, AArch64, NASM, Zig and both
+binary formats, and the controlled sweep covers all 71 profiles.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/415862) ·
+[Before and after logs](data/2026-12-07-continuation/hello-no-newline.log.gz)
+
+Bun 1.4.5 transpiled literal Unicode in a `String.raw` template into visible
+escape sequences. The minimal script prints the same literal text under Node
+but fails its assertion under that Bun build. The affected verification
+sources use ordinary templates with explicit backslashes where the target
+syntax requires them. The upstream Bun fix already covers scripts and tests.
+[Bun report](https://github.com/oven-sh/bun/issues/8745) ·
+[Upstream fix](https://github.com/oven-sh/bun/pull/44833) ·
+[Minimal reproduction](../../../experiments/issue-57-session/bun-raw-unicode.js)
+
+The hosted Rust parity job for the cubes revision halted at line 727 on a
+stale `data/parity/inventory-4.jsonl` fingerprint. Both Bun and Node verified
+all 4,297 entries after the inventory was regenerated.
+[Hosted parity job](https://github.com/link-foundation/universal-translator/actions/runs/48059875007/job/147460932569)
