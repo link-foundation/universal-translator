@@ -1240,19 +1240,19 @@ pub fn integer_division_calls(program: Node, settings: &Settings) -> Node {
         ("method", IntegerDivision::Method),
     ];
     let language = Some(split_version(&settings.from).0);
-    let spellings = forms
-        .into_iter()
-        .flat_map(|(form, bind)| {
-            library_spellings("library-integer-division", form, language)
+    let spellings = [
+        ("library-integer-division", "divide"),
+        ("library-floor-division", "floorDivide"),
+    ]
+    .into_iter()
+    .flat_map(|(library, operator)| {
+        forms.into_iter().flat_map(move |(form, bind)| {
+            library_spellings(library, form, language)
                 .into_iter()
-                .map(move |word| (bind(word), "divide"))
+                .map(move |word| (bind(word), operator))
         })
-        .chain(
-            library_spellings("library-floor-division", "wrapper", language)
-                .into_iter()
-                .map(|word| (IntegerDivision::Wrapper(word), "floorDivide")),
-        )
-        .collect::<Vec<_>>();
+    })
+    .collect::<Vec<_>>();
     rewrite(program, |current| {
         if !current.is("Call") {
             return current;

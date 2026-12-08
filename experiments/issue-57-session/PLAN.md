@@ -531,3 +531,11 @@ its 660-second budget. The string-length checks completed for all 71 profiles.
 The workflow now runs the same length and GCD comparisons in separate jobs with
 the existing deadline for each job.
 [Hosted log](../../docs/case-studies/issue-57/data/2026-12-07-continuation/147178324522.log.gz)
+
+The pinned Sum digits of an integer contract passes seven textual targets
+and both binary formats in both engines for seven inputs. Ruby's native `div`
+method required a floor-division ontology binding. Both WebAssembly readers
+accepted the independently written loop with an entry test and a trailing
+conditional branch. The baseline block exit remains a reader regression to
+address. The inventory reports 1,771 missing and 21 partial contracts.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sum-digits.log.gz)

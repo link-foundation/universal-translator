@@ -195,6 +195,7 @@ ontology:
     means: floorDivide
     binding: wrapper Math.floor
     binding: wrapper math.floor lua
+    binding: method div ruby
   library-text-item:
     is: library-member
     means: TextItem

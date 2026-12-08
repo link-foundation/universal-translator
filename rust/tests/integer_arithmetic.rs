@@ -85,6 +85,7 @@ fn distinguishes_source_rounding_and_remainder_signs() {
         ("python", FLOOR),
         ("python@2", "print(-7 / 3)\nprint(-7 % 3)\n"),
         ("ruby", "puts(-7 / 3)\nputs(-7 % 3)\n"),
+        ("ruby", "a = -7\nputs(a.div(3))\nputs(-7 % 3)\n"),
         ("lua", FLOOR),
         ("r", "print(-7 %/% 3)\nprint(-7 %% 3)\n"),
     ] {

@@ -913,20 +913,16 @@ function integerDivision(
 export function integerDivisionCalls(program, { from } = {}) {
   const { id } = splitVersion(from ?? '');
   const spellings = [
-    ...['wrapper', 'call', 'method'].flatMap((form) =>
-      librarySpellings('library-integer-division', form, id).map(
-        (spelling) => ({
-          [form]: spelling,
-        })
-      )
-    ),
-    ...librarySpellings('library-floor-division', 'wrapper', id).map(
-      (wrapper) => ({
-        wrapper,
-        operator: 'floorDivide',
-      })
-    ),
-  ];
+    ['library-integer-division', 'divide'],
+    ['library-floor-division', 'floorDivide'],
+  ].flatMap(([library, operator]) =>
+    ['wrapper', 'call', 'method'].flatMap((form) =>
+      librarySpellings(library, form, id).map((spelling) => ({
+        [form]: spelling,
+        operator,
+      }))
+    )
+  );
   return rewrite(program, (current) => {
     if (current.kind !== 'Call') {
       return current;

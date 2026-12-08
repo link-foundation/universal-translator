@@ -557,6 +557,19 @@ bash scripts/check-cross-language.sh controlled-arithmetic
 
 Set `ROSETTA_VERBOSE=1` to print the name and outcome of each verification stage. Use the [pinned runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) for the standalone edition checks.
 
+## Sum digits of an integer
+
+The contract verifies the four examples in bases 10 and 16, plus zero in base 7, a 31-bit value in base 2 and a three-digit value in base 36. Both engines exercise the JavaScript reference and six independent textual sources. The Java class and WebAssembly module are independently built. Ruby explicitly uses floor division, and TypeScript subtracts the current digit before dividing. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420382) · [Sources and binaries](sum-digits/)
+
+```sh
+mkdir -p .cache/rosetta-sum-digits
+javac --release 8 -g:none -d .cache/rosetta-sum-digits examples/rosetta/sum-digits/Main.java
+wat2wasm examples/rosetta/sum-digits/sum.wat -o .cache/rosetta-sum-digits/sum.wasm
+cmp .cache/rosetta-sum-digits/Main.class examples/rosetta/sum-digits/Main.class
+cmp .cache/rosetta-sum-digits/sum.wasm examples/rosetta/sum-digits/sum.wasm
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 8845 javascript,c,java,python,ruby,typescript,wat target/debug/universal-translator
+```
+
 ## Integer comparison
 
 The JavaScript, Python, TypeScript, Ruby, Rust and WebAssembly programs read two signed decimal integers in the portable safe range on separate lines. The six cases include CRLF, a final line without a newline, explicit signs, leading zeroes, values whose numeric and lexical orders differ, and adjacent safe integers. Both engines verify all five independent sources and their generated counterparts. The WebAssembly program gets each digit by counting the smaller characters in the ASCII digit table. The independent JVM program strips signs and leading zeroes, then compares digit counts and digits. Both independent binary fixtures pass native execution and recursive read-back with both readers. Generated translations pass in all seven machine dialects. The other machine dialects still need independent sources. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418199) · [Sources](integer-comparison/)

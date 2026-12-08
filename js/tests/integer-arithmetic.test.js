@@ -76,6 +76,7 @@ describe('integer arithmetic rounding', () => {
       ['python', floor],
       ['python@2', 'print(-7 / 3)\nprint(-7 % 3)\n'],
       ['ruby', 'puts(-7 / 3)\nputs(-7 % 3)\n'],
+      ['ruby', 'a = -7\nputs(a.div(3))\nputs(-7 % 3)\n'],
       ['lua', 'print(-7 // 3)\nprint(-7 % 3)\n'],
       ['r', 'print(-7 %/% 3)\nprint(-7 %% 3)\n'],
     ]) {

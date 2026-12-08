@@ -144,7 +144,7 @@
 {"id":"rule-set:data/natural/urdu.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/urdu.lino","sha256":"cbabd71242f34ce9e73c699b846d870be9aad167e2f4c0a2d0d11012986076f0"}]}}
 {"id":"rule-set:data/natural/vietnamese.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/vietnamese.lino","sha256":"05aba52caf2c7fd07a3c98634874959ce00c70226cc02b5531a3807ce427a609"}]}}
 {"id":"rule-set:data/natural/vocabulary.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/vocabulary.lino","sha256":"5af2fc61a99d5d9e343d92d7ca864138b5b0d79cab20c31c3d6fc327f860d385"}]}}
-{"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"86616d6be43ea2ec783bc78df815b2a1989c23ef528491e2499aee6aa193f4da"}]}}
+{"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"db92ce44007f8e19b6760854bc3b12dd90f254f2a1521af6aaa6c9b9e4f440c7"}]}}
 {"id":"rule-set:data/ontology/natural-syntax.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/natural-syntax.lino","sha256":"9f64cae90a4100a696e8cc5dfb23a98107a835c1645645c2c026ef3803162fc8"}]}}
 {"id":"rule-set:data/runtime/managed-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/managed-real-printing.json","sha256":"b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a"}]}}
 {"id":"rule-set:data/runtime/native-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/native-real-printing.json","sha256":"e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f"}]}}
