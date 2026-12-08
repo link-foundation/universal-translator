@@ -1429,3 +1429,18 @@ matching its definition. [D floating-point specification](https://dlang.org/spec
 The independently written D traversal passed all five Sum of squares vectors
 against both translators and GDC. The contract now has 101 textual references
 and both binary formats. [Native D and binary verification](data/2026-12-07-continuation/sum-of-squares-d.log.gz)
+
+### R shortest decimal output
+
+The native R `cat` call rounded the mixed Sum of squares vector to `17.82812`.
+`cat` formats numeric arguments using R's display settings. Both writers now
+pass real output to a base R routine that finds the shortest round-tripping
+decimal. It preserves negative zero, infinities and NaN. Both readers recover
+the original values from the exact formatter definition. Tests cover a
+formatter name collision and mixed text, real and integer output.
+[R cat reference](https://stat.ethz.ch/R-manual/R-devel/library/base/html/cat.html) · [R sprintf reference](https://stat.ethz.ch/R-manual/R-devel/library/base/html/sprintf.html)
+
+R matched JavaScript on 866 seeded and boundary binary64 samples. Its reverse
+traversal passed all five task vectors through both engines, including native
+execution and recursive read-back. The task has 102 textual references and
+both binary formats. [R regressions and native probes](data/2026-12-07-continuation/sum-of-squares-r.log.gz)

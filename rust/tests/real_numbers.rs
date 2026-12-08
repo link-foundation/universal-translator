@@ -75,6 +75,26 @@ console.log(utBinary64(total));";
 }
 
 #[test]
+fn r_prints_reals_with_the_shortest_round_tripping_decimal() {
+    let source = "const ratio = 17.828125;
+const count = 3;
+console.log(`ratio ${ratio} of ${count}`);";
+    let written = translate(source, "javascript", "r");
+    assert!(
+        written
+            .contains("cat(\"ratio \", ut_real_text(ratio), \" of \", count, \"\\n\", sep = \"\")")
+    );
+    read_back(source, "r");
+    let source = format!(
+        "function utRealText(value) {{ return value * 2.0; }}\n{source}\nconsole.log(utRealText(ratio));"
+    );
+    let written = translate(&source, "javascript", "r");
+    assert!(written.contains("ut_real_text2 <- function(value)"));
+    read_back(&source, "r");
+    assert!(!translate("console.log(3);", "javascript", "r").contains("ut_real_text"));
+}
+
+#[test]
 fn reads_real_elements_from_initializers_and_indexed_writes() {
     let example = include_str!("../../examples/programs/real-array.js");
     let filled = "const measurements = Array(3).fill(1.25);\nconsole.log(measurements[2]);\n";

@@ -16,6 +16,7 @@ const names = {
   lean: 'realText',
   cpp: 'ut_real_text',
   d: 'ut_real_text',
+  r: 'ut_real_text',
 };
 const binary64Name = 'ut_binary64';
 
@@ -258,7 +259,7 @@ export const withRealPrinting = (Base) =>
           ''
         );
       }
-      if (['pascal', 'lean', 'cpp', 'd'].includes(this.id)) {
+      if (['pascal', 'lean', 'cpp', 'd', 'r'].includes(this.id)) {
         const routine = this.realPrinterLines();
         if (routine.length) {
           lines.push(...routine, '');

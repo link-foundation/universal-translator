@@ -25,7 +25,7 @@ fn base_name(id: &str) -> Option<&'static str> {
         "pascal" => Some("RealText"),
         "ada" => Some("Real_Text"),
         "lean" => Some("realText"),
-        "cpp" | "d" => Some("ut_real_text"),
+        "cpp" | "d" | "r" => Some("ut_real_text"),
         _ => None,
     }
 }
@@ -379,7 +379,7 @@ pub(crate) fn prelude(e: &Emitter, lines: &mut Vec<String>) {
         lines.extend(routine.lines().map(str::to_owned));
         lines.push(String::new());
     }
-    if !matches!(e.id(), "pascal" | "lean" | "cpp" | "d") {
+    if !matches!(e.id(), "pascal" | "lean" | "cpp" | "d" | "r") {
         return;
     }
     let routine = routine_lines(e);

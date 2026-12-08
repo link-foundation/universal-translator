@@ -93,7 +93,7 @@ export const printers = {
     `${newline ? 'println' : 'print'}(${single()})`,
   r: (emitter, { lineParts }) =>
     `cat(${mergeTexts(lineParts)
-      .map((part) => emitter.expression(part))
+      .map((part) => emitter.printed(part))
       .join(', ')}, sep = "")`,
 };
 printers.nim = (emitter, { parts, newline }) =>

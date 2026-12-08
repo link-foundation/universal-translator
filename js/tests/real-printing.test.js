@@ -273,3 +273,26 @@ console.log(utBinary64(total));`;
     expect(read(written, 'd')).toContain('console.log(utBinary64(total));');
   });
 });
+
+describe('R real output', () => {
+  const source =
+    'const ratio = 17.828125;\nconst count = 3;\nconsole.log(`ratio ${ratio} of ${count}`);\n';
+
+  it('round-trips reals in cat calls with text and integers', () => {
+    const written = write(source, 'r');
+    expect(written).toContain(
+      'cat("ratio ", ut_real_text(ratio), " of ", count, "\\n", sep = "")'
+    );
+    expect(read(written, 'r')).toEqual(read(source, 'javascript'));
+    expect(write('console.log(3);\n', 'r')).not.toContain('ut_real_text');
+  });
+
+  it('preserves a user function that shares the formatter name', () => {
+    const collision = `function utRealText(value) { return value * 2.0; }
+${source}
+console.log(utRealText(ratio));`;
+    const written = write(collision, 'r');
+    expect(written).toContain('ut_real_text2 <- function(value)');
+    expect(read(written, 'r')).toEqual(read(collision, 'javascript'));
+  });
+});

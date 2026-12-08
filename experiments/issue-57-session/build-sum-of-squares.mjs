@@ -268,6 +268,24 @@ ${calls(
 }
 `;
 
+const r = `${realPrinting.r.replaceAll('$TEXT$', 'ut_real_text')}
+squaredLength <- function(vector) {
+    result <- 0.0
+    offset <- length(vector)
+    while (offset > 0L) {
+        coordinate <- vector[offset]
+        result <- coordinate * coordinate + result
+        offset <- offset - 1L
+    }
+    return(result)
+}
+
+${calls(
+  (vector) => `c(${vector})`,
+  (value) => `cat(ut_real_text(${value}), "\\n", sep = "")`
+)}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -284,6 +302,7 @@ const sources = {
   julia,
   groovy,
   d,
+  r,
 };
 
 for (const version of ['2', '3.5', '3.12', '3.13']) {

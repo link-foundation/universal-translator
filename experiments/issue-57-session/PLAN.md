@@ -959,3 +959,9 @@ output and binary64 arithmetic. The independent program uses reverse traversal
 and the portable formatter. The native probe verifies all five vectors and
 both directions with both engines. The task has 101 textual fixtures and two
 binary formats. [D binary64 evidence](../../docs/case-studies/issue-57/README.md#d-binary64-operands-and-decimal-output)
+
+R joins the Sum of squares contract after both translators preserved shortest
+decimal output and read-back through `cat`. The formatter matches JavaScript
+on 866 binary64 samples. R and both binaries pass the native and recursive
+probes in both engines, bringing the task to 102 textual fixtures.
+[R binary64 evidence](../../docs/case-studies/issue-57/README.md#r-shortest-decimal-output)

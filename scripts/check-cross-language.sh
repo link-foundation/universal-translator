@@ -206,6 +206,7 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-sum-of-squares ]]; then
   bun experiments/issue-57-session/build-sum-of-squares.mjs --check
+  bun experiments/issue-57-session/r-real-printing.mjs
   check_rosetta_native 780
 fi
 
