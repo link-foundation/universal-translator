@@ -383,6 +383,7 @@ describe('CI execution budgets', () => {
       'rosetta-binaries',
       'rosetta-loops',
       'rosetta-loop-control',
+      'rosetta-loop-break',
       'rosetta-arithmetic',
       'controlled-length',
       'controlled-gcd',

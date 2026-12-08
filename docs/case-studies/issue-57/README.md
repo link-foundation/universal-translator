@@ -903,3 +903,11 @@ entry point. A separate native probe checks invalid bounds, tape exhaustion,
 unused draws, explicit exit without a draw, and the default source's bounds.
 Loops/Break covers 99 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-dotnet.log.gz)
+
+The previous loop-control comparison used 527 of its 660 seconds for the
+then-current Loops/Break and Loops/Continue probes. The growing native
+replay matrix now has its own comparison job. The existing loop-control
+job still runs the post-test and loop-transfer probes and Loops/Continue.
+Both steps retain a 660-second budget.
+[Hosted timing](https://github.com/link-foundation/universal-translator/actions/runs/48010363958/job/147290504460) ·
+[Workflow regressions](data/2026-12-07-continuation/loops-break-ci-split.log.gz)
