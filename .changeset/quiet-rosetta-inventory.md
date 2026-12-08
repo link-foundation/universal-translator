@@ -147,3 +147,5 @@ Lift signed JVM integer conversions that preserve the input value and verify the
 Read `lconst_0` and `lconst_1` from Jasmin text. Verify the independent Jasmin palindrome program and the JVM integer comparison class in both engines.
 
 Pin the Rosetta Code post-tested loop and lift Java class files whose loop ends with a conditional backedge.
+
+Read and write break and continue in all controlled-language profiles in both translators. Check nearest-loop behavior and verify the independent Loops/Continue programs.

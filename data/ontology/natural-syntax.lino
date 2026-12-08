@@ -212,6 +212,14 @@ natural-syntax:
       means: Return
       required: yes
       captures:
+    break-loop:
+      means: LoopControl
+      required: no
+      captures:
+    continue-loop:
+      means: LoopControl
+      required: no
+      captures:
     nothing:
       means: Block
       required: yes

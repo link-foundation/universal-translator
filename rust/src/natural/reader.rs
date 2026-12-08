@@ -24,7 +24,7 @@ use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, numbe
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
-const STATEMENT_KEYS: [&str; 18] = [
+const STATEMENT_KEYS: [&str; 20] = [
     "question-query",
     "question-deferred-query",
     "question-type",
@@ -41,6 +41,8 @@ const STATEMENT_KEYS: [&str; 18] = [
     "decrease",
     "return-value",
     "return",
+    "break-loop",
+    "continue-loop",
     "nothing",
     "evaluate",
 ];
@@ -787,6 +789,9 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
             .with_opt("value", expression_slot(&mut slots, "value")),
         "return-value" => Node::new("Return").with_opt("value", value("value")),
         "return" => Node::new("Return"),
+        "break-loop" | "continue-loop" => {
+            Node::new("LoopControl").with("action", key.strip_suffix("-loop")?)
+        }
         "evaluate" => Node::new("Evaluate").with_opt("expression", value("expression")),
         "documentation" => {
             let documentation = value("value");
@@ -1200,6 +1205,8 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
         if orphan {
             Err("Documentation must begin a function definition".into())
         } else {
+            crate::formal::loop_control::validate(&program, false)
+                .map_err(|error| error.to_string())?;
             Ok(raise_for_each(program))
         }
     })

@@ -415,14 +415,10 @@ class Writer {
         return this.evaluation(statement.expression, depth);
       case 'If':
         return this.conditional(statement, depth);
-      case 'While':
-      case 'CountingLoop':
-      case 'ForEach':
-        return this.loop(statement, depth);
       case 'Block':
         return this.block(statement, depth);
       default:
-        throw new Error(`Cannot write a ${statement.kind} statement in words`);
+        return this.loop(statement, depth);
     }
   }
 
@@ -490,6 +486,10 @@ class Writer {
   }
 
   loop(statement, depth) {
+    if (statement.kind === 'LoopControl') {
+      this.sentence(depth, `${statement.action}-loop`, {});
+      return;
+    }
     if (statement.kind === 'While') {
       this.sentence(
         depth,
@@ -507,6 +507,8 @@ class Writer {
         },
         true
       );
+    } else if (statement.kind !== 'CountingLoop') {
+      throw new Error(`Cannot write a ${statement.kind} statement in words`);
     } else if (statement.step) {
       this.sentence(
         depth,

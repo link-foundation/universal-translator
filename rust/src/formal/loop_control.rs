@@ -61,7 +61,7 @@ fn children(
     }
 }
 
-pub(super) fn validate(node: &Node, inside_loop: bool) -> Result<(), GrammarError> {
+pub(crate) fn validate(node: &Node, inside_loop: bool) -> Result<(), GrammarError> {
     if node.is("LoopControl") && !inside_loop {
         let control = node.str("action").unwrap_or("loop transfer");
         return Err(error(node, format!("{control} requires an enclosing loop")));

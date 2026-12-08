@@ -585,3 +585,10 @@ after adding Go, Kotlin, and Swift. The Go switch regression exercises a
 continue to the enclosing loop, a break from an inner loop, and rejection
 of a break targeting the switch. Both binary fixtures still pass.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-structured.log.gz)
+
+Two optional Links productions now preserve both loop transfers throughout the
+71 controlled profiles. The test exercises scope errors and nested transfers
+in English, ASD-STE100, and Arabic. The full controlled shard verifies sources
+and generated programs with both engines. The Loops/Continue contract covers
+84 of 123 textual targets and both binary formats.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-controlled.log.gz)

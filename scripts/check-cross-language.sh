@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -102,7 +102,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   bun experiments/issue-57-session/wasm-pretested-loop.mjs "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == controlled-arithmetic || "$phase" == controlled-loops ]]; then
+if [[ "$phase" == all || "$phase" == controlled-arithmetic || "$phase" == controlled-loops || "$phase" == controlled-loop-control ]]; then
   profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 fi
 
@@ -128,6 +128,12 @@ if [[ "$phase" == all || "$phase" == controlled-loops ]]; then
   PYTHON=python3 bun experiments/issue-57-session/python-stepped-range.mjs --natural
   bun scripts/check-rosetta.mjs probe 2331 "$profiles" "$translator"
   bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == controlled-loop-control ]]; then
+  bun experiments/issue-57-session/build-controlled-loops-continue.mjs --check
+  bun experiments/issue-57-session/controlled-loop-control.mjs "$translator"
+  bun scripts/check-rosetta.mjs probe-text 1185 "$profiles" "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; then

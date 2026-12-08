@@ -40,8 +40,9 @@ const everydayTemplateKeys = ['increase', 'decrease'];
 
 // These words introduce complete phrases and can also appear in program names.
 const contextualTemplate = (key) =>
-  ['documentation', 'for-stepped'].includes(key) ||
-  /^(question|answer)-/u.test(key);
+  ['documentation', 'for-stepped', 'break-loop', 'continue-loop'].includes(
+    key
+  ) || /^(question|answer)-/u.test(key);
 
 // Restricted standards can invoke the same operations without adding words to
 // their vocabulary. Quoted operation names are technical data, like program
@@ -236,6 +237,21 @@ function resolve(descriptions, id, seen = new Set()) {
   };
 }
 
+// Use each profile's evaluation sentence and quote the control operation.
+function loopControlTemplates(language) {
+  return Object.fromEntries(
+    ['break', 'continue'].map((action) => {
+      const operation = technicalSyntax(language, `__${action}_loop__`, []);
+      return [
+        `${action}-loop`,
+        language.templates.evaluate.map((sentence) =>
+          sentence.replace('{expression}', () => operation)
+        ),
+      ];
+    })
+  );
+}
+
 // Templates become token lists once, with {slot} tokens for the holes.
 function compile(description) {
   const missing = templateKeys.filter((key) => !description.templates[key]);
@@ -255,6 +271,7 @@ function compile(description) {
   language.templates = {
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),
+    ...loopControlTemplates(language),
     ...description.templates,
   };
   if (!language.templates['for-stepped']) {

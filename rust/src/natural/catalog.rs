@@ -363,7 +363,7 @@ pub const TEMPLATE_KEYS: [&str; 38] = [
 /// as the counting loop it lowers to, and increase and decrease (everyday
 /// wordings of an assignment that adds to or subtracts from the variable)
 /// are written as the assignment.
-pub const OPTIONAL_TEMPLATE_KEYS: [&str; 17] = [
+pub const OPTIONAL_TEMPLATE_KEYS: [&str; 19] = [
     "note",
     "answer-query",
     "question-query",
@@ -372,6 +372,8 @@ pub const OPTIONAL_TEMPLATE_KEYS: [&str; 17] = [
     "for-each",
     "increase",
     "decrease",
+    "break-loop",
+    "continue-loop",
     "documentation",
     "answer-type",
     "question-type",
@@ -726,9 +728,34 @@ fn reflection_templates(
 }
 
 fn contextual_template(key: &str) -> bool {
-    matches!(key, "documentation" | "for-stepped")
-        || key.starts_with("question-")
+    matches!(
+        key,
+        "documentation" | "for-stepped" | "break-loop" | "continue-loop"
+    ) || key.starts_with("question-")
         || key.starts_with("answer-")
+}
+
+/// Use the profile's evaluation sentence when it has no dedicated wording.
+fn derive_loop_control(language: &mut Language) {
+    for action in ["break", "continue"] {
+        let key = format!("{action}-loop");
+        if language.templates.get(&key).is_some() {
+            continue;
+        }
+        let operation = super::schema::technical(
+            (&language.quotes.0, &language.quotes.1),
+            &format!("__{action}_loop__"),
+            &[],
+        );
+        let variants = language
+            .templates
+            .get("evaluate")
+            .into_iter()
+            .flatten()
+            .map(|sentence| sentence.replace("{expression}", &operation))
+            .collect();
+        language.templates.insert(&key, variants);
+    }
 }
 
 /// Templates become token lists once, with slot tokens for the holes.
@@ -774,6 +801,7 @@ fn compile(description: Description) -> Result<Language, String> {
     };
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
+    derive_loop_control(&mut language);
     if language.templates.get("for-stepped").is_none() {
         // Keep the profile's loop wording and use the shared quoted operation
         // for the counting range, including its exclusive bound and stride.

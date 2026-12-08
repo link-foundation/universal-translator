@@ -609,6 +609,12 @@ impl Writer<'_> {
                     false,
                 )
             }
+            "LoopControl" => self.sentence(
+                depth,
+                &format!("{}-loop", statement.str("action").unwrap_or_default()),
+                &Slots::new(),
+                false,
+            ),
             "If" => self.conditional(statement, depth, "if"),
             "While" => {
                 let condition = self.expression(statement.node("condition"))?;

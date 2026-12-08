@@ -40,6 +40,8 @@ jobs:
             budget: 1200
           - group: controlled-loops
             budget: 1380
+          - group: controlled-loop-control
+            budget: 660
           - group: file-io-sources
             budget: 1200
           - group: file-io-binaries

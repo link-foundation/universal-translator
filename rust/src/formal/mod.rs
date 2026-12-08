@@ -25,7 +25,7 @@ mod java_string_builders;
 pub mod languages;
 pub mod lexer;
 pub mod lifting;
-mod loop_control;
+pub(crate) mod loop_control;
 pub mod lowering;
 pub mod machine;
 pub mod machine_assembly;

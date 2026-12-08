@@ -211,8 +211,9 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for thirteen textual targets. Both
-also read the independent JVM and WebAssembly binaries. The Java compiler
+generated and independently written sources for 84 textual targets, including
+all 71 controlled profiles. Both also read the independent JVM and WebAssembly
+binaries. The Java compiler
 turns continue into a jump to the counter update. The WebAssembly source
 increments at the top and branches back from inside the conditional.
 The WebAssembly text checks also translate the task from JavaScript and
@@ -224,12 +225,18 @@ Their independent task fixtures and the remaining profiles are open.
 The Go, Kotlin, and Swift programs come from the pinned revision. The Go
 reader allows continue through an expressionless switch and break in a
 nested loop. A break from the switch itself still requires its own lowering.
+The controlled sources write the number before testing its remainder. The
+branch writes a newline and uses each profile's evaluation sentence with a
+quoted loop operation. Dedicated wording can be defined in the profile.
+Both engines check the controlled programs by reading them back to the
+recursive ontology and running the resulting JavaScript.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418313) · [Sources](loops-continue/)
 
 ```sh
 bun experiments/issue-57-session/loop-control-probe.mjs target/debug/universal-translator
 bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
 bun scripts/check-rosetta.mjs probe 1185 javascript,c,cpp,csharp,go,java,kotlin,python,ruby,rust,swift,typescript,wat target/debug/universal-translator
+bash scripts/check-cross-language.sh controlled-loop-control
 mkdir -p .cache/rosetta-loops-continue
 javac --release 8 -g:none -d .cache/rosetta-loops-continue examples/rosetta/loops-continue/Main.java
 wat2wasm examples/rosetta/loops-continue/list.wat -o .cache/rosetta-loops-continue/list.wasm

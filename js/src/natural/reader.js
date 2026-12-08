@@ -9,6 +9,7 @@ import { absoluteValue } from '../meta/library-members.js';
 // names), and literal words only match outside parentheses.
 
 import { add, block, name, node, number, walk } from '../meta/tree.js';
+import { validateLoopControl } from '../formal/loop-control.js';
 import { raiseForEach } from '../meta/for-each.js';
 import { naturalLanguage } from './catalog.js';
 import { tokenize } from './tokens.js';
@@ -453,6 +454,8 @@ const statementKeys = [
   'decrease',
   'return-value',
   'return',
+  'break-loop',
+  'continue-loop',
   'nothing',
   'evaluate',
 ];
@@ -467,7 +470,10 @@ const blockKeys = [
 ];
 const functionKeys = ['function', 'function-without-parameters'];
 
-function questionStatement(key, slots) {
+function contextualStatement(key, slots) {
+  if (key === 'break-loop' || key === 'continue-loop') {
+    return node('LoopControl', { action: key.slice(0, -5) });
+  }
   if (queryKeys.includes(key)) {
     return node('Evaluate', { expression: queryNode(key, slots) });
   }
@@ -483,10 +489,6 @@ function questionStatement(key, slots) {
 }
 
 function statementFromSentence({ key, slots }) {
-  const question = questionStatement(key, slots);
-  if (question) {
-    return question;
-  }
   switch (key) {
     case 'documentation':
       if (slots.value.kind !== 'Text') {
@@ -535,7 +537,7 @@ function statementFromSentence({ key, slots }) {
     case 'evaluate':
       return node('Evaluate', { expression: slots.expression });
     default:
-      return undefined;
+      return contextualStatement(key, slots);
   }
 }
 
@@ -814,5 +816,7 @@ export function readNatural(source, id, language = naturalLanguage(id)) {
       });
     }
   }
-  return raiseForEach(new ProgramReader(language).read(source));
+  const program = new ProgramReader(language).read(source);
+  validateLoopControl(program);
+  return raiseForEach(program);
 }
