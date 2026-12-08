@@ -516,10 +516,10 @@ export function recognizePrint(program, { from } = {}) {
 }
 
 function recognizeRealPrinting(program, settings) {
-  // Recognize C++ streams as output before unwrapping their real arguments.
+  // Recognize native output before unwrapping its real arguments.
   const parsed =
     program.realPrintingBindings?.length &&
-    languageSyntax(settings.from).id === 'cpp'
+    ['c', 'cpp', 'objc'].includes(languageSyntax(settings.from).id)
       ? recognizePrint(program, settings)
       : program;
   return unwrapRealPrinting(recognizeBinary64(parsed), settings);

@@ -1004,3 +1004,9 @@ operations and legacy lists. Perl passed the five native Sum of squares
 vectors and recursive read-back in both engines, bringing the task to 108
 textual targets and two binary formats.
 [Perl regression](../../docs/case-studies/issue-57/array-parameters.md#perl)
+
+C and Objective-C now write the shortest round-tripping real output through
+an independent text buffer per format argument. Both engines preserve direct
+output and stored interpolations on read-back. Native formatters match 32,000
+binary64 samples per target. Both targets still require typed array parameters
+for Sum of squares. [C and Objective-C evidence](../../docs/case-studies/issue-57/README.md#c-and-objective-c-shortest-decimal-output)

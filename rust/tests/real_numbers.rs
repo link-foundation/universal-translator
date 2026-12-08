@@ -302,10 +302,9 @@ fn writes_a_true_division_with_real_operands_where_the_slash_divides_integers() 
         translate(HALVES, "javascript", "rust"),
         "fn main() {\n    let x: f64 = 7.0 / 2.0;\n    let y: f64 = 1.5 * 2.0;\n    println!(\"{}\", x + y);\n}\n"
     );
-    assert_eq!(
-        translate(HALVES, "javascript", "c"),
-        "#include <stdio.h>\n\nint main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf(\"%g\\n\", x + y);\n}\n"
-    );
+    assert!(translate(HALVES, "javascript", "c").contains(
+        "int main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf(\"%s\\n\", ut_real_text(x + y).text);\n}\n"
+    ));
     assert!(
         translate(HALVES, "javascript", "java")
             .contains("        double x = 7.0 / 2;\n        double y = 1.5 * 2;\n")
@@ -428,6 +427,44 @@ fn integer_division_wrappers_keep_grouped_operands() {
         assert!(
             universal_translator::meta::same_meaning(&meta, &read),
             "{language}: {written}"
+        );
+    }
+}
+#[test]
+fn c_family_binary64_output_uses_independent_text_results() {
+    let translator = Translator::new();
+    let source = concat!(
+        "const first = 17.828125;\n",
+        "const second = 0.1 + 0.2;\n",
+        "console.log(`${first} / ${second}`);\n",
+        "const pair = `${second} / ${first}`;\n",
+        "console.log(pair);\n"
+    );
+    let expected = translator
+        .translate(source, "javascript", "javascript", Mode::default())
+        .unwrap();
+    for target in ["c", "objc"] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains(
+            r#"printf("%s / %s\n", ut_real_text(first).text, ut_real_text(second).text);"#
+        ));
+        assert!(written.contains(
+            r#"ut_text("%s / %s", ut_real_text(second).text, ut_real_text(first).text)"#
+        ));
+        let read = translator
+            .translate(&written, target, "javascript", Mode::default())
+            .unwrap();
+        assert_eq!(read, expected, "{target}");
+        let invalid = written.replacen("ut_real_text(first).text", "ut_real_text(first)", 1);
+        let error = translator
+            .translate(&invalid, target, "javascript", Mode::default())
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Real printing routine is redefined or used outside a printed text")
         );
     }
 }

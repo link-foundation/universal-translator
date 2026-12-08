@@ -2,6 +2,7 @@
 //! arguments and print statements.
 
 use super::emitter::{Emitter, Format, Result, embedding, field, merge_texts};
+use super::numbers::is_real;
 use crate::meta::{GrammarError, Node, text};
 
 impl Emitter {
@@ -187,6 +188,8 @@ impl Emitter {
             }
             if style == Format::Braces {
                 format.push_str("{}");
+            } else if self.id() == "c" && is_real(part) {
+                format.push_str("%s");
             } else {
                 format.push_str(match part.str("type") {
                     Some("text") => "%s",
@@ -197,7 +200,11 @@ impl Emitter {
             }
         }
         for part in parts.iter().filter(|part| !part.is("Text")) {
-            values.push(self.expression(part)?);
+            values.push(if self.id() == "c" {
+                super::real_printing::printed(self, part, 0.0)?
+            } else {
+                self.expression(part)?
+            });
         }
         let mut all = vec![format!("\"{format}\"")];
         all.extend(values);

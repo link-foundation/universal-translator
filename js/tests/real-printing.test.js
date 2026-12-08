@@ -22,6 +22,30 @@ const routine = {
 };
 const program = 'let ratio = 98.6;\nratio = ratio / 3;\nconsole.log(ratio);\n';
 
+describe('binary64 output in C and Objective-C', () => {
+  it('uses a separate text result for each real and reads the output back', () => {
+    const source =
+      'const first = 17.828125;\nconst second = 0.1 + 0.2;\nconsole.log(`${first} / ${second}`);\nconst pair = `${second} / ${first}`;\nconsole.log(pair);\n';
+    for (const target of ['c', 'objc']) {
+      const written = write(source, target);
+      expect(written).toContain(
+        'printf("%s / %s\\n", ut_real_text(first).text, ut_real_text(second).text);'
+      );
+      expect(written).toContain(
+        'ut_text("%s / %s", ut_real_text(second).text, ut_real_text(first).text)'
+      );
+      expect(read(written, target)).toBe(read(source, 'javascript'));
+      const invalid = written.replace(
+        'ut_real_text(first).text',
+        'ut_real_text(first)'
+      );
+      expect(() => read(invalid, target)).toThrow(
+        'Real printing routine is redefined or used outside a printed text'
+      );
+    }
+  });
+});
+
 describe('a printed real in Fortran, Pascal, Ada and Lean', () => {
   it('writes the committed translations of the sample programs', () => {
     const translations = expectedRealTranslations();

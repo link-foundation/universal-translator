@@ -25,7 +25,7 @@ fn base_name(id: &str) -> Option<&'static str> {
         "pascal" => Some("RealText"),
         "ada" => Some("Real_Text"),
         "lean" => Some("realText"),
-        "cpp" | "d" | "r" | "matlab" => Some("ut_real_text"),
+        "c" | "cpp" | "d" | "r" | "matlab" => Some("ut_real_text"),
         _ => None,
     }
 }
@@ -62,12 +62,8 @@ fn declaration<'a>(
 /// Find each routine the writer emitted, so that the parser reads the
 /// program alone, and tell which names call it.
 pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
-    find_runtime(
-        source,
-        syntax,
-        ROUTINES.get(syntax.id),
-        base_name(syntax.id),
-    )
+    let id = syntax.family.unwrap_or(syntax.id);
+    find_runtime(source, syntax, ROUTINES.get(id), base_name(id))
 }
 
 pub(crate) fn prepare_binary64_source(source: &str, syntax: &Syntax) -> LibrarySource {
@@ -151,30 +147,45 @@ fn spelling(syntax: &Syntax, name: &str) -> String {
     }
 }
 
+fn runtime_argument<'a>(
+    value: &'a Node,
+    bindings: &HashSet<String>,
+    syntax: &Syntax,
+) -> Option<&'a Node> {
+    let call = if syntax.family.unwrap_or(syntax.id) == "c" {
+        if !value.is("Method") || value.str("name") != Some("text") {
+            return None;
+        }
+        value.node("receiver")?
+    } else {
+        value
+    };
+    if call.is("Call")
+        && bindings.contains(&spelling(syntax, call.str("callee")?))
+        && let [argument] = call.nodes("arguments").as_slice()
+    {
+        return Some(*argument);
+    }
+    None
+}
+
 /// `print *, real_text(ratio)` prints the real `ratio`: the routine is how the
 /// target spells the print, so the meta program holds the value alone.
 fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
-    // Recognize C++ streams as output before unwrapping their real arguments.
-    let program = if syntax.id == "cpp" {
+    // Recognize native output before unwrapping its real arguments.
+    let program = if matches!(syntax.id, "c" | "cpp" | "objc") {
         super::rules::recognize_output(program, Some(syntax))
     } else {
         program
     };
     let bindings: HashSet<String> = bindings.iter().map(|name| spelling(syntax, name)).collect();
-    let wraps = |value: &Node| {
-        value.is("Call")
-            && bindings.contains(&spelling(syntax, value.str("callee").unwrap_or_default()))
-            && value.nodes("arguments").len() == 1
-    };
     let unwrap = |values: Vec<&Node>| -> Vec<Node> {
         values
             .into_iter()
             .map(|value| {
-                if wraps(value) {
-                    value.nodes("arguments")[0].clone()
-                } else {
-                    value.clone()
-                }
+                runtime_argument(value, &bindings, syntax)
+                    .unwrap_or(value)
+                    .clone()
             })
             .collect()
     };
@@ -188,17 +199,22 @@ fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
     rewrite(program, |mut current| {
         let list = match current.kind.as_str() {
             "Print" | "BuiltTextPart" => {
-                if let Some(value) = current.node("value").filter(|value| wraps(value)) {
-                    let value = value.nodes("arguments")[0].clone();
-                    current.set("value", value);
+                if let Some(value) = current
+                    .node("value")
+                    .and_then(|value| runtime_argument(value, &bindings, syntax))
+                {
+                    current.set("value", value.clone());
                 }
                 return current;
             }
             "Interpolation" | "BuiltTextJoin" => "parts",
             "Binary" if current.str("operator") == Some("concatenate") => {
                 for key in ["left", "right"] {
-                    if let Some(value) = current.node(key).filter(|value| wraps(value)) {
-                        current.set(key, value.nodes("arguments")[0].clone());
+                    if let Some(value) = current
+                        .node(key)
+                        .and_then(|value| runtime_argument(value, &bindings, syntax))
+                    {
+                        current.set(key, value.clone());
                     }
                 }
                 return current;
@@ -211,8 +227,12 @@ fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
             }
             _ => return current,
         };
-        if current.nodes(list).into_iter().any(wraps) {
-            let values = unwrap(current.nodes(list));
+        let values = current.nodes(list);
+        if values
+            .iter()
+            .any(|value| runtime_argument(value, &bindings, syntax).is_some())
+        {
+            let values = unwrap(values);
             current.set(list, values);
         }
         current
@@ -226,11 +246,9 @@ pub(crate) fn validate(tree: &Node, syntax: &Syntax) -> Result<()> {
     if bindings.is_empty() {
         return Ok(());
     }
-    let read = unwrapped(
-        super::text_building::recognize_native(tree.clone(), syntax.id),
-        &bindings,
-        syntax,
-    );
+    let built = super::text_building::recognize_runtime_calls(tree.clone(), syntax.id);
+    let native = super::text_building::recognize_native(built, syntax.id);
+    let read = unwrapped(native, &bindings, syntax);
     let used = names_of(&read, |name| spelling(syntax, name));
     if bindings
         .iter()
@@ -333,6 +351,8 @@ pub(crate) fn printed(e: &mut Emitter, part: &Node, parent: f64) -> Result<Strin
     e.uses.insert("real-printing");
     if e.id() == "cpp" {
         e.uses.extend(["charconv", "cmath", "string"]);
+    } else if e.id() == "c" {
+        e.uses.extend(["math.h", "stdlib.h", "string.h"]);
     }
     if e.id() == "lean" {
         let written = format!("{name} {}", e.expression_in(part, 8.0)?);
@@ -343,10 +363,10 @@ pub(crate) fn printed(e: &mut Emitter, part: &Node, parent: f64) -> Result<Strin
         });
     }
     let written = e.expression(part)?;
-    Ok(if e.id() == "ada" {
-        format!("{name} ({written})")
-    } else {
-        format!("{name}({written})")
+    Ok(match e.id() {
+        "ada" => format!("{name} ({written})"),
+        "c" => format!("{name}({written}).text"),
+        _ => format!("{name}({written})"),
     })
 }
 
@@ -379,7 +399,7 @@ pub(crate) fn prelude(e: &Emitter, lines: &mut Vec<String>) {
         lines.extend(routine.lines().map(str::to_owned));
         lines.push(String::new());
     }
-    if !matches!(e.id(), "pascal" | "lean" | "cpp" | "d" | "r") {
+    if !matches!(e.id(), "pascal" | "lean" | "c" | "cpp" | "d" | "r") {
         return;
     }
     let routine = routine_lines(e);

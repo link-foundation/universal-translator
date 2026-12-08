@@ -14,6 +14,7 @@ const names = {
   pascal: 'RealText',
   ada: 'Real_Text',
   lean: 'realText',
+  c: 'ut_real_text',
   cpp: 'ut_real_text',
   d: 'ut_real_text',
   r: 'ut_real_text',
@@ -68,7 +69,8 @@ function runtimeSource(source, syntax, routine, name) {
 }
 
 export function realPrintingSource(source, syntax) {
-  return runtimeSource(source, syntax, routines[syntax.id], names[syntax.id]);
+  const id = syntax.family ?? syntax.id;
+  return runtimeSource(source, syntax, routines[id], names[id]);
 }
 
 export function binary64Source(source, syntax) {
@@ -144,12 +146,19 @@ export function recognizeRealPrinting(program, { from } = {}) {
   const syntax = languageSyntax(from);
   const spelled = spelling(syntax);
   const bindings = new Set(realPrintingBindings.map(spelled));
-  const unwrap = (value) =>
-    value?.kind === 'Call' &&
-    bindings.has(spelled(value.callee)) &&
-    value.arguments.length === 1
-      ? value.arguments[0]
+  const c = (syntax.family ?? syntax.id) === 'c';
+  const unwrap = (value) => {
+    const call = c
+      ? value?.kind === 'Method' && value.name === 'text'
+        ? value.receiver
+        : undefined
       : value;
+    return call?.kind === 'Call' &&
+      bindings.has(spelled(call.callee)) &&
+      call.arguments.length === 1
+      ? call.arguments[0]
+      : value;
+  };
   // Pascal's WriteLn is still a call here; its arguments are what it prints.
   const printCalls = new Set(
     [
@@ -223,12 +232,19 @@ export const withRealPrinting = (Base) =>
         this.uses.add('charconv');
         this.uses.add('cmath');
         this.uses.add('string');
+      } else if (this.id === 'c') {
+        this.uses.add('math.h');
+        this.uses.add('stdlib.h');
+        this.uses.add('string.h');
       }
       const name = this.realPrinter ?? names[this.id];
       if (this.id === 'lean') {
         return this.application(name, [part], parent);
       }
       const written = this.expression(part);
+      if (this.id === 'c') {
+        return `${name}(${written}).text`;
+      }
       return this.id === 'ada' ? `${name} (${written})` : `${name}(${written})`;
     }
 
@@ -260,7 +276,7 @@ export const withRealPrinting = (Base) =>
           ''
         );
       }
-      if (['pascal', 'lean', 'cpp', 'd', 'r'].includes(this.id)) {
+      if (['pascal', 'lean', 'c', 'cpp', 'd', 'r'].includes(this.id)) {
         const routine = this.realPrinterLines();
         if (routine.length) {
           lines.push(...routine, '');

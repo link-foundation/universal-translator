@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 
 use super::emitter::{Emitter, Format, Result};
 use super::languages::Syntax;
+use super::numbers::is_real;
 use super::objpak_reader::LibrarySource;
 use super::real_printing::{find_runtime, names_of};
 use super::rules::{parts_to_value, read_percent_format};
@@ -107,12 +108,14 @@ pub(super) fn c_interpolation(e: &mut Emitter, parts: &[Node]) -> Result<String>
             continue;
         }
         let kind = part.str("type");
-        format.push_str(match kind {
-            Some("text" | "boolean") => "%s",
-            Some("real") => "%g",
-            _ => "%d",
-        });
-        let value = e.expression(part)?;
+        format.push_str(
+            if is_real(part) || matches!(kind, Some("text" | "boolean")) {
+                "%s"
+            } else {
+                "%d"
+            },
+        );
+        let value = super::real_printing::printed(e, part, 0.0)?;
         values.push(if kind == Some("boolean") {
             format!("{}_bool({value})", e.text_builder)
         } else {
@@ -179,13 +182,16 @@ fn zig_parts(mut format: &str, values: &[&Node]) -> Option<Vec<Node>> {
     values.next().is_none().then_some(parts)
 }
 
-pub(super) fn recognize_calls(mut program: Node, settings: &Settings) -> Node {
+pub(super) fn recognize_calls(program: Node, settings: &Settings) -> Node {
+    recognize_runtime_calls(program, split_version(&settings.from).0)
+}
+
+pub(super) fn recognize_runtime_calls(mut program: Node, id: &str) -> Node {
     let bindings = program.texts("textBuildingBindings");
     if bindings.is_empty() {
         return program;
     }
     program.remove("textBuildingBindings");
-    let id = split_version(&settings.from).0;
     rewrite(program, |current| {
         let callee = current.str("callee").unwrap_or_default();
         let arguments = current.nodes("arguments");

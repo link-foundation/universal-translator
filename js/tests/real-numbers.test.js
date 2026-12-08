@@ -39,8 +39,8 @@ describe('real numbers', () => {
     expect(translate(halves, 'javascript', 'rust')).toBe(
       'fn main() {\n    let x: f64 = 7.0 / 2.0;\n    let y: f64 = 1.5 * 2.0;\n    println!("{}", x + y);\n}\n'
     );
-    expect(translate(halves, 'javascript', 'c')).toBe(
-      '#include <stdio.h>\n\nint main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf("%g\\n", x + y);\n}\n'
+    expect(translate(halves, 'javascript', 'c')).toContain(
+      'int main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf("%s\\n", ut_real_text(x + y).text);\n}\n'
     );
     expect(translate(halves, 'javascript', 'java')).toContain(
       '        double x = 7.0 / 2;\n        double y = 1.5 * 2;\n'

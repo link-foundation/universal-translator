@@ -1449,6 +1449,31 @@ traversal passed all five task vectors through both engines, including native
 execution and recursive read-back. The task has 102 textual references and
 both binary formats. [R regressions and native probes](data/2026-12-07-continuation/sum-of-squares-r.log.gz)
 
+### C and Objective-C shortest decimal output
+
+Both writers used `printf` with `%g`, whose default precision rounded the
+Sum of squares mixed-vector result from `17.828125` to `17.8281`. Both
+use a formatter that finds a shortest round-tripping decimal under the
+standard C startup locale and rounding mode. Its result has an inline
+buffer in a returned structure. Each argument has separate storage when
+one output statement or text interpolation formats multiple real values.
+Both readers match the formatter definition and then recover the real
+expressions inside the output or interpolation. Previously generated
+source using `%g` remains readable.
+
+The focused regressions cover multiline source, a stored interpolation,
+and a call with two different real results. Native C and Objective-C also
+match JavaScript on 32,000 fixed and seeded binary64 samples per target.
+The Sum of squares contract still needs typed array parameters in both
+targets. [Before and after logs](data/2026-12-07-continuation/c-binary64-output.log.gz)
+
+```sh
+bun test js/tests/real-printing.test.js js/tests/real-numbers.test.js
+cargo test --locked --test real_numbers c_family_binary64_output_uses_independent_text_results
+bun examples/printing/verify-reals.mjs --require-all c objc
+node --max-old-space-size=96 experiments/issue-23-real-printing-stress.mjs 32000 c objc
+```
+
 ### OpenGML zero-length arrays
 
 Both forms of `array_create(0, ...)` throw on the pinned OpenGML build. The

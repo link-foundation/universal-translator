@@ -37,6 +37,7 @@ import { cppFileItems, nativeImportKey } from './cpp-library.js';
 import { withArrays } from './array-spellings.js';
 import {
   declarers,
+  formatArguments,
   mergeTexts,
   printers,
   signatures,
@@ -237,6 +238,9 @@ const importsAfterLibrary = [
   ['objc', objectiveCRuntimeHeader],
   ['stdbool', '#include <stdbool.h>'],
   ['stdio', '#include <stdio.h>'],
+  ['math.h', '#include <math.h>'],
+  ['stdlib.h', '#include <stdlib.h>'],
+  ['string.h', '#include <string.h>'],
   ['iostream', '#include <iostream>'],
   ['charconv', '#include <charconv>'],
   ['cmath', '#include <cmath>'],
@@ -608,10 +612,10 @@ class BaseEmitter {
         this.uses.add('std.conv');
         return `text(${parts.map((part) => this.expression(part)).join(', ')})`;
       case 'rust':
-        return `format!(${this.formatArguments(parts, 'braces')})`;
+        return `format!(${formatArguments(this, parts, 'braces')})`;
       case 'go':
         this.uses.add('fmt');
-        return `fmt.Sprintf(${this.formatArguments(parts, 'percent')})`;
+        return `fmt.Sprintf(${formatArguments(this, parts, 'percent')})`;
       case 'lua':
         return parts
           .map((part) =>
@@ -642,32 +646,6 @@ class BaseEmitter {
           `${this.syntax.label} has no text interpolation in this translator`
         );
     }
-  }
-
-  // "format string", value, value  — for printf-like and format!-like calls.
-  formatArguments(parts, style) {
-    const placeholders = {
-      integer: '%d',
-      real: '%g',
-      text: '%s',
-      boolean: '%d',
-    };
-    if (this.id === 'go') {
-      placeholders.boolean = '%t';
-    }
-    const format = parts
-      .map((part) =>
-        part.kind === 'Text'
-          ? this.escape(part.value, { format: style })
-          : style === 'braces'
-            ? '{}'
-            : (placeholders[part.type] ?? '%d')
-      )
-      .join('');
-    const values = parts
-      .filter((part) => part.kind !== 'Text')
-      .map((part) => this.expression(part));
-    return [`"${format}"`, ...values].join(', ');
   }
 
   // ---- statements ----
