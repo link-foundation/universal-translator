@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,792 incomplete contracts across 123 textual target IDs**. Of these, 1,766 lack pinned contracts and 26 have partial fixtures. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+The conformance inventory has **1,792 incomplete contracts across 123 textual target IDs**. Of these, 1,765 lack pinned contracts and 27 have partial fixtures. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
 
 ## Timeline and archived evidence
 
@@ -1282,3 +1282,31 @@ The hosted Rust parity job for the cubes revision halted at line 727 on a
 stale `data/parity/inventory-4.jsonl` fingerprint. Both Bun and Node verified
 all 4,297 entries after the inventory was regenerated.
 [Hosted parity job](https://github.com/link-foundation/universal-translator/actions/runs/48059875007/job/147460932569)
+
+The checks-only run on the newline-omission revision failed in
+`sqlite_script_output_preserves_literal_lines` at log line 11123. The test
+expected the writer to reject a fragment. Fragment output is now supported,
+so the regression verifies recursive equivalence for a fragment followed by
+three lines, including embedded whitespace and an empty line. The focused
+Rust replay passes.
+[Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/48063236432/job/147470118561)
+
+### Standard error as a separate output stream
+
+The pinned task writes `Goodbye, World!` to standard error. The contract uses a
+trailing LF and requires empty standard output. The previous observer returned
+stdout and written files only, so it could accept a missing stderr write. The
+new check compares both streams exactly, including missing or extra line ends.
+`PrintError` represents the output operation in both engines. The mixed-stream
+regression exercises stdout, stderr with a newline, and a Unicode fragment with
+literal Rust format braces. The Groovy runner had a separate native path for
+ordinary programs that bypassed stderr capture. It now uses the shared native
+executor for all fixture runs.
+
+The independent fixtures cover 21 formal targets and editions. The 71
+controlled profiles use an existing evaluation phrase with a quoted operation.
+The strict gate still requires 31 textual targets and both binary fixtures for
+this task.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
+[Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
+[Before and after logs](data/2026-12-07-continuation/standard-error.log.gz)

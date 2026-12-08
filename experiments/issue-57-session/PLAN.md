@@ -934,3 +934,10 @@ the repaired assembly fixtures and all 71 controlled profiles. The inventory
 still identifies Swift 1 native verification as missing from this contract.
 [Fixture instructions](../../examples/rosetta/README.md#hello-worldnewline-omission) ·
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/hello-no-newline.log.gz)
+
+Hello world/Standard error now requires an empty stdout and exact stderr. Its
+21 formal sources and editions pass native execution in both engines. All 71
+controlled profiles have independent textual sources using their evaluation
+phrase and both translators preserve the output channel. The gate identifies
+31 missing textual fixtures and both binary formats.
+[Fixture instructions](../../examples/rosetta/README.md#hello-worldstandard-error)
