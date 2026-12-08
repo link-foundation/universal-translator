@@ -810,3 +810,10 @@ Loops/Break covers 106 of 123 textual targets and both binary formats.
 Java, Kotlin, Groovy and Scala source replay now share a dedicated
 `rosetta-loop-break-jvm` comparison phase. The existing Loops/Break phase
 runs the remaining language and binary fixtures under its existing budget.
+
+Julia now passes both Loops/Break tapes and recursive read-back in both
+engines. The Julia loader preserves the program path and arguments while
+substituting the verified random binding. The native probe also checks
+caught draw errors and default bounds. Loops/Break covers 107 of 123 textual
+targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-julia.log.gz)

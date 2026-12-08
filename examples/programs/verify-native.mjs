@@ -317,9 +317,20 @@ function runPhp(tool, args, file, execution) {
   return executeWithRandomFixture(tool, [...args, ...replay, file], execution);
 }
 
-function runScriptWithRandomProgress(tool, file, execution, replay, options) {
+function runScriptWithRandomProgress(
+  tool,
+  file,
+  execution,
+  replay,
+  options = {}
+) {
   if (!execution?.randomDraws) {
-    return execute(tool, [file], execution, options);
+    return execute(
+      tool,
+      [...(replay.defaultArgs ?? []), file],
+      execution,
+      options
+    );
   }
   const progress = join(dirname(file), 'random-progress');
   return withRandomProgress(progress, execution.randomDraws, (env) =>
@@ -557,7 +568,13 @@ export const runners = {
   julia: {
     tool: 'julia',
     run: (file, _library, execution) =>
-      execute('julia', ['--startup-file=no', file], execution),
+      runScriptWithRandomProgress('julia', file, execution, {
+        defaultArgs: ['--startup-file=no'],
+        args: [
+          '--startup-file=no',
+          join(folder, 'drivers', 'replay-random.jl'),
+        ],
+      }),
   },
   r: {
     tool: 'Rscript',
@@ -1165,6 +1182,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'kotlin',
       'groovy',
       'scala',
+      'julia',
       'go',
       'perl',
       'r',

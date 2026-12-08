@@ -201,6 +201,7 @@
     "TextUtf8Length": "function @NAME@(text) {\n    return string_byte_length(text);\n}"
   },
   "julia": {
+    "RandomBelow": "const @NAME@_source = rand\nfunction @NAME@(limit)\n    return @NAME@_source(0:(limit - 1))\nend",
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"
   },

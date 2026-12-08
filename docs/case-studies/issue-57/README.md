@@ -999,3 +999,12 @@ budget tests pass locally. The earlier checks-only run also passed the
 separate Loops/Break and Loops/Continue jobs.
 [Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/48025535309/job/147337884409) ·
 [Before and after logs](data/2026-12-07-continuation/scala-replay-budget.log.gz)
+
+Julia's writer originally had no bounded random operation. Both engines now
+read and write `rand(0:(limit - 1))` through a verified runtime binding. The
+Julia loader substitutes the tape at that binding and preserves the script's
+arguments and path. Both engines pass the independent and generated programs
+for both tapes. The probe also rejects invalid draws caught by the application
+and unused draws left by an explicit exit. Loops/Break covers 107 of 123
+textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-julia.log.gz)
