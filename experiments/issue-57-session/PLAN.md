@@ -817,3 +817,9 @@ substituting the verified random binding. The native probe also checks
 caught draw errors and default bounds. Loops/Break covers 107 of 123 textual
 targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-julia.log.gz)
+
+Dart now uses `Random.nextInt` and passes both Loops/Break tapes and recursive
+read-back in both engines. The replay launcher checks caught draw errors,
+asynchronous entry with original arguments, and the original script path.
+Loops/Break covers 108 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-dart.log.gz)

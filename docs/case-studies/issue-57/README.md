@@ -1008,3 +1008,13 @@ for both tapes. The probe also rejects invalid draws caught by the application
 and unused draws left by an explicit exit. Loops/Break covers 107 of 123
 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-julia.log.gz)
+
+Dart's writer also lacked a bounded random operation. Both engines now
+verify the standard library import and the `Random.nextInt` binding before
+recovering the operation. Native replay runs the unchanged program as an
+import and substitutes the draw function before calling its entry point.
+It preserves the runtime script path and arguments and waits for an
+asynchronous entry point. Both engines pass both tapes and reject the
+modified draw binding. Loops/Break covers 108 of 123 textual targets and
+both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-dart.log.gz)

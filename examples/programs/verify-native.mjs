@@ -35,6 +35,7 @@ import { availableParallelism, devNull, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
 import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
@@ -557,7 +558,7 @@ export const runners = {
   dart: {
     tool: 'dart',
     run: (file, _library, execution) =>
-      execute('dart', ['run', file], execution),
+      runDartSource(file, execution, { execute, executeWithRandomFixture }),
   },
   // Both the Scala 2 runner and Scala 3's command line run a single file.
   scala: {
@@ -1183,6 +1184,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'groovy',
       'scala',
       'julia',
+      'dart',
       'go',
       'perl',
       'r',

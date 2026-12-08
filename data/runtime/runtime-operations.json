@@ -232,6 +232,7 @@
     "TextCompare": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    return $_[0] cmp $_[1];\n}"
   },
   "dart": {
+    "RandomBelow": "import 'dart:math' as @NAME@_math;\nint Function(int) @NAME@ = @NAME@_math.Random().nextInt;",
     "TextUtf8Length": "int @NAME@(String text) {\n    var length = 0;\n    for (final scalar in text.runes) {\n        length += scalar <= 0x7F ? 1 : scalar <= 0x7FF ? 2 : scalar <= 0xFFFF ? 3 : 4;\n    }\n    return length;\n}",
     "TextUtf16Length": "int @NAME@(String text) {\n    return text.length;\n}",
     "TextLength": "int @NAME@(String text) => text.runes.length;",
