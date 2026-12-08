@@ -309,6 +309,16 @@ function executeWithRandomFixture(command, args, execution, replayEnv) {
   return execute(command, args, execution, options);
 }
 
+function executeNativeReplay(file, command, args, execution, replayEnv) {
+  if (!execution?.randomDraws) {
+    return execute(command, args, execution, { env: replayEnv });
+  }
+  const progress = join(dirname(file), 'random-progress');
+  return withRandomProgress(progress, execution.randomDraws, (env) =>
+    executeWithRandomFixture(command, args, execution, { ...replayEnv, ...env })
+  );
+}
+
 function runPhp(tool, args, file, execution) {
   const replay = execution?.randomDraws
     ? [
@@ -493,7 +503,7 @@ export const runners = {
         file,
         ...cRandomReplayArgs(execution),
       ]),
-      executeWithRandomFixture(`${file}.out`, [], execution)
+      executeNativeReplay(file, `${file}.out`, [], execution)
     ),
   },
   cpp: {
@@ -508,7 +518,7 @@ export const runners = {
         file,
         ...cRandomReplayArgs(execution),
       ]),
-      executeWithRandomFixture(`${file}.out`, [], execution)
+      executeNativeReplay(file, `${file}.out`, [], execution)
     ),
   },
   go: {
@@ -639,9 +649,7 @@ export const runners = {
           ],
           { cwd: dirname(file), env }
         );
-        return execution?.randomDraws
-          ? executeWithRandomFixture(`${file}.out`, [], execution, env)
-          : execute(`${file}.out`, [], execution, { env });
+        return executeNativeReplay(file, `${file}.out`, [], execution, env);
       }
       run(objc, [
         ...objcFlags,
@@ -657,7 +665,7 @@ export const runners = {
         file,
         ...cRandomReplayArgs(execution),
       ]);
-      return executeWithRandomFixture(`${file}.out`, [], execution);
+      return executeNativeReplay(file, `${file}.out`, [], execution);
     },
   },
   // DC names another D compiler with GDC's options, such as LDC's ldc2
@@ -840,14 +848,14 @@ export const runners = {
         `${file}.o`,
         ...machineHostSources(file, io),
       ]),
-      executeWithRandomFixture(`${file}.out`, [], io)
+      executeNativeReplay(file, `${file}.out`, [], io)
     ),
   },
   gas: {
     tool: 'gcc',
     run: (file, _libraries, io) => (
       run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file, io)]),
-      executeWithRandomFixture(`${file}.out`, [], io)
+      executeNativeReplay(file, `${file}.out`, [], io)
     ),
   },
   arm64: {
@@ -865,8 +873,8 @@ export const runners = {
         ...machineHostSources(file, io),
       ]),
       arm64
-        ? executeWithRandomFixture(`${file}.out`, [], io)
-        : executeWithRandomFixture(arm64Run, [`${file}.out`], io)
+        ? executeNativeReplay(file, `${file}.out`, [], io)
+        : executeNativeReplay(file, arm64Run, [`${file}.out`], io)
     ),
   },
   cil: {
@@ -959,7 +967,7 @@ export const runners = {
       }
       const runtime = join(dirname(file), 'machine_host_io.so');
       run('gcc', ['-shared', '-fPIC', '-o', runtime, ...sources]);
-      return executeWithRandomFixture(lli, [`--dlopen=${runtime}`, file], io);
+      return executeNativeReplay(file, lli, [`--dlopen=${runtime}`, file], io);
     },
   },
   wat: {

@@ -830,3 +830,9 @@ tape consumption. Swift 1 still requires a native toolchain and a pre-4.2
 random implementation. Loops/Break covers 109 of 123 textual targets and
 both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-swift.log.gz)
+
+An early `_Exit(0)` reproduced unused tape acceptance in the native C
+replay driver. The launcher now verifies a draw log after process exit.
+The focused checks pass in C, C++, Objective-C including ObjPak, NASM, GNU
+assembly on x86-64 and AArch64, and LLVM IR.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-native-early.log.gz)

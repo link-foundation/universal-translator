@@ -1028,3 +1028,11 @@ so the Swift 1 target still rejects the draw. Loops/Break covers 109 of 123
 textual targets and both binary formats.
 [Swift Evolution proposal](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0202-random-unification.md) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-swift.log.gz)
+
+The compiled replay driver's `atexit` callback could miss an unused tape
+when a program called `_Exit(0)`. The driver now writes each successful
+draw to the progress file before returning it. The launcher checks complete
+consumption after the process returns, including when exit handlers are
+skipped. The regression reproduces the gap in the C family. The assembly and
+LLVM fixtures use the same driver.
+[Before and after logs](data/2026-12-07-continuation/loops-break-native-early.log.gz)

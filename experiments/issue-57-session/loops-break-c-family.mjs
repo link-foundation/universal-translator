@@ -45,6 +45,16 @@ for (const target of targets) {
       error
     );
   }
+  const { randomDraws } = task.runs[0];
+  assert.throws(
+    () =>
+      observeProgram(
+        '#include <stdlib.h>\nint main(void) { _Exit(0); }\n',
+        target,
+        { randomDraws }
+      ),
+    /unused random draws/u
+  );
   const print =
     target === 'cpp'
       ? 'std::cout << sample << std::endl;'

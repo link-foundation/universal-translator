@@ -302,6 +302,8 @@ assembled from both engines' generated Jasmin.
 The NASM, GNU x86-64, GNU AArch64 and LLVM IR sources call the native
 `ut_host_random_below` function. The native replay driver checks each requested
 bound and fails if a program draws too often or stops before using its tape.
+It records each draw before returning to the program so the launcher can
+check consumption even when the program skips its exit handlers.
 The LLVM readers also verify that a draw is consumed once and immediately,
 so recovering the expression preserves when the draw occurs.
 The CIL fixture calls `MachineHostIO::random_below(int64)`. A .NET startup
