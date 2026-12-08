@@ -41,6 +41,10 @@ impl ParserDialect for Ruby {
             && let Some(index) = statements.iter().rposition(is_statement)
             && let Value::Node(tail) = &mut statements[index]
             && tail.is("Evaluate")
+            && !tail.node("expression").is_some_and(|expression| {
+                // Kernel's output calls already print and return nil.
+                expression.is("Call") && matches!(expression.str("callee"), Some("puts" | "print"))
+            })
             && let Some(value) = tail.remove("expression")
         {
             if value.as_node().is_some_and(|node| {

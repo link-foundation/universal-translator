@@ -29,7 +29,11 @@ export const ruby = {
           if (expression.kind === 'Name' && expression.name === 'nil') {
             // A final nil leaves a method without a result.
             statements.splice(index, 1);
-          } else {
+          } else if (
+            expression.kind !== 'Call' ||
+            !['puts', 'print'].includes(expression.callee)
+          ) {
+            // Kernel's output calls already print and return nil.
             statements[index] = inheritOrigin(
               { ...statement, kind: 'Return', value: expression },
               tail

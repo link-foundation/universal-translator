@@ -519,3 +519,9 @@ WebAssembly and JVM loop. An explicit integer comparison preserves the guard
 in emitted WebAssembly text. The inventory reports 1,772 missing and 20 partial
 contracts.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/do-while.log.gz)
+
+The hosted Ruby string-length check treated a trailing `puts` as a value return.
+Both engines now recover `puts` and `print` as output effects when Ruby would
+return nil. The existing native and recursive string-length check and the focused
+Ruby return regression pass in both engines.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/ruby-tail-output.log.gz)

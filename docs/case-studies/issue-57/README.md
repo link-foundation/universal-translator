@@ -625,6 +625,8 @@ The pinned _Loops/Do-while_ task starts at zero and prints one through six befor
 
 Hosted Bun passed on `ac677f72`. The inventory still reports 1,792 incomplete contracts at line 22, and the aggregate reports only `rosetta-inventory` failing at line 136. [Hosted run](https://github.com/link-foundation/universal-translator/actions/runs/47977379673) · [Failed-job log](data/2026-12-07-continuation/47977379673-failures.log.gz)
 
+The checks-only binary shard then reached the Ruby string-length example and stopped at line 2277, where it recovered a value return for the final `puts`. Native Ruby returns `nil` from `puts` and `print`. Both readers now recover the direct output effect while preserving ordinary implicit value returns. The focused Ruby regression and generated and independent string-length checks pass locally in both engines. [Ruby Kernel documentation](https://docs.ruby-lang.org/en/master/Kernel.html#method-i-puts) · [Hosted job](https://github.com/link-foundation/universal-translator/actions/runs/47976476793/job/147178324447) · [Hosted log](data/2026-12-07-continuation/147178324447.log.gz) · [Local regression](data/2026-12-07-continuation/ruby-tail-output.log.gz)
+
 ## Requirements, evidence and work remaining
 
 | Requirement                                                                           | Evidence in this PR                                                                                                                                                                                       | Acceptance still open                                                                                                                                                                                                     |
