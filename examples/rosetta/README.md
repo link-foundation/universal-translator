@@ -526,7 +526,9 @@ observer compares both streams byte for byte. The independent sources exercise
 line and fragment writes through the target runtimes. All 71 controlled profiles
 use their existing evaluation phrase with the quoted `__stderr_line__`
 operation. The mixed-stream experiment also checks a fragment containing
-Unicode and literal Rust format braces.
+Unicode and literal Rust format braces. Its native probes cover stream
+arguments in C, Go, Julia, Lua, Objective-C, PHP, Python and Ruby and stream
+insertion in C++.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Contract](1623.json)
 
