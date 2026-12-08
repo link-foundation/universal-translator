@@ -15,6 +15,22 @@ pub(crate) struct VisualBasic;
 /// Words before a procedure that do not change what it means.
 const MODIFIERS: [&str; 4] = ["private", "public", "shared", "friend"];
 
+fn read_type(p: &mut Parser, array_after_name: bool) -> Parsed<Option<&'static str>> {
+    let spelling = p.expect_name()?;
+    let real = spelling.eq_ignore_ascii_case("double");
+    let suffix = p.accept("(");
+    if suffix {
+        p.expect(")")?;
+    }
+    Ok(if array_after_name || suffix {
+        Some(if real { "array<real>" } else { "array" })
+    } else if real {
+        Some("real")
+    } else {
+        p.type_of(&spelling)
+    })
+}
+
 /// The operators Visual Basic binds at different levels: * and / above \,
 /// and \ above Mod.
 fn multiplicative(operator: Option<&str>) -> bool {
@@ -189,34 +205,39 @@ fn dim(p: &mut Parser) -> Parsed {
         let last = p.expression()?;
         p.expect(")")?;
         p.expect("as")?;
-        p.expect_name()?;
+        let kind = read_type(p, true)?.unwrap_or("array");
+        let mut fill = number(0.0);
+        if kind == "array<real>" {
+            fill.set("type", "real");
+        }
         return Ok(Node::new("Declaration")
             .with("name", name)
-            .with("type", "array")
+            .with("type", kind)
             .with(
                 "value",
                 Node::new("NewArray")
                     .with("length", offset(last, 1))
-                    .with("fill", number(0.0)),
+                    .with("fill", fill),
             )
             .with("mutable", true));
     }
-    let mut kind = Some("integer");
-    if p.accept("as") {
-        let spelled = p.expect_name()?;
-        kind = p.type_of(&spelled);
-        if p.accept("(") {
-            p.expect(")")?;
-            kind = None;
-        }
-    }
+    let kind = if p.accept("as") {
+        read_type(p, false)?
+    } else {
+        Some("integer")
+    };
     let value = if p.accept("=") {
         Some(p.expression()?)
     } else {
-        kind.map(default_value)
+        kind.filter(|kind| !kind.starts_with("array"))
+            .map(default_value)
     };
     Ok(Node::new("Declaration")
         .with("name", name)
+        .with_opt(
+            "type",
+            kind.filter(|kind| matches!(*kind, "real" | "array<real>")),
+        )
         .with_opt("value", value)
         .with("mutable", true))
 }
@@ -297,18 +318,20 @@ fn procedure(p: &mut Parser) -> Parsed {
     while !p.accept(")") {
         p.accept("byval");
         let parameter = p.expect_name()?;
+        let array_after_name = p.accept("(");
+        if array_after_name {
+            p.expect(")")?;
+        }
         p.expect("as")?;
-        let spelled = p.expect_name()?;
         parameters.push(
             Node::new("Parameter")
                 .with("name", parameter)
-                .with_opt("type", p.type_of(&spelled)),
+                .with_opt("type", read_type(p, array_after_name)?),
         );
         p.accept(",");
     }
     let return_type = if kind == "function" && p.accept("as") {
-        let spelled = p.expect_name()?;
-        p.type_of(&spelled)
+        read_type(p, false)?
     } else {
         Some("nothing")
     };

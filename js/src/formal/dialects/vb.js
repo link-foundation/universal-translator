@@ -22,6 +22,19 @@ const multiplicative = ['multiply', 'divide', 'realDivide', 'remainder'];
 const consoleCallees = { writeline: 'WriteLine', write: 'Write' };
 const consoleNames = Object.keys(consoleCallees);
 
+function readType(parser, arrayAfterName = false) {
+  const spelling = parser.expectName();
+  const real = spelling.toLowerCase() === 'double';
+  const suffix = parser.accept('(');
+  if (suffix) {
+    parser.expect(')');
+  }
+  if (arrayAfterName || suffix) {
+    return real ? 'array<real>' : 'array';
+  }
+  return real ? 'real' : parser.typeOf(spelling);
+}
+
 function inLoop(parser, kind, read) {
   const previous = parser.loopKind;
   parser.loopKind = kind;
@@ -169,27 +182,33 @@ const statements = (Base) =>
         const last = this.expression();
         this.expect(')');
         this.expect('as');
-        this.expectName();
+        const type = readType(this, true);
         const length = offset(last, 1);
         return node('Declaration', {
           name,
-          type: 'array',
-          value: node('NewArray', { length, fill: number(0) }),
+          type,
+          value: node('NewArray', {
+            length,
+            fill:
+              type === 'array<real>'
+                ? node('Number', { value: 0, type: 'real' })
+                : number(0),
+          }),
           mutable: true,
         });
       }
-      let type;
-      if (this.accept('as')) {
-        type = this.typeOf(this.expectName());
-        if (this.accept('(')) {
-          this.expect(')');
-          type = 'array';
-        }
-      }
+      const type = this.accept('as') ? readType(this) : undefined;
       const value = this.accept('=')
         ? this.expression()
-        : defaultValues[type ?? 'integer'];
-      return node('Declaration', { name, value, mutable: true });
+        : type === 'real'
+          ? number(0)
+          : defaultValues[type ?? 'integer'];
+      return node('Declaration', {
+        name,
+        value,
+        ...(['real', 'array<real>'].includes(type) && { type }),
+        mutable: true,
+      });
     }
 
     // The statements of a block up to End While, End If, End Sub, ...
@@ -264,17 +283,19 @@ const parser = (Base) =>
       while (!this.accept(')')) {
         this.accept('byval');
         const parameter = this.expectName();
+        const arrayAfterName = this.accept('(');
+        if (arrayAfterName) {
+          this.expect(')');
+        }
         this.expect('as');
         parameters.push({
           name: parameter,
-          type: this.typeOf(this.expectName()),
+          type: readType(this, arrayAfterName),
         });
         this.accept(',');
       }
       const returnType =
-        kind === 'function' && this.accept('as')
-          ? this.typeOf(this.expectName())
-          : 'nothing';
+        kind === 'function' && this.accept('as') ? readType(this) : 'nothing';
       return node('Function', {
         name,
         parameters,

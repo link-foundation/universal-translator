@@ -970,3 +970,8 @@ The OpenGML installer now verifies that both zero-length constructors report
 zero and can grow on assignment. Sum of squares still needs exact decimal
 output before GML can count toward the contract.
 [OpenGML evidence](../../docs/case-studies/issue-57/README.md#opengml-zero-length-arrays)
+
+Both Visual Basic readers preserve typed array parameters and zero-length
+allocations. Native .NET and recursive read-back passed all five vectors in
+both engines, bringing Sum of squares to 103 textual targets.
+[Visual Basic regression](../../docs/case-studies/issue-57/README.md#visual-basic-net-array-parameters)

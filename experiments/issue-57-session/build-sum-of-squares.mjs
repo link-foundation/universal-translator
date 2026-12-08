@@ -84,6 +84,32 @@ ${calls(
 }
 `;
 
+const vb = `Module Program
+    Function SquaredLength(ByVal vector() As Double) As Double
+        Dim result As Double = 0.0
+        Dim offset As Long = vector.Length
+        While offset > 0
+            offset -= 1
+            Dim coordinate As Double = vector(offset)
+            result = coordinate * coordinate + result
+        End While
+        Return result
+    End Function
+
+    Sub Main()
+        Dim empty(-1) As Double
+        Console.WriteLine(SquaredLength(empty))
+${vectors
+  .slice(1)
+  .map((vector, index) => {
+    const name = ['singleton', 'integers', 'fractional', 'mixed'][index];
+    return `        Dim ${name} As Double() = {${vector}}\n        Console.WriteLine(SquaredLength(${name}))`;
+  })
+  .join('\n')}
+    End Sub
+End Module
+`;
+
 const java14 = `public class Main {
     private static double squaredLength(double[] vector) {
         double result = 0.0;
@@ -292,6 +318,7 @@ const sources = {
   'php@5': php,
   csharp,
   'csharp@5': csharp,
+  vb,
   'java@1.4': java14,
   kotlin,
   swift,

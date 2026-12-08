@@ -38,6 +38,27 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["source"].as_str().unwrap();
+    let formatted = read_back(source, "vb");
+    assert!(
+        formatted
+            .lines()
+            .any(|line| line.contains("parameter ") && line.contains("(type array<real>)"))
+    );
+    let writer = translate(source, "javascript", "vb");
+    let alternate = writer.replace("values As Double()", "values() As Double");
+    assert_ne!(alternate, writer);
+    let translator = Translator::new();
+    assert!(same_meaning(
+        &translator.to_meta(&writer, "vb").unwrap(),
+        &translator.to_meta(&alternate, "vb").unwrap(),
+    ));
+}
+
+#[test]
 fn round_trips_real_functions_comparisons_and_remainder() {
     let temperature = include_str!("../../examples/programs/temperature-conversion.js");
     let operations = include_str!("../../examples/printing/real-machine-operators.js");

@@ -133,6 +133,32 @@ describe('real arithmetic and arrays across grammars', () => {
     return formatMeta(result);
   }
 
+  it('round-trips Visual Basic real array parameters and zero-length arrays', () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL('../../examples/rosetta/780.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const meta = readBack(source, 'vb');
+    assert.match(meta, /parameter .+ \(type array<real>\)/u);
+    const writer = translator.fromMeta(
+      translator.toMeta(source, 'javascript'),
+      'vb'
+    );
+    const alternate = writer.replace(
+      'values As Double()',
+      'values() As Double'
+    );
+    assert.notEqual(alternate, writer);
+    assert.ok(
+      sameMeaning(
+        translator.toMeta(writer, 'vb'),
+        translator.toMeta(alternate, 'vb')
+      )
+    );
+  });
+
   it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
     const operations = readFileSync(
       new URL(

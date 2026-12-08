@@ -1455,3 +1455,17 @@ indexed growth, and the existing nonzero fills. The generated Sum of squares
 program completes with the patch. Its mixed vector still prints `17.82`
 because OpenGML's default real-to-string conversion truncates to two decimal
 places. [Upstream reproduction and repair](https://github.com/maiple/opengml/issues/21) · [Native outputs](data/2026-12-07-continuation/opengml-empty-array.log.gz)
+
+### Visual Basic .NET array parameters
+
+Both readers rejected `Function SumSquares(values As Double()) As Double`
+at the opening parenthesis after `Double`. They now preserve the element
+type when the parentheses follow either the parameter name or its type.
+They resolve `values(index)` using the array binding in scope and retain
+the type of a `Double` declaration with a whole-number initializer.
+
+The independent Visual Basic program uses `ByVal vector() As Double` and
+traverses the vector in reverse. An upper bound of `-1` allocates an empty
+array. The .NET runtime matched all five vectors for the independent source
+and both emitters. Both readers also recovered the recursive ontology.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-vb.log.gz)

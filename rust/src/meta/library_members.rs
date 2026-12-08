@@ -1090,8 +1090,8 @@ pub(super) fn resolve_expression(
         }
     }
     let callee = current.str("callee").filter(|_| current.is("Call"))?;
-    // Scala's a(i) applies the Array in the current lexical scope.
-    if language == "scala"
+    // Resolve a(i) against the array binding in the current lexical scope.
+    if matches!(language, "scala" | "vb")
         && let [index] = current.nodes("arguments").as_slice()
         && let receiver = name(callee)
         && let Some(kind) = type_of(&receiver).filter(|kind| kind.starts_with("array"))
