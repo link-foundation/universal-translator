@@ -159,6 +159,31 @@ describe('real arithmetic and arrays across grammars', () => {
     );
   });
 
+  it('round-trips Ada unconstrained array parameters and their lengths', () => {
+    const source = `function total(values) {
+  let result = 0.0;
+  for (const value of values) {
+    result = result + value;
+  }
+  return result;
+}
+const sample = [1.5, 2.5];
+console.log(total(sample));
+`;
+    assert.match(
+      translate(source, 'javascript', 'ada'),
+      /function Total \(Values : Real_Array\) return Long_Float/iu
+    );
+    assert.match(readBack(source, 'ada'), /for-each value/u);
+    const integers =
+      'function first(items) { return items[0]; }\nconst sample = [8, 9];\nconsole.log(first(sample));\n';
+    assert.match(
+      translate(integers, 'javascript', 'ada'),
+      /function First \(Items : Integer_Array\)/iu
+    );
+    assert.match(readBack(integers, 'ada'), /index/u);
+  });
+
   it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
     const operations = readFileSync(
       new URL(

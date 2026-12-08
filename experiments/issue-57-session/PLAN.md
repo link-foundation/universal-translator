@@ -975,3 +975,8 @@ Both Visual Basic readers preserve typed array parameters and zero-length
 allocations. Native .NET and recursive read-back passed all five vectors in
 both engines, bringing Sum of squares to 103 textual targets.
 [Visual Basic regression](../../docs/case-studies/issue-57/README.md#visual-basic-net-array-parameters)
+
+The Ada writers now emit unconstrained array parameters alongside their type
+declarations. Both readers preserve real and integer array parameters and
+recover the indexed loop. The Ada native verification brings the task to 104
+textual targets. [Ada regression](../../docs/case-studies/issue-57/array-parameters.md#ada)

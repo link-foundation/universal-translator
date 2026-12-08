@@ -24,6 +24,11 @@ import { declaredVariables, keywordParser } from './shared.js';
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
+const adaTypes = new Map([
+  ['integer_array', 'array'],
+  ['real_array', 'array<real>'],
+  ['long_float', 'real'],
+]);
 
 function readGnatOutput(parser) {
   const word = parser.peek(4).value.toLowerCase();
@@ -350,6 +355,10 @@ function objectDeclaration(parser, items) {
 
 const parser = (Base) =>
   class AdaParser extends statements(expressions(keywordParser(Base))) {
+    typeOf(spelling) {
+      return adaTypes.get(spelling.toLowerCase()) ?? super.typeOf(spelling);
+    }
+
     // `null;` stands for a block without statements.
     statementsUntil(done) {
       return super
@@ -768,14 +777,26 @@ const statementEmitter = (Base) =>
       return variables.size;
     }
 
+    routineType(type) {
+      if (type === 'array<real>') {
+        this.uses.add('real_array');
+        return 'Real_Array';
+      }
+      if (type === 'array' || type === 'array<integer>') {
+        this.uses.add('array');
+        return 'Integer_Array';
+      }
+      return this.type(type);
+    }
+
     heading(item) {
       const parameters = item.parameters
-        .map(({ name, type }) => `${name} : ${this.type(type)}`)
+        .map(({ name, type }) => `${name} : ${this.routineType(type)}`)
         .join('; ');
       const list = parameters ? ` (${parameters})` : '';
       return item.returnType === 'nothing'
         ? `procedure ${item.name}${list}`
-        : `function ${item.name}${list} return ${this.type(item.returnType)}`;
+        : `function ${item.name}${list} return ${this.routineType(item.returnType)}`;
     }
 
     functionDefinition(item) {

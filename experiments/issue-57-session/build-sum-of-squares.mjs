@@ -110,6 +110,45 @@ ${vectors
 End Module
 `;
 
+const ada = `with Ada.Text_IO; use Ada.Text_IO;
+
+procedure Main is
+    package Real_IO is new Float_IO (Long_Float); use Real_IO;
+    type Real_Array is array (Long_Long_Integer range <>) of Long_Float;
+
+    function Squared_Length (Vector : Real_Array) return Long_Float is
+        Result : Long_Float;
+        Offset : Long_Long_Integer;
+        Coordinate : Long_Float;
+    begin
+        Result := 0.0;
+        Offset := Vector'Length;
+        while Offset > 0 loop
+            Offset := Offset - 1;
+            Coordinate := Vector (Offset);
+            Result := Coordinate * Coordinate + Result;
+        end loop;
+        return Result;
+    end Squared_Length;
+begin
+    declare
+${vectors
+  .map((vector, index) => {
+    const aggregate = !index
+      ? 'others => 0.0'
+      : index === 1
+        ? `0 => ${vector}`
+        : vector;
+    const last = vector ? vector.split(', ').length - 1 : -1;
+    return `        ${names[index]} : constant Real_Array (0 .. ${last}) := [${aggregate}];`;
+  })
+  .join('\n')}
+    begin
+${names.map((name) => `        Put (Squared_Length (${name}), 1, 16, 0); New_Line;`).join('\n')}
+    end;
+end Main;
+`;
+
 const java14 = `public class Main {
     private static double squaredLength(double[] vector) {
         double result = 0.0;
@@ -319,6 +358,7 @@ const sources = {
   csharp,
   'csharp@5': csharp,
   vb,
+  ada,
   'java@1.4': java14,
   kotlin,
   swift,

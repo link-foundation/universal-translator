@@ -1469,3 +1469,6 @@ traverses the vector in reverse. An upper bound of `-1` allocates an empty
 array. The .NET runtime matched all five vectors for the independent source
 and both emitters. Both readers also recovered the recursive ontology.
 [Before and after logs](data/2026-12-07-continuation/sum-of-squares-vb.log.gz)
+
+See [Typed array parameters](array-parameters.md) for Ada and its native
+Sum of squares verification.

@@ -1051,7 +1051,7 @@ const binaryTextLengths = {
 function parenthesizedArrayIndex(current, language, typeOf) {
   // Resolve a(i) against the array binding in the current lexical scope.
   if (
-    ['scala', 'vb'].includes(language) &&
+    ['scala', 'vb', 'ada'].includes(language) &&
     current.kind === 'Call' &&
     current.arguments.length === 1
   ) {

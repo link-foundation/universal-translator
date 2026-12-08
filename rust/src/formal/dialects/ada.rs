@@ -460,7 +460,7 @@ fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
     }
     let mutable = !p.is_at("constant", end + 2);
     let type_offset = end + if mutable { 2 } else { 3 };
-    let Some(kind) = p.type_of(p.value(type_offset)) else {
+    let Some(kind) = ada_type(p, p.value(type_offset)) else {
         return skip_declaration(p);
     };
     if p.kind(end) != TokenType::Name || !p.is_at(":", end + 1) || !p.is_at(":=", type_offset + 1) {
@@ -485,6 +485,15 @@ fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
 
 /// function Name (A, B : T; C : T) return T is ... begin ... end Name;
 /// A heading that ends with a semicolon only announces the body.
+fn ada_type(p: &Parser, spelling: &str) -> Option<&'static str> {
+    match spelling.to_ascii_lowercase().as_str() {
+        "integer_array" => Some("array"),
+        "real_array" => Some("array<real>"),
+        "long_float" => Some("real"),
+        _ => p.type_of(spelling),
+    }
+}
+
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let is_function = p.next()?.value.eq_ignore_ascii_case("function");
     let name = p.expect_name()?;
@@ -498,7 +507,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             p.expect(":")?;
             p.accept("in");
             let spelled = p.expect_name()?;
-            let kind = p.type_of(&spelled);
+            let kind = ada_type(p, &spelled);
             parameters.extend(names.into_iter().map(|parameter| (parameter, kind)));
             if !p.accept(";") {
                 break;
@@ -509,7 +518,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let return_type = if is_function {
         p.expect("return")?;
         let spelled = p.expect_name()?;
-        p.type_of(&spelled)
+        ada_type(p, &spelled)
     } else {
         Some("nothing")
     };
@@ -961,13 +970,27 @@ fn variables(e: &mut Emitter, body: &Node) -> usize {
     variables.len()
 }
 
+fn routine_type(e: &mut Emitter, kind: &str) -> String {
+    match kind {
+        "array<real>" => {
+            e.uses.insert("real_array");
+            "Real_Array".into()
+        }
+        "array" | "array<integer>" => {
+            e.uses.insert("array");
+            "Integer_Array".into()
+        }
+        _ => e.type_name(kind),
+    }
+}
+
 fn heading(e: &mut Emitter, item: &Node) -> String {
     let name = item.str("name").unwrap_or_default();
     let parameters = item
         .nodes("parameters")
         .iter()
         .map(|parameter| {
-            let kind = e.type_name(parameter.str("type").unwrap_or_default());
+            let kind = routine_type(e, parameter.str("type").unwrap_or_default());
             format!("{} : {kind}", parameter.str("name").unwrap_or_default())
         })
         .collect::<Vec<_>>()
@@ -980,7 +1003,7 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
     match item.str("returnType").unwrap_or_default() {
         "nothing" => format!("procedure {name}{list}"),
         returns => {
-            let returns = e.type_name(returns);
+            let returns = routine_type(e, returns);
             format!("function {name}{list} return {returns}")
         }
     }

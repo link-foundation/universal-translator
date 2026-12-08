@@ -59,6 +59,19 @@ fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
 }
 
 #[test]
+fn round_trips_ada_unconstrained_array_parameters_and_their_lengths() {
+    let reals = "function total(values) {\n  let result = 0.0;\n  for (const value of values) {\n    result = result + value;\n  }\n  return result;\n}\nconst sample = [1.5, 2.5];\nconsole.log(total(sample));\n";
+    let output = translate(reals, "javascript", "ada").to_ascii_lowercase();
+    assert!(output.contains("function total (values : real_array) return long_float"));
+    assert!(read_back(reals, "ada").contains("for-each value"));
+
+    let integers = "function first(items) { return items[0]; }\nconst sample = [8, 9];\nconsole.log(first(sample));\n";
+    let output = translate(integers, "javascript", "ada").to_ascii_lowercase();
+    assert!(output.contains("function first (items : integer_array)"));
+    assert!(read_back(integers, "ada").contains("index"));
+}
+
+#[test]
 fn round_trips_real_functions_comparisons_and_remainder() {
     let temperature = include_str!("../../examples/programs/temperature-conversion.js");
     let operations = include_str!("../../examples/printing/real-machine-operators.js");
