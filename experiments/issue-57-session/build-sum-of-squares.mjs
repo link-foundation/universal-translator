@@ -410,6 +410,26 @@ ${calls(
 )}
 `;
 
+const octave = `1;
+
+${realPrinting.matlab.replaceAll('$TEXT$', 'ut_real_text')}
+function answer = square_and_sum(coordinates)
+    squares = 0.0;
+    for coordinate = builtin('reshape', coordinates, 1, [])
+        term = coordinate * coordinate;
+        squares = term + squares;
+    end
+    answer = squares;
+    return;
+end
+
+${vectors
+  .map(
+    (vector) => `fprintf('%s\\n', ut_real_text(square_and_sum([${vector}])));`
+  )
+  .join('\n')}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -420,6 +440,7 @@ const sources = {
   ada,
   pascal,
   zig,
+  matlab: octave,
   'java@1.4': java14,
   kotlin,
   swift,

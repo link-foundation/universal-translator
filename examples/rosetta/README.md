@@ -139,7 +139,7 @@ bun scripts/check-rosetta.mjs probe 1331 "$profiles" target/debug/universal-tran
 
 ## Sum of squares
 
-The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The pinned references cover 106 of the 123 textual targets and both binary formats. The native group checks standalone and generated programs on their runtimes and compares their recursive ontologies. The controlled-language group checks the 71 profiles through both translators. [Sources and binaries](sum-of-squares/)
+The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The pinned references cover 107 of the 123 textual targets and both binary formats. The native group checks standalone and generated programs on their runtimes and compares their recursive ontologies. The controlled-language group checks the 71 profiles through both translators. [Sources and binaries](sum-of-squares/)
 
 ```sh
 cargo build --locked --bin universal-translator
@@ -151,7 +151,7 @@ Compile the pinned JVM fixture with `javac --release 8 -g:none -d examples/roset
 
 Assemble the independent byte-memory program with `wat2wasm examples/rosetta/sum-of-squares/sum-of-squares-binary.wat -o examples/rosetta/sum-of-squares/sum-of-squares.wasm`. The unaligned binary64 loads read from the same memory that the integer store updates. Run `WAT2WASM=wat2wasm node experiments/issue-16-wasm-binary.mjs` to verify the binary and the separate text fixture. Set `WASM_RUST_TRANSLATOR` to the built Rust translator to include both engines.
 
-Run `node examples/printing/verify-reals.mjs cpp d r --require-all` to compare generated binary64 output with JavaScript, including negative zero and the fixed-to-exponent formatting boundaries. Run `node experiments/issue-57-session/r-real-printing.mjs` to check the native R formatter on 866 fixed and seeded binary64 samples.
+Run `node examples/printing/verify-reals.mjs cpp d r matlab --require-all` to compare generated binary64 output with JavaScript, including negative zero and the fixed-to-exponent formatting boundaries. The native R and Octave formatters each have a reproducible 866-sample probe. [R probe](../../experiments/issue-57-session/r-real-printing.mjs) · [Octave probe](../../experiments/issue-57-session/octave-real-printing.mjs)
 
 ## Loops/While
 

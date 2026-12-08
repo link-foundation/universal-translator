@@ -992,3 +992,9 @@ arrays or inline literals. The independent program sums the vectors in
 reverse. Native execution and recursive read-back passed both directions
 in both engines, bringing Sum of squares to 106 textual targets.
 [Zig regression](../../docs/case-studies/issue-57/array-parameters.md#zig)
+
+Both Octave translators preserve scalar traversal of a row or column
+vector and emit shortest round-tripping decimal output. The 866-value
+binary64 experiment and native verification pass. Sum of squares covers
+107 textual targets and two binary formats.
+[Octave regression](../../docs/case-studies/issue-57/array-parameters.md#gnu-octave)

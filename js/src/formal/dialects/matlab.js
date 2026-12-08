@@ -8,6 +8,7 @@ import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 import { loopControlAction } from '../loop-control.js';
+import { isReal } from '../numbers.js';
 import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
@@ -372,16 +373,15 @@ function formatText(value, values) {
 // Statements: if, while, for, fprintf and the output variable.
 const statementEmitter = (Base) =>
   class MatlabStatementEmitter extends Base {
-    // 'format', values: text is written into the format, values take %s
-    // when they are text, %g when they are real and %d otherwise.
+    // Text literals go in the format. Text and formatted reals use %s.
     format(parts, ending = '') {
       const values = [];
       const pieces = parts.map((part) => {
         if (part.kind === 'Text') {
           return formatText(part.value, values);
         }
-        values.push(this.expression(part));
-        return { text: '%s', real: '%g' }[part.type] ?? '%d';
+        values.push(this.printed(part));
+        return part.type === 'text' || isReal(part) ? '%s' : '%d';
       });
       return [`'${pieces.join('')}${ending}'`, ...values].join(', ');
     }
@@ -488,6 +488,7 @@ const emitter = (Base) =>
 
     program(program) {
       prepareRuntimeOperations(this, program);
+      this.nameRealPrinter(program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -497,6 +498,7 @@ const emitter = (Base) =>
       for (const line of program.libraryImports ?? []) {
         this.line(line);
       }
+      const runtimeStart = this.lines.length;
       const helpers = runtimeOperationDefinitions(this);
       if (helpers.length) {
         this.line();
@@ -515,6 +517,10 @@ const emitter = (Base) =>
       this.line();
       this.comments(program, 'mainComments');
       this.body(program.main);
+      const routine = this.realPrinterLines();
+      if (routine.length) {
+        this.lines.splice(runtimeStart, 0, '', ...routine);
+      }
       return renderLines(this, this.lines);
     }
   };

@@ -63,6 +63,20 @@ console.log(total(sample));
 }
 
 #[test]
+fn prints_octave_reals_without_rounding_or_shadowing_user_functions() {
+    let source = "function utRealText(value) { return value * 2.0; }
+const total = 17.828125;
+console.log(`total ${total}`);
+console.log(utRealText(total));
+";
+    let written = translate(source, "javascript", "matlab");
+    assert!(written.contains("function output = ut_real_text2(value)"));
+    assert!(written.contains("fprintf('total %s\\n', ut_real_text2(total));"));
+    read_back(source, "matlab");
+    assert!(!translate("console.log(4);", "javascript", "matlab").contains("ut_real_text"));
+}
+
+#[test]
 fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

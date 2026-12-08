@@ -25,7 +25,7 @@ fn base_name(id: &str) -> Option<&'static str> {
         "pascal" => Some("RealText"),
         "ada" => Some("Real_Text"),
         "lean" => Some("realText"),
-        "cpp" | "d" | "r" => Some("ut_real_text"),
+        "cpp" | "d" | "r" | "matlab" => Some("ut_real_text"),
         _ => None,
     }
 }

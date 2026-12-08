@@ -67,3 +67,29 @@ bun test js/tests/real-numbers.test.js --test-name-pattern 'Zig.*slice'
 cargo test --locked --test real_numbers zig_
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 zig target/debug/universal-translator
 ```
+
+## GNU Octave
+
+The old output used an indexed range for each traversal. The readers
+recovered that range as a counting loop because the function parameter
+carried no native type annotation. A MATLAB or Octave `for` reads columns.
+Both writers now reshape a vector to one row so each iteration yields a
+scalar. The readers recover the vector traversal from that shape. The
+regression also rejects a reshape with two rows, which would yield columns
+with two elements. [GNU Octave loop reference](https://docs.octave.org/latest/The-for-Statement.html)
+
+The former `%g` format shortened the mixed-vector result from `17.828125`
+to `17.8281`. The shared routine tests decimal candidates from one to
+seventeen significant digits, including adjacent values when binary64
+rounding boundaries are uneven. It matches JavaScript on 866 fixed and
+seeded binary64 samples. GNU Octave executes the standalone source and
+the output of both translators. Both translators check recursive
+read-back in both directions and the WebAssembly and JVM binary references.
+The contract covers 107 textual targets. [Before and after logs](data/2026-12-07-continuation/sum-of-squares-octave.log.gz)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern Octave
+cargo test --locked --test real_numbers octave
+bun experiments/issue-57-session/octave-real-printing.mjs
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 matlab target/debug/universal-translator
+```

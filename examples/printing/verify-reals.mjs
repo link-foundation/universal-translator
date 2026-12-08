@@ -30,7 +30,7 @@ const folder = join(dirname(fileURLToPath(import.meta.url)), 'reals');
 const operations = join(dirname(folder), 'real-machine-operators.js');
 const binary64Edges = join(dirname(folder), 'real-binary64-edges.js');
 export const realPrintingTargets = ['fortran', 'pascal', 'ada', 'lean'];
-const binary64Targets = ['cpp', 'd', 'r'];
+const binary64Targets = ['cpp', 'd', 'r', 'matlab'];
 
 // Every program of reals/ in every target: the path of the committed
 // translation and the text the translator writes for it.

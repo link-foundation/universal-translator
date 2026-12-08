@@ -11,7 +11,9 @@ use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::loop_control;
+use crate::formal::numbers::is_real;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::real_printing::{printed, routine_lines};
 use crate::formal::stepped_range::literal_range_bound;
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number, text};
@@ -414,8 +416,7 @@ fn format_text(value: &str, values: &mut Vec<String>) -> String {
         .replace('\r', "\\r")
 }
 
-/// 'format', values: text is written into the format, values take %s when
-/// they are text, %g when they are real and %d otherwise.
+/// Text literals go in the format. Text and formatted reals use %s.
 fn format(e: &mut Emitter, parts: &[Node], ending: &str) -> Result<String> {
     let mut values = Vec::new();
     let mut pieces = String::new();
@@ -426,11 +427,11 @@ fn format(e: &mut Emitter, parts: &[Node], ending: &str) -> Result<String> {
                 &mut values,
             ));
         } else {
-            values.push(e.expression(part)?);
-            pieces.push_str(match part.str("type") {
-                Some("text") => "%s",
-                Some("real") => "%g",
-                _ => "%d",
+            values.push(printed(e, part, 0.0)?);
+            pieces.push_str(if part.str("type") == Some("text") || is_real(part) {
+                "%s"
+            } else {
+                "%d"
             });
         }
     }
@@ -599,6 +600,7 @@ impl EmitterDialect for Matlab {
         for line in program.texts("libraryImports") {
             e.line(&line);
         }
+        let runtime_start = e.lines.len();
         let helpers = super::super::runtime_operations::definitions(e);
         let has_helpers = !helpers.is_empty();
         if has_helpers {
@@ -617,6 +619,12 @@ impl EmitterDialect for Matlab {
         e.line("");
         e.comments(program, "mainComments");
         e.body(field(program, "main")?)?;
+        let routine = routine_lines(e);
+        if !routine.is_empty() {
+            for (offset, line) in std::iter::once(String::new()).chain(routine).enumerate() {
+                e.lines.insert(runtime_start + offset, line);
+            }
+        }
         Ok(e.lines.render(e.syntax.id))
     }
 }

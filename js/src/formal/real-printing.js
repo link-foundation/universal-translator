@@ -17,6 +17,7 @@ const names = {
   cpp: 'ut_real_text',
   d: 'ut_real_text',
   r: 'ut_real_text',
+  matlab: 'ut_real_text',
 };
 const binary64Name = 'ut_binary64';
 

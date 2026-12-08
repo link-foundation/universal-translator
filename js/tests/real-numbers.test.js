@@ -126,6 +126,26 @@ function readBack(source, target) {
   return formatMeta(result);
 }
 
+describe('Octave real output', () => {
+  it('keeps printed Octave reals round-trippable and isolates the formatter', () => {
+    const source = `function utRealText(value) { return value * 2.0; }
+const total = 17.828125;
+console.log(\`total \${total}\`);
+console.log(utRealText(total));
+`;
+    const written = translate(source, 'javascript', 'matlab');
+    assert.match(written, /function output = ut_real_text2\(value\)/u);
+    assert.ok(
+      written.includes("fprintf('total %s\\n', ut_real_text2(total));")
+    );
+    readBack(source, 'matlab');
+    assert.doesNotMatch(
+      translate('console.log(4);', 'javascript', 'matlab'),
+      /ut_real_text/u
+    );
+  });
+});
+
 describe('numeric array parameters', () => {
   it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
     const source = `function total(values) {
