@@ -79,6 +79,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
     ada,arm64,cil,csharp,csharp@5,d,dart,gas,gml,groovy,java@1.4,julia,jvm,kotlin,lean,llvm,matlab,nasm,nim,objc,pascal,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"
   bun experiments/issue-57-session/sqlite-conditional-range.mjs "$translator"
+  python3 experiments/issue-57-session/fibonacci-candidates.py --check
   LUA="${LUA:-lua5.3}" bun experiments/issue-57-session/fibonacci.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison.mjs "$translator"
 fi

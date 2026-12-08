@@ -429,6 +429,13 @@ the generated query pass native execution and recursive read-back. The Rust
 SQL suite passed in the focused build after the full Cargo build exhausted its
 memory budget. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci-sqlite-counted.log.gz)
 
+Six independent machine Fibonacci fixtures and both engines' generated
+programs passed native execution and recursive read-back. The fixture
+verification checks that the machine and SQLite source files match the pinned
+contract. Fibonacci verifies 122 of 123 textual IDs and both binaries.
+Swift 1 still needs native execution.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci-machine-targets.log.gz)
+
 Integer comparison verifies independently authored Python, TypeScript and Ruby
 sources and both engines' generated programs. Six cases exercise actual
 standard input, including explicit signs and adjacent safe integers. Both
