@@ -217,7 +217,18 @@ it('round-trips numeric array parameters with explicit counts in C and Objective
   for (const language of ['c', 'objc']) {
     const written = translate(source, 'javascript', language);
     assert.match(written, /double squares\(double values\[\], int count\)/u);
+    assert.match(
+      written,
+      /squares\(\(double\[\]\)\{1\.5, -2\.25, 4\.0\}, 2\)/u
+    );
+    assert.match(written, /first\(\(int\[\]\)\{8, -9\}\)/u);
     assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    assert.ok(
+      sameMeaning(
+        original,
+        translator.toMeta(written.replace('{8, -9}', '{8.75, -9.75}'), language)
+      )
+    );
 
     const implicit = source.replace('index < count', 'index < values.length');
     assert.throws(

@@ -81,6 +81,49 @@ function cArrayInitializer(declaration, length, line) {
     : filled;
 }
 
+function readCCompoundArray(parser) {
+  const castType = parser.peek(1).value;
+  if (
+    (parser.syntax.family ?? parser.syntax.id) !== 'c' ||
+    !['int', 'double'].includes(castType) ||
+    !['(', castType, '[', ']', ')', '{'].every((value, index) =>
+      parser.is(value, index)
+    )
+  ) {
+    return undefined;
+  }
+  const { line } = parser.peek();
+  parser.position += 6;
+  const elements = parser.elementList('}');
+  if (
+    !elements.length ||
+    elements.some(
+      (element) =>
+        element.kind !== 'Number' || !Number.isFinite(Number(element.value))
+    )
+  ) {
+    throw new SyntaxError(
+      'C compound arrays require nonempty numeric literals',
+      line
+    );
+  }
+  if (castType === 'double') {
+    return node('ArrayLiteral', { elements, type: 'array<real>' });
+  }
+  return node('ArrayLiteral', {
+    elements: elements.map(({ value }) => {
+      const converted = Math.trunc(value);
+      if (converted < -2147483648 || converted > 2147483647) {
+        throw new SyntaxError(
+          'C compound array element is outside int range',
+          line
+        );
+      }
+      return number(converted + 0);
+    }),
+  });
+}
+
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
   class ArrayConstructorParser extends Base {
@@ -407,7 +450,7 @@ const withArrayExpressions = (Base) =>
         return this.literal(']');
       }
       if (token.type !== 'name') {
-        return this.cast();
+        return readCCompoundArray(this) ?? this.cast();
       }
       return this.namedConstructor(token.value);
     }

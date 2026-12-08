@@ -150,6 +150,13 @@ carries that length.
 [Reader evidence](data/2026-12-07-continuation/c-array-parameter.log.gz)
 [Writer evidence](data/2026-12-07-continuation/c-array-parameter-writer.log.gz)
 
+Numeric literals passed directly to a C or Objective-C function previously
+produced a bare brace initializer, which is invalid in an argument. Both
+writers use typed C11 compound literals. The readers recover the array and
+apply C's truncation rules to integer elements. Both native compilers and
+both recursive read-back checks passed with named and inline arrays.
+[Compound literal evidence](data/2026-12-07-continuation/c-array-compound.log.gz)
+
 ```sh
 cc -std=c11 -Wall -Werror -pedantic-errors experiments/issue-57-session/c-array-parameter.c -o /tmp/ut-array-parameter
 /tmp/ut-array-parameter

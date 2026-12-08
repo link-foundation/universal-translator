@@ -1028,3 +1028,8 @@ targets where no calling convention is available. WebAssembly preserves
 the element type of empty literals passed to real array parameters and
 round-trips the shared Ada regression program.
 [Machine target regression](../../docs/case-studies/issue-57/array-parameters.md#machine-targets)
+
+Both C-family writers now emit typed compound literals for inline numeric
+array arguments. C and Objective-C native execution and recursive read-back
+passed with both engines for the counted array example.
+[Compound literal regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)

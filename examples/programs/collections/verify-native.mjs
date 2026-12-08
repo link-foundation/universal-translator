@@ -68,7 +68,7 @@ const cases = extendedArrays
       ],
       [
         'numeric-array-counts',
-        '0\n2.25\n23.3125\n',
+        '0\n2.25\n23.3125\n7.3125\n8\n',
         ['c', 'objc'].filter((target) => available(runners[target].tool)),
         false,
       ],

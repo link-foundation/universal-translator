@@ -395,6 +395,16 @@ impl Parser {
     fn cast(&mut self) -> Parsed<Option<Node>> {
         let cast_type = self.value(1);
         let cpp_char = self.syntax.id == "cpp" && cast_type == "char";
+        if self.family() == "c"
+            && self.is("(")
+            && matches!(cast_type, "int" | "double")
+            && self.is_at("[", 2)
+            && self.is_at("]", 3)
+            && self.is_at(")", 4)
+            && self.is_at("{", 5)
+        {
+            return self.c_compound_array(cast_type == "double").map(Some);
+        }
         if ["c", "objc"].contains(&self.family())
             && self.is("(")
             && cast_type == "unsigned"
@@ -425,6 +435,41 @@ impl Parser {
             ));
         }
         Ok(None)
+    }
+
+    fn c_compound_array(&mut self, real: bool) -> Parsed {
+        let line = self.peek(0).line;
+        self.position += 6;
+        let mut elements = self.element_list("}")?;
+        if elements.is_empty()
+            || elements.iter().any(|element| {
+                !element.is("Number")
+                    || element
+                        .number("value")
+                        .is_none_or(|value| !value.is_finite())
+            })
+        {
+            return Err(GrammarError::syntax(
+                "C compound arrays require nonempty numeric literals",
+                line,
+            ));
+        }
+        let mut array = Node::new("ArrayLiteral");
+        if real {
+            array = array.with("type", "array<real>");
+        } else {
+            for element in &mut elements {
+                let converted = element.number("value").unwrap_or_default().trunc();
+                if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&converted) {
+                    return Err(GrammarError::syntax(
+                        "C compound array element is outside int range",
+                        line,
+                    ));
+                }
+                *element = number(converted + 0.0);
+            }
+        }
+        Ok(array.with("elements", elements))
     }
 
     /// Perl: (a, b, c), and (v) x n for n copies of v.

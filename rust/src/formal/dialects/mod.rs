@@ -57,7 +57,7 @@ pub(crate) trait EmitterDialect: Sync {
     }
 
     fn call_argument(&self, e: &mut Emitter, argument: &Node) -> Result<String> {
-        e.expression(argument)
+        e.array_call_argument(argument)
     }
 
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {

@@ -374,6 +374,26 @@ function arrayDeclaration(emitter, statement) {
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     callArgument(value) {
+      if (this.id === 'c' && value.kind === 'ArrayLiteral') {
+        const real = value.type === realArray;
+        if (
+          !value.elements.length ||
+          value.elements.some(
+            (element) =>
+              element.kind !== 'Number' ||
+              !Number.isFinite(Number(element.value)) ||
+              (!real &&
+                (element.type !== 'integer' ||
+                  element.value < -2147483648 ||
+                  element.value > 2147483647))
+          )
+        ) {
+          throw new Error(
+            'C compound arrays require nonempty numeric literals'
+          );
+        }
+        return `(${real ? 'double' : 'int'}[])${this.expression(value)}`;
+      }
       return this.expression(value);
     }
 

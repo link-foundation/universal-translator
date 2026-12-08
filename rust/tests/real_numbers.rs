@@ -109,9 +109,16 @@ fn round_trips_numeric_array_parameters_with_explicit_c_counts() {
     for language in ["c", "objc"] {
         let written = translate(source, "javascript", language);
         assert!(written.contains("double squares(double values[], int count)"));
+        assert!(written.contains("squares((double[]){1.5, -2.25, 4.0}, 2)"));
+        assert!(written.contains("first((int[]){8, -9})"));
         assert!(same_meaning(
             &original,
             &translator.to_meta(&written, language).unwrap()
+        ));
+        let coerced = written.replace("{8, -9}", "{8.75, -9.75}");
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&coerced, language).unwrap()
         ));
 
         let implicit = source.replace("index < count", "index < values.length");

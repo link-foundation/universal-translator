@@ -281,6 +281,33 @@ impl Emitter {
         })
     }
 
+    pub(crate) fn array_call_argument(&mut self, argument: &Node) -> Result<String> {
+        if self.id() == "c" && argument.is("ArrayLiteral") {
+            let real = argument.str("type") == Some("array<real>");
+            let elements = argument.nodes("elements");
+            if elements.is_empty()
+                || elements.iter().any(|element| {
+                    !element.is("Number")
+                        || element
+                            .number("value")
+                            .is_none_or(|value| !value.is_finite())
+                        || (!real
+                            && (element.str("type") != Some("integer")
+                                || element.number("value").is_none_or(|value| {
+                                    !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value)
+                                })))
+                })
+            {
+                return Err(GrammarError::new(
+                    "C compound arrays require nonempty numeric literals",
+                ));
+            }
+            let element_type = if real { "double" } else { "int" };
+            return Ok(format!("({element_type}[]){}", self.expression(argument)?));
+        }
+        self.expression(argument)
+    }
+
     fn new_array(&mut self, expression: &Node, parent: f64) -> Result<String> {
         let id = self.array_id();
         let version = self.syntax.version;
