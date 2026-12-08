@@ -1444,3 +1444,14 @@ R matched JavaScript on 866 seeded and boundary binary64 samples. Its reverse
 traversal passed all five task vectors through both engines, including native
 execution and recursive read-back. The task has 102 textual references and
 both binary formats. [R regressions and native probes](data/2026-12-07-continuation/sum-of-squares-r.log.gz)
+
+### OpenGML zero-length arrays
+
+Both forms of `array_create(0, ...)` throw on the pinned OpenGML build. The
+empty array literal allocates valid array data, so it reports a length of zero
+and grows on an indexed write. The headless installer now applies that same
+allocation in the zero-length constructor path and verifies both overloads,
+indexed growth, and the existing nonzero fills. The generated Sum of squares
+program completes with the patch. Its mixed vector still prints `17.82`
+because OpenGML's default real-to-string conversion truncates to two decimal
+places. [Upstream reproduction and repair](https://github.com/maiple/opengml/issues/21) · [Native outputs](data/2026-12-07-continuation/opengml-empty-array.log.gz)

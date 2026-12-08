@@ -32,3 +32,6 @@ install -D "$work/build/ogm" "$install_dir/ogm"
 # Exercise both the default and explicit initial array values.
 array_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-57-session/opengml-array-create.gml")
 diff -u <(printf '4\n0\n0\n7\n') <(printf '%s\n' "$array_output")
+
+empty_array_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-57-session/opengml-empty-array.gml")
+diff -u <(printf '0\n0\n0\n1\n4\n') <(printf '%s\n' "$empty_array_output")

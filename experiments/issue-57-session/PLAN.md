@@ -965,3 +965,8 @@ decimal output and read-back through `cat`. The formatter matches JavaScript
 on 866 binary64 samples. R and both binaries pass the native and recursive
 probes in both engines, bringing the task to 102 textual fixtures.
 [R binary64 evidence](../../docs/case-studies/issue-57/README.md#r-shortest-decimal-output)
+
+The OpenGML installer now verifies that both zero-length constructors report
+zero and can grow on assignment. Sum of squares still needs exact decimal
+output before GML can count toward the contract.
+[OpenGML evidence](../../docs/case-studies/issue-57/README.md#opengml-zero-length-arrays)

@@ -64,6 +64,10 @@
 +                    bytecode_generate_store(out, target, context_args);
 --- a/src/interpreter/library/fn_array.cpp
 +++ b/src/interpreter/library/fn_array.cpp
-@@ -150 +150 @@
+@@ -129 +129,2 @@
+-        throw UnknownIntendedBehaviourError("Zero-length array.");
++        out.array_ensure(true);
++        return;
+@@ -150 +151 @@
 -            _vec.back().copy(vn);
 +            _vec.back().copy(value);
