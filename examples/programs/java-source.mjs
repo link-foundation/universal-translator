@@ -1,0 +1,61 @@
+import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { withRandomProgress } from './random-progress.mjs';
+
+const driver = fileURLToPath(
+  new URL('./drivers/ReplayJavaSourceRandom.java', import.meta.url)
+);
+
+function replay(directory, className, fixture, launch) {
+  const progress = join(directory, 'random-progress');
+  return withRandomProgress(progress, fixture, () =>
+    launch([
+      'ReplayJavaSourceRandom',
+      String(fixture.bound),
+      fixture.values.join(','),
+      progress,
+      className,
+    ])
+  );
+}
+
+export function runJava(tool, file, library, execution, { run, execute }) {
+  const fixture = execution?.randomDraws;
+  if (tool === 'java' && !library.length && !fixture) {
+    return execute(tool, [file], execution);
+  }
+  const directory = dirname(file);
+  run(tool === 'java' ? 'javac' : 'javac-1.4', [
+    '-d',
+    directory,
+    file,
+    ...library,
+    ...(fixture ? [driver] : []),
+  ]);
+  const classPathFlag = tool === 'java' ? '-cp' : '-classpath';
+  const launch = (target) =>
+    execute(tool, [classPathFlag, directory, ...target], execution);
+  return fixture
+    ? replay(directory, 'Main', fixture, launch)
+    : launch(['Main']);
+}
+
+export function runKotlin(file, library, execution, { run, execute }) {
+  const jar = `${file}.jar`;
+  run('kotlinc', [file, ...library, '-include-runtime', '-d', jar], {
+    stdio: 'pipe',
+  });
+  const fixture = execution?.randomDraws;
+  if (!fixture) {
+    return execute('java', ['-jar', jar], execution);
+  }
+  const directory = dirname(file);
+  run('javac', ['-d', directory, driver]);
+  return replay(directory, 'MainKt', fixture, (target) =>
+    execute(
+      'java',
+      ['-cp', [directory, jar].join(delimiter), ...target],
+      execution
+    )
+  );
+}

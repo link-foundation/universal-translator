@@ -1,6 +1,7 @@
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.util.Random;
 
@@ -43,9 +44,10 @@ public final class ReplayJavaSourceRandom extends Random {
         }
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Throwable {
         ReplayJavaSourceRandom replay = new ReplayJavaSourceRandom(args[0], args[1], args[2]);
-        Field[] fields = Main.class.getDeclaredFields();
+        Class program = Class.forName(args[3]);
+        Field[] fields = program.getDeclaredFields();
         for (int i = 0; i < fields.length; i++) {
             Field field = fields[i];
             if (Modifier.isStatic(field.getModifiers())
@@ -55,10 +57,14 @@ public final class ReplayJavaSourceRandom extends Random {
                 field.set(null, replay);
             }
         }
-        String[] programArgs = new String[args.length - 3];
-        System.arraycopy(args, 3, programArgs, 0, programArgs.length);
+        String[] programArgs = new String[args.length - 4];
+        System.arraycopy(args, 4, programArgs, 0, programArgs.length);
         try {
-            Main.main(programArgs);
+            program.getMethod("main", new Class[] { String[].class })
+                .invoke(null, new Object[] { programArgs });
+        } catch (InvocationTargetException error) {
+            // Some Java 1.4 runtimes only print the outer exception.
+            throw error.getTargetException();
         } finally {
             replay.progress.close();
         }

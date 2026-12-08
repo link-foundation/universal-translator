@@ -18,6 +18,7 @@
     }
   ],
   "sources": {
+    "kotlin": "// Universal Translator bounded random operation: ut_random_below2\nprivate var ut_random_below2_source: java.util.Random = java.util.Random()\nfun ut_random_below2(limit: Int): Int = ut_random_below2_source.nextInt(limit)\n\nfun main() {\n    while (true) {\n        val first = ut_random_below2(20)\n        println(first)\n        if (first == 10) {\n            break\n        }\n        val second = ut_random_below2(20)\n        println(second)\n    }\n}\n",
     "lua": "while true do\n  local candidate = math.random(0, 19)\n  print(candidate)\n  if candidate == 10 then\n    break\n  end\n  print(math.random(0, 19))\nend\n",
     "lua@5.1": "while true do\n  local candidate = math.random(0, 19)\n  print(candidate)\n  if candidate == 10 then\n    break\n  end\n  print(math.random(0, 19))\nend\n",
     "ruby": "while true\n  value = rand(20)\n  puts value\n  if value == 10\n    break\n  end\n\n  other = rand(20)\n  puts other\nend\n",

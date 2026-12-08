@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
+import { runJava, runKotlin } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
@@ -330,37 +331,6 @@ function runScriptWithRandomProgress(tool, file, execution, replay, options) {
   );
 }
 
-function runJava(tool, file, library, execution) {
-  const fixture = execution?.randomDraws;
-  if (tool === 'java' && !library.length && !fixture) {
-    return execute(tool, [file], execution);
-  }
-  const directory = dirname(file);
-  const progress = join(directory, 'random-progress');
-  const driver = fixture
-    ? [join(folder, 'drivers', 'ReplayJavaSourceRandom.java')]
-    : [];
-  run(tool === 'java' ? 'javac' : 'javac-1.4', [
-    '-d',
-    directory,
-    file,
-    ...library,
-    ...driver,
-  ]);
-  const target = fixture
-    ? [
-        'ReplayJavaSourceRandom',
-        String(fixture.bound),
-        fixture.values.join(','),
-        progress,
-      ]
-    : ['Main'];
-  const classPathFlag = tool === 'java' ? '-cp' : '-classpath';
-  const launch = () =>
-    execute(tool, [classPathFlag, directory, ...target], execution);
-  return fixture ? withRandomProgress(progress, fixture, launch) : launch();
-}
-
 function runRandomReplay(tool, args, execution, driver, file, options) {
   if (!execution?.randomDraws) {
     return execute(tool, [...args, file], execution, options);
@@ -547,20 +517,12 @@ export const runners = {
   java: {
     tool: 'java',
     run: (file, library, execution) =>
-      runJava('java', file, library, execution),
+      runJava('java', file, library, execution, { run, execute }),
   },
   kotlin: {
     tool: 'kotlinc',
-    run: (file, library, execution) => (
-      run(
-        'kotlinc',
-        [file, ...library, '-include-runtime', '-d', `${file}.jar`],
-        {
-          stdio: 'pipe',
-        }
-      ),
-      execute('java', ['-jar', `${file}.jar`], execution)
-    ),
+    run: (file, library, execution) =>
+      runKotlin(file, library, execution, { run, execute }),
   },
   swift: {
     tool: 'swiftc',
@@ -1064,7 +1026,8 @@ const observationRunners = {
     '.java',
     ['-version'],
     /Engine: Interpreter +Version: 1\.1\.8 +Java Version: 1\.4\b/u,
-    (tool, file, execution) => runJava(tool, file, [], execution)
+    (tool, file, execution) =>
+      runJava(tool, file, [], execution, { run, execute })
   ),
   'scala@2.9': editionRunner(
     'scalac-2.9',
@@ -1153,11 +1116,17 @@ const adjacentLibraryModules = new Set([
   'r',
 ]);
 
-function nativeSourceFile(target, runner) {
+function nativeSourceFile(target, runner, randomDraws) {
   const [base] = target.split('@');
+  if (base === 'kotlin' && randomDraws) {
+    return 'Main.kt';
+  }
   return (
-    { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[base] ??
-    `program${runner.extension ?? extensions[target]}`
+    {
+      java: 'Main.java',
+      swift: 'main.swift',
+      ada: 'main.adb',
+    }[base] ?? `program${runner.extension ?? extensions[target]}`
   );
 }
 
@@ -1198,6 +1167,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'typescript',
       'python',
       'java',
+      'kotlin',
       'go',
       'perl',
       'r',
@@ -1234,7 +1204,8 @@ export function observeProgram(source, target, fixture) {
     const workdir = join(directory, 'files');
     const prepared = binary?.prepare(source, directory);
     const file =
-      prepared?.file ?? join(directory, nativeSourceFile(target, runner));
+      prepared?.file ??
+      join(directory, nativeSourceFile(target, runner, fixture.randomDraws));
     writeFileSync(file, source);
     if (adjacentLibraryModules.has(base)) {
       copyLibraries(directory, base);

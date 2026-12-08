@@ -321,6 +321,8 @@ Perl uses `int(rand(limit))` with a preloaded binding for replay. R uses
 `sample.int(limit, 1L) - 1L` with a replay binding in its startup profile.
 Both launch the program with its original arguments, verify the number of
 draws after exit, and report invalid draws even if the program catches them.
+Kotlin uses `Random.nextInt(bound)`. The Java replay driver installs the
+tape before invoking Kotlin's compiled `main` and checks each draw after exit.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -336,6 +338,7 @@ bun experiments/issue-57-session/loops-break-java.mjs target/debug/universal-tra
 bun experiments/issue-57-session/loops-break-dotnet.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-go.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-perl-r.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-kotlin.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

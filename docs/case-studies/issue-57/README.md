@@ -931,3 +931,15 @@ catches the error still fails verification.
 Loops/Break covers 102 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-perl-r.log.gz) ·
 [R startup documentation](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html)
+
+Kotlin's bounded helper uses `java.util.Random.nextInt`. The verifier runs
+the compiled `MainKt` through the Java replay driver, which records draws
+before the JVM exits. Both engines pass independent and generated execution
+on both tapes and recover the same loop and draw expressions when reading
+the Kotlin source. The native regression checks wrong bounds, extra draws,
+and tapes left unused by explicit exit. Loops/Break covers 103 of 123
+textual targets and both binary formats.
+Invoking the entry point through reflection initially hid the draw error
+on Java 1.4. The driver now rethrows the original exception, and the same
+native replay tests pass on Java and Java 1.4.
+[Before and after logs](data/2026-12-07-continuation/loops-break-kotlin.log.gz)

@@ -128,6 +128,7 @@
     "TextCompare": "function @NAME@($left, $right) {\n    $order = strcmp($left, $right);\n    return ($order > 0) - ($order < 0);\n}"
   },
   "kotlin": {
+    "RandomBelow": "private var @NAME@_source: java.util.Random = java.util.Random()\nfun @NAME@(limit: Int): Int = @NAME@_source.nextInt(limit)",
     "TextUtf8Length": "fun @NAME@(text: String): Int = text.toByteArray(Charsets.UTF_8).size",
     "TextUtf16Length": "fun @NAME@(text: String): Int {\n    return text.length\n}",
     "TextLength": "fun @NAME@(text: String): Int = text.codePointCount(0, text.length)",
