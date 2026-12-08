@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -167,6 +167,9 @@ fi
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-newline-omission ]]; then
   bun experiments/issue-57-session/build-hello-no-newline.mjs --check
   check_rosetta_native_and_controlled 7485
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-standard-error ]]; then
   bun experiments/issue-57-session/build-controlled-standard-error.mjs --check
   bun experiments/issue-57-session/build-standard-error-machine.mjs --check
   check_rosetta_native_and_controlled 1623

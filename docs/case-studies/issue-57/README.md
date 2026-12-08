@@ -1372,3 +1372,11 @@ Continue and Break now have independent matrix jobs with their original budget,
 and the combined shell command still runs both. The 52 focused workflow tests pass.
 [Hosted checks-only run](https://github.com/link-foundation/universal-translator/actions/runs/48076320010) ·
 [Job log excerpts and local tests](data/2026-12-07-continuation/controlled-loop-transfer-split.log.gz)
+
+The same checks-only run verified the native, binary, and controlled Newline
+omission comparisons at lines 2117–2118. It verified the native and binary
+Standard error comparison at line 2121. Lines 2122–2123 show the combined
+1,380-second budget ending with exit 124 during the remaining controlled
+stderr comparison. Each task now has a hosted job with its own existing
+budget. The `rosetta` and `all` shell phases still run both tasks.
+[Newline and stderr timeout and local checks](data/2026-12-07-continuation/rosetta-console-checks-split.log.gz)
