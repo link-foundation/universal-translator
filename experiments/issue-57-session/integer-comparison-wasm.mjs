@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pinned from '../../examples/rosetta/469.json' with { type: 'json' };
@@ -13,6 +13,19 @@ import {
 
 const rust = process.argv[2];
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
+const fixture = new URL(
+  '../../examples/rosetta/integer-comparison/compare.wasm',
+  import.meta.url
+);
+const independent = readFileSync(fixture);
+assert.equal(
+  pinned.sources.wat,
+  readFileSync(new URL('compare.wat', fixture), 'utf8')
+);
+assert.deepEqual(
+  pinned.binaries.wasm,
+  pinned.runs.map(() => independent.toString('base64'))
+);
 const directory = mkdtempSync(join(tmpdir(), 'rosetta-integer-comparison-'));
 try {
   assertBehavior(observeProgram, pinned.source, 'javascript', pinned.runs);
@@ -21,6 +34,36 @@ try {
     writeFileSync(file, wat);
     return assembleWat(file);
   };
+  assert.deepEqual(assemble(pinned.sources.wat), independent);
+  assertBehavior(observeProgram, independent, 'wasm', pinned.runs);
+  const mixed = pinned.sources.wat.replace(
+    'call $ut.text_scalar_at\n    i64.eq',
+    'drop\n    drop\n    i64.const 0\n    i64.eq'
+  );
+  const ordered = pinned.sources.wat.replace(
+    'i64.eq\n    if',
+    'i64.lt_s\n    if'
+  );
+  assert.notEqual(mixed, pinned.sources.wat);
+  assert.notEqual(ordered, pinned.sources.wat);
+  const rejected = [assemble(mixed), assemble(ordered)];
+  for (const reader of engines) {
+    try {
+      const output = reader.binary(independent, 'wasm');
+      reader.assertMeaning(independent, output, 'wasm');
+      assertBehavior(observeProgram, output, 'javascript', pinned.runs);
+      for (const invalid of rejected) {
+        assert.throws(
+          () => reader.binary(invalid, 'wasm'),
+          /expected integer operands/u
+        );
+      }
+      console.log(`PASS independent WebAssembly with ${reader.name} reader`);
+    } catch (error) {
+      console.error(`${reader.name} reader: ${error.message}`);
+      process.exitCode = 1;
+    }
+  }
   for (const writer of engines) {
     const wat = writer.translate(pinned.source, 'javascript', 'wat');
     const binary = assemble(wat);

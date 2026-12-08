@@ -6,20 +6,21 @@ use super::super::machine_reader_i32 as i32_operations;
 use super::super::machine_reader_shared::{
     i32_add_procedure, i32_subtract_procedure, procedure, signed_remainder_procedure,
 };
-use super::ValueKind::{Integer, Integer32, Real};
+use super::ValueKind::{Integer, Integer32, Real, Text};
 use super::{Instruction, Operands, Operation, Procedure, fresh_name};
 
 pub(super) struct NumericHelpers {
     pub(super) used_names: HashSet<String>,
-    pub(super) procedures: Vec<(u8, Procedure)>,
+    pub(super) procedures: Vec<((u8, bool), Procedure)>,
 }
 
 impl NumericHelpers {
-    fn helper(&mut self, opcode: u8) -> &Procedure {
+    fn helper(&mut self, opcode: u8, text: bool) -> &Procedure {
+        let key = (opcode, text);
         if let Some(index) = self
             .procedures
             .iter()
-            .position(|(existing, _)| *existing == opcode)
+            .position(|(existing, _)| *existing == key)
         {
             return &self.procedures[index].1;
         }
@@ -27,30 +28,31 @@ impl NumericHelpers {
             0x6a => i32_add_procedure(fresh_name("wasm_i32_add".into(), &mut self.used_names)),
             0x6b => {
                 let name = fresh_name("wasm_i32_sub".into(), &mut self.used_names);
-                i32_subtract_procedure(name, self.helper(0x6a).name.clone())
+                i32_subtract_procedure(name, self.helper(0x6a, false).name.clone())
             }
             0x6c => {
                 let name = fresh_name("wasm_i32_mul".into(), &mut self.used_names);
-                i32_operations::multiply(name, self.helper(0x6a).name.clone())
+                i32_operations::multiply(name, self.helper(0x6a, false).name.clone())
             }
             0x6f => {
                 signed_remainder_procedure(fresh_name("wasm_i32_rem".into(), &mut self.used_names))
             }
             0x71 => i32_operations::and(fresh_name("wasm_i32_and".into(), &mut self.used_names)),
             0x61..=0x66 => real_comparison_procedure(opcode, &mut self.used_names),
-            _ => integer_comparison_procedure(opcode, &mut self.used_names),
+            _ => integer_comparison_procedure(opcode, text, &mut self.used_names),
         };
-        self.procedures.push((opcode, helper));
+        self.procedures.push((key, helper));
         &self.procedures.last().expect("helper was just inserted").1
     }
 
-    pub(super) fn operation(&mut self, opcode: u8) -> Operation {
-        let helper = self.helper(opcode);
+    pub(super) fn operation(&mut self, opcode: u8, text: bool) -> Operation {
+        let helper = self.helper(opcode, text);
         Operation {
             instruction: Instruction::Call(helper.name.clone(), helper.parameter_count),
             consumed: helper.parameter_count,
             result: Some(Integer32),
             expects: Some(Operands::Uniform(match opcode {
+                0x51 | 0x52 if text => Text,
                 0x50..=0x5a => Integer,
                 0x61..=0x66 => Real,
                 _ => Integer32,
@@ -75,7 +77,7 @@ fn is_i64_comparison(opcode: u8) -> bool {
     (0x50..=0x5a).contains(&opcode)
 }
 
-fn integer_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Procedure {
+fn integer_comparison_procedure(opcode: u8, text: bool, used: &mut HashSet<String>) -> Procedure {
     use Instruction::{CompareJump, Load, Push, Return};
     // Comparison jumps take the inverse of the predicate that returns one.
     let wide = is_i64_comparison(opcode);
@@ -94,7 +96,13 @@ fn integer_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Proce
         ("ge_u", "less", Some(true)),
     ][offset];
     let unary = offset == 0;
-    let width = if wide { "i64" } else { "i32" };
+    let width = if text {
+        "text"
+    } else if wide {
+        "i64"
+    } else {
+        "i32"
+    };
     let name = fresh_name(format!("wasm_{width}_{suffix}"), used);
     let mut code = Vec::new();
     if let Some(cross_sign) = unsigned_cross_sign {
@@ -122,7 +130,12 @@ fn integer_comparison_procedure(opcode: u8, used: &mut HashSet<String>) -> Proce
     ]);
     finish_comparison(&mut code, "compare_false".into(), true);
     code.extend([Push(0.0), Return]);
-    comparison_procedure(name, if unary { 1 } else { 2 }, code)
+    let mut helper = comparison_procedure(name, if unary { 1 } else { 2 }, code);
+    if text {
+        // The text host interns equal strings to the same i64 handle.
+        helper.slot_types = vec!["text".into(); 2];
+    }
+    helper
 }
 
 fn comparison_procedure(name: String, parameters: usize, code: Vec<Instruction>) -> Procedure {

@@ -133,3 +133,5 @@ Preserve private WebAssembly text parameters and results through native assembly
 Read WebAssembly scalar calls in dispatcher expressions and forward branches that only cross consecutive block ends.
 
 Recognize direct single-member Rust common-library imports and verify the integer comparison task with independently authored Rust.
+
+Read equality comparisons of text handles in structured WebAssembly binaries. Verify independently authored WebAssembly text and binaries for Integer comparison.

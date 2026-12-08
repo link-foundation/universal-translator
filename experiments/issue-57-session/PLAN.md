@@ -469,3 +469,9 @@ The generated WebAssembly integer comparison passes all six stdin cases and
 recursive read-back across both writers and readers. A forward jump that
 skips an instruction is rejected. Independent binary sources remain open.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison-wasm.log.gz)
+
+The independent WebAssembly integer comparison verifies text handle equality
+and inequality inside structured control and checks all six stdin cases with
+both readers. Mixed text and numeric operands and ordered handle comparisons
+are rejected. The pinned contract still needs a JVM class.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison-independent-wasm.log.gz)

@@ -599,7 +599,11 @@ Both writers now annotate private text parameters and results with stack-neutral
 
 _Integer comparison_ then reproduced two binary reader gaps. At byte 365, a scalar lookup evaluated alongside another comparison operand. At byte 494, a forward branch skipped only two empty block ends. Both readers now recover the scalar expression and verify that the branch and fall-through agree. Both generated binaries pass all six stdin cases and recursive read-back in all four pairings. A branch that skips an instruction still fails. Independent WebAssembly and JVM class fixtures remain open. [Regression](../../../experiments/issue-57-session/integer-comparison-wasm.mjs) · [Verification logs](data/2026-12-07-continuation/integer-comparison-wasm.log.gz)
 
+An independently authored WebAssembly program for _Integer comparison_ counts the number of smaller ASCII digits to recover each digit's value. Both unmodified binary readers stopped at its first text-handle comparison at byte 285. Both can now lift equality and inequality between two interned text handles inside structured control. They reject comparisons between a text handle and an integer and reject numeric ordering of text handles. The assembled fixture passes all six stdin cases and recursive verification in both readers. JVM class coverage remains open. [Independent WebAssembly text](../../../examples/rosetta/integer-comparison/compare.wat) · [Before and after logs](data/2026-12-07-continuation/integer-comparison-independent-wasm.log.gz)
+
 The hosted inventory on `c2f3c874` reports 1,792 incomplete contracts at line 240 and a Rosetta Code HTTP 403 challenge at line 253. The run on `8742d765` reports the same incomplete count at line 241 and verifies membership of all 1,792 tasks at line 254. [Fibonacci inventory log](data/2026-12-07-continuation/47966665355-inventory.log.gz) · [Scalar operation inventory log](data/2026-12-07-continuation/47967879181-inventory.log.gz)
+
+The inventory on `6a04b1ed` still reports 1,792 incomplete contracts at line 240 and verifies all 1,792 live task memberships at line 253. [Hosted inventory log](data/2026-12-07-continuation/47971303127-inventory.log.gz)
 
 ## Requirements, evidence and work remaining
 

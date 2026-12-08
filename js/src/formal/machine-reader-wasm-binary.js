@@ -672,7 +672,7 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
   if ([0x28, 0x2b, 0x2d, 0x36, 0x39, 0xfc].includes(opcode)) {
     return memoryAccess.operation(reader, opcode, i32Value, realValue);
   }
-  return readArithmeticOperation(reader, opcode, context);
+  return readArithmeticOperation(reader, opcode, context, values.stack);
 }
 
 const i32Arithmetic = new Map([
@@ -683,9 +683,10 @@ const i32Arithmetic = new Map([
   [0x71, ['and', i32AndProcedure]],
 ]);
 
-function numericHelper(opcode, procedures, used) {
-  if (procedures.has(opcode)) {
-    return procedures.get(opcode);
+function numericHelper(opcode, procedures, used, text = false) {
+  const key = text ? `text:${opcode}` : opcode;
+  if (procedures.has(key)) {
+    return procedures.get(key);
   }
   const arithmetic = i32Arithmetic.get(opcode);
   let helper;
@@ -702,16 +703,44 @@ function numericHelper(opcode, procedures, used) {
   } else {
     const wide = isI64Comparison(opcode);
     const comparison = integerComparisons[opcode - (wide ? 0x50 : 0x45)];
-    helper = integerComparisonProcedure(comparison, wide ? 'i64' : 'i32', used);
+    const width = text ? 'text' : wide ? 'i64' : 'i32';
+    helper = integerComparisonProcedure(comparison, width, used);
+    if (text) {
+      helper.slotTypes = ['text', 'text'];
+    }
   }
-  procedures.set(opcode, helper);
+  procedures.set(key, helper);
   return helper;
+}
+
+function numericOperation(opcode, procedures, used, stack) {
+  let operands = isI64Comparison(opcode) ? integerValue : i32Value;
+  if (isF64Comparison(opcode)) {
+    operands = realValue;
+  }
+  // The host gives equal text values the same handle. Ordering still
+  // requires an explicit scalar comparison.
+  if (
+    (opcode === 0x51 || opcode === 0x52) &&
+    stack.at(-2) === textValue &&
+    stack.at(-1) === textValue
+  ) {
+    operands = textValue;
+  }
+  const { name, parameterCount } = numericHelper(
+    opcode,
+    procedures,
+    used,
+    operands === textValue
+  );
+  return [['call', name, parameterCount], parameterCount, i32Value, operands];
 }
 
 function readArithmeticOperation(
   reader,
   opcode,
-  { numericProcedures, usedFunctions }
+  { numericProcedures, usedFunctions },
+  stack
 ) {
   if (opcode === 0x44) {
     return [['push-real', reader.real()], 0, realValue];
@@ -723,19 +752,10 @@ function readArithmeticOperation(
     const operator = ['add', 'subtract', 'multiply'][opcode - 0xa0];
     return [['real-arithmetic', operator], 2, realValue, realValue];
   }
-  const realComparison = isF64Comparison(opcode);
   const integerOperation =
     i32Arithmetic.has(opcode) || (opcode >= 0x45 && opcode <= 0x5a);
-  if (realComparison || integerOperation) {
-    const helper = numericHelper(opcode, numericProcedures, usedFunctions);
-    const { name, parameterCount } = helper;
-    const integerOperands = isI64Comparison(opcode) ? integerValue : i32Value;
-    return [
-      ['call', name, parameterCount],
-      parameterCount,
-      i32Value,
-      realComparison ? realValue : integerOperands,
-    ];
+  if (isF64Comparison(opcode) || integerOperation) {
+    return numericOperation(opcode, numericProcedures, usedFunctions, stack);
   }
   if (arithmetic.has(opcode)) {
     return [['arithmetic', arithmetic.get(opcode)], 2, integerValue];
