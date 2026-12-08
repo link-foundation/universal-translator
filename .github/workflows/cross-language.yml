@@ -50,7 +50,9 @@ jobs:
             budget: 660
           - group: controlled-arithmetic
             budget: 1200
-          - group: controlled-loops
+          - group: controlled-loops-for
+            budget: 1380
+          - group: controlled-loop-variants
             budget: 1380
           - group: controlled-loop-control
             budget: 660
