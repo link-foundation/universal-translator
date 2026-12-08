@@ -35,13 +35,13 @@ type Result<T> = std::result::Result<T, GrammarError>;
 
 #[derive(Clone, Copy)]
 struct LoopTargets<'a> {
-    restart: &'a str,
+    restart: Option<&'a str>,
     exit: &'a str,
 }
 
 impl LoopTargets<'_> {
     fn action(self, label: &str) -> Option<&'static str> {
-        if label == self.restart {
+        if self.restart == Some(label) {
             Some("continue")
         } else if label == self.exit {
             Some("break")
@@ -1009,7 +1009,7 @@ impl<'a> FunctionLifting<'a> {
             read_machine_range(self.item, &self.slot_spans, index, exit)
             && let Some(cursor) = self.names.get(range.cursor)
             && let Some(variable) = self.names.get(range.variable)
-            && !lifted.scope.contains(variable)
+            && (range.cursor == range.variable || !lifted.scope.contains(variable))
             && lifted
                 .statements
                 .last()
@@ -1018,16 +1018,20 @@ impl<'a> FunctionLifting<'a> {
             lifted.scope.remove(cursor);
             let mut scope = lifted.scope.clone();
             scope.insert(variable.clone());
-            let body = self.block(index + 6, exit - 5, &scope, None)?;
+            let targets = LoopTargets {
+                restart: range.restart,
+                exit: &found.false_label,
+            };
+            let body = self.block(range.body_start, range.body_end, &scope, Some(targets))?;
             Node::new("CountingLoop")
                 .with("variable", variable.clone())
                 .with("start", range.start)
                 .with("end", range.end)
-                .with("step", range.step)
+                .with_opt("step", range.step)
                 .with("body", body)
         } else {
             let targets = LoopTargets {
-                restart: &top,
+                restart: Some(&top),
                 exit: &found.false_label,
             };
             let body = self.block(found.end, exit - 1, &lifted.scope, Some(targets))?;

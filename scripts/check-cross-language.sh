@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -57,12 +57,15 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bash experiments/issue-57-session/probe-greeting-editions.sh "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-control ]]; then
   bun experiments/issue-57-session/do-while.mjs "$translator"
   bun experiments/issue-57-session/loop-control-probe.mjs "$translator"
   bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"
   bun scripts/check-rosetta.mjs probe 1185 \
-    javascript,c,cpp,csharp,java,python,ruby,rust,typescript "$translator"
+    javascript,c,cpp,csharp,java,python,ruby,rust,typescript,wat "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then
   bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"
   bun experiments/issue-57-session/fortran-stepped-do.mjs "$translator"
   bun experiments/issue-57-session/julia-stepped-range.mjs "$translator"

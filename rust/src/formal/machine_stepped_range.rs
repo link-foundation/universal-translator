@@ -25,6 +25,7 @@ pub(super) struct SlotSpan {
     first: usize,
     last: usize,
     count: usize,
+    writes: usize,
 }
 
 pub(super) fn slot_spans(code: &[Instruction]) -> HashMap<usize, SlotSpan> {
@@ -35,43 +36,48 @@ pub(super) fn slot_spans(code: &[Instruction]) -> HashMap<usize, SlotSpan> {
                 first: index,
                 last: index,
                 count: 0,
+                writes: 0,
             });
             span.last = index;
             span.count += 1;
+            if matches!(instruction, Instruction::Store(_)) {
+                span.writes += 1;
+            }
         }
     }
     spans
 }
 
-pub(super) struct MachineRange {
+pub(super) struct MachineRange<'a> {
     pub cursor: usize,
     pub variable: usize,
     pub start: Node,
     pub end: Node,
-    pub step: Node,
+    pub step: Option<Node>,
+    pub body_start: usize,
+    pub body_end: usize,
+    pub restart: Option<&'a str>,
 }
 
-/// Recognize a private cursor and a term slot used only within the body.
-pub(super) fn read_machine_range(
-    item: &Procedure,
+/// Recognize a local range with a private cursor or a labeled unit update.
+pub(super) fn read_machine_range<'a>(
+    item: &'a Procedure,
     spans: &HashMap<usize, SlotSpan>,
     index: usize,
     exit: usize,
-) -> Option<MachineRange> {
-    use Instruction::{Arithmetic, CompareJump, Label, Load, Push, Store};
-    if exit < index + 11 {
+) -> Option<MachineRange<'a>> {
+    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Store};
+    if exit < index + 9 {
         return None;
     }
     let [
         Push(start),
         Store(cursor),
-        Label(_),
+        Label(top),
         Load(tested),
         Push(end),
         CompareJump(relation, target),
-        Load(copied),
-        Store(variable),
-    ] = item.code.get(index.checked_sub(2)?..index + 6)?
+    ] = item.code.get(index.checked_sub(2)?..index + 4)?
     else {
         return None;
     };
@@ -86,29 +92,59 @@ pub(super) fn read_machine_range(
     else {
         return None;
     };
-    let term = spans.get(variable)?;
+    let (body_end, restart) = match &item.code[exit - 6] {
+        Label(label) => (exit - 6, Some(label.as_str())),
+        _ => (exit - 5, None),
+    };
     let direction = if *step > 0.0 {
         "greaterOrEqual"
     } else {
         "lessOrEqual"
     };
     let (start, end, step) = (number(*start), number(*end), number(*step));
-    ([tested, copied, advanced, stored]
+    if [tested, advanced, stored]
         .into_iter()
-        .all(|slot| slot == cursor)
-        && *cursor >= item.parameter_count
-        && spans.get(cursor)?.count == 5
+        .any(|slot| slot != cursor)
+        || *cursor < item.parameter_count
+        || target != destination
+        || *relation != direction
+        || !safe_range(&start, &end, &step)
+    {
+        return None;
+    }
+    let cursor_span = spans.get(cursor)?;
+    let (variable, step, body_start) = if index + 6 <= body_end
+        && let [Load(copied), Store(variable)] = &item.code[index + 4..index + 6]
+        && copied == cursor
+        && cursor_span.count == 5
         && *variable >= item.parameter_count
-        && term.first == index + 5
-        && term.last < exit - 5
-        && target == destination
-        && *relation == direction
-        && safe_range(&start, &end, &step))
-    .then_some(MachineRange {
+        && spans
+            .get(variable)
+            .is_some_and(|term| term.first == index + 5 && term.last < body_end)
+    {
+        (*variable, Some(step), index + 6)
+    } else if restart.is_some()
+        && step.is_number(1.0)
+        && index + 4 <= body_end
+        && cursor_span.first == index - 1
+        && cursor_span.last == exit - 2
+        && cursor_span.writes == 2
+        && !item.code[index + 4..body_end]
+            .iter()
+            .any(|instruction| matches!(instruction, Jump(target) if target == top))
+    {
+        (*cursor, None, index + 4)
+    } else {
+        return None;
+    };
+    Some(MachineRange {
         cursor: *cursor,
-        variable: *variable,
+        variable,
         start,
         end,
         step,
+        body_start,
+        body_end,
+        restart,
     })
 }

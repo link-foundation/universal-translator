@@ -23,12 +23,14 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::loop_control::current_loop_continue;
 use super::machine_io::HostIo;
 use super::machine_stepped_range::{safe_range, slot_mentions};
 use super::names::neutral_name;
 use super::numbers::approximate_number;
 use crate::meta::GrammarError;
 use crate::meta::Node;
+use crate::meta::{number, walk};
 
 /// One stack machine instruction.
 #[derive(Clone, Debug, PartialEq)]
@@ -209,6 +211,7 @@ struct FunctionLowering<'a> {
     types: HashMap<String, String>,
     code: Vec<Instruction>,
     origins: Vec<(usize, crate::emission_map::Origins)>,
+    loop_targets: Option<(String, Option<String>)>,
     labels: usize,
     depth: i64,
     max_depth: i64,
@@ -256,6 +259,7 @@ impl<'a> FunctionLowering<'a> {
             depth: 0,
             max_depth: 0,
             origins: Vec::new(),
+            loop_targets: None,
         }
     }
 
@@ -381,11 +385,12 @@ impl<'a> FunctionLowering<'a> {
                 let done = self.label();
                 self.emit(Instruction::Label(top.clone()));
                 self.when_false(field(node, "condition")?, &done)?;
-                self.block(field(node, "body")?)?;
+                self.loop_body(field(node, "body")?, &done, Some(&top))?;
                 self.emit(Instruction::Jump(top));
                 self.emit(Instruction::Label(done));
             }
             "CountingLoop" => self.counting_loop(node)?,
+            "LoopControl" => self.loop_control(node)?,
             "Return" => match node.node("value") {
                 Some(value) => {
                     let real = self
@@ -411,6 +416,34 @@ impl<'a> FunctionLowering<'a> {
             }
             kind => return Err(unsupported(&format!("the {kind} statement"))),
         }
+        Ok(())
+    }
+
+    fn loop_body(&mut self, body: &Node, exit: &str, restart: Option<&str>) -> Result<()> {
+        let previous = self
+            .loop_targets
+            .replace((exit.to_owned(), restart.map(str::to_owned)));
+        let result = self.block(body);
+        self.loop_targets = previous;
+        result
+    }
+
+    fn loop_control(&mut self, node: &Node) -> Result<()> {
+        let action = node.str("action").unwrap_or_default();
+        let target = self
+            .loop_targets
+            .as_ref()
+            .and_then(|(exit, restart)| match action {
+                "break" => Some(exit),
+                "continue" => restart.as_ref(),
+                _ => None,
+            });
+        let Some(target) = target else {
+            return Err(unsupported(&format!(
+                "the {action} statement outside a supported loop"
+            )));
+        };
+        self.emit(Instruction::Jump(target.clone()));
         Ok(())
     }
 
@@ -473,6 +506,7 @@ impl<'a> FunctionLowering<'a> {
         let start = field(node, "start")?;
         let end = field(node, "end")?;
         let step = node.node("step");
+        let body = field(node, "body")?;
         let (cursor, stride) = if let Some(step) = step {
             if !safe_range(start, end, step) {
                 return Err(unsupported(
@@ -488,6 +522,10 @@ impl<'a> FunctionLowering<'a> {
         };
         let top = self.label();
         let done = self.label();
+        let restart = current_loop_continue(body).is_some().then(|| self.label());
+        if restart.is_some() && step.is_none() {
+            self.check_counting_restart(node, body, variable, slot)?;
+        }
         self.value(start)?;
         self.emit(Instruction::Store(cursor));
         self.emit(Instruction::Label(top.clone()));
@@ -503,7 +541,10 @@ impl<'a> FunctionLowering<'a> {
             self.emit(Instruction::Load(cursor));
             self.emit(Instruction::Store(slot));
         }
-        self.block(field(node, "body")?)?;
+        self.loop_body(body, &done, restart.as_deref())?;
+        if let Some(restart) = restart {
+            self.emit(Instruction::Label(restart));
+        }
         self.emit(Instruction::Load(cursor));
         self.emit(Instruction::Push(stride));
         self.emit(Instruction::Arithmetic("add"));
@@ -513,20 +554,45 @@ impl<'a> FunctionLowering<'a> {
         Ok(())
     }
 
-    fn range_cursor(&mut self, node: &Node, variable: &str, slot: usize) -> Result<usize> {
+    fn check_counting_restart(
+        &mut self,
+        node: &Node,
+        body: &Node,
+        variable: &str,
+        slot: usize,
+    ) -> Result<()> {
+        let bounds_are_safe = safe_range(field(node, "start")?, field(node, "end")?, &number(1.0));
+        let mut assigns_term = false;
+        walk(body, |statement| {
+            assigns_term |= (statement.is("Assignment") || statement.is("Declaration"))
+                && statement.str("name") == Some(variable);
+        });
+        if !bounds_are_safe || !self.has_local_range_variable(node, variable, slot) || assigns_term
+        {
+            return Err(unsupported(
+                "continue with nonliteral bounds or a shared or changed counting variable",
+            ));
+        }
+        Ok(())
+    }
+
+    fn has_local_range_variable(&mut self, node: &Node, variable: &str, slot: usize) -> bool {
         let bindings = self
             .bindings
             .get_or_insert_with(|| slot_mentions(self.body));
-        if slot < self.parameter_count
-            || bindings.get(variable) != slot_mentions(node).get(variable)
-        {
+        slot >= self.parameter_count && bindings.get(variable) == slot_mentions(node).get(variable)
+    }
+
+    fn range_cursor(&mut self, node: &Node, variable: &str, slot: usize) -> Result<usize> {
+        if !self.has_local_range_variable(node, variable, slot) {
             return Err(unsupported(
                 "stepped ranges with an iteration variable shared outside the loop",
             ));
         }
         let used = self.used_bindings.get_or_insert_with(|| {
-            bindings
-                .keys()
+            self.bindings
+                .iter()
+                .flat_map(|bindings| bindings.keys())
                 .chain(self.slots.keys())
                 .map(|name| neutral_name(name))
                 .collect()

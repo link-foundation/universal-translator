@@ -571,3 +571,11 @@ frames. The regression exercises named and nested numeric branches and a
 while loop whose continue deliberately skips the update. Native lowering
 of continue for the machine dialects remains open.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-loop-continue.log.gz)
+
+Both engines now lower loop transfers to the nearest machine loop. Counted
+continues execute the update, while continues recheck the condition, and
+machine read-back preserves the difference. Native comparisons cover all seven
+machine dialects for a unit range, a stepped range, and a while that can skip
+its tail update. Pinned Loops/Continue now covers ten textual profiles with the
+original independent WAT as well as both binary formats.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-machine.log.gz)

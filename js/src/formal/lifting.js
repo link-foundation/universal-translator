@@ -846,13 +846,18 @@ class FunctionLifting {
       range &&
       initialization?.kind === 'Declaration' &&
       initialization.name === this.names[range.cursor] &&
-      !lifted.scope.has(this.names[range.variable])
+      (range.cursor === range.variable ||
+        !lifted.scope.has(this.names[range.variable]))
     ) {
       const variable = this.names[range.variable];
       lifted.statements.pop();
       lifted.scope.delete(initialization.name);
       const scope = new Set([...lifted.scope, variable]);
-      const body = this.block(index + 6, exit - 5, scope);
+      const targets = new Map([[found.falseLabel, 'break']]);
+      if (range.restart) {
+        targets.set(range.restart, 'continue');
+      }
+      const body = this.block(range.bodyStart, range.bodyEnd, scope, targets);
       lifted.add(
         withOrigin(
           {
@@ -860,7 +865,7 @@ class FunctionLifting {
             variable,
             start: range.start,
             end: range.end,
-            step: range.step,
+            ...(range.step ? { step: range.step } : {}),
             body,
           },
           combineOrigins([

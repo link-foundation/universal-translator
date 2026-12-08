@@ -662,6 +662,8 @@ The _Loops/Continue_ baseline parsed `continue` as an unresolved name and emitte
 
 The independent Java and WebAssembly binaries now both pass the same contract. The JVM bytecode jumps to the induction variable update and lifts as a conditional with two arms. The independently written WebAssembly branches from the print arm to the loop header. The text and binary WebAssembly readers now retain that restart across nested if frames and the lifters preserve it as `continue`. They also keep a while loop in its original form when a continue can skip its trailing update. The regression compares native results for named and numeric WebAssembly branches and rejects a branch to a different enclosing frame. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Reproducer](../../../experiments/issue-57-session/wasm-loop-continue.mjs) · [Before and after logs](data/2026-12-07-continuation/wasm-loop-continue.log.gz)
 
+Both machine emitters originally rejected the loop-control ontology node. They now lower a break to the closest loop exit, a while continue to its condition, and a counted continue to its update. The readers distinguish the last two targets, including when a while body has a join label immediately before its update. Three programs check output and recursive read-back in all seven machine dialects and both implementations. The pinned _Loops/Continue_ contract now includes WebAssembly text, bringing it to ten textual profiles and both binary formats. [Reproducer](../../../experiments/issue-57-session/loop-control-probe.mjs) · [Verification logs](data/2026-12-07-continuation/loop-control-machine.log.gz)
+
 ## Reproduction
 
 ```sh

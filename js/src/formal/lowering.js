@@ -23,6 +23,8 @@ import {
   expressionOrigins,
   withOrigin,
 } from '../translation/source-origins.js';
+import { number, walk } from '../meta/tree.js';
+import { currentLoopContinue } from './loop-control.js';
 import { machineIoName, machineIoParameters } from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import { machineTargetIds } from './machine-targets.js';
@@ -251,9 +253,30 @@ class FunctionLowering {
     const done = this.label();
     this.emit('label', top);
     this.whenFalse(node.condition, done);
-    this.block(node.body);
+    this.loopBody(node.body, done, top);
     this.emit('jump', top);
     this.emit('label', done);
+  }
+
+  loopBody(body, exit, restart) {
+    const previous = this.loopTargets;
+    this.loopTargets = { exit, restart };
+    try {
+      this.block(body);
+    } finally {
+      this.loopTargets = previous;
+    }
+  }
+
+  lowerLoopControl({ action }) {
+    const target =
+      action === 'break'
+        ? this.loopTargets?.exit
+        : action === 'continue' && this.loopTargets?.restart;
+    if (!target) {
+      throw unsupported(`the ${action} statement outside a supported loop`);
+    }
+    this.emit('jump', target);
   }
 
   lowerCountingLoop(node) {
@@ -262,6 +285,10 @@ class FunctionLowering {
     const cursor = stepped ? this.rangeCursor(node) : slot;
     const top = this.label();
     const done = this.label();
+    const restart = currentLoopContinue(node.body) ? this.label() : undefined;
+    if (restart && !stepped) {
+      this.checkCountingRestart(node, slot);
+    }
     this.value(node.start);
     this.emit('store', cursor);
     this.emit('label', top);
@@ -273,7 +300,10 @@ class FunctionLowering {
       this.emit('load', cursor);
       this.emit('store', slot);
     }
-    this.block(node.body);
+    this.loopBody(node.body, done, restart);
+    if (restart) {
+      this.emit('label', restart);
+    }
     this.emit('load', cursor);
     this.emit('push', node.step?.value ?? 1);
     this.emit('arithmetic', 'add');
@@ -282,18 +312,39 @@ class FunctionLowering {
     this.emit('label', done);
   }
 
+  checkCountingRestart(node, slot) {
+    let assignsTerm = false;
+    walk(node.body, ({ kind, name }) => {
+      assignsTerm ||=
+        ['Assignment', 'Declaration'].includes(kind) && name === node.variable;
+    });
+    if (
+      !safeRange(node.start, node.end, number(1)) ||
+      !this.hasLocalRangeVariable(node, slot) ||
+      assignsTerm
+    ) {
+      throw unsupported(
+        'continue with nonliteral bounds or a shared or changed counting variable'
+      );
+    }
+  }
+
+  hasLocalRangeVariable(node, slot) {
+    this.bindings ??= slotMentions(this.body);
+    return (
+      slot >= this.parameterCount &&
+      this.bindings.get(node.variable) === slotMentions(node).get(node.variable)
+    );
+  }
+
   rangeCursor(node) {
     if (!safeRange(node.start, node.end, node.step)) {
       throw unsupported(
         'stepped ranges without literal safe integer controls and a nonzero stride'
       );
     }
-    this.bindings ??= slotMentions(this.body);
     const slot = this.known(node.variable);
-    if (
-      slot < this.parameterCount ||
-      this.bindings.get(node.variable) !== slotMentions(node).get(node.variable)
-    ) {
+    if (!this.hasLocalRangeVariable(node, slot)) {
       throw unsupported(
         'stepped ranges with an iteration variable shared outside the loop'
       );

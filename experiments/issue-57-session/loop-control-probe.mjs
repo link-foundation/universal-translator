@@ -27,14 +27,24 @@ while (term < 5) {
   if (term === 1 && retried === 0) {
     retried = 1;
     continue;
+  } else {
+    console.log(term + retried);
   }
-  console.log(term + retried);
   term = term + 1;
 }
 `;
 const retryRuns = [{ stdout: '0\n2\n3\n4\n5\n', stderr: '', exitCode: 0 }];
+const stride = `for term in range(1, 11, 2):
+    if term == 3:
+        continue
+    if term == 7:
+        break
+    print(term)
+`;
+const strideRuns = [{ stdout: '1\n5\n', stderr: '', exitCode: 0 }];
 assertBehavior(observeProgram, program, 'javascript', runs);
 assertBehavior(observeProgram, skippingUpdate, 'javascript', retryRuns);
+assertBehavior(observeProgram, stride, 'python', strideRuns);
 const engines = [
   javascriptEngine(),
   ...(process.argv[2] ? [rustEngine(process.argv[2])] : []),
@@ -89,5 +99,33 @@ for (const engine of engines) {
   );
   console.log(
     `PASS ${engine.name} nested transfers in JavaScript, Python and Ruby`
+  );
+
+  for (const target of ['wat', 'jvm', 'llvm', 'nasm', 'gas', 'arm64', 'cil']) {
+    for (const [source, from, expected] of [
+      [program, 'javascript', runs],
+      [skippingUpdate, 'javascript', retryRuns],
+      [stride, 'python', strideRuns],
+    ]) {
+      const machine = engine.translate(source, from, target);
+      const roundTrip = engine.translate(machine, target, from);
+      engine.assertMeaning(source, machine, from, target);
+      engine.assertMeaning(machine, roundTrip, target, from);
+      assert.match(roundTrip, /\bcontinue\b/u);
+      assertBehavior(observeProgram, machine, target, expected);
+      assertBehavior(observeProgram, roundTrip, from, expected);
+    }
+    console.log(
+      `PASS ${engine.name} while, unit and stepped loops in ${target}`
+    );
+  }
+  assert.throws(
+    () =>
+      engine.translate(
+        'for (let index = 0; index < 3; index++) { index += 2; continue; }\n',
+        'javascript',
+        'wat'
+      ),
+    /shared or changed counting variable/u
   );
 }
