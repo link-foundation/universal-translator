@@ -870,14 +870,26 @@ describe('native translation tool setup', () => {
   it('gives the native program matrices and focused checks separate steps', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
+    const examples = readWorkflow('scripts/check-native-examples.sh');
 
     expectOrdered(job, [
       'name: Run every translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all',
       'name: Run native verification for focused examples and experiments',
-      'bun examples/translation/verify-portable-programs.mjs --native-logic',
+      'run-with-budget-warning.sh 240 "Native examples and experiments"',
+      'bash scripts/check-native-examples.sh sources',
+      'name: Run native verification for focused binary examples and experiments',
+      'run-with-budget-warning.sh 240 "Native binary examples and experiments"',
+      'bash scripts/check-native-examples.sh binaries',
       'name: Run every common library translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all --common-library',
+    ]);
+    expectOrdered(examples, [
+      'sources)',
+      'bun examples/translation/verify-portable-programs.mjs --native-logic',
+      'binaries)',
+      'bun experiments/issue-16-wasm-binary.mjs',
+      'bun experiments/issue-16-jvm-class.mjs',
     ]);
   });
 });

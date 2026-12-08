@@ -18,6 +18,8 @@ describe('cross-language JavaScript runtime', () => {
     );
     const comparisonScript = 'scripts/check-cross-language.sh';
     const commands = readFileSync(comparisonScript, 'utf8');
+    const nativeScript = 'scripts/check-native-examples.sh';
+    const nativeCommands = readFileSync(nativeScript, 'utf8');
     expect(release).toContain('uses: ./.github/workflows/cross-language.yml');
     expect(workflow).toContain(`bash ${comparisonScript} "$CHECK_GROUP"`);
     expect(commands).toContain('translator=target/debug/universal-translator');
@@ -27,10 +29,11 @@ describe('cross-language JavaScript runtime', () => {
     ]) {
       expect(commands).toContain(`bun ${script} "$translator"`);
     }
-    expect(release).toContain(
+    expect(release).toContain(`bash ${nativeScript} sources`);
+    expect(nativeCommands).toContain(
       'bun examples/programs/collections/verify-native.mjs --extended-arrays'
     );
-    for (const source of [release, workflow, commands]) {
+    for (const source of [release, workflow, commands, nativeCommands]) {
       expect(source).not.toMatch(
         /^\s*(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
       );
