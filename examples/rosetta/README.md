@@ -521,7 +521,7 @@ bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/univer
 
 ## Fibonacci sequence
 
-The contract verifies terms 0, 1, 2, 7, 12, 20 and 40. The JavaScript reference advances a pair in ascending index order. Python uses recursion, and the standalone Java and WebAssembly programs count down. Java uses signed 32-bit integers, which hold every result in the fixture. The controlled sources carry the successive pair through an independent countdown. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420295) · [Sources and binaries](fibonacci/)
+The contract verifies terms 0, 1, 2, 7, 12, 20 and 40 in 115 textual targets and both binary formats. The JavaScript reference advances a pair in ascending index order. Python uses recursion, and the standalone Java and WebAssembly programs count down. Java uses signed 32-bit integers, which hold every result in the fixture. Another 25 native sources advance two terms at a time and select the result by the remaining parity. The controlled sources carry the successive pair through an independent countdown. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420295) · [Sources and binaries](fibonacci/)
 
 ```sh
 mkdir -p .cache/rosetta-fibonacci
@@ -529,6 +529,7 @@ javac --release 8 -g:none -d .cache/rosetta-fibonacci examples/rosetta/fibonacci
 wat2wasm examples/rosetta/fibonacci/fibonacci.wat -o .cache/rosetta-fibonacci/fibonacci.wasm
 cmp .cache/rosetta-fibonacci/Main.class examples/rosetta/fibonacci/Main.class
 cmp .cache/rosetta-fibonacci/fibonacci.wasm examples/rosetta/fibonacci/fibonacci.wasm
+python3 experiments/issue-57-session/fibonacci-candidates.py --check
 bun experiments/issue-57-session/fibonacci.mjs target/debug/universal-translator
 bash scripts/check-cross-language.sh controlled-arithmetic
 ```

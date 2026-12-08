@@ -417,6 +417,12 @@ checks seven terms through index 40. Both JVM readers reject the original
 variable `long` addition probe. The checked Java fixture uses 32-bit integers
 within the pinned range. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci.log.gz)
 
+Both engines verify another 25 independent Fibonacci sources that advance two
+terms per loop. This raises coverage to 115 textual IDs and both binaries.
+Six machine and managed targets pass the generated stages and need independent
+source checks. SQLite rejects the counted function and Swift 1 needs a native
+toolchain. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci-two-step.log.gz)
+
 Integer comparison verifies independently authored Python, TypeScript and Ruby
 sources and both engines' generated programs. Six cases exercise actual
 standard input, including explicit signs and adjacent safe integers. Both
