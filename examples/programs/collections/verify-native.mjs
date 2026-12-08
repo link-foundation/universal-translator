@@ -78,6 +78,12 @@ const cases = extendedArrays
         ['c', 'objc'].filter((target) => available(runners[target].tool)),
         false,
       ],
+      [
+        'numeric-array-assumed-shape',
+        '4\n0\n8\n',
+        ['fortran'].filter((target) => available(runners[target].tool)),
+        false,
+      ],
       ['record-write', '9 2\n', ['rust'], false],
       ['record-write', '9 2\n', ['rust'], true],
       [

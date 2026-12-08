@@ -1049,3 +1049,9 @@ recover the logical bound during read-back. Native and recursive probes
 passed for the two independent programs and both translators' output.
 Sum of squares covers 110 textual targets and both binary formats.
 [Named empty array regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)
+
+Fortran now emits rank-one assumed-shape numeric array parameters and reads
+their subscripts against declared bindings. The independent program traverses
+the five vectors backwards. Sum of squares covers 111 textual targets and
+both binary formats.
+[Fortran evidence](../../docs/case-studies/issue-57/array-parameters.md#fortran)

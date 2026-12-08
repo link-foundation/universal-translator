@@ -14,6 +14,7 @@ import {
   text as textNode,
   walk,
 } from '../../meta/tree.js';
+import { offset } from '../arrays.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import {
   prepareRuntimeOperations,
@@ -114,12 +115,22 @@ function readDeclaration(parser, scope) {
   }
   const byteCharacter =
     head === 'character' && assumedLengthCharacter.test(modifiers);
+  const arrayType = { integer: 'array', real: 'array<real>' }[head];
   do {
     const binding = parser.expectName().toLowerCase();
-    types[binding] = type;
+    const shapeSuffix =
+      arrayType && parser.is('(') && parser.is(':', 1) && parser.is(')', 2);
+    if (shapeSuffix) {
+      parser.position += 3;
+    }
+    const bindingType =
+      arrayType && (shapeSuffix || modifiers.includes(',dimension(:)'))
+        ? arrayType
+        : type;
+    types[binding] = bindingType;
     nullAliases.delete(binding);
     errorAliases.delete(binding);
-    if (head === 'integer' && modifiers === '') {
+    if (bindingType === 'integer' && modifiers === '') {
       defaultIntegers.add(binding);
     }
     if (head === 'intrinsic') {
@@ -129,6 +140,22 @@ function readDeclaration(parser, scope) {
       byteText.add(binding);
     }
   } while (parser.accept(','));
+}
+
+function readNumericIndex(parser) {
+  const token = parser.peek();
+  const binding = token.value.toLowerCase();
+  if (
+    token.type !== 'name' ||
+    !parser.is('(', 1) ||
+    !parser.fortranTextScope?.types[binding]?.startsWith('array')
+  ) {
+    return undefined;
+  }
+  parser.position += 2;
+  const index = offset(parser.expression(), -1);
+  parser.expect(')');
+  return node('Index', { array: name(token.value), index });
 }
 
 function readDiagnosticWrite(parser) {
@@ -594,9 +621,9 @@ const statements = (Base) =>
 
     // mod(a, b) is the remainder, and logical constants are dotted words.
     primary() {
-      const measure = readTextIntrinsic(this);
-      if (measure) {
-        return measure;
+      const expression = readTextIntrinsic(this) ?? readNumericIndex(this);
+      if (expression) {
+        return expression;
       }
       const token = this.peek();
       if (
@@ -800,6 +827,19 @@ const declaredTypes = {
   'array<real>': 'real(8), allocatable, dimension(:)',
 };
 
+function parameterType(type) {
+  switch (type) {
+    case 'text':
+      return 'character(len=*), intent(in)';
+    case 'array':
+      return 'integer(8), dimension(:)';
+    case 'array<real>':
+      return 'real(8), dimension(:)';
+    default:
+      return `${declaredTypes[type]}, value`;
+  }
+}
+
 // Statements: if, do, print, call and the result variable of functions.
 const statementEmitter = (Base) =>
   class FortranStatementEmitter extends Base {
@@ -995,11 +1035,7 @@ const emitter = (Base) =>
       this.line(`recursive ${prefix}${kind} ${item.name}(${list})${result}`);
       this.depth += 1;
       for (const { name, type } of item.parameters) {
-        this.line(
-          type === 'text'
-            ? `character(len=*), intent(in) :: ${name}`
-            : `${declaredTypes[type]}, value :: ${name}`
-        );
+        this.line(`${parameterType(type)} :: ${name}`);
       }
       if (item.returnType === 'text') {
         this.line(`${declaredTypes.text} :: ${this.result}`);

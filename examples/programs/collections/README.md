@@ -10,12 +10,13 @@
 | `empty-collections.js`                                                | All three empty collections report size zero.                                           |
 | `array-growth.js`                                                     | Appending updates the length and exposes the new element by index.                      |
 | `empty-array-growth.rs`                                               | A vector created with `Vec::new()` grows from zero to one element.                      |
+| [`numeric-array-assumed-shape.js`](numeric-array-assumed-shape.js)    | GNU Fortran runs real and integer array calls, including a named empty vector.          |
 | `record-write.js`                                                     | An integer field is read and updated while the second field retains its value.          |
 | `record-sorts.rs`                                                     | A concrete Rust record stores and updates text, boolean and real fields.                |
 
 Run the examples with the JavaScript engine, then add the Rust binary as an
 argument to check both engines. Node.js 24, Python 3, Ruby, `rustc` and `g++`
-run the emitted programs. Swift and Nim are checked when installed. Each
+run the emitted programs. Swift, Nim and GNU Fortran are checked when installed. Each
 translation is also translated back to JavaScript and run against the same
 expected output.
 

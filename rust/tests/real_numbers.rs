@@ -241,6 +241,32 @@ fn round_trips_empty_literal_passed_to_a_webassembly_real_array_parameter() {
 }
 
 #[test]
+fn round_trips_fortran_assumed_shape_numeric_array_parameters() {
+    let source = include_str!("../../examples/programs/collections/numeric-array-assumed-shape.js");
+    let written = translate(source, "javascript", "fortran");
+    assert!(written.contains("real(8), dimension(:) :: values"));
+    assert!(written.contains("integer(8), dimension(:) :: items"));
+    assert!(written.contains("real(8), allocatable, dimension(:) :: empty"));
+
+    let independent = written
+        .replace(
+            "dimension(:) :: values",
+            "dimension(:), intent(in) :: values",
+        )
+        .replace(", dimension(:) :: items", ", intent(in) :: items(:)");
+    assert_ne!(independent, written);
+    let translator = Translator::new();
+    let reread = translator.to_meta(&independent, "fortran").unwrap();
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &reread,
+    ));
+    let formatted = format_meta(&reread);
+    assert!(formatted.contains("parameter values (type array<real>)"));
+    assert!(formatted.contains("parameter items (type array)"));
+}
+
+#[test]
 fn round_trips_pascal_open_array_parameters_and_empty_real_vectors() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

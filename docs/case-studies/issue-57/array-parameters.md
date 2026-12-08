@@ -185,6 +185,31 @@ cargo test --locked --test real_numbers --test identifiers
 bun scripts/check-rosetta.mjs probe 780 c,objc target/debug/universal-translator
 ```
 
+## Fortran
+
+GNU Fortran rejected the generated dummy arguments because `VALUE`
+conflicts with `ALLOCATABLE`. Both emitters now use rank-one assumed-shape
+dummy arguments for numeric arrays. Named local arrays stay allocatable,
+including an empty vector assigned from a zero-length `spread` expression.
+The readers recover numeric element types from `dimension(:)` or a `(:)`
+declarator and resolve single subscripts against those declarations.
+
+The independent Fortran program traverses its vectors backwards with
+`do while` and uses native `g0` output. The Rosetta probe checks all five
+vectors against the same numeric expectations, including generated native
+execution and recursive read-back for both translators. The collections
+fixture also exercises an integer array parameter indexed without a length
+query.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-fortran.log.gz)
+
+```sh
+mkdir -p .cache/fortran-array-trace
+node experiments/issue-57-session/trace-fortran-arrays.mjs .cache/fortran-array-trace
+bun test js/tests/real-numbers.test.js --test-name-pattern 'Fortran assumed-shape'
+cargo test --locked --test real_numbers round_trips_fortran_assumed_shape_numeric_array_parameters
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 fortran target/debug/universal-translator
+```
+
 ## Machine targets
 
 The Ada inline-array regression exposed inconsistent capability reports

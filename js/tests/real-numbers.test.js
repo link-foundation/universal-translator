@@ -311,6 +311,30 @@ it('round-trips an empty literal passed to a WebAssembly real array parameter', 
   );
 });
 
+it('round-trips Fortran assumed-shape numeric array parameters', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-assumed-shape.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const written = translate(source, 'javascript', 'fortran');
+  assert.match(written, /real\(8\), dimension\(:\) :: values/u);
+  assert.match(written, /integer\(8\), dimension\(:\) :: items/u);
+  assert.match(written, /real\(8\), allocatable, dimension\(:\) :: empty/u);
+
+  const independent = written
+    .replace('dimension(:) :: values', 'dimension(:), intent(in) :: values')
+    .replace(', dimension(:) :: items', ', intent(in) :: items(:)');
+  assert.notEqual(independent, written);
+  const reread = translator.toMeta(independent, 'fortran');
+  assert.ok(sameMeaning(translator.toMeta(source, 'javascript'), reread));
+  const formatted = formatMeta(reread);
+  assert.match(formatted, /parameter values \(type array<real>\)/u);
+  assert.match(formatted, /parameter items \(type array\)/u);
+});
+
 describe('numeric array parameters', () => {
   it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
     const source = `function total(values) {

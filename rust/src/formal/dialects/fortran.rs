@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::shared::{comment_node, declared_variables};
 use super::{EmitterDialect, ParserDialect};
+use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::numbers::number_text;
@@ -45,6 +46,7 @@ struct Result_ {
 #[derive(Default)]
 struct TextScope {
     integer: HashSet<String>,
+    numeric_arrays: HashSet<String>,
     byte_text: HashSet<String>,
     default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
@@ -121,6 +123,20 @@ impl ParserDialect for Fortran {
         }
         let token = p.current().clone();
         let lower = token.value.to_ascii_lowercase();
+        if token.kind == TokenType::Name
+            && p.is_at("(", 1)
+            && p.state::<Result_>()
+                .text_scope
+                .numeric_arrays
+                .contains(&lower)
+        {
+            p.position += 2;
+            let index = offset(p.expression()?, -1);
+            p.expect(")")?;
+            return Ok(Node::new("Index")
+                .with("array", name(token.value))
+                .with("index", index));
+        }
         if token.kind == TokenType::Name
             && p.state::<Result_>()
                 .text_scope
@@ -781,12 +797,29 @@ fn declaration(
             modifiers.strip_suffix(",intent(in)").unwrap_or(&modifiers),
             "(*)" | "(len=*)"
         );
+    let array_type = match kind {
+        Some("integer") => Some("array"),
+        Some("real") => Some("array<real>"),
+        _ => None,
+    };
     loop {
         let binding = p.expect_name()?.to_ascii_lowercase();
+        let shape_suffix = array_type.is_some() && p.is("(") && p.is_at(":", 1) && p.is_at(")", 2);
+        if shape_suffix {
+            p.position += 3;
+        }
+        let kind = if shape_suffix || modifiers.contains(",dimension(:)") {
+            array_type.or(kind)
+        } else {
+            kind
+        };
         scope.null_aliases.remove(&binding);
         scope.error_aliases.remove(&binding);
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
+            if kind.starts_with("array") {
+                scope.numeric_arrays.insert(binding.clone());
+            }
         }
         if kind == Some("integer") {
             scope.integer.insert(binding.clone());
@@ -1152,13 +1185,13 @@ impl EmitterDialect for Fortran {
         e.depth += 1;
         for parameter in &parameters {
             let parameter_name = parameter.str("name").unwrap_or_default();
-            let line = if parameter.str("type") == Some("text") {
-                format!("character(len=*), intent(in) :: {parameter_name}")
-            } else {
-                let kind = declared_type(parameter.str("type").unwrap_or_default());
-                format!("{kind}, value :: {parameter_name}")
+            let parameter_kind = match parameter.str("type").unwrap_or_default() {
+                "text" => "character(len=*), intent(in)".into(),
+                "array" => "integer(8), dimension(:)".into(),
+                "array<real>" => "real(8), dimension(:)".into(),
+                kind => format!("{}, value", declared_type(kind)),
             };
-            e.line(&line);
+            e.line(&format!("{parameter_kind} :: {parameter_name}"));
         }
         if returns == "text" {
             e.line(&format!("{} :: {result_name}", declared_type("text")));
