@@ -38,6 +38,8 @@ struct Result_ {
     text_scope: TextScope,
     host_null_aliases: HashSet<String>,
     output_null_alias: Option<String>,
+    host_error_aliases: HashSet<String>,
+    output_error_alias: Option<String>,
 }
 
 #[derive(Default)]
@@ -47,6 +49,7 @@ struct TextScope {
     default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
     null_aliases: HashSet<String>,
+    error_aliases: HashSet<String>,
     ordinary_do: HashSet<String>,
     stepped_do: HashSet<String>,
 }
@@ -78,6 +81,7 @@ impl ParserDialect for Fortran {
         specification(p, &mut items)?;
         let state = p.state::<Result_>();
         state.host_null_aliases = state.text_scope.null_aliases.clone();
+        state.host_error_aliases = state.text_scope.error_aliases.clone();
         items.extend(statements_until(
             p,
             &|p| p.is("contains") || p.is("end"),
@@ -263,6 +267,9 @@ fn action_statement(p: &mut Parser, conditional: bool) -> Parsed {
 /// prints its text.
 fn fortran_write(p: &mut Parser) -> Parsed {
     p.expect("(")?;
+    if let Some(diagnostic) = read_diagnostic_write(p)? {
+        return Ok(diagnostic);
+    }
     let mut position = 0;
     let mut label = None;
     let mut advance = true;
@@ -301,6 +308,71 @@ fn fortran_write(p: &mut Parser) -> Parsed {
         Node::new("Call")
             .with("callee", callee)
             .with("arguments", vec![text(value)]),
+    ))
+}
+
+fn read_diagnostic_write(p: &mut Parser) -> Parsed<Option<Node>> {
+    let unit_offset = if p.is("unit") && p.is_at("=", 1) {
+        2
+    } else {
+        0
+    };
+    let unit = p.peek(unit_offset).clone();
+    if unit.kind != TokenType::Name
+        || !p
+            .state::<Result_>()
+            .text_scope
+            .error_aliases
+            .contains(&unit.value.to_ascii_lowercase())
+    {
+        return Ok(None);
+    }
+    p.position += unit_offset + 1;
+    p.expect(",")?;
+    if p.accept("fmt") {
+        p.expect("=")?;
+    }
+    let format = p.next()?;
+    if format.kind != TokenType::Text || !format.value.eq_ignore_ascii_case("(A)") {
+        return Err(GrammarError::syntax(
+            "Fortran standard error requires the (A) text format",
+            format.line,
+        ));
+    }
+    let newline = if p.accept(",") {
+        p.expect("advance")?;
+        p.expect("=")?;
+        let advance = p.next()?;
+        match (advance.kind, advance.value.to_ascii_lowercase().as_str()) {
+            (TokenType::Text, "yes") => true,
+            (TokenType::Text, "no") => false,
+            _ => {
+                return Err(GrammarError::syntax(
+                    "Fortran standard error requires explicit advance mode",
+                    advance.line,
+                ));
+            }
+        }
+    } else {
+        true
+    };
+    p.expect(")")?;
+    let literal = p.next()?;
+    if literal.kind != TokenType::Text
+        || !matches!(
+            p.kind(0),
+            TokenType::Newline | TokenType::Comment | TokenType::End
+        )
+    {
+        return Err(GrammarError::syntax(
+            "Fortran standard error requires one literal text item",
+            literal.line,
+        ));
+    }
+    Ok(Some(
+        Node::new("PrintError")
+            .with("value", text(literal.value))
+            .with("newline", newline),
     ))
 }
 
@@ -611,12 +683,13 @@ fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String
     let mut types = HashMap::new();
     let mut scope = TextScope {
         null_aliases: p.state::<Result_>().host_null_aliases.clone(),
+        error_aliases: p.state::<Result_>().host_error_aliases.clone(),
         ..TextScope::default()
     };
     loop {
         p.skip_lines();
         if p.accept("use") {
-            if !read_null_import(p, &mut scope) {
+            if !read_null_import(p, &mut scope) && !read_error_import(p, &mut scope) {
                 let module = p.expect_name()?;
                 items.push(Node::new("Import").with("text", format!("use {module}")));
             }
@@ -652,6 +725,46 @@ fn read_null_import(p: &mut Parser, scope: &mut TextScope) -> bool {
     true
 }
 
+fn read_error_import(p: &mut Parser, scope: &mut TextScope) -> bool {
+    let module_offset = if p.is(",") {
+        if !p.is_at("intrinsic", 1) || !p.is_at("::", 2) {
+            return false;
+        }
+        3
+    } else {
+        usize::from(p.is("::"))
+    };
+    let prefix = ["iso_fortran_env", ",", "only", ":"];
+    if !prefix
+        .iter()
+        .enumerate()
+        .all(|(offset, token)| p.is_at(token, module_offset + offset))
+    {
+        return false;
+    }
+    let alias_offset = module_offset + prefix.len();
+    let unit_offset = alias_offset
+        + if p.is_at("=>", alias_offset + 1) {
+            2
+        } else {
+            0
+        };
+    if p.kind(alias_offset) != TokenType::Name
+        || !p.is_at("error_unit", unit_offset)
+        || !matches!(
+            p.kind(unit_offset + 1),
+            TokenType::Newline | TokenType::Comment
+        )
+    {
+        return false;
+    }
+    scope
+        .error_aliases
+        .insert(p.value(alias_offset).to_ascii_lowercase());
+    p.position += unit_offset + 1;
+    true
+}
+
 fn declaration(
     p: &mut Parser,
     types: &mut HashMap<String, &'static str>,
@@ -671,6 +784,7 @@ fn declaration(
     loop {
         let binding = p.expect_name()?.to_ascii_lowercase();
         scope.null_aliases.remove(&binding);
+        scope.error_aliases.remove(&binding);
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
         }
@@ -731,9 +845,11 @@ fn procedure(p: &mut Parser) -> Parsed {
     }
     p.state::<Result_>().name = Some(result.clone());
     let types = specification(p, &mut Vec::new())?;
-    let aliases = &mut p.state::<Result_>().text_scope.null_aliases;
+    let scope = &mut p.state::<Result_>().text_scope;
     for local in names.iter().chain(std::iter::once(&result)) {
-        aliases.remove(&local.to_ascii_lowercase());
+        let binding = local.to_ascii_lowercase();
+        scope.null_aliases.remove(&binding);
+        scope.error_aliases.remove(&binding);
     }
     let body = statements_until(p, &|p| p.is("end"), false)?;
     p.expect("end")?;
@@ -914,6 +1030,31 @@ impl EmitterDialect for Fortran {
         })
     }
 
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let text = value
+            .str("value")
+            .filter(|text| value.is("Text") && !text.contains(['\0', '\n', '\r']))
+            .ok_or_else(|| {
+                GrammarError::new(
+                    "Fortran standard error requires a single-line text literal without NUL",
+                )
+            })?;
+        let alias = e
+            .current_state::<Result_>()
+            .and_then(|state| state.output_error_alias.as_deref())
+            .ok_or_else(|| GrammarError::new("Missing Fortran standard error import"))?;
+        let advance = if statement.flag("newline") == Some(true) {
+            ""
+        } else {
+            ", advance='no'"
+        };
+        Ok(format!(
+            "write ({alias}, '(A)'{advance}) {}",
+            self.quote(e, text)
+        ))
+    }
+
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         if statement.is("Evaluate") {
             let call = e.expression(field(statement, "expression")?)?;
@@ -1039,11 +1180,19 @@ impl EmitterDialect for Fortran {
         }
         e.line("program main");
         e.depth += 1;
-        if let Some(alias) = null_alias(program) {
+        if let Some(alias) = output_alias(program, "ut_text_nul", |item| {
+            item.is("Text") && item.str("value").is_some_and(|text| text.contains('\0'))
+        }) {
             e.line(&format!(
                 "use, intrinsic :: iso_c_binding, only: {alias} => c_null_char"
             ));
             e.state::<Result_>().output_null_alias = Some(alias);
+        }
+        if let Some(alias) = output_alias(program, "ut_error_unit", |item| item.is("PrintError")) {
+            e.line(&format!(
+                "use, intrinsic :: iso_fortran_env, only: {alias} => error_unit"
+            ));
+            e.state::<Result_>().output_error_alias = Some(alias);
         }
         for text in program.texts("libraryImports") {
             e.line(&text);
@@ -1105,21 +1254,20 @@ impl EmitterDialect for Fortran {
     }
 }
 
-fn null_alias(program: &Node) -> Option<String> {
+fn output_alias(program: &Node, base: &str, is_needed: impl Fn(&Node) -> bool) -> Option<String> {
     let mut names = HashSet::new();
-    let mut uses_null = false;
+    let mut needed = false;
     walk(program, |item| {
-        uses_null |= item.is("Text") && item.str("value").is_some_and(|text| text.contains('\0'));
+        needed |= is_needed(item);
         for field in ["name", "callee", "variable"] {
             if let Some(binding) = item.str(field) {
                 names.insert(binding.to_ascii_lowercase());
             }
         }
     });
-    if !uses_null {
+    if !needed {
         return None;
     }
-    let base = "ut_text_nul";
     let mut alias = base.to_owned();
     let mut index = 2;
     while names.contains(&alias) {

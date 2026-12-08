@@ -42,12 +42,13 @@ const nullImportPrefix = [
   ':',
 ];
 
-const fortranScope = (hostNullAliases) => ({
+const fortranScope = (hostScope) => ({
   types: Object.create(null),
   byteText: new Set(),
   defaultIntegers: new Set(),
   intrinsics: new Set(),
-  nullAliases: new Set(hostNullAliases),
+  nullAliases: new Set(hostScope?.nullAliases),
+  errorAliases: new Set(hostScope?.errorAliases),
   ordinaryDo: new Set(),
   steppedDo: new Set(),
 });
@@ -69,8 +70,42 @@ function readNullImport(parser, scope) {
   return true;
 }
 
+function readErrorImport(parser, scope) {
+  const moduleOffset = parser.is(',') ? 3 : Number(parser.is('::'));
+  if (
+    (moduleOffset === 3 &&
+      (!parser.is('intrinsic', 1) || !parser.is('::', 2))) ||
+    !['iso_fortran_env', ',', 'only', ':'].every((token, offset) =>
+      parser.is(token, moduleOffset + offset)
+    )
+  ) {
+    return false;
+  }
+  const aliasOffset = moduleOffset + 4;
+  const alias = parser.peek(aliasOffset);
+  const renamed = parser.is('=>', aliasOffset + 1);
+  const unitOffset = aliasOffset + (renamed ? 2 : 0);
+  if (
+    alias.type !== 'name' ||
+    !parser.is('error_unit', unitOffset) ||
+    !['newline', 'comment'].includes(parser.peek(unitOffset + 1).type)
+  ) {
+    return false;
+  }
+  scope.errorAliases.add(alias.value.toLowerCase());
+  parser.position += unitOffset + 1;
+  return true;
+}
+
 function readDeclaration(parser, scope) {
-  const { types, byteText, defaultIntegers, intrinsics, nullAliases } = scope;
+  const {
+    types,
+    byteText,
+    defaultIntegers,
+    intrinsics,
+    nullAliases,
+    errorAliases,
+  } = scope;
   const head = parser.next().value.toLowerCase();
   const type = typeWords[head];
   let modifiers = '';
@@ -83,6 +118,7 @@ function readDeclaration(parser, scope) {
     const binding = parser.expectName().toLowerCase();
     types[binding] = type;
     nullAliases.delete(binding);
+    errorAliases.delete(binding);
     if (head === 'integer' && modifiers === '') {
       defaultIntegers.add(binding);
     }
@@ -93,6 +129,58 @@ function readDeclaration(parser, scope) {
       byteText.add(binding);
     }
   } while (parser.accept(','));
+}
+
+function readDiagnosticWrite(parser) {
+  const unitOffset = parser.is('unit') && parser.is('=', 1) ? 2 : 0;
+  const unit = parser.peek(unitOffset);
+  if (
+    unit.type !== 'name' ||
+    !parser.fortranTextScope.errorAliases.has(unit.value.toLowerCase())
+  ) {
+    return undefined;
+  }
+  parser.position += unitOffset + 1;
+  parser.expect(',');
+  if (parser.accept('fmt')) {
+    parser.expect('=');
+  }
+  const formatToken = parser.next();
+  if (
+    formatToken.type !== 'text' ||
+    formatToken.value.toLowerCase() !== '(a)'
+  ) {
+    throw new SyntaxError(
+      'Fortran standard error requires the (A) text format',
+      formatToken.line
+    );
+  }
+  let newline = true;
+  if (parser.accept(',')) {
+    parser.expect('advance');
+    parser.expect('=');
+    const advance = parser.next();
+    const mode = advance.value.toLowerCase();
+    if (advance.type !== 'text' || !['yes', 'no'].includes(mode)) {
+      throw new SyntaxError(
+        'Fortran standard error requires explicit advance mode',
+        advance.line
+      );
+    }
+    newline = mode === 'yes';
+  }
+  parser.expect(')');
+  const token = parser.next();
+  if (
+    token.type !== 'text' ||
+    !['newline', 'comment', 'end'].includes(parser.peek().type)
+  ) {
+    throw new SyntaxError(
+      'Fortran standard error requires one literal text item',
+      token.line
+    );
+  }
+  return node('PrintError', { value: textNode(token.value), newline });
 }
 
 function fitsInteger(value) {
@@ -225,6 +313,10 @@ const output = (Base) =>
     // statement prints its text.
     fortranWrite() {
       this.expect('(');
+      const diagnostic = readDiagnosticWrite(this);
+      if (diagnostic) {
+        return diagnostic;
+      }
       let position = 0;
       let label;
       let advance = true;
@@ -558,7 +650,7 @@ const parser = (Base) =>
       this.expect('program');
       this.skipLine();
       this.specification(items);
-      this.fortranHostNullAliases = this.fortranTextScope.nullAliases;
+      this.fortranHostScope = this.fortranTextScope;
       items.push(
         ...this.statementsUntil(
           () => this.is('contains') || this.is('end'),
@@ -621,12 +713,12 @@ const parser = (Base) =>
     // use, implicit none and declarations, which the first assignments
     // declare again; the types of dummy arguments are returned.
     specification(items) {
-      const scope = fortranScope(this.fortranHostNullAliases);
+      const scope = fortranScope(this.fortranHostScope);
       this.fortranTextScope = scope;
       while (true) {
         this.skipLines();
         if (this.accept('use')) {
-          if (!readNullImport(this, scope)) {
+          if (!readNullImport(this, scope) && !readErrorImport(this, scope)) {
             items.push(node('Import', { text: `use ${this.expectName()}` }));
           }
         } else if (this.is('implicit')) {
@@ -677,6 +769,7 @@ const parser = (Base) =>
       const types = this.specification([]);
       for (const local of [...names, this.result]) {
         this.fortranTextScope.nullAliases.delete(local.toLowerCase());
+        this.fortranTextScope.errorAliases.delete(local.toLowerCase());
       }
       const body = this.statementsUntil(() => this.is('end'));
       this.expect('end');
@@ -716,6 +809,16 @@ const statementEmitter = (Base) =>
       return newline
         ? `print ${format}, ${items}`
         : `write (*, ${format}, advance='no') ${items}`;
+    }
+
+    printError({ value, newline }) {
+      if (value.kind !== 'Text' || /[\0\n\r]/u.test(value.value)) {
+        throw new Error(
+          'Fortran standard error requires a single-line text literal without NUL'
+        );
+      }
+      const advance = newline ? '' : ", advance='no'";
+      return `write (${this.errorAlias}, '(A)'${advance}) ${this.quote(value.value)}`;
     }
 
     statement(statement) {
@@ -913,7 +1016,6 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.textBuilder = nameTextBuilder(program, this.id);
-      this.nullAlias = nullAlias(program);
       prepareRuntimeOperations(this, program);
       this.comments(program, 'comments');
       if (program.comments.length) {
@@ -921,11 +1023,7 @@ const emitter = (Base) =>
       }
       this.line('program main');
       this.depth += 1;
-      if (this.nullAlias) {
-        this.line(
-          `use, intrinsic :: iso_c_binding, only: ${this.nullAlias} => c_null_char`
-        );
-      }
+      emitOutputImports(this, program);
       for (const text of program.libraryImports ?? []) {
         this.line(text);
       }
@@ -981,23 +1079,43 @@ const emitter = (Base) =>
     }
   };
 
-function nullAlias(program) {
+function emitOutputImports(emitter, program) {
+  emitter.nullAlias = outputAlias(
+    program,
+    'ut_text_nul',
+    (item) => item.kind === 'Text' && item.value.includes('\0')
+  );
+  emitter.errorAlias = outputAlias(
+    program,
+    'ut_error_unit',
+    (item) => item.kind === 'PrintError'
+  );
+  if (emitter.nullAlias) {
+    emitter.line(
+      `use, intrinsic :: iso_c_binding, only: ${emitter.nullAlias} => c_null_char`
+    );
+  }
+  if (emitter.errorAlias) {
+    emitter.line(
+      `use, intrinsic :: iso_fortran_env, only: ${emitter.errorAlias} => error_unit`
+    );
+  }
+}
+
+function outputAlias(program, base, isNeeded) {
   const names = new Set();
-  let usesNull = false;
+  let needed = false;
   walk(program, (item) => {
-    if (item.kind === 'Text' && item.value.includes('\0')) {
-      usesNull = true;
-    }
+    needed ||= isNeeded(item);
     for (const binding of [item.name, item.callee, item.variable]) {
       if (typeof binding === 'string') {
         names.add(binding.toLowerCase());
       }
     }
   });
-  if (!usesNull) {
+  if (!needed) {
     return undefined;
   }
-  const base = 'ut_text_nul';
   let alias = base;
   for (let index = 2; names.has(alias); index += 1) {
     alias = base + index;

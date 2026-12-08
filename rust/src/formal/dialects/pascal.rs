@@ -9,7 +9,7 @@ use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
 use crate::formal::stepped_range::{DESCENDING_RANGE_ERROR, literal_range_bound};
 use crate::meta::names::neutral_name;
-use crate::meta::{GrammarError, Node, add, block, name, number, rewrite, walk};
+use crate::meta::{GrammarError, Node, add, block, name, number, rewrite, text, walk};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct Pascal;
@@ -129,6 +129,9 @@ impl ParserDialect for Pascal {
         if let Some(transfer) = loop_transfer(p) {
             return Ok(transfer);
         }
+        if let Some(output) = read_diagnostic_output(p)? {
+            return Ok(output);
+        }
         let mut expression = Parser::called(p.expression()?);
         if let Some(spelling) = expression.str("callee").and_then(|callee| {
             p.state::<PascalScope>()
@@ -139,6 +142,60 @@ impl ParserDialect for Pascal {
         }
         Ok(Node::new("Evaluate").with("expression", expression))
     }
+}
+
+fn read_diagnostic_output(p: &mut Parser) -> Parsed<Option<Node>> {
+    let action = p.value(2).to_ascii_lowercase();
+    let prefix = ["system", ".", &action, "(", "system", ".", "stderr", ","];
+    if !matches!(action.as_str(), "write" | "writeln") || !matches_prefix(p, &prefix) {
+        return Ok(None);
+    }
+    p.position += prefix.len();
+    let mut output = String::new();
+    loop {
+        if matches_prefix(p, &["system", ".", "chr", "("]) {
+            p.position += 4;
+            let code = p.next()?;
+            let character = match (code.kind, code.value.as_str()) {
+                (TokenType::Number, "0") => '\0',
+                (TokenType::Number, "10") => '\n',
+                (TokenType::Number, "13") => '\r',
+                _ => {
+                    return Err(GrammarError::syntax(
+                        "Unsupported Pascal standard error character",
+                        code.line,
+                    ));
+                }
+            };
+            p.expect(")")?;
+            output.push(character);
+        } else {
+            let token = p.next()?;
+            if token.kind != TokenType::Text {
+                return Err(GrammarError::syntax(
+                    "Pascal standard error requires literal text",
+                    token.line,
+                ));
+            }
+            output.push_str(&token.value);
+        }
+        if !p.accept(",") {
+            break;
+        }
+    }
+    p.expect(")")?;
+    Ok(Some(
+        Node::new("PrintError")
+            .with("value", text(output))
+            .with("newline", action == "writeln"),
+    ))
+}
+
+fn matches_prefix(p: &Parser, prefix: &[&str]) -> bool {
+    prefix
+        .iter()
+        .enumerate()
+        .all(|(offset, token)| p.is_at(token, offset))
 }
 
 fn loop_transfer(p: &mut Parser) -> Option<Node> {
@@ -456,6 +513,31 @@ impl EmitterDialect for Pascal {
             "Write"
         };
         Ok(format!("{call}({written});"))
+    }
+
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let literal = value
+            .str("value")
+            .filter(|_| value.is("Text"))
+            .ok_or_else(|| GrammarError::new("Pascal standard error requires literal text"))?;
+        let mut parts = Vec::new();
+        let mut start = 0;
+        for (end, character) in literal.match_indices(['\0', '\n', '\r']) {
+            parts.push(self.quote(e, &literal[start..end]));
+            parts.push(format!("System.Chr({})", character.as_bytes()[0]));
+            start = end + character.len();
+        }
+        parts.push(self.quote(e, &literal[start..]));
+        let call = if statement.flag("newline") == Some(true) {
+            "WriteLn"
+        } else {
+            "Write"
+        };
+        Ok(format!(
+            "System.{call}(System.StdErr, {});",
+            parts.join(", ")
+        ))
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {

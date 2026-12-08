@@ -2,7 +2,15 @@
 // their own var sections, and a main block between begin and end.
 
 import { neutralName } from '../../meta/names.js';
-import { add, block, node, number, rewrite, walk } from '../../meta/tree.js';
+import {
+  add,
+  block,
+  node,
+  number,
+  rewrite,
+  text,
+  walk,
+} from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { buildsText } from '../text-building.js';
@@ -90,6 +98,52 @@ function functionBody(body, routine, type, tokens) {
   return block([result, ...statements]);
 }
 
+function readDiagnosticOutput(parser) {
+  const action = parser.peek(2).value.toLowerCase();
+  if (
+    !['write', 'writeln'].includes(action) ||
+    !['system', '.', action, '(', 'system', '.', 'stderr', ','].every(
+      (token, offset) => parser.is(token, offset)
+    )
+  ) {
+    return undefined;
+  }
+  parser.position += 8;
+  let output = '';
+  do {
+    if (
+      ['system', '.', 'chr', '('].every((token, offset) =>
+        parser.is(token, offset)
+      )
+    ) {
+      parser.position += 4;
+      const code = parser.next();
+      if (code.type !== 'number' || !['0', '10', '13'].includes(code.value)) {
+        throw new SyntaxError(
+          'Unsupported Pascal standard error character',
+          code.line
+        );
+      }
+      parser.expect(')');
+      output += String.fromCharCode(Number(code.value));
+    } else {
+      const token = parser.next();
+      if (token.type !== 'text') {
+        throw new SyntaxError(
+          'Pascal standard error requires literal text',
+          token.line
+        );
+      }
+      output += token.value;
+    }
+  } while (parser.accept(','));
+  parser.expect(')');
+  return node('PrintError', {
+    value: text(output),
+    newline: action === 'writeln',
+  });
+}
+
 // Statements: if, while, for, loop transfers, Exit, assignments and calls.
 const statements = (Base) =>
   class PascalStatements extends Base {
@@ -126,9 +180,9 @@ const statements = (Base) =>
           value: this.expression(),
         });
       }
-      const transfer = this.loopTransfer();
-      if (transfer) {
-        return transfer;
+      const builtin = this.loopTransfer() ?? readDiagnosticOutput(this);
+      if (builtin) {
+        return builtin;
       }
       const expression = this.called(this.expression());
       const spelling = this.pascalLoopOverrides.get(
@@ -326,12 +380,22 @@ const parser = (Base) =>
     hasPascalImports = false;
   };
 
+function formatDiagnosticOutput(emitter, { value, newline }) {
+  if (value.kind !== 'Text') {
+    throw new Error('Pascal standard error requires literal text');
+  }
+  const parts = value.value.split(/([\0\n\r])/u);
+  const written = parts.map((part, index) =>
+    index % 2 ? `System.Chr(${part.charCodeAt(0)})` : emitter.quote(part)
+  );
+  return `System.${newline ? 'WriteLn' : 'Write'}(System.StdErr, ${written.join(', ')});`;
+}
+
 const emitter = (Base) =>
   class PascalEmitter extends Base {
     quote(value) {
-      const lines = value
-        .split('\n')
-        .map((line) => `'${line.replace(/'/g, "''")}'`);
+      const quoted = value.replace(/'/g, "''");
+      const lines = quoted.split('\n').map((line) => `'${line}'`);
       return lines.length === 1
         ? lines[0]
         : `System.Concat(${lines.join(', System.Chr(10), ')})`;
@@ -350,6 +414,10 @@ const emitter = (Base) =>
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       const written = parts.map((part) => this.printed(part)).join(', ');
       return `${newline ? 'WriteLn' : 'Write'}(${written});`;
+    }
+
+    printError(statement) {
+      return formatDiagnosticOutput(this, statement);
     }
 
     program(program) {

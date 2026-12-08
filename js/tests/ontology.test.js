@@ -161,6 +161,41 @@ it('preserves standard error through dialect-specific destinations', () => {
   }
 });
 
+it('preserves Pascal and Fortran diagnostic text streams', () => {
+  const { source: reference, sources } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
+  );
+  const mixed = 'console.log("out");\nprocess.stderr.write("café {raw}");\n';
+  for (const language of ['fortran', 'pascal']) {
+    const read = checkEquivalence(translator, {
+      source: sources[language],
+      from: language,
+      to: 'javascript',
+      translation: reference,
+    });
+    assert.ok(
+      read.equivalent,
+      `${language}: ${JSON.stringify(read.differences)}`
+    );
+    const write = checkEquivalence(translator, {
+      source:
+        language === 'pascal'
+          ? mixed.replace('{raw}', '{raw}\\r\\n\\0')
+          : `let ut_error_unit = 7;\n${mixed}`,
+      from: 'javascript',
+      to: language,
+    });
+    assert.ok(
+      write.equivalent,
+      `${language}: ${JSON.stringify(write.differences)}`
+    );
+  }
+  assert.throws(
+    () => translator.toMeta(sources.fortran.replace('(A)', '(I0)'), 'fortran'),
+    /standard error requires the \(A\) text format/u
+  );
+});
+
 it('preserves literal standard error written through native stream arguments', () => {
   const { source: reference, sources } = JSON.parse(
     readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))

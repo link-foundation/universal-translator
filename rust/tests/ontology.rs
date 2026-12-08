@@ -139,6 +139,43 @@ process.stderr.write("café 'raw'%\\n");"#;
 }
 
 #[test]
+fn preserves_pascal_and_fortran_diagnostic_text_streams() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    for (language, mixed) in [
+        (
+            "fortran",
+            "let ut_error_unit = 7;\nconsole.log(\"out\");\nprocess.stderr.write(\"café {raw}\");",
+        ),
+        (
+            "pascal",
+            "console.log(\"out\");\nprocess.stderr.write(\"café {raw}\\r\\n\\0\");",
+        ),
+    ] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    let unsupported = task["sources"]["fortran"]
+        .as_str()
+        .unwrap()
+        .replace("(A)", "(I0)");
+    let error = translator.to_meta(&unsupported, "fortran").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("standard error requires the (A) text format"),
+        "{error}"
+    );
+}
+
+#[test]
 fn preserves_literal_standard_error_through_native_stream_arguments() {
     let translator = Translator::new();
     let task: serde_json::Value =
