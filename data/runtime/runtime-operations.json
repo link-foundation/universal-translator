@@ -33,6 +33,7 @@
     "TextLength": "def @NAME@(text):\n    return len(text.decode(\"utf-8\").encode(\"utf-32-le\")) // 4"
   },
   "ruby": {
+    "RandomBelow": "def @NAME@(limit)\n    Kernel.rand(limit)\nend",
     "TextUtf8Length": "def @NAME@(text)\n    text.encode(\"UTF-8\").bytesize\nend",
     "TextUtf16Length": "def @NAME@(text)\n    text.encode(\"UTF-16LE\").bytesize / 2\nend",
     "TextLength": "def @NAME@(text)\n    text.length\nend",
@@ -194,6 +195,7 @@
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"
   },
   "lua": {
+    "RandomBelow": "local function @NAME@(limit)\n    return math.random(0, limit - 1)\nend",
     "TextUtf8Length": "local function @NAME@(text)\n    return #text\nend",
     "TextLength": "local function @NAME@(text)\n    local _, continuation = text:gsub(\"[\\128-\\191]\", \"\")\n    return #text - continuation\nend",
     "TextItem": "local function @NAME@(text, index)\n    if index < 0 then return \"\" end\n    for value in text:gmatch(\"[^\\128-\\191][\\128-\\191]*\") do\n        if index == 0 then return value end\n        index = index - 1\n    end\n    return \"\"\nend",

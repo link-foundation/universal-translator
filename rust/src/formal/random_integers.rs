@@ -1,10 +1,10 @@
 use super::versions::split_version;
 use crate::meta::runtime_operations::{is_random_bound, operation};
-use crate::meta::{Node, Settings, rewrite_opt, walk};
+use crate::meta::{Node, Settings, number, rewrite_opt, walk};
 
 const PYTHON_IMPORT: &str = "from random import randrange";
 
-fn ecma_bound(current: &Node) -> Option<&Node> {
+fn ecma_bound(current: &Node) -> Option<Node> {
     if !current.is("Call") || current.str("callee") != Some("Math.floor") {
         return None;
     }
@@ -21,18 +21,49 @@ fn ecma_bound(current: &Node) -> Option<&Node> {
         && draw.str("callee") == Some("Math.random")
         && draw.nodes("arguments").is_empty()
         && is_random_bound(bound))
-    .then_some(bound)
+    .then(|| bound.clone())
 }
 
-fn python_bound(current: &Node) -> Option<&Node> {
-    if !current.is("Call") || current.str("callee") != Some("randrange") {
+fn unary_bound(current: &Node, callee: &str) -> Option<Node> {
+    if !current.is("Call") || current.str("callee") != Some(callee) {
         return None;
     }
     let args = current.nodes("arguments");
     let [bound] = args.as_slice() else {
         return None;
     };
-    is_random_bound(bound).then_some(*bound)
+    is_random_bound(bound).then(|| (*bound).clone())
+}
+
+fn python_bound(current: &Node) -> Option<Node> {
+    unary_bound(current, "randrange")
+}
+
+fn ruby_bound(current: &Node) -> Option<Node> {
+    unary_bound(current, "rand")
+}
+
+fn lua_bound(current: &Node) -> Option<Node> {
+    if !current.is("Call") || current.str("callee") != Some("math.random") {
+        return None;
+    }
+    let args = current.nodes("arguments");
+    let [first, last] = args.as_slice() else {
+        return None;
+    };
+    if ![first, last]
+        .iter()
+        .all(|value| value.is("Number") && value.str("type") != Some("real"))
+        || first.number("value") != Some(0.0)
+    {
+        return None;
+    }
+    let last = last.number("value")?;
+    if last < 0.0 {
+        return None;
+    }
+    let bound = number(last + 1.0);
+    is_random_bound(&bound).then_some(bound)
 }
 
 fn includes_word(line: &str, word: &str) -> bool {
@@ -85,37 +116,79 @@ fn unused_python_random_reference(current: &Node) -> bool {
         || root_is_randrange("name")
 }
 
-// Keep native calls intact when the program can replace a builtin or the
-// imported name survives as a value or a different randrange overload.
+fn lua_random_can_change(current: &Node) -> bool {
+    let reference = current
+        .str("name")
+        .or_else(|| current.str("callee"))
+        .unwrap_or_default();
+    let root = reference.split('.').next().unwrap_or_default();
+    (!current.is("Call") && root == "math")
+        || current.str("callee") == Some("math.randomseed")
+        || (current.str("callee") == Some("math.random") && lua_bound(current).is_none())
+        || matches!(root, "_G" | "_ENV" | "debug" | "package")
+        || matches!(
+            current.str("callee"),
+            Some("require" | "dofile" | "load" | "loadfile" | "loadstring" | "setfenv")
+        )
+}
+
+fn ruby_random_can_change(current: &Node) -> bool {
+    matches!(current.str("name"), Some("rand" | "Kernel"))
+        || matches!(
+            current.str("callee"),
+            Some(
+                "load"
+                    | "require"
+                    | "require_relative"
+                    | "srand"
+                    | "eval"
+                    | "class_eval"
+                    | "module_eval"
+                    | "define_method"
+                    | "alias_method"
+                    | "Kernel.srand"
+                    | "Kernel.rand"
+            )
+        )
+}
+
+type BoundReader = fn(&Node) -> Option<Node>;
+type BindingGuard = fn(&Node) -> bool;
+
+fn random_dialect(language: &str) -> Option<(&'static str, BoundReader, BindingGuard)> {
+    Some(match language {
+        "javascript" | "typescript" => ("Math", ecma_bound, ecma_pseudo_random_can_change),
+        "python" => ("randrange", python_bound, unused_python_random_reference),
+        "lua" => ("math", lua_bound, lua_random_can_change),
+        "ruby" => ("rand", ruby_bound, ruby_random_can_change),
+        _ => return None,
+    })
+}
+
+// Keep native calls intact when a program can replace the builtin or depends
+// on a native random API outside the portable operation.
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let (language, _) = split_version(&settings.from);
-    if !program.is("SourceProgram") || !matches!(language, "javascript" | "typescript" | "python") {
+    if !program.is("SourceProgram") {
         return program;
     }
+    let Some((binding, bound_of, unsafe_reference)) = random_dialect(language) else {
+        return program;
+    };
     let python = language == "python";
     let items = program.nodes("items");
     let mut blocked = if python {
         !python_owns_random_import(&items)
-    } else {
+    } else if language != "lua" {
         items.iter().any(|item| {
             item.is("Import")
-                && item
-                    .str("text")
-                    .is_some_and(|text| includes_word(text, "Math"))
+                && (language == "ruby"
+                    || item
+                        .str("text")
+                        .is_some_and(|text| includes_word(text, "Math")))
         })
-    };
-    let (bound_of, unsafe_reference, binding) = if python {
-        (
-            python_bound as fn(&Node) -> Option<&Node>,
-            unused_python_random_reference as fn(&Node) -> bool,
-            "randrange",
-        )
     } else {
-        (
-            ecma_bound as fn(&Node) -> Option<&Node>,
-            ecma_pseudo_random_can_change as fn(&Node) -> bool,
-            "Math",
-        )
+        false
     };
     let mut found = false;
     for item in items {
@@ -138,7 +211,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
             return None;
         }
         bound_of(&current)
-            .and_then(|bound| random_below.expression(vec![bound.clone()]))
+            .and_then(|bound| random_below.expression(vec![bound]))
             .or(Some(current))
     })
     .expect("recognition preserves the source program")

@@ -259,20 +259,20 @@ const execute = (command, args, execution, options) =>
       })
     : run(command, args, options);
 
-function runRandomReplay(tool, args, execution, driver, file) {
+function runRandomReplay(tool, args, execution, driver, file, options) {
   if (!execution?.randomDraws) {
-    return execute(tool, [...args, file], execution);
+    return execute(tool, [...args, file], execution, options);
   }
+  const { randomDraws } = execution;
+  const fixture =
+    driver === 'replay-random.lua'
+      ? [String(randomDraws.bound), randomDraws.values.join(',')]
+      : [JSON.stringify(randomDraws)];
   return execute(
     tool,
-    [
-      ...args,
-      join(folder, 'drivers', driver),
-      file,
-      JSON.stringify(execution.randomDraws),
-    ],
+    [...args, join(folder, 'drivers', driver), file, ...fixture],
     execution,
-    { timeout: 10_000 }
+    { ...options, timeout: 10_000 }
   );
 }
 
@@ -300,7 +300,7 @@ function runTypeScript(file, _library, execution) {
 }
 
 const runLua = (tool, file, execution) =>
-  execute(tool, [file], execution, {
+  runRandomReplay(tool, [], execution, 'replay-random.lua', file, {
     env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
   });
 
@@ -380,7 +380,8 @@ export const runners = {
   },
   ruby: {
     tool: 'ruby',
-    run: (file, _library, execution) => execute('ruby', [file], execution),
+    run: (file, _library, execution) =>
+      runRandomReplay('ruby', [], execution, 'replay-random.rb', file),
   },
   // Lua's require searches LUA_PATH, so the program's folder is added.
   lua: {
@@ -1048,7 +1049,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
     throw new Error('malformed random draw fixture');
   }
   const [base] = target.split('@');
-  if (!['javascript', 'typescript', 'python'].includes(base)) {
+  if (!['javascript', 'typescript', 'python', 'lua', 'ruby'].includes(base)) {
     throw new Error(`no native random replay for ${target}`);
   }
   return { ...prepareExecution(workdir, fixture), randomDraws };

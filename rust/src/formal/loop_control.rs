@@ -38,6 +38,8 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
         "continue" if id == "fortran" => Some("cycle"),
         "break" if id == "pascal" => Some("System.Break"),
         "continue" if id == "pascal" => Some("System.Continue"),
+        // Lua 5.1 requires break to be the last statement of its block.
+        "break" if id == "lua" => Some("do break end"),
         "break" if uses_next || conventional => Some("break"),
         "continue" if uses_next => Some("next"),
         "continue" if conventional => Some("continue"),
@@ -46,6 +48,9 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
 }
 
 pub(super) fn action(id: &str, surface: &str) -> Option<&'static str> {
+    if id == "lua" && surface == "break" {
+        return Some("break");
+    }
     ["break", "continue"]
         .into_iter()
         .find(|control| word(id, control) == Some(surface))

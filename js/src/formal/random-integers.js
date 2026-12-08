@@ -1,5 +1,5 @@
 import { isRandomBound, runtimeOperation } from '../meta/runtime-operations.js';
-import { rewrite, walk } from '../meta/tree.js';
+import { number, rewrite, walk } from '../meta/tree.js';
 import { splitVersion } from './versions.js';
 
 const isCall = (value, callee, arity) =>
@@ -20,11 +20,33 @@ function ecmaBound(current) {
     : undefined;
 }
 
-function pythonBound(current) {
-  return isCall(current, 'randrange', 1) && isRandomBound(current.arguments[0])
+function unaryBound(current, callee) {
+  return isCall(current, callee, 1) && isRandomBound(current.arguments[0])
     ? current.arguments[0]
     : undefined;
 }
+
+function luaBound(current) {
+  if (!isCall(current, 'math.random', 2)) {
+    return undefined;
+  }
+  const [first, last] = current.arguments;
+  if (
+    first.kind !== 'Number' ||
+    first.type === 'real' ||
+    first.value !== 0 ||
+    last.kind !== 'Number' ||
+    last.type === 'real' ||
+    last.value < 0
+  ) {
+    return undefined;
+  }
+  const bound = number(last.value + 1);
+  return isRandomBound(bound) ? bound : undefined;
+}
+
+const pythonBound = (current) => unaryBound(current, 'randrange');
+const rubyBound = (current) => unaryBound(current, 'rand');
 
 const pythonImport = 'from random import randrange';
 
@@ -62,28 +84,80 @@ function unusedPythonRandomReference(current) {
   );
 }
 
-// Keep native calls intact when the program can replace a builtin or the
-// imported name survives as a value or a different randrange overload.
+function luaRandomCanChange(current) {
+  const reference = current.name ?? current.callee ?? '';
+  return (
+    (current.kind !== 'Call' && /^math(?:\.|$)/u.test(reference)) ||
+    current.callee === 'math.randomseed' ||
+    (current.callee === 'math.random' && !luaBound(current)) ||
+    /^(?:_G|_ENV|debug|package)(?:\.|$)/u.test(reference) ||
+    ['require', 'dofile', 'load', 'loadfile', 'loadstring', 'setfenv'].includes(
+      current.callee
+    )
+  );
+}
+
+function rubyRandomCanChange({ name, callee }) {
+  return (
+    ['rand', 'Kernel'].includes(name) ||
+    [
+      'load',
+      'require',
+      'require_relative',
+      'srand',
+      'eval',
+      'class_eval',
+      'module_eval',
+      'define_method',
+      'alias_method',
+    ].includes(callee) ||
+    callee === 'Kernel.srand' ||
+    callee === 'Kernel.rand'
+  );
+}
+
+const ecma = {
+  binding: 'Math',
+  boundOf: ecmaBound,
+  unsafe: ecmaPseudoRandomCanChange,
+};
+const randomDialects = {
+  javascript: ecma,
+  typescript: ecma,
+  python: {
+    binding: 'randrange',
+    boundOf: pythonBound,
+    unsafe: unusedPythonRandomReference,
+  },
+  lua: { binding: 'math', boundOf: luaBound, unsafe: luaRandomCanChange },
+  ruby: { binding: 'rand', boundOf: rubyBound, unsafe: rubyRandomCanChange },
+};
+
+function importsCanChangeRandom(program, id) {
+  if (id === 'python') {
+    return !pythonOwnsRandomImport(program.items);
+  }
+  if (id === 'lua') {
+    return false;
+  }
+  return program.items.some(
+    ({ kind, text }) =>
+      kind === 'Import' && (id === 'ruby' || /\bMath\b/u.test(text))
+  );
+}
+
+// Keep native calls intact when a program can replace the builtin or depends
+// on a native random API outside the portable operation.
 export function recognizeRandomIntegers(program, { from } = {}) {
   const id = from && splitVersion(from).id;
-  if (
-    program.kind !== 'SourceProgram' ||
-    !['javascript', 'typescript', 'python'].includes(id)
-  ) {
+  const dialect = randomDialects[id];
+  if (program.kind !== 'SourceProgram' || !dialect) {
     return program;
   }
   const python = id === 'python';
-  const boundOf = python ? pythonBound : ecmaBound;
-  const unsafe = python
-    ? unusedPythonRandomReference
-    : ecmaPseudoRandomCanChange;
-  let blocked = python
-    ? !pythonOwnsRandomImport(program.items)
-    : program.items.some(
-        ({ kind, text }) => kind === 'Import' && /\bMath\b/u.test(text)
-      );
+  const { binding, boundOf, unsafe } = dialect;
+  let blocked = importsCanChangeRandom(program, id);
   let found = false;
-  const binding = python ? 'randrange' : 'Math';
   walk(program.items, (current) => {
     found ||= Boolean(boundOf(current));
     blocked ||=

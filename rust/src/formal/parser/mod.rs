@@ -830,6 +830,15 @@ impl Parser {
         } else {
             String::new()
         };
+        if self.syntax.id == "lua"
+            && word == "do"
+            && self.value(1) == "break"
+            && self.value(2) == "end"
+        {
+            self.position += 3;
+            self.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", "break"));
+        }
         if let Some(action) = super::loop_control::action(self.syntax.id, &word) {
             self.position += 1;
             self.end_statement()?;

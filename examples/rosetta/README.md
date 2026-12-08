@@ -287,12 +287,15 @@ the independent source, the generated program, and the JavaScript
 read-back in both engines. The controlled fixtures name the second draw
 before printing it. Both engines translate and read back each profile,
 then replay the draws in the resulting JavaScript.
+Ruby uses `rand(20)`. Lua uses `math.random(0, 19)` because the
+single-argument form starts at 1. The Lua source runs on both Lua 5.1 and
+Lua 5.3.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
 ```sh
 bun experiments/issue-57-session/loops-break-random.mjs target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,python,python@2,python@3.5,python@3.12,python@3.13,typescript target/debug/universal-translator
+LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh controlled-loop-control
 ```
 

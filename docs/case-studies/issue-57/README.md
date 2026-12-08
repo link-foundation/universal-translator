@@ -774,3 +774,13 @@ checks, with recursive read-back and both draw sequences. Loops/Break
 covers 79 of 123 textual targets.
 [Controlled fixture builder](../../../experiments/issue-57-session/build-controlled-loop-control.mjs) ·
 [Verification log](data/2026-12-07-continuation/loops-break-controlled.log.gz)
+
+Ruby readers now recognize `rand(20)` and Lua readers recognize the
+inclusive `math.random(0, 19)` range. Both keep native calls when the
+program can replace or reseed the random function. The pinned Lua example
+used the one-argument form whose range starts at 1. The independent
+fixture starts at 0 as specified by the task. Lua output encloses each
+`break` in a `do` block so Lua 5.1 can compile trailing statements even
+when they are unreachable. Both engines now cover 82 of 123 textual
+targets for Loops/Break.
+[Before and after logs](data/2026-12-07-continuation/loops-break-lua-ruby.log.gz)

@@ -15,7 +15,7 @@ import {
   stepOperators,
   withLoops,
 } from './loop-parser.js';
-import { loopControlAction } from './loop-control.js';
+import { readLoopControl } from './loop-control.js';
 import { withFunctionForms } from './function-forms.js';
 import {
   arithmeticOperator,
@@ -795,10 +795,8 @@ class BaseParser {
       return node('Print', { value: text(token.value), newline: false });
     }
     const word = token.type === 'name' ? token.value : '';
-    const action = loopControlAction(this.syntax.id, word);
+    const action = readLoopControl(this, word);
     if (action) {
-      this.next();
-      this.endStatement();
       return node('LoopControl', { action });
     }
     const keywords = {

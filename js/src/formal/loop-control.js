@@ -33,6 +33,8 @@ const specialized = new Map([
   ['ada', { break: 'exit' }],
   ['bash', { break: 'builtin break', continue: 'builtin continue' }],
   ['fortran', { break: 'exit', continue: 'cycle' }],
+  // Lua 5.1 requires break to be the last statement of its block.
+  ['lua', { break: 'do break end' }],
   ['pascal', { break: 'System.Break', continue: 'System.Continue' }],
   ['perl', { break: 'last', continue: 'next' }],
   ['r', { break: 'break', continue: 'next' }],
@@ -47,9 +49,33 @@ export function loopControlWord(id, action) {
 }
 
 export function loopControlAction(id, word) {
+  if (id === 'lua' && word === 'break') {
+    return 'break';
+  }
   return ['break', 'continue'].find(
     (action) => loopControlWord(id, action) === word
   );
+}
+
+export function readLoopControl(parser, word) {
+  if (
+    parser.syntax.id === 'lua' &&
+    word === 'do' &&
+    parser.peek(1).value === 'break' &&
+    parser.peek(2).value === 'end'
+  ) {
+    parser.next();
+    parser.next();
+    parser.next();
+    parser.endStatement();
+    return 'break';
+  }
+  const action = loopControlAction(parser.syntax.id, word);
+  if (action) {
+    parser.next();
+    parser.endStatement();
+  }
+  return action;
 }
 
 export function rejectContinueBeforeUpdate(value) {

@@ -18,6 +18,9 @@
     }
   ],
   "sources": {
+    "lua": "while true do\n  local candidate = math.random(0, 19)\n  print(candidate)\n  if candidate == 10 then\n    break\n  end\n  print(math.random(0, 19))\nend\n",
+    "lua@5.1": "while true do\n  local candidate = math.random(0, 19)\n  print(candidate)\n  if candidate == 10 then\n    break\n  end\n  print(math.random(0, 19))\nend\n",
+    "ruby": "while true\n  value = rand(20)\n  puts value\n  if value == 10\n    break\n  end\n\n  other = rand(20)\n  puts other\nend\n",
     "javascript@es5": "/* eslint-disable no-var -- This fixture runs on Node 0.10. */\n\nwhile (true) {\n  var first = Math.floor(Math.random() * 20);\n  console.log(first);\n  if (first === 10) {\n    break;\n  }\n  console.log(Math.floor(Math.random() * 20));\n}\n",
     "python": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",
     "python@2": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",

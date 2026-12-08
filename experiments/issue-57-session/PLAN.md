@@ -702,3 +702,8 @@ remain open for Loops/Break.
 All 71 controlled profiles pass both generated and independent read-back and
 draw replay in both engines. Loops/Break covers 79 of 123 textual targets.
 [Verification log](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-controlled.log.gz)
+
+Both engines pass the two draw tapes with native Ruby, Lua 5.1 and Lua
+5.3 and preserve unrelated calls when the random binding or range differs.
+Loops/Break covers 82 of 123 textual targets.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-lua-ruby.log.gz)
