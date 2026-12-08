@@ -636,42 +636,13 @@ jobs:
           OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native examples and experiments" \
-            bash -e -c '
-              bun examples/programs/collections/verify-native.mjs --extended-arrays
-              bun examples/queries/verify-native.mjs
-              bun examples/objpak/verify-native.mjs
-              bun examples/printing/verify-native.mjs
-              bun examples/printing/verify-reals.mjs --require-all
-              bun examples/texts/verify-native.mjs
-              bun examples/texts/verify-growing.mjs
-              bun examples/arithmetic/verify-native.mjs
-              bun examples/arithmetic/verify-rounding.mjs --require-all
-              bun examples/runtime-headers/verify-native.mjs
-              bun experiments/verify-host-io.mjs
-              bun examples/translation/verify-portable-programs.mjs --native-logic
-              bun experiments/issue-57-session/native-runner-io.mjs bash php java c cpp go perl r fortran swift
-              bun experiments/issue-57-session/string-length.mjs - java,swift,go,dart,lua,php,perl,r,julia
-              bun experiments/issue-57-session/native-sql.mjs
-              OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
-              bun experiments/issue-16-cpp-member-calls.mjs
-              bun experiments/issue-16-c-stdio.mjs
-              bun experiments/issue-16-rust-print.mjs
-              bun experiments/issue-57-session/100-doors-fortran.mjs
-            '
+            bash scripts/check-native-examples.sh sources
 
       - name: Run native verification for focused binary examples and experiments
         if: matrix.target-group == 'other'
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native binary examples and experiments" \
-            bash -e -c '
-              bun experiments/issue-16-wasm-binary.mjs
-              bun experiments/issue-57-session/string-length-binaries.mjs
-              bun experiments/issue-57-session/repeat-a-string-binaries.mjs
-              bun experiments/issue-57-session/java-string-builders.mjs
-              bun experiments/issue-16-jvm-class.mjs
-              bun experiments/issue-57-session/jvm-stack-maps.mjs
-              bun experiments/issue-57-session/jvm-private-calls.mjs
-            '
+            bash scripts/check-native-examples.sh binaries
 
       - name: Verify native JVM and .NET program observations
         if: matrix.target-group == 'jvm-dotnet'
