@@ -193,6 +193,7 @@ pub(crate) fn emitter_dialect(language: &str) -> &'static dyn EmitterDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
+        "ruby" => &ruby::Ruby,
         "rust" => &rust::Rust,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,

@@ -139,3 +139,5 @@ Read equality comparisons of text handles in structured WebAssembly binaries. Ve
 Read Ruby methods whose final expression returns a value. Verify exact Unicode palindrome detection through independent Python, Ruby and WebAssembly programs.
 
 Read JVM class files that pass typed text handles to the shared Unicode scalar and standard I/O operations.
+
+Preserve discarded final expressions when rendering Ruby methods and refresh the machine-language golden files for text operations.

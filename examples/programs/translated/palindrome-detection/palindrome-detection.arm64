@@ -1,0 +1,198 @@
+// Check if a text reads the same in both directions
+
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "no"
+text_1: .asciz "yes"
+text_2: .asciz "\360\237\230\200a\360\237\230\200"
+text_3: .asciz "\360\237\230\200ab"
+text_4: .asciz ""
+
+    .text
+.type palindrome, %function
+palindrome:
+    .set palindrome.input, 0
+    .set palindrome.size, 8
+    .set palindrome.index, 16
+    .set palindrome.first, 24
+    .set palindrome.last, 32
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #48
+    mov x29, sp
+    str x0, [x29, #palindrome.input]
+// @types text text _ _ text text
+    ldr x0, [x29, #palindrome.input]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_length
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #palindrome.size]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #palindrome.index]
+.Lpalindrome_L1:
+    ldr x0, [x29, #palindrome.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #palindrome.size]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ge .Lpalindrome_L2
+    ldr x0, [x29, #palindrome.input]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #palindrome.index]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_at
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #palindrome.first]
+    ldr x0, [x29, #palindrome.input]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #palindrome.size]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #palindrome.index]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    sub x0, x0, x1
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    sub x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_at
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #palindrome.last]
+    ldr x0, [x29, #palindrome.first]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #palindrome.last]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.eq .Lpalindrome_L3
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =2
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #48
+    ldp x29, x30, [sp], #16
+    ret
+    b .Lpalindrome_L4
+.Lpalindrome_L3:
+.Lpalindrome_L4:
+    ldr x0, [x29, #palindrome.index]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #palindrome.index]
+    b .Lpalindrome_L1
+.Lpalindrome_L2:
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #48
+    ldp x29, x30, [sp], #16
+    ret
+.size palindrome, .-palindrome
+
+.type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    adrp x0, text_2
+    add x0, x0, :lo12:text_2
+    ldr x1, =9
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl palindrome
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    adrp x0, text_3
+    add x0, x0, :lo12:text_3
+    ldr x1, =6
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl palindrome
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    adrp x0, text_4
+    add x0, x0, :lo12:text_4
+    ldr x1, =0
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl palindrome
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

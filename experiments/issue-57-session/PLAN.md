@@ -490,3 +490,10 @@ operations and read and write standard streams through MachineHostIO. The
 standalone class passes four input/output cases on the JVM and in both lifted
 programs. Two altered classes prove that numeric and text slots stay distinct.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jvm-text-host.log.gz)
+
+Hosted CI found stale machine goldens and a Ruby round-trip regression.
+The regenerated goldens match their declared capabilities. Both Ruby writers
+preserve discarded tail expressions, while the readers still lift independent
+implicit returns, including expressions followed by comments. The focused Bun
+suite passed all 269 tests.
+[CI and local logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/47973780356-checks.log.gz)
