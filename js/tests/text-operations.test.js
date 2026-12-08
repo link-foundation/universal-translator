@@ -177,7 +177,7 @@ console.log(new TextEncoder().encode(text).length);
 });
 
 it('recovers all three text lengths from machine targets', () => {
-  const source = String.raw`const word = "\uFEFF\u0000😀e\u0301 ";
+  const source = `const word = "\\uFEFF\\u0000😀e\\u0301 ";
 console.log(Array.from(word).length);
 console.log(new TextEncoder().encode(word).length);
 console.log(word.length);`;

@@ -18,17 +18,17 @@ const palindrome = readFileSync(
   'examples/programs/palindrome-detection.js',
   'utf8'
 );
-const boundaryCases = String.raw`
-const word = "a\u0000😀e\u0301";
+const boundaryCases = `
+const word = "a\\u0000😀e\\u0301";
 console.log(ut_scalar_at(word, 1));
 console.log(ut_scalar_at(word, 2));
 console.log(ut_scalar_at(word, 4));
 console.log(ut_scalar_at(word, -1));
 console.log(ut_scalar_at(word, 5));
 console.log(ut_scalar_at(word, 9007199254740991));
-console.log(ut_scalar_compare("😀", "\uE000"));
+console.log(ut_scalar_compare("😀", "\\uE000"));
 console.log(ut_scalar_compare("cat", "catalog"));
-console.log(ut_scalar_compare("a\u0000b", "a\u0000"));
+console.log(ut_scalar_compare("a\\u0000b", "a\\u0000"));
 console.log(ut_scalar_compare(word, word));
 `;
 const source = palindrome + boundaryCases;

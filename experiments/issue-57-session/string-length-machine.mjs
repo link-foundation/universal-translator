@@ -47,7 +47,7 @@ for (const target of targets) {
 }
 
 const boundary = {
-  source: String.raw`const value = "\uFEFF\u0000😀e\u0301 ";
+  source: `const value = "\\uFEFF\\u0000😀e\\u0301 ";
 console.log(Array.from(value).length);
 console.log(new TextEncoder().encode(value).length);
 console.log(value.length);`,

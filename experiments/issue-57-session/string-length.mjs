@@ -132,7 +132,7 @@ console.log(new TextEncoder().encode(sample).length);
       [', 3', 3, 3],
       [', 7', 4, 7],
     ]) {
-      const sample = String.raw`std::string("a\0007😀"${arguments_})`;
+      const sample = `std::string("a\\0007😀"${arguments_})`;
       const source = independent.replace('report("")', `report(${sample})`);
       const runs = [{ stdout: `5\n7\n7\n28\n9\n14\n${scalars}\n${bytes}\n` }];
       assertBehavior(observeProgram, source, target, runs);
