@@ -611,3 +611,9 @@ The remaining six machine text profiles now have independent Loops/Continue
 sources. The native and recursive checks pass in both engines, bringing the
 task to 106 of 123 textual targets and both binary formats.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-machine-sources.log.gz)
+
+The hosted Bun job found stale matrix group assertions and dropped origins
+in counted machine loops. Both readers now map range setup and advance
+instructions to the loop header. The matrix budget tests include the two new
+loop-control groups. Twenty-four JavaScript and eight Rust tests passed.
+[Focused logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-source-mapping.log.gz)

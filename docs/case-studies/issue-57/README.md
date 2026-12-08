@@ -674,6 +674,8 @@ The pinned D program exposed a missing range form of `foreach`. Both parsers low
 
 The six machine text profiles that lacked task fixtures now have independent programs. The programs use the remainder to select newline or comma output before the shared counter update. Both engines pass native execution and recursive read-back for AArch64 and x86-64 GNU assembly, NASM, CIL, JVM assembly, and LLVM IR. The task now covers 106 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Verification logs](data/2026-12-07-continuation/loop-control-machine-sources.log.gz)
 
+The hosted Bun job caught a stale list of workflow matrix groups and missing source mappings for counted-loop setup and advance instructions. The two new matrix groups now participate in the budget checks. Both readers attach the instructions before and after the loop body to the reconstructed loop. The original source-ownership tests cover every machine target. The focused run passed 24 JavaScript and eight Rust tests. The hosted inventory still reported 1,792 incomplete contracts. [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47990324380/job/147221177959) · [Inventory job](https://github.com/link-foundation/universal-translator/actions/runs/47990324380/job/147220741692) · [Focused logs](data/2026-12-07-continuation/loop-control-source-mapping.log.gz)
+
 ## Reproduction
 
 ```sh

@@ -1005,7 +1005,7 @@ impl<'a> FunctionLifting<'a> {
                 )));
             }
         }
-        let statement = if let Some(range) =
+        let (mut statement, origins) = if let Some(range) =
             read_machine_range(self.item, &self.slot_spans, index, exit)
             && let Some(cursor) = self.names.get(range.cursor)
             && let Some(variable) = self.names.get(range.variable)
@@ -1023,32 +1023,40 @@ impl<'a> FunctionLifting<'a> {
                 exit: &found.false_label,
             };
             let body = self.block(range.body_start, range.body_end, &scope, Some(targets))?;
-            Node::new("CountingLoop")
+            let statement = Node::new("CountingLoop")
                 .with("variable", variable.clone())
                 .with("start", range.start)
                 .with("end", range.end)
                 .with_opt("step", range.step)
-                .with("body", body)
+                .with("body", body);
+            let mut origins = lifted
+                .statements
+                .pop()
+                .iter()
+                .flat_map(expression_origins)
+                .collect::<Vec<_>>();
+            for instruction in self.item.code[index..range.body_start]
+                .iter()
+                .chain(&self.item.code[range.body_end..=exit])
+            {
+                origins.extend(instruction_origins(instruction));
+            }
+            (statement, origins)
         } else {
             let targets = LoopTargets {
                 restart: Some(&top),
                 exit: &found.false_label,
             };
             let body = self.block(found.end, exit - 1, &lifted.scope, Some(targets))?;
-            Node::new("While")
+            let statement = Node::new("While")
                 .with("condition", found.condition)
-                .with("body", body)
+                .with("body", body);
+            let mut origins = current();
+            for instruction in &self.item.code[exit - 1..=exit] {
+                origins.extend(instruction_origins(instruction));
+            }
+            (statement, origins)
         };
-        let mut statement = statement;
-        let mut origins = current();
-        if statement.is("CountingLoop")
-            && let Some(initialization) = lifted.statements.pop()
-        {
-            origins.extend(expression_origins(&initialization));
-        }
-        for index in [exit - 1, exit] {
-            origins.extend(instruction_origins(&self.item.code[index]));
-        }
         statement.origin = combine_origins(&origins);
         lifted.add(statement);
         Ok(exit + 1)

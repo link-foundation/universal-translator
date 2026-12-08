@@ -869,9 +869,9 @@ class FunctionLifting {
             body,
           },
           combineOrigins([
-            sourceOrigin(initialization),
-            lifted.origin,
-            sourceOrigin(this.at(exit)),
+            ...expressionOrigins(initialization),
+            ...this.code.slice(index, range.bodyStart).map(sourceOrigin),
+            ...this.code.slice(range.bodyEnd, exit + 1).map(sourceOrigin),
           ])
         )
       );
