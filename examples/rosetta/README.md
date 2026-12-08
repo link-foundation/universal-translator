@@ -528,12 +528,17 @@ use their existing evaluation phrase with the quoted `__stderr_line__`
 operation. The mixed-stream experiment also checks a fragment containing
 Unicode and literal Rust format braces. Its native probes cover stream
 arguments in C, Go, Julia, Lua, Objective-C, PHP, Python and Ruby and stream
-insertion in C++.
+insertion in C++. The WebAssembly input calls the host's `print_error_text`
+import. The JVM text and class fixtures use `System.err`. The binary builder
+assembles the independent WAT source and compiles the independent Java source
+in the contract.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Contract](1623.json)
 
 ```sh
 bun scripts/check-rosetta.mjs probe-text 1623 javascript,python,rust target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 1623 wat,jvm target/debug/universal-translator
+bun experiments/issue-57-session/build-standard-error-machine.mjs --check
 bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator javascript,python,rust
 ```
 

@@ -1303,15 +1303,19 @@ literal Rust format braces. The Groovy runner had a separate native path for
 ordinary programs that bypassed stderr capture. It now uses the shared native
 executor for all fixture runs.
 
-The independent fixtures cover 31 formal targets and editions. Both engines
+The independent fixtures cover 33 formal targets and editions. Both engines
 recognize Python's explicit `file=sys.stderr` and preserve dynamic destinations
 as native calls. The fixtures also cover C and Objective-C's `fputs`, C++ stream
 insertion, Go's `fmt.Fprintln`, and the stream arguments in Julia, Lua, PHP and
 Ruby. Mixed-stream native execution verifies that the generated programs send
 each string to its designated stream. The 71 controlled profiles use an
-existing evaluation phrase with a quoted operation. The strict gate still
-requires 21 textual targets and both binary fixtures for this task.
+existing evaluation phrase with a quoted operation. The independent WebAssembly
+binary uses a separate host import and the JVM class uses `System.err`. Both
+binary readers recover the stderr operation and both textual machine writers
+reproduce the stream in native execution. The strict gate still requires 19
+textual targets for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
-[Native stream regression logs](data/2026-12-07-continuation/standard-error-native-calls.log.gz)
+[Native stream regression logs](data/2026-12-07-continuation/standard-error-native-calls.log.gz) ·
+[WebAssembly and JVM regression logs](data/2026-12-07-continuation/standard-error-machine.log.gz)
