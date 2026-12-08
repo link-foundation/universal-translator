@@ -148,6 +148,68 @@ function cubeSums({ phrase, block, line, name }) {
   ].join('\n');
 }
 
+function sumOfSquares({ phrase, block, line, name }, profile) {
+  const callee = name('squared-length');
+  const vector = name('coordinates');
+  const offset = name('offset');
+  const coordinate = name('coordinate');
+  const square = name('square');
+  const sum = name('sum');
+  const vectors = [
+    [],
+    ['-2.5'],
+    ['-3.0', '4.0', '-12.0'],
+    ['1.5', '-2.25', '4.0'],
+    ['-0.5', '0.0', '3.0', '2.75', '-1.0', '0.125'],
+  ];
+  const samples = ['empty', 'single', 'integers', 'fractional', 'mixed'];
+  const calls = vectors.flatMap((elements, index) => {
+    const sample = name(samples[index]);
+    const value = elements.length
+      ? phrase('array', {
+          elements: elements.join(`${profile.listSeparator} `),
+        })
+      : phrase('new-array', { length: 0, fill: '0.0' });
+    return [
+      line(0, 'declare', { name: sample, value }),
+      line(0, 'print-line', {
+        value: phrase('call', { callee, arguments: sample }),
+      }),
+    ];
+  });
+  return [
+    block(0, 'function', { name: callee, parameters: vector }),
+    line(1, 'declare', { name: sum, value: '0.0' }),
+    line(1, 'declare', {
+      name: offset,
+      value: phrase('length', { array: vector }),
+    }),
+    block(1, 'while', {
+      condition: phrase('greater', { left: offset, right: 0 }),
+    }),
+    line(2, 'assign', {
+      name: offset,
+      value: phrase('subtract', { left: offset, right: 1 }),
+    }),
+    line(2, 'declare', {
+      name: coordinate,
+      value: phrase('element', { index: offset, array: vector }),
+    }),
+    line(2, 'declare', {
+      name: square,
+      value: phrase('multiply', { left: coordinate, right: coordinate }),
+    }),
+    line(2, 'assign', {
+      name: sum,
+      value: phrase('add', { left: square, right: sum }),
+    }),
+    line(1, 'return-value', { value: sum }),
+    '',
+    ...calls,
+    '',
+  ].join('\n');
+}
+
 function doors({ phrase, block, line, name }) {
   const door = name('door');
   const divisor = name('divisor');
@@ -183,12 +245,14 @@ for (const [page, program] of [
   [2331, steppedProgressions],
   [1181, countdown],
   [13628, cubeSums],
+  [780, sumOfSquares],
   [564, doors],
 ]) {
   const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
   const contract = JSON.parse(await readFile(path, 'utf8'));
   for (const id of profiles) {
-    const source = program(render(naturalLanguage(id)));
+    const profile = naturalLanguage(id);
+    const source = program(render(profile), profile);
     if (check && contract.sources[id] !== source) {
       throw new Error(`The controlled ${id} fixture for page ${page} is stale`);
     }

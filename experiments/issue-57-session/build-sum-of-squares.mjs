@@ -1,0 +1,276 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+const path = new URL('../../examples/rosetta/780.json', import.meta.url);
+const original = await readFile(path, 'utf8');
+const contract = JSON.parse(original);
+const vectors = [
+  [],
+  ['-2.5'],
+  ['-3.0', '4.0', '-12.0'],
+  ['1.5', '-2.25', '4.0'],
+  ['-0.5', '0.0', '3.0', '2.75', '-1.0', '0.125'],
+].map((vector) => vector.join(', '));
+const names = ['empty', 'single', 'integers', 'fractional', 'mixed'];
+
+// Each program visits the supplied coordinates and multiplies them by
+// themselves. The empty argument deliberately uses each runtime's array syntax.
+const calls = (array, print, declare) =>
+  vectors
+    .map((vector, index) => {
+      const literal = array(vector);
+      if (!declare) {
+        return print(`squaredLength(${literal})`);
+      }
+      const name = names[index];
+      return `${declare(name, literal)}\n${print(`squaredLength(${name})`)}`;
+    })
+    .join('\n');
+
+const es5 = `function squaredLength(vector) {
+    var result = 0.0;
+    var offset = vector.length;
+    while (offset > 0) {
+        offset -= 1;
+        var coordinate = vector[offset];
+        result = coordinate * coordinate + result;
+    }
+    return result;
+}
+
+${calls(
+  (vector) => `[${vector}]`,
+  (value) => `console.log(${value});`
+)}
+`;
+
+const php = `<?php
+
+function squaredLength($vector) {
+    $result = 0.0;
+    $offset = count($vector);
+    while ($offset > 0) {
+        $offset -= 1;
+        $coordinate = $vector[$offset];
+        $result = $coordinate * $coordinate + $result;
+    }
+    return $result;
+}
+
+${calls(
+  (vector) => `array(${vector})`,
+  (value) => `echo ${value} . "\\n";`
+)}
+`;
+
+const csharp = `class Program {
+    static double squaredLength(double[] vector) {
+        double result = 0.0;
+        int offset = vector.Length;
+        while (offset > 0) {
+            offset -= 1;
+            double coordinate = vector[offset];
+            result = coordinate * coordinate + result;
+        }
+        return result;
+    }
+
+    static void Main() {
+${calls(
+  (vector) => (vector ? `{${vector}}` : 'new double[0]'),
+  (value) => `        System.Console.WriteLine(${value});`,
+  (name, literal) => `        double[] ${name} = ${literal};`
+)}
+    }
+}
+`;
+
+const java14 = `public class Main {
+    private static double squaredLength(double[] vector) {
+        double result = 0.0;
+        int offset = vector.length;
+        while (offset > 0) {
+            offset -= 1;
+            double coordinate = vector[offset];
+            result = coordinate * coordinate + result;
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+${calls(
+  (vector) => (vector ? `{${vector}}` : 'new double[0]'),
+  (value) => `        System.out.println(${value});`,
+  (name, literal) => `        double[] ${name} = ${literal};`
+)}
+    }
+}
+`;
+
+const kotlin = `fun squaredLength(vector: DoubleArray): Double {
+    var result = 0.0
+    var offset = vector.size
+    while (offset > 0) {
+        offset -= 1
+        val coordinate = vector[offset]
+        result = coordinate * coordinate + result
+    }
+    return result
+}
+
+fun main() {
+${calls(
+  (vector) => `doubleArrayOf(${vector})`,
+  (value) => `    println(${value})`
+)}
+}
+`;
+
+const swift = `func squaredLength(_ vector: [Double]) -> Double {
+    var result = 0.0
+    var offset = vector.count
+    while offset > 0 {
+        offset -= 1
+        let coordinate = vector[offset]
+        result = coordinate * coordinate + result
+    }
+    return result
+}
+
+${calls(
+  (vector) => `[${vector}]`,
+  (value) => `print(${value})`
+)}
+`;
+
+const scala = `object Main {
+    def squaredLength(vector: Array[Double]): Double = {
+        var result = 0.0
+        var offset = vector.length
+        while (offset > 0) {
+            offset -= 1
+            val coordinate = vector(offset)
+            result = coordinate * coordinate + result
+        }
+        return result
+    }
+
+    def main(args: Array[String]): Unit = {
+${calls(
+  (vector) => (vector ? `Array(${vector})` : 'Array.fill(0.toInt)(0.0)'),
+  (value) => `        println(${value})`,
+  (name, literal) => `        val ${name}: Array[Double] = ${literal}`
+)}
+    }
+}
+`;
+
+const dart = `double squaredLength(List<double> vector) {
+    var result = 0.0;
+    var offset = vector.length;
+    while (offset > 0) {
+        offset -= 1;
+        final coordinate = vector[offset];
+        result = coordinate * coordinate + result;
+    }
+    return result;
+}
+
+void main() {
+${calls(
+  (vector) => (vector ? `[${vector}]` : 'List.filled(0, 0.0)'),
+  (value) => `    print(${value});`,
+  (name, literal) => `    final ${name} = ${literal};`
+)}
+}
+`;
+
+const nim = `import std/sequtils
+
+proc squaredLength(vector: seq[float]): float =
+    var result = 0.0
+    var offset = vector.len
+    while offset > 0:
+        offset -= 1
+        let coordinate = vector[offset]
+        result = coordinate * coordinate + result
+    return result
+
+${calls(
+  (vector) => (vector ? `@[${vector}]` : 'newSeqWith(0, 0.0)'),
+  (value) => `echo ${value}`
+)}
+`;
+
+const julia = `function squaredLength(vector)
+    result = 0.0
+    offset = length(vector)
+    while offset > 0
+        coordinate = vector[offset]
+        result = coordinate * coordinate + result
+        offset -= 1
+    end
+    return result
+end
+
+function main()
+${calls(
+  (vector) => (vector ? `[${vector}]` : 'fill(0.0, 0)'),
+  (value) => `    println(${value})`
+)}
+end
+
+main()
+`;
+
+const groovy = `double squaredLength(List<Double> vector) {
+    double result = 0.0
+    int offset = vector.size()
+    while (offset > 0) {
+        offset -= 1
+        double coordinate = vector[offset]
+        result = coordinate * coordinate + result
+    }
+    return result
+}
+
+${calls(
+  (vector) => `[${vector}]`,
+  (value) => `println(${value})`
+)}
+`;
+
+const sources = {
+  'javascript@es5': es5,
+  php,
+  'php@5': php,
+  csharp,
+  'csharp@5': csharp,
+  'java@1.4': java14,
+  kotlin,
+  swift,
+  scala,
+  'scala@2.9': scala,
+  dart,
+  nim,
+  julia,
+  groovy,
+};
+
+for (const version of ['2', '3.5', '3.12', '3.13']) {
+  sources[`python@${version}`] = contract.sources.python;
+}
+sources['lua@5.1'] = contract.sources.lua;
+
+const check = process.argv.includes('--check');
+for (const [target, source] of Object.entries(sources)) {
+  if (check && contract.sources[target] !== source) {
+    throw new Error(`The ${target} Sum of squares fixture is stale`);
+  }
+  contract.sources[target] = source;
+}
+if (!check) {
+  await writeFile(path, `${JSON.stringify(contract, null, 2)}\n`);
+}
+console.log(
+  `${check ? 'Checked' : 'Built'} ${Object.keys(sources).length} Sum of squares fixtures`
+);

@@ -46,12 +46,16 @@ jobs:
             budget: 660
           - group: rosetta-arithmetic
             budget: 1200
+          - group: rosetta-sum-of-squares
+            budget: 1200
           - group: controlled-length
             budget: 660
           - group: controlled-gcd
             budget: 660
           - group: controlled-arithmetic
             budget: 1200
+          - group: controlled-sum-of-squares
+            budget: 720
           - group: controlled-loops-for
             budget: 1380
           - group: controlled-loop-variants

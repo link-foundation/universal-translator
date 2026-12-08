@@ -171,3 +171,5 @@ Preserve standard error separately from standard output across the Rosetta Code 
 Preserve byte-counted LLVM standard error writes, including Unicode fragments with embedded NUL. Validate literal bounds and the host declaration when reading the program back.
 
 Preserve byte-counted standard error writes in NASM, GNU x86-64 assembly and AArch64. Verify the static address, byte range and native host binding when lifting these programs.
+
+Preserve private array fill counters in ECMAScript 5 and resolve Scala array indexing from parameter types. Expand native and controlled-language Sum of squares coverage to 100 textual targets and two binary formats.

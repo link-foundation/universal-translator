@@ -947,3 +947,9 @@ pinned and mixed-stream probes. The gate identifies five missing textual fixture
 The hosted controlled-loop comparisons
 now split into two groups after the four tasks exceeded one job's time budget.
 [Fixture instructions](../../examples/rosetta/README.md#hello-worldstandard-error)
+
+Sum of squares now has 100 textual fixtures and two binary formats. The native
+group checks 29 targets and the binaries. The controlled-language group checks
+71 profiles. Keep the 23 missing textual targets in the inventory until each
+has equivalent native and recursive verification in both engines.
+[Fixture instructions](../../examples/rosetta/README.md#sum-of-squares)

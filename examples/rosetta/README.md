@@ -139,10 +139,12 @@ bun scripts/check-rosetta.mjs probe 1331 "$profiles" target/debug/universal-tran
 
 ## Sum of squares
 
-The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The standalone sources and both binary fixtures compute the five results. Run the following probe to check their native behavior and ontology read-back. [Sources and binaries](sum-of-squares/)
+The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The pinned references cover 100 of the 123 textual targets and both binary formats. The native group checks standalone and generated programs on their runtimes and compares their recursive ontologies. The controlled-language group checks the 71 profiles through both translators. [Sources and binaries](sum-of-squares/)
 
 ```sh
-LUA=lua5.3 WAT2WASM=wat2wasm node scripts/check-rosetta.mjs probe 780 javascript,cpp,go,java,lua,python,ruby,rust,typescript,wat
+cargo build --locked --bin universal-translator
+bash scripts/check-cross-language.sh rosetta-sum-of-squares
+bash scripts/check-cross-language.sh controlled-sum-of-squares
 ```
 
 Compile the pinned JVM fixture with `javac --release 8 -g:none -d examples/rosetta/sum-of-squares examples/rosetta/sum-of-squares/Main.java`. Run `node experiments/issue-57-session/jvm-private-calls.mjs` to compare the class with generated JavaScript and Python and check read-back. Pass the built Rust translator as the last argument to include both engines.
