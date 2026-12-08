@@ -437,15 +437,7 @@ export function writeLlvm(program) {
     return texts.get(text);
   };
   const calls = new Map(program.functions.map((item) => [item.name, item]));
-  const host = nativeHostCalls(program);
-  if (
-    allFunctions(program).some((item) =>
-      item.code.some(([operation]) => operation === 'print-error-text')
-    )
-  ) {
-    host.push('print_error_text');
-    host.sort();
-  }
+  const host = nativeHostCalls(program, 'llvm');
   const functions = allFunctions(program).map((item) =>
     new LlvmFunction(item, calls, textName, host.includes('start')).write()
   );

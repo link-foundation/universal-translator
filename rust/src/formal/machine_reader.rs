@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine::jasmin_variable;
 use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
-use super::machine_native_io::NativeAbi;
+use super::machine_native_io::{ErrorTextReader, NativeAbi, ReadOnlyData, c_strings};
 use super::machine_reader_assembly::{read_arm64, read_gas};
 use super::machine_reader_llvm::read_llvm;
 use super::machine_reader_shared::{
@@ -86,7 +86,7 @@ fn nasm_texts(lines: &[String]) -> HashMap<String, String> {
 
 // Read byte fields whose exact bytes are known without evaluating directives.
 // Backslashes are literal within single- and double-quoted NASM strings.
-fn nasm_read_only_strings(lines: &[String]) -> HashMap<String, String> {
+fn nasm_read_only_data(lines: &[String]) -> ReadOnlyData {
     let field = r#""[^"]*"|'[^']*'|0x[\dA-Fa-f]+|[0-9]+"#;
     let declaration = pattern_regex(&format!(
         r"^([A-Za-z_][\w.$]*): db ((?:{field})(?:\s*,\s*(?:{field}))*)$"
@@ -114,11 +114,8 @@ fn nasm_read_only_strings(lines: &[String]) -> HashMap<String, String> {
             }
             Ok::<(), std::num::ParseIntError>(())
         });
-        if result.is_ok()
-            && let Some(nul) = bytes.iter().position(|byte| *byte == 0)
-            && let Ok(text) = std::str::from_utf8(&bytes[..nul])
-        {
-            strings.insert(group(&found, 1).to_owned(), text.to_owned());
+        if result.is_ok() {
+            strings.insert(group(&found, 1).to_owned(), bytes);
         }
     }
     strings
@@ -129,7 +126,8 @@ const NASM_MAIN_RETURN: [&str; 3] = [r"^xor eax, eax$", r"^leave$", r"^ret$"];
 fn read_plain_nasm_main(
     comments: Vec<String>,
     body: &[String],
-    source: &[String],
+    puts_texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
 ) -> Result<Procedure> {
     let body: Vec<_> = body
         .iter()
@@ -150,16 +148,12 @@ fn read_plain_nasm_main(
             "expected a System V frame prologue",
         ));
     }
-    let strings = if source.iter().any(|line| line == "extern puts") {
-        nasm_read_only_strings(source)
-    } else {
-        HashMap::new()
-    };
-    let rules = [
+    let mut rules = error_reader.rules();
+    rules.extend([
         rule(
             &[r"^lea rdi, \[rel ([\w.$]+)\]$", r"^call puts wrt \.\.plt$"],
             |matches| {
-                let text = strings.get(group(&matches[0], 1)).ok_or_else(|| {
+                let text = puts_texts.get(group(&matches[0], 1)).ok_or_else(|| {
                     read_error(
                         "nasm",
                         group(&matches[0], 0),
@@ -173,7 +167,7 @@ fn read_plain_nasm_main(
             },
         ),
         fixed(&NASM_MAIN_RETURN, vec![Instruction::ReturnNothing]),
-    ];
+    ]);
     let code = without_results(read_instructions(body, &rules, "nasm")?);
     if code.is_empty()
         || code
@@ -411,6 +405,7 @@ fn read_nasm_procedure(
     comments: Vec<String>,
     lines: &[String],
     texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
 ) -> Result<Procedure> {
     let mut slots: HashMap<String, usize> = HashMap::new();
     let mut slot_names = Vec::new();
@@ -461,7 +456,9 @@ fn read_nasm_procedure(
     let mut body =
         crate::emission_map::cloned_source_lines(lines.get(index..end).unwrap_or_default());
     let (return_type, types) = machine_types(&mut body);
-    let raw = read_instructions(&body, &nasm_rules(texts, &slots), "nasm")?;
+    let mut rules = error_reader.rules();
+    rules.extend(nasm_rules(texts, &slots));
+    let raw = read_instructions(&body, &rules, "nasm")?;
     // "call f; push rax" is a call whose result stays on the stack. A call
     // without "push rax" is a call to a procedure that returns nothing.
     let code = resolve_results(raw, "nasm", "push rax")?;
@@ -487,9 +484,17 @@ pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
     let (comments, rest) = leading_comments(
         &lines,
         ";",
-        r"^(?:default rel|global main|extern puts|section \.(?:text|rodata))$",
+        r"^(?:default rel|global main|extern (?:puts|ut_host_print_error_text)|section \.(?:text|rodata))$",
     );
-    let mut texts = nasm_read_only_strings(&lines);
+    let data = nasm_read_only_data(&lines);
+    let error_reader = NativeAbi::Nasm.error_text_reader(&data, &lines);
+    let c_strings = c_strings(&data);
+    let puts_texts = if lines.iter().any(|line| line == "extern puts") {
+        c_strings.clone()
+    } else {
+        HashMap::new()
+    };
+    let mut texts = c_strings;
     texts.extend(nasm_texts(&rest));
     let start = rest.iter().position(|line| line == "section .text");
     let text = &rest[start.map_or(0, |position| position + 1)..];
@@ -524,6 +529,7 @@ pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
                 std::mem::take(&mut pending),
                 &text[index + 1..=end],
                 &texts,
+                &error_reader,
             )?);
             index = end;
         } else if line == "main:" && in_text && exported_main {
@@ -534,7 +540,8 @@ pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
             items.push(read_plain_nasm_main(
                 std::mem::take(&mut pending),
                 &text[index + 1..end],
-                &rest,
+                &puts_texts,
+                &error_reader,
             )?);
             index = end - 1;
         } else if !line.is_empty() {

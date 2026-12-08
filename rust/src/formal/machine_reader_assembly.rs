@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine_native_io::NativeAbi;
+use super::machine_native_io::{ErrorTextReader, NativeAbi, ReadOnlyData, c_strings};
 use super::machine_reader_shared::{
     ReadRule, Result, decode_bytes, exact, fixed, group, integer, leading_comments, pattern_regex,
     procedure, program, read_error, read_instructions, resolve_results, rule, trimmed_lines,
@@ -287,7 +287,7 @@ fn label_rule<'a>(
 // x86-64 in GNU as, AT&T syntax
 // ---------------------------------------------------------------------------
 
-fn read_only_strings(lines: &[String], comment: &str) -> HashMap<String, String> {
+fn read_only_data(lines: &[String], comment: &str) -> ReadOnlyData {
     let label = pattern_regex(r"^([$.A-Za-z_][$.A-Za-z0-9_]*):$");
     let declaration = pattern_regex(
         r#"^(?:([$.A-Za-z_][$.A-Za-z0-9_]*): )?\.(?:asciz|string) "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$"#,
@@ -312,14 +312,10 @@ fn read_only_strings(lines: &[String], comment: &str) -> HashMap<String, String>
                 reading = false;
                 continue;
             };
-            let bytes = asciiz_bytes(group(&found, 2));
-            let nul = bytes
-                .iter()
-                .position(|&byte| byte == 0)
-                .unwrap_or(bytes.len());
-            if let Ok(text) = std::str::from_utf8(&bytes[..nul]) {
-                texts.insert(symbol.to_owned(), text.to_owned());
-            }
+            pending = None;
+            let mut bytes = asciiz_bytes(group(&found, 2));
+            bytes.push(0);
+            texts.insert(symbol.to_owned(), bytes);
         }
     }
     texts
@@ -551,6 +547,7 @@ fn read_gas_function(
     item: AssemblyFunction,
     texts: &HashMap<String, String>,
     puts_texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
 ) -> Result<Procedure> {
     let AssemblyFunction {
         name,
@@ -586,11 +583,9 @@ fn read_gas_function(
     let mut instructions =
         crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
     let (return_type, types) = machine_types(&mut instructions);
-    let raw = read_instructions(
-        &instructions,
-        &gas_rules(&name, texts, puts_texts, &slots),
-        "gas",
-    )?;
+    let mut rules = error_reader.rules();
+    rules.extend(gas_rules(&name, texts, puts_texts, &slots));
+    let raw = read_instructions(&instructions, &rules, "gas")?;
     finish_function(Finished {
         name: &name,
         comments,
@@ -609,12 +604,14 @@ pub fn read_gas(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "gas");
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "#", r"^\.globl main$");
-    let puts_texts = read_only_strings(&lines, "#");
+    let data = read_only_data(&lines, "#");
+    let error_reader = NativeAbi::Gas.error_text_reader(&data, &lines);
+    let puts_texts = c_strings(&data);
     let mut texts = puts_texts.clone();
     texts.extend(assembly_texts(&rest));
     let items = assembly_functions(&rest, "#", "gas")?
         .into_iter()
-        .map(|item| read_gas_function(item, &texts, &puts_texts))
+        .map(|item| read_gas_function(item, &texts, &puts_texts, &error_reader))
         .collect::<Result<Vec<_>>>()?;
     program(comments, items)
 }
@@ -836,6 +833,7 @@ fn read_arm64_main(
     body: &[String],
     framed: bool,
     puts_texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
 ) -> Result<Vec<Option<Instruction>>> {
     let mut return_patterns = vec![ARM_ZERO_STATUS.to_owned()];
     if framed {
@@ -843,42 +841,44 @@ fn read_arm64_main(
     }
     return_patterns.push(exact("ret"));
     let instructions = &body[if framed { 2 } else { 0 }..];
-    let code = read_instructions(
-        instructions,
-        &[
-            fixed(&return_patterns, vec![Instruction::ReturnNothing]),
-            rule(&[r"^// ?(.*)$"], |m| {
-                Ok(Some(vec![Some(Instruction::Comment(
-                    group(&m[0], 1).into(),
-                ))]))
-            }),
-            rule(
-                &[
-                    r"^adrp x0, ([.A-Za-z_$][.A-Za-z0-9_$]*)$".to_owned(),
-                    r"^add x0, x0, :lo12:([.A-Za-z_$][.A-Za-z0-9_$]*)$".to_owned(),
-                    exact("bl puts"),
-                ],
-                |m| {
-                    let page = group(&m[0], 1);
-                    let text = puts_texts
-                        .get(page)
-                        .filter(|_| framed && page == group(&m[1], 1))
-                        .ok_or_else(|| {
-                            read_error(
-                                "arm64",
-                                group(&m[0], 0),
-                                "puts requires a saved frame and matching read-only UTF-8 address",
-                            )
-                        })?;
-                    Ok(Some(vec![
-                        Some(Instruction::PrintText(text.clone())),
-                        Some(Instruction::PrintNewline),
-                    ]))
-                },
-            ),
-        ],
-        "arm64",
-    )?;
+    let mut rules = if framed {
+        error_reader.rules()
+    } else {
+        Vec::new()
+    };
+    rules.extend([
+        fixed(&return_patterns, vec![Instruction::ReturnNothing]),
+        rule(&[r"^// ?(.*)$"], |m| {
+            Ok(Some(vec![Some(Instruction::Comment(
+                group(&m[0], 1).into(),
+            ))]))
+        }),
+        rule(
+            &[
+                r"^adrp x0, ([.A-Za-z_$][.A-Za-z0-9_$]*)$".to_owned(),
+                r"^add x0, x0, :lo12:([.A-Za-z_$][.A-Za-z0-9_$]*)$".to_owned(),
+                exact("bl puts"),
+            ],
+            |m| {
+                let page = group(&m[0], 1);
+                let text = puts_texts
+                    .get(page)
+                    .filter(|_| framed && page == group(&m[1], 1))
+                    .ok_or_else(|| {
+                        read_error(
+                            "arm64",
+                            group(&m[0], 0),
+                            "puts requires a saved frame and matching read-only UTF-8 address",
+                        )
+                    })?;
+                Ok(Some(vec![
+                    Some(Instruction::PrintText(text.clone())),
+                    Some(Instruction::PrintNewline),
+                ]))
+            },
+        ),
+    ]);
+    let code = read_instructions(instructions, &rules, "arm64")?;
     let last = body.last().map_or("", String::as_str);
     if code.last() != Some(&Some(Instruction::ReturnNothing)) {
         return Err(read_error("arm64", last, "expected a zero-status return"));
@@ -897,6 +897,7 @@ fn read_arm64_function(
     item: AssemblyFunction,
     texts: &HashMap<String, String>,
     puts_texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
 ) -> Result<Procedure> {
     let AssemblyFunction {
         name,
@@ -917,7 +918,7 @@ fn read_arm64_function(
             comments,
             symbols,
             parameter_count: 0,
-            raw: read_arm64_main(&body, framed, puts_texts)?,
+            raw: read_arm64_main(&body, framed, puts_texts, error_reader)?,
             return_type: String::new(),
             types: Vec::new(),
             target: "arm64",
@@ -950,7 +951,9 @@ fn read_arm64_function(
     let mut instructions =
         crate::emission_map::cloned_source_lines(body.get(index..).unwrap_or_default());
     let (return_type, types) = machine_types(&mut instructions);
-    let raw = read_instructions(&instructions, &arm_rules(&name, texts, &slots), "arm64")?;
+    let mut rules = error_reader.rules();
+    rules.extend(arm_rules(&name, texts, &slots));
+    let raw = read_instructions(&instructions, &rules, "arm64")?;
     finish_function(Finished {
         name: &name,
         comments,
@@ -969,7 +972,9 @@ pub fn read_arm64(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "arm64");
     let lines = trimmed_lines(&source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.global main$");
-    let read_only_texts = read_only_strings(&lines, "//");
+    let data = read_only_data(&lines, "//");
+    let error_reader = NativeAbi::Arm64.error_text_reader(&data, &lines);
+    let read_only_texts = c_strings(&data);
     let mut texts = read_only_texts.clone();
     texts.extend(assembly_texts(&rest));
     let puts_definition =
@@ -981,7 +986,7 @@ pub fn read_arm64(source: &str) -> Result<LoweredProgram> {
     };
     let items = assembly_functions(&rest, "//", "arm64")?
         .into_iter()
-        .map(|item| read_arm64_function(item, &texts, &puts_texts))
+        .map(|item| read_arm64_function(item, &texts, &puts_texts, &error_reader))
         .collect::<Result<Vec<_>>>()?;
     program(comments, items)
 }

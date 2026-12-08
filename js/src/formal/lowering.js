@@ -402,7 +402,9 @@ class FunctionLowering {
 
   lowerPrintError({ value, newline }) {
     if (
-      !['wat', 'jvm', 'cil', 'llvm'].includes(this.target) ||
+      !['wat', 'jvm', 'cil', 'llvm', 'nasm', 'gas', 'arm64'].includes(
+        this.target
+      ) ||
       value.kind !== 'Text'
     ) {
       throw unsupported('this write to standard error');

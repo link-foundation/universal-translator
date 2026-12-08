@@ -19,7 +19,12 @@ import {
   sourceLines,
 } from './machine-reader-shared.js';
 
-import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+import {
+  nativeCStrings,
+  nativeErrorTextRules,
+  nativeIoEntry,
+  nativeIoRules,
+} from './machine-native-io.js';
 
 import {
   armRealCondition,
@@ -270,15 +275,11 @@ function gasRealRules(label) {
   ];
 }
 
-function readOnlyStrings(lines, comment) {
+function readOnlyData(lines, comment) {
   const texts = new Map();
   const label = /^([$.A-Za-z_][$.\w]*):$/;
   const declaration =
     /^(?:([$.A-Za-z_][$.\w]*): )?\.(?:asciz|string) "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$/;
-  const decoder = new globalThis.TextDecoder('utf-8', {
-    fatal: true,
-    ignoreBOM: true,
-  });
   let reading = false;
   let pending;
   for (const line of lines) {
@@ -294,24 +295,13 @@ function readOnlyStrings(lines, comment) {
         continue;
       }
       pending = undefined;
-      const bytes = asciizBytes(found[2]);
-      const nul = bytes.indexOf(0);
-      try {
-        texts.set(
-          symbol,
-          decoder.decode(
-            Uint8Array.from(bytes.slice(0, nul < 0 ? bytes.length : nul))
-          )
-        );
-      } catch {
-        // The text ontology requires valid UTF-8 before the terminator.
-      }
+      texts.set(symbol, [...asciizBytes(found[2]), 0]);
     }
   }
   return texts;
 }
 
-function gasRules(name, { texts, putsTexts }, slot) {
+function gasRules(name, { texts, putsTexts, errorRules }, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
   const callRule = (count) => [
     [
@@ -333,6 +323,7 @@ function gasRules(name, { texts, putsTexts }, slot) {
   ];
   const memory = /^pushq ([\w.]+)\(%rbp\)$/;
   return [
+    ...errorRules,
     ...nativeIoRules('gas', texts),
     ...gasRealRules(label),
     [[/^# ?(.*)$/], ([, text]) => [['comment', text]]],
@@ -470,10 +461,12 @@ function readGasFunction({ name, comments, body }, constants) {
 export function readGas(source) {
   const lines = sourceLines(nativeRealSource(source, 'gas'));
   const { comments, rest } = leadingComments(lines, '#', /^\.globl main$/);
-  const putsTexts = readOnlyStrings(lines, '#');
+  const data = readOnlyData(lines, '#');
+  const putsTexts = nativeCStrings(data);
   const constants = {
     texts: new Map([...putsTexts, ...assemblyTexts(rest)]),
     putsTexts,
+    errorRules: nativeErrorTextRules('gas', data, lines),
   };
   return program(
     comments,
@@ -507,7 +500,7 @@ function armPrintTextRule(texts) {
   ];
 }
 
-function armRules(name, texts, slot) {
+function armRules(name, { texts, errorRules }, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
   const callRule = (count) => [
     [
@@ -533,6 +526,7 @@ function armRules(name, texts, slot) {
     exact('fmov d1, x1'),
   ];
   return [
+    ...errorRules,
     ...nativeIoRules('arm64', texts),
     [
       [/^ldr x0, =(0x[0-9a-f]+)$/i, armPush],
@@ -648,7 +642,7 @@ function armRules(name, texts, slot) {
   ];
 }
 
-function readArm64Main(body, framed, putsTexts) {
+function readArm64Main(body, framed, { putsTexts, errorRules }) {
   const returnPatterns = [armZeroStatus, exact('ret')];
   if (framed) {
     returnPatterns.splice(1, 0, exact(armRestoreFrame));
@@ -657,6 +651,7 @@ function readArm64Main(body, framed, putsTexts) {
   const code = readInstructions(
     instructions,
     [
+      ...(framed ? errorRules : []),
       [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
       [returnPatterns, () => [['return-nothing']]],
       [
@@ -692,7 +687,7 @@ function readArm64Main(body, framed, putsTexts) {
   return code;
 }
 
-function readArm64Function({ name, comments, body }, texts, putsTexts) {
+function readArm64Function({ name, comments, body }, constants) {
   const { slots, index: first } = readSlots(name, body, 'arm64');
   const framed = body[0] === armSaveFrame && body[1] === armSetFrame;
   if (name === 'main' && (framed || armZeroStatus.test(body[0] ?? ''))) {
@@ -701,7 +696,7 @@ function readArm64Function({ name, comments, body }, texts, putsTexts) {
       comments,
       slots,
       parameterCount: 0,
-      raw: readArm64Main(body, framed, putsTexts),
+      raw: readArm64Main(body, framed, constants),
       target: 'arm64',
     });
   }
@@ -731,7 +726,7 @@ function readArm64Function({ name, comments, body }, texts, putsTexts) {
   const { lines: instructions, types } = readMachineTypes(body.slice(index));
   const raw = readInstructions(
     instructions,
-    armRules(name, texts, slot),
+    armRules(name, constants, slot),
     'arm64'
   );
   return finishFunction({
@@ -749,18 +744,23 @@ function readArm64Function({ name, comments, body }, texts, putsTexts) {
 export function readArm64(source) {
   const lines = sourceLines(nativeRealSource(source, 'arm64'));
   const { comments, rest } = leadingComments(lines, '//', /^\.global main$/);
-  const readOnlyTexts = readOnlyStrings(lines, '//');
+  const data = readOnlyData(lines, '//');
+  const readOnlyTexts = nativeCStrings(data);
   const texts = new Map([...readOnlyTexts, ...assemblyTexts(rest)]);
   const shadowsPuts = lines.some((line) =>
     /^(?:puts\s*[:=]|\.(?:set|equ|equiv|eqv|weakref|comm|lcomm)\s+puts\s*,)/.test(
       line
     )
   );
-  const putsTexts = shadowsPuts ? new Map() : readOnlyTexts;
+  const constants = {
+    texts,
+    putsTexts: shadowsPuts ? new Map() : readOnlyTexts,
+    errorRules: nativeErrorTextRules('arm64', data, lines),
+  };
   return program(
     comments,
     assemblyFunctions(rest, '//', 'arm64').map((item) =>
-      readArm64Function(item, texts, putsTexts)
+      readArm64Function(item, constants)
     )
   );
 }

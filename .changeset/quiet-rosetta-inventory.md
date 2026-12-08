@@ -169,3 +169,5 @@ Preserve literal output fragments in Ada and GameMaker and scalar row separators
 Preserve standard error separately from standard output across the Rosetta Code console fixtures. Rocq extracts diagnostic writes to the OCaml stderr stream, and both translators verify exact bytes in the pinned native task and mixed-stream regression.
 
 Preserve byte-counted LLVM standard error writes, including Unicode fragments with embedded NUL. Validate literal bounds and the host declaration when reading the program back.
+
+Preserve byte-counted standard error writes in NASM, GNU x86-64 assembly and AArch64. Verify the static address, byte range and native host binding when lifting these programs.

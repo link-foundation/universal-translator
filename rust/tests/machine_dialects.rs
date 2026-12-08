@@ -1851,6 +1851,63 @@ fn preserves_byte_counted_llvm_standard_error_writes() {
 }
 
 #[test]
+fn preserves_byte_counted_native_assembly_standard_error_writes() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = "console.log(\"out\");\nprocess.stderr.write(\"café\\0!\");\n";
+    for (target, read, count, invalid) in [
+        ("nasm", read_nasm as Reader, "mov rsi, 16", "mov rsi, 18"),
+        ("gas", read_gas as Reader, "movq $16", "movq $18"),
+        ("arm64", read_arm64 as Reader, "mov x1, #16", "mov x1, #18"),
+    ] {
+        let source = contract["sources"][target].as_str().unwrap();
+        assert_eq!(
+            read(source).unwrap().main.code,
+            [
+                Instruction::PrintErrorText("Goodbye, World!\n".into()),
+                Instruction::ReturnNothing,
+            ],
+            "{target}"
+        );
+        let result = check_equivalence(
+            &Translator::new(),
+            (mixed, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{target}: {:?}", result.differences);
+        let error = read(&source.replace(count, invalid)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("invalid standard error byte range"),
+            "{error}"
+        );
+        if target == "arm64" {
+            let error = read(&source.replace(":lo12:farewell", ":lo12:other")).unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("invalid standard error byte range"),
+                "{error}"
+            );
+        } else {
+            let generated = translate(mixed, "javascript", target);
+            let align = if target == "nasm" {
+                "and rsp, -16"
+            } else {
+                "andq $-16, %rsp"
+            };
+            assert!(
+                read(&generated.replacen(align, "nop", 1)).is_err(),
+                "{target}"
+            );
+        }
+    }
+}
+
+#[test]
 fn lifts_independent_llvm_entry_points_and_utf8_puts_calls() {
     let hello = include_str!("../../examples/rosetta/hello-world/hello.ll");
     let puts = include_str!("../../experiments/issue-57-session/llvm-puts-unicode.ll");

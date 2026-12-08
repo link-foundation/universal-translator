@@ -121,10 +121,12 @@ fn nasm_procedure(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+            Instruction::PrintTextValue
+            | Instruction::TextValue(_)
+            | Instruction::HostIo(_)
+            | Instruction::PrintErrorText(_) => {
                 body.extend(NativeAbi::Nasm.emit(instruction, texts));
             }
-            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
@@ -328,7 +330,7 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         .map(|item| (item.name.clone(), item.returns))
         .collect();
     let mut procedures = Vec::new();
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "nasm");
     for item in program.functions.iter().chain([&program.main]) {
         procedures.push(nasm_procedure(
             item,
@@ -354,7 +356,11 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         [
             "global main",
             "",
-            "section .data",
+            if host.contains("print_error_text") {
+                "section .rodata"
+            } else {
+                "section .data"
+            },
             "integer_format: db \"%lld\", 0",
             "text_format: db \"%s\", 0",
             "newline_format: db 10, 0",
@@ -639,7 +645,7 @@ fn cil_new_array_method() -> Vec<String> {
 }
 
 fn write_cil(program: &LoweredProgram) -> String {
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "cil");
     let signatures: HashMap<String, String> = program
         .functions
         .iter()
@@ -963,7 +969,7 @@ const JVM_NEW_ARRAY_METHOD: [&str; 12] = [
 ];
 
 fn write_jvm(program: &LoweredProgram) -> String {
-    let initialize_arguments = machine_native_io::calls(program).contains("start");
+    let initialize_arguments = machine_native_io::calls(program, "jvm").contains("start");
     let descriptors: HashMap<String, String> = program
         .functions
         .iter()

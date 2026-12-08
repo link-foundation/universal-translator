@@ -296,7 +296,7 @@ function writeNasm(program) {
   const returns = new Map(
     program.functions.map((item) => [item.name, item.returns])
   );
-  const host = nativeHostCalls(program);
+  const host = nativeHostCalls(program, 'nasm');
   const procedures = [...program.functions, program.main].map((item) =>
     nasmProcedure({ ...item, calls: returns, host }, textLabel)
   );
@@ -322,7 +322,7 @@ function writeNasm(program) {
       ...(arrays ? ['extern malloc'] : []),
       'global main',
       '',
-      'section .data',
+      host.includes('print_error_text') ? 'section .rodata' : 'section .data',
       'integer_format: db "%lld", 0',
       'text_format: db "%s", 0',
       'newline_format: db 10, 0',

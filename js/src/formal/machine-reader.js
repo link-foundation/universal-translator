@@ -29,7 +29,12 @@ import {
 import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
 
-import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+import {
+  nativeCStrings,
+  nativeErrorTextRules,
+  nativeIoEntry,
+  nativeIoRules,
+} from './machine-native-io.js';
 import {
   cilErrorStream,
   cilWriteError,
@@ -129,17 +134,13 @@ function nasmTexts(lines) {
 // Match only byte fields whose exact bytes are known without assembling or
 // evaluating directives. Backslashes are literal within single- and
 // double-quoted strings.
-function nasmReadOnlyStrings(lines) {
+function nasmReadOnlyData(lines) {
   const field = /"[^"]*"|'[^']*'|0x[\dA-Fa-f]+|[0-9]+/.source;
   const declaration = new RegExp(
     `^([A-Za-z_][\\w.$]*): db ((?:${field})(?:\\s*,\\s*(?:${field}))*)$`
   );
   const fields = new RegExp(field, 'g');
-  const decoder = new globalThis.TextDecoder('utf-8', {
-    fatal: true,
-    ignoreBOM: true,
-  });
-  const strings = new Map();
+  const data = new Map();
   let readOnly = false;
   for (const line of lines) {
     if (line.startsWith('section ')) {
@@ -149,9 +150,9 @@ function nasmReadOnlyStrings(lines) {
     if (!found) {
       continue;
     }
-    const [, name, data] = found;
+    const [, name, fieldsText] = found;
     const bytes = [];
-    for (const [part] of data.matchAll(fields)) {
+    for (const [part] of fieldsText.matchAll(fields)) {
       if (part.startsWith('"') || part.startsWith("'")) {
         for (const byte of utf8(part.slice(1, -1))) {
           bytes.push(byte);
@@ -160,45 +161,37 @@ function nasmReadOnlyStrings(lines) {
         bytes.push(Number(part));
       }
     }
-    const nul = bytes.indexOf(0);
-    if (nul < 0 || bytes.some((byte) => byte > 255)) {
-      continue;
-    }
-    try {
-      strings.set(name, decoder.decode(Uint8Array.from(bytes.slice(0, nul))));
-    } catch {
-      // The text ontology requires valid UTF-8 before the terminator.
+    if (bytes.every((byte) => byte <= 255)) {
+      data.set(name, bytes);
     }
   }
-  return strings;
+  return data;
 }
 
 const nasmMainReturn = [exact('xor eax, eax'), exact('leave'), exact('ret')];
 
-function readPlainNasmMain(comments, body, source) {
+function readPlainNasmMain(comments, body, putsTexts, errorRules) {
   const [push, move, ...instructions] = body.filter(
     (line) => line && !line.startsWith(';')
   );
   if (push !== 'push rbp' || move !== 'mov rbp, rsp') {
     throw readError('nasm', push ?? '', 'expected a System V frame prologue');
   }
-  const strings = source.includes('extern puts')
-    ? nasmReadOnlyStrings(source)
-    : new Map();
   const code = readInstructions(
     instructions,
     [
+      ...errorRules,
       [
         [/^lea rdi, \[rel ([\w.$]+)\]$/, exact('call puts wrt ..plt')],
         ([line, symbol]) => {
-          if (!strings.has(symbol)) {
+          if (!putsTexts.has(symbol)) {
             throw readError(
               'nasm',
               line,
               'puts requires a read-only UTF-8 string'
             );
           }
-          return [['print-text', strings.get(symbol)], ['print-newline']];
+          return [['print-text', putsTexts.get(symbol)], ['print-newline']];
         },
       ],
       [nasmMainReturn, () => [['return-nothing']]],
@@ -373,7 +366,7 @@ function nasmRules(texts, slots) {
   ];
 }
 
-function readNasmProcedure(name, comments, lines, texts) {
+function readNasmProcedure(name, comments, lines, texts, errorRules) {
   const slots = new Map();
   let index = 0;
   const expect = (pattern) => {
@@ -409,7 +402,11 @@ function readNasmProcedure(name, comments, lines, texts) {
   const { lines: instructions, types } = readMachineTypes(
     lines.slice(index, end)
   );
-  const raw = readInstructions(instructions, nasmRules(texts, slots), 'nasm');
+  const raw = readInstructions(
+    instructions,
+    [...errorRules, ...nasmRules(texts, slots)],
+    'nasm'
+  );
   const code = resolveResults(raw, 'nasm', 'push rax');
   return {
     name,
@@ -427,9 +424,13 @@ export function readNasm(source) {
   const { comments, rest } = leadingComments(
     lines,
     ';',
-    /^(?:default rel|global main|extern puts|section \.(?:text|rodata))$/
+    /^(?:default rel|global main|extern (?:puts|ut_host_print_error_text)|section \.(?:text|rodata))$/
   );
-  const texts = new Map([...nasmReadOnlyStrings(lines), ...nasmTexts(rest)]);
+  const data = nasmReadOnlyData(lines);
+  const cStrings = nativeCStrings(data);
+  const putsTexts = lines.includes('extern puts') ? cStrings : new Map();
+  const texts = new Map([...cStrings, ...nasmTexts(rest)]);
+  const errorRules = nativeErrorTextRules('nasm', data, lines);
   const start = rest.indexOf('section .text');
   const text = rest.slice(start + 1);
   const items = [];
@@ -454,7 +455,8 @@ export function readNasm(source) {
           label[1],
           pending,
           text.slice(index + 1, end + 1),
-          texts
+          texts,
+          errorRules
         )
       );
       pending = [];
@@ -468,7 +470,8 @@ export function readNasm(source) {
         readPlainNasmMain(
           pending,
           text.slice(index + 1, end < 0 ? text.length : end),
-          rest
+          putsTexts,
+          errorRules
         )
       );
       pending = [];

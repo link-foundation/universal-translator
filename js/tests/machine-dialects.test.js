@@ -504,6 +504,46 @@ it('preserves byte-counted LLVM standard error writes', () => {
   }
 });
 
+for (const [target, read, count, invalid] of [
+  ['nasm', readNasm, 'mov rsi, 16', 'mov rsi, 18'],
+  ['gas', readGas, 'movq $16', 'movq $18'],
+  ['arm64', readArm64, 'mov x1, #16', 'mov x1, #18'],
+]) {
+  it(`preserves byte-counted ${target} standard error writes`, () => {
+    const source = standardError.sources[target];
+    expect(read(source).main.code).toEqual([
+      ['print-error-text', 'Goodbye, World!\n'],
+      ['return-nothing'],
+    ]);
+    const mixed = 'console.log("out");\nprocess.stderr.write("café\\0!");\n';
+    expect(
+      checkEquivalence(translator, {
+        source: mixed,
+        from: 'javascript',
+        to: target,
+      }).equivalent
+    ).toBe(true);
+    expect(() => read(source.replace(count, invalid))).toThrow(
+      'invalid standard error byte range'
+    );
+    if (target === 'arm64') {
+      expect(() =>
+        read(source.replace(':lo12:farewell', ':lo12:other'))
+      ).toThrow('invalid standard error byte range');
+    } else {
+      const emitted = translator.translate(mixed, 'javascript', target);
+      expect(() =>
+        read(
+          emitted.replace(
+            `and${target === 'gas' ? 'q $-16, %rsp' : ' rsp, -16'}`,
+            'nop'
+          )
+        )
+      ).toThrow();
+    }
+  });
+}
+
 describe('reading independent machine programs', () => {
   it('lifts independent LLVM entry points and UTF-8 puts calls', () => {
     const hello = readFileSync(

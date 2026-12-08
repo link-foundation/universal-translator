@@ -595,15 +595,7 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         .iter()
         .map(|item| (item.name.as_str(), item))
         .collect();
-    let mut host = machine_native_io::calls(program);
-    if all_functions(program).any(|procedure| {
-        procedure
-            .code
-            .iter()
-            .any(|instruction| matches!(instruction, Instruction::PrintErrorText(_)))
-    }) {
-        host.insert("print_error_text");
-    }
+    let host = machine_native_io::calls(program, "llvm");
     let mut functions = Vec::new();
     for item in all_functions(program) {
         functions.push(LlvmFunction::new(item, &calls, &mut texts, host.contains("start")).write());

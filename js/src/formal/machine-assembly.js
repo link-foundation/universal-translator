@@ -264,7 +264,7 @@ const gasNewArray = [
 
 export function writeGas(program) {
   const { texts, label } = textLabels();
-  const host = nativeHostCalls(program);
+  const host = nativeHostCalls(program, 'gas');
   const calls = returnsByName(program);
   const functions = allFunctions(program).map((item) =>
     gasFunction({ ...item, calls, host }, label)
@@ -485,7 +485,7 @@ const armNewArray = [
 
 export function writeArm64(program) {
   const { texts, label } = textLabels();
-  const host = nativeHostCalls(program);
+  const host = nativeHostCalls(program, 'arm64');
   const calls = returnsByName(program);
   const functions = allFunctions(program).map((item) =>
     armFunction({ ...item, calls, host }, label)

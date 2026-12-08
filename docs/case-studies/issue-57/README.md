@@ -1344,7 +1344,12 @@ as an unsupported value. Both readers now check the external signature, the
 constant's bounds and UTF-8 before lifting the call. Both writers pass an
 explicit byte count and preserve embedded NUL. The independent program and
 mixed-stream regression passed natively on LLVM 18.1.3 in both engines.
-The strict gate still requires four textual targets for this task.
+The assembly readers previously rejected the address loads in the
+independent fixtures. NASM, GNU x86-64 assembly and AArch64 now verify the
+external call, including the x86 alignment bridge when present. They lift the
+specified range of read-only UTF-8 bytes and preserve NUL bytes within it.
+Both engines verify the three pinned sources and the generated mixed-stream
+probe. Swift 1 is the remaining textual target for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
@@ -1357,9 +1362,17 @@ The strict gate still requires four textual targets for this task.
 [OpenGML and SQLite regression logs](data/2026-12-07-continuation/standard-error-opengml-sqlite.log.gz) ·
 [Rocq regression logs](data/2026-12-07-continuation/standard-error-rocq.log.gz) ·
 [LLVM regression logs](data/2026-12-07-continuation/standard-error-llvm.log.gz) ·
+[Assembly regression logs](data/2026-12-07-continuation/standard-error-assembly.log.gz) ·
 [OpenGML lexer](https://github.com/maiple/opengml/blob/8c128dcccb03beadfa0e5a11230adb2fd301594b/src/ast/Lexer.cpp#L242-L275) ·
 [SQLite CLI output documentation](https://sqlite.org/cli.html#writing_results_to_a_file) ·
 [Hosted release log on `37abb34d`](data/2026-12-07-continuation/ci-48073933520-release.log.gz)
+
+The Rust job on `5ebbc12f` reached Clippy and failed on the Perl packed-text
+decoder at job log line 10327. The compiler required fixed-size slice chunks.
+The decoder still rejects an odd nibble and non-hexadecimal input. A local
+Clippy check for the library and the machine dialect tests passed with warnings
+denied. [Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/48085117066/job/147543938351) ·
+[Archived failure excerpt](data/2026-12-07-continuation/48085117066-clippy.log.gz)
 
 The checks-only run on `22b364d7` completed the three controlled For and
 Downward For matrices at lines 337, 343 and 345. Each took roughly six minutes.
