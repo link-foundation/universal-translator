@@ -1018,7 +1018,15 @@ const observationRunners = {
   // OpenGML's headless script profile writes directly to stdout.
   gml: {
     tool: ogm,
-    run: (file, _library, execution) => execute(ogm, [file], execution),
+    run: (file, _library, execution) =>
+      runScriptWithRandomProgress(ogm, file, execution, {
+        env: {
+          // Each decimal draw occupies ten characters, including leading zeroes.
+          UT_NATIVE_RANDOM_VALUES: execution?.randomDraws?.values
+            .map((value) => String(value).padStart(10, '0'))
+            .join(''),
+        },
+      }),
   },
   'javascript@es5': editionRunner(
     'node-es5',
@@ -1198,6 +1206,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'zig',
       'matlab',
       'lean',
+      'gml',
       'bash',
       'go',
       'perl',

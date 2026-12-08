@@ -1135,3 +1135,14 @@ operands to `Bool` inside the delayed actions, preserving draw order. Lean
 translators recover their meaning. Loops/Break covers 119 of 123 textual
 targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-lean.log.gz)
+
+The GameMaker program uses `irandom(limit - 1)` after seeding the generator.
+Both translators recognize the verified helper, and the pinned OpenGML
+headless runner executes it with both replay tapes. The probe checks the
+largest supported bound, skipped short-circuit operands and exact draw
+consumption. OpenGML warns and continues after a fatal `show_error` call.
+The helper uses a failing numeric conversion to stop execution when a draw
+is invalid. Loops/Break covers 120 of 123 textual targets and both binary
+formats.
+[OpenGML report](https://github.com/maiple/opengml/issues/20) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-gml.log.gz)

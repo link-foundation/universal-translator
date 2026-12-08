@@ -889,3 +889,9 @@ The probe checks effectful loop conditions, both short-circuit outcomes and
 exact tape consumption. Loops/Break covers 119 of 123 textual targets and
 both binaries.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-lean.log.gz)
+
+The pinned OpenGML headless runner passes both Loops/Break tapes and both
+translators recover the verified helper. The native probe checks the largest
+bound, rejected draws, and draw order in loop and short-circuit conditions.
+Loops/Break covers 120 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-gml.log.gz)

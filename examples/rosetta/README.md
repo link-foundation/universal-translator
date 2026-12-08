@@ -366,6 +366,9 @@ package to Octave's function search path and verifies the recorded calls.
 Lean uses `IO.getRandomBytes` and rejection sampling. Use
 `lean --run draw_until_ten.lean` for the ordinary program. The replay launcher
 passes the tape and verifies the calls recorded by the same source.
+The GameMaker program uses `irandom(limit - 1)` with the pinned OpenGML
+headless runner. In replay mode it reads ten decimal characters per draw
+and records each call for the launcher.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -397,6 +400,7 @@ bun experiments/issue-57-session/loops-break-ada.mjs target/debug/universal-tran
 bun experiments/issue-57-session/loops-break-zig.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-matlab.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-lean.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-gml.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

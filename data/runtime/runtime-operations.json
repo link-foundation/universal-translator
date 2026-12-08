@@ -208,6 +208,7 @@
     "TextUtf8Length": "function result = @NAME@(text)\n    result = numel(unicode2native(text, 'UTF-8'));\nend"
   },
   "gml": {
+    "RandomBelow": "randomize();\nfunction @NAME@(limit) {\n    if (limit < 1 || limit > 2147483647 || floor(limit) != limit) {\n        return real(\"invalid bounded random draw\");\n    }\n    var progress = environment_get_variable(\"UT_NATIVE_RANDOM_PROGRESS\");\n    if (!is_string(progress) || progress == \"\") {\n        return irandom(limit - 1);\n    }\n    var file = file_text_open_read(progress);\n    var position = string_length(file_text_read_string(file)) * 10 + 1;\n    file_text_close(file);\n    var tape = environment_get_variable(\"UT_NATIVE_RANDOM_VALUES\");\n    file = file_text_open_append(progress);\n    if (real(environment_get_variable(\"UT_NATIVE_RANDOM_BOUND\")) != limit) {\n        file_text_write_string(file, \"B\");\n        file_text_close(file);\n        return real(\"random draw bound differs from fixture\");\n    }\n    if (position > string_length(tape)) {\n        file_text_write_string(file, \"E\");\n        file_text_close(file);\n        return real(\"random draw after fixture exhaustion\");\n    }\n    file_text_write_string(file, \"+\");\n    file_text_close(file);\n    return real(string_copy(tape, position, 10));\n}",
     "TextLength": "function @NAME@(text) {\n    return string_length(text);\n}",
     "TextUtf8Length": "function @NAME@(text) {\n    return string_byte_length(text);\n}"
   },
