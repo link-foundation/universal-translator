@@ -412,25 +412,33 @@ function reserveStateBindings(parser, count) {
 
 const fragmentSeparator = '.separator "|" ""';
 const lineSeparator = '.separator "|" "\\n"';
+const stderrOutput = '.output stderr';
+const stdoutOutput = '.output stdout';
 
-function validateScriptProgram(parser, program) {
+function validateScriptDirectives(parser, items) {
+  if (!parser.directivesUsed) {
+    return;
+  }
   if (
-    parser.separatorUsed &&
-    program.items.some(
-      ({ kind }) => !['Comment', 'Blank', 'Print'].includes(kind)
+    items.some(
+      ({ kind }) => !['Comment', 'Blank', 'Print', 'PrintError'].includes(kind)
     )
   ) {
     throw new SyntaxError(
-      'SQLite output separators require standalone scalar queries',
+      'SQLite output directives require standalone scalar queries',
       1
     );
   }
-  if (parser.separatorUsed && parser.unterminatedScalar) {
+  if (parser.unterminatedScalar) {
     throw new SyntaxError(
-      'SQLite output separators require semicolon-terminated queries',
+      'SQLite output directives require semicolon-terminated queries',
       1
     );
   }
+}
+
+function validateScriptProgram(parser, program) {
+  validateScriptDirectives(parser, program.items);
   if (
     parser.drawLoop &&
     program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
@@ -472,7 +480,8 @@ const parser = (Base) =>
     indexedArray = false;
     drawLoop = false;
     fragmentRows = false;
-    separatorUsed = false;
+    directivesUsed = false;
+    redirectToStderr = false;
     unterminatedScalar = false;
 
     program() {
@@ -516,13 +525,7 @@ const parser = (Base) =>
         return super.item();
       }
       if (this.peek().type === 'directive') {
-        const { value, line } = this.next();
-        if (value !== fragmentSeparator && value !== lineSeparator) {
-          throw new SyntaxError('Unsupported SQLite output separator', line);
-        }
-        this.separatorUsed = true;
-        this.fragmentRows = value === fragmentSeparator;
-        return node('Statements', { statements: [] });
+        return this.outputDirective();
       }
       if (this.is('with')) {
         return readSqliteRecurrence(
@@ -539,7 +542,7 @@ const parser = (Base) =>
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();
       if (projection && !this.is('from')) {
-        const output = node('Print', {
+        const output = node(this.redirectToStderr ? 'PrintError' : 'Print', {
           value: scriptProjection(projection),
           newline: !this.fragmentRows,
         });
@@ -553,6 +556,19 @@ const parser = (Base) =>
       const expression = this.selection(projection, line);
       this.endStatement();
       return node('Evaluate', { expression });
+    }
+
+    outputDirective() {
+      const { value, line } = this.next();
+      if (value === fragmentSeparator || value === lineSeparator) {
+        this.fragmentRows = value === fragmentSeparator;
+      } else if (value === stderrOutput || value === stdoutOutput) {
+        this.redirectToStderr = value === stderrOutput;
+      } else {
+        throw new SyntaxError('Unsupported SQLite output directive', line);
+      }
+      this.directivesUsed = true;
+      return node('Statements', { statements: [] });
     }
 
     selection(projection, line) {
@@ -600,7 +616,15 @@ const parser = (Base) =>
 const emitter = (Base) =>
   class SqlEmitter extends Base {
     print(statement) {
-      const query = this.printQuery(statement);
+      return this.outputQuery(statement, this.printQuery(statement));
+    }
+
+    printError(statement) {
+      const query = `${stderrOutput}\n${this.printQuery(statement)}\n${stdoutOutput}`;
+      return this.outputQuery(statement, query);
+    }
+
+    outputQuery(statement, query) {
       return statement.newline === false
         ? `${fragmentSeparator}\n${query}\n${lineSeparator}`
         : query;

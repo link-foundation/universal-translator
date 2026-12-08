@@ -6,6 +6,82 @@ import { termsOf } from '../src/meta/ontology.js';
 
 const translator = createTranslator();
 
+it('preserves literal standard error through OpenGML console file handles', () => {
+  const { source: reference, sources } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
+  );
+  const mixed = [
+    'process.stdout.write("out");',
+    'console.error("error");',
+    'process.stderr.write("café \'quoted\' \\"text\\" \\\\n");',
+    'console.log("tail");',
+  ].join('\n');
+  for (const result of [
+    checkEquivalence(translator, {
+      source: sources.gml,
+      from: 'gml',
+      to: 'javascript',
+      translation: reference,
+    }),
+    checkEquivalence(translator, {
+      source: mixed,
+      from: 'javascript',
+      to: 'gml',
+    }),
+  ]) {
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  }
+  const changedHandle = sources.gml.replace(
+    'file_text_close(err)',
+    'file_text_close(other)'
+  );
+  assert.ok(
+    !termsOf(translator.toMeta(changedHandle, 'gml')).has('PrintError')
+  );
+});
+
+it('preserves literal standard error scoped by SQLite output directives', () => {
+  const source = [
+    "SELECT 'out';",
+    '.output stderr',
+    "SELECT 'error'; SELECT 'again';",
+    '.separator "|" ""',
+    "SELECT 'café ''quoted''';",
+    '.output stdout',
+    "SELECT 'tail';",
+  ].join('\n');
+  const reference = [
+    'console.log("out");',
+    'console.error("error");',
+    'console.error("again");',
+    'process.stderr.write("café \'quoted\'");',
+    'process.stdout.write("tail");',
+  ].join('\n');
+  for (const result of [
+    checkEquivalence(translator, {
+      source,
+      from: 'sql',
+      to: 'javascript',
+      translation: reference,
+    }),
+    checkEquivalence(translator, {
+      source: reference,
+      from: 'javascript',
+      to: 'sql',
+    }),
+  ]) {
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  }
+  for (const unsafe of [
+    ".output log.txt\nSELECT 'error';",
+    ".output stderr\nSELECT 'error'\n.output stdout",
+    '.output stderr\nSELECT * FROM named_table;',
+    '.output stderr\nSELECT 1;',
+  ]) {
+    assert.throws(() => translator.toMeta(unsafe, 'sql'), /SQLite|SQL/u);
+  }
+});
+
 it('preserves literal standard error in Perl, R, and Swift', () => {
   const { source: reference, sources } = JSON.parse(
     readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))

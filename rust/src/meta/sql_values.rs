@@ -39,7 +39,9 @@ pub(crate) fn writes_unescaped(value: &str) -> bool {
 }
 
 pub(crate) fn printed_literal(statement: &Node) -> Option<&str> {
-    if !statement.is("Print") || statement.flag("newline").is_none() {
+    if !matches!(statement.kind.as_str(), "Print" | "PrintError")
+        || statement.flag("newline").is_none()
+    {
         return None;
     }
     let node = statement.node("value").filter(|value| value.is("Text"))?;

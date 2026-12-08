@@ -532,7 +532,7 @@ class Lexer {
     if (
       this.syntax.id === 'sql' &&
       this.column() === 0 &&
-      this.rest().startsWith('.separator')
+      /^\.(?:separator|output)\b/u.test(this.rest())
     ) {
       const stop = this.untilLineEnd();
       const command = this.source.slice(this.index, stop);
@@ -593,21 +593,29 @@ class Lexer {
     const triple =
       this.syntax.id === 'python' &&
       this.source.startsWith(quote.repeat(3), start);
-    const { raw, end } = this.quotedText(start, quote, doubled, triple);
     const style = interpolationStyle(this.syntax, quote, prefixed);
+    const rawGml = this.syntax.id === 'gml' && !prefixed;
+    const { raw, end } = this.quotedText(start, quote, doubled, triple, rawGml);
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote === '"';
     this.push(identifier ? 'name' : 'text', raw, {
       quote,
       style,
-      decoded: doubled,
+      decoded: doubled || rawGml,
     });
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;
   }
 
-  quotedText(start, quote, doubled, triple) {
+  quotedText(start, quote, doubled, triple, rawGml) {
+    if (rawGml) {
+      const end = this.source.indexOf(quote, start + 1);
+      if (end < 0) {
+        throw new SyntaxError('Unterminated GameMaker text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end), end: end + 1 };
+    }
     if (this.syntax.id === 'bash' && quote === '"') {
       const end = bashDelimiterEnd(this.source, start + 1, quote);
       if (end === undefined) {

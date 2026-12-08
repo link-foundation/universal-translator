@@ -45,7 +45,7 @@ export function sqliteWritesUnescaped(text) {
 export function sqlPrintedLiteral(statement) {
   const { kind, value, newline } = statement;
   if (
-    kind === 'Print' &&
+    (kind === 'Print' || kind === 'PrintError') &&
     typeof newline === 'boolean' &&
     value?.kind === 'Text' &&
     typeof value.value === 'string' &&

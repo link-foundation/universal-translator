@@ -1303,7 +1303,7 @@ literal Rust format braces. The Groovy runner had a separate native path for
 ordinary programs that bypassed stderr capture. It now uses the shared native
 executor for all fixture runs.
 
-The independent fixtures cover 44 formal targets and editions. Both engines
+The independent fixtures cover 46 formal targets and editions. Both engines
 recognize Python's explicit `file=sys.stderr` and preserve dynamic destinations
 as native calls. The fixtures also cover C and Objective-C's `fputs`, C++ stream
 insertion, Go's `fmt.Fprintln`, and the stream arguments in Julia, Lua, PHP and
@@ -1329,8 +1329,14 @@ rejects an unsupported Zig format and an incorrect CIL writer. Perl writes
 UTF-8 bytes with `CORE::print STDERR`. Base R's `cat` takes the stderr
 connection and leaves unknown file destinations as native calls. Swift uses
 Foundation's standard error file handle. All three pass the pinned task and
-the mixed-stream native probe in both engines.
-The strict gate still requires eight textual targets for this task.
+the mixed-stream native probe in both engines. OpenGML writes to guarded
+inherited file handles. Its GML 1.4 lexer treats backslashes as literal
+characters, which doubled them in an earlier generated fragment. Both
+translators now read and write the pinned runtime's plain string spelling.
+SQLite uses `.output stderr` for scalar queries and independently changes the
+row separator for fragments. Both translators reject unknown destinations and
+queries whose output boundary cannot be established from the script.
+The strict gate still requires six textual targets for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
@@ -1340,6 +1346,9 @@ The strict gate still requires eight textual targets for this task.
 [Fortran and Pascal regression logs](data/2026-12-07-continuation/standard-error-diagnostic.log.gz) ·
 [CIL, Lean and Zig regression logs](data/2026-12-07-continuation/standard-error-runtime-targets.log.gz) ·
 [Perl, R and Swift regression logs](data/2026-12-07-continuation/standard-error-console-runtimes.log.gz) ·
+[OpenGML and SQLite regression logs](data/2026-12-07-continuation/standard-error-opengml-sqlite.log.gz) ·
+[OpenGML lexer](https://github.com/maiple/opengml/blob/8c128dcccb03beadfa0e5a11230adb2fd301594b/src/ast/Lexer.cpp#L242-L275) ·
+[SQLite CLI output documentation](https://sqlite.org/cli.html#writing_results_to_a_file) ·
 [Hosted release log on `37abb34d`](data/2026-12-07-continuation/ci-48073933520-release.log.gz)
 
 The checks-only run on `22b364d7` completed the three controlled For and

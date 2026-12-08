@@ -8,6 +8,7 @@ use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, binary, block, name, number, text};
 
 const STDOUT: &str = "/dev/stdout";
+const STDERR: &str = "/dev/stderr";
 const OPEN: &str = "file_text_open_append";
 const WRITE: &str = "file_text_write_string";
 const LINE_END: &str = "file_text_writeln";
@@ -19,6 +20,40 @@ fn is_layout(node: &Node) -> bool {
 
 fn is_text(node: &Node) -> bool {
     node.is("Text") && node.str("value").is_some_and(|s| !s.contains('\0'))
+}
+
+// Plain OpenGML strings use the GML 1.4 lexer and preserve backslashes.
+fn quote_native_text(value: &str) -> String {
+    if !value.contains('"') {
+        return format!("\"{value}\"");
+    }
+    if !value.contains('\'') {
+        return format!("'{value}'");
+    }
+    let parts = value
+        .split('"')
+        .map(|part| format!("\"{part}\""))
+        .collect::<Vec<_>>();
+    format!("({})", parts.join(r#" + '"' + "#))
+}
+
+fn console_literal(value: &Node) -> Option<Node> {
+    if is_text(value) {
+        return Some(value.clone());
+    }
+    let mut pending = vec![value];
+    let mut literal = String::new();
+    while let Some(part) = pending.pop() {
+        if is_text(part) {
+            literal.push_str(part.str("value")?);
+        } else if part.is("Binary") && part.str("operator") == Some("add") {
+            pending.push(part.node("right")?);
+            pending.push(part.node("left")?);
+        } else {
+            return None;
+        }
+    }
+    Some(text(literal))
 }
 
 fn is_name(node: &Node, binding: &str) -> bool {
@@ -53,14 +88,9 @@ fn handle_arguments<'a>(
     is_name(args[0], binding).then_some(args)
 }
 
-/// Lift a closed sequence of literal writes to the headless runner's stdout.
-fn stdout_writes(program: &Node) -> Option<Vec<Node>> {
-    let items = program.nodes("items");
-    let mut executable = items.iter().copied().filter(|item| !is_layout(item));
-    let handle = executable.next()?;
-    let guard = executable.next()?;
-    if executable.next().is_some()
-        || !handle.is("Declaration")
+/// Lift a closed sequence of literal writes to an inherited stream.
+fn read_console_pair(handle: &Node, guard: &Node) -> Option<Vec<Node>> {
+    if !handle.is("Declaration")
         || handle.flag("mutable") != Some(true)
         || !guard.is("If")
         || guard.node("otherwise").is_some()
@@ -72,7 +102,6 @@ fn stdout_writes(program: &Node) -> Option<Vec<Node>> {
     let condition = guard.node("condition")?;
     let zero = condition.node("right")?;
     if !destination.is("Text")
-        || destination.str("value") != Some(STDOUT)
         || !condition.is("Binary")
         || condition.str("operator") != Some("greaterOrEqual")
         || !is_name(condition.node("left")?, binding)
@@ -81,6 +110,11 @@ fn stdout_writes(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
+    let kind = match destination.str("value")? {
+        STDOUT => "Print",
+        STDERR => "PrintError",
+        _ => return None,
+    };
     let body = guard.node("then")?.nodes("statements");
     let last = body.iter().rposition(|statement| !is_layout(statement))?;
     handle_arguments(body[last], CLOSE, binding, 1)?;
@@ -90,47 +124,50 @@ fn stdout_writes(program: &Node) -> Option<Vec<Node>> {
         if is_layout(statement) {
             output.push(statement.clone());
         } else if index != last {
-            let value = handle_arguments(statement, WRITE, binding, 2)?[1];
-            if !is_text(value) {
-                return None;
-            }
+            let value = console_literal(handle_arguments(statement, WRITE, binding, 2)?[1])?;
             let newline = statements
                 .peek()
                 .is_some_and(|(_, next)| handle_arguments(next, LINE_END, binding, 1).is_some());
             if newline {
                 statements.next();
             }
-            let mut written = Node::new("Print")
-                .with("value", value.clone())
+            let mut written = Node::new(kind)
+                .with("value", value)
                 .with("newline", newline);
             written.origin = statement.origin.clone();
             output.push(written);
         }
     }
-    let mut result = Vec::new();
-    for item in items {
-        if std::ptr::eq(item, guard) {
-            result.append(&mut output);
-        } else if !std::ptr::eq(item, handle) {
-            result.push(item.clone());
-        }
-    }
-    Some(result)
+    Some(output)
 }
 
-fn lower_stdout_writes(program: &Node) -> Option<Node> {
-    let main = program.node("main")?;
-    let statements = main.nodes("statements");
-    if !program.nodes("functions").is_empty()
-        || !program.nodes("definitions").is_empty()
-        || !program.texts("imports").is_empty()
-        || !statements
-            .iter()
-            .any(|item| item.is("Print") && item.flag("newline") == Some(false))
-    {
-        return None;
+fn console_writes(program: &Node) -> Option<Vec<Node>> {
+    let mut output = Vec::new();
+    let mut items = program.nodes("items").into_iter();
+    while let Some(handle) = items.next() {
+        if is_layout(handle) {
+            output.push(handle.clone());
+            continue;
+        }
+        let guard = loop {
+            let item = items.next()?;
+            if !is_layout(item) {
+                break item;
+            }
+            output.push(item.clone());
+        };
+        output.extend(read_console_pair(handle, guard)?);
     }
-    let handle = "utOutput";
+    Some(output)
+}
+
+fn write_console_pair(kind: &str, statements: Vec<&Node>, index: usize) -> Option<[Node; 2]> {
+    let handle = if index == 0 {
+        "utOutput".to_owned()
+    } else {
+        format!("utOutput{index}")
+    };
+    let destination = if kind == "PrintError" { STDERR } else { STDOUT };
     let mut body = Vec::new();
     for statement in statements {
         if is_layout(statement) {
@@ -138,20 +175,17 @@ fn lower_stdout_writes(program: &Node) -> Option<Node> {
             continue;
         }
         let value = statement.node("value")?;
-        if !statement.is("Print") || !is_text(value) {
-            return None;
-        }
-        let mut written = evaluate(WRITE, vec![name(handle), value.clone()]);
+        let mut written = evaluate(WRITE, vec![name(&handle), value.clone()]);
         written.origin = statement.origin.clone();
         body.push(written);
         if statement.flag("newline") == Some(true) {
-            body.push(evaluate(LINE_END, vec![name(handle)]));
+            body.push(evaluate(LINE_END, vec![name(&handle)]));
         }
     }
-    body.push(evaluate(CLOSE, vec![name(handle)]));
+    body.push(evaluate(CLOSE, vec![name(&handle)]));
     let open = Node::new("Declaration")
-        .with("name", handle)
-        .with("value", call(OPEN, vec![text(STDOUT)]))
+        .with("name", handle.clone())
+        .with("value", call(OPEN, vec![text(destination)]))
         .with("mutable", true);
     let guard = Node::new("If")
         .with(
@@ -159,10 +193,47 @@ fn lower_stdout_writes(program: &Node) -> Option<Node> {
             binary("greaterOrEqual", name(handle), number(0.0)),
         )
         .with("then", block(body));
+    Some([open, guard])
+}
+
+fn lower_console_writes(program: &Node) -> Option<Node> {
+    let main = program.node("main")?;
+    let statements = main.nodes("statements");
+    if !program.nodes("functions").is_empty()
+        || !program.nodes("definitions").is_empty()
+        || !program.texts("imports").is_empty()
+        || !statements.iter().any(|item| {
+            item.is("PrintError") || (item.is("Print") && item.flag("newline") == Some(false))
+        })
+    {
+        return None;
+    }
+    let mut groups: Vec<(&str, Vec<&Node>)> = Vec::new();
+    let mut output = Vec::new();
+    for statement in statements {
+        if is_layout(statement) {
+            match groups.last_mut() {
+                Some((_, group)) => group.push(statement),
+                None => output.push(statement.clone()),
+            }
+            continue;
+        }
+        let kind = statement.kind.as_str();
+        if !matches!(kind, "Print" | "PrintError") || !is_text(statement.node("value")?) {
+            return None;
+        }
+        match groups.last_mut() {
+            Some((channel, group)) if *channel == kind => group.push(statement),
+            _ => groups.push((kind, vec![statement])),
+        }
+    }
+    for (index, (kind, group)) in groups.into_iter().enumerate() {
+        output.extend(write_console_pair(kind, group, index)?);
+    }
     Some(
         program
             .clone()
-            .with("main", main.clone().with("statements", vec![open, guard])),
+            .with("main", main.clone().with("statements", output)),
     )
 }
 
@@ -171,7 +242,7 @@ pub(crate) struct GameMaker;
 impl ParserDialect for GameMaker {
     fn program(&self, p: &mut Parser) -> Parsed {
         let mut program = p.base_program()?;
-        if let Some(items) = stdout_writes(&program) {
+        if let Some(items) = console_writes(&program) {
             program.set("items", items);
         }
         Ok(program)
@@ -180,7 +251,7 @@ impl ParserDialect for GameMaker {
 
 impl EmitterDialect for GameMaker {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        let output = lower_stdout_writes(program)
+        let output = lower_console_writes(program)
             .unwrap_or_else(|| crate::formal::gml_output::lower(program));
         e.base_program(&output)
     }
@@ -202,14 +273,11 @@ impl EmitterDialect for GameMaker {
         Ok(())
     }
 
-    fn quote(&self, e: &Emitter, value: &str) -> String {
+    fn quote(&self, _: &Emitter, value: &str) -> String {
         if !value.contains('\0') {
-            return e.base_quote(value);
+            return quote_native_text(value);
         }
-        let parts = value
-            .split('\0')
-            .map(|part| e.base_quote(part))
-            .collect::<Vec<_>>();
+        let parts = value.split('\0').map(quote_native_text).collect::<Vec<_>>();
         format!("({})", parts.join(" + chr(0) + "))
     }
 

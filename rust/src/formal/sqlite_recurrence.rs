@@ -458,7 +458,8 @@ pub(super) struct SqliteQueries {
     pub(super) draw_loop: bool,
     pub(super) indexed_array: bool,
     pub(super) fragment_rows: bool,
-    pub(super) separator_used: bool,
+    pub(super) directives_used: bool,
+    pub(super) redirect_to_stderr: bool,
     pub(super) unterminated_scalar: bool,
     recurrence_bindings: usize,
 }

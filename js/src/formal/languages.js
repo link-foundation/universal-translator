@@ -882,7 +882,7 @@ export const languages = {
     blocks: 'braces',
     lineComment: '//',
     blockComment: ['/*', '*/'],
-    quotes: ['"'],
+    quotes: ['"', "'"],
     interpolation: [{ quote: '"', prefix: '$', style: 'braces' }],
     declarations: ['var'],
     declarationKeyword: 'var',

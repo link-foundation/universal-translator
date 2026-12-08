@@ -210,6 +210,61 @@ fn preserves_literal_standard_error_in_lean_zig_and_cil() {
 }
 
 #[test]
+fn preserves_literal_standard_error_through_opengml_console_file_handles() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let source = task["sources"]["gml"].as_str().unwrap();
+    let mixed = r#"process.stdout.write("out");
+console.error("error");
+process.stderr.write("café 'quoted' \"text\" \\n");
+console.log("tail");"#;
+    for (input, output) in [
+        ((source, "gml"), (task["source"].as_str(), "javascript")),
+        ((mixed, "javascript"), (None, "gml")),
+    ] {
+        let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let changed_handle = source.replace("file_text_close(err)", "file_text_close(other)");
+    let parsed = translator.to_meta(&changed_handle, "gml").unwrap();
+    assert!(!terms_of(&parsed).contains("PrintError"));
+}
+
+#[test]
+fn preserves_literal_standard_error_scoped_by_sqlite_output_directives() {
+    let translator = Translator::new();
+    let source = r#"SELECT 'out';
+.output stderr
+SELECT 'error'; SELECT 'again';
+.separator "|" ""
+SELECT 'café ''quoted''';
+.output stdout
+SELECT 'tail';"#;
+    let reference = r#"console.log("out");
+console.error("error");
+console.error("again");
+process.stderr.write("café 'quoted'");
+process.stdout.write("tail");"#;
+    for (input, output) in [
+        ((source, "sql"), (Some(reference), "javascript")),
+        ((reference, "javascript"), (None, "sql")),
+    ] {
+        let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    for unsupported in [
+        ".output log.txt\nSELECT 'error';",
+        ".output stderr\nSELECT 'error'\n.output stdout",
+        ".output stderr\nSELECT * FROM named_table;",
+        ".output stderr\nSELECT 1;",
+    ] {
+        let error = translator.to_meta(unsupported, "sql").unwrap_err();
+        assert!(error.to_string().contains("SQL"), "{error}");
+    }
+}
+
+#[test]
 fn preserves_literal_standard_error_in_perl_r_and_swift() {
     let translator = Translator::new();
     let task: serde_json::Value =

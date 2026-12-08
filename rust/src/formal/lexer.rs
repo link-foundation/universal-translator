@@ -835,7 +835,8 @@ impl<'a> Lexer<'a> {
     fn directive(&mut self) -> bool {
         if self.syntax.id == "sql"
             && self.column() == 0
-            && self.starts_with(".separator", self.index)
+            && (self.starts_with(".separator", self.index)
+                || self.starts_with(".output", self.index))
         {
             let stop = self.until_line_end();
             let command = self.slice(self.index, stop);
@@ -912,12 +913,22 @@ impl<'a> Lexer<'a> {
                 .get(start..start + 3)
                 .is_some_and(|part| part.iter().all(|c| *c == quote));
         let multiline = triple || quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
+        let raw_gml = self.syntax.id == "gml" && prefix.is_none();
         let (raw, end) = if self.syntax.id == "bash" && quote == '"' {
             let indexes =
                 (start + 1..self.source.len()).map(|index| (index + 1, self.source[index]));
             let end = bash_delimiter_end(indexes, quote)
                 .ok_or_else(|| GrammarError::syntax("Unterminated Bash text literal", self.line))?;
             (self.slice(start + 1, end - 1), end)
+        } else if raw_gml {
+            let contents = &self.source[start + 1..];
+            let width = contents
+                .iter()
+                .position(|character| *character == quote)
+                .ok_or_else(|| {
+                    GrammarError::syntax("Unterminated GameMaker text literal", self.line)
+                })?;
+            (contents[..width].iter().collect(), start + width + 2)
         } else {
             read_quoted(
                 &self.source,
@@ -937,7 +948,7 @@ impl<'a> Lexer<'a> {
         };
         self.push_text(kind, &raw, Some(quote), style);
         // Doubled quotes are already read, so the text has no escapes left.
-        self.tokens.last_mut().expect("pushed").decoded = doubled;
+        self.tokens.last_mut().expect("pushed").decoded = doubled || raw_gml;
         self.line += raw.matches('\n').count();
         self.index = end;
         Ok(true)
