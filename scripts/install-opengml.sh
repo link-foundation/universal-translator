@@ -28,3 +28,7 @@ if ! (cd "$work" && scons -j1 headless=1 sound= sockets= zugbruecke= release=1 b
 fi
 install -D "$work/build/ogm" "$install_dir/ogm"
 "$install_dir/ogm" --version
+
+# Exercise both the default and explicit initial array values.
+array_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-57-session/opengml-array-create.gml")
+diff -u <(printf '4\n0\n0\n7\n') <(printf '%s\n' "$array_output")

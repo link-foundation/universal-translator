@@ -62,3 +62,8 @@
 +                    target.m_memspace = memspace_instance;
 +                    target.m_address = context_args.m_instance_variables.get_id(name);
 +                    bytecode_generate_store(out, target, context_args);
+--- a/src/interpreter/library/fn_array.cpp
++++ b/src/interpreter/library/fn_array.cpp
+@@ -150 +150 @@
+-            _vec.back().copy(vn);
++            _vec.back().copy(value);
