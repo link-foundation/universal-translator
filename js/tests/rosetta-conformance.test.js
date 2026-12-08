@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import { runCli } from '../../bin/universal-translator.js';
+import { runGroovy } from '../../examples/programs/java-source.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
 import { checkText, naturalLanguageIds } from '../src/index.js';
@@ -672,6 +673,19 @@ describe('Rosetta Code standard error', () => {
     assertBehavior(observeProgram, '', 'javascript', [
       { stdout: '', stderr: '' },
     ]);
+  });
+
+  it('passes ordinary Groovy launches through the fixture executor', () => {
+    const execution = { args: ['one argument'], observeStderr() {} };
+    const result = runGroovy('/fixture/greeting.groovy', execution, {
+      execute(tool, args, receivedExecution) {
+        expect(tool).toBe('groovy');
+        expect(args).toEqual(['-cp', '/fixture', '/fixture/greeting.groovy']);
+        expect(receivedExecution).toBe(execution);
+        return 'stdout';
+      },
+    });
+    expect(result).toBe('stdout');
   });
 
   it('rejects a wrong stream, a wrong line ending, and an unobserved stream', () => {

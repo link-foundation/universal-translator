@@ -64,7 +64,7 @@ export function runGroovy(file, execution, { run, execute }) {
   const directory = dirname(file);
   const fixture = execution?.randomDraws;
   if (!fixture) {
-    return run('groovy', ['-cp', directory, file]);
+    return execute('groovy', ['-cp', directory, file], execution);
   }
   run('javac', ['--release', '8', '-d', directory, driver]);
   return replay(directory, file, fixture, ([, ...args]) =>
