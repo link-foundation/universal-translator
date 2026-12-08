@@ -6,6 +6,42 @@ import { termsOf } from '../src/meta/ontology.js';
 
 const translator = createTranslator();
 
+it('preserves standard error through the Rocq host runtime', () => {
+  const { source: reference, sources } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
+  );
+  const mixed = [
+    'function report() { console.error("error"); }',
+    'process.stdout.write("out");',
+    'report();',
+    'process.stderr.write("café {raw} 😃\\0");',
+    'console.log("tail");',
+  ].join('\n');
+  for (const result of [
+    checkEquivalence(translator, {
+      source: sources.rocq,
+      from: 'rocq',
+      to: 'javascript',
+      translation: reference,
+    }),
+    checkEquivalence(translator, {
+      source: mixed,
+      from: 'javascript',
+      to: 'rocq',
+    }),
+  ]) {
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  }
+  assert.throws(
+    () =>
+      translator.toMeta(
+        sources.rocq.replace('Load common_library_io.\n', ''),
+        'rocq'
+      ),
+    /standard error requires Load common_library_io/u
+  );
+});
+
 it('preserves literal standard error through OpenGML console file handles', () => {
   const { source: reference, sources } = JSON.parse(
     readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))

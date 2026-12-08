@@ -36,6 +36,7 @@
     "python@3.13": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
     "python@3.5": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
     "r": "base::cat(\"Goodbye, World!\\n\", file = base::stderr(), sep = \"\")\n",
+    "rocq": "Load rocq_runtime.\nLoad common_library_io.\n\nDefinition main (_ : unit) : Action unit unit := (\n  HostIO.print_error_line \"Goodbye, World!\" ;;\n  pure tt\n).\n\nExtraction \"extracted.ml\" main.\n",
     "ruby": "STDERR.write(\"Goodbye, World!\\n\")\n",
     "rust": "fn main() {\n    eprintln!(\"{}\", \"Goodbye, World!\");\n}\n",
     "scala": "object Main {\n    def main(args: Array[String]): Unit = {\n        System.err.println(\"Goodbye, World!\")\n    }\n}\n",

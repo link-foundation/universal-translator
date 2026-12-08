@@ -936,14 +936,14 @@ still identifies Swift 1 native verification as missing from this contract.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/hello-no-newline.log.gz)
 
 Hello world/Standard error now requires an empty stdout and exact stderr. Its
-46 formal sources and editions pass native execution in both engines. All 71
+47 formal sources and editions pass native execution in both engines. All 71
 controlled profiles have independent textual sources using their evaluation
 phrase and both translators preserve the output channel. The independent
 WebAssembly and JVM text and binary sources pass native and recursive
 verification in both engines. Ada, Bash and MATLAB also pass mixed-stream
 native execution with an unterminated stdout fragment and literal stderr text.
-Fortran, Pascal, CIL, Lean, Zig, Perl, R, Swift, OpenGML and SQLite pass the
-pinned and mixed-stream probes. The gate identifies six missing textual fixtures.
+Fortran, Pascal, CIL, Lean, Zig, Perl, R, Swift, OpenGML, SQLite and Rocq pass the
+pinned and mixed-stream probes. The gate identifies five missing textual fixtures.
 The hosted controlled-loop comparisons
 now split into two groups after the four tasks exceeded one job's time budget.
 [Fixture instructions](../../examples/rosetta/README.md#hello-worldstandard-error)

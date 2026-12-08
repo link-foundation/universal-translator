@@ -32,6 +32,10 @@ let write_file path contents =
     output_string output contents;
     flush output)
 
+let write_error contents =
+  output_string stderr contents;
+  flush stderr
+
 let process_arguments include_program =
   match include_program, Array.to_list Sys.argv with
   | false, _ :: arguments -> arguments

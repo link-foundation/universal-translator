@@ -1,4 +1,4 @@
-(* Host bindings for programs that use stdin, files, arguments or random draws.
+(* Host bindings for programs that use stdin, stderr, files, arguments or random draws.
    Their Action interface remains available in Rocq. The external functions
    are supplied when the program is extracted to OCaml for execution. *)
 From Stdlib Require Import ExtrOcamlBasic ExtrOcamlNativeString
@@ -11,6 +11,7 @@ Parameter input_line : unit -> string.
 Parameter input_file : string -> string.
 Parameter input_file_lines : string -> list string.
 Parameter output_file : string -> string -> unit.
+Parameter output_error : string -> unit.
 Parameter argv : bool -> list string.
 Parameter draw_below : PrimInt63.int -> PrimInt63.int.
 
@@ -24,6 +25,10 @@ Definition process_arguments {Result} (include_program : bool) : Action Result (
   fun output => Going (argv include_program) output.
 Definition write_file {Result} (path contents : string) : Action Result unit :=
   fun output => match output_file path contents with tt => Going tt output end.
+Definition print_error {Result} (text : string) : Action Result unit :=
+  fun output => match output_error text with tt => Going tt output end.
+Definition print_error_line {Result} (text : string) : Action Result unit :=
+  print_error (text ++ line_end).
 Definition random_below {Result} (limit : Z) : Action Result Z :=
   fun output =>
     let bound := Uint63.of_Z
@@ -84,6 +89,7 @@ Extract Constant input_line => "Rocq_host_io.read_line".
 Extract Constant input_file => "Rocq_host_io.read_file".
 Extract Constant input_file_lines => "Rocq_host_io.read_file_lines".
 Extract Constant output_file => "Rocq_host_io.write_file".
+Extract Constant output_error => "Rocq_host_io.write_error".
 Extract Constant argv => "Rocq_host_io.process_arguments".
 Extract Constant draw_below => "Rocq_host_io.random_below".
 

@@ -210,6 +210,34 @@ fn preserves_literal_standard_error_in_lean_zig_and_cil() {
 }
 
 #[test]
+fn preserves_standard_error_through_the_rocq_host_runtime() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let source = task["sources"]["rocq"].as_str().unwrap();
+    let mixed = r#"function report() { console.error("error"); }
+process.stdout.write("out");
+report();
+process.stderr.write("café {raw} 😃\0");
+console.log("tail");"#;
+    for (input, output) in [
+        ((source, "rocq"), (task["source"].as_str(), "javascript")),
+        ((mixed, "javascript"), (None, "rocq")),
+    ] {
+        let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let without_library = source.replace("Load common_library_io.\n", "");
+    let error = translator.to_meta(&without_library, "rocq").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("standard error requires Load common_library_io"),
+        "{error}"
+    );
+}
+
+#[test]
 fn preserves_literal_standard_error_through_opengml_console_file_handles() {
     let translator = Translator::new();
     let task: serde_json::Value =

@@ -44,6 +44,7 @@ const eagerFields = {
   Length: ['array'],
   NewArray: ['length', 'fill'],
   Print: ['value'],
+  PrintError: ['value'],
   Return: ['value'],
   Unary: ['operand'],
 };
@@ -94,7 +95,9 @@ export const hasHostIo = (program, effects) => {
   let usesIo = false;
   walk(program, ({ kind, callee }) => {
     usesIo ||=
-      ioBindings.has(kind) || (kind === 'Call' && effects?.has(callee));
+      kind === 'PrintError' ||
+      ioBindings.has(kind) ||
+      (kind === 'Call' && effects?.has(callee));
   });
   return usesIo;
 };

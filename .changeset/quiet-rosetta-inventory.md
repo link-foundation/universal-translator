@@ -165,3 +165,5 @@ Read inclusive descending ranges in Ada, Free Pascal, Nim, Rust, and Visual Basi
 Preserve simultaneous ordered SQLite state updates in both translators. Verify the 50 prefix sums in the pinned Sum of first n cubes draft through independent native source and binary programs.
 
 Preserve literal output fragments in Ada and GameMaker and scalar row separators in SQLite shell scripts. Verify the pinned Hello world/Newline omission contract against independent native sources and binaries.
+
+Preserve standard error separately from standard output across the Rosetta Code console fixtures. Rocq extracts diagnostic writes to the OCaml stderr stream, and both translators verify exact bytes in the pinned native task and mixed-stream regression.

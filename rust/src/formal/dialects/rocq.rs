@@ -79,7 +79,7 @@ fn breaks_while(tree: &Node) -> bool {
 fn eager_fields(tree: &Node) -> &[&str] {
     match tree.kind.as_str() {
         "ArrayLiteral" => &["elements"],
-        "Assignment" | "Declaration" | "Print" | "Return" => &["value"],
+        "Assignment" | "Declaration" | "Print" | "PrintError" | "Return" => &["value"],
         "Binary" if matches!(tree.str("operator"), Some("and" | "or")) => &["left"],
         "Binary" => &["left", "right"],
         "Call" => &["arguments"],
@@ -926,11 +926,27 @@ impl ParserDialect for Rocq {
         if p.is("let") {
             return let_statement(p);
         }
-        if p.is("print_line") || p.is("print") {
-            let newline = p.next_value()? == "print_line";
+        let standard_error = p.is("HostIO")
+            && p.is_at(".", 1)
+            && (p.is_at("print_error", 2) || p.is_at("print_error_line", 2));
+        if standard_error || p.is("print_line") || p.is("print") {
+            if standard_error {
+                if !p.state::<Reading>().host_library_loaded {
+                    return Err(GrammarError::new(
+                        "Rocq standard error requires Load common_library_io.",
+                    ));
+                }
+                p.position += 2;
+            }
+            let newline = p.next_value()?.ends_with("_line");
             let value = atom(p)?;
             p.expect(";;")?;
-            return Ok(Node::new("Print")
+            let kind = if standard_error {
+                "PrintError"
+            } else {
+                "Print"
+            };
+            return Ok(Node::new(kind)
                 .with("value", value)
                 .with("newline", newline));
         }
@@ -1006,7 +1022,7 @@ fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
 fn has_host_io(program: &Node, functions: &HashSet<String>) -> bool {
     let mut found = false;
     walk(program, |part| {
-        found |= host_primitive(part) || host_call(part, functions)
+        found |= part.is("PrintError") || host_primitive(part) || host_call(part, functions)
     });
     found
 }
@@ -1703,14 +1719,19 @@ impl EmitterDialect for Rocq {
             statement
         };
         match statement.kind.as_str() {
-            "Print" => {
-                let printer = if statement.flag("newline") == Some(true) {
-                    "print_line"
+            "Print" | "PrintError" => {
+                let printer = if statement.is("PrintError") {
+                    "HostIO.print_error"
                 } else {
                     "print"
                 };
+                let suffix = if statement.flag("newline") == Some(true) {
+                    "_line"
+                } else {
+                    ""
+                };
                 let value = printed(e, field(statement, "value")?)?;
-                e.line(&format!("{printer} {value} ;;"));
+                e.line(&format!("{printer}{suffix} {value} ;;"));
             }
             "Evaluate" => {
                 // A value nobody reads is bound to _.

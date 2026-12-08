@@ -1303,7 +1303,7 @@ literal Rust format braces. The Groovy runner had a separate native path for
 ordinary programs that bypassed stderr capture. It now uses the shared native
 executor for all fixture runs.
 
-The independent fixtures cover 46 formal targets and editions. Both engines
+The independent fixtures cover 47 formal targets and editions. Both engines
 recognize Python's explicit `file=sys.stderr` and preserve dynamic destinations
 as native calls. The fixtures also cover C and Objective-C's `fputs`, C++ stream
 insertion, Go's `fmt.Fprintln`, and the stream arguments in Julia, Lua, PHP and
@@ -1336,7 +1336,10 @@ translators now read and write the pinned runtime's plain string spelling.
 SQLite uses `.output stderr` for scalar queries and independently changes the
 row separator for fragments. Both translators reject unknown destinations and
 queries whose output boundary cannot be established from the script.
-The strict gate still requires six textual targets for this task.
+Rocq now recognizes the stderr actions of its explicitly loaded host module.
+The extracted OCaml code writes and flushes stderr, and both engines verify
+its separation from the standard output actions.
+The strict gate still requires five textual targets for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
@@ -1347,6 +1350,7 @@ The strict gate still requires six textual targets for this task.
 [CIL, Lean and Zig regression logs](data/2026-12-07-continuation/standard-error-runtime-targets.log.gz) ·
 [Perl, R and Swift regression logs](data/2026-12-07-continuation/standard-error-console-runtimes.log.gz) ·
 [OpenGML and SQLite regression logs](data/2026-12-07-continuation/standard-error-opengml-sqlite.log.gz) ·
+[Rocq regression logs](data/2026-12-07-continuation/standard-error-rocq.log.gz) ·
 [OpenGML lexer](https://github.com/maiple/opengml/blob/8c128dcccb03beadfa0e5a11230adb2fd301594b/src/ast/Lexer.cpp#L242-L275) ·
 [SQLite CLI output documentation](https://sqlite.org/cli.html#writing_results_to_a_file) ·
 [Hosted release log on `37abb34d`](data/2026-12-07-continuation/ci-48073933520-release.log.gz)

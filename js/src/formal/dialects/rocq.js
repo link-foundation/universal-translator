@@ -258,6 +258,20 @@ const controlParser = (Base) =>
     }
   };
 
+function parseConsoleAction(parser, standardError) {
+  if (standardError) {
+    if (!parser.hostLibraryLoaded) {
+      throw new Error('Rocq standard error requires Load common_library_io.');
+    }
+    parser.next();
+    parser.next();
+  }
+  const newline = parser.next().value.endsWith('_line');
+  const value = parser.atom();
+  parser.expect(';;');
+  return node(standardError ? 'PrintError' : 'Print', { value, newline });
+}
+
 // Statements of an action: bindings, prints, ifs and loops.
 const statementParser = (Base) =>
   class RocqStatementParser extends ioParser(controlParser(Base)) {
@@ -338,6 +352,14 @@ const statementParser = (Base) =>
       });
     }
 
+    standardErrorAction() {
+      return (
+        this.is('HostIO') &&
+        this.is('.', 1) &&
+        (this.is('print_error', 2) || this.is('print_error_line', 2))
+      );
+    }
+
     statement() {
       if (this.randomBinding()) {
         const variable = this.expectName();
@@ -351,11 +373,9 @@ const statementParser = (Base) =>
       if (this.is('let')) {
         return this.letStatement();
       }
-      if (this.is('print_line') || this.is('print')) {
-        const newline = this.next().value === 'print_line';
-        const value = this.atom();
-        this.expect(';;');
-        return node('Print', { value, newline });
+      const standardError = this.standardErrorAction();
+      if (standardError || this.is('print_line') || this.is('print')) {
+        return parseConsoleAction(this, standardError);
       }
       if (this.accept('call')) {
         const expression = this.atom();
@@ -913,15 +933,20 @@ const statementEmitter = (Base) =>
       );
     }
 
+    printAction({ kind, newline, value }) {
+      const printer = kind === 'PrintError' ? 'HostIO.print_error' : 'print';
+      const suffix = newline ? '_line' : '';
+      return this.line(`${printer}${suffix} ${this.printed(value)} ;;`);
+    }
+
     statement(statement) {
       if (this.hostIo) {
         statement = this.bindInputs(statement);
       }
       switch (statement.kind) {
         case 'Print':
-          return this.line(
-            `${statement.newline ? 'print_line' : 'print'} ${this.printed(statement.value)} ;;`
-          );
+        case 'PrintError':
+          return this.printAction(statement);
         case 'Evaluate':
           return this.evaluate(statement.expression);
         case 'Return':
