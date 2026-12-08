@@ -25,8 +25,9 @@ import { declaredVariables, keywordParser } from './shared.js';
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
 
-function acceptGnatOutputWord(parser) {
+function readGnatOutput(parser) {
   const word = parser.peek(4).value.toLowerCase();
+  const stream = parser.peek(10).value.toLowerCase();
   const prefix = [
     'gnat',
     '.',
@@ -38,18 +39,32 @@ function acceptGnatOutputWord(parser) {
     '.',
     'io',
     '.',
-    'standard_output',
+    stream,
     ',',
   ];
   if (
-    parser.gnatIO &&
-    (word === 'put' || word === 'put_line') &&
-    prefix.every((token, index) => parser.is(token, index))
+    !parser.gnatIO ||
+    (word !== 'put' && word !== 'put_line') ||
+    (stream !== 'standard_output' && stream !== 'standard_error') ||
+    !prefix.every((token, index) => parser.is(token, index))
   ) {
-    parser.position += prefix.length;
-    return word;
+    return undefined;
   }
-  return undefined;
+  parser.position += prefix.length;
+  const value = parser.expression();
+  parser.expect(')');
+  parser.expect(';');
+  const stderr = stream === 'standard_error';
+  if (stderr && value.kind !== 'Text') {
+    throw new SyntaxError(
+      'Ada standard error requires literal text',
+      parser.peek().line
+    );
+  }
+  return node(stderr ? 'PrintError' : 'Print', {
+    value,
+    newline: word === 'put_line',
+  });
 }
 
 function literalOutputOnly(program) {
@@ -62,7 +77,8 @@ function literalOutputOnly(program) {
     !program.libraryImports?.length &&
     statements.some(({ kind, newline }) => kind === 'Print' && !newline) &&
     statements.every(
-      ({ kind, value }) => kind === 'Print' && value.kind === 'Text'
+      ({ kind, value }) =>
+        (kind === 'Print' || kind === 'PrintError') && value.kind === 'Text'
     )
   );
 }
@@ -129,12 +145,9 @@ const statements = (Base) =>
         const value = this.is(';') ? undefined : this.expression();
         return node('Return', { value });
       }
-      const gnatWord = acceptGnatOutputWord(this);
-      if (gnatWord) {
-        const value = this.expression();
-        this.expect(')');
-        this.expect(';');
-        return node('Print', { value, newline: gnatWord === 'put_line' });
+      const output = readGnatOutput(this);
+      if (output) {
+        return output;
       }
       if (outputWords.has(this.peek().value.toLowerCase())) {
         return this.output();
@@ -522,6 +535,20 @@ const outputEmitter = (Base) =>
           this.put(part, newline && index === parts.length - 1)
         )
         .join(' ');
+    }
+
+    printError({ value, newline }) {
+      if (
+        value.kind !== 'Text' ||
+        [...value.value].some(
+          (character) => character < ' ' || character === '\x7f'
+        )
+      ) {
+        throw new Error('Ada standard error requires a printable text literal');
+      }
+      this.uses.add('gnat_io');
+      const call = newline ? 'Put_Line' : 'Put';
+      return `GNAT.IO.${call} (GNAT.IO.Standard_Error, ${this.quote(value.value)});`;
     }
   };
 

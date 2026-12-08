@@ -170,6 +170,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-newline-omis
   bun experiments/issue-57-session/build-controlled-standard-error.mjs --check
   bun experiments/issue-57-session/build-standard-error-machine.mjs --check
   check_rosetta_native_and_controlled 1623
+  bun experiments/issue-57-session/standard-error-dialects.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then

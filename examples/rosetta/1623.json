@@ -2,6 +2,8 @@
   "revision": 413243,
   "source": "console.error(\"Goodbye, World!\");\n",
   "sources": {
+    "ada": "with GNAT.IO;\n\nprocedure Main is\nbegin\n   GNAT.IO.Put_Line (GNAT.IO.Standard_Error, \"Goodbye, World!\");\nend Main;\n",
+    "bash": "#!/usr/bin/env bash\nbuiltin printf '%s\\n' 'Goodbye, World!' >&2\n",
     "c": "#include <stdio.h>\n\nint main(void) {\n    fputs(\"Goodbye, World!\\n\", stderr);\n}\n",
     "cpp": "#include <iostream>\n\nint main() {\n    std::cerr << \"Goodbye, World!\\n\";\n}\n",
     "csharp": "using System;\n\npublic static class Greeting {\n    public static void Main() {\n        Console.Error.WriteLine(\"Goodbye, World!\");\n    }\n}\n",
@@ -17,6 +19,7 @@
     "kotlin": "fun main() {\n    System.err.println(\"Goodbye, World!\")\n}\n",
     "lua": "io.stderr.write(io.stderr, \"Goodbye, World!\\n\")\n",
     "lua@5.1": "io.stderr.write(io.stderr, \"Goodbye, World!\\n\")\n",
+    "matlab": "fprintf(2, 'Goodbye, World!\\n');\n",
     "nim": "stderr.write(\"Goodbye, World!\\n\")\n",
     "objc": "#import <stdio.h>\n\nint main(void) {\n    fputs(\"Goodbye, World!\\n\", stderr);\n    return 0;\n}\n",
     "php": "<?php\nfwrite(STDERR, \"Goodbye, World!\\n\");\n",

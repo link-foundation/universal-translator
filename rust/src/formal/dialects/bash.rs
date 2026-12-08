@@ -470,7 +470,7 @@ fn adjacent(left: &Token, right: &Token) -> bool {
 }
 
 // A shell function can override the bare builtin spelling.
-fn has_loop_override(p: &Parser, action: &str) -> bool {
+fn has_builtin_override(p: &Parser, action: &str) -> bool {
     p.tokens.windows(4).any(|tokens| {
         tokens[0].kind == TokenType::Name
             && tokens[0].value == action
@@ -487,7 +487,7 @@ fn loop_transfer(p: &mut Parser) -> Parsed<Option<Node>> {
         "continue" => "continue",
         _ => return Ok(None),
     };
-    if p.kind(offset) != TokenType::Name || (offset == 0 && has_loop_override(p, action)) {
+    if p.kind(offset) != TokenType::Name || (offset == 0 && has_builtin_override(p, action)) {
         return Ok(None);
     }
     p.position += 1 + offset;
@@ -512,14 +512,41 @@ fn returns(p: &mut Parser) -> bool {
     false
 }
 
+fn stderr_redirect(p: &Parser) -> bool {
+    p.is(">")
+        && p.is_at("&", 1)
+        && adjacent(p.peek(0), p.peek(1))
+        && p.kind(2) == TokenType::Number
+        && p.value(2) == "2"
+}
+
+fn literal_output_word(p: &Parser) -> bool {
+    let ansi = p.is("$") && adjacent(p.peek(0), p.peek(1));
+    let literal = p.peek(usize::from(ansi));
+    if literal.kind != TokenType::Text || literal.quote != Some('\'') {
+        return false;
+    }
+    if !ansi {
+        return true;
+    }
+    let mut chars = literal.value.chars();
+    while let Some(character) = chars.next() {
+        if character == '\\' && !matches!(chars.next(), Some('n' | 't' | 'r' | '\\' | '\'')) {
+            return false;
+        }
+    }
+    true
+}
+
 /// echo word, or printf with a single string conversion or line break.
-fn output(p: &mut Parser) -> Parsed {
-    let format = if p.next()?.value == "printf" {
+fn output(p: &mut Parser, qualified: bool) -> Parsed {
+    let printf = p.next()?.value == "printf";
+    let format = if printf {
         output_format(p)?
     } else {
         echo_format(p).to_owned()
     };
-    let ends = at_command_end(p);
+    let ends = at_command_end(p) || (printf && stderr_redirect(p));
     if format == "\\n" && !ends {
         return Err(GrammarError::syntax(
             "Unexpected argument to a newline-only printf",
@@ -527,8 +554,26 @@ fn output(p: &mut Parser) -> Parsed {
         ));
     }
     let newline = format.is_empty() || format.ends_with("\\n");
+    let literal = ends || literal_output_word(p);
     let value = if ends { text("") } else { word(p)? };
-    Ok(Node::new("Print")
+    let kind = if printf && stderr_redirect(p) {
+        p.position += 3;
+        if !literal
+            || !value.is("Text")
+            || value.str("value").is_some_and(|text| text.contains('\0'))
+            || !at_command_end(p)
+            || has_builtin_override(p, if qualified { "builtin" } else { "printf" })
+        {
+            return Err(GrammarError::syntax(
+                "Bash standard error requires literal builtin printf",
+                p.current().line,
+            ));
+        }
+        "PrintError"
+    } else {
+        "Print"
+    };
+    Ok(Node::new(kind)
         .with("value", value)
         .with("newline", newline))
 }
@@ -828,8 +873,12 @@ impl ParserDialect for Bash {
                     .with("value", value)
             });
         }
+        if p.is("builtin") && p.is_at("printf", 1) {
+            p.next()?;
+            return output(p, true);
+        }
         if p.is("echo") || p.is("printf") {
-            return output(p);
+            return output(p, false);
         }
         if let Some(transfer) = loop_transfer(p)? {
             return Ok(transfer);
@@ -1067,13 +1116,7 @@ impl EmitterDialect for Bash {
     /// Plain text in single quotes; text with a line end in $'...'.
     fn quote(&self, _: &Emitter, value: &str) -> String {
         if value.contains(['\n', '\t', '\r']) {
-            let escaped = value
-                .replace('\\', "\\\\")
-                .replace('\'', "\\'")
-                .replace('\n', "\\n")
-                .replace('\t', "\\t")
-                .replace('\r', "\\r");
-            return format!("$'{escaped}'");
+            return ansi_quoted(value);
         }
         if !value.contains(['\'', '\\']) {
             return format!("'{value}'");
@@ -1204,6 +1247,25 @@ impl EmitterDialect for Bash {
         Ok(format!("printf '%s' {}", word_of(e, value, false)?))
     }
 
+    fn print_error(&self, _: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let literal = value
+            .str("value")
+            .filter(|literal| value.is("Text") && !literal.contains('\0'));
+        let literal = literal.ok_or_else(|| {
+            GrammarError::new("Bash standard error requires NUL-free literal text")
+        })?;
+        let format = if statement.flag("newline") == Some(true) {
+            "%s\\n"
+        } else {
+            "%s"
+        };
+        Ok(format!(
+            "builtin printf '{format}' {} >&2",
+            ansi_quoted(literal)
+        ))
+    }
+
     /// Variables of a function are local to it.
     fn declaration(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let local = if e.state::<Script>().in_function {
@@ -1305,6 +1367,16 @@ impl EmitterDialect for Bash {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         Ok(format!("#!/usr/bin/env bash\n{}", e.base_program(program)?))
     }
+}
+
+fn ansi_quoted(value: &str) -> String {
+    let escaped = value
+        .replace('\\', "\\\\")
+        .replace('\'', "\\'")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+        .replace('\r', "\\r");
+    format!("$'{escaped}'")
 }
 
 /// Text inside double quotes, where $, ", \ and ` need a backslash.

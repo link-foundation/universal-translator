@@ -68,6 +68,10 @@ pub(crate) trait EmitterDialect: Sync {
         e.base_print(statement)
     }
 
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        super::standard_error::write(e, statement)
+    }
+
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         e.base_return_statement(statement)
     }

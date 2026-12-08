@@ -15,6 +15,17 @@ import { mappedLine } from '../../translation/emission-map.js';
 // Inside double quotes a backslash only escapes these characters.
 const quotedEscapes = '$"\\`';
 const ansiEscapes = { n: '\n', t: '\t', r: '\r', '\\': '\\', "'": "'" };
+const ansiCharacters = new Map(
+  Object.entries(ansiEscapes).map(([escape, byte]) => [byte, escape])
+);
+
+function ansiQuoted(value) {
+  const escaped = value.replace(
+    /[\\'\n\t\r]/g,
+    (byte) => `\\${ansiCharacters.get(byte)}`
+  );
+  return `$'${escaped}'`;
+}
 // The variable a function leaves its value in, and the variables that keep
 // a value while the next call runs.
 const reply = 'REPLY';
@@ -381,7 +392,7 @@ function readLoopTransfer(parser) {
   if (
     token.type !== 'name' ||
     !['break', 'continue'].includes(token.value) ||
-    (!qualified && parser.hasLoopOverride(token.value))
+    (!qualified && parser.hasBuiltinOverride(token.value))
   ) {
     return undefined;
   }
@@ -449,6 +460,87 @@ function echoFormat(parser) {
   return '';
 }
 
+function stderrRedirect(parser) {
+  return (
+    parser.is('>') &&
+    parser.is('&', 1) &&
+    adjacent(parser.peek(), parser.peek(1)) &&
+    parser.peek(2).type === 'number' &&
+    parser.peek(2).value === '2'
+  );
+}
+
+function literalOutputWord(parser) {
+  const first = parser.peek();
+  const ansi = parser.is('$') && adjacent(first, parser.peek(1));
+  const literal = ansi ? parser.peek(1) : first;
+  return (
+    literal.type === 'text' &&
+    literal.quote === "'" &&
+    (!ansi || !literal.value.replace(/\\[ntr\\']/g, '').includes('\\'))
+  );
+}
+
+function printfFormat(parser) {
+  const format = parser.next();
+  if (
+    format.type !== 'text' ||
+    !['%s', '%s\\n', '\\n'].includes(format.value)
+  ) {
+    throw new SyntaxError(
+      `Unsupported printf format "${format.value}"`,
+      format.line
+    );
+  }
+  return format.value;
+}
+
+function readRedirectedOutput(parser, value, newline, literal, qualified) {
+  parser.position += 3;
+  if (
+    !literal ||
+    value.kind !== 'Text' ||
+    value.value.includes('\0') ||
+    !atCommandEnd(parser) ||
+    parser.hasBuiltinOverride(qualified ? 'builtin' : 'printf')
+  ) {
+    throw new SyntaxError(
+      'Bash standard error requires literal builtin printf',
+      parser.peek().line
+    );
+  }
+  return node('PrintError', { value, newline });
+}
+
+// echo word, or printf with a single string conversion or line break.
+function readOutput(parser) {
+  if (parser.is('builtin') && parser.is('printf', 1)) {
+    parser.next();
+    return readOutputCommand(parser, true);
+  }
+  return parser.is('echo') || parser.is('printf')
+    ? readOutputCommand(parser, false)
+    : undefined;
+}
+
+function readOutputCommand(parser, qualified) {
+  const printf = parser.next().value === 'printf';
+  const format = printf ? printfFormat(parser) : echoFormat(parser);
+  const ends = atCommandEnd(parser) || (printf && stderrRedirect(parser));
+  if (format === '\\n' && !ends) {
+    throw new SyntaxError(
+      'Unexpected argument to a newline-only printf',
+      parser.peek().line
+    );
+  }
+  const newline = !format || format.endsWith('\\n');
+  const literal = ends || literalOutputWord(parser);
+  const value = ends ? text('') : parser.word();
+  return printf && stderrRedirect(parser)
+    ? readRedirectedOutput(parser, value, newline, literal, qualified)
+    : node('Print', { value, newline });
+}
+
 function readCommandStatement(parser) {
   // f arguments; return
   const call = parser.command();
@@ -502,10 +594,9 @@ const statements = (Base) =>
           ? node('Return', { value })
           : node('Assignment', { name, operator: '=', value });
       }
-      if (this.is('echo') || this.is('printf')) {
-        return this.output();
-      }
-      return readLoopTransfer(this) ?? readCommandStatement(this);
+      return (
+        readOutput(this) ?? readLoopTransfer(this) ?? readCommandStatement(this)
+      );
     }
 
     // `; return` on the line of the command that leaves the value.
@@ -515,35 +606,6 @@ const statements = (Base) =>
         return true;
       }
       return false;
-    }
-
-    // echo word, or printf with a single string conversion or line break.
-    output() {
-      const format =
-        this.next().value === 'printf' ? this.outputFormat() : echoFormat(this);
-      const ends = atCommandEnd(this);
-      if (format === '\\n' && !ends) {
-        throw new SyntaxError(
-          'Unexpected argument to a newline-only printf',
-          this.peek().line
-        );
-      }
-      const newline = !format || format.endsWith('\\n');
-      return node('Print', { value: ends ? text('') : this.word(), newline });
-    }
-
-    outputFormat() {
-      const format = this.next();
-      if (
-        format.type !== 'text' ||
-        !['%s', '%s\\n', '\\n'].includes(format.value)
-      ) {
-        throw new SyntaxError(
-          `Unsupported printf format "${format.value}"`,
-          format.line
-        );
-      }
-      return format.value;
     }
 
     // (( expression ))
@@ -611,7 +673,7 @@ const statements = (Base) =>
 const parser = (Base) =>
   class BashParser extends statements(words(keywordParser(Base))) {
     // A shell function can override the bare builtin spelling.
-    hasLoopOverride(action) {
+    hasBuiltinOverride(action) {
       return this.tokens.some(
         (token, index) =>
           token.type === 'name' &&
@@ -756,13 +818,7 @@ const wordEmitter = (Base) =>
     // Plain text in single quotes; text with a line end in $'...'.
     quote(value) {
       if (/[\n\t\r]/.test(value)) {
-        const escaped = value
-          .replace(/\\/g, '\\\\')
-          .replace(/'/g, "\\'")
-          .replace(/\n/g, '\\n')
-          .replace(/\t/g, '\\t')
-          .replace(/\r/g, '\\r');
-        return `$'${escaped}'`;
+        return ansiQuoted(value);
       }
       if (!/['\\]/.test(value)) {
         return `'${value}'`;
@@ -982,6 +1038,14 @@ const statementEmitter = (Base) =>
         return empty ? 'echo' : `echo ${this.word(value)}`;
       }
       return `printf '%s' ${this.word(value)}`;
+    }
+
+    printError({ value, newline }) {
+      if (value.kind !== 'Text' || value.value.includes('\0')) {
+        throw new Error('Bash standard error requires NUL-free literal text');
+      }
+      const format = newline ? '%s\\n' : '%s';
+      return `builtin printf '${format}' ${ansiQuoted(value.value)} >&2`;
     }
 
     // Variables of a function are local to it.

@@ -762,6 +762,10 @@ class BaseEmitter {
       : `return ${this.expression(value)}${end}`;
   }
 
+  printError(statement) {
+    return writeStandardError(this, statement);
+  }
+
   condition(expression) {
     const value = this.expression(expression);
     return conditionParentheses.has(this.id) ? `(${value})` : value;
@@ -850,7 +854,7 @@ class BaseEmitter {
   compoundStatement(statement, end) {
     switch (statement.kind) {
       case 'PrintError':
-        return this.line(writeStandardError(this, statement));
+        return this.line(this.printError(statement));
       case 'LoopControl': {
         const word = loopControlWord(this.id, statement.action);
         if (!word) {

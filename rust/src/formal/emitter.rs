@@ -880,7 +880,7 @@ impl Emitter {
                 self.line(&line);
             }
             "PrintError" => {
-                let line = super::standard_error::write(self, statement)?;
+                let line = self.dialect.print_error(self, statement)?;
                 self.line(&line);
             }
             "Evaluate" => {

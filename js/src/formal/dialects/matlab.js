@@ -74,6 +74,65 @@ function formatParts(format, values, line) {
   return parts;
 }
 
+function validateErrorFormat(format, values, line) {
+  const pattern = /%%|%[cs]|\\[ntr\\]|[%\\]/gu;
+  let index = 0;
+  const fail = () =>
+    new SyntaxError(
+      'MATLAB standard error requires a literal format and values',
+      line
+    );
+  for (const [part] of format.matchAll(pattern)) {
+    if (part === '%' || part === '\\') {
+      throw fail();
+    }
+    if (part === '%c') {
+      index += 1; // formatParts checks that %c receives a literal zero.
+    } else if (part === '%s' && values[index++]?.kind !== 'Text') {
+      throw fail();
+    }
+  }
+  if (values.length !== index) {
+    throw fail();
+  }
+}
+
+// fprintf writes to stdout by default and to stderr for file identifier 2.
+function readOutput(parser) {
+  const callee = parser.next().value;
+  parser.expect('(');
+  if (callee === 'disp') {
+    const value = parser.expression();
+    parser.expect(')');
+    return node('Print', { value, newline: true });
+  }
+  const file = parser.peek();
+  const stderr = file.type === 'number' && file.value === '2';
+  if (stderr) {
+    parser.next();
+    parser.expect(',');
+  }
+  const line = parser.peek().line;
+  const [format, ...values] = parser.formatted();
+  if (stderr) {
+    validateErrorFormat(format, values, line);
+  }
+  const newline = /(?:^|[^\\])(?:\\\\)*\\n$/u.test(format);
+  const parts = formatParts(
+    newline ? format.slice(0, -2) : format,
+    values,
+    line
+  );
+  const value =
+    parts.length > 1 || parts[0]?.kind === 'Text'
+      ? node('Interpolation', { parts })
+      : (parts[0] ?? text(''));
+  return node(stderr ? 'PrintError' : 'Print', {
+    value: parser.merged(value),
+    newline,
+  });
+}
+
 // Statements: if, while, for, fprintf, return, assignments and calls.
 const statements = (Base) =>
   class MatlabStatements extends Base {
@@ -100,7 +159,7 @@ const statements = (Base) =>
         return node('Return', {});
       }
       if (this.is('fprintf') || this.is('disp')) {
-        return this.output();
+        return readOutput(this);
       }
       const store = this.isElementAssignment();
       if (store) {
@@ -119,30 +178,6 @@ const statements = (Base) =>
         return node('Assignment', { name, operator: '=', value });
       }
       return node('Evaluate', { expression: this.called(this.expression()) });
-    }
-
-    // fprintf('format\n', values) and disp(value).
-    output() {
-      const callee = this.next().value;
-      this.expect('(');
-      if (callee === 'disp') {
-        const value = this.expression();
-        this.expect(')');
-        return node('Print', { value, newline: true });
-      }
-      const line = this.peek().line;
-      const [format, ...values] = this.formatted();
-      const newline = format.endsWith('\\n');
-      const parts = formatParts(
-        newline ? format.slice(0, -2) : format,
-        values,
-        line
-      );
-      const value =
-        parts.length > 1 || parts[0]?.kind === 'Text'
-          ? node('Interpolation', { parts })
-          : (parts[0] ?? text(''));
-      return node('Print', { value: this.merged(value), newline });
     }
 
     // Text in one piece is plain text.
@@ -327,6 +362,13 @@ const statementEmitter = (Base) =>
     print({ value, newline }) {
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       return `fprintf(${this.format(parts, newline ? '\\n' : '')});`;
+    }
+
+    printError({ value, newline }) {
+      if (value.kind !== 'Text') {
+        throw new Error('MATLAB standard error requires literal text');
+      }
+      return `fprintf(2, ${this.format([value], newline ? '\\n' : '')});`;
     }
 
     returnStatement({ value }) {

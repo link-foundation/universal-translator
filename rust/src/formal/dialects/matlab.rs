@@ -45,7 +45,18 @@ struct Output {
 }
 
 /// The parts of a format and its values: %d, %g and %s take the next value.
-fn format_parts(format: &str, values: Vec<Node>, line: usize) -> Parsed<Vec<Node>> {
+fn format_parts(
+    format: &str,
+    values: Vec<Node>,
+    line: usize,
+    literal_only: bool,
+) -> Parsed<Vec<Node>> {
+    let invalid = || {
+        GrammarError::syntax(
+            "MATLAB standard error requires a literal format and values",
+            line,
+        )
+    };
     let mut values = VecDeque::from(values);
     let mut parts = Vec::new();
     let mut literal = String::new();
@@ -69,12 +80,18 @@ fn format_parts(format: &str, values: Vec<Node>, line: usize) -> Parsed<Vec<Node
                 }
                 literal.push('\0');
             }
-            ('%', Some('d' | 'g' | 's')) => {
+            ('%', Some(conversion @ ('d' | 'g' | 's'))) => {
                 chars.next();
                 if !literal.is_empty() {
                     parts.push(text(std::mem::take(&mut literal)));
                 }
-                parts.extend(values.pop_front());
+                let value = values.pop_front();
+                if literal_only
+                    && (conversion != 's' || !value.as_ref().is_some_and(|item| item.is("Text")))
+                {
+                    return Err(invalid());
+                }
+                parts.extend(value);
             }
             ('\\', Some(escaped)) => {
                 chars.next();
@@ -83,17 +100,22 @@ fn format_parts(format: &str, values: Vec<Node>, line: usize) -> Parsed<Vec<Node
                     't' => literal.push('\t'),
                     'r' => literal.push('\r'),
                     '\\' => literal.push('\\'),
+                    _ if literal_only => return Err(invalid()),
                     other => {
                         literal.push('\\');
                         literal.push(other);
                     }
                 }
             }
+            ('%' | '\\', _) if literal_only => return Err(invalid()),
             _ => literal.push(character),
         }
     }
     if !literal.is_empty() {
         parts.push(text(literal));
+    }
+    if literal_only && !values.is_empty() {
+        return Err(invalid());
     }
     Ok(parts)
 }
@@ -240,7 +262,7 @@ impl ParserDialect for Matlab {
         if p.is("sprintf") && p.is_at("(", 1) {
             p.position += 2;
             let (format, values, line) = formatted(p)?;
-            let parts = format_parts(&format, values, line)?;
+            let parts = format_parts(&format, values, line, false)?;
             return Ok(merged(Node::new("Interpolation").with("parts", parts)));
         }
         p.base_primary()
@@ -258,14 +280,27 @@ fn output(p: &mut Parser) -> Parsed {
             .with("value", value)
             .with("newline", true));
     }
+    let stderr = p.kind(0) == TokenType::Number && p.value(0) == "2";
+    if stderr {
+        p.next()?;
+        p.expect(",")?;
+    }
     let (format, values, line) = formatted(p)?;
-    let newline = format.ends_with("\\n");
+    let newline = format.strip_suffix('n').is_some_and(|prefix| {
+        prefix
+            .bytes()
+            .rev()
+            .take_while(|byte| *byte == b'\\')
+            .count()
+            % 2
+            == 1
+    });
     let format = if newline {
         &format[..format.len() - 2]
     } else {
         &format
     };
-    let mut parts = format_parts(format, values, line)?;
+    let mut parts = format_parts(format, values, line, stderr)?;
     let value = if parts.len() > 1 || parts.first().is_some_and(|part| part.is("Text")) {
         Node::new("Interpolation").with("parts", parts)
     } else if parts.is_empty() {
@@ -273,7 +308,7 @@ fn output(p: &mut Parser) -> Parsed {
     } else {
         parts.remove(0)
     };
-    Ok(Node::new("Print")
+    Ok(Node::new(if stderr { "PrintError" } else { "Print" })
         .with("value", merged(value))
         .with("newline", newline))
 }
@@ -417,6 +452,24 @@ impl EmitterDialect for Matlab {
             ""
         };
         Ok(format!("fprintf({});", format(e, &parts, ending)?))
+    }
+
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        if !value.is("Text") {
+            return Err(GrammarError::new(
+                "MATLAB standard error requires literal text",
+            ));
+        }
+        let ending = if statement.flag("newline") == Some(true) {
+            "\\n"
+        } else {
+            ""
+        };
+        Ok(format!(
+            "fprintf(2, {});",
+            format(e, std::slice::from_ref(value), ending)?
+        ))
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {

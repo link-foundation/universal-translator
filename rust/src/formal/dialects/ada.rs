@@ -19,7 +19,7 @@ struct AdaImports {
     gnat_io: bool,
 }
 
-fn accept_gnat_output_word(p: &mut Parser) -> Option<bool> {
+fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
     if !p.state::<AdaImports>().gnat_io {
         return None;
     }
@@ -30,19 +30,15 @@ fn accept_gnat_output_word(p: &mut Parser) -> Option<bool> {
     } else {
         return None;
     };
+    let (stream, kind) = if p.is_at("standard_output", 10) {
+        ("standard_output", "Print")
+    } else if p.is_at("standard_error", 10) {
+        ("standard_error", "PrintError")
+    } else {
+        return None;
+    };
     let prefix = [
-        "gnat",
-        ".",
-        "io",
-        ".",
-        word,
-        "(",
-        "gnat",
-        ".",
-        "io",
-        ".",
-        "standard_output",
-        ",",
+        "gnat", ".", "io", ".", word, "(", "gnat", ".", "io", ".", stream, ",",
     ];
     if prefix
         .iter()
@@ -50,7 +46,7 @@ fn accept_gnat_output_word(p: &mut Parser) -> Option<bool> {
         .all(|(index, token)| p.is_at(token, index))
     {
         p.position += prefix.len();
-        Some(word == "put_line")
+        Some((kind, word == "put_line"))
     } else {
         None
     }
@@ -69,7 +65,8 @@ fn literal_output_only(program: &Node) -> bool {
             .any(|item| item.is("Print") && item.flag("newline") == Some(false))
         && statements.iter().all(|item| {
             matches!(item.kind.as_str(), "Comment" | "Blank")
-                || (item.is("Print") && item.node("value").is_some_and(|value| value.is("Text")))
+                || (matches!(item.kind.as_str(), "Print" | "PrintError")
+                    && item.node("value").is_some_and(|value| value.is("Text")))
         })
 }
 
@@ -186,11 +183,17 @@ impl ParserDialect for Ada {
             };
             return Ok(Node::new("Return").with_opt("value", value));
         }
-        if let Some(newline) = accept_gnat_output_word(p) {
+        if let Some((kind, newline)) = accept_gnat_output(p) {
             let value = p.expression()?;
             p.expect(")")?;
             p.expect(";")?;
-            return Ok(Node::new("Print")
+            if kind == "PrintError" && !value.is("Text") {
+                return Err(GrammarError::syntax(
+                    "Ada standard error requires literal text",
+                    p.current().line,
+                ));
+            }
+            return Ok(Node::new(kind)
                 .with("value", value)
                 .with("newline", newline));
         }
@@ -654,7 +657,7 @@ impl EmitterDialect for Ada {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
         let newline = statement.flag("newline") == Some(true);
-        if e.uses.contains("gnat_io") {
+        if e.uses.contains("gnat_stdout") {
             let call = if newline { "Put_Line" } else { "Put" };
             let value = e.quote(value.str("value").unwrap_or_default());
             return Ok(format!(
@@ -726,6 +729,26 @@ impl EmitterDialect for Ada {
         Ok(format!("{name} := {value};"))
     }
 
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let text = value
+            .str("value")
+            .filter(|text| value.is("Text") && !text.bytes().any(|byte| byte.is_ascii_control()));
+        let text = text.ok_or_else(|| {
+            GrammarError::new("Ada standard error requires a printable text literal")
+        })?;
+        e.uses.insert("gnat_io");
+        let call = if statement.flag("newline") == Some(true) {
+            "Put_Line"
+        } else {
+            "Put"
+        };
+        Ok(format!(
+            "GNAT.IO.{call} (GNAT.IO.Standard_Error, {});",
+            e.quote(text)
+        ))
+    }
+
     fn if_statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         let condition = e.expression(field(statement, "condition")?)?;
         e.line(&format!("if {condition} then"));
@@ -788,6 +811,7 @@ impl EmitterDialect for Ada {
         // Ada.Text_IO may terminate an open line at program exit.
         if literal_output_only(program) {
             e.uses.insert("gnat_io");
+            e.uses.insert("gnat_stdout");
         }
         e.depth = 1;
         let functions = program.node_list("functions");

@@ -108,6 +108,37 @@ console.log("default");
 }
 
 #[test]
+fn preserves_standard_error_through_dialect_specific_destinations() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = r#"process.stdout.write("out");
+console.error("err");
+process.stderr.write("café 'raw'%\\n");"#;
+    for language in ["ada", "bash", "matlab"] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    for (language, input) in [
+        ("bash", "printf '%s' \"$value\" >&2\n"),
+        (
+            "bash",
+            "printf() { echo different; }\nprintf '%s' 'literal' >&2\n",
+        ),
+        ("matlab", "fprintf(2, '%d', 'text');\n"),
+    ] {
+        let error = translator.to_meta(input, language).unwrap_err();
+        assert!(error.to_string().contains("standard error"), "{error}");
+    }
+}
+
+#[test]
 fn preserves_literal_standard_error_through_native_stream_arguments() {
     let translator = Translator::new();
     let task: serde_json::Value =
@@ -322,11 +353,11 @@ fn round_trips_ada_fragments_with_explicit_standard_output() {
         .unwrap();
         assert!(result.equivalent, "{:?}", result.differences);
     }
-    let standard_error = source.replace("Standard_Output", "Standard_Error");
+    let other_stream = source.replace("Standard_Output", "Other_Stream");
     let output = translator
-        .translate(&standard_error, "ada", "javascript", Mode::Literal)
+        .translate(&other_stream, "ada", "javascript", Mode::Literal)
         .unwrap();
-    assert!(output.contains("Standard_Error"));
+    assert!(output.contains("Other_Stream"));
 }
 
 #[test]

@@ -122,6 +122,45 @@ it('preserves explicit Python print destinations', () => {
   }
 });
 
+it('preserves standard error through dialect-specific destinations', () => {
+  const { source: reference, sources } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
+  );
+  const mixed = [
+    'process.stdout.write("out");',
+    'console.error("err");',
+    `process.stderr.write(${JSON.stringify("café 'raw'%\\n")});`,
+  ].join('\n');
+  for (const language of ['ada', 'bash', 'matlab']) {
+    const read = checkEquivalence(translator, {
+      source: sources[language],
+      from: language,
+      to: 'javascript',
+      translation: reference,
+    });
+    const write = checkEquivalence(translator, {
+      source: mixed,
+      from: 'javascript',
+      to: language,
+    });
+    assert.ok(
+      read.equivalent,
+      `${language}: ${JSON.stringify(read.differences)}`
+    );
+    assert.ok(
+      write.equivalent,
+      `${language}: ${JSON.stringify(write.differences)}`
+    );
+  }
+  for (const [language, input] of [
+    ['bash', 'printf \'%s\' "$value" >&2\n'],
+    ['bash', "printf() { echo different; }\nprintf '%s' 'literal' >&2\n"],
+    ['matlab', "fprintf(2, '%d', 'text');\n"],
+  ]) {
+    assert.throws(() => translator.toMeta(input, language), /standard error/u);
+  }
+});
+
 it('preserves literal standard error written through native stream arguments', () => {
   const { source: reference, sources } = JSON.parse(
     readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
@@ -296,9 +335,9 @@ it('round-trips Ada fragment output with an explicit standard output stream', ()
     expect(result.equivalent).toBe(true);
     expect(result.differences).toEqual([]);
   }
-  const standardError = source.replace('Standard_Output', 'Standard_Error');
-  expect(translator.translate(standardError, 'ada', 'javascript')).toContain(
-    'Standard_Error'
+  const otherStream = source.replace('Standard_Output', 'Other_Stream');
+  expect(translator.translate(otherStream, 'ada', 'javascript')).toContain(
+    'Other_Stream'
   );
 });
 
