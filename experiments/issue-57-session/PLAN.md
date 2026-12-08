@@ -392,3 +392,8 @@ with a nondefault base. Both engines pass the native sum regression and the
 pinned SQLite Factorial probe. This brings Factorial to 116 targets and both
 binaries. The six remaining machine targets pass generated native probes and
 need their independent checks. [SQLite logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-recursive-fold.log.gz)
+
+Factorial now verifies 122 of 123 textual targets and both binaries. The
+independently authored machine loops pass native comparison and recursive
+read-back in both engines, along with generated machine code. Swift 1 still
+needs a native toolchain. [Machine logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/factorial-machine-targets.log.gz)

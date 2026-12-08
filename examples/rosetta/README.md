@@ -121,6 +121,11 @@ product for each input row. It prints terminal products in input order. The
 same task probe verifies the generated SQLite query and its recursive
 read-back in both engines. [SQLite source](factorial/factorial.sql)
 
+The independent machine programs test the same product in AArch64 assembly,
+GNU and NASM x86-64 assembly, LLVM IR, CIL and Jasmin. The pinned contract now
+verifies 122 of 123 textual targets and both binary formats in both engines.
+Swift 1 still needs native execution. [Machine sources](factorial/)
+
 All 71 controlled profiles have an independent iterative version. It
 accumulates the product of factors from 2 through the input and starts with
 one, so zero and one exercise the empty range. Use the same profile list for
