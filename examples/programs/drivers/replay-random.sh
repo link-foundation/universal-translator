@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+
 ut_random_fixture_failure() {
     builtin printf '%s' "$1" >> "$UT_NATIVE_RANDOM_PROGRESS"
     builtin printf '%s\n' "$2" >&2

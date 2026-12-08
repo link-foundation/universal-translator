@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Universal Translator bounded random operation: ut_random_below2
 ut_random_below2() {
     local limit=$1 cutoff draw
