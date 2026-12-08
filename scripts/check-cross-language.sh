@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -93,12 +93,15 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   bun experiments/issue-57-session/integer-comparison-jvm.mjs "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == controlled* ]]; then
+if [[ "$phase" == all || "$phase" == controlled-arithmetic || "$phase" == controlled-loops ]]; then
   profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));')
 fi
 
-if [[ "$phase" == all || "$phase" == controlled ]]; then
+if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-length ]]; then
   bun experiments/issue-57-session/string-length.mjs "$translator" controlled
+fi
+
+if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-gcd ]]; then
   bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --check
   bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator" controlled
 fi

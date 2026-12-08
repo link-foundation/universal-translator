@@ -30,7 +30,9 @@ jobs:
             budget: 1380
           - group: rosetta-arithmetic
             budget: 1200
-          - group: controlled
+          - group: controlled-length
+            budget: 660
+          - group: controlled-gcd
             budget: 660
           - group: controlled-arithmetic
             budget: 1200

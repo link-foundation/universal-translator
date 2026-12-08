@@ -525,3 +525,9 @@ Both engines now recover `puts` and `print` as output effects when Ruby would
 return nil. The existing native and recursive string-length check and the focused
 Ruby return regression pass in both engines.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/ruby-tail-output.log.gz)
+
+The hosted controlled-language job reached Vietnam's GCD profile and ran out of
+its 660-second budget. The string-length checks completed for all 71 profiles.
+The workflow now runs the same length and GCD comparisons in separate jobs with
+the existing deadline for each job.
+[Hosted log](../../docs/case-studies/issue-57/data/2026-12-07-continuation/147178324522.log.gz)
