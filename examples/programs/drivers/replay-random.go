@@ -4,6 +4,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 func utLoadRandomReplay() func(int) int {
@@ -17,20 +18,28 @@ func utLoadRandomReplay() func(int) int {
 	if err != nil {
 		panic(err)
 	}
+	var lock sync.Mutex
+	record := func(event string) {
+		if _, err := progress.WriteString(event); err != nil {
+			panic(err)
+		}
+	}
 	return func(limit int) int {
+		lock.Lock()
+		defer lock.Unlock()
 		if limit != bound {
+			record("B")
 			panic("random draw bound differs from fixture")
 		}
 		if position == len(tape) {
+			record("E")
 			panic("random draw after fixture exhaustion")
 		}
 		draw, err := strconv.Atoi(tape[position])
 		if err != nil {
 			panic(err)
 		}
-		if _, err := progress.WriteString("+"); err != nil {
-			panic(err)
-		}
+		record("+")
 		position++
 		return draw
 	}

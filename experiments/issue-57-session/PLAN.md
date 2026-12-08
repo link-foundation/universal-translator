@@ -794,3 +794,9 @@ checks recursive read-back, binding collisions, cross-loop transfers, and
 protected statements. This verifies Scala loop transfers independently of
 the Loops/Break random-draw contract.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/scala-loop-exits.log.gz)
+
+The Go native replay probe now rejects recovered invalid draws. The
+regression first passed silently when the Go program recovered a wrong-bound
+panic and then consumed the whole tape. The corrected driver also records
+exhausted calls and serializes updates to the tape.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-go-recovered.log.gz)

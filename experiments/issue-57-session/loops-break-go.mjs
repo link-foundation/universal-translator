@@ -46,7 +46,29 @@ assert.throws(
     ),
   /unused random draws/u
 );
-const sample = `${source.slice(0, source.indexOf('func main()'))}func main() {
+const prefix = source.slice(0, source.indexOf('func main()'));
+const recovered = (argumentsInOrder) => `${prefix}func main() {
+    for _, limit := range []int{${argumentsInOrder}} {
+        func() {
+            defer func() { recover() }()
+            fmt.Println(ut_random_below2(limit))
+        }()
+    }
+}
+`;
+for (const [argumentsInOrder, error] of [
+  ['19, 20', /bound differs/u],
+  ['20, 20', /fixture exhaustion/u],
+]) {
+  assert.throws(
+    () =>
+      observeProgram(recovered(argumentsInOrder), 'go', {
+        randomDraws: task.runs[0].randomDraws,
+      }),
+    error
+  );
+}
+const sample = `${prefix}func main() {
     for i := 0; i < 8; i++ { fmt.Println(ut_random_below2(20)) }
 }
 `;
@@ -57,7 +79,7 @@ assert.ok(
   draws.every((draw) => Number.isInteger(draw) && draw >= 0 && draw < 20)
 );
 console.log(
-  'PASS Go validates tape consumption, explicit exit and default bounds'
+  'PASS Go validates tape consumption, recovered panics, exit and default bounds'
 );
 
 const forged = source.replace(

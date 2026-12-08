@@ -970,3 +970,10 @@ and reject an outer transfer from an inner loop, shadowed bindings, and
 escaping references to the transfer object. The writers reject transfers
 from protected statements, where an exception handler could intercept them.
 [Before and after logs](data/2026-12-07-continuation/scala-loop-exits.log.gz)
+
+The Go tape driver now records invalid calls before it panics. The native
+regression recovers from wrong-bound and after-exhaustion panics and exits
+successfully. Both calls still fail verification because the driver records
+them before the program recovers. Valid Go draws still pass both engines'
+comparison and recursive read-back.
+[Before and after logs](data/2026-12-07-continuation/loops-break-go-recovered.log.gz)
