@@ -219,7 +219,7 @@ const lean = process.env.LEAN || 'lean';
 const ogm = process.env.OGM || 'ogm';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
-const run = (command, args, options = {}) => {
+const run = (command, args, { observeStderr, ...options } = {}) => {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
     timeout: 120000,
@@ -233,6 +233,7 @@ const run = (command, args, options = {}) => {
       `${command} ${args.join(' ')} failed:\n${diagnostics || result.error}`
     );
   }
+  observeStderr?.(result.stderr);
   return result.stdout;
 };
 
@@ -304,6 +305,7 @@ const execute = (command, args, execution, options) =>
         ...options,
         cwd: execution.cwd,
         input: execution.input,
+        observeStderr: execution.observeStderr,
       })
     : run(command, args, options);
 
@@ -1065,9 +1067,10 @@ const binaryRunners = {
   },
 };
 
-function hasFixtureIO({ input, args, files, written }) {
+function hasFixtureIO({ input, args, files, written, stderr }) {
   return (
     input !== undefined ||
+    stderr !== undefined ||
     args?.length ||
     Object.keys(files ?? {}).length ||
     written?.length
@@ -1182,6 +1185,23 @@ function prepareContractExecution(binary, workdir, fixture, target) {
   return { ...prepareExecution(workdir, fixture), randomDraws };
 }
 
+function observeContractProcess(runProgram, execution, fixture, target) {
+  if (fixture.stderr === undefined) {
+    return { stdout: runProgram(execution) };
+  }
+  let stderr;
+  const stdout = runProgram({
+    ...execution,
+    observeStderr(value) {
+      stderr = value;
+    },
+  });
+  if (typeof stderr !== 'string') {
+    throw new Error(`No native stderr observation for ${target}`);
+  }
+  return { stdout, stderr };
+}
+
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
@@ -1210,10 +1230,14 @@ export function observeProgram(source, target, fixture) {
       fixture,
       target
     );
-    const stdout = prepared
-      ? prepared.run(execution)
-      : runContractSource(runner, source, base, file, execution);
-    return { stdout, files: observeFiles(workdir, fixture) };
+    const runProgram = (io) =>
+      prepared
+        ? prepared.run(io)
+        : runContractSource(runner, source, base, file, io);
+    return {
+      ...observeContractProcess(runProgram, execution, fixture, target),
+      files: observeFiles(workdir, fixture),
+    };
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

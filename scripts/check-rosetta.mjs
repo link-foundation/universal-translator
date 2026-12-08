@@ -101,17 +101,23 @@ const fileValues = (value) =>
     ([name, contents]) => isFixturePath(name) && isFixtureFileValue(contents)
   );
 
-function malformedRun(run) {
-  if (!run || !isString(run.stdout)) {
-    return true;
-  }
+function malformedOutput(run) {
   if (
-    run.stdoutFormat !== undefined &&
-    (run.stdoutFormat !== 'decimal-lines' || decimalLines(run.stdout) === null)
+    !run ||
+    !isString(run.stdout) ||
+    (run.stderr !== undefined && !isString(run.stderr))
   ) {
     return true;
   }
   return (
+    run.stdoutFormat !== undefined &&
+    (run.stdoutFormat !== 'decimal-lines' || decimalLines(run.stdout) === null)
+  );
+}
+
+function malformedRun(run) {
+  return (
+    malformedOutput(run) ||
     (run.input !== undefined && !isString(run.input)) ||
     (run.args !== undefined &&
       (!Array.isArray(run.args) || !run.args.every(isString))) ||
@@ -233,6 +239,11 @@ export function assertBehavior(observe, code, target, runs) {
       }
     }
     compareExecution(expected, stdout, actual.files);
+    if (run.stderr !== undefined && actual.stderr !== run.stderr) {
+      throw new Error(
+        `stderr differs: expected ${JSON.stringify(run.stderr)}, observed ${JSON.stringify(actual.stderr)}`
+      );
+    }
   }
 }
 

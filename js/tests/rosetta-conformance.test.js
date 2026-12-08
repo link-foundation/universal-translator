@@ -658,6 +658,56 @@ chmod +x "$2"
   });
 });
 
+describe('Rosetta Code standard error', () => {
+  const source = "process.stderr.write('Goodbye, World!\\r\\n');";
+  const run = { stdout: '', stderr: 'Goodbye, World!\r\n' };
+
+  it('observes both streams with exact line endings', () => {
+    expect(observeProgram(source, 'javascript', run)).toEqual({
+      stdout: '',
+      stderr: run.stderr,
+      files: [],
+    });
+    assertBehavior(observeProgram, source, 'javascript', [run]);
+    assertBehavior(observeProgram, '', 'javascript', [
+      { stdout: '', stderr: '' },
+    ]);
+  });
+
+  it('rejects a wrong stream, a wrong line ending, and an unobserved stream', () => {
+    expect(() =>
+      assertBehavior(
+        observeProgram,
+        "process.stdout.write('Goodbye, World!\\r\\n');",
+        'javascript',
+        [run]
+      )
+    ).toThrow('stdout differs');
+    expect(() =>
+      assertBehavior(observeProgram, source, 'javascript', [
+        { ...run, stderr: 'Goodbye, World!\n' },
+      ])
+    ).toThrow('stderr differs');
+    expect(() =>
+      assertBehavior(() => ({ stdout: '', files: [] }), source, 'javascript', [
+        run,
+      ])
+    ).toThrow('stderr differs');
+  });
+
+  it('accepts explicit empty stderr and rejects a non-text expectation', () => {
+    const task = { ...page(1, 11), revision: 11 };
+    const test = { revision: 11, source: '' };
+    const problem = 'missing or malformed behavioral expectations';
+    expect(
+      caseProblems({ ...test, runs: [{ stdout: '', stderr: '' }] }, task)
+    ).not.toContain(problem);
+    expect(
+      caseProblems({ ...test, runs: [{ stdout: '', stderr: null }] }, task)
+    ).toContain(problem);
+  });
+});
+
 describe('Rosetta Code binary files', () => {
   it('checks binary files exactly, including invalid UTF-8 and empty files', () => {
     const source =
