@@ -65,3 +65,21 @@ export function currentLoopControl(value, action) {
 export function currentLoopContinue(value) {
   return currentLoopControl(value, 'continue');
 }
+
+// Apply a loop update before each restart owned by this body.
+export function updateBeforeContinue(branch, update) {
+  if (branch.kind === 'If') {
+    updateBeforeContinue(branch.then, update);
+    if (branch.otherwise) {
+      updateBeforeContinue(branch.otherwise, update);
+    }
+  } else if (branch.kind === 'Block' || branch.kind === 'Statements') {
+    branch.statements = branch.statements.flatMap((statement) => {
+      if (statement.kind === 'LoopControl' && statement.action === 'continue') {
+        return [update(), statement];
+      }
+      updateBeforeContinue(statement, update);
+      return [statement];
+    });
+  }
+}

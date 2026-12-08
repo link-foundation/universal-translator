@@ -111,7 +111,8 @@
     "turkish": "Her term için 1 ile 10 arasında şunu tekrarla:\n  Term yaz.\n  Eğer (term mod 5) ile 0 eşit ise şunu yap:\n    “” yaz ve satırı bitir.\n    “__continue_loop__” () çalıştır.\n  “, ” yaz.\n",
     "ukrainian": "Для кожного term від 1 до 10 повторювати це:\n  Написати term.\n  Якщо (term за модулем 5) дорівнює 0, зробити це:\n    Написати «» і завершити рядок.\n    Виконати «__continue_loop__» ().\n  Написати «, ».\n",
     "urdu": "ہر term کے لیے 1 سے 10 تک یہ دہرائیں:\n  Term لکھیں۔\n  اگر (term ماڈیولو 5) کی قدر 0 کے برابر ہے تو یہ کریں:\n    “” لکھیں اور سطر ختم کریں۔\n    “__continue_loop__” () چلائیں۔\n  “, ” لکھیں۔\n",
-    "vietnamese": "Với mỗi term từ 1 đến 10, lặp lại điều này:\n  Viết term.\n  Nếu (term chia lấy dư 5) bằng 0, làm điều này:\n    Viết “” và xuống dòng.\n    Thực hiện “__continue_loop__” ().\n  Viết “, ”.\n"
+    "vietnamese": "Với mỗi term từ 1 đến 10, lặp lại điều này:\n  Viết term.\n  Nếu (term chia lấy dư 5) bằng 0, làm điều này:\n    Viết “” và xuống dòng.\n    Thực hiện “__continue_loop__” ().\n  Viết “, ”.\n",
+    "zig": "const std = @import(\"std\");\n\nvar out: *std.Io.Writer = undefined;\n\npub fn main(init: std.process.Init) void {\n    var buffer: [4096]u8 = undefined;\n    var writer = std.Io.File.stdout().writer(init.io, &buffer);\n    out = &writer.interface;\n    defer out.flush() catch {};\n\n    for (1..11) |index| {\n        out.print(\"{d}\", .{index}) catch {};\n        if (@rem(index, 5) == 0) {\n            out.print(\"\\n\", .{}) catch {};\n            continue;\n        }\n        out.print(\", \", .{}) catch {};\n    }\n}\n"
   },
   "runs": [
     {

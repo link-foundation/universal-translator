@@ -24,6 +24,7 @@ const conventional = new Set([
   'rust',
   'swift',
   'typescript',
+  'zig',
 ]);
 
 export function loopControlWord(id, action) {

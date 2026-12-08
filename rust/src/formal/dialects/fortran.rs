@@ -10,6 +10,7 @@ use crate::formal::lexer::TokenType;
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
+use crate::meta::loop_control::update_before_continue;
 use crate::meta::runtime_operations::operation;
 use crate::meta::{GrammarError, Node, Value, add, block, name, number, subtract, text, walk};
 
@@ -494,30 +495,6 @@ fn exact_do_step(start: &Node, last: &Node, step: &Node) -> Option<i32> {
     i32::try_from(cursor).ok().map(|_| step)
 }
 
-/// A restart of this DO advances its cursor. Nested loops own their transfers.
-fn advance_before_cycle(branch: &mut Node, advance: &Node) {
-    if branch.is("If") {
-        for field in ["then", "otherwise"] {
-            if let Some(Value::Node(child)) = branch.fields.get_mut(field) {
-                advance_before_cycle(child, advance);
-            }
-        }
-    } else if let Some(Value::List(statements)) = branch.fields.get_mut("statements") {
-        let mut updated = Vec::new();
-        for mut statement in std::mem::take(statements) {
-            if let Value::Node(node) = &mut statement {
-                if node.is("LoopControl") && node.str("action") == Some("continue") {
-                    updated.push(Value::Node(advance.clone()));
-                } else if node.is("If") {
-                    advance_before_cycle(node, advance);
-                }
-            }
-            updated.push(statement);
-        }
-        *statements = updated;
-    }
-}
-
 fn stepped_do(
     p: &mut Parser,
     variable: String,
@@ -564,7 +541,7 @@ fn stepped_do(
             .with("value", value)
     };
     let advance = assign(add(name(&variable), step));
-    advance_before_cycle(&mut body, &advance);
+    update_before_continue(&mut body, &advance);
     if let Some(Value::List(statements)) = body.fields.get_mut("statements") {
         statements.push(Value::Node(advance));
     }

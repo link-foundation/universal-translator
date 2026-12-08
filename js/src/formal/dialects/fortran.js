@@ -2,6 +2,7 @@
 // declared before its statements, and procedures after `contains`.
 
 import { renderLines } from '../../translation/emission-map.js';
+import { updateBeforeContinue } from '../../meta/loop-control.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import {
   add,
@@ -122,26 +123,6 @@ function exactDoStep(start, last, step) {
   );
 }
 
-// A restart of this DO advances its cursor. Nested loops own their transfers.
-function advanceBeforeCycle(branch, advance) {
-  if (branch.kind === 'If') {
-    advanceBeforeCycle(branch.then, advance);
-    if (branch.otherwise) {
-      advanceBeforeCycle(branch.otherwise, advance);
-    }
-  } else {
-    branch.statements = branch.statements.flatMap((statement) => {
-      if (statement.kind === 'LoopControl' && statement.action === 'continue') {
-        return [advance(), statement];
-      }
-      if (statement.kind === 'If') {
-        advanceBeforeCycle(statement, advance);
-      }
-      return [statement];
-    });
-  }
-}
-
 function readSteppedDo(parser, variable, start, last) {
   const step = parser.expression();
   const scope = parser.fortranTextScope;
@@ -176,7 +157,7 @@ function readSteppedDo(parser, variable, start, last) {
   const assign = (value) =>
     node('Assignment', { name: variable, operator: '=', value });
   const advance = () => assign(add(name(variable), step));
-  advanceBeforeCycle(body, advance);
+  updateBeforeContinue(body, advance);
   body.statements.push(advance());
   return node('Statements', {
     statements: [

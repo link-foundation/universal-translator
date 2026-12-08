@@ -5,6 +5,7 @@
 // value the program does not use is discarded with `_ =`.
 
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
+import { updateBeforeContinue } from '../../meta/loop-control.js';
 import { neutralName } from '../../meta/names.js';
 import { SyntaxError } from '../lexer.js';
 import { sourceType } from '../type-metadata.js';
@@ -142,8 +143,8 @@ function isCounting(start, loop, rest) {
   );
 }
 
-// Every other loop with a continue expression runs it at the end of its
-// body.
+// Every other loop with a continue expression runs it before a restart
+// or when control reaches the end of its body.
 function joinLoops(items) {
   const joined = [];
   items.forEach((item, index) => {
@@ -153,9 +154,10 @@ function joinLoops(items) {
     }
     const { condition, update, body } = item;
     if (!isCounting(joined.at(-1), item, items.slice(index + 1))) {
-      const step = node('Assignment', update);
+      const step = () => node('Assignment', update);
+      updateBeforeContinue(body, step);
       joined.push(
-        node('While', { condition, body: block([...body.statements, step]) })
+        node('While', { condition, body: block([...body.statements, step()]) })
       );
       return;
     }

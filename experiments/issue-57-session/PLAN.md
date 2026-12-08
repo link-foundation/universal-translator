@@ -644,3 +644,9 @@ Rust lifting tests pass across all seven machine targets. The pinned Bash
 fixture also passes ShellCheck and the native matrix with its interpreter
 declared.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-compound-machine-guard.log.gz)
+
+Both engines pass the bounded Zig `while` update regression and the native
+and recursive probes for the independent Zig integer range. The shared
+update traversal also passes the existing Fortran and Pascal probes.
+Loops/Continue covers 112 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-zig.log.gz)

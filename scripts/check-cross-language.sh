@@ -62,9 +62,10 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-control
   bun experiments/issue-57-session/loop-control-probe.mjs "$translator"
   bun experiments/issue-57-session/fortran-pascal-loop-control.mjs "$translator"
   bun experiments/issue-57-session/script-loop-transfers.mjs "$translator"
+  bun experiments/issue-57-session/zig-loop-transfers.mjs "$translator"
   bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"
   bun scripts/check-rosetta.mjs probe 1185 \
-    javascript,arm64,bash,c,cil,cpp,csharp,csharp@5,d,dart,fortran,gas,go,groovy,java,java@1.4,javascript@es5,julia,jvm,kotlin,llvm,matlab,nasm,nim,objc,pascal,perl,php,php@5,python,python@2,python@3.12,python@3.13,python@3.5,r,ruby,rust,swift,typescript,wat \
+    javascript,arm64,bash,c,cil,cpp,csharp,csharp@5,d,dart,fortran,gas,go,groovy,java,java@1.4,javascript@es5,julia,jvm,kotlin,llvm,matlab,nasm,nim,objc,pascal,perl,php,php@5,python,python@2,python@3.12,python@3.13,python@3.5,r,ruby,rust,swift,typescript,wat,zig \
     "$translator"
 fi
 

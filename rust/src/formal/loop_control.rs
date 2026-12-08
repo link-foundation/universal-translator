@@ -24,6 +24,7 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
             | "rust"
             | "swift"
             | "typescript"
+            | "zig"
     );
     match action {
         "break" if id == "bash" => Some("builtin break"),

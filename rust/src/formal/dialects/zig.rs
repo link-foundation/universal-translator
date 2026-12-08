@@ -12,6 +12,7 @@ use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser, source_type};
 use crate::meta::GrammarError;
+use crate::meta::loop_control::update_before_continue;
 use crate::meta::names::neutral_name;
 use crate::meta::{Node, add, block, number, text, walk};
 
@@ -132,8 +133,8 @@ fn is_counting(start: Option<&Node>, condition: &Node, update: &Node, rest: &[No
         && !read_later(rest, name)
 }
 
-/// Every other loop with a continue expression runs it at the end of its
-/// body.
+/// Every other loop with a continue expression runs it before a restart
+/// or when control reaches the end of its body.
 fn join_loops(items: Vec<Node>) -> Vec<Node> {
     let mut joined: Vec<Node> = Vec::new();
     for (index, item) in items.iter().enumerate() {
@@ -150,6 +151,8 @@ fn join_loops(items: Vec<Node>) -> Vec<Node> {
             continue;
         }
         if !is_counting(joined.last(), condition, update, &items[index + 1..]) {
+            let mut body = body.clone();
+            update_before_continue(&mut body, update);
             let mut statements = body.node_list("statements");
             statements.push(update.clone());
             joined.push(

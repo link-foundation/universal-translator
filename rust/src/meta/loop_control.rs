@@ -72,3 +72,29 @@ pub(crate) fn current_loop_control<'a>(node: &'a Node, action: &str) -> Option<&
 pub(crate) fn current_loop_continue(node: &Node) -> Option<&Node> {
     current_loop_control(node, "continue")
 }
+
+/// Apply a loop update before each restart owned by this body.
+pub(crate) fn update_before_continue(branch: &mut Node, update: &Node) {
+    if branch.is("If") {
+        for field in ["then", "otherwise"] {
+            if let Some(Value::Node(child)) = branch.fields.get_mut(field) {
+                update_before_continue(child, update);
+            }
+        }
+    } else if matches!(branch.kind.as_str(), "Block" | "Statements")
+        && let Some(Value::List(statements)) = branch.fields.get_mut("statements")
+    {
+        let mut updated = Vec::new();
+        for mut statement in std::mem::take(statements) {
+            if let Value::Node(node) = &mut statement {
+                if node.is("LoopControl") && node.str("action") == Some("continue") {
+                    updated.push(Value::Node(update.clone()));
+                } else {
+                    update_before_continue(node, update);
+                }
+            }
+            updated.push(statement);
+        }
+        *statements = updated;
+    }
+}

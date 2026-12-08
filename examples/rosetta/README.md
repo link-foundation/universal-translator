@@ -229,6 +229,9 @@ The D reader preserves a fresh value copy of the range iterator on each
 iteration. The Dart and Objective-C sources use counted loops.
 The Perl fixture uses an explicit lexical iterator. The MATLAB and Octave
 fixture writes the task's exact separators and line breaks with `fprintf`.
+The Zig fixture writes the same separators and uses the current Zig writer
+and an integer range. The Zig regression also covers `while` loops whose
+update runs after a restart.
 Eight edition targets also run their own checked sources. The Go reader
 allows continue through an expressionless switch and break in a
 nested loop. A break from the switch itself still requires its own lowering.
@@ -243,6 +246,7 @@ recursive ontology and running the resulting JavaScript.
 bun experiments/issue-57-session/loop-control-probe.mjs target/debug/universal-translator
 bun experiments/issue-57-session/fortran-pascal-loop-control.mjs target/debug/universal-translator
 bun experiments/issue-57-session/script-loop-transfers.mjs target/debug/universal-translator
+bun experiments/issue-57-session/zig-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-control
 bash scripts/check-cross-language.sh controlled-loop-control
