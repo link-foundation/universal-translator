@@ -31,18 +31,20 @@ pub(crate) fn unary(operator: &str) -> bool {
     )
 }
 
-// SQLite's headerless list mode writes a single text column followed by LF.
-// The shell may escape ASCII controls other than tabs and line feeds.
+// SQLite's shell may escape ASCII controls other than tabs and line feeds.
+pub(crate) fn writes_unescaped(value: &str) -> bool {
+    !value
+        .bytes()
+        .any(|byte| byte < 32 && !matches!(byte, b'\n' | b'\t'))
+}
+
 pub(crate) fn printed_literal(statement: &Node) -> Option<&str> {
     if !statement.is("Print") || statement.flag("newline") != Some(true) {
         return None;
     }
     let node = statement.node("value").filter(|value| value.is("Text"))?;
     let value = node.str("value")?;
-    (!value
-        .bytes()
-        .any(|byte| byte < 32 && !matches!(byte, b'\n' | b'\t')))
-    .then_some(value)
+    writes_unescaped(value).then_some(value)
 }
 
 fn is_layout(node: &Node) -> bool {

@@ -1,10 +1,12 @@
 //! Read and write the SQL syntax of closed recursive SQLite queries.
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
+use crate::meta::counted_line_output::LineLayout;
 use crate::meta::sqlite_recurrence::{
-    BRANCH_LIMIT, CountedOutput, Diagnostic, Plan, Projection, choice, condition,
-    integer_expression, integer_literal, lift_projection, lift_recursion, operator_complement,
-    read_projection, sql_binding, state_binding, validate_projection, validate_transitions,
+    BRANCH_LIMIT, CountedOutput, Diagnostic, PeriodicOutput, Plan, Projection, choice, condition,
+    integer_expression, integer_literal, lift_periodic_output, lift_projection, lift_recursion,
+    operator_complement, read_projection, sql_binding, state_binding, validate_projection,
+    validate_transitions,
 };
 use crate::meta::tree::MAX_SAFE_INTEGER;
 use crate::meta::{GrammarError, Node, block, name, number, text};
@@ -324,12 +326,12 @@ fn print(value: String, newline: bool) -> Node {
 fn counted_output(
     parser: &mut Parser,
     seed: &Relation,
+    state: &Relation,
     (start, end): (u64, u64),
     fail: Diagnostic,
 ) -> Parsed {
-    let state = cte(parser, fail)?;
-    let (position, limit, value) = row_query(parser, seed, &state, fail)?;
-    let (result, stop) = terminal_row(parser, &state, fail)?;
+    let (position, limit, value) = row_query(parser, seed, state, fail)?;
+    let (result, stop) = terminal_row(parser, state, fail)?;
     let column_is = |node: &Node, expected: &str| {
         node.is("Name")
             && node
@@ -376,6 +378,78 @@ fn counted_output(
         number(plan.end as f64),
         vec![inner, print(String::new(), true)],
     ))
+}
+
+fn periodic_output(
+    parser: &mut Parser,
+    seed: &Relation,
+    state: &Relation,
+    (start, end): (u64, u64),
+    fail: Diagnostic,
+) -> Parsed {
+    let index = &state.columns[0];
+    let result = &state.columns[1];
+    if state.table == seed.table || index != &seed.columns[0] {
+        return Err(fail(
+            "expected a separate line relation carrying the range index",
+        ));
+    }
+    parser.expect("select")?;
+    expect_column(parser, index, fail)?;
+    parser.expect(",")?;
+    parser.expect("group_concat")?;
+    parser.expect("(")?;
+    expect_column(parser, index, fail)?;
+    parser.expect(",")?;
+    let separator = read_text(parser, fail)?;
+    parser.expect(")")?;
+    parser.expect("over")?;
+    parser.expect("(")?;
+    parser.expect("partition")?;
+    parser.expect("by")?;
+    parser.expect("(")?;
+    expect_column(parser, index, fail)?;
+    parser.expect("+")?;
+    let offset = read_index(parser, fail)?;
+    parser.expect(")")?;
+    parser.expect("/")?;
+    let period = read_index(parser, fail)?;
+    parser.expect("order")?;
+    parser.expect("by")?;
+    expect_column(parser, index, fail)?;
+    parser.accept("asc");
+    parser.expect(")")?;
+    parser.expect("from")?;
+    expect_column(parser, &seed.table, fail)?;
+    parser.expect(")")?;
+    if period.checked_sub(1) != Some(offset) {
+        return Err(fail("expected the period minus one as the group offset"));
+    }
+
+    parser.skip_newlines();
+    parser.expect("select")?;
+    expect_column(parser, result, fail)?;
+    parser.expect("from")?;
+    expect_column(parser, &state.table, fail)?;
+    parser.expect("where")?;
+    expect_column(parser, index, fail)?;
+    parser.expect("%")?;
+    expect_index(parser, period, fail)?;
+    parser.expect("=")?;
+    expect_index(parser, 0, fail)?;
+    parser.expect("order")?;
+    parser.expect("by")?;
+    expect_column(parser, index, fail)?;
+    parser.accept("asc");
+    parser.end_statement()?;
+    let plan = PeriodicOutput {
+        layout: LineLayout { start, end, period },
+        separator,
+    };
+    if !plan.is_bounded() {
+        return Err(fail("expected bounded text output ending at a flush"));
+    }
+    Ok(lift_periodic_output(plan))
 }
 
 #[derive(Default)]
@@ -430,10 +504,14 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     if seed.columns.len() == 1 {
         let bounds = range_query(parser, &seed, &fail)?;
         parser.skip_newlines();
-        return if parser.accept(",") {
-            counted_output(parser, &seed, bounds, &fail)
+        if !parser.accept(",") {
+            return projected_output(parser, &seed, bounds, &fail);
+        }
+        let state = cte(parser, &fail)?;
+        return if state.columns.len() == 2 {
+            periodic_output(parser, &seed, &state, bounds, &fail)
         } else {
-            projected_output(parser, &seed, bounds, &fail)
+            counted_output(parser, &seed, &state, bounds, &fail)
         };
     }
     let rows = seed_rows(parser, &seed, &fail)?;
@@ -530,11 +608,29 @@ fn projected_sql(value: &Node, quote: &dyn Fn(&str) -> String) -> String {
     }
 }
 
+fn write_range(start: u64, end: u64) -> String {
+    format!(
+        "WITH RECURSIVE ut_range(sqlite_index) AS (\n  SELECT {start} WHERE {start} < {end}\n  UNION ALL\n  SELECT sqlite_index + 1 FROM ut_range WHERE sqlite_index + 1 < {end}\n)"
+    )
+}
+
 pub(crate) fn write_projection(plan: Projection, quote: impl Fn(&str) -> String) -> String {
     let Projection { start, end, result } = plan;
+    let range = write_range(start, end);
     let result = projected_sql(&result, &quote);
+    format!("{range}\nSELECT {result} FROM ut_range ORDER BY sqlite_index ASC;")
+}
+
+pub(crate) fn write_periodic_output(
+    plan: PeriodicOutput,
+    quote: impl Fn(&str) -> String,
+) -> String {
+    let LineLayout { start, end, period } = plan.layout;
+    let range = write_range(start, end);
+    let offset = period - 1;
+    let separator = quote(&plan.separator);
     format!(
-        "WITH RECURSIVE ut_range(sqlite_index) AS (\n  SELECT {start} WHERE {start} < {end}\n  UNION ALL\n  SELECT sqlite_index + 1 FROM ut_range WHERE sqlite_index + 1 < {end}\n)\nSELECT {result} FROM ut_range ORDER BY sqlite_index ASC;"
+        "{range}, ut_lines(sqlite_index, ut_text) AS (\n  SELECT sqlite_index, group_concat(sqlite_index, {separator}) OVER (\n    PARTITION BY (sqlite_index + {offset}) / {period} ORDER BY sqlite_index ASC\n  )\n  FROM ut_range\n)\nSELECT ut_text FROM ut_lines WHERE sqlite_index % {period} = 0 ORDER BY sqlite_index ASC;"
     )
 }
 

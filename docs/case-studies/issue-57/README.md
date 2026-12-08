@@ -734,3 +734,23 @@ engines execute and recursively read back the independent fixture and the
 generated program. Loops/Continue covers 121 of 123 textual targets and two
 binary formats. [Fixture](../../../examples/rosetta/loops-continue/list.v) ·
 [Before and after logs](data/2026-12-07-continuation/loop-control-rocq.log.gz)
+
+The SQLite shell ran the independent Loops/Continue query before the
+translators could read it. Both readers expected the existing three-column
+recursive text relation, and both writers rejected the source loop as a
+non-query program. The new lowering keeps the counters in a recursive
+relation and partitions them into groups ending at the next flush.
+It preserves the order of the counters and selects each completed line at
+its final counter. The reader verifies both orderings, the partition offset,
+the modulus, and the final line. Alternate bounds and a quoted Unicode
+separator run natively in both engines. Incomplete lines and groups that
+exceed the result budget are rejected before execution. Loops/Continue now
+covers 122 of 123 textual targets and two binary formats.
+[Fixture](../../../examples/rosetta/loops-continue/list.sql) ·
+[Before and after logs](data/2026-12-07-continuation/loop-control-sqlite.log.gz)
+
+The hosted run for the Rocq revision passed Bun. Its inventory job reported
+1,792 incomplete contracts at line 240 and exited with code 1 at line 242.
+The live membership request encountered a Cloudflare challenge at line 253.
+[Hosted inventory job](https://github.com/link-foundation/universal-translator/actions/runs/47999667060/job/147251561176) ·
+[Saved log](data/2026-12-07-continuation/147251561176-inventory.log.gz)

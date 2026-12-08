@@ -2,11 +2,13 @@
 import { asciiLowercase } from '../meta/names.js';
 import {
   boundedCountedOutput,
+  boundedPeriodicOutput,
   branchLimit,
   choice,
   condition,
   integerExpression,
   liftProjection,
+  liftPeriodicOutput,
   liftRecursion,
   operatorComplement,
   readProjection,
@@ -286,8 +288,7 @@ function rowQuery(parser, seed, state, fail) {
   return { position, limit, value };
 }
 
-function countedOutput(parser, seed, bounds, fail) {
-  const state = cte(parser, fail);
+function countedOutput(parser, seed, state, bounds, fail) {
   const row = rowQuery(parser, seed, state, fail);
   const [outside, inside, output] = state.columns;
   const terminal = terminalRow(parser, state, fail);
@@ -327,6 +328,66 @@ function countedOutput(parser, seed, bounds, fail) {
     inner,
     node('Print', { value: text(''), newline: true }),
   ]);
+}
+
+function periodicOutput(parser, seed, state, bounds, fail) {
+  const [index, result] = state.columns;
+  if (state.table === seed.table || index !== seed.columns[0]) {
+    fail('expected a separate line relation carrying the range index');
+  }
+  parser.expect('select');
+  expectColumn(parser, index, fail);
+  parser.expect(',');
+  parser.expect('group_concat');
+  parser.expect('(');
+  expectColumn(parser, index, fail);
+  parser.expect(',');
+  const separator = expectText(parser, fail);
+  parser.expect(')');
+  parser.expect('over');
+  parser.expect('(');
+  parser.expect('partition');
+  parser.expect('by');
+  parser.expect('(');
+  expectColumn(parser, index, fail);
+  parser.expect('+');
+  const offset = readIndex(parser, fail);
+  parser.expect(')');
+  parser.expect('/');
+  const period = readIndex(parser, fail);
+  parser.expect('order');
+  parser.expect('by');
+  expectColumn(parser, index, fail);
+  parser.accept('asc');
+  parser.expect(')');
+  parser.expect('from');
+  expectColumn(parser, seed.table, fail);
+  parser.expect(')');
+  if (offset !== period - 1) {
+    fail('expected the period minus one as the group offset');
+  }
+
+  skipNewlines(parser);
+  parser.expect('select');
+  expectColumn(parser, result, fail);
+  parser.expect('from');
+  expectColumn(parser, state.table, fail);
+  parser.expect('where');
+  expectColumn(parser, index, fail);
+  parser.expect('%');
+  expectIndex(parser, period, fail);
+  parser.expect('=');
+  expectIndex(parser, 0, fail);
+  parser.expect('order');
+  parser.expect('by');
+  expectColumn(parser, index, fail);
+  parser.accept('asc');
+  parser.endStatement();
+  const plan = { ...bounds, period, separator };
+  if (!boundedPeriodicOutput(plan)) {
+    fail('expected bounded text output ending at a flush');
+  }
+  return liftPeriodicOutput(plan);
 }
 
 function projectedOutput(parser, seed, bounds, fail) {
@@ -379,9 +440,13 @@ export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
   if (seed.columns.length === 1) {
     const bounds = rangeQuery(parser, seed, fail);
     skipNewlines(parser);
-    return parser.accept(',')
-      ? countedOutput(parser, seed, bounds, fail)
-      : projectedOutput(parser, seed, bounds, fail);
+    if (!parser.accept(',')) {
+      return projectedOutput(parser, seed, bounds, fail);
+    }
+    const state = cte(parser, fail);
+    return state.columns.length === 2
+      ? periodicOutput(parser, seed, state, bounds, fail)
+      : countedOutput(parser, seed, state, bounds, fail);
   }
   const rows = seedRows(parser, seed, fail);
   parser.expect(',');
@@ -419,6 +484,16 @@ export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
   return liftRecursion(plan);
 }
 
+function writeRange(start, end) {
+  return [
+    'WITH RECURSIVE ut_range(sqlite_index) AS (',
+    `  SELECT ${start} WHERE ${start} < ${end}`,
+    '  UNION ALL',
+    `  SELECT sqlite_index + 1 FROM ut_range WHERE sqlite_index + 1 < ${end}`,
+    ')',
+  ].join('\n');
+}
+
 export function writeSqliteProjection({ start, end, result }, quote) {
   const render = (part) => {
     if (part.kind === 'Text') {
@@ -428,13 +503,21 @@ export function writeSqliteProjection({ start, end, result }, quote) {
       ? writeChoice(part, render)
       : writeValue(part);
   };
+  return `${writeRange(start, end)}\nSELECT ${render(result)} FROM ut_range ORDER BY sqlite_index ASC;`;
+}
+
+export function writeSqlitePeriodicOutput(
+  { start, end, period, separator },
+  quote
+) {
   return [
-    'WITH RECURSIVE ut_range(sqlite_index) AS (',
-    `  SELECT ${start} WHERE ${start} < ${end}`,
-    '  UNION ALL',
-    `  SELECT sqlite_index + 1 FROM ut_range WHERE sqlite_index + 1 < ${end}`,
+    `${writeRange(start, end)}, ut_lines(sqlite_index, ut_text) AS (`,
+    `  SELECT sqlite_index, group_concat(sqlite_index, ${quote(separator)}) OVER (`,
+    `    PARTITION BY (sqlite_index + ${period - 1}) / ${period} ORDER BY sqlite_index ASC`,
+    '  )',
+    '  FROM ut_range',
     ')',
-    `SELECT ${render(result)} FROM ut_range ORDER BY sqlite_index ASC;`,
+    `SELECT ut_text FROM ut_lines WHERE sqlite_index % ${period} = 0 ORDER BY sqlite_index ASC;`,
   ].join('\n');
 }
 

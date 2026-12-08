@@ -6,6 +6,7 @@
 
 pub(crate) mod callables;
 pub(crate) mod collections;
+pub(crate) mod counted_line_output;
 pub(crate) mod evaluation_order;
 pub mod for_each;
 pub mod imprecision;

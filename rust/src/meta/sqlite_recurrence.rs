@@ -1,4 +1,5 @@
 //! Plan, validate and normalize closed recursive SQLite queries over portable values.
+use super::counted_line_output::{LineLayout, restart_output};
 use super::tree::MAX_SAFE_INTEGER;
 use super::{GrammarError, Node, Value, binary, block, name, number, text};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,6 +37,24 @@ pub(crate) struct Projection {
     pub(crate) start: u64,
     pub(crate) end: u64,
     pub(crate) result: Node,
+}
+
+pub(crate) struct PeriodicOutput {
+    pub(crate) layout: LineLayout,
+    pub(crate) separator: String,
+}
+
+impl PeriodicOutput {
+    pub(crate) fn is_bounded(&self) -> bool {
+        let LineLayout { start, end, period } = self.layout;
+        let rows = end.saturating_sub(start) as u128;
+        let width = end.saturating_sub(1).to_string().len() + self.separator.encode_utf16().count();
+        self.layout.is_complete(&self.separator)
+            && rows <= TRANSITION_LIMIT as u128
+            // The window can hold a partial line for every counter.
+            && rows * rows.min(period as u128) * width as u128 <= 8_000_000
+            && super::sql_values::writes_unescaped(&self.separator)
+    }
 }
 
 impl CountedOutput {
@@ -1171,6 +1190,53 @@ pub(crate) fn plan_counted_output(program: &Node) -> Option<CountedOutput> {
     plan.is_bounded().then_some(plan)
 }
 
+pub(crate) fn plan_periodic_output(program: &Node) -> Option<PeriodicOutput> {
+    let [loop_] = executable_statements(closed_main(program)?)
+        .try_into()
+        .ok()?;
+    let output = restart_output(loop_)?;
+    let plan = PeriodicOutput {
+        layout: output.layout,
+        separator: output.separator.str("value")?.into(),
+    };
+    plan.is_bounded().then_some(plan)
+}
+
+pub(crate) fn lift_periodic_output(plan: PeriodicOutput) -> Node {
+    let LineLayout { start, end, period } = plan.layout;
+    let index = name(PROJECTION_INDEX);
+    let condition = binary(
+        "equal",
+        binary("remainder", index.clone(), number(period as f64)),
+        number(0.0),
+    );
+    let print = |value, newline| {
+        Node::new("Print")
+            .with("value", value)
+            .with("newline", newline)
+    };
+    let value = Node::new("Interpolation")
+        .with("parts", vec![index.clone(), text(plan.separator)])
+        .with("type", "text");
+    Node::new("CountingLoop")
+        .with("variable", PROJECTION_INDEX)
+        .with("start", number(start as f64))
+        .with("end", number(end as f64))
+        .with(
+            "body",
+            block(vec![
+                Node::new("If").with("condition", condition).with(
+                    "then",
+                    block(vec![
+                        print(index, true),
+                        Node::new("LoopControl").with("action", "continue"),
+                    ]),
+                ),
+                print(value, false),
+            ]),
+        )
+}
+
 fn executable_statements(body: &Node) -> Vec<&Node> {
     body.nodes("statements")
         .into_iter()
@@ -1215,6 +1281,13 @@ pub(crate) fn sql_binding(binding: &str) -> String {
 }
 
 pub(crate) fn normalize(program: Node) -> Node {
+    if let Some(plan) = plan_periodic_output(&program) {
+        let main = program.node("main").expect("checked SQLite main").clone();
+        return program.with(
+            "main",
+            main.with("statements", vec![lift_periodic_output(plan)]),
+        );
+    }
     if let Some(plan) = plan_projection(&program) {
         let main = program.node("main").expect("checked SQLite main").clone();
         return program.with("main", main.with("statements", vec![lift_projection(plan)]));

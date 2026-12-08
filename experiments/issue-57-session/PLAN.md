@@ -686,3 +686,8 @@ Rocq now uses the shared conditional restart lowering. The independent
 `for_range` fixture and nested restart pass in both engines, along with the
 earlier stepped-range fixture. Loops/Continue covers 121 of 123 textual
 targets and two binary formats. SQLite and Swift 1 remain open for this task.
+
+Both engines verify SQLite's ordered grouping of complete counter lines and
+reject alternate partitions, mismatched flush tests, incomplete output and
+ranges that exceed the result budget. Loops/Continue covers 122 of 123 textual
+targets and both binary formats. Swift 1 remains open for native execution.

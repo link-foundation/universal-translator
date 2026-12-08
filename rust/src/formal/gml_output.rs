@@ -2,26 +2,15 @@
 
 use std::collections::HashMap;
 
+use crate::meta::counted_line_output::{
+    RestartOutput, bound, interpolation_parts, is_continue, is_name, is_print, line_text,
+    periodic_line_layout, restart_branch, restart_output,
+};
 use crate::meta::names::neutral_name;
 use crate::meta::{Node, Settings, add, rewrite, text, walk};
 
-fn is_name(value: Option<&Node>, name: &str) -> bool {
-    value.is_some_and(|node| node.is("Name") && node.str("name") == Some(name))
-}
-
 fn is_empty_text(value: Option<&Node>) -> bool {
     value.is_some_and(|node| node.is("Text") && node.str("value") == Some(""))
-}
-
-fn line_text(value: &Node) -> Option<&str> {
-    let literal = value.is("Text").then(|| value.str("value")).flatten()?;
-    (!literal.is_empty() && !literal.contains(['\0', '\r', '\n'])).then_some(literal)
-}
-
-fn bound(value: Option<&Node>) -> Option<f64> {
-    let node = value.filter(|node| node.is("Number"))?;
-    node.number("value")
-        .filter(|value| value.fract() == 0.0 && (0.0..=9007199254740991.0).contains(value))
 }
 
 /// Every iteration appends literal text and the range limits buffer memory.
@@ -82,14 +71,6 @@ fn with_body(mut owner: Node, statements: Vec<Node>) -> Node {
     owner
 }
 
-fn is_print(statement: &Node, newline: bool) -> bool {
-    statement.is("Print") && statement.flag("newline") == Some(newline)
-}
-
-fn is_continue(statement: &Node) -> bool {
-    statement.is("LoopControl") && statement.str("action") == Some("continue")
-}
-
 fn is_assignment(statement: &Node, name: &str) -> bool {
     statement.is("Assignment")
         && statement.str("name") == Some(name)
@@ -125,96 +106,37 @@ fn line_name(name: &str) -> Node {
     Node::new("Name").with("name", name).with("type", "text")
 }
 
-fn restart_branch(owner: &Node) -> Option<(&Node, &Node)> {
-    if !owner.is("CountingLoop") || owner.node("step").is_some() {
-        return None;
-    }
-    let statements = owner.node("body")?.nodes("statements");
-    let [branch, write] = statements.as_slice() else {
-        return None;
-    };
-    (branch.is("If") && branch.node("otherwise").is_none()).then_some((branch, write))
-}
-
-fn line_period(condition: &Node, variable: &str) -> Option<f64> {
-    let remainder = condition.node("left")?;
-    let zero = condition.node("right")?;
-    if condition.is("Binary")
-        && condition.str("operator") == Some("equal")
-        && zero.is("Number")
-        && zero.number("value") == Some(0.0)
-        && remainder.is("Binary")
-        && remainder.str("operator") == Some("remainder")
-        && is_name(remainder.node("left"), variable)
-    {
-        return bound(remainder.node("right")).filter(|period| *period > 0.0);
-    }
-    None
-}
-
-/// Delay output only if the range bounds the buffer and ends at a flush.
-fn complete_lines(owner: &Node, branch: &Node, separator: &Node) -> Option<()> {
-    let period = line_period(branch.node("condition")?, owner.str("variable")?)?;
-    let separator = line_text(separator)?;
-    let start = bound(owner.node("start"))?;
-    let end = bound(owner.node("end"))?;
-    let last = end - 1.0;
-    let count = end - start;
-    if count <= 0.0 || last > 999999.0 || last % period != 0.0 {
-        return None;
-    }
-    let width = (last as u32).to_string().len() + separator.encode_utf16().count();
-    (count.min(period) * width as f64 <= 65536.0).then_some(())
-}
-
-fn interpolation_parts(value: Option<&Node>) -> Vec<&Node> {
-    value
-        .filter(|value| value.is("Interpolation"))
-        .map_or_else(Vec::new, |value| value.nodes("parts"))
-}
-
 fn lower_restarted_output(
     owner: &Node,
     names: &HashMap<String, usize>,
     suffix: &mut usize,
 ) -> Option<[Node; 2]> {
-    let (branch, write) = restart_branch(owner)?;
+    let output = restart_output(owner)?;
+    let RestartOutput {
+        branch,
+        flush,
+        restart,
+        term,
+        separator,
+        ..
+    } = output;
     let then = branch.node("then")?;
-    let statements = then.nodes("statements");
-    let [flush, restart] = statements.as_slice() else {
-        return None;
-    };
-    let parts = interpolation_parts(write.node("value"));
-    let [term, separator] = parts.as_slice() else {
-        return None;
-    };
-    let variable = owner.str("variable")?;
-    if !is_print(flush, true)
-        || !is_name(flush.node("value"), variable)
-        || !is_continue(restart)
-        || !is_print(write, false)
-        || !is_name(Some(term), variable)
-    {
-        return None;
-    }
-    complete_lines(owner, branch, separator)?;
-
     let name = allocate_line_name(names, suffix);
     let converted = Node::new("Call")
         .with("callee", "string")
-        .with("arguments", vec![(*term).clone()])
+        .with("arguments", vec![term.clone()])
         .with("type", "text");
     let value = add(line_name(&name), converted);
     let then = then.clone().with(
         "statements",
         vec![
-            (*flush).clone().with("value", value.clone()),
+            flush.clone().with("value", value.clone()),
             assignment(&name, text("")),
-            (*restart).clone(),
+            restart.clone(),
         ],
     );
     let branch = branch.clone().with("then", then);
-    let append = assignment(&name, add(value, (*separator).clone()));
+    let append = assignment(&name, add(value, separator.clone()));
     Some([
         line_declaration(&name),
         with_body(owner.clone(), vec![branch, append]),
@@ -338,7 +260,7 @@ fn raise_restarted_output(
     {
         return None;
     }
-    complete_lines(owner, branch, separator)?;
+    periodic_line_layout(owner, branch, separator)?;
 
     let flush = (*flush).clone().with("value", (*printed_index).clone());
     let then = then

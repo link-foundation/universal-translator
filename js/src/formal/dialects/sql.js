@@ -9,6 +9,7 @@ import {
 } from '../../meta/sql-values.js';
 import {
   planSqliteCountedOutput,
+  planSqlitePeriodicOutput,
   planSqliteProjection,
   planSqliteRecurrences,
 } from '../../meta/sql-recurrence.js';
@@ -22,6 +23,7 @@ import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import {
   readSqliteRecurrence,
   writeSqliteCountedOutput,
+  writeSqlitePeriodicOutput,
   writeSqliteProjection,
   writeSqliteRecurrence,
 } from '../sqlite-recurrence.js';
@@ -611,6 +613,15 @@ const emitter = (Base) =>
       if (projection) {
         this.lines.push(
           writeSqliteProjection(projection, (value) => this.quote(value))
+        );
+        return `${this.lines.join('\n')}\n`;
+      }
+      const periodicOutput = planSqlitePeriodicOutput(program);
+      if (periodicOutput) {
+        this.lines.push(
+          writeSqlitePeriodicOutput(periodicOutput, (value) =>
+            this.quote(value)
+          )
         );
         return `${this.lines.join('\n')}\n`;
       }

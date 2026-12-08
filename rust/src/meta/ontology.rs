@@ -972,6 +972,7 @@ pub fn unsupported_concepts(
         && present.contains("non-query-program")
         && (super::sqlite_recurrence::plans(meta).is_some()
             || super::sqlite_recurrence::plan_counted_output(meta).is_some()
+            || super::sqlite_recurrence::plan_periodic_output(meta).is_some()
             || super::sqlite_recurrence::plan_projection(meta).is_some()
             || super::sqlite_indexed_array::plan(meta).is_some());
     present

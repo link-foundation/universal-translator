@@ -1,6 +1,8 @@
 // Plan and normalize a closed recursive SQLite query through portable integer
 // expressions. Bounded evaluation proves numeric safety only.
+import { isCompleteLineRange, restartOutput } from './counted-line-output.js';
 import { asciiLowercase } from './names.js';
+import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, text } from './tree.js';
 
 const arithmetic = new Map([
@@ -1160,7 +1162,71 @@ export function planSqliteCountedOutput(program) {
   return boundedCountedOutput(plan) ? plan : undefined;
 }
 
+// Window evaluation may retain a partial row for every counter.
+export function boundedPeriodicOutput({ start, end, period, separator }) {
+  const rows = end - start;
+  const width = String(end - 1).length + separator.length;
+  return (
+    isCompleteLineRange(start, end, period, separator) &&
+    rows <= transitionLimit &&
+    rows * Math.min(rows, period) * width <= 8000000 &&
+    sqliteWritesUnescaped(separator)
+  );
+}
+
+export function planSqlitePeriodicOutput(program) {
+  const statements = executable(closedMain(program));
+  if (program.functions?.length || statements?.length !== 1) {
+    return undefined;
+  }
+  const match = restartOutput(statements[0]);
+  if (!match) {
+    return undefined;
+  }
+  const { start, end, period, separator } = match;
+  const plan = { start, end, period, separator: separator.value };
+  return boundedPeriodicOutput(plan) ? plan : undefined;
+}
+
+export function liftPeriodicOutput({ start, end, period, separator }) {
+  const index = name(projectionIndex);
+  const condition = binary(
+    'equal',
+    binary('remainder', index, number(period)),
+    number(0)
+  );
+  const value = node('Interpolation', {
+    parts: [index, text(separator)],
+    type: 'text',
+  });
+  return node('CountingLoop', {
+    variable: projectionIndex,
+    start: number(start),
+    end: number(end),
+    body: block([
+      node('If', {
+        condition,
+        then: block([
+          node('Print', { value: index, newline: true }),
+          node('LoopControl', { action: 'continue' }),
+        ]),
+      }),
+      node('Print', { value, newline: false }),
+    ]),
+  });
+}
+
 export function normalizeSqliteRecurrence(program) {
+  const periodicOutput = planSqlitePeriodicOutput(program);
+  if (periodicOutput) {
+    return {
+      ...program,
+      main: {
+        ...program.main,
+        statements: [liftPeriodicOutput(periodicOutput)],
+      },
+    };
+  }
   const projection = planSqliteProjection(program);
   if (projection) {
     return {
