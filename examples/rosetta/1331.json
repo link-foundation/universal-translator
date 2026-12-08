@@ -115,7 +115,8 @@
     "python@2": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
     "python@3.5": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
     "python@3.12": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
-    "python@3.13": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n"
+    "python@3.13": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
+    "sql": "WITH RECURSIVE arguments(ordinal, remaining, product) AS (\n  VALUES (0, 0, 1), (1, 1, 1), (2, 5, 1), (3, 10, 1)\n), countdown(ordinal, remaining, product) AS (\n  SELECT ordinal, remaining, product FROM arguments\n  UNION ALL\n  SELECT ordinal, remaining - 1, product * remaining\n  FROM countdown WHERE remaining > 1\n)\nSELECT product FROM countdown WHERE remaining <= 1 ORDER BY ordinal;\n"
   },
   "runs": [
     {

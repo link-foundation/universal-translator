@@ -386,3 +386,9 @@ edition-compatible sources in both directions and both engines. It now covers
 passes its native and source-reader checks, and lowering the recursive reference
 to SQL has a separate regression.
 [Candidate builder](factorial-candidates/build.py)
+
+The SQL recurrence plan now lowers the recursive product and a separate sum
+with a nondefault base. Both engines pass the native sum regression and the
+pinned SQLite Factorial probe. This brings Factorial to 116 targets and both
+binaries. The six remaining machine targets pass generated native probes and
+need their independent checks. [SQLite logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-recursive-fold.log.gz)

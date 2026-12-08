@@ -37,11 +37,17 @@ const closed = {
   source: read('sqlite-closed-integer-function.mjs'),
   runs: [{ stdout: '3\n1\n11\n' }],
 };
+const sum = {
+  source: read('sqlite-recursive-sum.js'),
+  runs: [{ stdout: '19\n7\n19\n' }],
+};
 assertBehavior(observeProgram, closed.source, 'javascript', closed.runs);
+assertBehavior(observeProgram, sum.source, 'javascript', sum.runs);
 for (const engine of engines) {
   verifyPair(gcd, 'sql', engine);
   verifyPair(closed, 'sql', engine);
+  verifyPair(sum, 'sql', engine);
   console.log(
-    `${engine.name} verified native SQLite output and recursive read-back for GCD and lazy branches`
+    `${engine.name} verified native SQLite output and recursive read-back for GCD, lazy branches and a recursive sum`
   );
 }

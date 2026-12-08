@@ -5,6 +5,42 @@ use universal_translator::meta::{rewrite, same_meaning};
 use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
+const COUNTDOWN: &str = include_str!("../../experiments/issue-57-session/sqlite-recursive-sum.js");
+
+#[test]
+fn sqlite_recursive_reduction_keeps_base_case_and_independent_arguments() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (COUNTDOWN, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE"));
+    assert!(result.translation.contains("sqlite_state1 + sqlite_state2"));
+}
+
+#[test]
+fn sqlite_recursive_reduction_rejects_unsafe_countdowns() {
+    let translator = Translator::new();
+    for source in [
+        COUNTDOWN.replace("score(value - 1)", "score(value + 1)"),
+        COUNTDOWN.replace("score(5)", "score(515)"),
+        COUNTDOWN.replace("return 7", "return 9007199254740991"),
+        COUNTDOWN.replace("return 7", "return -0"),
+        COUNTDOWN.replace("value <= 2", "value <= -2"),
+        COUNTDOWN.replace("value", "score"),
+    ] {
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
 const INDEXED: &str = include_str!("../../experiments/issue-57-session/sqlite-indexed-array.js");
 
 #[test]

@@ -7,6 +7,8 @@ type Result<T> = std::result::Result<T, GrammarError>;
 
 const TRANSITION_LIMIT: usize = 20_000;
 const INSTRUCTION_LIMIT: usize = 24;
+// Bound the original program's call stack as well as the emitted query.
+const RECURSIVE_CALL_LIMIT: f64 = 512.0;
 pub(crate) const BRANCH_LIMIT: usize = 32;
 const RECURRENCE_NAME: &str = "sqlite-recurrence";
 
@@ -529,6 +531,91 @@ fn recurrence_inputs(program: &Node) -> Option<(&Node, Vec<Vec<f64>>)> {
     Some((function, plan_inputs(main, function, arity)?))
 }
 
+fn is_name(expression: &Node, spelling: &str) -> bool {
+    expression.is("Name")
+        && expression.str("name") == Some(spelling)
+        && !expression.fields.contains_key("parts")
+}
+
+fn calls_previous_value(call: &Node, callee: &str, parameter: &str) -> bool {
+    let Ok([step]) = <[_; 1]>::try_from(call.nodes("arguments")) else {
+        return false;
+    };
+    call.is("Call")
+        && call.str("callee") == Some(callee)
+        && step.is("Binary")
+        && step.str("operator") == Some("subtract")
+        && step
+            .node("left")
+            .is_some_and(|left| is_name(left, parameter))
+        && step.node("right").and_then(integer_literal) == Some(1.0)
+}
+
+fn reduction_operator<'a>(value: &'a Node, callee: &str, parameter: &str) -> Option<&'a str> {
+    let operator = value.str("operator")?;
+    if !value.is("Binary") || !matches!(operator, "add" | "multiply") {
+        return None;
+    }
+    let left = value.node("left")?;
+    let right = value.node("right")?;
+    ((is_name(left, parameter) && calls_previous_value(right, callee, parameter))
+        || (is_name(right, parameter) && calls_previous_value(left, callee, parameter)))
+    .then_some(operator)
+}
+
+fn countdown_plan(function: &Node, rows: &[Vec<f64>]) -> Option<Plan> {
+    let [parameter] = function.nodes("parameters").try_into().ok()?;
+    let parameter = parameter.str("name")?;
+    let callee = function.str("name")?;
+    let body = function.node("body")?;
+    let [stop, recurse] = executable_statements(body).try_into().ok()?;
+    if parameter == callee
+        || !body.is("Block")
+        || !stop.is("If")
+        || stop.fields.contains_key("otherwise")
+        || !recurse.is("Return")
+    {
+        return None;
+    }
+    let test = stop.node("condition")?;
+    let then = stop.node("then")?;
+    let [base_case] = executable_statements(then).try_into().ok()?;
+    if !then.is("Block")
+        || !base_case.is("Return")
+        || !test.is("Binary")
+        || test.str("operator") != Some("lessOrEqual")
+        || !is_name(test.node("left")?, parameter)
+    {
+        return None;
+    }
+    let operator = reduction_operator(recurse.node("value")?, callee, parameter)?;
+    let lower = integer_literal(test.node("right")?)?;
+    let base = integer_literal(base_case.node("value")?)?;
+    // Positive terms and a nonnegative sum or positive product permit
+    // regrouping. validate_transitions checks every reached integer result.
+    if lower.is_sign_negative()
+        || base.is_sign_negative()
+        || (operator == "multiply" && base < 1.0)
+        || rows.iter().any(|row| row[0] - lower > RECURSIVE_CALL_LIMIT)
+    {
+        return None;
+    }
+    let bindings = vec![state_binding(0), state_binding(1)];
+    let remaining = name(&bindings[0]);
+    let accumulator = name(&bindings[1]);
+    Some(Plan {
+        ordered: false,
+        rows: rows.iter().map(|row| vec![row[0], base]).collect(),
+        bindings,
+        guard: binary("greater", remaining.clone(), number(lower)),
+        next: vec![
+            binary("subtract", remaining.clone(), number(1.0)),
+            binary(operator, remaining, accumulator.clone()),
+        ],
+        result: accumulator,
+    })
+}
+
 fn control_plan(function: &Node, mut rows: Vec<Vec<f64>>, fail: Diagnostic) -> Option<Plan> {
     let parameters = function.nodes("parameters");
     let arity = parameters.len();
@@ -813,7 +900,10 @@ pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
     if let Some((function, rows)) = recurrence_inputs(program) {
         let (plan, require_positive_zero) = match recover_plan(function, &rows, &fail) {
             Some(plan) => (plan, false),
-            None => (control_plan(function, rows, &fail)?, true),
+            None => (
+                countdown_plan(function, &rows).or_else(|| control_plan(function, rows, &fail))?,
+                true,
+            ),
         };
         validate_transitions(&plan, &fail, require_positive_zero).ok()?;
         return Some(vec![plan]);

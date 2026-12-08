@@ -20,6 +20,8 @@ const comparisons = new Map([
 ]);
 const transitionLimit = 20000;
 const instructionLimit = 24;
+// Bound the original program's call stack as well as the emitted query.
+const recursiveCallLimit = 512;
 export const branchLimit = 32;
 
 const binary = (operator, left, right) =>
@@ -442,6 +444,118 @@ function recurrenceInputs(program, fail) {
   return rows.length ? { function_, rows } : undefined;
 }
 
+const isName = (expression, spelling) =>
+  expression?.kind === 'Name' &&
+  expression.name === spelling &&
+  !expression.parts;
+
+function callsPreviousValue(call, callee, parameter) {
+  if (
+    call?.kind !== 'Call' ||
+    call.callee !== callee ||
+    call.arguments?.length !== 1
+  ) {
+    return false;
+  }
+  const [step] = call.arguments;
+  return (
+    step.kind === 'Binary' &&
+    step.operator === 'subtract' &&
+    isName(step.left, parameter) &&
+    portableInteger(step.right, false) &&
+    step.right.value === 1
+  );
+}
+
+function reductionOperator(value, callee, parameter) {
+  if (
+    value?.kind !== 'Binary' ||
+    !['multiply', 'add'].includes(value.operator)
+  ) {
+    return undefined;
+  }
+  const { left, right, operator } = value;
+  if (
+    (isName(left, parameter) && callsPreviousValue(right, callee, parameter)) ||
+    (isName(right, parameter) && callsPreviousValue(left, callee, parameter))
+  ) {
+    return operator;
+  }
+  return undefined;
+}
+
+function countdownBase(stop, parameter) {
+  const test = stop.condition;
+  const baseCase = executable(stop.then?.statements);
+  if (
+    stop.then?.kind === 'Block' &&
+    baseCase?.length === 1 &&
+    baseCase[0].kind === 'Return' &&
+    test?.kind === 'Binary' &&
+    test.operator === 'lessOrEqual' &&
+    isName(test.left, parameter)
+  ) {
+    return { lower: test.right, base: baseCase[0].value };
+  }
+  return undefined;
+}
+
+function countdownPlan(function_, inputs) {
+  const { body, name: callee, parameters } = function_;
+  const [parameter] = parameters;
+  const statements = executable(body?.statements) ?? [];
+  const [stop, recurse] = statements;
+  if (
+    parameters.length !== 1 ||
+    parameter.name === callee ||
+    body?.kind !== 'Block' ||
+    statements.length !== 2 ||
+    stop.kind !== 'If' ||
+    stop.otherwise ||
+    recurse.kind !== 'Return'
+  ) {
+    return undefined;
+  }
+  const bounds = countdownBase(stop, parameter.name);
+  if (bounds) {
+    const operator = reductionOperator(recurse.value, callee, parameter.name);
+    return countdownReduction(inputs, bounds.lower, bounds.base, operator);
+  }
+  return undefined;
+}
+
+function countdownReduction(inputs, lower, base, operator) {
+  // The positive terms and a nonnegative sum or positive product let us
+  // regroup safely. validateTransitions checks every reached integer result.
+  if (
+    !operator ||
+    !portableInteger(lower, false) ||
+    lower.value < 0 ||
+    !portableInteger(base, false) ||
+    base.value < (operator === 'multiply' ? 1 : 0) ||
+    inputs.some(
+      ({ arguments: [seed] }) => seed - lower.value > recursiveCallLimit
+    )
+  ) {
+    return undefined;
+  }
+  const bindings = [stateBinding(0), stateBinding(1)];
+  const [remaining, accumulator] = bindings.map(name);
+  return {
+    bindings,
+    rows: inputs.map(({ key, arguments: [seed] }) => ({
+      key,
+      row: [seed, base.value],
+    })),
+    guard: binary('greater', remaining, number(lower.value)),
+    next: [
+      binary('subtract', remaining, number(1)),
+      binary(operator, remaining, accumulator),
+    ],
+    result: accumulator,
+  };
+}
+
 function controlPlan(function_, inputs, fail) {
   if (function_.parameters.length > 12) {
     return undefined;
@@ -676,7 +790,10 @@ export function planSqliteRecurrences(program) {
     }
     const { function_, rows } = inputs;
     const recurrence = recoveredPlan(function_, rows, fail);
-    const plan = recurrence ?? controlPlan(function_, rows, fail);
+    const plan =
+      recurrence ??
+      countdownPlan(function_, rows) ??
+      controlPlan(function_, rows, fail);
     if (plan) {
       validateTransitions(plan, fail, !recurrence);
     }

@@ -73,7 +73,7 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
-    ada,bash,csharp,csharp@5,d,dart,fortran,gml,groovy,java@1.4,javascript@es5,julia,kotlin,lean,lua@5.1,matlab,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,swift,vb,zig \
+    ada,bash,csharp,csharp@5,d,dart,fortran,gml,groovy,java@1.4,javascript@es5,julia,kotlin,lean,lua@5.1,matlab,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"
 fi
 

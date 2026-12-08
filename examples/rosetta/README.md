@@ -116,6 +116,11 @@ GameMaker, Lean, Rocq and Zig. Their product loops use the same four inputs
 as the reference. The candidate builder reproduces the pinned programs in
 `1331.json`. [Candidate builder](../../experiments/issue-57-session/factorial-candidates/build.py)
 
+The independent SQLite query carries the remaining factor and accumulated
+product for each input row. It prints terminal products in input order. The
+same task probe verifies the generated SQLite query and its recursive
+read-back in both engines. [SQLite source](factorial/factorial.sql)
+
 All 71 controlled profiles have an independent iterative version. It
 accumulates the product of factors from 2 through the input and starts with
 one, so zero and one exercise the empty range. Use the same profile list for

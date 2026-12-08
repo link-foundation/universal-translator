@@ -33,6 +33,40 @@ const native = (command, source, input) =>
     })
   );
 
+const countdownSource = readFileSync(
+  new URL(
+    '../../experiments/issue-57-session/sqlite-recursive-sum.js',
+    import.meta.url
+  ),
+  'utf8'
+);
+
+describe('SQLite recursive integer reductions', () => {
+  it('preserves the base case and independent arguments in a countdown sum', () => {
+    const result = checkEquivalence(translator, {
+      source: countdownSource,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /WITH RECURSIVE/u);
+    assert.match(result.translation, /sqlite_state1 \+ sqlite_state2/u);
+  });
+
+  it('rejects unsafe countdown reductions', () => {
+    for (const source of [
+      countdownSource.replace('score(value - 1)', 'score(value + 1)'),
+      countdownSource.replaceAll('score(5)', 'score(515)'),
+      countdownSource.replace('return 7', 'return 9007199254740991'),
+      countdownSource.replace('return 7', 'return -0'),
+      countdownSource.replace('value <= 2', 'value <= -2'),
+      countdownSource.replaceAll('value', 'score'),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
 const indexedSource = readFileSync(
   new URL(
     '../../experiments/issue-57-session/sqlite-indexed-array.js',
