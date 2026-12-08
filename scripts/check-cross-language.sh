@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -85,15 +85,19 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-break ]
   bun experiments/issue-57-session/loops-break-cil.mjs "$translator"
   bun experiments/issue-57-session/loops-break-c-family.mjs "$translator"
   bun experiments/issue-57-session/loops-break-php.mjs "$translator"
-  bun experiments/issue-57-session/loops-break-java.mjs "$translator"
   bun experiments/issue-57-session/loops-break-dotnet.mjs "$translator"
   bun experiments/issue-57-session/loops-break-go.mjs "$translator"
   bun experiments/issue-57-session/loops-break-perl-r.mjs "$translator"
-  bun experiments/issue-57-session/loops-break-kotlin.mjs "$translator"
-  bun experiments/issue-57-session/loops-break-groovy.mjs "$translator"
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe-text 2206 \
     javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.12,python@3.13,python@3.5,ruby,typescript \
     "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-break-jvm ]]; then
+  bun experiments/issue-57-session/loops-break-java.mjs "$translator"
+  bun experiments/issue-57-session/loops-break-kotlin.mjs "$translator"
+  bun experiments/issue-57-session/loops-break-groovy.mjs "$translator"
+  bun experiments/issue-57-session/loops-break-scala.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then

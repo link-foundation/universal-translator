@@ -34,6 +34,8 @@ jobs:
             budget: 660
           - group: rosetta-loop-break
             budget: 660
+          - group: rosetta-loop-break-jvm
+            budget: 660
           - group: rosetta-arithmetic
             budget: 1200
           - group: controlled-length

@@ -977,3 +977,17 @@ successfully. Both calls still fail verification because the driver records
 them before the program recovers. Valid Go draws still pass both engines'
 comparison and recursive read-back.
 [Before and after logs](data/2026-12-07-continuation/loops-break-go-recovered.log.gz)
+
+Both Scala editions now use the same verified JVM random helper for
+Loops/Break. The shared replay driver injects the tape into Scala's singleton
+object and calls `main` with the original arguments. The independent program
+and both engines' generated programs agree on the two draw sequences and
+the early exit. Both engines recover the same recursive meaning from the
+Scala source. Loops/Break covers 106 of 123 textual targets and both binary
+formats.
+[Native regression logs](data/2026-12-07-continuation/loops-break-scala.log.gz)
+
+The focused Scala comparison took about four minutes locally. JVM source
+replay now runs in its own 660-second job for Java, Kotlin, Groovy and both
+Scala editions. The original Loops/Break job keeps the binary and other
+native replay checks. The workflow regression checks both routes.

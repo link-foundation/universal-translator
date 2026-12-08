@@ -800,3 +800,13 @@ regression first passed silently when the Go program recovered a wrong-bound
 panic and then consumed the whole tape. The corrected driver also records
 exhausted calls and serializes updates to the tape.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-go-recovered.log.gz)
+
+Scala 3 and Scala 2.9 pass both native Loops/Break tapes and recursive
+read-back in both engines. Scala's singleton object uses the JVM replay
+driver shared with the Java, Kotlin and Groovy fixtures.
+Loops/Break covers 106 of 123 textual targets and both binary formats.
+[Native regression logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-scala.log.gz)
+
+Java, Kotlin, Groovy and Scala source replay now share a dedicated
+`rosetta-loop-break-jvm` comparison phase. The existing Loops/Break phase
+runs the remaining language and binary fixtures under its existing budget.

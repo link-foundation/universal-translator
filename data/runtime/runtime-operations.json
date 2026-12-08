@@ -153,6 +153,7 @@
     "TextUtf8Length": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF8.GetByteCount(text)\nEnd Function"
   },
   "scala": {
+    "RandomBelow": "private var @NAME@_source: java.util.Random = new java.util.Random()\n\ndef @NAME@(limit: Long): Long = {\n    require(limit > 0 && limit <= Int.MaxValue)\n    return @NAME@_source.nextInt(limit.toInt).toLong\n}",
     "TextLength": "def @NAME@(text: String): Long = {\n    return text.codePointCount(0, text.length).toLong\n}",
     "TextUtf8Length": "def @NAME@(text: String): Long = {\n    return text.getBytes(\"UTF-8\").length.toLong\n}",
     "TextUtf16Length": "def @NAME@(text: String): Long = {\n    return text.length.toLong\n}"

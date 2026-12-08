@@ -327,6 +327,9 @@ tape before invoking Kotlin's compiled `main` and checks each draw after exit.
 Groovy uses the same Java random operation. The Groovy launcher loads the
 script and the Java replay driver injects the tape before invoking its entry
 point with the original arguments.
+Scala 3 and Scala 2.9 use `Random.nextInt(bound)`. The replay driver injects
+the tape into the Scala object before calling `main`. Each loop owns the
+`Breaks` instance that handles its exit.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -344,6 +347,8 @@ bun experiments/issue-57-session/loops-break-go.mjs target/debug/universal-trans
 bun experiments/issue-57-session/loops-break-perl-r.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-kotlin.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-groovy.mjs target/debug/universal-translator
+bun experiments/issue-57-session/scala-loop-exits.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-scala.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

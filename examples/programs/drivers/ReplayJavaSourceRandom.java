@@ -5,7 +5,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.util.Random;
 
-/** Replays an exact draw sequence while running the original Java entry point. */
+/** Replays an exact draw sequence while running the original JVM entry point. */
 public final class ReplayJavaSourceRandom extends Random {
     private final int bound;
     private final int[] values;
@@ -45,26 +45,32 @@ public final class ReplayJavaSourceRandom extends Random {
     }
 
     public static void main(String[] args) throws Throwable {
-        run(Class.forName(args[3]), args);
+        Class program = Class.forName(args[3]);
+        Object receiver = args[3].endsWith("$") ? program.getField("MODULE$").get(null) : null;
+        run(program, receiver, args);
     }
 
     public static void run(Class program, String[] args) throws Throwable {
+        run(program, null, args);
+    }
+
+    private static void run(Class program, Object receiver, String[] args) throws Throwable {
         ReplayJavaSourceRandom replay = new ReplayJavaSourceRandom(args[0], args[1], args[2]);
         Field[] fields = program.getDeclaredFields();
         for (int i = 0; i < fields.length; i++) {
             Field field = fields[i];
-            if (Modifier.isStatic(field.getModifiers())
+            if ((receiver != null || Modifier.isStatic(field.getModifiers()))
                     && field.getType() == Random.class
                     && field.getName().matches("ut_random_below[0-9]*_source")) {
                 field.setAccessible(true);
-                field.set(null, replay);
+                field.set(receiver, replay);
             }
         }
         String[] programArgs = new String[args.length - 4];
         System.arraycopy(args, 4, programArgs, 0, programArgs.length);
         try {
             program.getMethod("main", new Class[] { String[].class })
-                .invoke(null, new Object[] { programArgs });
+                .invoke(receiver, new Object[] { programArgs });
         } catch (InvocationTargetException error) {
             // Some Java 1.4 runtimes only print the outer exception.
             throw error.getTargetException();

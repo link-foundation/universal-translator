@@ -82,3 +82,26 @@ export function runGroovy(file, execution, { run, execute }) {
     )
   );
 }
+
+export function runScala(compiler, file, library, execution, { run, execute }) {
+  const legacy = compiler === 'scalac-2.9';
+  const tool = legacy ? 'scala-2.9' : 'scala';
+  if (!legacy && !library.length && !execution) {
+    return run(tool, [file]);
+  }
+  const directory = dirname(file);
+  run(compiler, ['-d', directory, file, ...library]);
+  const launch = (target) =>
+    execute(tool, ['-classpath', directory, ...target], execution);
+  const fixture = execution?.randomDraws;
+  if (!fixture) {
+    return launch(['Main']);
+  }
+  run(legacy ? 'javac-1.4' : 'javac', [
+    ...(legacy ? [] : ['--release', '8']),
+    '-d',
+    directory,
+    driver,
+  ]);
+  return replay(directory, 'Main$', fixture, launch);
+}

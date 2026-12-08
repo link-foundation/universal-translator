@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
-import { runGroovy, runJava, runKotlin } from './java-source.mjs';
+import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
@@ -551,11 +551,8 @@ export const runners = {
   // Both the Scala 2 runner and Scala 3's command line run a single file.
   scala: {
     tool: 'scala',
-    run: (file, library) =>
-      library.length === 0
-        ? run('scala', [file])
-        : (run('scalac', ['-d', dirname(file), file, ...library]),
-          run('scala', ['-classpath', dirname(file), 'Main'])),
+    run: (file, library, execution) =>
+      runScala('scalac', file, library, execution, { run, execute }),
   },
   julia: {
     tool: 'julia',
@@ -1035,11 +1032,8 @@ const observationRunners = {
     '.scala',
     ['-version'],
     /^Scala compiler version 2\.9\.\d+\b/u,
-    (tool, file, execution) => {
-      const directory = dirname(file);
-      run(tool, ['-d', directory, file]);
-      return execute('scala-2.9', ['-classpath', directory, 'Main'], execution);
-    }
+    (tool, file, execution) =>
+      runScala(tool, file, [], execution, { run, execute })
   ),
   'python@2': pythonEdition('2.7'),
   'python@3.5': pythonEdition('3.5'),
@@ -1170,6 +1164,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'java',
       'kotlin',
       'groovy',
+      'scala',
       'go',
       'perl',
       'r',
