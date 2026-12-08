@@ -1007,6 +1007,26 @@ class StructuredControl {
     }
   }
 
+  branchThroughEnds() {
+    // The branch and fall-through agree when they cross only block ends.
+    const count = this.reader.uint() + 1;
+    this.emptyStack();
+    const start = this.reader.offset;
+    const frames = this.frames.slice(-count);
+    if (
+      frames.length !== count ||
+      frames.some((frame) => !frame.exits) ||
+      start + count > this.reader.end ||
+      this.reader.source
+        .subarray(start, start + count)
+        .some((byte) => byte !== 0x0b)
+    ) {
+      throw this.reader.error(
+        'an unconditional branch must only skip block ends'
+      );
+    }
+  }
+
   alternate(frame) {
     if (!frame?.otherwise || frame.hasElse) {
       throw this.reader.error('unexpected else');
@@ -1057,6 +1077,8 @@ class StructuredControl {
       this.open(opcode, step);
     } else if (opcode === 0x05) {
       this.alternate(frame);
+    } else if (opcode === 0x0c) {
+      this.branchThroughEnds();
     } else if (opcode === 0x0d) {
       this.branch(frame, step);
     } else if (opcode === 0x0b && frame) {

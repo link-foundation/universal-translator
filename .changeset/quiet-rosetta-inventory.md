@@ -130,4 +130,6 @@ Read result-bearing WebAssembly dispatchers with typed early returns and a verif
 
 Preserve private WebAssembly text parameters and results through native assembly and recursive read-back in both translators.
 
+Read WebAssembly scalar calls in dispatcher expressions and forward branches that only cross consecutive block ends.
+
 Recognize direct single-member Rust common-library imports and verify the integer comparison task with independently authored Rust.

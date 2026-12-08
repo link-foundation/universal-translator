@@ -1,7 +1,34 @@
 //! Validate private text signatures encoded in stack-neutral instructions.
 
 use super::super::machine_wasm::WASM_TEXT_SIGNATURE_MARKER;
-use super::{Integer, Reader, Result, Text, ValueKind, read_numeric_type};
+use super::{Integer, MAX_ITEMS, Reader, Result, Text, ValueKind, read_numeric_type};
+
+pub(super) fn local_slots(
+    reader: &mut Reader<'_>,
+    params: &[ValueKind],
+    state_slots: usize,
+) -> Result<Vec<Option<ValueKind>>> {
+    let groups = reader.vector(|reader| {
+        let count = reader.uint()?;
+        let kind = read_numeric_type(reader, "only i32, i64 and f64 locals are supported", true)?;
+        if count > MAX_ITEMS {
+            return Err(reader.error("too many local slots"));
+        }
+        Ok((count, (kind != Integer).then_some(kind)))
+    })?;
+    let slots = params.len() + groups.iter().map(|(count, _)| count).sum::<usize>();
+    if slots > MAX_ITEMS {
+        return Err(reader.error("too many local slots"));
+    }
+    let mut locals = Vec::with_capacity(slots + state_slots);
+    locals.extend(params.iter().copied().map(Some));
+    // The state arrays are hidden from the original local indices.
+    locals.resize(locals.len() + state_slots, None);
+    for (count, kind) in groups {
+        locals.resize(locals.len() + count, kind);
+    }
+    Ok(locals)
+}
 
 #[derive(Clone)]
 pub(super) struct Signature {

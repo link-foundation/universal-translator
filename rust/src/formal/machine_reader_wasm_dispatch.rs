@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use super::{BodyValues, Instruction, MAX_CONTROL_DEPTH, Reader, Result, ValueKind};
+use super::{BodyValues, HostIo, Instruction, MAX_CONTROL_DEPTH, Reader, Result, ValueKind};
 use ValueKind::{Integer, Integer32, Text};
 
 pub(super) struct Dispatch {
@@ -263,7 +263,11 @@ impl Dispatch {
     pub(super) fn is_deferred(instruction: &Instruction) -> bool {
         matches!(
             instruction,
-            Instruction::Load(_) | Instruction::Arithmetic("add" | "subtract" | "multiply")
+            Instruction::Load(_)
+                | Instruction::Arithmetic("add" | "subtract" | "multiply")
+                | Instruction::HostIo(
+                    HostIo::TextScalarAt | HostIo::TextScalarLength | HostIo::TextScalarCompare
+                )
         )
     }
 

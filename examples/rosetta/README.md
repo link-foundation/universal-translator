@@ -538,10 +538,11 @@ Set `ROSETTA_VERBOSE=1` to print the name and outcome of each verification stage
 
 ## Integer comparison
 
-The JavaScript, Python, TypeScript, Ruby and Rust programs read two signed decimal integers in the portable safe range on separate lines. The six cases include CRLF, a final line without a newline, explicit signs, leading zeroes, values whose numeric and lexical orders differ, and adjacent safe integers. Both engines verify all four independent sources and their generated counterparts. Generated translations also pass in the seven machine dialects, where independent sources and both binary formats still need verification. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418199) · [Sources](integer-comparison/)
+The JavaScript, Python, TypeScript, Ruby and Rust programs read two signed decimal integers in the portable safe range on separate lines. The six cases include CRLF, a final line without a newline, explicit signs, leading zeroes, values whose numeric and lexical orders differ, and adjacent safe integers. Both engines verify all four independent sources and their generated counterparts. Generated translations pass in all seven machine dialects. Both generated WebAssembly binaries pass native execution and recursive read-back with both readers. Independent machine sources and JVM class verification remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418199) · [Sources](integer-comparison/)
 
 ```sh
 bun experiments/issue-57-session/integer-comparison.mjs target/debug/universal-translator
+bun experiments/issue-57-session/integer-comparison-wasm.mjs target/debug/universal-translator
 ```
 
 ## FizzBuzz

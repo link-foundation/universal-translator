@@ -464,3 +464,8 @@ The generated palindrome now passes native WebAssembly execution and recursive
 read-back in all four writer–reader pairings. Both readers validate private
 text signatures and reject paths that can read a text local before its first
 write. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-text-signatures.log.gz)
+
+The generated WebAssembly integer comparison passes all six stdin cases and
+recursive read-back across both writers and readers. A forward jump that
+skips an instruction is rejected. Independent binary sources remain open.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison-wasm.log.gz)

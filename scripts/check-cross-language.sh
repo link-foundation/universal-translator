@@ -85,6 +85,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   python3 experiments/issue-57-session/fibonacci-candidates.py --check
   LUA="${LUA:-lua5.3}" bun experiments/issue-57-session/fibonacci.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison.mjs "$translator"
+  bun experiments/issue-57-session/integer-comparison-wasm.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled* ]]; then

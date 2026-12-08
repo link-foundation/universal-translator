@@ -190,7 +190,13 @@ export class WasmDispatch {
     return (
       operation === 'load' ||
       (operation === 'arithmetic' &&
-        ['add', 'subtract', 'multiply'].includes(operand))
+        ['add', 'subtract', 'multiply'].includes(operand)) ||
+      (operation === 'host-io' &&
+        [
+          'text_scalar_at',
+          'text_scalar_length',
+          'text_scalar_compare',
+        ].includes(operand))
     );
   }
 
