@@ -1,10 +1,35 @@
 use super::{
     ADD_HELPER, DIVIDE_HELPER, Instruction, IntegerBounds, Kind, MULTIPLY_HELPER, MainBody,
-    Procedure, REMAINDER_HELPER, Result, SUBTRACT_HELPER,
+    Procedure, REMAINDER_HELPER, Result, SUBTRACT_HELPER, Value,
 };
 use crate::formal::machine_reader_shared::procedure;
 
 impl MainBody<'_, '_, '_> {
+    pub(super) fn convert_integer(&mut self, opcode: u8) -> Result<()> {
+        let min = i64::from(i32::MIN);
+        let max = i64::from(i32::MAX);
+        if opcode == 0x85 {
+            let bounds = self.number_bounds(Kind::Int)?;
+            return self.push(Value::Number(
+                Kind::Long,
+                bounds.or(Some(IntegerBounds {
+                    lower: min,
+                    upper: max,
+                })),
+            ));
+        }
+        let bounds = self.number_bounds(Kind::Long)?;
+        self.reader.expect(
+            bounds.is_some_and(|bounds| bounds.lower >= min && bounds.upper <= max),
+            "l2i requires a proven signed 32-bit value",
+        )?;
+        // The target already represents these values as portable integers.
+        self.push(Value::Number(
+            Kind::Int,
+            bounds.filter(|bounds| bounds.single().is_some()),
+        ))
+    }
+
     pub(super) fn long_addition(&mut self) -> Result<()> {
         let right = self.number_bounds(Kind::Long)?;
         let left = self.number_bounds(Kind::Long)?;

@@ -1,4 +1,4 @@
-use super::{HostIo, Instruction, Kind, MainBody, Result, Value};
+use super::{HostIo, Instruction, IntegerBounds, Kind, MainBody, Result, Value};
 
 impl MainBody<'_, '_, '_> {
     pub(super) fn invoke_host_method(
@@ -40,7 +40,18 @@ impl MainBody<'_, '_, '_> {
             self.code.push(Instruction::PrintTextValue);
         }
         if let Some(kind) = result {
-            self.push(Value::Number(kind, None))?;
+            let bounds = match name {
+                "text_scalar_length" => Some(IntegerBounds {
+                    lower: 0,
+                    upper: i64::from(i32::MAX),
+                }),
+                "text_scalar_compare" => Some(IntegerBounds {
+                    lower: -1,
+                    upper: 1,
+                }),
+                _ => None,
+            };
+            self.push(Value::Number(kind, bounds))?;
             self.materialize(kind.machine_type());
         }
         Ok(true)

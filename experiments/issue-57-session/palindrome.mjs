@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pinned from '../../examples/rosetta/1541.json' with { type: 'json' };
 import { assembleWat } from '../../examples/programs/run-wasm.mjs';
@@ -19,16 +22,64 @@ const directory = new URL(
   import.meta.url
 );
 const fixture = (name) => new URL(name, directory);
-const independent = readFileSync(fixture('compare.wasm'));
-assert.deepEqual(
-  assembleWat(fileURLToPath(fixture('compare.wat'))),
-  independent
+const wasm = readFileSync(fixture('compare.wasm'));
+const jvm = readFileSync(fixture('Palindrome.class'));
+assert.deepEqual(assembleWat(fileURLToPath(fixture('compare.wat'))), wasm);
+
+const binaries = [
+  ['wasm', wasm],
+  ['jvm-class', jvm],
+];
+for (const [format, bytes] of binaries) {
+  assert.deepEqual(
+    pinned.binaries[format],
+    pinned.runs.map(() => bytes.toString('base64'))
+  );
+  assertBehavior(observeProgram, bytes, format, pinned.runs);
+}
+
+const javaSource = readFileSync(fixture('Palindrome.java'), 'utf8');
+const host = fileURLToPath(
+  new URL('../../common-library/MachineHostIO.java', import.meta.url)
 );
-assert.deepEqual(
-  pinned.binaries.wasm,
-  pinned.runs.map(() => independent.toString('base64'))
-);
-assertBehavior(observeProgram, independent, 'wasm', pinned.runs);
+const outputDirectory = mkdtempSync(join(tmpdir(), 'rosetta-palindrome-'));
+function compileJava(source) {
+  const file = join(outputDirectory, 'Palindrome.java');
+  writeFileSync(file, source);
+  execFileSync('javac', [
+    '--release',
+    '11',
+    '-g:none',
+    '-d',
+    outputDirectory,
+    host,
+    file,
+  ]);
+  return readFileSync(join(outputDirectory, 'Palindrome.class'));
+}
+
+let recompiled;
+let narrowing;
+try {
+  recompiled = compileJava(javaSource);
+  narrowing = compileJava(
+    javaSource.replace(
+      '(int) MachineHostIO.text_scalar_length(text)',
+      '(int) (MachineHostIO.text_scalar_length(text) + 2147483648L)'
+    )
+  );
+} finally {
+  rmSync(outputDirectory, { recursive: true, force: true });
+}
+if (!recompiled.equals(jvm)) {
+  // javac versions can produce different class files for the same source.
+  binaries.push(['jvm-class', recompiled]);
+  assertBehavior(observeProgram, recompiled, 'jvm-class', pinned.runs);
+}
+
+assertBehavior(observeProgram, narrowing, 'jvm-class', [
+  { input: 'ab\n', stdout: 'yes\n' },
+]);
 
 for (const [target, file, source] of [
   ['javascript', 'compare.js', pinned.source],
@@ -53,13 +104,20 @@ for (const engine of engines) {
       process.exitCode = 1;
     }
   }
-  try {
-    const output = engine.binary(independent, 'wasm');
-    engine.assertMeaning(independent, output, 'wasm');
-    assertBehavior(observeProgram, output, 'javascript', pinned.runs);
-    console.log(`PASS ${engine.name} independent palindrome WebAssembly`);
-  } catch (error) {
-    console.error(`${engine.name} WebAssembly: ${error.message}`);
-    process.exitCode = 1;
+  for (const [format, bytes] of binaries) {
+    try {
+      const output = engine.binary(bytes, format);
+      engine.assertMeaning(bytes, output, format);
+      assertBehavior(observeProgram, output, 'javascript', pinned.runs);
+      console.log(`PASS ${engine.name} independent palindrome ${format}`);
+    } catch (error) {
+      console.error(`${engine.name} ${format}: ${error.message}`);
+      process.exitCode = 1;
+    }
   }
+  assert.throws(
+    () => engine.binary(narrowing, 'jvm-class'),
+    /l2i requires a proven signed 32-bit value/
+  );
+  console.log(`PASS ${engine.name} rejects lossy JVM narrowing`);
 }

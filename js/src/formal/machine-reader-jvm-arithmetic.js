@@ -1,3 +1,26 @@
+const minInt = -2147483648n;
+const maxInt = 2147483647n;
+
+export function readJvmIntegerConversion(body, opcode) {
+  if (opcode === 0x85) {
+    const { value } = body.pop('int');
+    body.push({
+      type: 'long',
+      width: 2,
+      value,
+      bounds: value === undefined ? [minInt, maxInt] : undefined,
+    });
+    return;
+  }
+  const { value, bounds } = body.pop('long');
+  const [lower, upper] = value === undefined ? (bounds ?? []) : [value, value];
+  if (lower === undefined || lower < minInt || upper > maxInt) {
+    throw body.reader.error('l2i requires a proven signed 32-bit value');
+  }
+  // The target already represents these values as portable integers.
+  body.push({ type: 'int', width: 1, value });
+}
+
 export function pushJvmLongBounds(body, bounds, instruction) {
   const [lower, upper] = bounds;
   if (lower === upper) {

@@ -497,3 +497,11 @@ preserve discarded tail expressions, while the readers still lift independent
 implicit returns, including expressions followed by comments. The focused Bun
 suite passed all 269 tests.
 [CI and local logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/47973780356-checks.log.gz)
+
+Both readers now lift signed integer conversions from JVM class files when
+the value is preserved. The independent JVM palindrome class passes all eight
+native inputs and round trips through both engines. An altered class verifies
+rejection when narrowing would wrap. Both binary forms are now pinned for
+the exact comparison. Missing textual targets and inexact comparison still
+need verification.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jvm-palindrome.log.gz)

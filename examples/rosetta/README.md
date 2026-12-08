@@ -550,12 +550,13 @@ bun experiments/issue-57-session/integer-comparison-wasm.mjs target/debug/univer
 
 ## Palindrome detection
 
-The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends, the Ruby source scans every position and returns its final expression, and the WebAssembly source counts unequal pairs. Both engines verify those sources and the assembled WebAssembly binary. JVM classes, the remaining textual targets and the task's optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
+The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends, the Ruby source scans every position and returns its final expression, and the WebAssembly source counts unequal pairs. The independent JVM program carries two signed indices and records whether any pair differs. Both engines verify the Python, Ruby and WebAssembly text sources and both binary fixtures. Other textual targets and the task's optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
 
 ```sh
 mkdir -p .cache/rosetta-palindrome
 wat2wasm examples/rosetta/palindrome/compare.wat -o .cache/rosetta-palindrome/compare.wasm
 cmp .cache/rosetta-palindrome/compare.wasm examples/rosetta/palindrome/compare.wasm
+javac --release 11 -g:none -d .cache/rosetta-palindrome common-library/MachineHostIO.java examples/rosetta/palindrome/Palindrome.java
 bun experiments/issue-57-session/palindrome.mjs target/debug/universal-translator
 ```
 

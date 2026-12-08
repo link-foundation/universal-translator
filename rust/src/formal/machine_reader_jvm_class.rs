@@ -990,10 +990,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             }
             0x63 | 0x67 | 0x6b | 0x77 => self.double_arithmetic(opcode)?,
             0x84 => self.increment(false)?,
-            0x85 => {
-                let bounds = self.number_bounds(Kind::Int)?;
-                self.push(Value::Number(Kind::Long, bounds))?;
-            }
+            0x85 | 0x88 => self.convert_integer(opcode)?,
             0x94 => {
                 self.reader.expect(
                     self.reader.offset < self.reader.end

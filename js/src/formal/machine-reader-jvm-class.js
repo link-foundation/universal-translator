@@ -25,6 +25,7 @@ import {
 } from './machine-reader-jvm-flow.js';
 import {
   pushJvmLongBounds,
+  readJvmIntegerConversion,
   readJvmLongAddition,
 } from './machine-reader-jvm-arithmetic.js';
 import { invokeJvmHostMethod } from './machine-reader-jvm-host.js';
@@ -384,9 +385,8 @@ class MethodBody {
       readJvmLongComparison(this);
       return;
     }
-    if (opcode === 0x85) {
-      const { value } = this.pop('int');
-      this.push({ type: 'long', width: 2, value });
+    if (opcode === 0x85 || opcode === 0x88) {
+      readJvmIntegerConversion(this, opcode);
       return;
     }
     const wide = opcode === 0xc4;
@@ -1075,7 +1075,7 @@ class MethodBody {
       opcode === 0x75
     ) {
       this.arithmetic(opcode);
-    } else if ([0x84, 0x85, 0x94, 0xc4].includes(opcode)) {
+    } else if ([0x84, 0x85, 0x88, 0x94, 0xc4].includes(opcode)) {
       this.integerInstruction(opcode);
     } else if (
       opcode === 0xbc ||

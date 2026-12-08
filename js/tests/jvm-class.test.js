@@ -90,6 +90,30 @@ it('joins nested javac branches at the same forward exit', () => {
   );
 });
 
+it('lifts JVM scalar indexing with signed integer conversions in a loop', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/palindrome/Palindrome.class',
+      import.meta.url
+    )
+  );
+  const machine = readJvmClass(source);
+  expect(machine.main.code.filter(([kind]) => kind === 'host-io')).toEqual([
+    ['host-io', 'read_line'],
+    ['host-io', 'text_scalar_length'],
+    ['host-io', 'text_scalar_at'],
+    ['host-io', 'text_scalar_at'],
+    ['host-io', 'text_scalar_compare'],
+  ]);
+  expect(
+    checkEquivalence(createTranslator(), {
+      source,
+      from: 'jvm-class',
+      to: 'javascript',
+    }).differences
+  ).toEqual([]);
+});
+
 describe('JVM double arithmetic', () => {
   it('lifts double literals, arithmetic, and category 2 method slots', () => {
     const machine = readJvmClass(realArithmetic);
