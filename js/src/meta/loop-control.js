@@ -1,5 +1,11 @@
-import { sourceOrigin } from '../translation/source-origins.js';
+import {
+  combineOrigins,
+  inheritOrigin,
+  sourceOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
 import { SyntaxError } from '../translation/source-syntax.js';
+import { block, rewrite } from './tree.js';
 
 const loops = new Set(['While', 'CountingLoop', 'ForEach']);
 const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
@@ -82,4 +88,128 @@ export function updateBeforeContinue(branch, update) {
       return [statement];
     });
   }
+}
+
+export const usesConditionalRestart = (language) =>
+  language === 'lua' || language === 'scala';
+
+const isContinue = (statement) =>
+  statement?.kind === 'LoopControl' && statement.action === 'continue';
+
+const executable = (statement) =>
+  statement.kind !== 'Comment' && statement.kind !== 'Blank';
+
+// Only move statements whose bindings are unaffected by a new branch scope.
+function canMoveToBranch(statement) {
+  switch (statement.kind) {
+    case 'Block':
+      return statement.statements.every(canMoveToBranch);
+    case 'If':
+      return (
+        canMoveToBranch(statement.then) &&
+        (!statement.otherwise || canMoveToBranch(statement.otherwise))
+      );
+    case 'While':
+    case 'CountingLoop':
+    case 'ForEach':
+      return canMoveToBranch(statement.body);
+    default:
+      return [
+        'Comment',
+        'Blank',
+        'Assignment',
+        'IndexAssignment',
+        'ArrayAppend',
+        'Evaluate',
+        'LoopControl',
+        'Print',
+        'Return',
+      ].includes(statement.kind);
+  }
+}
+
+function standaloneComment(statement) {
+  if (statement?.kind !== 'Comment' || !statement.trailing) {
+    return statement;
+  }
+  const standalone = { ...statement };
+  delete standalone.trailing;
+  return inheritOrigin(standalone, statement);
+}
+
+function withoutTailContinue(branch) {
+  const index = branch.statements.findLastIndex(executable);
+  if (!isContinue(branch.statements[index])) {
+    return undefined;
+  }
+  const statements = branch.statements.slice();
+  statements.splice(index, 1);
+  if (statements[index]?.kind === 'Comment') {
+    statements[index] = standaloneComment(statements[index]);
+  }
+  return inheritOrigin({ ...branch, statements }, branch);
+}
+
+function lowerTail(branch) {
+  if (branch.kind !== 'If') {
+    return lowerIteration(branch);
+  }
+  const lowered = { ...branch, then: lowerIteration(branch.then) };
+  if (branch.otherwise) {
+    lowered.otherwise = lowerTail(branch.otherwise);
+  }
+  return inheritOrigin(lowered, branch);
+}
+
+// Falling through a loop body begins the next iteration. For a conditional
+// restart, the suffix runs on the false path.
+function lowerIteration(branch) {
+  let reversed = [];
+  let atEnd = true;
+  let movable = true;
+  for (let index = branch.statements.length - 1; index >= 0; index--) {
+    const statement = branch.statements[index];
+    if (atEnd && isContinue(statement)) {
+      if (reversed.length) {
+        reversed[reversed.length - 1] = standaloneComment(reversed.at(-1));
+      }
+      continue;
+    }
+    const then =
+      statement.kind === 'If' && !statement.otherwise && movable && !atEnd
+        ? withoutTailContinue(statement.then)
+        : undefined;
+    if (then) {
+      const suffix = reversed.reverse();
+      const otherwise = withOrigin(
+        block(suffix),
+        combineOrigins(suffix.map(sourceOrigin))
+      );
+      reversed = [
+        inheritOrigin(
+          { ...statement, then: lowerIteration(then), otherwise },
+          statement
+        ),
+      ];
+    } else {
+      reversed.push(
+        statement.kind === 'If' && atEnd ? lowerTail(statement) : statement
+      );
+    }
+    movable &&= canMoveToBranch(statement);
+    atEnd &&= !executable(statement);
+  }
+  return inheritOrigin({ ...branch, statements: reversed.reverse() }, branch);
+}
+
+export function lowerConditionalRestarts(program, enabled = true) {
+  if (!enabled) {
+    return program;
+  }
+  return rewrite(program, (statement) => {
+    if (loops.has(statement.kind) && currentLoopContinue(statement.body)) {
+      statement.body = lowerIteration(statement.body);
+    }
+    return statement;
+  });
 }

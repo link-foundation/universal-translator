@@ -15,6 +15,7 @@ use crate::formal::versions::split_version;
 use crate::meta::integer_arithmetic::{
     normalize_machine_integer_zero, normalize_source_integer_zero,
 };
+use crate::meta::loop_control::{lower_conditional_restarts, uses_conditional_restart};
 use crate::meta::notation::format_meta;
 use crate::meta::tree::{Node, Value, is_literal_empty_array};
 use crate::translator::{Options, Translator};
@@ -147,7 +148,7 @@ pub fn check_equivalence(
     } else {
         program
     };
-    check_read_back(translator, &program, translation, to)
+    check_read_back(translator, program, translation, from, to)
 }
 
 /// Check a WebAssembly module or a JVM class against its text translation.
@@ -173,20 +174,33 @@ pub fn check_binary_equivalence(
     };
     check_read_back(
         translator,
-        &normalize_machine_integer_zero(program, split_version(to).0),
+        normalize_machine_integer_zero(program, split_version(to).0),
         translation,
+        from,
         to,
     )
 }
 
 fn check_read_back(
     translator: &Translator,
-    program: &Node,
+    program: Node,
     translation: String,
+    from: &str,
     to: &str,
 ) -> Result<Equivalence, GrammarError> {
-    let source_lines = lines_of(program);
-    let target_lines = lines_of(&translator.to_meta(&translation, to)?);
+    let target = translator.to_meta(&translation, to)?;
+    let (program, target) = if uses_conditional_restart(split_version(from).0)
+        || uses_conditional_restart(split_version(to).0)
+    {
+        (
+            lower_conditional_restarts(program),
+            lower_conditional_restarts(target),
+        )
+    } else {
+        (program, target)
+    };
+    let source_lines = lines_of(&program);
+    let target_lines = lines_of(&target);
     let differences = differences_of(&source_lines, &target_lines);
     Ok(Equivalence {
         equivalent: differences.is_empty(),

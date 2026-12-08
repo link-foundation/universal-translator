@@ -33,6 +33,10 @@ import {
   understandingRules,
 } from './formal/rules.js';
 import { inferTypes } from './meta/types.js';
+import {
+  lowerConditionalRestarts,
+  usesConditionalRestart,
+} from './meta/loop-control.js';
 import { lowerSqlOutput } from './meta/sql-values.js';
 import {
   lowerIntegerArithmetic,
@@ -769,9 +773,9 @@ export function createGrammarTranslator(settings = {}) {
       return inCommentLanguage(rounded, options);
     }
     const sequenced = lowerEvaluationOrder(rounded, settings);
-    const adapted = adaptProgram(
-      applyRules(sequenced, context, settings),
-      settings
+    const adapted = lowerConditionalRestarts(
+      adaptProgram(applyRules(sequenced, context, settings), settings),
+      usesConditionalRestart(settings.to)
     );
     trace('adapted', adapted);
     return inCommentLanguage(adapted, options);

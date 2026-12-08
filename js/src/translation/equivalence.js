@@ -17,6 +17,10 @@ import {
 } from '../meta/integer-arithmetic.js';
 import { splitVersion } from '../formal/versions.js';
 import { normalizeSqliteRecurrence } from '../meta/sql-recurrence.js';
+import {
+  lowerConditionalRestarts,
+  usesConditionalRestart,
+} from '../meta/loop-control.js';
 
 // Fields that do not change what a program does.
 const WITHOUT_EFFECT = new Set([
@@ -113,10 +117,19 @@ export function checkEquivalence(
     );
   }
   const lowered = lowerSqlOutput(program, splitVersion(to).id);
+  const normalize =
+    usesConditionalRestart(splitVersion(from).id) ||
+    usesConditionalRestart(splitVersion(to).id)
+      ? lowerConditionalRestarts
+      : (meta) => meta;
   const sourceLines = linesOf(
-    splitVersion(to).id === 'sql' ? normalizeSqliteRecurrence(lowered) : lowered
+    normalize(
+      splitVersion(to).id === 'sql'
+        ? normalizeSqliteRecurrence(lowered)
+        : lowered
+    )
   );
-  const targetLines = linesOf(translator.toMeta(target, to));
+  const targetLines = linesOf(normalize(translator.toMeta(target, to)));
   const differences = differencesOf(sourceLines, targetLines);
   return {
     equivalent: differences.length === 0,

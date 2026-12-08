@@ -211,7 +211,7 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for 111 textual targets, including
+generated and independently written sources for 117 textual targets, including
 all 71 controlled profiles. Both also read the independent JVM and WebAssembly
 binaries. The Java compiler
 turns continue into a jump to the counter update. The WebAssembly source
@@ -234,7 +234,9 @@ and an integer range. The Zig regression also covers `while` loops whose
 update runs after a restart.
 The Visual Basic fixture rewrites the pinned `Else` as `Continue For` and
 the nested regression checks both `For` and `While` transfers.
-Eight edition targets also run their own checked sources. The Go reader
+Lua and Scala use the pinned conditional branches in both their current
+and historical runtimes. The Scala fixture wraps the loop in a main method.
+Ten edition targets also run their own checked sources. The Go reader
 allows continue through an expressionless switch and break in a
 nested loop. A break from the switch itself still requires its own lowering.
 The controlled sources write the number before testing its remainder. The
@@ -250,6 +252,7 @@ bun experiments/issue-57-session/fortran-pascal-loop-control.mjs target/debug/un
 bun experiments/issue-57-session/script-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/zig-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/vb-loop-transfers.mjs target/debug/universal-translator
+bun experiments/issue-57-session/conditional-loop-restart.mjs target/debug/universal-translator
 bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-control
 bash scripts/check-cross-language.sh controlled-loop-control

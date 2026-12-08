@@ -657,3 +657,11 @@ recursive verification in both directions. Loops/Continue covers 113 of 123
 textual targets and both binary formats. Qualifiers selecting an outer loop
 or an unsupported `Do` loop remain outside the modeled subset.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-vb.log.gz)
+
+Lua and Scala now lower conditional restarts to their pinned branch
+structure under a scope-preservation check. The regression exercises nested
+loops, multiple restarts, fallthrough at the end of the body and recursive
+inequivalence with a loop exit. Both engines verified current Lua, Lua 5.1,
+Scala 3 and Scala 2.9 with independent native sources. Loops/Continue covers
+117 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/conditional-loop-restart.log.gz)
