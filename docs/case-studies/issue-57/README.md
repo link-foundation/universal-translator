@@ -1201,3 +1201,12 @@ reported that inventory failure at line 289.
 [Local coverage log](data/2026-12-07-continuation/loops-break-sql-bun.log.gz) ·
 [Pull request inventory and pipeline logs](data/2026-12-07-continuation/48046421867-inventory-and-pipeline.log.gz) ·
 [Checks-only inventory log](data/2026-12-07-continuation/48046420755-inventory.log.gz)
+
+The SQLite commit's hosted Rust run failed the indexed recurrence regression
+at log lines 11362–11363. Its parser stores one state object per dialect.
+Looking up the bounded draw flag replaced the object holding the indexed
+query flag. That cleared the check for a second query before it could run.
+Both checks and the ordered-query binding counter now share a single object.
+Appending `SELECT 99;` to either special query exercises the guard.
+[Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/48049891400/job/147421212889) ·
+[Archived job log](data/2026-12-07-continuation/48049891400-rust-parity.log.gz)

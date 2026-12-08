@@ -12,9 +12,6 @@ static TEMPLATE: LazyLock<Vec<String>> = LazyLock::new(|| {
 });
 const MARKER: &str = "ut_template_";
 
-#[derive(Default)]
-pub(crate) struct IndexedArrayRead(pub(crate) bool);
-
 pub(super) fn expand(template: &str, mut substitution: impl FnMut(&str) -> String) -> String {
     let mut output = String::new();
     let mut rest = template;

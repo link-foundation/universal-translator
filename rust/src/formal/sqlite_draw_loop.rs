@@ -14,9 +14,6 @@ static TEMPLATE: LazyLock<Vec<String>> = LazyLock::new(|| {
 });
 const MARKER: &str = "ut_template_";
 
-#[derive(Default)]
-pub(crate) struct DrawLoopRead(pub(crate) bool);
-
 fn read_slot<'a>(
     parser: &mut Parser,
     slot: &'a str,

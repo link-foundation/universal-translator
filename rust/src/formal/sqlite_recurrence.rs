@@ -453,7 +453,11 @@ fn periodic_output(
 }
 
 #[derive(Default)]
-struct ScalarQueries(usize);
+pub(super) struct SqliteQueries {
+    pub(super) draw_loop: bool,
+    pub(super) indexed_array: bool,
+    scalar_index: usize,
+}
 
 fn projected_output(
     parser: &mut Parser,
@@ -492,7 +496,7 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
     if seed.columns.len() == 3 && parser.is("select") {
-        parser.state::<super::sqlite_draw_loop::DrawLoopRead>().0 = true;
+        parser.state::<SqliteQueries>().draw_loop = true;
         return super::sqlite_draw_loop::read(parser, &seed.table, &seed.names, &fail);
     }
     if seed.table == "ut_fill"
@@ -500,9 +504,7 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
         && seed.columns[0] == "ut_position"
         && parser.is("select")
     {
-        parser
-            .state::<super::sqlite_indexed_array::IndexedArrayRead>()
-            .0 = true;
+        parser.state::<SqliteQueries>().indexed_array = true;
         return super::sqlite_indexed_array::read(parser, seed.names[1].clone(), &fail);
     }
     if seed.columns.len() == 1 {
@@ -527,7 +529,7 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
         return Err(fail("expected one ordered seed with row key zero"));
     }
     let offset = if ordered {
-        let index = &mut parser.state::<ScalarQueries>().0;
+        let index = &mut parser.state::<SqliteQueries>().scalar_index;
         let offset = *index;
         *index += 1;
         offset

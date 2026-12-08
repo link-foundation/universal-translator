@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import task from '../../examples/rosetta/564.json' with { type: 'json' };
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -24,6 +25,10 @@ for (const engine of engines) {
   const lowered = engine.translate(mutations, 'javascript', 'sql');
   engine.assertMeaning(mutations, lowered, 'javascript', 'sql');
   observe(lowered, 'sql', mutationRuns);
+  assert.throws(
+    () => engine.translate(`${lowered}\nSELECT 99;`, 'sql', 'javascript'),
+    /indexed SQLite recurrence must be the only query/iu
+  );
   const lifted = engine.translate(independentlyWritten, 'sql', 'javascript');
   engine.assertMeaning(independentlyWritten, lifted, 'sql', 'javascript');
   observe(lifted, 'javascript', task.runs);
