@@ -197,6 +197,7 @@
     "TextUtf8Length": "Definition @NAME@ (text : string) : Z := Z.of_nat (String.length text)."
   },
   "zig": {
+    "RandomBelow": "fn @NAME@(limit: i64) i64 {\n    if (limit < 1 or limit > 2147483647) @panic(\"invalid bounded random draw\");\n    const root = @import(\"root\");\n    if (@This() != root and @hasDecl(root, \"utReplayRandomBelow\")) {\n        return root.utReplayRandomBelow(limit);\n    }\n    const source = std.Random.IoSource{ .io = std.Io.Threaded.global_single_threaded.io() };\n    return source.interface().intRangeLessThan(i64, 0, limit);\n}",
     "TextLength": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(std.unicode.utf8CountCodepoints(text) catch unreachable);\n}",
     "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}"
   },

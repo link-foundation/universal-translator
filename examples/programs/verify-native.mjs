@@ -41,6 +41,7 @@ import {
   runFortranSource,
   runPascalSource,
   runRustSource,
+  runZigSource,
 } from './compiled-source.mjs';
 import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
@@ -757,15 +758,8 @@ export const runners = {
   // @import finds the common library beside the program.
   zig: {
     tool: zig,
-    run: (file) =>
-      run(zig, [
-        'run',
-        file,
-        '--cache-dir',
-        join(dirname(file), 'zig-cache'),
-        '--global-cache-dir',
-        join(dirname(dirname(file)), 'zig-global-cache'),
-      ]),
+    run: (file, _library, execution) =>
+      runZigSource(zig, file, execution, compiledReplay),
   },
   // LEAN names the Lean 4 executable when it is not on PATH. The common
   // library is compiled beside the program, where LEAN_PATH finds it. A
@@ -1190,6 +1184,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'fortran',
       'pascal',
       'ada',
+      'zig',
       'bash',
       'go',
       'perl',

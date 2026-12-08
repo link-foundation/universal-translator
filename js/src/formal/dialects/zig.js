@@ -746,12 +746,13 @@ const emitter = (Base) =>
     }
 
     prelude(program) {
-      // Printing, allocation and scalar counting use the standard library.
+      // Printing, allocation, scalar counting and bounded draws use std.
       const lines =
         this.writes ||
         this.allocates ||
         this.builtText ||
-        this.runtimeOperations.has('TextLength')
+        this.runtimeOperations.has('TextLength') ||
+        this.runtimeOperations.has('RandomBelow')
           ? ['const std = @import("std");']
           : [];
       if (this.writes) {

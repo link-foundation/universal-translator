@@ -356,6 +356,10 @@ Ada uses `Ada.Numerics.Discrete_Random` and initializes its generator on the
 first draw. Build the ordinary program with
 `gnatmake -gnat2022 -gnateDUT_REPLAY_RANDOM=False main.adb`. The replay build
 sets the symbol to `True` and links the C driver.
+Zig uses `std.Random.IoSource` and `intRangeLessThan` to draw from the
+requested interval. Use `zig run draw_until_ten.zig` for the ordinary program.
+The replay build imports the original source from a root module that supplies
+the C driver binding.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -384,6 +388,7 @@ bun experiments/issue-57-session/loops-break-rust.mjs target/debug/universal-tra
 bun experiments/issue-57-session/loops-break-fortran.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-pascal.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-ada.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-zig.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

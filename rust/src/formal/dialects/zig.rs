@@ -857,7 +857,7 @@ impl EmitterDialect for Zig {
     }
 
     fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
-        // Printing, allocation and scalar counting use the standard library.
+        // Printing, allocation, scalar counting and bounded draws use std.
         let Writing {
             writes, allocates, ..
         } = *e.state::<Writing>();
@@ -867,7 +867,7 @@ impl EmitterDialect for Zig {
             || e.built_text
             || e.runtime_operations
                 .iter()
-                .any(|(kind, _)| *kind == "TextLength")
+                .any(|(kind, _)| matches!(*kind, "TextLength" | "RandomBelow"))
         {
             lines.push("const std = @import(\"std\");".to_owned());
         }

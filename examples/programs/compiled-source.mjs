@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 export function runAdaSource(file, execution, dependencies) {
   const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
@@ -83,5 +83,47 @@ export function runPascalSource(file, execution, dependencies) {
   run('fpc', ['-v0', '-Sew', `-o${binary}`, ...replay, file], {
     cwd: dirname(file),
   });
+  return executeNativeReplay(file, binary, [], execution);
+}
+
+export function runZigSource(zig, file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const directory = dirname(file);
+  const cache = [
+    '--cache-dir',
+    join(directory, 'zig-cache'),
+    '--global-cache-dir',
+    join(dirname(directory), 'zig-global-cache'),
+  ];
+  if (!execution?.randomDraws) {
+    return executeNativeReplay(
+      file,
+      zig,
+      ['run', file, ...cache, '--'],
+      execution
+    );
+  }
+  const binary = `${file}.out`;
+  const wrapper = join(directory, 'ut-replay-main.zig');
+  writeFileSync(
+    wrapper,
+    `extern "c" fn ut_host_random_below(limit: u64) u64;
+
+pub fn utReplayRandomBelow(limit: i64) i64 {
+    return @intCast(ut_host_random_below(@intCast(limit)));
+}
+
+pub const main = @import(${JSON.stringify(basename(file))}).main;
+`
+  );
+  run(zig, [
+    'build-exe',
+    wrapper,
+    compileNativeRandomDriver(file),
+    '-lc',
+    '-j1',
+    ...cache,
+    `-femit-bin=${binary}`,
+  ]);
   return executeNativeReplay(file, binary, [], execution);
 }

@@ -871,3 +871,9 @@ conjunctions, and evaluates the output-width argument. Both translators
 reject draws in those positions. Loops/Break covers 116 of 123 textual
 targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-ada.log.gz)
+
+Zig passes recursive read-back and both native tapes with both translators.
+The native probe checks the stock generator's bounds and exact draw counts
+across short-circuit evaluation. Loops/Break covers 117 of 123 textual
+targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-zig.log.gz)

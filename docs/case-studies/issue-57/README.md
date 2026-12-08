@@ -1107,3 +1107,11 @@ or reorder it. The independent program uses `exit when`. Both tapes and
 recursive read-back pass for it and the generated programs. Loops/Break
 covers 116 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-ada.log.gz)
+
+Zig uses the standard library's bounded integer sampler. The replay launcher
+compiles the same source as a module with a root that links the tape driver.
+The native regressions check bound validation and exact draw counts across a
+short-circuit expression, including a skipped draw. Both tapes and recursive
+read-back pass for the independently written and generated programs.
+Loops/Break covers 117 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-zig.log.gz)
