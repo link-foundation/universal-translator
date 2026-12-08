@@ -519,6 +519,30 @@ bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --
 bun experiments/issue-57-session/greatest-common-divisor.mjs target/debug/universal-translator controlled
 ```
 
+## Fibonacci sequence
+
+The contract verifies terms 0, 1, 2, 7, 12, 20 and 40. The JavaScript reference advances a pair in ascending index order. Python uses recursion, and the standalone Java and WebAssembly programs count down. Java uses signed 32-bit integers, which hold every result in the fixture. The controlled sources carry the successive pair through an independent countdown. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420295) · [Sources and binaries](fibonacci/)
+
+```sh
+mkdir -p .cache/rosetta-fibonacci
+javac --release 8 -g:none -d .cache/rosetta-fibonacci examples/rosetta/fibonacci/Main.java
+wat2wasm examples/rosetta/fibonacci/fibonacci.wat -o .cache/rosetta-fibonacci/fibonacci.wasm
+cmp .cache/rosetta-fibonacci/Main.class examples/rosetta/fibonacci/Main.class
+cmp .cache/rosetta-fibonacci/fibonacci.wasm examples/rosetta/fibonacci/fibonacci.wasm
+bun experiments/issue-57-session/fibonacci.mjs target/debug/universal-translator
+bash scripts/check-cross-language.sh controlled-arithmetic
+```
+
+Set `ROSETTA_VERBOSE=1` to print the name and outcome of each verification stage. Use the [pinned runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) for the standalone edition checks.
+
+## Integer comparison
+
+The JavaScript, Python, TypeScript and Ruby programs read two signed decimal integers on separate lines. Each program checks less than, equality and greater than separately. The six cases include CRLF, a final line without a newline, explicit signs, leading zeroes, values whose numeric and lexical orders differ, and adjacent safe integers. Both engines verify the three independent sources and their generated counterparts. The other targets and both binary formats remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418199) · [Sources](integer-comparison/)
+
+```sh
+bun experiments/issue-57-session/integer-comparison.mjs target/debug/universal-translator
+```
+
 ## FizzBuzz
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420294) prints the numbers 1 through 100 with substitutions for multiples of 3, 5 and 15. The expected output in `563.json` follows a fixed 15-number cycle. The Java class contains nested conditions that share a forward join. The WebAssembly program uses nested conditions in a loop that checks its continuation after each iteration. [Java source](fizzbuzz/Main.java) · [WAT source](fizzbuzz/fizzbuzz.wat) · [Python source](fizzbuzz/fizzbuzz.py)

@@ -1,0 +1,36 @@
+import task from '../../examples/rosetta/469.json' with { type: 'json' };
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import {
+  assertBehavior,
+  javascriptEngine,
+  rustEngine,
+  verifyPair,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
+
+const [rust, selection] = process.argv.slice(2);
+const targets = selection?.split(',') ?? Object.keys(task.sources);
+assertBehavior(observeProgram, task.source, 'javascript', task.runs);
+for (const target of targets) {
+  const source = task.sources[target];
+  if (source) {
+    assertBehavior(observeProgram, source, target, task.runs);
+  }
+}
+for (const engine of [
+  javascriptEngine(),
+  ...(rust ? [rustEngine(rust)] : []),
+]) {
+  for (const target of targets) {
+    try {
+      verifyPair(task, target, engine);
+      if (task.sources[target]) {
+        verifySource(task, target, engine);
+      }
+      console.log(`PASS ${engine.name} integer comparison → ${target}`);
+    } catch (error) {
+      console.error(`${engine.name} → ${target}: ${error.message}`);
+      process.exitCode = 1;
+    }
+  }
+}

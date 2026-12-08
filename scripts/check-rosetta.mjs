@@ -331,11 +331,19 @@ export function verifyContract(
   targets = rosettaTargets,
   observe = observeProgram
 ) {
+  const verbose = process.env.ROSETTA_VERBOSE === '1';
   const check = (label, run) => {
+    const stage = `${title} / ${label}`;
+    if (verbose) {
+      console.error(`CHECK ${stage}`);
+    }
     try {
       run();
+      if (verbose) {
+        console.error(`PASS ${stage}`);
+      }
     } catch (error) {
-      report(`${title} / ${label}: ${error.stderr?.trim() || error.message}`);
+      report(`${stage}: ${error.stderr?.trim() || error.message}`);
     }
   };
   check('reference behavior', () =>

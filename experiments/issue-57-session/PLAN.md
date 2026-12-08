@@ -410,3 +410,16 @@ and Rust. AArch64, NASM and GNU assembly readers support named strings in
 read-only storage. Both AArch64 readers reject inconsistent relocations.
 Swift 1 still needs native execution.
 [Machine logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fizzbuzz-machine-targets.log.gz)
+
+Fibonacci sequence verifies the JavaScript reference, 18 independent native
+source targets, all 71 controlled profiles and both binary formats. The contract
+checks seven terms through index 40. Both JVM readers reject the original
+variable `long` addition probe. The checked Java fixture uses 32-bit integers
+within the pinned range. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/fibonacci.log.gz)
+
+Integer comparison verifies independently authored Python, TypeScript and Ruby
+sources and both engines' generated programs. Six cases exercise actual
+standard input, including explicit signs and adjacent safe integers. Both
+engines emit a numeric Rust vector for the text digit table. The other targets
+and both binary formats remain open. The inventory reports 1,774 missing and 18
+partial contracts. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison.log.gz)

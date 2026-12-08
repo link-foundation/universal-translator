@@ -74,6 +74,42 @@ function fizzBuzz({ phrase, block, line, name, text }) {
   ].join('\n');
 }
 
+function fibonacci({ phrase, block, line, name }) {
+  const callee = name('fibonacci');
+  const index = name('index');
+  const remaining = name('remaining');
+  const first = name('first');
+  const second = name('second');
+  const sum = name('sum');
+  return [
+    block(0, 'function', { name: callee, parameters: index }),
+    line(1, 'declare', { name: remaining, value: index }),
+    line(1, 'declare', { name: first, value: 0 }),
+    line(1, 'declare', { name: second, value: 1 }),
+    block(1, 'while', {
+      condition: phrase('greater', { left: remaining, right: 0 }),
+    }),
+    line(2, 'declare', {
+      name: sum,
+      value: phrase('add', { left: first, right: second }),
+    }),
+    line(2, 'assign', { name: first, value: second }),
+    line(2, 'assign', { name: second, value: sum }),
+    line(2, 'assign', {
+      name: remaining,
+      value: phrase('subtract', { left: remaining, right: 1 }),
+    }),
+    line(1, 'return-value', { value: first }),
+    '',
+    ...[0, 1, 2, 7, 12, 20, 40].map((argumentsValue) =>
+      line(0, 'print-line', {
+        value: phrase('call', { callee, arguments: argumentsValue }),
+      })
+    ),
+    '',
+  ].join('\n');
+}
+
 function steppedProgressions({ block, line, name }) {
   const term = name('term');
   const multiple = name('multiple');
@@ -117,6 +153,7 @@ const profiles = naturalLanguageIds();
 for (const [page, program] of [
   [1331, factorial],
   [563, fizzBuzz],
+  [1022, fibonacci],
   [2331, steppedProgressions],
   [564, doors],
 ]) {

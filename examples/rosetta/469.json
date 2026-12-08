@@ -1,0 +1,35 @@
+{
+  "revision": 418199,
+  "source": "import { readLine } from './common-library.mjs';\n\nfunction decimal(text) {\n  const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];\n  let start = 0;\n  let sign = 1;\n  if (text[0] === '-') {\n    start = 1;\n    sign = -1;\n  }\n  if (text[0] === '+') {\n    start = 1;\n  }\n  let number = 0;\n  for (let index = start; index < text.length; index += 1) {\n    const character = text[index];\n    for (let digit = 0; digit < 10; digit += 1) {\n      if (character === digits[digit]) {\n        number = number * 10 + sign * digit;\n      }\n    }\n  }\n  return number;\n}\n\nconst first = decimal(readLine());\nconst second = decimal(readLine());\nif (first < second) {\n  console.log('less');\n}\nif (first === second) {\n  console.log('equal');\n}\nif (first > second) {\n  console.log('greater');\n}\n",
+  "runs": [
+    {
+      "input": "-12\r\n+3\r\n",
+      "stdout": "less\n"
+    },
+    {
+      "input": "+0007\n7",
+      "stdout": "equal\n"
+    },
+    {
+      "input": "0\n-1\n",
+      "stdout": "greater\n"
+    },
+    {
+      "input": "2\n10\n",
+      "stdout": "less\n"
+    },
+    {
+      "input": "-0\n+0\n",
+      "stdout": "equal\n"
+    },
+    {
+      "input": "9007199254740991\n9007199254740990\n",
+      "stdout": "greater\n"
+    }
+  ],
+  "sources": {
+    "python": "from common_library import read_line\n\n\ndef decimal(line: str) -> int:\n    digits = \"0123456789\"\n    value = 0\n    for index in range(len(line)):\n        character = line[index]\n        for digit in range(10):\n            if character == digits[digit]:\n                value = 10 * value + digit\n    if line[0] == \"-\":\n        return -value\n    return value\n\n\nleft = decimal(read_line())\nright = decimal(read_line())\nif left == right:\n    print(\"equal\")\nif left > right:\n    print(\"greater\")\nif left < right:\n    print(\"less\")\n",
+    "typescript": "import { readLine } from './common-library.ts';\n\nfunction value(line: string): number {\n  const alphabet = '0123456789';\n  let total = 0;\n  for (let position = 0; position < line.length; position += 1) {\n    let digit = 0;\n    while (digit < 10) {\n      if (line[position] === alphabet[digit]) {\n        total = 10 * total + digit;\n      }\n      digit += 1;\n    }\n  }\n  if (line[0] === '-') {\n    return -total;\n  }\n  return total;\n}\n\nconst x = value(readLine());\nconst y = value(readLine());\nif (x > y) {\n  console.log('greater');\n}\nif (x < y) {\n  console.log('less');\n}\nif (x === y) {\n  console.log('equal');\n}\n",
+    "ruby": "require_relative \"common_library\"\n\ndef decimal(line)\n  digits = \"0123456789\"\n  factor = 1\n  offset = line.length - 1\n  result = 0\n  while offset >= 0\n    for digit in 0...10\n      if line[offset] == digits[digit]\n        result = result + factor * digit\n      end\n    end\n    factor = factor * 10\n    offset = offset - 1\n  end\n  if line[0] == \"-\"\n    return -result\n  end\n  return result\nend\n\nx = decimal(read_line())\ny = decimal(read_line())\nif x > y\n  puts \"greater\"\nend\nif x == y\n  puts \"equal\"\nend\nif x < y\n  puts \"less\"\nend\n"
+  }
+}

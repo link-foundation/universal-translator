@@ -79,6 +79,8 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
     ada,arm64,cil,csharp,csharp@5,d,dart,gas,gml,groovy,java@1.4,julia,jvm,kotlin,lean,llvm,matlab,nasm,nim,objc,pascal,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"
   bun experiments/issue-57-session/sqlite-conditional-range.mjs "$translator"
+  LUA="${LUA:-lua5.3}" bun experiments/issue-57-session/fibonacci.mjs "$translator"
+  bun experiments/issue-57-session/integer-comparison.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled* ]]; then
@@ -95,6 +97,7 @@ if [[ "$phase" == all || "$phase" == controlled-arithmetic ]]; then
   bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check
   bun scripts/check-rosetta.mjs probe 1331 "$profiles" "$translator"
   bun scripts/check-rosetta.mjs probe 563 "$profiles" "$translator"
+  bun scripts/check-rosetta.mjs probe 1022 "$profiles" "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-loops ]]; then
