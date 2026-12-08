@@ -602,7 +602,7 @@ impl Emitter {
                             let value = self.expression(field(argument, "value")?)?;
                             return Ok(format!("{name} = {value}"));
                         }
-                        self.expression(argument)
+                        self.dialect.call_argument(self, argument)
                     })
                     .collect::<Result<Vec<_>>>()?;
                 Ok(format!(

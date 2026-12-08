@@ -45,3 +45,25 @@ bun test js/tests/real-numbers.test.js --test-name-pattern 'Pascal open array'
 cargo test --locked --test real_numbers round_trips_pascal_open_array_parameters_and_empty_real_vectors
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 pascal target/debug/universal-translator
 ```
+
+## Zig
+
+Both writers declared array parameters as `i64`. Changing the signature alone
+then failed at native compilation because the fixed-length array literals did
+not coerce to slices. Both engines now write read-only `[]const i64` and
+`[]const f64` parameters, pass named arrays as full slices, and take the
+address of inline literals. The readers recognize these views of the complete
+array. The regression exercises rejected writes and partial slices because
+those need distinct representations. [Zig slice reference](https://ziglang.org/documentation/master/#Slices)
+
+The independent Zig program sums the vectors backwards. Both translators pass
+native execution and recursive read-back for the five vectors in both
+directions. The WebAssembly and JVM references also pass, bringing the
+contract to 106 textual targets and two binary formats.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-zig.log.gz)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern 'Zig.*slice'
+cargo test --locked --test real_numbers zig_
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 zig target/debug/universal-translator
+```

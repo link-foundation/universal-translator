@@ -179,6 +179,35 @@ ${names.map((name) => `    WriteLn(SquaredLength(${name}));`).join('\n')}
 end.
 `;
 
+const zig = `const std = @import("std");
+var out: *std.Io.Writer = undefined;
+
+fn squaredLength(vector: []const f64) f64 {
+    var offset: i64 = @as(i64, @intCast(vector.len));
+    var result: f64 = 0.0;
+    while (offset > 0) {
+        offset -= 1;
+        const coordinate: f64 = vector[@intCast(offset)];
+        result = coordinate * coordinate + result;
+    }
+    return result;
+}
+
+pub fn main(init: std.process.Init) void {
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+    out = &writer.interface;
+    defer out.flush() catch {};
+${vectors
+  .map(
+    (vector, index) =>
+      `    const ${names[index]}: [${vector ? vector.split(', ').length : 0}]f64 = .{${vector}};\n` +
+      `    out.print("{d}\\n", .{squaredLength(${names[index]}[0..])}) catch {};`
+  )
+  .join('\n')}
+}
+`;
+
 const java14 = `public class Main {
     private static double squaredLength(double[] vector) {
         double result = 0.0;
@@ -390,6 +419,7 @@ const sources = {
   vb,
   ada,
   pascal,
+  zig,
   'java@1.4': java14,
   kotlin,
   swift,

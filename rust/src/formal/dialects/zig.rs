@@ -364,6 +364,10 @@ impl ParserDialect for Zig {
             p.position += 2;
             return p.array_literal("}");
         }
+        if p.is("&") && p.is_at(".", 1) && p.is_at("{", 2) {
+            p.position += 3;
+            return p.array_literal("}");
+        }
         let operator = builtin(&p.peek(1).value);
         let Some(operator) = operator.filter(|_| p.is("@") && p.is_at("(", 2)) else {
             return p.base_primary();
@@ -648,6 +652,41 @@ fn formatted_print(p: &Parser, format: &Token, values: Vec<Node>) -> Parsed {
 /// Arrays of n values live as long as the function, in pages of memory.
 const ALLOCATOR: &str = "std.heap.page_allocator";
 
+fn slice_element(kind: Option<&str>) -> Option<&'static str> {
+    match kind {
+        Some("array") => Some("i64"),
+        Some("array<real>") => Some("f64"),
+        _ => None,
+    }
+}
+
+fn require_read_only_slices(item: &Node, body: &Node) -> Result<()> {
+    let arrays: HashSet<_> = item
+        .nodes("parameters")
+        .into_iter()
+        .filter(|parameter| slice_element(parameter.str("type")).is_some())
+        .filter_map(|parameter| parameter.str("name"))
+        .collect();
+    if arrays.is_empty() {
+        return Ok(());
+    }
+    let mut writes_array = false;
+    walk(body, |current| {
+        let binding = match current.kind.as_str() {
+            "Assignment" | "AssignmentExpression" | "IndexAssignment" => current.str("name"),
+            "ArrayAppend" => current.node("array").and_then(|array| array.str("name")),
+            _ => None,
+        };
+        writes_array |= binding.is_some_and(|name| arrays.contains(name));
+    });
+    if writes_array {
+        return Err(GrammarError::new(
+            "Zig numeric slice parameters require read-only use",
+        ));
+    }
+    Ok(())
+}
+
 /// An array of values is a Zig array of their count; an array of n values
 /// is allocated, freed when the function ends and filled.
 fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -839,7 +878,11 @@ impl EmitterDialect for Zig {
             .nodes("parameters")
             .iter()
             .map(|parameter| {
-                let kind = e.type_name(parameter.str("type").unwrap_or_default());
+                let kind = parameter.str("type");
+                let kind = match slice_element(kind) {
+                    Some(element) => format!("[]const {element}"),
+                    None => e.type_name(kind.unwrap_or_default()),
+                };
                 format!("{}: {kind}", parameter.str("name").unwrap_or_default())
             })
             .collect::<Vec<_>>()
@@ -851,12 +894,24 @@ impl EmitterDialect for Zig {
         )
     }
 
+    fn call_argument(&self, e: &mut Emitter, argument: &Node) -> Result<String> {
+        let written = e.expression(argument)?;
+        if argument.is("ArrayLiteral") {
+            return Ok(format!("&{written}"));
+        }
+        if argument.is("Name") && slice_element(argument.str("type")).is_some() {
+            return Ok(format!("{written}[0..]"));
+        }
+        Ok(written)
+    }
+
     /// Zig rejects a parameter that is never read, so it is discarded.
     fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
+        let body = field(item, "body")?;
+        require_read_only_slices(item, body)?;
         e.comments(item, "comments");
         let signature = e.signature(item);
         e.open_block(&signature);
-        let body = field(item, "body")?;
         for parameter in item.nodes("parameters") {
             let name = parameter.str("name").unwrap_or_default();
             if !body

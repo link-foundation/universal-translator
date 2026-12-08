@@ -485,7 +485,7 @@ class BaseEmitter {
     const types = typeArguments
       ? `<${namedType(`source:${typeArguments}`, this.id)}>`
       : '';
-    return `${receiver}${callee}${types}(${arguments0.map((value) => this.expression(value)).join(', ')})`;
+    return `${receiver}${callee}${types}(${arguments0.map((value) => this.callArgument(value)).join(', ')})`;
   }
 
   number({ value, type }, parent) {

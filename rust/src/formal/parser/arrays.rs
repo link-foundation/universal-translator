@@ -145,6 +145,16 @@ impl Parser {
         while expression.is("Name") && self.is("[") && !PARENTHESES_INDEX.contains(&self.syntax.id)
         {
             self.position += 1;
+            // Zig's full slice views the elements of the original array.
+            if self.syntax.id == "zig"
+                && self.kind(0) == TokenType::Number
+                && self.value(0) == "0"
+                && self.is_at("..", 1)
+                && self.is_at("]", 2)
+            {
+                self.position += 3;
+                continue;
+            }
             let index = self.expression()?;
             self.expect("]")?;
             expression = Node::new("Index")

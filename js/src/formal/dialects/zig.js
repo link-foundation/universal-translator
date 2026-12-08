@@ -36,6 +36,36 @@ const builtins = { divTrunc: 'divide', rem: 'remainder' };
 // Arrays of n values live as long as the function, in pages of memory.
 const allocator = 'std.heap.page_allocator';
 const stderrCall = [')', '.', 'debug', '.', 'print'];
+const sliceElements = new Map([
+  ['array', 'i64'],
+  ['array<real>', 'f64'],
+]);
+
+function requireReadOnlySlices({ parameters, body }) {
+  const arrays = new Set(
+    parameters
+      .filter(({ type }) => sliceElements.has(type))
+      .map(({ name }) => name)
+  );
+  if (!arrays.size) {
+    return;
+  }
+  walk(body, (current) => {
+    const binding =
+      current.kind === 'ArrayAppend' ? current.array?.name : current.name;
+    if (
+      [
+        'Assignment',
+        'AssignmentExpression',
+        'IndexAssignment',
+        'ArrayAppend',
+      ].includes(current.kind) &&
+      arrays.has(binding)
+    ) {
+      throw new Error('Zig numeric slice parameters require read-only use');
+    }
+  });
+}
 
 // Zig's \x escapes supply individual bytes. Decode the whole literal so
 // escaped UTF-8 sequences and ordinary Unicode source text can be mixed.
@@ -594,6 +624,10 @@ const parser = (Base) =>
         this.position += 2;
         return this.literal('}');
       }
+      if (this.is('&') && this.is('.', 1) && this.is('{', 2)) {
+        this.position += 3;
+        return this.literal('}');
+      }
       const operator = builtins[this.peek(1).value];
       if (!this.is('@') || !operator || !this.is('(', 2)) {
         return super.primary();
@@ -737,14 +771,28 @@ const emitter = (Base) =>
 
     signature(item) {
       const list = item.parameters
-        .map(({ name, type }) => `${name}: ${this.type(type)}`)
+        .map(({ name, type }) => {
+          const element = sliceElements.get(type);
+          return `${name}: ${element ? `[]const ${element}` : this.type(type)}`;
+        })
         .join(', ');
       const returns = this.type(item.returnType ?? 'nothing');
       return `${this.syntax.functionKeyword ?? 'fn'} ${item.name}(${list}) ${returns}`;
     }
 
+    callArgument(value) {
+      const written = super.callArgument(value);
+      if (value.kind === 'ArrayLiteral') {
+        return `&${written}`;
+      }
+      return value.kind === 'Name' && sliceElements.has(value.type)
+        ? `${written}[0..]`
+        : written;
+    }
+
     // Zig rejects a parameter that is never read, so it is discarded.
     functionDefinition(item) {
+      requireReadOnlySlices(item);
       this.comments(item, 'comments');
       this.openBlock(this.signature(item));
       for (const { name } of item.parameters) {

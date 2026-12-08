@@ -243,6 +243,35 @@ const withArrayConstructors = (Base) =>
     }
   };
 
+// Read the brackets that follow an array name. Zig's full slice views the
+// same elements as the original array.
+function indexAfterName(parser, expression) {
+  while (
+    expression.kind === 'Name' &&
+    parser.is('[') &&
+    !parenthesesIndex.has(parser.syntax.id)
+  ) {
+    parser.next();
+    if (
+      parser.syntax.id === 'zig' &&
+      parser.peek().type === 'number' &&
+      parser.peek().value === '0' &&
+      parser.is('..', 1) &&
+      parser.is(']', 2)
+    ) {
+      parser.position += 3;
+      continue;
+    }
+    const index = parser.expression();
+    parser.expect(']');
+    expression = node('Index', {
+      array: expression,
+      index: offset(index, -(parser.syntax.arrayBase ?? 0)),
+    });
+  }
+  return expression;
+}
+
 // Array expressions: literals, indexing and the length operator.
 const withArrayExpressions = (Base) =>
   class ArrayExpressionParser extends Base {
@@ -308,22 +337,7 @@ const withArrayExpressions = (Base) =>
 
     primary() {
       const read = this.arrayPrimary();
-      let expression = read ?? super.primary();
-      // a[i], counted from 1 in Lua, Julia and R.
-      while (
-        expression.kind === 'Name' &&
-        this.is('[') &&
-        !parenthesesIndex.has(this.syntax.id)
-      ) {
-        this.next();
-        const index = this.expression();
-        this.expect(']');
-        expression = node('Index', {
-          array: expression,
-          index: offset(index, -(this.syntax.arrayBase ?? 0)),
-        });
-      }
-      return expression;
+      return indexAfterName(this, read ?? super.primary());
     }
 
     arrayPrimary() {

@@ -99,6 +99,44 @@ fn round_trips_pascal_open_array_parameters_and_empty_real_vectors() {
 }
 
 #[test]
+fn round_trips_zig_numeric_slice_parameters_named_arrays_and_literals() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["source"].as_str().unwrap();
+    let program = format!("{source}\nconsole.log(sumSquares([1.5, 2.5]));\n");
+    let written = translate(&program, "javascript", "zig");
+    assert!(written.contains("fn sumSquares(values: []const f64)"));
+    assert!(written.contains("sumSquares(singleton[0..])"));
+    assert!(written.contains("sumSquares(&.{"));
+    assert!(read_back(&program, "zig").contains("for-each value"));
+    assert!(
+        Translator::new()
+            .to_meta(&written.replace("singleton[0..]", "singleton[1..]"), "zig")
+            .is_err()
+    );
+
+    let integers = "function first(items) { return items[0]; }\nconsole.log(first([8, 9]));\n";
+    assert!(translate(integers, "javascript", "zig").contains("[]const i64"));
+    assert!(read_back(integers, "zig").contains("index"));
+}
+
+#[test]
+fn rejects_writes_through_a_zig_read_only_slice_parameter() {
+    let source = "function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let error = translator
+        .from_meta(&meta, "zig", Some("javascript"), Mode::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Zig numeric slice parameters require read-only use"),
+        "{error}"
+    );
+}
+
+#[test]
 fn round_trips_real_functions_comparisons_and_remainder() {
     let temperature = include_str!("../../examples/programs/temperature-conversion.js");
     let operations = include_str!("../../examples/printing/real-machine-operators.js");

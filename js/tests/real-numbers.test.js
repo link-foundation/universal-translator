@@ -118,21 +118,15 @@ describe('integer division wrappers', () => {
   });
 });
 
-describe('real arithmetic and arrays across grammars', () => {
-  const example = (task) =>
-    readFileSync(
-      new URL(`../../examples/programs/${task}.js`, import.meta.url),
-      'utf8'
-    );
+function readBack(source, target) {
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, target);
+  const result = translator.toMeta(written, target);
+  assert.ok(sameMeaning(meta, result), `${target}: ${formatMeta(result)}`);
+  return formatMeta(result);
+}
 
-  function readBack(source, target) {
-    const meta = translator.toMeta(source, 'javascript');
-    const written = translator.fromMeta(meta, target);
-    const result = translator.toMeta(written, target);
-    assert.ok(sameMeaning(meta, result), `${target}: ${formatMeta(result)}`);
-    return formatMeta(result);
-  }
-
+describe('numeric array parameters', () => {
   it('round-trips Visual Basic real array parameters and zero-length arrays', () => {
     const { source } = JSON.parse(
       readFileSync(
@@ -206,6 +200,50 @@ console.log(total(sample));
       /Pascal open array parameters require const/u
     );
   });
+
+  it('round-trips Zig numeric slice parameters, named arrays and literals', () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL('../../examples/rosetta/780.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const program = `${source}\nconsole.log(sumSquares([1.5, 2.5]));\n`;
+    const written = translate(program, 'javascript', 'zig');
+    assert.match(written, /fn sumSquares\(values: \[\]const f64\)/u);
+    assert.match(written, /sumSquares\(singleton\[0\.\.\]\)/u);
+    assert.match(written, /sumSquares\(&\.\{/u);
+    assert.match(readBack(program, 'zig'), /for-each value/u);
+    assert.throws(() =>
+      translator.toMeta(
+        written.replace('singleton[0..]', 'singleton[1..]'),
+        'zig'
+      )
+    );
+
+    const integers =
+      'function first(items) { return items[0]; }\nconsole.log(first([8, 9]));\n';
+    assert.match(translate(integers, 'javascript', 'zig'), /\[\]const i64/u);
+    assert.match(readBack(integers, 'zig'), /index/u);
+  });
+
+  it('rejects writes through a Zig read-only slice parameter', () => {
+    const source =
+      'function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n';
+    const meta = translator.toMeta(source, 'javascript');
+    assert.throws(
+      () => translator.fromMeta(meta, 'zig', { from: 'javascript' }),
+      /Zig numeric slice parameters require read-only use/u
+    );
+  });
+});
+
+describe('real arithmetic and arrays across grammars', () => {
+  const example = (task) =>
+    readFileSync(
+      new URL(`../../examples/programs/${task}.js`, import.meta.url),
+      'utf8'
+    );
 
   it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
     const operations = readFileSync(

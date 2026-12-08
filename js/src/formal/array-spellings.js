@@ -374,6 +374,10 @@ function arrayDeclaration(emitter, statement) {
 
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
+    callArgument(value) {
+      return this.expression(value);
+    }
+
     spelling() {
       return (
         versionSpellings[`${this.id}@${this.syntax.version}`] ??

@@ -986,3 +986,9 @@ standalone backward traversal and both emitted programs pass the five native
 reference vectors. Both engines recover the array element type and recursive
 loop. Sum of squares covers 105 textual targets and two binary formats.
 [Free Pascal regression](../../docs/case-studies/issue-57/array-parameters.md#free-pascal)
+
+Both Zig translators handle read-only numeric slices sourced from named
+arrays or inline literals. The independent program sums the vectors in
+reverse. Native execution and recursive read-back passed both directions
+in both engines, bringing Sum of squares to 106 textual targets.
+[Zig regression](../../docs/case-studies/issue-57/array-parameters.md#zig)
