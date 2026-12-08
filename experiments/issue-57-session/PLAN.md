@@ -539,3 +539,9 @@ accepted the independently written loop with an entry test and a trailing
 conditional branch. The baseline block exit remains a reader regression to
 address. The inventory reports 1,771 missing and 21 partial contracts.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sum-digits.log.gz)
+
+The hosted machine dialect suite found a regression in the diagnostic for a
+corrupt JVM conditional branch. Both readers now require a header stack map
+when identifying a modern post-tested loop. The malformed branch again fails
+with the out-of-region diagnostic. All 71 focused Rust machine dialect tests pass.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jvm-backedge-frame.log.gz)

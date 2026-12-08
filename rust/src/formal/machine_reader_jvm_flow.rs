@@ -103,7 +103,11 @@ fn local_slot(bytes: &[u8], position: usize) -> Option<usize> {
     }
 }
 
-pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow> {
+pub(super) fn read(
+    reader: &Reader<'_>,
+    infer_types: bool,
+    has_header_frame: impl Fn(usize) -> bool,
+) -> Result<ControlFlow> {
     let mut starts = BTreeSet::new();
     let mut branches = BTreeMap::<usize, Vec<usize>>::new();
     let mut backedges = Vec::new();
@@ -171,8 +175,10 @@ pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow
     }
     for (header, incoming) in branches {
         let mut backward = incoming.into_iter().filter(|&position| position > header);
+        // A modern conditional backedge has a verified join at the header.
         if let (Some(backedge), None) = (backward.next(), backward.next())
             && starts.contains(&header)
+            && (infer_types || has_header_frame(header))
             && starts.contains(&(backedge + 3))
             && !unconditional_headers.contains(&header)
         {

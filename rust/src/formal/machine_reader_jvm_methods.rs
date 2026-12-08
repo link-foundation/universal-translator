@@ -220,6 +220,9 @@ fn read_code<'source, 'pool>(
     {
         slots[raw] = index;
     }
+    let flow = flow::read(&code, major < 50, |header| {
+        frames.frame_at(header).is_some()
+    })?;
     MainBody {
         reader: code,
         pool,
@@ -248,7 +251,7 @@ fn read_code<'source, 'pool>(
         branch_depth: 0,
         text_revision: 0,
         branch_locals: BTreeSet::new(),
-        flow: flow::read(&code, major < 50)?,
+        flow,
     }
     .read()
 }

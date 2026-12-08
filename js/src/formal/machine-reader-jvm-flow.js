@@ -80,7 +80,7 @@ function localSlot(bytes, position) {
   return writtenSlot(bytes, position);
 }
 
-export function jvmFlow(reader, limit, inferTypes) {
+export function jvmFlow(reader, limit, inferTypes, frames) {
   const starts = new Set();
   const branches = new Map();
   const backedges = [];
@@ -116,7 +116,12 @@ export function jvmFlow(reader, limit, inferTypes) {
     position += size;
   }
   return {
-    loops: loopCycles(starts, branches, backedges),
+    loops: loopCycles(
+      starts,
+      branches,
+      backedges,
+      (header) => inferTypes || frames.frameAt(header)
+    ),
     forwardJumps,
     inferTypes,
     localWrites,
@@ -124,7 +129,7 @@ export function jvmFlow(reader, limit, inferTypes) {
   };
 }
 
-function loopCycles(starts, branches, backedges) {
+function loopCycles(starts, branches, backedges, hasHeaderFrame) {
   const loops = new Map();
   const unconditionalHeaders = new Set(backedges.map(([header]) => header));
   for (const [header, backedge] of backedges) {
@@ -141,6 +146,7 @@ function loopCycles(starts, branches, backedges) {
     if (
       backward.length === 1 &&
       starts.has(header) &&
+      hasHeaderFrame(header) &&
       !loops.has(header) &&
       !unconditionalHeaders.has(header)
     ) {

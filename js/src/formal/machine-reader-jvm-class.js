@@ -303,7 +303,7 @@ class MethodBody {
     this.branchDepth = 0;
     this.textRevision = 0;
     this.branchLocals = new Set();
-    this.flow = jvmFlow(reader, maxInstructions, context.major < 50);
+    this.flow = jvmFlow(reader, maxInstructions, context.major < 50, frames);
   }
 
   push(value) {

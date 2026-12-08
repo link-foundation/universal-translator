@@ -654,6 +654,8 @@ The measured parsing and lowering failures originate in this repository. The loc
 
 The _Sum digits of an integer_ baseline executed correctly in Ruby and WebAssembly but failed recursive translation. Both readers initially classified `n.div` as an unresolved member. Binding Ruby's method to floor division recovers the operation, including for negative operands in the arithmetic regression. The original WebAssembly loop also exposed an unsupported branch to its enclosing block. The independent WebAssembly fixture checks for zero before entering the loop and uses a trailing conditional backedge. Both engines verify seven textual targets and two binary formats. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420382) · [Archived task](data/2026-12-07-continuation/rosetta-revision-420382.wikitext.gz) · [Before and after logs](data/2026-12-07-continuation/sum-digits.log.gz)
 
+Hosted Rust verification found that a corrupted conditional jump within an integer branch was being interpreted as a loop candidate. JavaScript and Rust now require the header stack map for modern post-tested loops. The existing malformed-bytecode regression reports the jump outside its enclosing region again, and all 71 focused Rust machine dialect tests pass. [Hosted failure](https://github.com/link-foundation/universal-translator/actions/runs/47979709267/job/147186132587) · [Before and after logs](data/2026-12-07-continuation/jvm-backedge-frame.log.gz)
+
 ## Reproduction
 
 ```sh
