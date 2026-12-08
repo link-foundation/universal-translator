@@ -810,3 +810,12 @@ The independent source uses a single exit jump. The generated classes also
 exercise the unreachable join jump emitted after the exit. Loops/Break covers 84 of 123
 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-jvm.log.gz)
+
+The checks-only native job for `fd4b12b6` reached its 240-second limit
+while the JVM private-call checks were still passing. The log reaches the
+WebAssembly string-length results after 187 seconds and records exit 124
+at line 4548. The workflow now gives the WebAssembly and JVM probes their
+own 240-second step and runs the Fortran probe with the source examples.
+Both steps keep their existing toolchain setup.
+[Hosted job](https://github.com/link-foundation/universal-translator/actions/runs/48006740049/job/147275076869)
+· [Timing and failure excerpt](data/2026-12-07-continuation/147275076869-native-other.log.gz)
