@@ -5,7 +5,16 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
     let ruby = id == "ruby";
     let conventional = matches!(
         id,
-        "c" | "cpp" | "csharp" | "java" | "javascript" | "typescript" | "python" | "rust"
+        "c" | "cpp"
+            | "csharp"
+            | "go"
+            | "java"
+            | "javascript"
+            | "kotlin"
+            | "typescript"
+            | "python"
+            | "rust"
+            | "swift"
     );
     match action {
         "break" if ruby || conventional => Some("break"),
@@ -66,22 +75,28 @@ pub(super) fn validate(node: &Node, inside_loop: bool) -> Result<(), GrammarErro
     Ok(())
 }
 
-fn find_continue(value: &Value) -> Option<&Node> {
+fn find_control<'a>(value: &'a Value, action: &str) -> Option<&'a Node> {
     match value {
-        Value::Node(node) => current_loop_continue(node),
-        Value::List(items) => items.iter().find_map(find_continue),
+        Value::Node(node) => current_loop_control(node, action),
+        Value::List(items) => items.iter().find_map(|item| find_control(item, action)),
         _ => None,
     }
 }
 
-pub(super) fn current_loop_continue(node: &Node) -> Option<&Node> {
+fn current_loop_control<'a>(node: &'a Node, action: &str) -> Option<&'a Node> {
     if cycle(node) || boundary(node) {
         return None;
     }
-    if node.is("LoopControl") && node.str("action") == Some("continue") {
+    if node.is("LoopControl") && node.str("action") == Some(action) {
         return Some(node);
     }
-    node.fields.values().find_map(find_continue)
+    node.fields
+        .values()
+        .find_map(|value| find_control(value, action))
+}
+
+pub(super) fn current_loop_continue(node: &Node) -> Option<&Node> {
+    current_loop_control(node, "continue")
 }
 
 pub(super) fn reject_continue_before_update(node: &Node) -> Result<(), GrammarError> {
@@ -90,6 +105,16 @@ pub(super) fn reject_continue_before_update(node: &Node) -> Result<(), GrammarEr
             statement,
             "continue in a non-counting for loop requires a loop update",
         ));
+    }
+    Ok(())
+}
+
+pub(super) fn reject_switch_break(body: &[Node]) -> Result<(), GrammarError> {
+    if let Some(statement) = body
+        .iter()
+        .find_map(|node| current_loop_control(node, "break"))
+    {
+        return Err(error(statement, "Unsupported break from a Go switch"));
     }
     Ok(())
 }

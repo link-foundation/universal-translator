@@ -579,3 +579,9 @@ machine dialects for a unit range, a stepped range, and a while that can skip
 its tail update. Pinned Loops/Continue now covers ten textual profiles with the
 original independent WAT as well as both binary formats.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-machine.log.gz)
+
+The pinned Loops/Continue contract now verifies thirteen textual profiles
+after adding Go, Kotlin, and Swift. The Go switch regression exercises a
+continue to the enclosing loop, a break from an inner loop, and rejection
+of a break targeting the switch. Both binary fixtures still pass.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-structured.log.gz)

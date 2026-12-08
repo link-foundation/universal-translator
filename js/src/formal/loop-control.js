@@ -5,11 +5,14 @@ const conventional = new Set([
   'c',
   'cpp',
   'csharp',
+  'go',
   'java',
   'javascript',
+  'kotlin',
   'typescript',
   'python',
   'rust',
+  'swift',
 ]);
 const loops = new Set(['While', 'CountingLoop', 'ForEach']);
 const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
@@ -63,10 +66,10 @@ export function validateLoopControl(tree) {
   });
 }
 
-export function currentLoopContinue(value) {
+function currentLoopControl(value, action) {
   if (Array.isArray(value)) {
     for (const item of value) {
-      const statement = currentLoopContinue(item);
+      const statement = currentLoopControl(item, action);
       if (statement) {
         return statement;
       }
@@ -81,10 +84,14 @@ export function currentLoopContinue(value) {
   ) {
     return undefined;
   }
-  if (value.kind === 'LoopControl' && value.action === 'continue') {
+  if (value.kind === 'LoopControl' && value.action === action) {
     return value;
   }
-  return currentLoopContinue(Object.values(value));
+  return currentLoopControl(Object.values(value), action);
+}
+
+export function currentLoopContinue(value) {
+  return currentLoopControl(value, 'continue');
 }
 
 export function rejectContinueBeforeUpdate(value) {
@@ -94,5 +101,12 @@ export function rejectContinueBeforeUpdate(value) {
       statement,
       'continue in a non-counting for loop requires a loop update'
     );
+  }
+}
+
+export function rejectSwitchBreak(value) {
+  const statement = currentLoopControl(value, 'break');
+  if (statement) {
+    throw controlError(statement, 'Unsupported break from a Go switch');
   }
 }

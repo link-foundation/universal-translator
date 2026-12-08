@@ -2,6 +2,7 @@
 
 use super::ParserDialect;
 use crate::formal::lexer::TokenType;
+use crate::formal::loop_control::reject_switch_break;
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, binary, block};
 
@@ -13,9 +14,7 @@ impl ParserDialect for Go {
             return switch_statement(p);
         }
         let current = p.current();
-        if current.kind == TokenType::Name
-            && ["break", "continue", "fallthrough"].contains(&current.value.as_str())
-        {
+        if current.kind == TokenType::Name && current.value == "fallthrough" {
             return Err(GrammarError::syntax(
                 format!("Unsupported Go statement \"{}\"", current.value),
                 current.line,
@@ -74,6 +73,7 @@ fn switch_body(p: &mut Parser) -> Parsed {
             .iter()
             .any(|label| parser.is(label))
     })?;
+    reject_switch_break(&body)?;
     Ok(block(body))
 }
 

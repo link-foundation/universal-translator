@@ -62,7 +62,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-control
   bun experiments/issue-57-session/loop-control-probe.mjs "$translator"
   bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"
   bun scripts/check-rosetta.mjs probe 1185 \
-    javascript,c,cpp,csharp,java,python,ruby,rust,typescript,wat "$translator"
+    javascript,c,cpp,csharp,go,java,kotlin,python,ruby,rust,swift,typescript,wat "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then

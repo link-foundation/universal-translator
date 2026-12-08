@@ -664,6 +664,8 @@ The independent Java and WebAssembly binaries now both pass the same contract. T
 
 Both machine emitters originally rejected the loop-control ontology node. They now lower a break to the closest loop exit, a while continue to its condition, and a counted continue to its update. The readers distinguish the last two targets, including when a while body has a join label immediately before its update. Three programs check output and recursive read-back in all seven machine dialects and both implementations. The pinned _Loops/Continue_ contract now includes WebAssembly text, bringing it to ten textual profiles and both binary formats. [Reproducer](../../../experiments/issue-57-session/loop-control-probe.mjs) · [Verification logs](data/2026-12-07-continuation/loop-control-machine.log.gz)
 
+Both implementations now bind continue in Go, Kotlin, and Swift. The Go reader previously rejected every break and continue token because its expressionless switches lower to ordered branches. It now distinguishes a continue to the enclosing loop from a break in a nested loop, and still rejects a break targeting the switch. Kotlin and Swift previously read continue as a name. The three programs from the pinned revision pass native execution and recursive read-back, bringing the task to thirteen textual profiles. [Go switch regression](../../../experiments/issue-57-session/go-switch.mjs) · [Before and after logs](data/2026-12-07-continuation/loop-control-structured.log.gz)
+
 ## Reproduction
 
 ```sh

@@ -1,7 +1,7 @@
 import { SyntaxError } from '../lexer.js';
 import { block, node } from '../../meta/tree.js';
+import { rejectSwitchBreak } from '../loop-control.js';
 
-const controlTransfers = new Set(['break', 'continue', 'fallthrough']);
 const caseStart = ['case', 'default', '}'];
 
 const parser = (Base) =>
@@ -11,7 +11,7 @@ const parser = (Base) =>
       if (this.is('switch')) {
         return this.switchStatement();
       }
-      if (current.type === 'name' && controlTransfers.has(current.value)) {
+      if (current.type === 'name' && current.value === 'fallthrough') {
         throw new SyntaxError(
           `Unsupported Go statement "${current.value}"`,
           current.line
@@ -69,9 +69,11 @@ const parser = (Base) =>
 
     switchBody() {
       this.expect(':');
-      return block(
-        this.items(() => caseStart.some((keyword) => this.is(keyword)))
+      const statements = this.items(() =>
+        caseStart.some((keyword) => this.is(keyword))
       );
+      rejectSwitchBreak(statements);
+      return block(statements);
     }
 
     switchBranches(cases, fallback, leading) {
