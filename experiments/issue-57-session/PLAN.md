@@ -847,4 +847,8 @@ Bash passes both native tapes and recursive read-back in both engines.
 The probe checks progress from subshells, early exit, bounds, original
 arguments and eager evaluation of arithmetic short-circuit operands.
 Loops/Break covers 112 of 123 textual targets and both binary formats.
+
+Rust independently executes both tapes and passes recursive read-back in
+both engines. The stock generator and exact post-exit consumption checks
+pass. Loops/Break covers 113 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-bash.log.gz)

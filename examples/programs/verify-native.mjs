@@ -36,6 +36,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDSource } from './d-source.mjs';
+import { runRustSource } from './rust-source.mjs';
 import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
@@ -539,10 +540,12 @@ export const runners = {
   },
   rust: {
     tool: 'rustc',
-    run: (file, _library, execution) => (
-      run('rustc', ['-o', `${file}.out`, file]),
-      execute(`${file}.out`, [], execution)
-    ),
+    run: (file, _library, execution) =>
+      runRustSource(file, execution, {
+        run,
+        executeNativeReplay,
+        compileNativeRandomDriver,
+      }),
   },
   java: {
     tool: 'java',
@@ -741,8 +744,7 @@ export const runners = {
       execute(`${file}.out`, [], execution)
     ),
   },
-  // GNAT finds the Common_Library package beside the main procedure, which
-  // must be in main.adb.
+  // GNAT finds Common_Library beside the main procedure in main.adb.
   ada: {
     tool: 'gnatmake',
     run: (file) => (
@@ -1206,6 +1208,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'swift',
       'nim',
       'd',
+      'rust',
       'bash',
       'go',
       'perl',

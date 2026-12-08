@@ -1056,3 +1056,15 @@ check that ordinary draw substitutions return `REPLY`. Both tapes pass for
 the independent and generated programs. Loops/Break covers 112 of 123
 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-bash.log.gz)
+
+Rust now supports a bounded draw in both engines. The standalone runtime
+seeds SplitMix64 from Rust's randomized hash builder and rejects values
+below the threshold before reducing the draw modulo the bound. The native
+replay build links the shared C driver. Both engines pass both tapes for
+independent and generated sources and reject a changed helper. The Rust
+compiler verifies the default generator at the minimum and maximum
+supported bounds. Loops/Break covers 113 of 123 textual targets and both
+binary formats.
+[SplitMix64 reference](https://prng.di.unimi.it/splitmix64.c) ·
+[Rust RandomState API](https://doc.rust-lang.org/std/hash/struct.RandomState.html) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-rust.log.gz)

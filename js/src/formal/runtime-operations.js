@@ -309,6 +309,7 @@ export function writeRuntimeOperation(emitter, expression) {
   const arguments_ = expression.arguments.map((value, index) => {
     const written = emitter.expression(
       emitter.id === 'rust' &&
+        expression.kind !== 'RandomBelow' &&
         (index === 0 || expression.kind === 'TextCompare')
         ? emitter.borrowed(value)
         : value

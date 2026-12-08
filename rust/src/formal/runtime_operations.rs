@@ -315,7 +315,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     }
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
-        let written = if emitter.id() == "rust" && (index == 0 || expression.is("TextCompare")) {
+        let written = if emitter.id() == "rust"
+            && !expression.is("RandomBelow")
+            && (index == 0 || expression.is("TextCompare"))
+        {
             let value = super::dialects::rust::borrowed(emitter, value);
             emitter.expression(&value)?
         } else {
