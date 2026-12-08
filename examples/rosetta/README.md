@@ -110,6 +110,12 @@ and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
 product regression. Pass the built Rust translator as the last argument to
 either probe to compare both engines.
 
+The native arithmetic CI group verifies 33 additional independently authored
+and edition-compatible implementations, including Ada, both C# editions,
+GameMaker, Lean, Rocq and Zig. Their product loops use the same four inputs
+as the reference. The candidate builder reproduces the pinned programs in
+`1331.json`. [Candidate builder](../../experiments/issue-57-session/factorial-candidates/build.py)
+
 All 71 controlled profiles have an independent iterative version. It
 accumulates the product of factors from 2 through the input and starts with
 one, so zero and one exercise the empty range. Use the same profile list for

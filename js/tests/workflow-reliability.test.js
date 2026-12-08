@@ -520,6 +520,7 @@ describe('translation checks', () => {
       'group: rosetta-core',
       'group: rosetta-binaries',
       'group: rosetta-loops',
+      'group: rosetta-arithmetic',
       'group: controlled\n',
       'group: controlled-arithmetic',
       'group: controlled-loops',
@@ -539,6 +540,8 @@ describe('translation checks', () => {
       '"$phase" == rosetta-loops',
       'bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"',
       'bun scripts/check-rosetta.mjs probe 2331',
+      '"$phase" == rosetta-arithmetic',
+      'bun scripts/check-rosetta.mjs probe 1331',
       'bun experiments/issue-57-session/string-length.mjs "$translator" controlled',
       'bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check',
       'bun scripts/check-rosetta.mjs probe 1331 "$profiles" "$translator"',
@@ -553,7 +556,9 @@ describe('translation checks', () => {
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });
+});
 
+describe('Rosetta Code workflow checks', () => {
   it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [

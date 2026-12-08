@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-arithmetic|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -68,6 +68,12 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; th
     "$translator"
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 564 \
     ada,arm64,bash,cil,csharp,csharp@5,d,dart,gas,gml,groovy,java@1.4,javascript@es5,julia,jvm,lean,llvm,lua,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,vb,wat,zig \
+    "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
+  LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
+    ada,bash,csharp,csharp@5,d,dart,fortran,gml,groovy,java@1.4,javascript@es5,julia,kotlin,lean,lua@5.1,matlab,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,swift,vb,zig \
     "$translator"
 fi
 

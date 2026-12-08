@@ -379,3 +379,10 @@ The complete catalog gate still has 1,792 incomplete tasks.
 [ECMAScript 5](../../docs/case-studies/issue-57/data/2026-12-07-continuation/es5-filled-arrays.log.gz) ·
 [Machine and managed targets](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-machine-targets.log.gz) ·
 [SQLite](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-indexed-array.log.gz)
+
+The native _Factorial_ probe verifies 33 more independently authored or
+edition-compatible sources in both directions and both engines. It now covers
+115 textual identifiers and both binary formats. The independent SQLite query
+passes its native and source-reader checks, and lowering the recursive reference
+to SQL has a separate regression.
+[Candidate builder](factorial-candidates/build.py)
