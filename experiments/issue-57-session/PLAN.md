@@ -606,3 +606,8 @@ recognizes the pinned qualified write command. Both engines pass those
 sources and new Dart and Objective-C fixtures. Loops/Continue now verifies
 100 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-four-dialects.log.gz)
+
+The remaining six machine text profiles now have independent Loops/Continue
+sources. The native and recursive checks pass in both engines, bringing the
+task to 106 of 123 textual targets and both binary formats.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-machine-sources.log.gz)

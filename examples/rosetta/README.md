@@ -211,7 +211,7 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for 100 textual targets, including
+generated and independently written sources for 106 textual targets, including
 all 71 controlled profiles. Both also read the independent JVM and WebAssembly
 binaries. The Java compiler
 turns continue into a jump to the counter update. The WebAssembly source
@@ -220,8 +220,8 @@ The WebAssembly text checks also translate the task from JavaScript and
 read the generated WAT back to the same loop and output operations. The
 portable JavaScript fixture writes each ordinary number and its separator
 together so the reference has the same output groups as the machine code.
-The six other machine writers also pass native and recursive loop tests.
-Their independent task fixtures and the remaining profiles are open.
+Independent task fixtures also verify the GNU assembler profiles for AArch64
+and x86-64, NASM, CIL, JVM assembly, and LLVM IR.
 The D, Go, Groovy, Julia, Kotlin, Nim, PHP, R, and Swift programs come from
 the pinned revision. PHP has an opening tag so it can run as a native script.
 The D reader preserves a fresh value copy of the range iterator on each

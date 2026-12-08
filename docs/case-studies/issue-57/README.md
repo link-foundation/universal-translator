@@ -672,6 +672,8 @@ Groovy, Julia, PHP, and R previously read loop transfers as names. Both engines 
 
 The pinned D program exposed a missing range form of `foreach`. Both parsers lower signed 32-bit literal ranges to an exclusive upper bound with a private cursor and a fresh copy for the body. The regression changes that copy, continues through the increment, and checks an inverted range. Nim's pinned program exposed a missing command form of `stdout.write`. Both sources pass alongside independently written Dart and Objective-C programs, bringing the task to 100 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Before and after logs](data/2026-12-07-continuation/loop-control-four-dialects.log.gz)
 
+The six machine text profiles that lacked task fixtures now have independent programs. The programs use the remainder to select newline or comma output before the shared counter update. Both engines pass native execution and recursive read-back for AArch64 and x86-64 GNU assembly, NASM, CIL, JVM assembly, and LLVM IR. The task now covers 106 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Verification logs](data/2026-12-07-continuation/loop-control-machine-sources.log.gz)
+
 ## Reproduction
 
 ```sh
