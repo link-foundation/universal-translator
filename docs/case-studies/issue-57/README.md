@@ -1036,3 +1036,13 @@ consumption after the process returns, including when exit handlers are
 skipped. The regression reproduces the gap in the C family. The assembly and
 LLVM fixtures use the same driver.
 [Before and after logs](data/2026-12-07-continuation/loops-break-native-early.log.gz)
+
+Both engines previously rejected bounded draws in Nim and D. Nim now uses a
+local `Rand` and an inclusive upper limit of `limit - 1`. D draws a signed
+integer from the half-open interval `[0, limit)`. Both engines verify both tapes
+with the independent and generated programs and reject changes to the helper
+body. Native checks also exercise both endpoint bounds and early exit. This
+brings Loops/Break to 111 of 123 textual targets and both binary formats.
+[Nim random API](https://nim-lang.org/docs/random.html#initRand) ·
+[D random API](https://dlang.org/phobos/std_random.html#.uniform) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-nim-d.log.gz)

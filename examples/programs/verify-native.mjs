@@ -35,6 +35,7 @@ import { availableParallelism, devNull, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { runDSource } from './d-source.mjs';
 import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
@@ -273,6 +274,12 @@ const cFamilyTargets = ['c', 'cpp', 'objc'];
 const nativeRandomDriver = join(folder, 'drivers', 'replay-random-native.c');
 const cRandomReplayArgs = (execution) =>
   execution?.randomDraws ? ['-DUT_REPLAY_RANDOM', nativeRandomDriver] : [];
+
+function compileNativeRandomDriver(file) {
+  const object = `${file}.replay.o`;
+  run('gcc', ['-std=c11', '-c', nativeRandomDriver, '-o', object]);
+  return object;
+}
 
 function machineHostSources(file, execution) {
   const source = readFileSync(file, 'utf8');
@@ -631,9 +638,7 @@ export const runners = {
         };
         const replay = [];
         if (execution?.randomDraws) {
-          const object = `${file}.replay.o`;
-          run('gcc', ['-std=c11', '-c', nativeRandomDriver, '-o', object]);
-          replay.push('-DUT_REPLAY_RANDOM', object);
+          replay.push('-DUT_REPLAY_RANDOM', compileNativeRandomDriver(file));
         }
         run(
           'objc',
@@ -668,44 +673,43 @@ export const runners = {
       return executeNativeReplay(file, `${file}.out`, [], execution);
     },
   },
-  // DC names another D compiler with GDC's options, such as LDC's ldc2
-  // (which takes -w and -of= instead).
   // Nim finds the copied common library beside the program.
   nim: {
     tool: nim,
     run: (file, _library, execution) => {
       const binary = `${file}.out`;
+      const replay = execution?.randomDraws
+        ? [
+            '--define:utReplayRandom',
+            `--passL:${compileNativeRandomDriver(file)}`,
+          ]
+        : [];
       run(
         nim,
         [
           'c',
           '--hints:off',
           '--warningAsError:User:on',
+          ...replay,
           `--nimcache:${dirname(file)}/nimcache`,
           `--out:${binary}`,
           file,
         ],
         { cwd: dirname(file) }
       );
-      return execute(binary, [], execution, { cwd: dirname(file) });
+      return execution?.randomDraws
+        ? executeNativeReplay(file, binary, [], execution)
+        : execute(binary, [], execution, { cwd: dirname(file) });
     },
   },
   d: {
     tool: d,
-    run: (file, library, execution) => (
-      run(
-        d,
-        [
-          ...(d.endsWith('ldc2')
-            ? ['-w', `-of=${file}.out`]
-            : ['-Wall', '-Werror', '-o', `${file}.out`]),
-          file,
-          ...library,
-        ],
-        { cwd: dirname(file) }
-      ),
-      execute(`${file}.out`, [], execution)
-    ),
+    run: (file, library, execution) =>
+      runDSource(d, file, library, execution, {
+        run,
+        executeNativeReplay,
+        compileNativeRandomDriver,
+      }),
   },
   // Free Pascal finds the CommonLibrary unit beside the program.
   pascal: {
@@ -1197,6 +1201,8 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'julia',
       'dart',
       'swift',
+      'nim',
+      'd',
       'go',
       'perl',
       'r',

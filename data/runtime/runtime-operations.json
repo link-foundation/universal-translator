@@ -166,10 +166,12 @@
     "TextUtf16Length": "long @NAME@(String text) {\n    return text.length()\n}"
   },
   "nim": {
+    "RandomBelow": "when defined(utReplayRandom):\n    proc @NAME@_replay(limit: uint64): uint64 {.importc: \"ut_host_random_below\".}\nelse:\n    import std/random as @NAME@_random\n    var @NAME@_state = @NAME@_random.initRand()\nproc @NAME@(limit: int): int =\n    when defined(utReplayRandom):\n        return int(@NAME@_replay(uint64(limit)))\n    else:\n        return @NAME@_random.rand(@NAME@_state, limit - 1)",
     "TextLength": "import std/unicode\nproc @NAME@(text: string): int =\n    return unicode.runeLen(text)",
     "TextUtf8Length": "proc @NAME@(text: string): int =\n    return system.len(text)"
   },
   "d": {
+    "RandomBelow": "version (UT_REPLAY_RANDOM) {\n    extern(C) ulong ut_host_random_below(ulong limit);\n}\nlong @NAME@(long limit) {\n    version (UT_REPLAY_RANDOM) {\n        return cast(long) ut_host_random_below(cast(ulong) limit);\n    } else {\n        import std.random : uniform;\n        return uniform(0L, limit);\n    }\n}",
     "TextLength": "long @NAME@(string text) {\n    import std.utf;\n    return cast(long) std.utf.count(text);\n}",
     "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}"
   },
