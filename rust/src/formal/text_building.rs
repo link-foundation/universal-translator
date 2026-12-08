@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 
 use super::emitter::{Emitter, Format, Result};
 use super::languages::Syntax;
+use super::numbers::is_real;
 use super::objpak_reader::LibrarySource;
 use super::real_printing::{find_runtime, names_of};
 use super::rules::{parts_to_value, read_percent_format};
@@ -26,6 +27,8 @@ fn base_name(id: &str) -> &'static str {
 pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
     if matches!(e.id(), "pascal" | "ada" | "zig") {
         let (mut interpolations, mut printed) = (0, 0);
+        let mut ada_text_storage = false;
+        let ada = e.id() == "ada";
         walk(program, |current| {
             if current.is("Interpolation") {
                 interpolations += 1;
@@ -33,8 +36,11 @@ pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
             if current.is("Print") && current.node("value").is_some_and(|v| v.is("Interpolation")) {
                 printed += 1;
             }
+            if ada && current.is("Declaration") && current.str("type") == Some("text") {
+                ada_text_storage = true;
+            }
         });
-        e.built_text = interpolations > printed;
+        e.built_text = interpolations > printed || ada_text_storage;
     }
     if !ROUTINES.contains_key(runtime_id(e.id())) {
         return;
@@ -75,7 +81,7 @@ pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
 pub(super) fn c_prelude(e: &Emitter, lines: &mut Vec<String>) {
     if matches!(e.id(), "c" | "objc") && e.uses.contains("text-building") {
         let slice = e
-            .text_operations
+            .runtime_operations
             .iter()
             .any(|(kind, _)| *kind == "TextSlice");
         for header in ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h"]
@@ -102,12 +108,14 @@ pub(super) fn c_interpolation(e: &mut Emitter, parts: &[Node]) -> Result<String>
             continue;
         }
         let kind = part.str("type");
-        format.push_str(match kind {
-            Some("text" | "boolean") => "%s",
-            Some("real") => "%g",
-            _ => "%d",
-        });
-        let value = e.expression(part)?;
+        format.push_str(
+            if is_real(part) || matches!(kind, Some("text" | "boolean")) {
+                "%s"
+            } else {
+                "%d"
+            },
+        );
+        let value = super::real_printing::printed(e, part, 0.0)?;
         values.push(if kind == Some("boolean") {
             format!("{}_bool({value})", e.text_builder)
         } else {
@@ -174,13 +182,16 @@ fn zig_parts(mut format: &str, values: &[&Node]) -> Option<Vec<Node>> {
     values.next().is_none().then_some(parts)
 }
 
-pub(super) fn recognize_calls(mut program: Node, settings: &Settings) -> Node {
+pub(super) fn recognize_calls(program: Node, settings: &Settings) -> Node {
+    recognize_runtime_calls(program, split_version(&settings.from).0)
+}
+
+pub(super) fn recognize_runtime_calls(mut program: Node, id: &str) -> Node {
     let bindings = program.texts("textBuildingBindings");
     if bindings.is_empty() {
         return program;
     }
     program.remove("textBuildingBindings");
-    let id = split_version(&settings.from).0;
     rewrite(program, |current| {
         let callee = current.str("callee").unwrap_or_default();
         let arguments = current.nodes("arguments");

@@ -10,7 +10,11 @@ use super::shared::each_statement;
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
+use crate::formal::loop_control;
+use crate::formal::numbers::is_real;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::real_printing::{printed, routine_lines};
+use crate::formal::stepped_range::literal_range_bound;
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, number, text};
 
@@ -18,6 +22,23 @@ pub(crate) struct Matlab;
 
 /// The output variable of every function that returns a value.
 const RESULT: &str = "result";
+const RANGE_ERROR: &str =
+    "MATLAB stepped ranges require literal 32-bit integer controls and a nonzero stride";
+
+fn stepped_bound(start: &Node, bound: &Node, step: &Node, inclusive: bool) -> Option<f64> {
+    let shifted = literal_range_bound(start, bound, step, if inclusive { 1 } else { -1 })?;
+    let last = if inclusive {
+        bound.number("value")?
+    } else {
+        shifted
+    };
+    // Keep the distance and the individual terms exact in the native double range.
+    let controls = [start.number("value")?, last, step.number("value")?];
+    controls
+        .into_iter()
+        .all(|value| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value))
+        .then_some(shifted)
+}
 
 /// The output variable of the function being read.
 #[derive(Default)]
@@ -26,7 +47,18 @@ struct Output {
 }
 
 /// The parts of a format and its values: %d, %g and %s take the next value.
-fn format_parts(format: &str, values: Vec<Node>) -> Vec<Node> {
+fn format_parts(
+    format: &str,
+    values: Vec<Node>,
+    line: usize,
+    literal_only: bool,
+) -> Parsed<Vec<Node>> {
+    let invalid = || {
+        GrammarError::syntax(
+            "MATLAB standard error requires a literal format and values",
+            line,
+        )
+    };
     let mut values = VecDeque::from(values);
     let mut parts = Vec::new();
     let mut literal = String::new();
@@ -37,12 +69,31 @@ fn format_parts(format: &str, values: Vec<Node>) -> Vec<Node> {
                 chars.next();
                 literal.push('%');
             }
-            ('%', Some('d' | 'g' | 's')) => {
+            ('%', Some('c')) => {
+                chars.next();
+                if !values
+                    .pop_front()
+                    .is_some_and(|value| value.is("Number") && value.number("value") == Some(0.0))
+                {
+                    return Err(GrammarError::syntax(
+                        "MATLAB %c requires a literal zero",
+                        line,
+                    ));
+                }
+                literal.push('\0');
+            }
+            ('%', Some(conversion @ ('d' | 'g' | 's'))) => {
                 chars.next();
                 if !literal.is_empty() {
                     parts.push(text(std::mem::take(&mut literal)));
                 }
-                parts.extend(values.pop_front());
+                let value = values.pop_front();
+                if literal_only
+                    && (conversion != 's' || !value.as_ref().is_some_and(|item| item.is("Text")))
+                {
+                    return Err(invalid());
+                }
+                parts.extend(value);
             }
             ('\\', Some(escaped)) => {
                 chars.next();
@@ -51,19 +102,24 @@ fn format_parts(format: &str, values: Vec<Node>) -> Vec<Node> {
                     't' => literal.push('\t'),
                     'r' => literal.push('\r'),
                     '\\' => literal.push('\\'),
+                    _ if literal_only => return Err(invalid()),
                     other => {
                         literal.push('\\');
                         literal.push(other);
                     }
                 }
             }
+            ('%' | '\\', _) if literal_only => return Err(invalid()),
             _ => literal.push(character),
         }
     }
     if !literal.is_empty() {
         parts.push(text(literal));
     }
-    parts
+    if literal_only && !values.is_empty() {
+        return Err(invalid());
+    }
+    Ok(parts)
 }
 
 /// Text in one piece is plain text.
@@ -145,6 +201,13 @@ impl ParserDialect for Matlab {
 
     /// Statements: if, while, for, fprintf, return, assignments and calls.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.kind(0) == TokenType::Name
+            && let Some(action) = loop_control::action(p.syntax.id, p.value(0))
+        {
+            p.position += 1;
+            p.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
         if p.accept("if") {
             return matlab_if(p);
         }
@@ -200,8 +263,8 @@ impl ParserDialect for Matlab {
         }
         if p.is("sprintf") && p.is_at("(", 1) {
             p.position += 2;
-            let (format, values) = formatted(p)?;
-            let parts = format_parts(&format, values);
+            let (format, values, line) = formatted(p)?;
+            let parts = format_parts(&format, values, line, false)?;
             return Ok(merged(Node::new("Interpolation").with("parts", parts)));
         }
         p.base_primary()
@@ -219,14 +282,27 @@ fn output(p: &mut Parser) -> Parsed {
             .with("value", value)
             .with("newline", true));
     }
-    let (format, values) = formatted(p)?;
-    let newline = format.ends_with("\\n");
+    let stderr = p.kind(0) == TokenType::Number && p.value(0) == "2";
+    if stderr {
+        p.next()?;
+        p.expect(",")?;
+    }
+    let (format, values, line) = formatted(p)?;
+    let newline = format.strip_suffix('n').is_some_and(|prefix| {
+        prefix
+            .bytes()
+            .rev()
+            .take_while(|byte| *byte == b'\\')
+            .count()
+            % 2
+            == 1
+    });
     let format = if newline {
         &format[..format.len() - 2]
     } else {
         &format
     };
-    let mut parts = format_parts(format, values);
+    let mut parts = format_parts(format, values, line, stderr)?;
     let value = if parts.len() > 1 || parts.first().is_some_and(|part| part.is("Text")) {
         Node::new("Interpolation").with("parts", parts)
     } else if parts.is_empty() {
@@ -234,14 +310,14 @@ fn output(p: &mut Parser) -> Parsed {
     } else {
         parts.remove(0)
     };
-    Ok(Node::new("Print")
+    Ok(Node::new(if stderr { "PrintError" } else { "Print" })
         .with("value", merged(value))
         .with("newline", newline))
 }
 
 /// The format (as written) and the values of fprintf or sprintf, after the
 /// opening bracket.
-fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>)> {
+fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>, usize)> {
     let format = p.next()?;
     if format.kind != TokenType::Text {
         return Err(GrammarError::syntax("A format must be text", format.line));
@@ -251,21 +327,55 @@ fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>)> {
         values.push(p.expression()?);
     }
     p.expect(")")?;
-    Ok((format.value, values))
+    Ok((format.value, values, format.line))
 }
 
-/// for name = first:last ... end: the meta loop stops before its end.
+/// Each MATLAB iteration reads a column. Reshape the vector into a row so
+/// each column is a scalar, including for a column vector or an empty array.
+fn iteration_vector(expression: &Node) -> Option<Node> {
+    if !expression.is("Call") || expression.str("callee") != Some("builtin") {
+        return None;
+    }
+    let args = expression.nodes("arguments");
+    let [callee, array, rows, columns] = args.as_slice() else {
+        return None;
+    };
+    (callee.is("Text")
+        && callee.str("value") == Some("reshape")
+        && rows.is_number(1.0)
+        && columns.is("ArrayLiteral")
+        && columns.nodes("elements").is_empty())
+    .then(|| (*array).clone())
+}
+
+/// The colon range includes its last bound when the stride reaches it.
 fn matlab_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect("=")?;
     let start = p.expression()?;
-    p.expect(":")?;
-    let last = p.expression()?;
-    Ok(Node::new("CountingLoop")
-        .with("variable", variable)
-        .with("start", start)
-        .with("end", add(last, number(1.0)))
-        .with("body", until_end(p)?))
+    if !p.accept(":") {
+        let array = iteration_vector(&start).ok_or_else(|| {
+            GrammarError::syntax(
+                "MATLAB iteration expects a scalar range or a row vector",
+                p.current().line,
+            )
+        })?;
+        return Ok(Node::new("ForEach")
+            .with("variable", variable)
+            .with("array", array)
+            .with("body", until_end(p)?));
+    }
+    let control = p.expression()?;
+    let mut range = Node::new("CountingLoop").with("variable", variable);
+    if p.accept(":") {
+        let last = p.expression()?;
+        let end = stepped_bound(&start, &last, &control, true)
+            .ok_or_else(|| GrammarError::syntax(RANGE_ERROR, p.current().line))?;
+        range = range.with("end", number(end)).with("step", control);
+    } else {
+        range = range.with("end", add(control, number(1.0)));
+    }
+    Ok(range.with("start", start).with("body", until_end(p)?))
 }
 
 fn until_end(p: &mut Parser) -> Parsed {
@@ -294,43 +404,54 @@ fn matlab_if(p: &mut Parser) -> Parsed {
 // ---- writing ----
 
 /// Text in a format: % and \ are doubled, a line end is \n.
-fn format_text(value: &str) -> String {
+fn format_text(value: &str, values: &mut Vec<String>) -> String {
+    values.extend(value.matches('\0').map(|_| String::from("0")));
     value
         .replace('\'', "''")
         .replace('%', "%%")
         .replace('\\', "\\\\")
+        .replace('\0', "%c")
         .replace('\n', "\\n")
         .replace('\t', "\\t")
         .replace('\r', "\\r")
 }
 
-/// 'format', values: text is written into the format, values take %s when
-/// they are text, %g when they are real and %d otherwise.
+/// Text literals go in the format. Text and formatted reals use %s.
 fn format(e: &mut Emitter, parts: &[Node], ending: &str) -> Result<String> {
     let mut values = Vec::new();
     let mut pieces = String::new();
     for part in parts {
         if part.is("Text") {
-            pieces.push_str(&format_text(part.str("value").unwrap_or_default()));
+            pieces.push_str(&format_text(
+                part.str("value").unwrap_or_default(),
+                &mut values,
+            ));
         } else {
-            values.push(e.expression(part)?);
-            pieces.push_str(match part.str("type") {
-                Some("text") => "%s",
-                Some("real") => "%g",
-                _ => "%d",
+            values.push(printed(e, part, 0.0)?);
+            pieces.push_str(if part.str("type") == Some("text") || is_real(part) {
+                "%s"
+            } else {
+                "%d"
             });
         }
     }
-    let mut all = vec![format!("'{pieces}{ending}'")];
-    all.extend(values);
-    Ok(all.join(", "))
+    Ok(format_arguments(&format!("{pieces}{ending}"), values))
+}
+
+fn format_arguments(format: &str, values: Vec<String>) -> String {
+    std::iter::once(format!("'{format}'"))
+        .chain(values)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 impl EmitterDialect for Matlab {
     /// Single quotes keep backslashes; text with a line end is a format.
     fn quote(&self, _: &Emitter, value: &str) -> String {
-        if value.contains(['\n', '\t', '\r']) {
-            return format!("sprintf('{}')", format_text(value));
+        if value.contains(['\0', '\n', '\t', '\r']) {
+            let mut values = Vec::new();
+            let format = format_text(value, &mut values);
+            return format!("sprintf({})", format_arguments(&format, values));
         }
         format!("'{}'", value.replace('\'', "''"))
     }
@@ -361,6 +482,24 @@ impl EmitterDialect for Matlab {
             ""
         };
         Ok(format!("fprintf({});", format(e, &parts, ending)?))
+    }
+
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        if !value.is("Text") {
+            return Err(GrammarError::new(
+                "MATLAB standard error requires literal text",
+            ));
+        }
+        let ending = if statement.flag("newline") == Some(true) {
+            "\\n"
+        } else {
+            ""
+        };
+        Ok(format!(
+            "fprintf(2, {});",
+            format(e, std::slice::from_ref(value), ending)?
+        ))
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -409,10 +548,17 @@ impl EmitterDialect for Matlab {
 
     fn counting_loop(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         let variable = statement.str("variable").unwrap_or_default();
-        let end = field(statement, "end")?.clone();
-        let last = e.expression(&add(end, number(-1.0)))?;
-        let start = e.expression(field(statement, "start")?)?;
-        e.line(&format!("for {variable} = {start}:{last}"));
+        let end = field(statement, "end")?;
+        let start = field(statement, "start")?;
+        let suffix = if let Some(step) = statement.node("step") {
+            let last = stepped_bound(start, end, step, false)
+                .ok_or_else(|| GrammarError::new(RANGE_ERROR))?;
+            format!("{}:{last}", e.expression(step)?)
+        } else {
+            e.expression(&add(end.clone(), number(-1.0)))?
+        };
+        let start = e.expression(start)?;
+        e.line(&format!("for {variable} = {start}:{suffix}"));
         indented(e, field(statement, "body")?)?;
         e.line("end");
         Ok(())
@@ -454,9 +600,18 @@ impl EmitterDialect for Matlab {
         for line in program.texts("libraryImports") {
             e.line(&line);
         }
+        let runtime_start = e.lines.len();
+        let helpers = super::super::runtime_operations::definitions(e);
+        let has_helpers = !helpers.is_empty();
+        if has_helpers {
+            e.line("");
+            for line in helpers {
+                e.line(&line);
+            }
+        }
         let functions = program.nodes("functions");
         for (index, item) in functions.iter().enumerate() {
-            if index == 0 || spaced_after(&functions, index - 1) {
+            if (index == 0 && !has_helpers) || (index > 0 && spaced_after(&functions, index - 1)) {
                 e.line("");
             }
             e.function_definition(item)?;
@@ -464,6 +619,12 @@ impl EmitterDialect for Matlab {
         e.line("");
         e.comments(program, "mainComments");
         e.body(field(program, "main")?)?;
+        let routine = routine_lines(e);
+        if !routine.is_empty() {
+            for (offset, line) in std::iter::once(String::new()).chain(routine).enumerate() {
+                e.lines.insert(runtime_start + offset, line);
+            }
+        }
         Ok(e.lines.render(e.syntax.id))
     }
 }

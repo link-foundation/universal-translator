@@ -1,6 +1,6 @@
 // Issue 23: the routine each target prints a real with, against JavaScript.
 //
-// The four routines of data/runtime/real-printing.json are compiled into a program
+// The selected routines of data/runtime/real-printing.json are compiled into a program
 // that reads the bit patterns of doubles and prints each one. Every line must
 // equal what JavaScript prints for the same double, which is the output the
 // native check of the example programs expects.
@@ -28,7 +28,43 @@ const indented = (text, indent) =>
 const routine = (id, name, indent = '') =>
   indented(routines[id].replaceAll('$TEXT$', name), indent);
 
+const cProgram = () => `#include <inttypes.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+${routine('c', 'ut_real_text')}
+
+int main(void) {
+    uint64_t bits;
+    while (scanf("%" SCNu64, &bits) == 1) {
+        double value;
+        memcpy(&value, &bits, sizeof value);
+        puts(ut_real_text(value).text);
+    }
+    return 0;
+}
+`;
+
 const programs = {
+  c: {
+    file: 'main.c',
+    build: ['gcc', '-std=c11', '-Wall', '-Werror', '-o', 'main'],
+    source: cProgram,
+  },
+  objc: {
+    file: 'main.m',
+    build: [
+      process.env.OBJC_CC ?? 'gcc',
+      '-std=gnu11',
+      '-Wall',
+      '-Werror',
+      '-o',
+      'main',
+    ],
+    source: cProgram,
+  },
   fortran: {
     file: 'main.f90',
     build: ['gfortran', '-std=f2018', '-Wall', '-Werror', '-o', 'main'],
@@ -132,6 +168,7 @@ function doubles(count) {
     0.5,
     37.5,
     -17.5,
+    17.828125,
     0,
     -0,
     0.1,
@@ -217,7 +254,7 @@ for (const id of languages) {
   const directory = mkdtempSync(join(tmpdir(), `real-printing-${id}-`));
   try {
     writeFileSync(join(directory, file), source());
-    const options = { cwd: directory, input, maxBuffer: 1 << 28 };
+    const options = { cwd: directory, input, maxBuffer: cases.length * 64 };
     if (build) {
       execFileSync(build[0], [...build.slice(1), file], {
         cwd: directory,

@@ -23,8 +23,15 @@ import {
   expressionOrigins,
   withOrigin,
 } from '../translation/source-origins.js';
+import { number, walk } from '../meta/tree.js';
+import { currentLoopContinue } from '../meta/loop-control.js';
 import { machineIoName, machineIoParameters } from './machine-io.js';
-import { machineTargetIds } from './machine-targets.js';
+import { safeRange, slotMentions } from './machine-stepped-range.js';
+import {
+  machineTargetIds,
+  supportsMachineArrayParameters,
+} from './machine-targets.js';
+import { neutralName } from './names.js';
 
 const relations = [
   'equal',
@@ -89,12 +96,16 @@ function unsupported(what) {
   return new Error(`Machine targets cannot lower ${what}`);
 }
 
+const isNumericArrayType = (type) => type === 'array' || type === 'array<real>';
+
 class FunctionLowering {
-  constructor(name, parameters, returns, functions, hostIo) {
+  constructor(name, parameters, returns, functions, target, body) {
     this.name = name;
     this.returns = returns;
     this.functions = functions;
-    this.hostIo = hostIo;
+    this.hostIo = machineTargetIds.includes(target);
+    this.target = target;
+    this.body = body;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
     );
@@ -245,28 +256,116 @@ class FunctionLowering {
     const done = this.label();
     this.emit('label', top);
     this.whenFalse(node.condition, done);
-    this.block(node.body);
+    this.loopBody(node.body, done, top);
     this.emit('jump', top);
     this.emit('label', done);
   }
 
+  loopBody(body, exit, restart) {
+    const previous = this.loopTargets;
+    this.loopTargets = { exit, restart };
+    try {
+      this.block(body);
+    } finally {
+      this.loopTargets = previous;
+    }
+  }
+
+  lowerLoopControl({ action }) {
+    const target =
+      action === 'break'
+        ? this.loopTargets?.exit
+        : action === 'continue' && this.loopTargets?.restart;
+    if (!target) {
+      throw unsupported(`the ${action} statement outside a supported loop`);
+    }
+    this.emit('jump', target);
+  }
+
   lowerCountingLoop(node) {
     const slot = this.slot(node.variable);
+    const stepped = Boolean(node.step);
+    const cursor = stepped ? this.rangeCursor(node) : slot;
     const top = this.label();
     const done = this.label();
+    const restart = currentLoopContinue(node.body) ? this.label() : undefined;
+    if (restart && !stepped) {
+      this.checkCountingRestart(node, slot);
+    }
     this.value(node.start);
-    this.emit('store', slot);
+    this.emit('store', cursor);
     this.emit('label', top);
-    this.emit('load', slot);
+    this.emit('load', cursor);
     this.value(node.end);
-    this.emit('compare-jump', 'greaterOrEqual', done);
-    this.block(node.body);
-    this.emit('load', slot);
-    this.emit('push', 1);
+    const relation = node.step?.value < 0 ? 'lessOrEqual' : 'greaterOrEqual';
+    this.emit('compare-jump', relation, done);
+    if (stepped) {
+      this.emit('load', cursor);
+      this.emit('store', slot);
+    }
+    this.loopBody(node.body, done, restart);
+    if (restart) {
+      this.emit('label', restart);
+    }
+    this.emit('load', cursor);
+    this.emit('push', node.step?.value ?? 1);
     this.emit('arithmetic', 'add');
-    this.emit('store', slot);
+    this.emit('store', cursor);
     this.emit('jump', top);
     this.emit('label', done);
+  }
+
+  checkCountingRestart(node, slot) {
+    let assignsTerm = false;
+    walk(node.body, ({ kind, name }) => {
+      assignsTerm ||=
+        ['Assignment', 'Declaration'].includes(kind) && name === node.variable;
+    });
+    if (
+      !safeRange(node.start, node.end, number(1)) ||
+      !this.hasLocalRangeVariable(node, slot) ||
+      assignsTerm
+    ) {
+      throw unsupported(
+        'continue with nonliteral bounds or a shared or changed counting variable'
+      );
+    }
+  }
+
+  hasLocalRangeVariable(node, slot) {
+    this.bindings ??= slotMentions(this.body);
+    return (
+      slot >= this.parameterCount &&
+      this.bindings.get(node.variable) === slotMentions(node).get(node.variable)
+    );
+  }
+
+  rangeCursor(node) {
+    if (!safeRange(node.start, node.end, node.step)) {
+      throw unsupported(
+        'stepped ranges without literal safe integer controls and a nonzero stride'
+      );
+    }
+    const slot = this.known(node.variable);
+    if (!this.hasLocalRangeVariable(node, slot)) {
+      throw unsupported(
+        'stepped ranges with an iteration variable shared outside the loop'
+      );
+    }
+    this.usedBindings ??= new Set([
+      ...[...this.bindings.keys()].map(neutralName),
+      ...[...this.slots.keys()].map(neutralName),
+    ]);
+    let suffix = this.slots.size;
+    let name = `machineRangeCursor${suffix}`;
+    while (this.usedBindings.has(neutralName(name))) {
+      suffix += 1;
+      name = `machineRangeCursor${suffix}`;
+    }
+    this.usedBindings.add(neutralName(name));
+    // Inside the bounds all terms are safe integers. The final rejected
+    // cursor can be larger and still fits in the signed 64-bit machine slot.
+    return this.slot(name);
   }
 
   lowerReturn(node) {
@@ -302,6 +401,18 @@ class FunctionLowering {
     if (node.newline) {
       this.emit('print-newline');
     }
+  }
+
+  lowerPrintError({ value, newline }) {
+    if (
+      !['wat', 'jvm', 'cil', 'llvm', 'nasm', 'gas', 'arm64'].includes(
+        this.target
+      ) ||
+      value.kind !== 'Text'
+    ) {
+      throw unsupported('this write to standard error');
+    }
+    this.emit('print-error-text', value.value + (newline ? '\n' : ''));
   }
 
   lowerEvaluate(node) {
@@ -354,14 +465,22 @@ class FunctionLowering {
       }
     } else if (node.kind === 'ProcessArguments') {
       this.emit('push', node.includeProgram ? 1 : 0);
-      this.emit('host-io', machineIoName.get(node.kind));
-    } else if (machineIoName.has(node.kind)) {
+      this.emit('host-io', 'process_arguments');
+    } else {
+      const operation = machineIoName(node.kind, this.target);
+      if (!operation) {
+        throw unsupported(`a ${node.kind} value`);
+      }
+      if (
+        node.kind === 'WriteFileBytes' &&
+        !['array', 'array<integer>'].includes(node.arguments[1]?.type)
+      ) {
+        throw unsupported('writing a file from a non-integer byte array');
+      }
       for (const argument of node.arguments) {
         this.value(argument);
       }
-      this.emit('host-io', machineIoName.get(node.kind));
-    } else {
-      throw unsupported(`a ${node.kind} value`);
+      this.emit('host-io', operation);
     }
   }
 
@@ -432,9 +551,28 @@ class FunctionLowering {
     if (!callee) {
       throw unsupported(`a call to the unknown function "${node.callee}"`);
     }
-    node.arguments.forEach((argument, index) =>
-      this.valueAs(argument, callee.parameters[index]?.type)
-    );
+    const argumentsToLower = node.arguments.slice();
+    if (supportsMachineArrayParameters(this.target)) {
+      callee.parameters.forEach(({ type }, index) => {
+        const argument = argumentsToLower[index];
+        if (!isNumericArrayType(type) || argument?.type === type) {
+          return;
+        }
+        if (
+          argument?.kind === 'ArrayLiteral' &&
+          argument.elements.length === 0
+        ) {
+          argumentsToLower[index] = { ...argument, type };
+          return;
+        }
+        throw unsupported(
+          `argument ${index + 1} of "${node.callee}" as ${type}`
+        );
+      });
+    }
+    argumentsToLower.forEach((argument, index) => {
+      this.valueAs(argument, callee.parameters[index]?.type);
+    });
     this.emit('call', node.callee, node.arguments.length);
   }
 
@@ -587,7 +725,14 @@ export function lowerProgram(program, { target } = {}) {
       const supported = hostIo
         ? ['integer', 'real', 'text']
         : ['integer', 'real'];
-      if (parameter.type && !supported.includes(parameter.type)) {
+      if (
+        parameter.type &&
+        !supported.includes(parameter.type) &&
+        !(
+          supportsMachineArrayParameters(target) &&
+          isNumericArrayType(parameter.type)
+        )
+      ) {
         throw unsupported(
           `the ${parameter.type} parameter "${parameter.name}"`
         );
@@ -600,12 +745,20 @@ export function lowerProgram(program, { target } = {}) {
       item.parameters,
       functions.get(item.name).returns,
       functions,
-      hostIo
+      target,
+      item.body
     );
     lowering.block(item.body);
     return lowering.finish(item.comments);
   });
-  const main = new FunctionLowering('main', [], false, functions, hostIo);
+  const main = new FunctionLowering(
+    'main',
+    [],
+    false,
+    functions,
+    target,
+    program.main
+  );
   main.block(program.main);
   return {
     comments: program.comments ?? [],

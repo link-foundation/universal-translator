@@ -161,6 +161,35 @@ console.log(pick(word, 1));`);
   });
 });
 
+describe('Rust text return lifetimes', () => {
+  it('owns returned text when a borrowed result has no unique input lifetime', () => {
+    const source = `function label(value: number): string {
+  if (value < 0) {
+    return 'negative';
+  }
+  return 'nonnegative';
+}
+function choose(left: string, right: string, first: boolean): string {
+  if (first) {
+    return left;
+  }
+  return right;
+}
+console.log(choose(label(-1), label(0), false));`;
+    const meta = translator.toMeta(source, 'typescript');
+    const written = rust(source);
+    expect(written).toContain('fn label(value: i64) -> String {');
+    expect(written).toContain(
+      'fn choose(left: &str, right: &str, first: bool) -> String {'
+    );
+    expect(written).toContain('return String::from(left);');
+    expect(written).toContain('choose(&label(-1), &label(0), false)');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'rust'))
+    ).toBeUndefined();
+  });
+});
+
 describe('Rust owned texts, read', () => {
   it('reads the owned spellings as the texts they hold', () => {
     const source = example('texts/owned-spellings.rs');

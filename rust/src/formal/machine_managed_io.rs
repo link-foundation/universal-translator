@@ -2,6 +2,12 @@ use super::lowering::Instruction;
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{ReadRule, exact, fixed, rule};
 
+pub(super) const CIL_ERROR_STREAM: &str =
+    "call class [System.Runtime]System.IO.TextWriter [System.Console]System.Console::get_Error()";
+pub(super) fn cil_write_error(method: &str) -> String {
+    format!("callvirt instance void [System.Runtime]System.IO.TextWriter::{method}(string)")
+}
+
 #[derive(Clone, Copy)]
 pub(super) enum ManagedAbi {
     Cil,
@@ -30,7 +36,8 @@ impl ManagedAbi {
         let arity = if print {
             1
         } else {
-            HostIo::from_name(name)
+            HostIo::all_native()
+                .find(|operation| operation.name() == name)
                 .expect("known host operation")
                 .parameters()
         };
@@ -89,7 +96,7 @@ impl ManagedAbi {
                 vec![Instruction::PrintTextValue],
             ),
         ];
-        rules.extend(HostIo::all().map(|operation| {
+        rules.extend(HostIo::all_native().map(|operation| {
             fixed(
                 &[exact(&self.call(operation.name()))],
                 vec![Instruction::HostIo(operation)],

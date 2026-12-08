@@ -1,4 +1,8 @@
 //! Nullable SQL operations remain distinct from host-language operations.
+use super::tree::MAX_SAFE_INTEGER;
+use super::{Node, Value, walk};
+use std::collections::BTreeMap;
+
 pub(crate) fn binary(operator: &str) -> bool {
     matches!(
         operator,
@@ -25,4 +29,205 @@ pub(crate) fn unary(operator: &str) -> bool {
         operator,
         "not" | "negate" | "isTrue" | "isFalse" | "isNotTrue" | "isNotFalse"
     )
+}
+
+// SQLite's shell may escape ASCII controls other than tabs and line feeds.
+pub(crate) fn writes_unescaped(value: &str) -> bool {
+    !value
+        .bytes()
+        .any(|byte| byte < 32 && !matches!(byte, b'\n' | b'\t'))
+}
+
+pub(crate) fn printed_literal(statement: &Node) -> Option<&str> {
+    if !matches!(statement.kind.as_str(), "Print" | "PrintError")
+        || statement.flag("newline").is_none()
+    {
+        return None;
+    }
+    let node = statement.node("value").filter(|value| value.is("Text"))?;
+    let value = node.str("value")?;
+    writes_unescaped(value).then_some(value)
+}
+
+fn is_layout(node: &Node) -> bool {
+    matches!(node.kind.as_str(), "Comment" | "Blank")
+}
+
+fn is_text_length(node: &Node) -> bool {
+    matches!(node.kind.as_str(), "TextLength" | "TextUtf8Length")
+}
+
+pub(crate) fn is_selection(statement: &Node) -> bool {
+    let Some(expression) = statement.node("expression") else {
+        return false;
+    };
+    if !statement.is("Evaluate") || !expression.is("Query") {
+        return false;
+    }
+    // Core text length operations are available in standalone script output.
+    let mut has_text_length = false;
+    walk(expression, |part| has_text_length |= is_text_length(part));
+    !has_text_length
+}
+
+pub(crate) fn text_value(node: &Node) -> Option<&str> {
+    node.is("Text").then(|| node.str("value")).flatten()
+}
+
+pub(crate) fn printed_length(statement: &Node) -> Option<(&str, &str)> {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
+        return None;
+    }
+    let value = statement.node("value")?;
+    let [argument]: [&Node; 1] = value.nodes("arguments").try_into().ok()?;
+    is_text_length(value)
+        .then(|| Some((value.kind.as_str(), text_value(argument)?)))
+        .flatten()
+}
+
+fn safe_integer(value: f64) -> Option<f64> {
+    (value.abs() <= MAX_SAFE_INTEGER
+        && value.fract() == 0.0
+        && !(value == 0.0 && value.is_sign_negative()))
+    .then_some(value)
+}
+
+// Prove that SQLite integer arithmetic and binary64 arithmetic agree at
+// every step. Emit the original expression, keeping its recursive meaning.
+fn portable_integer_result(expression: &Node) -> Option<f64> {
+    if expression.is("Number") && expression.str("type") != Some("real") {
+        return safe_integer(expression.number("value")?);
+    }
+    let operator = expression.str("operator")?;
+    if expression.is("Unary") && operator == "negate" {
+        return safe_integer(-portable_integer_result(expression.node("operand")?)?);
+    }
+    if !expression.is("Binary") {
+        return None;
+    }
+    let left = portable_integer_result(expression.node("left")?)?;
+    let right = portable_integer_result(expression.node("right")?)?;
+    safe_integer(match operator {
+        "add" => left + right,
+        "subtract" => left - right,
+        "multiply" => left * right,
+        "remainder" => left % right,
+        _ => return None,
+    })
+}
+
+pub(crate) fn printed_integer(statement: &Node) -> Option<&Node> {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
+        return None;
+    }
+    let value = statement.node("value")?;
+    portable_integer_result(value).map(|_| value)
+}
+
+pub(crate) fn is_output(statement: &Node) -> bool {
+    printed_literal(statement).is_some()
+        || printed_length(statement).is_some()
+        || printed_integer(statement).is_some()
+}
+
+fn inline_output(statement: &Node, bindings: &BTreeMap<&str, &Node>) -> Option<Node> {
+    if is_layout(statement) || is_output(statement) {
+        return Some(statement.clone());
+    }
+    let value = statement.node("value")?;
+    let [argument]: [&Node; 1] = value.nodes("arguments").try_into().ok()?;
+    if !statement.is("Print") || !argument.is("Name") {
+        return None;
+    }
+    let bound = bindings.get(argument.str("name")?)?;
+    let result = statement.clone().with(
+        "value",
+        value.clone().with("arguments", vec![(*bound).clone()]),
+    );
+    printed_length(&result)?;
+    Some(result)
+}
+
+fn inline_call(statement: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Vec<Node>> {
+    if is_layout(statement) || is_output(statement) {
+        return Some(vec![statement.clone()]);
+    }
+    let call = statement.node("expression")?;
+    if !statement.is("Evaluate") || !call.is("Call") {
+        return None;
+    }
+    let function = functions.get(call.str("callee")?)?;
+    let parameters = function.nodes("parameters");
+    let arguments = call.nodes("arguments");
+    if parameters.len() != arguments.len() || arguments.iter().any(|arg| text_value(arg).is_none())
+    {
+        return None;
+    }
+    let bindings = parameters
+        .into_iter()
+        .zip(arguments)
+        .map(|(parameter, value)| Some((parameter.str("name")?, value)))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    function
+        .node("body")?
+        .nodes("statements")
+        .into_iter()
+        .map(|item| inline_output(item, &bindings))
+        .collect()
+}
+
+fn output_statements(program: &Node) -> Option<Vec<Node>> {
+    let functions = program.nodes("functions");
+    let main = program.node("main")?;
+    if functions.is_empty()
+        || !main.nodes("parameters").is_empty()
+        || !program.nodes("definitions").is_empty()
+        || !program.nodes("imports").is_empty()
+    {
+        return None;
+    }
+    let mut by_name = BTreeMap::new();
+    for function in functions {
+        if !function.is("Function")
+            || function.str("returnType") != Some("nothing")
+            || function
+                .get("comments")
+                .and_then(Value::as_list)
+                .is_some_and(|comments| !comments.is_empty())
+            || function.node("body").is_none()
+            || function
+                .nodes("parameters")
+                .iter()
+                .any(|p| p.str("type") != Some("text"))
+            || function.fields.keys().any(|field| {
+                !matches!(
+                    field.as_str(),
+                    "name" | "parameters" | "returnType" | "body" | "comments" | "blankAfter"
+                )
+            })
+            || by_name.insert(function.str("name")?, function).is_some()
+        {
+            return None;
+        }
+    }
+    let mut outputs = Vec::new();
+    for statement in main.nodes("statements") {
+        outputs.extend(inline_call(statement, &by_name)?);
+    }
+    Some(outputs)
+}
+
+// For SQLite scripts, substitute literal arguments in single-effect output
+// statements. The order and number of output effects stay fixed.
+pub(crate) fn lower_output(program: Node) -> Node {
+    let Some(statements) = output_statements(&program) else {
+        return program;
+    };
+    let Some(main) = program.node("main") else {
+        return program;
+    };
+    let main = main.clone().with("statements", statements);
+    program
+        .with("functions", Vec::<Node>::new())
+        .with("main", main)
 }

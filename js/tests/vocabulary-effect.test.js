@@ -85,7 +85,6 @@ const unshown = {
   fortran: ['types.integer', 'types.text', 'types.boolean', 'types.nothing'],
   ada: ['types.nothing'],
   vb: ['types.nothing'],
-  bash: ['variableSigil'],
   lean: ['assignment', 'operators.concatenate', 'types.nothing'],
   rocq: ['lineComment', 'assignment', 'operators.notEqual', 'types.nothing'],
 };

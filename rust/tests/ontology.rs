@@ -12,11 +12,1046 @@ use universal_translator::meta::ontology::{
     validate_support,
 };
 use universal_translator::translator::{languages, meaning_difference, support_groups};
-use universal_translator::{Mode, Options, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 fn example(task: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/programs/{task}.js"));
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+#[test]
+fn preserves_literal_writes_to_stdout_and_stderr_independently() {
+    let translator = Translator::new();
+    let source = r#"
+console.log("out");
+console.error("error");
+process.stderr.write("café {raw}");
+"#;
+    let terms = terms_of(&translator.to_meta(source, "javascript").unwrap());
+    for term in [
+        "Print",
+        "PrintError",
+        "library-print-line",
+        "library-print-error-line",
+        "library-print-error",
+    ] {
+        assert!(terms.contains(term), "{term}");
+    }
+    let controlled = universal_translator::natural::natural_language_ids();
+    for target in ["python", "rust", "java", "csharp", "dart", "wat", "jvm"]
+        .into_iter()
+        .chain(controlled)
+    {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{target}: {:?}", result.differences);
+    }
+    let wrong_stream = source.replace("console.error", "console.log");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&wrong_stream), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!result.equivalent);
+}
+
+#[test]
+fn ignores_stderr_names_bound_to_local_parameters() {
+    let translator = Translator::new();
+    for (root, call) in [
+        ("console", "console.error"),
+        ("process", "process.stderr.write"),
+    ] {
+        let source = format!("function write({root}) {{ {call}(\"custom\"); }}");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        assert!(!terms_of(&meta).contains("PrintError"), "{call}");
+    }
+}
+
+#[test]
+fn preserves_explicit_python_print_destinations() {
+    let translator = Translator::new();
+    let source = r#"import sys
+print("error", file=sys.stderr)
+print("café", "{raw}", sep=": ", end="", file=sys.stderr)
+print("out", file=sys.stdout)
+print("default", file=None)
+"#;
+    let translation = r#"console.error("error");
+process.stderr.write("café: {raw}");
+console.log("out");
+console.log("default");
+"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "python"),
+        (Some(translation), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for program in [
+        "print(\"elsewhere\", file=handle)\n",
+        "import sys\ndef f(sys):\n  print(\"custom\", file=sys.stderr)\n",
+    ] {
+        let terms = terms_of(&translator.to_meta(program, "python").unwrap());
+        assert!(!terms.contains("Print"), "{program}");
+        assert!(!terms.contains("PrintError"), "{program}");
+    }
+}
+
+#[test]
+fn preserves_standard_error_through_dialect_specific_destinations() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = r#"process.stdout.write("out");
+console.error("err");
+process.stderr.write("café 'raw'%\\n");"#;
+    for language in ["ada", "bash", "matlab"] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    for (language, input) in [
+        ("bash", "printf '%s' \"$value\" >&2\n"),
+        (
+            "bash",
+            "printf() { echo different; }\nprintf '%s' 'literal' >&2\n",
+        ),
+        ("matlab", "fprintf(2, '%d', 'text');\n"),
+    ] {
+        let error = translator.to_meta(input, language).unwrap_err();
+        assert!(error.to_string().contains("standard error"), "{error}");
+    }
+}
+
+#[test]
+fn preserves_pascal_and_fortran_diagnostic_text_streams() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    for (language, mixed) in [
+        (
+            "fortran",
+            "let ut_error_unit = 7;\nconsole.log(\"out\");\nprocess.stderr.write(\"café {raw}\");",
+        ),
+        (
+            "pascal",
+            "console.log(\"out\");\nprocess.stderr.write(\"café {raw}\\r\\n\\0\");",
+        ),
+    ] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    let unsupported = task["sources"]["fortran"]
+        .as_str()
+        .unwrap()
+        .replace("(A)", "(I0)");
+    let error = translator.to_meta(&unsupported, "fortran").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("standard error requires the (A) text format"),
+        "{error}"
+    );
+}
+
+#[test]
+fn preserves_literal_standard_error_in_lean_zig_and_cil() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = "console.log(\"out\");\nconsole.error(\"err\");\nprocess.stderr.write(\"café {raw} 😃\\0\");\n";
+    for language in ["lean", "zig", "cil"] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    for (language, original, replacement, expected) in [
+        (
+            "zig",
+            "Goodbye, World!",
+            "{d}",
+            "standard error requires a literal text format",
+        ),
+        ("cil", "get_Error", "get_Out", "unknown instruction"),
+    ] {
+        let source = task["sources"][language]
+            .as_str()
+            .unwrap()
+            .replace(original, replacement);
+        let error = translator.to_meta(&source, language).unwrap_err();
+        assert!(error.to_string().contains(expected), "{error}");
+    }
+}
+
+#[test]
+fn preserves_standard_error_through_the_rocq_host_runtime() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let source = task["sources"]["rocq"].as_str().unwrap();
+    let mixed = r#"function report() { console.error("error"); }
+process.stdout.write("out");
+report();
+process.stderr.write("café {raw} 😃\0");
+console.log("tail");"#;
+    for (input, output) in [
+        ((source, "rocq"), (task["source"].as_str(), "javascript")),
+        ((mixed, "javascript"), (None, "rocq")),
+    ] {
+        let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let without_library = source.replace("Load common_library_io.\n", "");
+    let error = translator.to_meta(&without_library, "rocq").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("standard error requires Load common_library_io"),
+        "{error}"
+    );
+}
+
+#[test]
+fn preserves_literal_standard_error_through_opengml_console_file_handles() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let source = task["sources"]["gml"].as_str().unwrap();
+    let mixed = r#"process.stdout.write("out");
+console.error("error");
+process.stderr.write("café 'quoted' \"text\" \\n");
+console.log("tail");"#;
+    for (input, output) in [
+        ((source, "gml"), (task["source"].as_str(), "javascript")),
+        ((mixed, "javascript"), (None, "gml")),
+    ] {
+        let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let changed_handle = source.replace("file_text_close(err)", "file_text_close(other)");
+    let parsed = translator.to_meta(&changed_handle, "gml").unwrap();
+    assert!(!terms_of(&parsed).contains("PrintError"));
+}
+
+#[test]
+fn preserves_literal_standard_error_scoped_by_sqlite_output_directives() {
+    let translator = Translator::new();
+    let source = r#"SELECT 'out';
+.output stderr
+SELECT 'error'; SELECT 'again';
+.separator "|" ""
+SELECT 'café ''quoted''';
+.output stdout
+SELECT 'tail';"#;
+    let reference = r#"console.log("out");
+console.error("error");
+console.error("again");
+process.stderr.write("café 'quoted'");
+process.stdout.write("tail");"#;
+    for (input, output) in [
+        ((source, "sql"), (Some(reference), "javascript")),
+        ((reference, "javascript"), (None, "sql")),
+    ] {
+        let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    for unsupported in [
+        ".output log.txt\nSELECT 'error';",
+        ".output stderr\nSELECT 'error'\n.output stdout",
+        ".output stderr\nSELECT * FROM named_table;",
+        ".output stderr\nSELECT 1;",
+    ] {
+        let error = translator.to_meta(unsupported, "sql").unwrap_err();
+        assert!(error.to_string().contains("SQL"), "{error}");
+    }
+}
+
+#[test]
+fn preserves_literal_standard_error_in_perl_r_and_swift() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    for language in ["perl", "r", "swift"] {
+        let fragment = if language == "r" {
+            "café {raw} 😃"
+        } else {
+            "café {raw} 😃\\0"
+        };
+        let mixed = format!(
+            "console.log(\"out\");\nconsole.error(\"err\");\nprocess.stderr.write(\"{fragment}\");\n"
+        );
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed.as_str(), "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    let r_file = translator
+        .to_meta("cat(\"file body\", file = dest)\n", "r")
+        .unwrap();
+    assert!(!terms_of(&r_file).contains("Print"));
+    assert!(!terms_of(&r_file).contains("PrintError"));
+    let error = translator
+        .to_meta("CORE::print STDERR CORE::pack(\"H*\", \"ff\");\n", "perl")
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("standard error requires literal UTF-8"),
+        "{error}"
+    );
+}
+
+#[test]
+fn preserves_literal_standard_error_through_native_stream_arguments() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = "console.log(\"out\");\nprocess.stderr.write(\"café {raw}\");\n";
+    for language in ["c", "cpp", "go", "julia", "lua", "objc", "php", "ruby"] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    let stdout = task["sources"]["c"]
+        .as_str()
+        .unwrap()
+        .replace("stderr", "stdout");
+    let meta = translator.to_meta(&stdout, "c").unwrap();
+    assert!(!terms_of(&meta).contains("PrintError"));
+}
+
+#[test]
+fn distinguishes_kotlin_and_dart_writes_from_line_output() {
+    let translator = Translator::new();
+    let expected = "process.stdout.write(\"*\");\nconsole.log(\"\");\n";
+    for (language, source) in [
+        ("kotlin", "fun main() {\n  print(\"*\")\n  println()\n}\n"),
+        (
+            "dart",
+            "import \"dart:io\";\nvoid main() {\n  stdout.write(\"*\");\n  stdout.writeln();\n}\n",
+        ),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, language),
+            (Some(expected), "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{language}: {:?}", result.differences);
+    }
+}
+
+#[test]
+fn reads_nested_zig_ranges_with_an_exclusive_upper_bound() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/loops-for/triangle.zig");
+    let expected = r#"
+for (let length = 1; length < 6; length++) {
+    for (let zigUnused0 = 0; zigUnused0 < length; zigUnused0++) {
+        process.stdout.write("*");
+    }
+    console.log("");
+}
+"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "zig"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+
+    for bounds in ["6..1", "0..limit", "1..length"] {
+        let source = format!("for (0..5) |length| {{ for ({bounds}) |_| {{}} }}");
+        let error = translator
+            .translate(&source, "zig", "javascript", Mode::Literal)
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Zig for requires an ordered portable integer range"),
+            "{error}"
+        );
+    }
+
+    let collision = r#"const zig_unused0: i64 = 3;
+for (0..2) |_| { out.print("{d}\n", .{zig_unused0}) catch {}; }"#;
+    let output = translator
+        .translate(collision, "zig", "javascript", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("for (let zigUnused1 = 0; zigUnused1 < 2; zigUnused1++)"));
+}
+
+#[test]
+fn preserves_both_gamemaker_remainder_spellings_at_native_precedence() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/gml-remainder.gml");
+    let expected = r#"
+console.log(3 + -8 % (3 * 2));
+console.log(3 + -8 % (3 * 2));
+console.log(3 + (-8 % 3) * 2);"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "gml"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let round_trip = check_equivalence(
+        &translator,
+        (expected, "javascript"),
+        (None, "gml"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(round_trip.equivalent, "{:?}", round_trip.differences);
+}
+
+#[test]
+fn round_trips_bounded_gamemaker_loops_that_build_a_line() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/loops-for/triangle.gml");
+    let canonical = r#"
+for (let width = 1; width < 6; width++) {
+    for (let column = 0; column < width; column++) {
+        process.stdout.write("*");
+    }
+    console.log("");
+}
+"#;
+    for (input, from, expected, to) in [
+        (source, "gml", Some(canonical), "javascript"),
+        (canonical, "javascript", None, "gml"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (expected, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let collision = format!("const utLine0 = \"keep\";\n{canonical}\nconsole.log(utLine0);");
+    let output = translator
+        .translate(&collision, "javascript", "gml", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("var utLine1 = \"\";"));
+    let reused = format!("{source}\nshow_debug_message(row);");
+    let output = translator
+        .translate(&reused, "gml", "javascript", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("console.log(row);"));
+    for input in [
+        canonical.replace("width < 6", "width < 9007199254740991"),
+        canonical.replace("write(\"*\")", "write(compute())"),
+        canonical.replace("console.log(\"\");", ""),
+    ] {
+        let error = translator
+            .translate(&input, "javascript", "gml", Mode::Literal)
+            .unwrap_err();
+        assert!(error.to_string().contains("writes whole lines only"));
+    }
+}
+
+#[test]
+fn preserves_gamemaker_stdout_fragments_and_leaves_other_file_writes_intact() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/hello-no-newline/greeting.gml");
+    let canonical = r#"process.stdout.write("Goodbye, World!");"#;
+    let mixed = r#"process.stdout.write("café"); console.log("😀"); process.stdout.write("end");"#;
+    for (input, from, translation, to) in [
+        (source, "gml", Some(canonical), "javascript"),
+        (mixed, "javascript", None, "gml"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (translation, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    for other in [
+        source.replace("/dev/stdout", "other.txt"),
+        source.replace(
+            "file_text_write_string(destination",
+            "file_text_write_string(other",
+        ),
+        source.replace("file_text_close(destination);", ""),
+    ] {
+        let output = translator
+            .translate(&other, "gml", "javascript", Mode::Literal)
+            .unwrap();
+        assert!(output.contains("file_text_write_string"));
+    }
+}
+
+#[test]
+fn round_trips_ada_fragments_with_explicit_standard_output() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/hello-no-newline/main.adb");
+    let canonical = r#"process.stdout.write("Goodbye, World!");"#;
+    let mixed =
+        r#"process.stdout.write("start"); console.log("middle"); process.stdout.write("end");"#;
+    for (input, from, translation, to) in [
+        (source, "ada", Some(canonical), "javascript"),
+        (mixed, "javascript", None, "ada"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (translation, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let other_stream = source.replace("Standard_Output", "Other_Stream");
+    let output = translator
+        .translate(&other_stream, "ada", "javascript", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("Other_Stream"));
+}
+
+#[test]
+fn reads_pure_conditional_rocq_definitions_and_fixpoints() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/rocq-conditional-result.v");
+    let expected = r#"
+function identity(value) { return value; }
+function absolute(value) { if (value < 0) { return -value; } else { return value; } }
+function countDown(value) { if (value <= 0) { return absolute(value); } else { return 1 + countDown(value - 1); } }
+console.log(identity(7));
+console.log(countDown(4));
+console.log(countDown(-2));"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "rocq"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn sqlite_script_output_preserves_literal_lines() {
+    let translator = Translator::new();
+    let sql = ".separator \"|\" \"\"\nSELECT 'part';\n.separator \"|\" \"\\n\"\nSELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';";
+    let javascript = r#"process.stdout.write("part");
+console.log("it's café 🌍 | C:\\tmp");
+console.log("a\tb\nc");
+console.log("");"#;
+    let expected = translator.to_meta(javascript, "javascript").unwrap();
+    let read = translator.to_meta(sql, "sql").unwrap();
+    assert_eq!(meaning_difference(&expected, &read), None);
+    let written = translator
+        .translate(javascript, "javascript", "sql", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&written, "sql").unwrap()),
+        None
+    );
+    for sql in [
+        "SELECT 1.0;",
+        "SELECT 9007199254740992;",
+        "SELECT 9007199254740991 + 1 - 1;",
+        "SELECT 1 % 0;",
+        "SELECT 3 / 2;",
+        "SELECT 'left', 'right';",
+        "SELECT 'text' WHERE 0;",
+        "SELECT 'a\u{1b}b';",
+        "SELECT 'text'; SELECT 'one' FROM people;",
+    ] {
+        assert!(translator.to_meta(sql, "sql").is_err(), "{sql}");
+    }
+    for javascript in [
+        r#"console.log("a\x00b");"#,
+        r#"console.log("a\rb");"#,
+        "console.log(1.5);",
+        "console.log(-0);",
+        "console.log(-4 % 2);",
+        "console.log(-1 * 0);",
+        "console.log(9007199254740991 + 1 - 1);",
+    ] {
+        assert!(
+            translator
+                .translate(javascript, "javascript", "sql", Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("non-query-program"),
+            "{javascript}"
+        );
+    }
+}
+
+#[test]
+fn preserves_increment_and_decrement_in_c_style_prefix_loop_updates() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/for-prefix-updates.c");
+    let postfix = source.replace("++i", "i++").replace("--i", "i--");
+    let meta = translator.to_meta(source, "c").unwrap();
+    let other = translator.to_meta(&postfix, "c").unwrap();
+    assert_eq!(meaning_difference(&meta, &other), None);
+    assert!(terms_of(&meta).contains("CountingLoop"));
+    assert!(terms_of(&meta).contains("While"));
+}
+
+#[test]
+fn reads_consecutive_bash_positional_declarations_as_one_function_signature() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/bash-positional-bindings.sh");
+    let expected = "function weightedSum(first, second, third) { return first * 100 + second * 10 + third; }\nconsole.log(weightedSum(3, 1, 4));";
+    let result = check_equivalence(
+        &translator,
+        (source, "bash"),
+        (Some(expected), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let translated = translator
+        .translate(source, "bash", "javascript", Mode::default())
+        .unwrap();
+    assert!(translated.contains("Keep the second and third arguments"));
+    let reordered = source.replace("second=$2", "second=$3");
+    assert!(
+        translator
+            .to_meta(&reordered, "bash")
+            .unwrap_err()
+            .to_string()
+            .contains("Expected Bash positional argument $2")
+    );
+}
+
+#[test]
+fn evaluates_ada_object_initializers_in_declaration_order_before_begin() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/ada_initialized_locals.adb");
+    let translation = "function scale(input) { let shifted = input + 2; const doubled = shifted * 2; shifted = doubled + 1; return shifted; }\nconst bonus = 3;\nconsole.log(scale(4) + bonus);";
+    let result = check_equivalence(
+        &translator,
+        (source, "ada"),
+        (Some(translation), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn preserves_pascal_function_results_across_writes_and_bare_exit() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/pascal_named_result.pas");
+    let translation = "function score(input, pascalResult) { let pascalResult2 = 0; pascalResult2 = input + pascalResult; if (input === 3) { return pascalResult2; } console.log(input); pascalResult2 += input; return pascalResult2; }\nconsole.log(score(3, 2));\nconsole.log(score(7, 2));";
+    let result = check_equivalence(
+        &translator,
+        (source, "pascal"),
+        (Some(translation), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn preserves_the_first_match_and_fallback_of_an_expressionless_go_switch() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/go-switch.go");
+    let result = check_equivalence(
+        &translator,
+        (source, "go"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let javascript = result.translation;
+    assert!(javascript.contains("else if (matches(\"later case\", true))"));
+    let invalid = "package main\nfunc main() { switch { case true: fallthrough; case false: } }";
+    let found = translator.to_meta(invalid, "go").unwrap_err().to_string();
+    assert!(
+        found.contains("Unsupported Go statement \"fallthrough\""),
+        "{found}"
+    );
+}
+
+#[test]
+fn lowers_fortran_logical_if_actions_to_the_same_branches_as_block_if() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/100-doors/doors.f90");
+    let expanded = source
+        .replace(
+            ") is_open = .not. is_open",
+            ") then\n        is_open = .not. is_open\n      end if",
+        )
+        .replace(
+            ") print '(i0)', door",
+            ") then\n      print '(i0)', door\n    end if",
+        );
+    let meta = translator.to_meta(source, "fortran").unwrap();
+    let other = translator.to_meta(&expanded, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &other), None);
+    assert!(terms_of(&meta).contains("If"));
+}
+
+#[test]
+fn keeps_then_mandatory_after_fortran_else_if() {
+    let source = "program main\n\
+      if (.false.) then\n\
+        print '(i0)', 1\n\
+      else if (.true.) print '(i0)', 2\n\
+      end if\n\
+    end program main\n";
+    let error = Translator::new().to_meta(source, "fortran").unwrap_err();
+    assert!(error.to_string().contains("Expected \"then\""), "{error}");
+}
+
+#[test]
+fn preserves_the_visible_fortran_do_variable_on_normal_completion() {
+    let translator = Translator::new();
+    let source = "program progression\n  implicit none\n  integer :: term\n\
+      do term = 7, 0, -2\n    print '(i0)', term\n  end do\n\
+      print '(i0)', term\nend program progression\n";
+    let expanded = source
+        .replace("do term = 7, 0, -2", "term = 7\n  do while (term >= 0)")
+        .replace("  end do", "    term = term - 2\n  end do");
+    let meta = translator.to_meta(source, "fortran").unwrap();
+    let expanded = translator.to_meta(&expanded, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &expanded), None);
+    for invalid in ["7, 0, 0", "7, 0, term", "2147483646, 2147483647, 2"] {
+        let error = translator
+            .to_meta(&source.replace("7, 0, -2", invalid), "fortran")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("nonzero default-integer literal controls"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn round_trips_signed_literal_julia_ranges_and_rejects_unsafe_bounds() {
+    let translator = Translator::new();
+    let source = "for term in 7:-2:0\n    println(term)\nend\n";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let left = translator.to_meta(source, "julia").unwrap();
+    let right = translator.to_meta(python, "python").unwrap();
+    assert_eq!(meaning_difference(&left, &right), None);
+    let written = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "julia"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(written.equivalent, "{:?}", written.differences);
+    assert!(written.translation.contains("7:-2:0"));
+    for invalid in ["7:0:0", "7:-2.0:0", "7:stride:0", "0:2:9007199254740991"] {
+        let error = translator
+            .to_meta(&source.replace("7:-2:0", invalid), "julia")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Julia stepped ranges require literal safe integer bounds"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn round_trips_kotlin_down_to_progressions_with_a_positive_step_magnitude() {
+    let translator = Translator::new();
+    let source = "fun main() { for (term in 7 downTo 0 step 2) { println(term) } }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let left = translator.to_meta(source, "kotlin").unwrap();
+    let right = translator.to_meta(python, "python").unwrap();
+    assert_eq!(meaning_difference(&left, &right), None);
+    let written = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "kotlin"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(written.equivalent, "{:?}", written.differences);
+    assert!(written.translation.contains("7 downTo 0 step 2"));
+    for invalid in ["0", "-2", "2.0", "stride", "2147483648"] {
+        let error = translator
+            .to_meta(
+                &source.replace("step 2", &format!("step {invalid}")),
+                "kotlin",
+            )
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Kotlin stepped ranges require literal Int bounds"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn round_trips_signed_scala_steps_in_both_editions_and_enforces_range_size() {
+    let translator = Translator::new();
+    let source = "object Main { def main(args: Array[String]): Unit = {\n\
+        for (term <- 7 to 0 by -2) { println(term) } } }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let expected = translator.to_meta(python, "python").unwrap();
+    for edition in ["scala", "scala@2.9"] {
+        let actual = translator.to_meta(source, edition).unwrap();
+        assert_eq!(meaning_difference(&expected, &actual), None);
+        let written = check_equivalence(
+            &translator,
+            (python, "python"),
+            (None, edition),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(written.equivalent, "{:?}", written.differences);
+        assert!(written.translation.contains("7L until -1L by -2L"));
+        for invalid in ["7 to 0 by 0", "7 to 0 by stride", "0L to 4294967294L by 2L"] {
+            let error = translator
+                .to_meta(&source.replace("7 to 0 by -2", invalid), edition)
+                .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("Scala stepped ranges require literal safe integer controls"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
+fn round_trips_swift_stride_calls_and_validates_the_integer_controls() {
+    let translator = Translator::new();
+    let swift = "for term in Swift.stride(from: 7, through: 0, by: -2) { print(term) }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let source = translator.to_meta(python, "python").unwrap();
+    let target = translator.to_meta(swift, "swift").unwrap();
+    assert_eq!(meaning_difference(&source, &target), None);
+    let written = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "swift"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(written.equivalent, "{:?}", written.differences);
+    assert!(
+        written
+            .translation
+            .contains("Swift.stride(from: 7, to: -1, by: -2)")
+    );
+    for invalid in ["0", "sideEffect()", "0.5"] {
+        let error = translator
+            .to_meta(&swift.replace("by: -2", &format!("by: {invalid}")), "swift")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Swift stepped ranges require literal safe integer bounds")
+        );
+    }
+    let error = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "swift@1"),
+        Options::default(),
+    )
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("swift@1 does not support stepped-range")
+    );
+}
+
+#[test]
+fn round_trips_signed_ruby_numeric_steps_and_preserves_ordinary_range_each() {
+    let translator = Translator::new();
+    let ruby = "(-4...8).step(3) do |term|\n  puts term\nend";
+    let python = "for term in range(-4, 8, 3):\n    print(term)\n";
+    let source = translator.to_meta(python, "python").unwrap();
+    let written = translator.to_meta(ruby, "ruby").unwrap();
+    assert_eq!(meaning_difference(&source, &written), None);
+    let descending = check_equivalence(
+        &translator,
+        ("for term in range(7, 0, -2):\n    print(term)\n", "python"),
+        (None, "ruby"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(descending.equivalent, "{:?}", descending.differences);
+    assert!(descending.translation.contains("(7).step(1, -2) do |term|"));
+    let each = translator
+        .to_meta(&ruby.replace("step(3)", "each"), "ruby")
+        .unwrap();
+    let ordinary = translator
+        .to_meta("for term in range(-4, 8):\n    print(term)\n", "python")
+        .unwrap();
+    assert_eq!(meaning_difference(&ordinary, &each), None);
+    for invalid in ["0", "-3", "3.0", "size()"] {
+        let error = translator
+            .to_meta(
+                &ruby.replace("step(3)", &format!("step({invalid})")),
+                "ruby",
+            )
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Ruby numeric steps require literal safe integer controls")
+        );
+    }
+}
+
+#[test]
+fn round_trips_reversed_rust_integer_ranges_and_checks_step_by_controls() {
+    let translator = Translator::new();
+    let rust = "fn main() { for term in (0..8).rev().step_by(2usize) { println!(\"{}\", term); } }";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let source = translator.to_meta(python, "python").unwrap();
+    let written = translator.to_meta(rust, "rust").unwrap();
+    assert_eq!(meaning_difference(&source, &written), None);
+    let result = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "rust"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("(0i64..=7).rev().step_by(2)"));
+    for invalid in ["0", "-2", "2i64", "size()", "4294967296"] {
+        let error = translator
+            .to_meta(&rust.replace("2usize", invalid), "rust")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Rust stepped ranges require literal safe integer bounds")
+        );
+    }
+}
+
+#[test]
+fn round_trips_signed_matlab_colon_ranges_and_checks_integer_controls() {
+    let translator = Translator::new();
+    let matlab = "for term = 7:-2:0\n    fprintf('%d\\n', term);\nend\n";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let result = check_equivalence(
+        &translator,
+        (python, "python"),
+        (Some(matlab), "matlab"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let generated = check_equivalence(
+        &translator,
+        (python, "python"),
+        (None, "matlab"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(generated.equivalent, "{:?}", generated.differences);
+    assert!(generated.translation.contains("for term = 7:-2:0"));
+    for invalid in ["0", "2.0", "n", "2147483648"] {
+        let error = translator
+            .to_meta(&matlab.replace(":-2:", &format!(":{invalid}:")), "matlab")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("MATLAB stepped ranges require literal 32-bit integer controls")
+        );
+    }
+}
+
+#[test]
+fn round_trips_signed_r_sequences_and_gives_empty_ranges_an_empty_vector() {
+    let translator = Translator::new();
+    let r =
+        "for (term in base::seq.int(7L, 0L, by = -2L)) {\n    cat(term, \"\\n\", sep = \"\")\n}\n";
+    let python = "for term in range(7, -1, -2):\n    print(term)\n";
+    let result = check_equivalence(
+        &translator,
+        (python, "python"),
+        (Some(r), "r"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let empty = check_equivalence(
+        &translator,
+        ("for term in range(7, 8, -2):\n    print(term)\n", "python"),
+        (None, "r"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(empty.equivalent, "{:?}", empty.differences);
+    assert!(
+        empty
+            .translation
+            .contains("if (FALSE) base::seq.int(7L, 9L, by = -2L) else base::integer()")
+    );
+    for invalid in ["0L", "2L", "-2.0", "size()", "-2147483648L"] {
+        let error = translator
+            .to_meta(&r.replace("-2L", invalid), "r")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("R stepped sequences require integer controls")
+        );
+    }
 }
 
 #[test]
@@ -36,7 +1071,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
     let unresolved_record = format!("{point}\nconsole.log(Point);");
     for (source, from, to, concept) in [
         (
-            "// Print in JavaScript.\nconsole.log(1);",
+            "// Print in JavaScript.\nconsole.log(1.5);",
             "javascript",
             "sql",
             "non-query-program",
@@ -399,6 +1434,65 @@ fn machine_targets_round_trip_equality_of_host_io_text() {
 }
 
 #[test]
+fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
+    let translator = Translator::new();
+    for contract in [
+        include_str!("../../examples/rosetta/19.json"),
+        include_str!("../../examples/rosetta/96.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(contract).unwrap();
+        let expected = translator
+            .to_meta(task["source"].as_str().unwrap(), "javascript")
+            .unwrap();
+        for profile in universal_translator::natural::natural_language_ids() {
+            let source = task["sources"][profile].as_str().unwrap();
+            let meta = translator
+                .to_meta(source, profile)
+                .unwrap_or_else(|error| panic!("{profile}: {error}"));
+            assert_eq!(meaning_difference(&expected, &meta), None, "{profile}");
+        }
+    }
+}
+
+#[test]
+fn preserves_independent_rocq_literal_evaluation_as_exact_output() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-57-session/RocqLiteralOutput.v");
+    let expected = r#"console.log("He said \"café\". C:\\my folder\\new.\n");
+process.stdout.write("without newline");"#;
+    let actual = translator.to_meta(source, "rocq").unwrap();
+    let expected = translator.to_meta(expected, "javascript").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None);
+}
+
+#[test]
+fn reads_lean_unit_actions_outside_do_syntax() {
+    let translator = Translator::new();
+    for (action, line) in [
+        (
+            "IO.println \"Hello world!\"",
+            "console.log(\"Hello world!\");",
+        ),
+        (
+            "IO.print \"Hello world!\"",
+            "process.stdout.write(\"Hello world!\");",
+        ),
+        ("pure ()", ""),
+    ] {
+        let direct = format!("def main : IO Unit := {action}\n");
+        let block = format!("def main : IO Unit := do\n  {action}\n");
+        let emit = |source| {
+            translator
+                .translate(source, "lean", "javascript", Mode::default())
+                .unwrap()
+        };
+        let output = emit(&direct);
+        assert_eq!(output, emit(&block));
+        assert_eq!(output.trim(), line);
+    }
+}
+
+#[test]
 fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/lean-io-short-circuit.js");
@@ -407,11 +1501,11 @@ fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
         .from_meta(&meta, "lean", Some("javascript"), Mode::default())
         .unwrap();
     assert!(
-        lean.contains("_root_.andM (do return shouldRead)"),
+        lean.contains("_root_.andM (do return (shouldRead : Bool))"),
         "{lean}"
     );
     assert!(
-        lean.contains("_root_.orM (do return !shouldRead)"),
+        lean.contains("_root_.orM (do return (!shouldRead : Bool))"),
         "{lean}"
     );
     let back = translator.to_meta(&lean, "lean").unwrap();
@@ -515,10 +1609,10 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     );
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
-    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\n";
+    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\nfor letter in word:\n    print(letter)\n";
     assert_eq!(
         declined(text, "python", "bash"),
-        ["text-indexing", "text-length"]
+        ["text-character-iteration", "text-indexing"]
     );
     let error = translator
         .translate(text, "python", "bash", Mode::default())
@@ -526,7 +1620,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     assert!(
         error
             .to_string()
-            .starts_with("bash does not support text-indexing: "),
+            .starts_with("bash does not support text-character-iteration: "),
         "{error}"
     );
     // A language writes back what was read from it, and words describe
@@ -729,6 +1823,119 @@ console.log(Math.abs(4), abs(-4), values.length, len(values));
     let terms = terms_of(&translator.to_meta(&python, "python").unwrap());
     assert!(terms.contains("library-absolute-value"), "{terms:?}");
     assert!(terms.contains("library-array-length"), "{terms:?}");
+}
+
+#[test]
+fn keeps_the_c_array_bound_and_fills_omitted_initializer_elements_with_zero() {
+    let translator = Translator::new();
+    let translate = |declaration, format| {
+        let source = format!(
+            r#"int main(void) {{ {declaration} printf("{format}\n", values[3]); return 0; }}"#
+        );
+        translator.translate(&source, "c", "javascript", Mode::default())
+    };
+    for (declaration, format, expected) in [
+        (
+            "int values[4] = {0};",
+            "%d",
+            "const values = new Array(4).fill(0);",
+        ),
+        (
+            "int values[4] = {5, 0, 7};",
+            "%d",
+            "const values = new Array(4).fill(0);\nvalues[0] = 5;\nvalues[2] = 7;",
+        ),
+        (
+            "int values[4] = {1, 2, 3, 4};",
+            "%d",
+            "const values = [1, 2, 3, 4];",
+        ),
+        (
+            "int values[] = {1, 2, 3, 4};",
+            "%d",
+            "const values = [1, 2, 3, 4];",
+        ),
+        (
+            "double values[4] = {-0.0, 2.5};",
+            "%g",
+            "const values = new Array(4).fill(0.0);\nvalues[0] = -0.0;\nvalues[1] = 2.5;",
+        ),
+    ] {
+        let output = translate(declaration, format).unwrap();
+        assert!(output.contains(expected), "{output}");
+    }
+    let error = translate("int values[2] = {1, 2, 3};", "%d").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Too many elements in C array initializer"),
+        "{error}"
+    );
+}
+
+#[test]
+fn reads_fixed_rust_repeat_arrays_and_preserves_vector_growth() {
+    let translator = Translator::new();
+    for (array, emitted) in [
+        ("[\n7\n;\n3\n]", "new Array(3).fill(7)"),
+        ("[-7; 0]", "new Array(0).fill(-7)"),
+        ("[7,\n9,]", "[7, 9]"),
+        ("[]", "[]"),
+    ] {
+        let source =
+            format!(r#"fn main() {{ let values = {array}; println!("{{}}", values.len()); }}"#);
+        let output = translator
+            .translate(&source, "rust", "javascript", Mode::default())
+            .unwrap();
+        assert!(
+            output.contains(&format!("const values = {emitted};")),
+            "{output}"
+        );
+        assert!(output.contains("console.log(values.length);"), "{output}");
+    }
+
+    let vector =
+        "fn main() { let count = 3; let mut values = vec![\n7; count\n]; values.push(8); }";
+    let output = translator
+        .translate(vector, "rust", "javascript", Mode::default())
+        .unwrap();
+    assert!(
+        output.contains("const values = new Array(count).fill(7);"),
+        "{output}"
+    );
+    assert!(output.contains("values.push(8);"), "{output}");
+    let error = translator
+        .translate(
+            &vector.replace("vec![\n7; count\n]", "[7; 3]"),
+            "rust",
+            "javascript",
+            Mode::default(),
+        )
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("does not support unknown-member"),
+        "{error}"
+    );
+
+    for array in [
+        "[7; -1]",
+        "[7; 2.0]",
+        "[7; count]",
+        "[effect(); 3]",
+        "[\"x\"; 3]",
+    ] {
+        let error = translator
+            .to_meta(&format!("fn main() {{ let values = {array}; }}"), "rust")
+            .unwrap_err();
+        assert!(
+            error.to_string().contains(
+                "Rust array repetition requires a numeric literal and a nonnegative literal length"
+            ),
+            "{error}"
+        );
+    }
 }
 
 #[test]

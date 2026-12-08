@@ -1,6 +1,6 @@
 <?php
 
-// Standard-output operations of the common library for PHP.
+// Common library operations for PHP.
 
 function printLine($text)
 {
@@ -20,4 +20,35 @@ function writeInteger($integer)
 function endLine()
 {
     echo "\n";
+}
+
+function readFileBytes($path)
+{
+    $contents = file_get_contents($path);
+    if ($contents === false) {
+        throw new RuntimeException("Could not read bytes from " . $path);
+    }
+    return array_values(unpack('C*', $contents));
+}
+
+function writeFileBytes($path, $contents)
+{
+    if (!is_array($contents)) {
+        throw new InvalidArgumentException('File contents must be an array of bytes');
+    }
+    $payload = '';
+    $offset = 0;
+    foreach ($contents as $index => $byte) {
+        if ($index !== $offset) {
+            throw new RangeException('File byte values must have consecutive integer indices');
+        }
+        if (!is_int($byte) || $byte < 0 || $byte > 255) {
+            throw new RangeException('File byte values must be integers from 0 to 255');
+        }
+        $payload .= chr($byte);
+        $offset++;
+    }
+    if (file_put_contents($path, $payload) !== $offset) {
+        throw new RuntimeException("Could not write bytes to " . $path);
+    }
 }

@@ -1,5 +1,10 @@
-import { machineIoOperations, machineIoParameters } from './machine-io.js';
+import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
 import { exact } from './machine-reader-shared.js';
+
+export const cilErrorStream =
+  'call class [System.Runtime]System.IO.TextWriter [System.Console]System.Console::get_Error()';
+export const cilWriteError = (method) =>
+  `callvirt instance void [System.Runtime]System.IO.TextWriter::${method}(string)`;
 
 export function managedHostCall(target, name) {
   const cil = target === 'cil';
@@ -41,7 +46,7 @@ export function managedHostRules(target, decodeText) {
       [exact(managedHostCall(target, 'print_text_value'))],
       () => [['print-text-value']],
     ],
-    ...[...machineIoOperations].map((name) => [
+    ...machineIoOperationsFor(target).map((name) => [
       [exact(managedHostCall(target, name))],
       () => [['host-io', name]],
     ]),

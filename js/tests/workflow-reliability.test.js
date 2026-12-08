@@ -110,6 +110,10 @@ function evaluateWorkflowIf(expression, context) {
     )
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
+    .replaceAll('github.event.action', 'context.github.event.action')
+    .replaceAll('github.ref_name', 'context.github.ref_name')
+    .replaceAll('github.ref_type', 'context.github.ref_type')
+    .replaceAll('github.event.repository', 'context.github.event.repository')
     .replaceAll(
       'github.event.pull_request',
       'context.github.event.pull_request'
@@ -149,6 +153,7 @@ function expectMainWriterConcurrency(jobBlock) {
 
 function createTestJobContext({
   eventName = 'pull_request',
+  eventAction,
   pullRequest = {},
   releaseMode,
   outputs = {},
@@ -160,6 +165,7 @@ function createTestJobContext({
     github: {
       event_name: eventName,
       event: {
+        action: eventAction,
         pull_request: pullRequest,
         inputs: {
           release_mode: releaseMode,
@@ -168,6 +174,7 @@ function createTestJobContext({
     },
     needs: {
       'detect-changes': {
+        result: 'success',
         outputs: {
           'any-code-changed': 'false',
           'js-changed': 'false',
@@ -491,19 +498,270 @@ describe('release workflow change gates', () => {
 describe('translation checks', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
+    const groups = readWorkflow('.github/workflows/cross-language.yml');
     expectOrdered(getJobBlock(workflow, 'translation'), [
       'bun examples/programs/write-translations.mjs --check',
       'bun scripts/build-natural-sources.mjs --check',
       'bun examples/programs/write-natural.mjs --check',
       'bun scripts/check-requirements.mjs',
-      'cargo test --locked',
+      'cargo build --locked --bin universal-translator',
+      '"Rust test suite" cargo test --locked',
+      'uses: actions/upload-artifact@v7',
+    ]);
+    expectOrdered(getJobBlock(workflow, 'cross-language'), [
+      'needs: [translation]',
+      "if: ${{ !cancelled() && needs.translation.result == 'success' }}",
+      'uses: ./.github/workflows/cross-language.yml',
+      'artifact-name: ${{ needs.translation.outputs.artifact-name }}',
+      'source-tree: ${{ needs.translation.outputs.source-tree }}',
+    ]);
+    expectOrdered(getJobBlock(groups, 'check'), [
+      'fail-fast: false',
+      'group: rosetta-core',
+      'group: rosetta-binaries',
+      'group: rosetta-loops',
+      'group: rosetta-newline-omission',
+      'group: rosetta-standard-error',
+      'group: rosetta-loop-control',
+      'group: rosetta-loop-continue',
+      'group: rosetta-loop-break',
+      'group: rosetta-loop-break-jvm',
+      'group: rosetta-arithmetic',
+      'group: rosetta-sum-of-squares',
+      'group: controlled-length',
+      'group: controlled-gcd',
+      'group: controlled-arithmetic',
+      'group: controlled-sum-of-squares',
+      'group: controlled-loops-for',
+      'group: controlled-loop-variants',
+      'group: controlled-loop-continue',
+      'group: controlled-loop-break',
+      'group: file-io-sources',
+      'group: file-io-binaries',
+      'group: portable',
+      "git rev-parse 'HEAD^{tree}'",
+      'uses: actions/download-artifact@v8',
+      'bash scripts/run-with-budget-warning.sh "$CHECK_BUDGET"',
+      'bash scripts/check-cross-language.sh "$CHECK_GROUP"',
+    ]);
+    expectOrdered(readWorkflow('scripts/check-cross-language.sh'), [
       'bun scripts/update-meta-grammar.mjs --check',
+      'bun experiments/issue-57-100-doors.mjs --native-binaries "$translator"',
+      'bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"',
+      'bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish "$translator"',
+      '"$phase" == rosetta-loop-control',
+      'bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"',
+      '"$phase" == rosetta-loop-continue',
+      'bun scripts/check-rosetta.mjs probe 1185',
+      '"$phase" == rosetta-loop-break',
+      'bun experiments/issue-57-session/loops-break-dotnet.mjs "$translator"',
+      'bun scripts/check-rosetta.mjs probe-text 2206',
+      '"$phase" == rosetta-loop-break-jvm',
+      'bun experiments/issue-57-session/loops-break-java.mjs "$translator"',
+      'bun experiments/issue-57-session/loops-break-kotlin.mjs "$translator"',
+      'bun experiments/issue-57-session/loops-break-groovy.mjs "$translator"',
+      'bun experiments/issue-57-session/loops-break-scala.mjs "$translator"',
+      '"$phase" == rosetta-loops',
+      'bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"',
+      'bun scripts/check-rosetta.mjs probe 2331',
+      'if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-newline-omission ]]',
+      'bun experiments/issue-57-session/build-hello-no-newline.mjs --check',
+      'check_rosetta_native_and_controlled 7485',
+      'if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-standard-error ]]',
+      'bun experiments/issue-57-session/build-controlled-standard-error.mjs --check',
+      'bun experiments/issue-57-session/build-standard-error-machine.mjs --check',
+      'check_rosetta_native_and_controlled 1623',
+      'bun experiments/issue-57-session/standard-error-dialects.mjs "$translator" ada,bash,matlab,gml,sql',
+      'bun experiments/issue-57-session/standard-error.mjs "$translator" fortran,pascal,cil,lean,zig,perl,r,swift,rocq',
+      '"$phase" == rosetta-arithmetic',
+      'bun scripts/check-rosetta.mjs probe 1331',
+      'bun experiments/issue-57-session/fibonacci.mjs "$translator"',
+      'bun experiments/issue-57-session/integer-comparison.mjs "$translator"',
+      '"$phase" == rosetta-sum-of-squares',
+      'bun experiments/issue-57-session/build-sum-of-squares.mjs --check',
+      'check_rosetta_native 780',
+      '"$phase" == controlled-length',
+      'bun experiments/issue-57-session/string-length.mjs "$translator" controlled',
+      '"$phase" == controlled-gcd',
+      'bun experiments/issue-57-session/build-controlled-greatest-common-divisor.mjs --check',
+      'bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator" controlled',
+      'bun experiments/issue-57-session/build-controlled-arithmetic.mjs --check',
+      'bun scripts/check-rosetta.mjs probe 1331 "$profiles" "$translator"',
+      'bun scripts/check-rosetta.mjs probe 563 "$profiles" "$translator"',
+      'bun scripts/check-rosetta.mjs probe 1022 "$profiles" "$translator"',
+      'if [[ "$phase" == all || "$phase" == controlled-sum-of-squares ]]',
+      'bun scripts/check-rosetta.mjs probe-text 780 "$profiles" "$translator"',
+      'if [[ "$phase" == all || "$phase" == controlled-loops || "$phase" == controlled-loops-for ]]',
+      'bun experiments/issue-57-session/build-controlled-loops-for.mjs --check',
+      'bun scripts/check-rosetta.mjs probe 1170 "$profiles" "$translator"',
+      'PYTHON=python3 bun experiments/issue-57-session/python-stepped-range.mjs --natural',
+      'bun scripts/check-rosetta.mjs probe 2331 "$profiles" "$translator"',
+      'if [[ "$phase" == all || "$phase" == controlled-loops || "$phase" == controlled-loop-variants ]]',
+      'bun scripts/check-rosetta.mjs probe-text 1181 "$profiles" "$translator"',
+      'bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"',
+      'if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == controlled-loop-continue ]]',
+      'bun experiments/issue-57-session/controlled-loop-control.mjs "$translator"',
+      'bun scripts/check-rosetta.mjs probe-text 1185 "$profiles" "$translator"',
+      'if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == controlled-loop-break ]]',
+      'bun scripts/check-rosetta.mjs probe-text 2206 "$profiles" "$translator"',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries',
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });
 });
 
+describe('Rosetta Code workflow checks', () => {
+  it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
+      'bun scripts/check-rosetta.mjs inventory',
+      'Check both upstream task categories for inventory drift',
+      'if: ${{ !cancelled() }}',
+      'ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE:',
+      'bun scripts/rosetta-catalog.mjs check',
+    ]);
+  });
+
+  it('allows a live catalog challenge only for pull requests and manual branch checks', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const job = getJobBlock(workflow, 'rosetta-inventory');
+    const expression = job.match(
+      /ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: \$\{\{ (.+) \}\}/
+    )?.[1];
+    expect(typeof expression).toBe('string');
+    const cases = [
+      ['pull_request', '58/merge', undefined, true],
+      ['workflow_dispatch', 'issue-57', 'checks', true],
+      ['workflow_dispatch', 'main', 'checks', false],
+      ['workflow_dispatch', 'issue-57', 'instant', false],
+      ['push', 'main', undefined, false],
+      ['workflow_dispatch', 'v0.31.3', 'checks', false, 'tag'],
+    ];
+    for (const [event, ref, mode, allowed, refType = 'branch'] of cases) {
+      const context = {
+        github: {
+          event_name: event,
+          ref_name: ref,
+          ref_type: refType,
+          event: { repository: { default_branch: 'main' } },
+        },
+        inputs: { release_mode: mode },
+      };
+      expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
+    }
+  });
+
+  it('runs the complete Rosetta behavior check on pull request updates when the inventory passes', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const inventory = getJobBlock(workflow, 'rosetta-inventory');
+    const native = getJobBlock(workflow, 'native-translation');
+    const conformance = getJobBlock(workflow, 'rosetta-conformance');
+    const condition = getMultilineIfExpression(native);
+    const context = createTestJobContext({ eventAction: 'synchronize' });
+    context.needs['rosetta-inventory'] = { result: 'success' };
+    context.needs['native-translation'] = { result: 'success' };
+
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    const shardCondition = getMultilineIfExpression(conformance);
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+    expectOrdered(inventory, [
+      'bun scripts/check-rosetta.mjs inventory',
+      'bun scripts/rosetta-catalog.mjs check',
+      '- name: Plan verification shards',
+      "ROSETTA_SHARD_COUNT: '64'",
+    ]);
+    expectOrdered(native, [
+      "- name: Build the shared Rosetta Code translator\n        if: matrix.target-group == 'other'",
+      'cargo build --locked --bin universal-translator',
+      '- name: Verify native machine string length',
+      '- name: Upload the Rosetta Code translator',
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'",
+      'name: rosetta-translator',
+      'if-no-files-found: error',
+    ]);
+    expectOrdered(conformance, [
+      'fail-fast: false',
+      'fromJSON(needs.rosetta-inventory.outputs.shards)',
+      '- name: Download the Rosetta Code translator',
+      'name: rosetta-translator',
+      './.github/actions/setup-native-toolchains',
+      '- name: Extract the pinned Rosetta Code runtimes',
+      'bash experiments/issue-57-session/install-legacy-runtimes.sh',
+      'ROSETTA_SHARD: ${{ matrix.shard }}',
+      'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
+      'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
+    ]);
+
+    context.needs.lint.result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs.lint.result = 'success';
+    context.needs['rosetta-inventory'].result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+
+    context.needs['rosetta-inventory'].result = 'success';
+    context.needs['native-translation'].result = 'failure';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+
+    context.github.event.action = 'ready_for_review';
+    context.needs['rosetta-inventory'].result = 'failure';
+    context.needs['detect-changes'].outputs['native-changed'] = 'true';
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+  });
+});
+
+function getManualReleaseContext({
+  releaseMode,
+  lintResult = 'success',
+  testResult = 'success',
+  translationResult = 'success',
+  crossLanguageResult = 'success',
+  nativeTranslationResult = 'success',
+  rosettaInventoryResult = 'success',
+  rosettaConformanceResult = 'success',
+  cancelled = false,
+}) {
+  const context = createTestJobContext({
+    eventName: 'workflow_dispatch',
+    releaseMode,
+    result: 'skipped',
+  });
+
+  context.cancelled = cancelled;
+  context.needs['detect-changes'].result = 'skipped';
+  context.needs.lint.result = lintResult;
+  context.needs.test = { result: testResult };
+  context.needs.translation = { result: translationResult };
+  context.needs['cross-language'] = { result: crossLanguageResult };
+  context.needs['native-translation'] = { result: nativeTranslationResult };
+  context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
+  context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
+  return context;
+}
+
 describe('manual release quality gates', () => {
+  it('runs native checks in manual checks mode even when the inventory fails', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const condition = getMultilineIfExpression(
+      getJobBlock(workflow, 'native-translation')
+    );
+    const context = getManualReleaseContext({
+      releaseMode: 'checks',
+      rosettaInventoryResult: 'failure',
+    });
+
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    context.needs['detect-changes'].result = 'failure';
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    expect(
+      evaluateWorkflowIf(
+        condition,
+        getManualReleaseContext({ releaseMode: 'docs' })
+      )
+    ).toBe(false);
+  });
+
   it('checks document sections and file limits in docs mode', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const context = createTestJobContext({
@@ -518,28 +776,6 @@ describe('manual release quality gates', () => {
       expect(evaluateWorkflowIf(condition, context)).toBe(jobName !== 'test');
     }
   });
-
-  function getManualReleaseContext({
-    releaseMode,
-    lintResult = 'success',
-    testResult = 'success',
-    translationResult = 'success',
-    nativeTranslationResult = 'success',
-    cancelled = false,
-  }) {
-    const context = createTestJobContext({
-      eventName: 'workflow_dispatch',
-      releaseMode,
-      result: 'skipped',
-    });
-
-    context.cancelled = cancelled;
-    context.needs.lint.result = lintResult;
-    context.needs.test = { result: testResult };
-    context.needs.translation = { result: translationResult };
-    context.needs['native-translation'] = { result: nativeTranslationResult };
-    return context;
-  }
 
   it('runs lint and tests before an instant manual release', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
@@ -577,42 +813,29 @@ describe('manual release quality gates', () => {
       getJobBlock(workflow, 'instant-release')
     );
 
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          lintResult: 'failure',
+    const failures = [
+      { lintResult: 'failure' },
+      { testResult: 'failure' },
+      { translationResult: 'failure' },
+      ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
+        crossLanguageResult,
+      })),
+      { nativeTranslationResult: 'failure' },
+      { rosettaInventoryResult: 'failure' },
+      ...['failure', 'cancelled', 'skipped'].map(
+        (rosettaConformanceResult) => ({
+          rosettaConformanceResult,
         })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          testResult: 'failure',
-        })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          translationResult: 'failure',
-        })
-      )
-    ).toBe(false);
-    expect(
-      evaluateWorkflowIf(
-        condition,
-        getManualReleaseContext({
-          releaseMode: 'instant',
-          nativeTranslationResult: 'failure',
-        })
-      )
-    ).toBe(false);
+      ),
+    ];
+    for (const failedGate of failures) {
+      expect(
+        evaluateWorkflowIf(
+          condition,
+          getManualReleaseContext({ releaseMode: 'instant', ...failedGate })
+        )
+      ).toBe(false);
+    }
   });
 
   it('waits for successful lint before creating a manual changeset PR', () => {
@@ -661,6 +884,9 @@ describe('native translation tool setup', () => {
   it('updates signed Ubuntu package indexes before installing native tools', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
+    const toolchains = readWorkflow(
+      '.github/actions/setup-native-toolchains/action.yml'
+    );
 
     expectOrdered(readWorkflow('scripts/install-native-tools.sh'), [
       'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe',
@@ -670,25 +896,45 @@ describe('native translation tool setup', () => {
       'sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
       'ilasm',
     ]);
-    expectOrdered(job, [
+    expectOrdered(toolchains, [
       'name: Install native tools',
       'bash scripts/install-native-tools.sh',
+      'name: Extract the pinned Rosetta Code runtimes',
+      'bash experiments/issue-57-session/install-legacy-runtimes.sh',
+    ]);
+    expect(toolchains).not.toContain('GITHUB_PATH');
+    expectOrdered(job, [
+      './.github/actions/setup-native-toolchains',
       'name: Run every translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all',
+      'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
+      'bun experiments/issue-57-session/verify-file-input-output.mjs',
     ]);
   });
 
   it('gives the native program matrices and focused checks separate steps', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
+    const examples = readWorkflow('scripts/check-native-examples.sh');
 
     expectOrdered(job, [
       'name: Run every translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all',
       'name: Run native verification for focused examples and experiments',
-      'bun examples/translation/verify-portable-programs.mjs --native-logic',
+      'run-with-budget-warning.sh 240 "Native examples and experiments"',
+      'bash scripts/check-native-examples.sh sources',
+      'name: Run native verification for focused binary examples and experiments',
+      'run-with-budget-warning.sh 240 "Native binary examples and experiments"',
+      'bash scripts/check-native-examples.sh binaries',
       'name: Run every common library translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all --common-library',
+    ]);
+    expectOrdered(examples, [
+      'sources)',
+      'bun examples/translation/verify-portable-programs.mjs --native-logic',
+      'binaries)',
+      'bun experiments/issue-16-wasm-binary.mjs',
+      'bun experiments/issue-16-jvm-class.mjs',
     ]);
   });
 });

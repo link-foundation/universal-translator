@@ -5,6 +5,7 @@
 
 use universal_translator::Mode;
 use universal_translator::meta::{Node, walk};
+use universal_translator::natural::natural_language_ids;
 use universal_translator::translator::{Translator, language_ids, meaning_difference};
 
 const SOURCE: &str = "const numbers = [3, 4, 5];
@@ -38,6 +39,28 @@ fn the_loop(meta: &Node) -> Node {
 }
 
 #[test]
+fn reads_nested_unbraced_loops_from_100_doors() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    for language in ["javascript", "typescript"] {
+        let python = translate(task["source"].as_str().unwrap(), language, "python");
+        assert!(python.contains(
+            "for pass_ in range(1, 101):\n    door = pass_ - 1\n    while door < 100:\n        doors[door] = 1 - doors[door]\n        door += pass_\n"
+        ));
+    }
+}
+
+#[test]
+fn reads_exactly_one_for_of_body_despite_its_semicolon() {
+    let python = translate(
+        "const values = [1, 2];\nfor (const value of values) /* keep */ console.log(value);\nconsole.log(3);\n",
+        "javascript",
+        "python",
+    );
+    assert!(python.contains("for value in values: # keep\n    print(value)\nprint(3)\n"));
+}
+
+#[test]
 fn reads_for_of_as_a_for_each_over_the_array() {
     let meta = Translator::new().to_meta(SOURCE, "javascript").unwrap();
     let each = the_loop(&meta);
@@ -59,6 +82,215 @@ fn reads_a_range_loop_as_a_counting_loop() {
         .unwrap();
     assert!(kinds(&meta).contains(&"CountingLoop".to_owned()));
     assert!(!kinds(&meta).contains(&"ForEach".to_owned()));
+}
+
+#[test]
+fn keeps_the_signed_step_in_python_ranges_and_preserves_it_on_read_back() {
+    let translator = Translator::new();
+    let source = concat!(
+        "values = [0] * 6\nfor index in range(0, 6, 2,):\n    values[index] = 4\n",
+        "for index in range(5, 0, -2):\n    print(values[index])\n"
+    );
+    let meta = translator.to_meta(source, "python").unwrap();
+    let steps: Vec<_> = meta
+        .node("main")
+        .unwrap()
+        .nodes("statements")
+        .into_iter()
+        .filter(|node| node.is("CountingLoop"))
+        .map(|node| node.node("step").unwrap().number("value").unwrap())
+        .collect();
+    assert_eq!(steps, [2.0, -2.0]);
+    let written = translator
+        .from_meta(&meta, "python", Some("python"), Mode::ContextDependent)
+        .unwrap();
+    assert!(written.contains("range(0, 6, 2)"));
+    assert!(written.contains("range(5, 0, -2)"));
+    let read_back = translator.to_meta(&written, "python").unwrap();
+    assert!(meaning_difference(&meta, &read_back).is_none());
+    let error = translator
+        .from_meta(&meta, "go", Some("python"), Mode::ContextDependent)
+        .unwrap_err();
+    assert!(error.to_string().contains("does not support stepped-range"));
+}
+
+#[test]
+fn uses_the_direction_of_the_stride_to_convert_lua_inclusive_limits() {
+    let translator = Translator::new();
+    let source = concat!(
+        "for index in range(-4, 8, 3):\n    print(index)\n",
+        "for index in range(7, 0, -2):\n    print(index)\n",
+    );
+    let meta = translator.to_meta(source, "python").unwrap();
+    for language in ["lua", "lua@5.1"] {
+        let written = translate(source, "python", language);
+        assert!(written.contains("for index = -4, 7, 3 do"));
+        assert!(written.contains("for index = 7, 1, -2 do"));
+        let read_back = translator.to_meta(&written, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+}
+
+#[test]
+fn requires_an_exact_nonzero_integer_stride_and_safe_lua_loop_arithmetic() {
+    let translator = Translator::new();
+    for (python, lua) in [
+        ("1, 4, 0", "1, 3, 0"),
+        ("1, 4, stride", "1, 3, stride"),
+        ("1.5, 4, 2", "1.5, 3, 2"),
+        (
+            "9007199254740990, 9007199254740991, 2",
+            "9007199254740990, 9007199254740990, 2",
+        ),
+        (
+            "-9007199254740991, -9007199254740988, 3",
+            "-9007199254740991, -9007199254740989, 3",
+        ),
+    ] {
+        for language in ["lua", "lua@5.1"] {
+            let error = translator
+                .translate(
+                    &format!("for index in range({python}):\n    print(index)\n"),
+                    "python",
+                    language,
+                    Mode::ContextDependent,
+                )
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("Lua stepped ranges require"),
+                "{error}"
+            );
+            let error = translator
+                .to_meta(
+                    &format!("for index = {lua} do\n  print(index)\nend\n"),
+                    language,
+                )
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("Lua stepped ranges require"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
+fn reads_the_variable_stride_in_the_independent_python_100_doors_program() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
+        .unwrap();
+    let main = meta.node("main").unwrap().nodes("statements");
+    let stride_loop = main[1].node("body").unwrap().nodes("statements");
+    let step = stride_loop[0].node("step").unwrap();
+    assert!(step.is_name("stride"));
+    assert_eq!(step.str("type"), Some("integer"));
+    let written = translator
+        .from_meta(&meta, "python", Some("python"), Mode::ContextDependent)
+        .unwrap();
+    assert!(written.contains("range(stride, 101, stride)"));
+}
+
+#[test]
+fn writes_and_reads_a_lazy_signed_range_in_modern_javascript_and_typescript() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
+        .unwrap();
+    for language in ["javascript", "typescript"] {
+        let written = translator
+            .from_meta(&meta, language, Some("python"), Mode::ContextDependent)
+            .unwrap();
+        assert!(written.contains("for (let door of utIntegerRange(stride, 101, stride))"));
+        let read_back = translator.to_meta(&written, language).unwrap();
+        assert!(meaning_difference(&meta, &read_back).is_none());
+    }
+    let error = translator
+        .from_meta(
+            &meta,
+            "javascript@es5",
+            Some("python"),
+            Mode::ContextDependent,
+        )
+        .unwrap_err();
+    assert!(error.to_string().contains("does not support stepped-range"));
+}
+
+#[test]
+fn only_treats_the_verified_helper_as_a_signed_range_in_its_own_loop_header() {
+    let translator = Translator::new();
+    let source = concat!(
+        "ut_integer_range = 9\nfor index in range(5, 0, -2):\n",
+        "    print(index)\nprint(ut_integer_range)\n"
+    );
+    let javascript = translate(source, "python", "javascript");
+    assert!(javascript.contains("function* utIntegerRange2("));
+    assert!(javascript.contains("of utIntegerRange2(5, 0, -2)"));
+    let ordinary = translator
+        .to_meta(
+            "let utIntegerRange = [0];\nfor (let number of utIntegerRange) console.log(number);\n",
+            "javascript",
+        )
+        .unwrap();
+    assert!(kinds(&ordinary).contains(&"ForEach".to_owned()));
+    for replacement in ["utIntegerRange2(5, 0, -2).values", "utIntegerRange2(5, 0)"] {
+        let edited = javascript.replace("utIntegerRange2(5, 0, -2)", replacement);
+        assert!(translator.to_meta(&edited, "javascript").is_err());
+    }
+}
+
+#[test]
+fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(task["sources"]["python"].as_str().unwrap(), "python")
+        .unwrap();
+    for profile in natural_language_ids() {
+        let written = translator
+            .from_meta(&meta, profile, Some("python"), Mode::ContextDependent)
+            .unwrap_or_else(|error| panic!("{profile}: {error}"));
+        let back = translator.to_meta(&written, profile).unwrap();
+        assert!(meaning_difference(&meta, &back).is_none(), "{profile}");
+    }
+    let signed = translate(
+        "for index in range(7, 0, -2):\n    print(index)\n",
+        "python",
+        "english",
+    );
+    assert!(signed.contains("For each index from 7 to 0 exclusive in steps of -2, repeat this:"));
+    let japanese = translate(
+        "for index in range(7, 0, -2):\n    print(index)\n",
+        "python",
+        "japanese",
+    );
+    assert!(japanese.contains("「range」 (7) (0) (-2)"));
+}
+
+#[test]
+fn reads_nim_countdown_and_visual_basic_step() {
+    let translator = Translator::new();
+    let python = translator
+        .to_meta("for term in range(7, -1, -2):\n    print(term)\n", "python")
+        .unwrap();
+    let nim = "for term in system.countdown(7, 0, 2):\n  echo term\n";
+    let vb = "Module Countdown\n    Sub Main()\n        For term As Long = 7 To 0 Step -2\n            Console.WriteLine(term)\n        Next\n    End Sub\nEnd Module\n";
+    for (language, source) in [("nim", nim), ("vb", vb)] {
+        let meta = translator.to_meta(source, language).unwrap();
+        assert_eq!(meaning_difference(&python, &meta), None, "{language}");
+    }
+    for (language, source) in [
+        ("nim", nim.replace(", 2)", ", 0)")),
+        ("vb", vb.replace("Step -2", "Step 0")),
+    ] {
+        let error = translator.to_meta(&source, language).unwrap_err();
+        assert!(error.to_string().contains("literal integer stride"));
+    }
 }
 
 #[test]

@@ -11,6 +11,8 @@ use std::rc::Rc;
 
 use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
+use super::language_id::split_version;
+use super::library_members::{LibrarySource, library_source};
 use super::tree::{Node, Value, walk};
 
 #[derive(Clone, Default)]
@@ -18,6 +20,7 @@ struct Scope {
     types: HashMap<String, String>,
     native_byte_text: bool,
     member_language: Option<Rc<str>>,
+    library_source: Rc<LibrarySource>,
     // Child scopes share the sort of a collection from the enclosing scope.
     elements: HashMap<String, Rc<OnceCell<String>>>,
 }
@@ -81,7 +84,7 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
     if let Some(result) = super::io::result(&expression.kind) {
         return Some(result.into());
     }
-    if let Some(operation) = super::text_operations::operation(&expression.kind) {
+    if let Some(operation) = super::runtime_operations::operation(&expression.kind) {
         return Some(operation.result.to_owned());
     }
     match expression.kind.as_str() {
@@ -150,7 +153,16 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             let (left, right) = (side("left"), side("right"));
             let is_text = |value: &Option<String>| value.as_deref() == Some("text");
             let is_real = |value: &Option<String>| value.as_deref() == Some("real");
-            if operator == "add" && (is_text(&left) || is_text(&right)) {
+            let repeat_count =
+                |value: &Option<String>| matches!(value.as_deref(), Some("integer" | "boolean"));
+            let repetition = scope
+                .member_language
+                .as_deref()
+                .is_some_and(|language| split_version(language).0 == "python")
+                && operator == "multiply"
+                && ((is_text(&left) && repeat_count(&right))
+                    || (is_text(&right) && repeat_count(&left)));
+            if (operator == "add" && (is_text(&left) || is_text(&right))) || repetition {
                 Some("text".into())
             } else if operator == "realDivide"
                 || is_real(&left)
@@ -362,6 +374,7 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
                     .or_else(|| expression_type(value, scope, signatures))
             },
             |word| scope.get(word).is_some() || signatures.contains_key(word),
+            &scope.library_source,
         )
     {
         resolved.origin = expression.origin;
@@ -552,7 +565,7 @@ impl Context<'_> {
                 stored(&mut statement, stored_type);
                 statement
             }
-            "Print" | "Throw" => {
+            "Print" | "PrintError" | "Throw" => {
                 self.typed(&mut statement, "value", scope);
                 statement
             }
@@ -666,6 +679,7 @@ impl Context<'_> {
                 }
                 self.typed(&mut statement, "start", scope);
                 self.typed(&mut statement, "end", scope);
+                self.typed(&mut statement, "step", scope);
                 self.block_field(&mut statement, "body", &inner);
                 statement
             }
@@ -675,7 +689,7 @@ impl Context<'_> {
                 if !scope.native_byte_text
                     && let Some(array) = statement.node("array")
                     && array.str("type") == Some("text")
-                    && let Some(chars) = super::text_operations::operation("TextCharacters")
+                    && let Some(chars) = super::runtime_operations::operation("TextCharacters")
                         .and_then(|op| op.expression(vec![array.clone()]))
                 {
                     statement.set("array", chars);
@@ -705,9 +719,9 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "Program" => &["functions", "main"],
         "Function" => &["parameters", "body"],
         "If" => &["condition", "then", "otherwise"],
-        "CountingLoop" => &["start", "end", "body"],
+        "CountingLoop" => &["start", "end", "step", "body"],
         "ForEach" => &["array", "body"],
-        "Declaration" | "Assignment" | "Return" | "Print" => &["value"],
+        "Declaration" | "Assignment" | "Return" | "Print" | "PrintError" => &["value"],
         "Evaluate" => &["expression"],
         "Question" => &["subject"],
         "Query" => &["source", "condition", "projection"],
@@ -753,11 +767,14 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// Later call sites refine a provisional integer to a real or system handle.
+/// Later call sites refine a provisional integer to a real, array or system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
     if slot.is_none()
         || (slot.as_deref() == Some("integer")
-            && next.is_some_and(|kind| kind == "real" || super::io::rust_type(kind).is_some()))
+            && next.is_some_and(|kind| {
+                matches!(kind, "real" | "array" | "array<real>")
+                    || super::io::rust_type(kind).is_some()
+            }))
     {
         *slot = known(next);
     }
@@ -978,6 +995,7 @@ pub fn infer_types(mut program: Node) -> Node {
         .collect();
     main_scope.native_byte_text = native_byte_text;
     main_scope.member_language = member_language.clone();
+    main_scope.library_source = Rc::new(library_source(&program, member_language.as_deref()));
     let mut current = program.clone();
     // Revisit source declarations so a provisional type does not become declared.
     for _ in 0..4 {
@@ -1002,6 +1020,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 .collect();
             scope.native_byte_text = native_byte_text;
             scope.member_language = member_language.clone();
+            scope.library_source = Rc::clone(&main_scope.library_source);
             let mut returns = Vec::new();
             let body = item
                 .node("body")

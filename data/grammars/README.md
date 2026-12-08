@@ -101,3 +101,31 @@ The generated reader labels concrete productions and records UTF-8 byte ranges.
 The concrete writer preserves tokens, trivia, and text retained during error
 recovery. The existing semantic translators remain the default entry points
 for cross-language translation.
+
+## GameMaker syntax draft
+
+The [`gml`](gml) directory holds the native Links output of the licensed PEG.js
+grammar pinned in the catalog and the samples used by both engine suites. The
+grammar descends from the PEG.js ECMAScript example, so the directory includes
+both notices. It provides concrete syntax validation for the archived fixtures.
+Its JavaScript AST actions and translation to the shared ontology remain open.
+
+## WebAssembly text syntax draft
+
+The [`wat`](wat) directory holds the native Links output of the ANTLR parser
+and lexer pinned in the catalog. The catalog selects the `module` entry rule
+explicitly. The first rule in the upstream parser grammar reads a single
+value. The shared samples exercise module syntax, comments, and rejection of
+trailing input in both engines. ANTLR token matching and semantic lowering
+still need independent coverage beyond these samples.
+
+The catalog compiles the original ANTLR artifacts and corrects `COMMENT` in
+the Links output. The replacement accepts final line comments without a
+newline, handles nested block comments recursively, and preserves token
+boundaries around adjacent modules. WABT 1.0.39 agrees with the corrected Links
+grammar on the six comment fixtures. [Upstream ANTLR lexer report](https://github.com/antlr/grammars-v4/issues/5279)
+
+To regenerate the Links document, run
+`node scripts/import-grammar-catalog.mjs data/grammars/catalog.json /tmp/grammar-catalog`
+and copy `/tmp/grammar-catalog/wat/executable.lino`. The command exits with an
+incomplete status while any catalog entry has open work.

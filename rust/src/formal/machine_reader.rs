@@ -12,9 +12,9 @@
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine::jasmin_variable;
-use super::machine_managed_io::ManagedAbi;
-use super::machine_native_io::NativeAbi;
+use super::machine::{jasmin_variable, jvm_parameter_layout};
+use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
+use super::machine_native_io::{ErrorTextReader, NativeAbi, ReadOnlyData, c_strings};
 use super::machine_reader_assembly::{read_arm64, read_gas};
 use super::machine_reader_llvm::read_llvm;
 use super::machine_reader_shared::{
@@ -82,6 +82,113 @@ fn nasm_texts(lines: &[String]) -> HashMap<String, String> {
         );
     }
     texts
+}
+
+// Read byte fields whose exact bytes are known without evaluating directives.
+// Backslashes are literal within single- and double-quoted NASM strings.
+fn nasm_read_only_data(lines: &[String]) -> ReadOnlyData {
+    let field = r#""[^"]*"|'[^']*'|0x[\dA-Fa-f]+|[0-9]+"#;
+    let declaration = pattern_regex(&format!(
+        r"^([A-Za-z_][\w.$]*): db ((?:{field})(?:\s*,\s*(?:{field}))*)$"
+    ));
+    let fields = pattern_regex(field);
+    let mut strings = HashMap::new();
+    let mut read_only = false;
+    for line in lines {
+        if line.starts_with("section ") {
+            read_only = line == "section .rodata";
+        }
+        let Some(found) = declaration.captures(line).filter(|_| read_only) else {
+            continue;
+        };
+        let mut bytes = Vec::new();
+        let result = fields.find_iter(group(&found, 2)).try_for_each(|part| {
+            let part = part.as_str();
+            if part.starts_with(['"', '\'']) {
+                bytes.extend_from_slice(&part.as_bytes()[1..part.len() - 1]);
+            } else {
+                bytes.push(match part.strip_prefix("0x") {
+                    Some(hex) => u8::from_str_radix(hex, 16)?,
+                    None => part.parse::<u8>()?,
+                });
+            }
+            Ok::<(), std::num::ParseIntError>(())
+        });
+        if result.is_ok() {
+            strings.insert(group(&found, 1).to_owned(), bytes);
+        }
+    }
+    strings
+}
+
+const NASM_MAIN_RETURN: [&str; 3] = [r"^xor eax, eax$", r"^leave$", r"^ret$"];
+
+fn read_plain_nasm_main(
+    comments: Vec<String>,
+    body: &[String],
+    puts_texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
+) -> Result<Procedure> {
+    let body: Vec<_> = body
+        .iter()
+        .filter(|line| !line.is_empty() && !line.starts_with(';'))
+        .map(|line| clone_source_line(line))
+        .collect();
+    let [push, mov, body @ ..] = body.as_slice() else {
+        return Err(read_error(
+            "nasm",
+            "main:",
+            "expected a System V frame prologue",
+        ));
+    };
+    if push != "push rbp" || mov != "mov rbp, rsp" {
+        return Err(read_error(
+            "nasm",
+            push,
+            "expected a System V frame prologue",
+        ));
+    }
+    let mut rules = error_reader.rules();
+    rules.extend([
+        rule(
+            &[r"^lea rdi, \[rel ([\w.$]+)\]$", r"^call puts wrt \.\.plt$"],
+            |matches| {
+                let text = puts_texts.get(group(&matches[0], 1)).ok_or_else(|| {
+                    read_error(
+                        "nasm",
+                        group(&matches[0], 0),
+                        "puts requires a read-only UTF-8 string",
+                    )
+                })?;
+                Ok(Some(vec![
+                    Some(Instruction::PrintText(text.clone())),
+                    Some(Instruction::PrintNewline),
+                ]))
+            },
+        ),
+        fixed(&NASM_MAIN_RETURN, vec![Instruction::ReturnNothing]),
+    ]);
+    let code = without_results(read_instructions(body, &rules, "nasm")?);
+    if code.is_empty()
+        || code
+            .iter()
+            .position(|operation| *operation == Instruction::ReturnNothing)
+            != Some(code.len() - 1)
+    {
+        return Err(read_error(
+            "nasm",
+            "main:",
+            "expected a single successful return at the end of main",
+        ));
+    }
+    Ok(procedure(
+        "main".into(),
+        0,
+        Vec::new(),
+        false,
+        comments,
+        code,
+    ))
 }
 
 fn nasm_rules<'a>(
@@ -255,17 +362,20 @@ fn nasm_rules<'a>(
             Ok(Some(vec![Some(Instruction::Jump(group(&m[0], 1).into()))]))
         }),
         rule(
-            &[r"^lea rdi, \[(text_\d+)\]$", r"^call print_text$"],
+            &[r"^lea rdi, \[([A-Za-z_][\w.$]*)\]$", r"^call print_text$"],
             move |m| {
-                let text = texts.get(group(&m[0], 1)).cloned().unwrap_or_default();
-                Ok(Some(vec![Some(Instruction::PrintText(text))]))
+                let text = texts.get(group(&m[0], 1)).ok_or_else(|| {
+                    read_error(
+                        "nasm",
+                        group(&m[0], 0),
+                        "print_text requires a defined UTF-8 string",
+                    )
+                })?;
+                Ok(Some(vec![Some(Instruction::PrintText(text.clone()))]))
             },
         ),
         fixed(&[r"^call print_newline$"], vec![Instruction::PrintNewline]),
-        fixed(
-            &[r"^xor eax, eax$", r"^leave$", r"^ret$"],
-            vec![Instruction::ReturnNothing],
-        ),
+        fixed(&NASM_MAIN_RETURN, vec![Instruction::ReturnNothing]),
         fixed(&[r"^leave$", r"^ret$"], vec![Instruction::ReturnNothing]),
     ]);
     for count in (0..=6).rev() {
@@ -295,6 +405,7 @@ fn read_nasm_procedure(
     comments: Vec<String>,
     lines: &[String],
     texts: &HashMap<String, String>,
+    error_reader: &ErrorTextReader,
 ) -> Result<Procedure> {
     let mut slots: HashMap<String, usize> = HashMap::new();
     let mut slot_names = Vec::new();
@@ -345,7 +456,9 @@ fn read_nasm_procedure(
     let mut body =
         crate::emission_map::cloned_source_lines(lines.get(index..end).unwrap_or_default());
     let (return_type, types) = machine_types(&mut body);
-    let raw = read_instructions(&body, &nasm_rules(texts, &slots), "nasm")?;
+    let mut rules = error_reader.rules();
+    rules.extend(nasm_rules(texts, &slots));
+    let raw = read_instructions(&body, &rules, "nasm")?;
     // "call f; push rax" is a call whose result stays on the stack. A call
     // without "push rax" is a call to a procedure that returns nothing.
     let code = resolve_results(raw, "nasm", "push rax")?;
@@ -364,22 +477,39 @@ fn read_nasm_procedure(
     ))
 }
 
-/// Read NASM source written in the style of the NASM writer.
+/// Read stack-machine NASM source or a standalone SysV entry with direct output.
 pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "nasm");
     let lines = trimmed_lines(&source);
-    let (comments, rest) = leading_comments(&lines, ";", r"^default rel$");
-    let texts = nasm_texts(&rest);
-    let text = match rest.iter().position(|line| line == "section .text") {
-        Some(position) => &rest[position + 1..],
-        None => &rest[..],
+    let (comments, rest) = leading_comments(
+        &lines,
+        ";",
+        r"^(?:default rel|global main|extern (?:puts|ut_host_print_error_text)|section \.(?:text|rodata))$",
+    );
+    let data = nasm_read_only_data(&lines);
+    let error_reader = NativeAbi::Nasm.error_text_reader(&data, &lines);
+    let c_strings = c_strings(&data);
+    let puts_texts = if lines.iter().any(|line| line == "extern puts") {
+        c_strings.clone()
+    } else {
+        HashMap::new()
     };
+    let mut texts = c_strings;
+    texts.extend(nasm_texts(&rest));
+    let start = rest.iter().position(|line| line == "section .text");
+    let text = &rest[start.map_or(0, |position| position + 1)..];
     let label = pattern_regex(r"^(\w+):$");
+    let boundary = pattern_regex(r"^(?:section |[A-Za-z_][\w.$]*:)");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;
+    let mut in_text = start.is_some();
+    let exported_main = rest.iter().any(|line| line == "global main");
     while index < text.len() {
         let line = &text[index];
+        if line.starts_with("section ") {
+            in_text = line == "section .text";
+        }
         if let Some(comment) = line.strip_prefix(';') {
             pending.push(crate::emission_map::map_source_line(line, |_| {
                 comment.strip_prefix(' ').unwrap_or(comment).to_owned()
@@ -392,18 +522,28 @@ pub fn read_nasm(source: &str) -> Result<LoweredProgram> {
             let end = text[index..]
                 .iter()
                 .position(|line| line == "%pop")
-                .map(|offset| index + offset);
-            let body = match end {
-                Some(end) => &text[index + 1..=end],
-                None => &[],
-            };
+                .map(|offset| index + offset)
+                .ok_or_else(|| read_error("nasm", line, "no %pop for the function"))?;
             items.push(read_nasm_procedure(
                 group(&found, 1),
                 std::mem::take(&mut pending),
-                body,
+                &text[index + 1..=end],
                 &texts,
+                &error_reader,
             )?);
-            index = end.unwrap_or(index);
+            index = end;
+        } else if line == "main:" && in_text && exported_main {
+            let end = text[index + 1..]
+                .iter()
+                .position(|entry| boundary.is_match(entry))
+                .map_or(text.len(), |offset| index + 1 + offset);
+            items.push(read_plain_nasm_main(
+                std::mem::take(&mut pending),
+                &text[index + 1..end],
+                &puts_texts,
+                &error_reader,
+            )?);
+            index = end - 1;
         } else if !line.is_empty() {
             pending.clear();
         }
@@ -448,9 +588,28 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     };
     let console = r"call void \[System\.Console\]System\.Console::";
     let write_integer = format!(r"^{console}Write\(int64\)$");
+    let write_integer_line = format!(r"^{console}WriteLine\(int64\)$");
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
+    let write_text_line = format!(r"^{console}WriteLine\(string\)$");
+    let load_text = r#"^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#;
     let mut rules = ManagedAbi::Cil.rules(cil_string);
+    rules.extend(["Write", "WriteLine"].map(|method| {
+        rule(
+            &[
+                exact(CIL_ERROR_STREAM),
+                load_text.to_owned(),
+                exact(&cil_write_error(method)),
+            ],
+            move |m| {
+                let mut value = cil_string(group(&m[1], 1));
+                if method == "WriteLine" {
+                    value.push('\n');
+                }
+                Ok(Some(vec![Some(Instruction::PrintErrorText(value))]))
+            },
+        )
+    }));
     rules.extend(vec![
         rule(&[r"^ldc\.r8 (\S+)$"], |m| {
             Ok(Some(vec![Some(Instruction::PushReal(float(group(
@@ -526,10 +685,20 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
             }))
         }),
         fixed(&[&write_integer], vec![Instruction::PrintInteger]),
+        fixed(
+            &[&write_integer_line],
+            vec![Instruction::PrintInteger, Instruction::PrintNewline],
+        ),
         rule(&[r"^ldstr (.*)$", &write_text], |m| {
             Ok(Some(vec![Some(Instruction::PrintText(cil_string(group(
                 &m[0], 1,
             ))))]))
+        }),
+        rule(&[load_text, &write_text_line], |m| {
+            Ok(Some(vec![
+                Some(Instruction::PrintText(cil_string(group(&m[0], 1)))),
+                Some(Instruction::PrintNewline),
+            ]))
         }),
         fixed(&[&write_line], vec![Instruction::PrintNewline]),
         rule(
@@ -698,7 +867,7 @@ fn jvm_string(literal: &str) -> String {
             let code: String = inner.iter().skip(index + 2).take(4).collect();
             if inner.get(index + 1) == Some(&'u')
                 && code.len() == 4
-                && code.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f'))
+                && code.chars().all(|c| c.is_ascii_hexdigit())
             {
                 units.push(u16::from_str_radix(&code, 16).unwrap_or(0));
                 index += 6;
@@ -717,9 +886,16 @@ fn jvm_string(literal: &str) -> String {
     String::from_utf16_lossy(&units)
 }
 
-fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
-    let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
+fn jvm_rules<'a>(slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a) -> Vec<ReadRule<'a>> {
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
+    let stream = r"^getstatic java/lang/System/(out|err) Ljava/io/PrintStream;$";
+    let print_long = r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$";
+    let integer_output = |newline: bool| {
+        [Instruction::PrintInteger]
+            .into_iter()
+            .chain(newline.then_some(Instruction::PrintNewline))
+            .map(Some)
+    };
     let mut rules = ManagedAbi::Jvm.rules(jvm_string);
     rules.extend(vec![
         rule(&[r"(?i)^ldc2_w (-?\d+\.\d+(?:e[+-]?\d+)?)$"], |m| {
@@ -772,15 +948,17 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
                 &m[0], 1,
             ))?))]))
         }),
+        fixed(&[r"^lconst_0$"], vec![Instruction::Push(0.0)]),
+        fixed(&[r"^lconst_1$"], vec![Instruction::Push(1.0)]),
         rule(&[r"^[lad]load (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Load(slot_of(group(
                 &m[0], 1,
-            ))))]))
+            ))?))]))
         }),
         rule(&[r"^[lad]store (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Store(slot_of(group(
                 &m[0], 1,
-            ))))]))
+            ))?))]))
         }),
         fixed(&[r"^dup$"], vec![Instruction::Dup]),
         fixed(&[r"^l2i$"], vec![Instruction::ElementIndex]),
@@ -829,30 +1007,45 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
         ),
         fixed(&[r"^[ld]return$"], vec![Instruction::Return]),
         fixed(&[r"^return$"], vec![Instruction::ReturnNothing]),
-        fixed(
-            &[
-                out,
-                r"^dup_x2$",
-                r"^pop$",
-                r"^invokevirtual java/io/PrintStream/print\(J\)V$",
-            ],
-            vec![Instruction::PrintInteger],
-        ),
+        rule(&[out, r"^dup_x2$", r"^pop$", print_long], move |m| {
+            Ok(Some(integer_output(m[3].get(1).is_some()).collect()))
+        }),
+        rule(&[out, r"^lload (\d+)$", print_long], move |m| {
+            let mut code = vec![Some(Instruction::Load(slot_of(group(&m[1], 1))?))];
+            code.extend(integer_output(m[2].get(1).is_some()));
+            Ok(Some(code))
+        }),
         rule(
             &[
-                out,
-                r#"^ldc (".*")$"#,
-                r"^invokevirtual java/io/PrintStream/print\(Ljava/lang/String;\)V$",
+                stream,
+                r#"^ldc(?:_w)? (".*")$"#,
+                r"^invokevirtual java/io/PrintStream/(print|println)\(Ljava/lang/String;\)V$",
             ],
             |m| {
-                Ok(Some(vec![Some(Instruction::PrintText(jvm_string(group(
-                    &m[1], 1,
-                ))))]))
+                let mut text = jvm_string(group(&m[1], 1));
+                let newline = group(&m[2], 1) == "println";
+                if group(&m[0], 1) == "err" {
+                    if newline {
+                        text.push('\n');
+                    }
+                    return Ok(Some(vec![Some(Instruction::PrintErrorText(text))]));
+                }
+                let mut code = vec![Some(Instruction::PrintText(text))];
+                if newline {
+                    code.push(Some(Instruction::PrintNewline));
+                }
+                Ok(Some(code))
             },
         ),
-        fixed(
-            &[out, r"^invokevirtual java/io/PrintStream/println\(\)V$"],
-            vec![Instruction::PrintNewline],
+        rule(
+            &[stream, r"^invokevirtual java/io/PrintStream/println\(\)V$"],
+            |m| {
+                Ok(Some(vec![Some(if group(&m[0], 1) == "err" {
+                    Instruction::PrintErrorText("\n".into())
+                } else {
+                    Instruction::PrintNewline
+                })]))
+            },
         ),
     ]);
     rules
@@ -874,6 +1067,8 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
     let (comments, rest) = leading_comments(&lines, ";", r"^\.class");
     let header = pattern_regex(r"^\.method public static (\w+)\(([^)]*)\)([JDV])$");
     let variable = pattern_regex(r"^\.var (\d+) is (\w+) (\[?[JD])$");
+    let parameter_type = pattern_regex(r"\[?[JD]");
+    let local_access = pattern_regex(r"^[lad](?:load|store) (\d+)$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;
@@ -893,11 +1088,16 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
         };
         let method_name = group(&found, 1);
         let is_main = method_name == "main";
-        let base = usize::from(is_main);
-        let end = rest[index..]
-            .iter()
-            .position(|line| line == ".end method")
-            .map_or(rest.len(), |offset| index + offset);
+        let parameters: Vec<_> = parameter_type
+            .find_iter(if is_main { "" } else { group(&found, 2) })
+            .map(|part| part.as_str())
+            .collect();
+        let (mut indices, locals_base) =
+            jvm_parameter_layout(parameters.iter().copied(), usize::from(is_main));
+        let Some(offset) = rest[index..].iter().position(|line| line == ".end method") else {
+            return Err(read_error("jvm", line, "no .end method for the function"));
+        };
+        let end = index + offset;
         let mut body: Vec<String> = rest
             .get(index + 1..end)
             .unwrap_or_default()
@@ -906,41 +1106,55 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             .map(|line| clone_source_line(line))
             .collect();
         let (return_type, declared_types) = machine_types(&mut body);
-        let mut named: Vec<Option<String>> = Vec::new();
-        let mut types = Vec::new();
+        let parse_slot = |number: &str| {
+            number
+                .parse::<usize>()
+                .map_err(|_| read_error("jvm", line, &format!("invalid local slot {number}")))
+        };
+        let mut variables = Vec::new();
         while body.first().is_some_and(|line| line.starts_with(".var")) {
             let first = body.remove(0);
             let declared = variable
                 .captures(&first)
                 .ok_or_else(|| read_error("jvm", &first, "unknown variable"))?;
-            let slot = group(&declared, 1)
-                .parse::<usize>()
-                .unwrap_or(0)
-                .saturating_sub(base)
-                / 2;
-            if named.len() <= slot {
-                named.resize(slot + 1, None);
-                types.resize(slot + 1, String::new());
-            }
-            named[slot] = Some(jasmin_variable(group(&declared, 2)).to_owned());
-            types[slot] = jvm_meta_type(group(&declared, 3));
+            variables.push((
+                parse_slot(group(&declared, 1))?,
+                jasmin_variable(group(&declared, 2)).to_owned(),
+                jvm_meta_type(group(&declared, 3)),
+            ));
         }
         if is_main && body.starts_with(&ManagedAbi::Jvm.entry()) {
             body.drain(..2);
         }
-        let code = read_instructions(&body, &jvm_rules(base), "jvm")?;
+        // Independent methods can pack reference locals or leave gaps.
+        let mut locals: Vec<_> = variables.iter().map(|(index, _, _)| *index).collect();
+        for captures in body.iter().filter_map(|line| local_access.captures(line)) {
+            locals.push(parse_slot(group(&captures, 1))?);
+        }
+        locals.retain(|index| *index >= locals_base);
+        locals.sort_unstable();
+        locals.dedup();
+        indices.extend(locals);
+        let logical_slot = |number| {
+            indices
+                .binary_search(&number)
+                .map_err(|_| read_error("jvm", line, &format!("invalid local slot {number}")))
+        };
+        let slot_of = |number: &str| logical_slot(parse_slot(number)?);
+        let mut named = vec![String::new(); indices.len()];
+        let mut types: Vec<_> = parameters.iter().map(|kind| jvm_meta_type(kind)).collect();
+        types.resize(indices.len(), String::new());
+        for (index, name, kind) in variables {
+            let slot = logical_slot(index)?;
+            named[slot] = name;
+            types[slot] = kind;
+        }
+        let code = read_instructions(&body, &jvm_rules(slot_of), "jvm")?;
         items.push(typed_procedure(
             procedure(
                 method_name.into(),
-                if is_main {
-                    0
-                } else {
-                    group(&found, 2)
-                        .chars()
-                        .filter(|ch| matches!(ch, 'D' | 'J'))
-                        .count()
-                },
-                named.into_iter().map(Option::unwrap_or_default).collect(),
+                parameters.len(),
+                named,
                 group(&found, 3) != "V",
                 std::mem::take(&mut pending),
                 without_results(code),

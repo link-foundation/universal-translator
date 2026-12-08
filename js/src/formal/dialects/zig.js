@@ -1,11 +1,13 @@
 // Zig: functions write their result type after the parameters, output
 // goes through a buffered writer that main opens on standard output, and a
-// counting loop is a while loop with a continue expression. Integer
-// division and remainder are the builtins @divTrunc and @rem, and a value
-// the program does not use is discarded with `_ =`.
+// counting loop can be an integer range or a while with a continue expression.
+// Integer division and remainder are the builtins @divTrunc and @rem, and a
+// value the program does not use is discarded with `_ =`.
 
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
-import { decodeEscapes, SyntaxError } from '../lexer.js';
+import { updateBeforeContinue } from '../../meta/loop-control.js';
+import { neutralName } from '../../meta/names.js';
+import { SyntaxError } from '../lexer.js';
 import { sourceType } from '../type-metadata.js';
 import {
   buildsText,
@@ -13,6 +15,7 @@ import {
   textRuntimeLines,
 } from '../text-building.js';
 import { realValue } from '../numbers.js';
+import { standardErrorOutput } from '../standard-error.js';
 
 // main opens the writer that every print uses; these lines are layout, not
 // part of the program.
@@ -32,6 +35,73 @@ const placeholders = {
 const builtins = { divTrunc: 'divide', rem: 'remainder' };
 // Arrays of n values live as long as the function, in pages of memory.
 const allocator = 'std.heap.page_allocator';
+const stderrCall = [')', '.', 'debug', '.', 'print'];
+const sliceElements = new Map([
+  ['array', 'i64'],
+  ['array<real>', 'f64'],
+]);
+
+function requireReadOnlySlices({ parameters, body }) {
+  const arrays = new Set(
+    parameters
+      .filter(({ type }) => sliceElements.has(type))
+      .map(({ name }) => name)
+  );
+  if (!arrays.size) {
+    return;
+  }
+  walk(body, (current) => {
+    const binding =
+      current.kind === 'ArrayAppend' ? current.array?.name : current.name;
+    if (
+      [
+        'Assignment',
+        'AssignmentExpression',
+        'IndexAssignment',
+        'ArrayAppend',
+      ].includes(current.kind) &&
+      arrays.has(binding)
+    ) {
+      throw new Error('Zig numeric slice parameters require read-only use');
+    }
+  });
+}
+
+// Zig's \x escapes supply individual bytes. Decode the whole literal so
+// escaped UTF-8 sequences and ordinary Unicode source text can be mixed.
+function zigText(raw) {
+  const encoder = new globalThis.TextEncoder();
+  const bytes = [];
+  const escapes = { n: '\n', r: '\r', t: '\t', '\\': '\\', '"': '"', "'": "'" };
+  const parts = /[^\\]+|\\(?:x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|.)/guy;
+  while (parts.lastIndex < raw.length) {
+    const [part] = parts.exec(raw) ?? [];
+    if (part?.startsWith('\\x') && part.length === 4) {
+      bytes.push(Number.parseInt(part.slice(2), 16));
+      continue;
+    }
+    let value = part;
+    if (part?.startsWith('\\u{')) {
+      const codePoint = Number.parseInt(part.slice(3, -1), 16);
+      if (codePoint >= 0xd800 && codePoint <= 0xdfff) {
+        throw new RangeError();
+      }
+      value = String.fromCodePoint(codePoint);
+    } else if (part?.startsWith('\\')) {
+      value = escapes[part[1]];
+    }
+    if (value === undefined) {
+      throw new TypeError();
+    }
+    for (const byte of encoder.encode(value)) {
+      bytes.push(byte);
+    }
+  }
+  return new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  }).decode(Uint8Array.from(bytes));
+}
 
 // The parts of a print format: {d}, {s} and {} take the next value, and
 // {{ and }} are braces.
@@ -105,8 +175,8 @@ function isCounting(start, loop, rest) {
   );
 }
 
-// Every other loop with a continue expression runs it at the end of its
-// body.
+// Every other loop with a continue expression runs it before a restart
+// or when control reaches the end of its body.
 function joinLoops(items) {
   const joined = [];
   items.forEach((item, index) => {
@@ -116,9 +186,10 @@ function joinLoops(items) {
     }
     const { condition, update, body } = item;
     if (!isCounting(joined.at(-1), item, items.slice(index + 1))) {
-      const step = node('Assignment', update);
+      const step = () => node('Assignment', update);
+      updateBeforeContinue(body, step);
       joined.push(
-        node('While', { condition, body: block([...body.statements, step]) })
+        node('While', { condition, body: block([...body.statements, step()]) })
       );
       return;
     }
@@ -281,12 +352,64 @@ const printParser = (Base) =>
       return this.formattedPrint(format, values);
     }
 
+    isErrorPrint() {
+      return (
+        this.is('@') &&
+        this.is('import', 1) &&
+        this.is('(', 2) &&
+        this.peek(3).type === 'text' &&
+        this.peek(3).value === 'std' &&
+        stderrCall.every((word, offset) => this.is(word, offset + 4))
+      );
+    }
+
+    errorPrintStatement() {
+      this.position += 4 + stderrCall.length;
+      this.expect('(');
+      const format = this.next();
+      this.expect(',');
+      const values = this.tuple();
+      this.expect(')');
+      this.endStatement();
+      if (format.type === 'text') {
+        const written = this.textLiteral(format).value;
+        if (
+          written === '{s}' &&
+          values.length === 1 &&
+          values[0].kind === 'Text'
+        ) {
+          return standardErrorOutput(values[0].value, false);
+        }
+        if (values.length === 0 && /^(?:[^{}]|\{\{|\}\})*$/u.test(written)) {
+          return standardErrorOutput(
+            written.replace(/\{\{|\}\}/gu, (pair) => pair[0]),
+            false
+          );
+        }
+      }
+      throw new SyntaxError(
+        'Zig standard error requires a literal text format and arguments',
+        format.line
+      );
+    }
+
+    textLiteral(token) {
+      try {
+        return text(zigText(token.value));
+      } catch {
+        throw new SyntaxError(
+          'Zig string literal is outside the UTF-8 text subset',
+          token.line
+        );
+      }
+    }
+
     // The text a format token and its values print.
     formattedPrint(format, values) {
       if (format.type !== 'text') {
         throw new SyntaxError('A format must be text', format.line);
       }
-      const written = decodeEscapes(format.value);
+      const written = this.textLiteral(format).value;
       const newline = written.endsWith('\n');
       const parts = formatParts(
         newline ? written.slice(0, -1) : written,
@@ -300,8 +423,80 @@ const printParser = (Base) =>
     }
   };
 
+const rangeParser = (Base) =>
+  class ZigRangeParser extends Base {
+    rangeCaptures = [];
+    usedRangeNames;
+    discardedRangeCount = 0;
+
+    statement() {
+      return this.is('for') ? this.rangeLoop() : super.statement();
+    }
+
+    rangeLoop() {
+      const { line } = this.next();
+      this.expect('(');
+      const start = this.expression();
+      this.expect('..');
+      const end = this.expression();
+      this.expect(')');
+      this.expect('|');
+      const variable = this.expectName();
+      this.expect('|');
+
+      // Zig evaluates usize bounds once and requires start <= end. A
+      // bounded capture is immutable and safe to use as an inner limit.
+      const literalBound = ({ kind, value }) =>
+        kind === 'Number' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= 0xffffffff;
+      const capturedEnd =
+        end.kind === 'Name' &&
+        end.name !== '_' &&
+        this.rangeCaptures.includes(end.name);
+      if (
+        !literalBound(start) ||
+        !(
+          (literalBound(end) && start.value <= end.value) ||
+          (start.value === 0 && capturedEnd)
+        )
+      ) {
+        throw new SyntaxError(
+          'Zig for requires an ordered portable integer range',
+          line
+        );
+      }
+
+      this.rangeCaptures.push(variable);
+      try {
+        return node('CountingLoop', {
+          variable: variable === '_' ? this.discardedRangeName() : variable,
+          start,
+          end,
+          body: this.block(),
+        });
+      } finally {
+        this.rangeCaptures.pop();
+      }
+    }
+
+    discardedRangeName() {
+      this.usedRangeNames ??= new Set(
+        this.tokens
+          .filter(({ type }) => type === 'name')
+          .map(({ value }) => neutralName(value))
+      );
+      let candidate;
+      do {
+        candidate = `zig_unused${this.discardedRangeCount++}`;
+      } while (this.usedRangeNames.has(neutralName(candidate)));
+      return candidate;
+    }
+  };
+
 const parser = (Base) =>
-  class ZigParser extends printParser(Base) {
+  class ZigParser extends rangeParser(printParser(Base)) {
     statement() {
       // `_ = f(x);` drops a result, and `_ = x;` marks an unused parameter.
       if (this.is('_') && this.is('=', 1)) {
@@ -314,6 +509,9 @@ const parser = (Base) =>
       }
       if (this.is('out') && this.is('.', 1) && this.is('print', 2)) {
         return this.printStatement();
+      }
+      if (this.isErrorPrint()) {
+        return this.errorPrintStatement();
       }
       const legacy = this.legacyPrintLength();
       if (legacy) {
@@ -378,6 +576,29 @@ const parser = (Base) =>
       return node('While', { condition, update, body: this.block() });
     }
 
+    postfix() {
+      const value = super.postfix();
+      if (
+        value.kind === 'Call' &&
+        value.callee === 'std.unicode.utf8CountCodepoints' &&
+        !value.catchUnreachable
+      ) {
+        this.expect('catch');
+        this.expect('unreachable');
+        if (
+          ![',', ';', ')', '}', ']'].includes(this.peek().value) &&
+          this.peek().type !== 'end'
+        ) {
+          throw new SyntaxError(
+            'Group the Zig UTF-8 count before using it in an expression',
+            this.peek().line
+          );
+        }
+        return { ...value, catchUnreachable: true };
+      }
+      return value;
+    }
+
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     // change the integer type, and .{ a, b } is an array literal.
     primary() {
@@ -401,6 +622,10 @@ const parser = (Base) =>
       }
       if (this.is('.') && this.is('{', 1)) {
         this.position += 2;
+        return this.literal('}');
+      }
+      if (this.is('&') && this.is('.', 1) && this.is('{', 2)) {
+        this.position += 3;
         return this.literal('}');
       }
       const operator = builtins[this.peek(1).value];
@@ -457,8 +682,17 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
+      const { kind, expression, value, newline } = statement;
+      if (kind === 'PrintError') {
+        if (value.kind !== 'Text') {
+          throw new Error('Zig standard error requires literal text');
+        }
+        const output = value.value + (newline ? '\n' : '');
+        return this.line(
+          `@import("std").debug.print("{s}", .{"${this.escape(output)}"});`
+        );
+      }
       // A result the program does not use is discarded explicitly.
-      const { kind, expression } = statement;
       if (
         kind === 'Evaluate' &&
         expression.type &&
@@ -537,14 +771,28 @@ const emitter = (Base) =>
 
     signature(item) {
       const list = item.parameters
-        .map(({ name, type }) => `${name}: ${this.type(type)}`)
+        .map(({ name, type }) => {
+          const element = sliceElements.get(type);
+          return `${name}: ${element ? `[]const ${element}` : this.type(type)}`;
+        })
         .join(', ');
       const returns = this.type(item.returnType ?? 'nothing');
       return `${this.syntax.functionKeyword ?? 'fn'} ${item.name}(${list}) ${returns}`;
     }
 
+    callArgument(value) {
+      const written = super.callArgument(value);
+      if (value.kind === 'ArrayLiteral') {
+        return `&${written}`;
+      }
+      return value.kind === 'Name' && sliceElements.has(value.type)
+        ? `${written}[0..]`
+        : written;
+    }
+
     // Zig rejects a parameter that is never read, so it is discarded.
     functionDefinition(item) {
+      requireReadOnlySlices(item);
       this.comments(item, 'comments');
       this.openBlock(this.signature(item));
       for (const { name } of item.parameters) {
@@ -601,10 +849,13 @@ const emitter = (Base) =>
     }
 
     prelude(program) {
-      // Printing and the allocator of filled arrays need the standard
-      // library.
+      // Printing, allocation, scalar counting and bounded draws use std.
       const lines =
-        this.writes || this.allocates || this.builtText
+        this.writes ||
+        this.allocates ||
+        this.builtText ||
+        this.runtimeOperations.has('TextLength') ||
+        this.runtimeOperations.has('RandomBelow')
           ? ['const std = @import("std");']
           : [];
       if (this.writes) {

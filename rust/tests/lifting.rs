@@ -221,6 +221,7 @@ fn rebuilds_nested_conditions_loops_and_boolean_values() {
             machine,
             "{lifted}"
         );
+        assert!(lifted.contains("while (index < 4 &&"), "{lifted}");
         assert!(
             lifted.contains("for (let step = 0; step < 3; step++)"),
             "{lifted}"

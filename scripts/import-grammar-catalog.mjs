@@ -1,0 +1,407 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual, TextDecoder } from 'node:util';
+import {
+  importTreeSitterNative,
+  renderTreeSitterNative,
+} from '../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
+import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
+import { GrammarBuilder as build } from '../vendor/meta-language-grammar/src/grammar.js';
+import {
+  importTreeSitterData,
+  readTreeSitterData,
+} from '../js/src/grammar/tree-sitter-data.js';
+import { importParserGenerator } from './parser-generator-grammar.mjs';
+import { importPegjsGrammar } from './pegjs-grammar.mjs';
+import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
+import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
+
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const maxBytes = 16 * 1024 * 1024;
+const safeName = (name) =>
+  typeof name === 'string' &&
+  /^[a-zA-Z0-9._-]+$/u.test(name) &&
+  name !== '.' &&
+  name !== '..';
+const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
+async function artifact(file, directory, fetchResponse) {
+  if (!safeName(file.name) || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
+    throw new Error('Artifact needs a safe name and SHA-256');
+  }
+  const destination = join(directory, file.name);
+  let bytes;
+  try {
+    bytes = await readFile(destination);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  if (
+    bytes !== undefined &&
+    (bytes.length > maxBytes || digest(bytes) !== file.sha256)
+  ) {
+    bytes = undefined;
+  }
+  if (bytes === undefined) {
+    const url = new URL(file.url);
+    if (url.protocol !== 'https:') {
+      throw new Error('Grammar downloads require HTTPS');
+    }
+    const response = await fetchResponse(url);
+    if (!response.ok) {
+      throw new Error(`${file.name}: HTTP ${response.status}`);
+    }
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response.body) {
+      length += chunk.length;
+      if (length > maxBytes) {
+        throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
+      }
+      chunks.push(chunk);
+    }
+    bytes = Buffer.concat(chunks);
+  }
+  if (bytes.length > maxBytes || digest(bytes) !== file.sha256) {
+    throw new Error(`${file.name}: SHA-256 or size mismatch`);
+  }
+  await writeFile(destination, bytes);
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+
+function treeSitterDiagnostics(source) {
+  const grammar = JSON.parse(source);
+  const fields = Object.keys(grammar).filter(
+    (key) => !['name', 'rules', 'extras'].includes(key)
+  );
+  // Retain generator features independently from the native lowering report.
+  const features = new Set();
+  const pending = Object.values(grammar.rules);
+  while (pending.length) {
+    const value = pending.pop();
+    if (!value || typeof value !== 'object') {
+      continue;
+    }
+    if (
+      value.type &&
+      ![
+        'BLANK',
+        'STRING',
+        'SYMBOL',
+        'SEQ',
+        'CHOICE',
+        'REPEAT',
+        'REPEAT1',
+      ].includes(value.type)
+    ) {
+      features.add(value.type);
+    }
+    pending.push(...Object.values(value));
+  }
+  return {
+    generatorFields: fields.sort(),
+    expressionFeatures: [...features].sort(),
+  };
+}
+
+async function preserveTreeSitter(source, nodes, directory) {
+  if (nodes === undefined) {
+    throw new Error('Missing node-types artifact');
+  }
+  const data = importTreeSitterData(source, nodes);
+  const copy = readTreeSitterData(data.grammar, data.nodeTypes);
+  if (
+    !isDeepStrictEqual(copy, {
+      grammar: JSON.parse(source),
+      nodeTypes: JSON.parse(nodes),
+    })
+  ) {
+    throw new Error('Generator data round-trip changed');
+  }
+  await writeFile(join(directory, 'grammar-data.lino'), data.grammar);
+  await writeFile(join(directory, 'node-types-data.lino'), data.nodeTypes);
+}
+
+async function prepareGrammar(entry, inputs, directory, result) {
+  const parts = [];
+  for (const name of entry.parts ?? [entry.source]) {
+    if (!inputs.has(name)) {
+      throw new Error(`Missing grammar artifact ${name}`);
+    }
+    parts.push(inputs.get(name));
+  }
+  const source = parts.join('\n');
+  if (!entry.license || !inputs.has(entry.license)) {
+    throw new Error('Missing license artifact');
+  }
+  if (['bison', 'java-cup', 'pegjs'].includes(entry.format)) {
+    const native =
+      entry.format === 'pegjs'
+        ? importPegjsGrammar(source)
+        : importParserGenerator(source, entry.format);
+    result.diagnostics = native.diagnostics;
+    result.lowering = native.lowering;
+    return { ...entry, format: 'links', source: native.links };
+  }
+  if (entry.format !== 'tree-sitter-json') {
+    return { ...entry, source };
+  }
+  await preserveTreeSitter(source, inputs.get(entry.nodeTypes), directory);
+  result.diagnostics = treeSitterDiagnostics(source);
+  if (entry.id === 'cpp') {
+    const native = importCppTreeSitterGrammar(source);
+    result.lowering = native.report;
+    result.diagnostics.syntaxCorrections = [
+      {
+        rule: 'raw_string_literal',
+        issue: 'https://github.com/tree-sitter/tree-sitter-cpp/issues/371',
+      },
+      {
+        rule: 'raw_string_literal',
+        issue: 'https://github.com/tree-sitter/tree-sitter-cpp/issues/390',
+      },
+    ];
+    return { ...entry, format: 'links', source: native.links };
+  }
+  if (entry.id === 'sql') {
+    const native = importSqlTreeSitterGrammar(source);
+    result.lowering = native.report;
+    result.diagnostics.syntaxCorrections = [
+      {
+        rule: 'function_body',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/409',
+      },
+      {
+        rule: '_dollar_quoted_string',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/434',
+      },
+      {
+        rule: '_dollar_quoted_string_start_tag',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/435',
+      },
+      {
+        rule: '_function_return',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/436',
+      },
+      {
+        rule: 'create_function',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/437',
+      },
+    ];
+    return { ...entry, format: 'links', source: native.links };
+  }
+  const native = importTreeSitterNative(source);
+  result.lowering = native.report;
+  return { ...entry, format: 'links', source: renderTreeSitterNative(native) };
+}
+
+function describeConversion(grammar, format, lowering) {
+  if (format === 'antlr') {
+    lowering = {
+      approximations: [],
+      unsupported: [
+        'ANTLR structural import requires reviewed lowering of lexer commands, actions, predicates, modes and imported token vocabularies.',
+      ],
+    };
+  }
+  const undefinedRules = grammar.undefinedNonterminals();
+  const incomplete =
+    undefinedRules.length ||
+    (lowering &&
+      (lowering.unsupported.length || lowering.approximations.length));
+  return {
+    status: incomplete ? 'incomplete' : 'converted',
+    lowering,
+    startRule: grammar.startRule()?.name,
+    rules: grammar.rules.size,
+    undefinedRules,
+    externalTokens: grammar.externalTokens(),
+    importNotes: [...grammar.rules.values()]
+      .filter((rule) => rule.doc)
+      .map(({ name, doc }) => ({ name, doc })),
+  };
+}
+
+function correctWatCommentRules(grammar) {
+  const comment = grammar.rule('COMMENT');
+  const blockName = 'BLOCK_COMMENT';
+  if (
+    comment?.kind !== 'token' ||
+    comment.channel !== 'skip' ||
+    grammar.rule(blockName)
+  ) {
+    throw new Error('The pinned WAT comment rule changed');
+  }
+  const start = build.literal('(;');
+  const end = build.literal(';)');
+  const character = build.seq(build.not(build.choice(start, end)), build.any());
+  const block = build.ref(blockName);
+  const line = build.seq(
+    build.literal(';;'),
+    build.repeat0(build.charClass([{ kind: 'char', value: '\n' }], true))
+  );
+  grammar.rules.set(
+    'COMMENT',
+    Object.freeze({ ...comment, expression: build.orderedChoice(block, line) })
+  );
+  grammar.rules.set(
+    blockName,
+    Object.freeze({
+      name: blockName,
+      kind: 'silent',
+      expression: build.seq(
+        start,
+        build.repeat0(build.orderedChoice(block, character)),
+        end
+      ),
+    })
+  );
+}
+
+function correctNativeGoIdentifier(grammar, source) {
+  const native = importTreeSitterNative(source);
+  const fixed = grammarEngine.parseGrammarLinks(renderTreeSitterNative(native));
+  const identifier = grammar.rule('identifier');
+  const expression = fixed.rule('identifier')?.expression;
+  if (
+    native.report.unsupported.length ||
+    native.report.approximations.length ||
+    identifier?.kind !== 'token' ||
+    expression?.kind !== 'predicate' ||
+    expression.item.kind !== 'token' ||
+    !isDeepStrictEqual(expression.item.item, identifier.expression)
+  ) {
+    throw new Error('The pinned Go identifier rule changed');
+  }
+  grammar.rules.set('identifier', Object.freeze({ ...identifier, expression }));
+}
+
+/** Compile pinned sources serially. A failure never hides subsequent sources. */
+export async function importGrammarCatalog(
+  catalog,
+  output,
+  fetchResponse = fetch
+) {
+  const ids = new Set();
+  for (const entry of catalog.sources) {
+    if (!safeName(entry.id) || ids.has(entry.id)) {
+      throw new Error(`Invalid or duplicate grammar id ${entry.id}`);
+    }
+    ids.add(entry.id);
+  }
+  await mkdir(output, { recursive: true });
+  const results = [];
+  for (const entry of catalog.sources) {
+    const directory = join(output, entry.id);
+    await mkdir(directory, { recursive: true });
+    await rm(join(directory, 'executable.lino'), { force: true });
+    const result = {
+      id: entry.id,
+      language: entry.language,
+      edition: entry.edition ?? '',
+      revision: entry.revision,
+      semanticLowering: 'unverified',
+    };
+    try {
+      const inputs = new Map();
+      for (const file of entry.artifacts) {
+        inputs.set(file.name, await artifact(file, directory, fetchResponse));
+      }
+      const descriptor = await prepareGrammar(entry, inputs, directory, result);
+      const workspace = createGrammarWorkspace({
+        afterImport(grammar) {
+          if (entry.startRule !== undefined) {
+            if (!grammar.rule(entry.startRule)) {
+              throw new Error(`Unknown catalog start rule ${entry.startRule}`);
+            }
+            grammar.start = entry.startRule;
+          }
+          if (entry.id === 'wat' && entry.format === 'antlr') {
+            correctWatCommentRules(grammar);
+            result.diagnostics = {
+              syntaxCorrections: [
+                {
+                  rule: 'COMMENT',
+                  issue: 'https://github.com/antlr/grammars-v4/issues/5279',
+                },
+              ],
+            };
+          }
+          if (entry.id === 'native-go' && entry.format === 'links') {
+            correctNativeGoIdentifier(grammar, inputs.get('grammar.json'));
+            result.diagnostics = {
+              syntaxCorrections: [
+                {
+                  rule: 'identifier',
+                  issue:
+                    'https://github.com/link-foundation/meta-language/issues/262',
+                },
+              ],
+            };
+          }
+          return grammar;
+        },
+      });
+      const imported = workspace.import(descriptor);
+      const links = workspace.export('links', { sourceId: entry.id });
+      const copy = grammarEngine.parseGrammarLinks(links);
+      if (
+        !isDeepStrictEqual(copy.normalized(), imported.grammar.normalized())
+      ) {
+        throw new Error('Executable grammar round-trip changed');
+      }
+      await writeFile(join(directory, 'executable.lino'), links);
+      Object.assign(
+        result,
+        describeConversion(copy, entry.format, result.lowering)
+      );
+    } catch (error) {
+      result.status = 'failed';
+      result.error = error.message;
+    }
+    await writeFile(join(directory, 'source.json'), json(entry));
+    await writeFile(join(directory, 'conversion.json'), json(result));
+    results.push(result);
+  }
+  const report = {
+    sources: results,
+    converted: results.filter(({ status }) => status === 'converted').length,
+    failed: results.filter(({ status }) => status === 'failed').length,
+    incomplete: results.filter(({ status }) => status === 'incomplete').length,
+    unresolved: catalog.unresolved ?? [],
+  };
+  await writeFile(join(output, 'report.json'), json(report));
+  return report;
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  try {
+    const [manifest, output] = process.argv.slice(2);
+    if (!manifest || !output || process.argv.length !== 4) {
+      throw new Error(
+        'Usage: node scripts/import-grammar-catalog.mjs <catalog.json> <output-directory>'
+      );
+    }
+    const report = await importGrammarCatalog(
+      JSON.parse(await readFile(manifest, 'utf8')),
+      resolve(output)
+    );
+    console.log(
+      `${report.converted} converted; ${report.incomplete} incomplete; ${report.failed} failed; semantic lowering requires independent verification. See ${join(output, 'report.json')}`
+    );
+    if (report.failed || report.incomplete || report.unresolved.length) {
+      process.exitCode = 1;
+    }
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

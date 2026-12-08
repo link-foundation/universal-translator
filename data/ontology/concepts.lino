@@ -91,7 +91,10 @@ ontology:
     is: library-member
     means: TextLength
     binding: call len python
-    binding: property length ruby
+    binding: call length julia
+    binding: call String.length lean
+    binding: call string_length gml
+    binding: property length ruby lean
     binding: property size ruby
     binding: method length ruby
     binding: method size ruby
@@ -99,9 +102,23 @@ ontology:
   library-utf16-length:
     is: library-member
     means: TextUtf16Length
-    binding: property length javascript typescript kotlin dart
+    binding: property length javascript typescript kotlin dart scala
     binding: property Length csharp vb
-    binding: method length java
+    binding: method length java groovy
+  library-utf8-length:
+    is: library-member
+    means: TextUtf8Length
+    binding: method len rust
+    binding: method size cpp
+    binding: call len go nim
+    binding: call ncodeunits julia
+    binding: call strlen php
+    binding: call string.len lua
+    binding: call String.utf8ByteSize lean
+    binding: call string_byte_length gml
+    binding: property len zig
+    binding: property length d
+    binding: property utf8ByteSize lean
   library-print-line:
     is: library-member
     means: Print
@@ -129,6 +146,34 @@ ontology:
     binding: format printf c objc php
     binding: format fmt.Printf go
     binding: format print! rust
+  library-print-error-line:
+    is: library-member
+    means: PrintError
+    binding: call console.error javascript typescript
+    binding: call System.err.println java kotlin groovy scala
+    binding: call System.Console.Error.WriteLine csharp vb
+    binding: call Console.Error.WriteLine csharp vb
+    binding: call stderr.writeln d dart
+    binding: call eprintln! rust
+    binding: stream-first 'fmt.Fprintln os.Stderr' go
+    binding: stream-first 'println stderr' julia
+  library-print-error:
+    is: library-member
+    means: PrintError
+    binding: call process.stderr.write javascript typescript
+    binding: call sys.stderr.write python
+    binding: call System.err.print java kotlin groovy scala
+    binding: call System.Console.Error.Write csharp vb
+    binding: call Console.Error.Write csharp vb
+    binding: call stderr.write nim d dart
+    binding: call eprint! rust
+    binding: call STDERR.write ruby
+    binding: stream-first 'fmt.Fprint os.Stderr' go
+    binding: stream-first 'print stderr' julia
+    binding: stream-first 'io.stderr.write io.stderr' lua
+    binding: stream-first 'fwrite STDERR' php
+    binding: stream-last 'fputs stderr' c objc
+    binding: stream 'std::cerr' cpp
   library-array-append:
     is: library-member
     means: ArrayAppend
@@ -178,6 +223,7 @@ ontology:
     means: floorDivide
     binding: wrapper Math.floor
     binding: wrapper math.floor lua
+    binding: method div ruby
   library-text-item:
     is: library-member
     means: TextItem
@@ -232,6 +278,14 @@ ontology:
     is: library-member
     means: WriteFile
     binding: common-call write-file
+  library-read-file-bytes:
+    is: library-member
+    means: ReadFileBytes
+    binding: common-call read-file-bytes
+  library-write-file-bytes:
+    is: library-member
+    means: WriteFileBytes
+    binding: common-call write-file-bytes
   library-process-arguments:
     is: library-member
     means: ProcessArguments
@@ -354,6 +408,8 @@ ontology:
     gloss: 'a property of a value or node'
   nonempty:
     is: shape
+  explicit-step:
+    is: shape
     gloss: 'a list with at least one entry'
   library-binding:
     is: shape
@@ -369,13 +425,19 @@ ontology:
     gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
   non-selection-program:
     is: shape
-    gloss: 'a program with a function or a main statement other than a selection query or trivia'
+    gloss: 'a program with functions or whose nontrivia statements are neither all query evaluations nor all supported SQLite output lines'
   deferred:
     is: shape
     gloss: 'a false eager flag'
   invalid-c-entry-signature:
     is: shape
     gloss: 'a nonempty parameter list other than an integer count followed by a text vector'
+  has-numeric-array-parameter:
+    is: shape
+    gloss: 'a function parameter list that includes an integer or real array'
+  has-numeric-array-parameter-length:
+    is: shape
+    gloss: 'a function that reads the element count of an integer or real array parameter'
   duplicate-record-names:
     is: shape
     gloss: 'a list of record definitions with a repeated name'
@@ -827,12 +889,13 @@ ontology:
     update: statement
   CountingLoop:
     is: statement
-    carries: variable start end body
+    carries: variable start end step body
     variable: word
     start: expression
     end: expression
+    step: expression
     body: block
-    gloss: 'the end is exclusive'
+    gloss: 'the end is exclusive, and the optional step defaults to one'
   ForEach:
     is: statement
     carries: variable array body type
@@ -840,6 +903,11 @@ ontology:
     array: expression
     body: block
     type: type
+  LoopControl:
+    is: statement
+    carries: action
+    action: word
+    gloss: 'break exits the nearest loop and continue begins its next iteration'
   Return:
     is: statement
     carries: value implicit
@@ -851,6 +919,12 @@ ontology:
     value: expression
     newline: truth
     fromLibrary: truth
+  PrintError:
+    is: statement
+    carries: value newline
+    value: expression
+    newline: truth
+    gloss: 'write text on the standard error stream with an optional line ending'
   Evaluate:
     is: statement
     carries: expression
@@ -1079,6 +1153,27 @@ ontology:
     type: number
     yields: number
     gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+  DecodeFloat64LE:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: real
+    yields: real
+    gloss: 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
+  EncodeFloat64LE:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: array
+    yields: array
+    gloss: 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
+  TextDecodeUtf8:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
   TextUtf16Length:
     is: expression
     carries: arguments type
@@ -1086,6 +1181,27 @@ ontology:
     type: integer
     yields: integer
     gloss: 'the number of UTF-16 code units in a text'
+  TextUtf8Length:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the number of bytes in the UTF-8 encoding of a text'
+  TextUtf8Byte:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
+  RandomBelow:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
   TextLength:
     is: expression
     carries: arguments type
@@ -1187,6 +1303,16 @@ ontology:
     signatureParameters: text text
     yields: nothing
     gloss: 'create or replace the file at the first given path with the second given text encoded as UTF-8'
+  ReadFileBytes:
+    is: IOOperation
+    signatureParameters: text
+    yields: array
+    gloss: 'read every byte of the file at the given path, in order, as integers from zero through 255'
+  WriteFileBytes:
+    is: IOOperation
+    signatureParameters: text array
+    yields: nothing
+    gloss: 'create or replace the file at the first given path with the byte values of the given array in order; each value must be an integer from zero through 255'
   SetLiteral:
     is: expression
     carries: elements order
@@ -1237,6 +1363,11 @@ ontology:
   Sub:
     is: node
     surface: vb
+  CUnsignedCharCast:
+    is: expression
+    carries: operand
+    operand: expression
+    gloss: 'a C conversion to unsigned char whose operand may denote a UTF-8 byte in a text object'
   CppStringLiteral:
     is: expression
     carries: raw
@@ -1390,6 +1521,14 @@ ontology:
   array-growth:
     is: capability
     means: ArrayAppend
+  numeric-array-parameter:
+    is: capability
+    means: Function
+    with: parameters has-numeric-array-parameter
+  numeric-array-parameter-length:
+    is: capability
+    means: Function
+    with: has-numeric-array-parameter-length
   common-collections:
     is: capability
     means: CollectionCall map stack queue
@@ -1414,9 +1553,16 @@ ontology:
   file-io:
     is: capability
     means: ReadFile ReadFileLines WriteFile
+  file-bytes:
+    is: capability
+    means: ReadFileBytes WriteFileBytes
   query:
     is: capability
     means: Query
+  stepped-range:
+    is: capability
+    means: CountingLoop
+    with: step explicit-step
   deferred-query:
     is: capability
     means: Query
@@ -1478,9 +1624,27 @@ ontology:
     is: capability
     means: PropertyAssignment
     with: library library-binding
+  text-decode-utf8:
+    is: capability
+    means: TextDecodeUtf8
+  binary64-decode:
+    is: capability
+    means: DecodeFloat64LE
+  binary64-encode:
+    is: capability
+    means: EncodeFloat64LE
   text-utf16-length:
     is: capability
     means: TextUtf16Length
+  text-utf8-length:
+    is: capability
+    means: TextUtf8Length
+  text-utf8-byte:
+    is: capability
+    means: TextUtf8Byte
+  random-below:
+    is: capability
+    means: RandomBelow
   absolute-value:
     is: capability
     means: AbsoluteValue

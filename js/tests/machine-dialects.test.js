@@ -6,9 +6,15 @@ import { performance } from 'node:perf_hooks';
 import { referencePrograms } from '../../examples/programs/verify-native.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds, machineTargets } from '../src/formal/machine.js';
+import { readCil, readJvm, readNasm } from '../src/formal/machine-reader.js';
 import { readArm64, readGas } from '../src/formal/machine-reader-assembly.js';
 import { readLlvm } from '../src/formal/machine-reader-llvm.js';
 import { readWat } from '../src/formal/machine-reader-wasm.js';
+import { checkEquivalence } from '../src/translation/equivalence.js';
+import empty from '../../examples/rosetta/96.json' with { type: 'json' };
+import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+import stepped from '../../examples/rosetta/2331.json' with { type: 'json' };
+import standardError from '../../examples/rosetta/1623.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 const programs = join(import.meta.dirname, '../../examples/programs');
@@ -44,12 +50,194 @@ const golden = (task, target) =>
     join(programs, 'translated', task, `${task}${extensions[target]}`),
     'utf8'
   );
+it('requires matching AArch64 page and offset symbols for printed text', () => {
+  const arm = translator.translate(
+    "console.log('first'); console.log('second');",
+    'javascript',
+    'arm64'
+  );
+  expect(() => readArm64(arm)).not.toThrow();
+  const mismatched = arm.replace(':lo12:text_0', ':lo12:text_1');
+  expect(mismatched).not.toBe(arm);
+  expect(() => readArm64(mismatched)).toThrow(/same text symbol/);
+});
+
 // A program without its comments, which name the language they are written in.
 const withoutComments = (text) =>
   text
     .split('\n')
     .filter((line) => !/^\s*(?:\/\/|;;?|#)/.test(line))
     .join('\n');
+
+it('reads the compact Jasmin long constants used by an independent palindrome', () => {
+  const source = readFileSync(
+    new URL('../../examples/rosetta/palindrome/compare.j', import.meta.url),
+    'utf8'
+  );
+  const expanded = source.replace(/lconst_([01])/gu, 'ldc2_w $1');
+  expect(readJvm(source).main.code).toEqual(readJvm(expanded).main.code);
+});
+
+it('lifts a machine conditional whose first arm returns directly', () => {
+  const jasmin = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/JasminReturnGuard.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected =
+    'function clamp(value, maximum) { if (value > maximum) { return maximum; } return value; }\n\nconsole.log(clamp(47, 11));';
+  expect(translator.translate(jasmin, 'jvm', 'javascript')).toBe(
+    translator.translate(expected, 'javascript', 'javascript')
+  );
+  expect(() =>
+    translator.translate(
+      jasmin.replace('    lreturn\nwithin_limit:', '    pop2\nwithin_limit:'),
+      'jvm',
+      'javascript'
+    )
+  ).toThrow('has no jump to its end');
+});
+
+it('preserves a stacked value across a store to one of its operands', () => {
+  const gas = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/gas-stacked-value.s',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected = `
+function step(value, machineSavedValue1) {
+  const machineSavedValue2 = value + machineSavedValue1;
+  value = 100;
+  return machineSavedValue2;
+}
+
+console.log(step(40, 2));`;
+  expect(translator.translate(gas, 'gas', 'javascript')).toBe(
+    translator.translate(expected, 'javascript', 'javascript')
+  );
+  expect(
+    checkEquivalence(translator, {
+      source: gas,
+      from: 'gas',
+      to: 'javascript',
+    }).equivalent
+  ).toBe(true);
+});
+
+it('lifts the CIL string WriteLine overload and its newline', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/Greeting.il', import.meta.url),
+    'utf8'
+  );
+  const emptyClass = readFileSync(
+    new URL('../../examples/rosetta/empty/Empty.il', import.meta.url),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.cil);
+  expect(emptyClass).toBe(empty.sources.cil);
+  expect(readCil(emptyClass).main.code).toEqual([['return-nothing']]);
+  expect(translator.translate(hello, 'cil', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  const unicode = hello.replace(
+    '"Hello world!"',
+    'bytearray (63 00 61 00 66 00 e9 00 20 00 3c d8 0d df)'
+  );
+  expect(readCil(unicode).main.code).toEqual([
+    ['print-text', 'café 🌍'],
+    ['print-newline'],
+    ['return-nothing'],
+  ]);
+  expect(() =>
+    readCil(hello.replace('WriteLine(string)', 'WriteLine(object)'))
+  ).toThrow('unknown instruction');
+});
+
+it('lifts Jasmin string println and wide string constants', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/Greeting.j', import.meta.url),
+    'utf8'
+  );
+  const emptyClass = readFileSync(
+    new URL('../../examples/rosetta/empty/Empty.j', import.meta.url),
+    'utf8'
+  );
+  const unicode = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/JasminUnicode.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.jvm);
+  expect(emptyClass).toBe(empty.sources.jvm);
+  expect(readJvm(emptyClass).main.code).toEqual([['return-nothing']]);
+  expect(translator.translate(hello, 'jvm', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  expect(readJvm(unicode).main.code).toEqual([
+    ['print-text', 'café 🌍'],
+    ['print-newline'],
+    ['return-nothing'],
+  ]);
+  expect(readJvm(unicode.replace('/println(', '/print(')).main.code).toEqual([
+    ['print-text', 'café 🌍'],
+    ['return-nothing'],
+  ]);
+  expect(() => readJvm(hello.replace('.end method', ''))).toThrow(
+    'no .end method for the function'
+  );
+});
+
+it('lifts direct Jasmin local loads for integer print and println', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/loops-for-step/Progressions.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(source).toBe(stepped.sources.jvm);
+  for (const [method, newline] of [
+    ['print', false],
+    ['println', true],
+  ]) {
+    const instructions = readJvm(
+      source.replaceAll('/println(J)', `/${method}(J)`)
+    ).main.code;
+    const first = instructions.findIndex(([op]) => op === 'print-integer');
+    expect(instructions[first - 1]).toEqual(['load', 0]);
+    expect(instructions[first + 1][0] === 'print-newline').toBe(newline);
+  }
+});
+
+it('round trips signed literal ranges with a separate iteration variable', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/machine-stepped-range.py',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const to of machineTargetIds) {
+    const report = checkEquivalence(translator, { source, from: 'python', to });
+    expect(report.differences).toEqual([]);
+    expect(report.equivalent).toBe(true);
+    for (const invalid of [
+      source.replace('7, -1, -2', '7, -1, 0'),
+      source.replace('7, -1, -2', '7, machineRangeCursor2, -2'),
+      `${source}\nprint(term)\n`,
+    ]) {
+      expect(() => translator.translate(invalid, 'python', to)).toThrow(
+        'stepped ranges'
+      );
+    }
+  }
+});
 
 describe('the machine targets in the language listing', () => {
   it('lists every dialect after the grammar languages, flagged as machine', () => {
@@ -222,4 +410,373 @@ describe('reading the dialects back', () => {
     expect(() => readLlvm(line)).toThrow();
     expect(performance.now() - start).toBeLessThan(1000);
   });
+});
+
+it('preserves both LLVM successors when the true block appears first', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/llvm-branch-layout.ll',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const [integer, real] = readLlvm(source).functions;
+  expect(integer.code.find(([op]) => op === 'compare-jump')).toEqual([
+    'compare-jump',
+    'greaterOrEqual',
+    'take_nonnegative',
+  ]);
+  expect(integer.code.filter(([op]) => op === 'label')).toEqual([
+    ['label', 'take_nonnegative'],
+  ]);
+  expect(real.code.find(([op]) => op === 'compare-real-jump')).toEqual([
+    'compare-real-jump',
+    'less',
+    'take_other',
+    false,
+  ]);
+  expect(translator.translate(source, 'llvm', 'javascript')).toContain(
+    'if (value < 0)'
+  );
+  const unsupported = source.replace(
+    'take_negative:',
+    'unrelated:\n  unreachable\ntake_negative:'
+  );
+  expect(() => readLlvm(unsupported)).toThrow('neither branch target');
+});
+
+it('lifts LLVM printf formats from their private constant bytes', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/llvm-printf-formats.ll',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(readLlvm(source).main.code).toEqual([
+    ['push', -12],
+    ['print-integer'],
+    ['print-newline'],
+    ['print-text', 'café'],
+    ['print-text', ' '],
+    ['print-text', 'café'],
+    ['print-newline'],
+    ['return-nothing'],
+  ]);
+  for (const [needle, replacement] of [
+    ['%lld', '%02d'],
+    ['i64 -12', 'i32 -12'],
+    ['i64 -12', 'i64 -12, i64 0'],
+    ['ptr @word)', 'ptr @missing)'],
+    ['[9 x i8]', '[8 x i8]'],
+    ['c" \\00"', 'c" x"'],
+    ['declare i32 @printf(ptr, ...)', ''],
+  ]) {
+    expect(() => readLlvm(source.replace(needle, replacement))).toThrow(
+      'unsupported printf format or arguments'
+    );
+  }
+});
+
+it('preserves byte-counted LLVM standard error writes', () => {
+  const source = standardError.sources.llvm;
+  expect(readLlvm(source).main.code).toEqual([
+    ['print-error-text', 'Goodbye, World!\n'],
+    ['return-nothing'],
+  ]);
+  const mixed = 'console.log("out");\nprocess.stderr.write("café\\0!");\n';
+  const result = checkEquivalence(translator, {
+    source: mixed,
+    from: 'javascript',
+    to: 'llvm',
+  });
+  expect(result.equivalent).toBe(true);
+  for (const [needle, value] of [
+    ['i64 16)', 'i64 17)'],
+    ['i64 16)', 'i32 16)'],
+    ['ptr @farewell', 'ptr @unknown'],
+    ['Goodbye', '\\FFoodbye'],
+    ['declare void @ut_host_print_error_text(ptr, i64)', ''],
+  ]) {
+    expect(() => readLlvm(source.replace(needle, value))).toThrow(
+      'invalid standard error byte range or host declaration'
+    );
+  }
+});
+
+for (const [target, read, count, invalid] of [
+  ['nasm', readNasm, 'mov rsi, 16', 'mov rsi, 18'],
+  ['gas', readGas, 'movq $16', 'movq $18'],
+  ['arm64', readArm64, 'mov x1, #16', 'mov x1, #18'],
+]) {
+  it(`preserves byte-counted ${target} standard error writes`, () => {
+    const source = standardError.sources[target];
+    expect(read(source).main.code).toEqual([
+      ['print-error-text', 'Goodbye, World!\n'],
+      ['return-nothing'],
+    ]);
+    const mixed = 'console.log("out");\nprocess.stderr.write("café\\0!");\n';
+    expect(
+      checkEquivalence(translator, {
+        source: mixed,
+        from: 'javascript',
+        to: target,
+      }).equivalent
+    ).toBe(true);
+    expect(() => read(source.replace(count, invalid))).toThrow(
+      'invalid standard error byte range'
+    );
+    if (target === 'arm64') {
+      expect(() =>
+        read(source.replace(':lo12:farewell', ':lo12:other'))
+      ).toThrow('invalid standard error byte range');
+    } else {
+      const emitted = translator.translate(mixed, 'javascript', target);
+      expect(() =>
+        read(
+          emitted.replace(
+            `and${target === 'gas' ? 'q $-16, %rsp' : ' rsp, -16'}`,
+            'nop'
+          )
+        )
+      ).toThrow();
+    }
+  });
+}
+
+describe('reading independent machine programs', () => {
+  it('lifts independent LLVM entry points and UTF-8 puts calls', () => {
+    const hello = readFileSync(
+      new URL('../../examples/rosetta/hello-world/hello.ll', import.meta.url),
+      'utf8'
+    );
+    expect(hello).toBe(greeting.sources.llvm);
+    const puts = readFileSync(
+      new URL(
+        '../../experiments/issue-57-session/llvm-puts-unicode.ll',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    expect(translator.translate(hello, 'llvm', 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+    expect(translator.translate(puts, 'llvm', 'javascript')).toBe(
+      'console.log("café");\n'
+    );
+    expect(readLlvm(empty.sources.llvm).main.code).toEqual([
+      ['return-nothing'],
+    ]);
+    for (const [needle, replacement] of [
+      ['private constant', 'private global'],
+      ['[13 x i8]', '[12 x i8]'],
+      ['\\00', ' '],
+      ['\\C3', '\\FF'],
+      ['declare i32 @puts(ptr)', ''],
+      ['call i32 @puts', '%result = call i32 @puts'],
+    ]) {
+      expect(() => readLlvm(puts.replace(needle, replacement))).toThrow(
+        'Cannot read llvm line'
+      );
+    }
+  });
+
+  it('lifts an independent GNU assembly puts call from read-only UTF-8 data', () => {
+    const hello = readFileSync(
+      new URL('../../examples/rosetta/hello-world/hello.s', import.meta.url),
+      'utf8'
+    );
+    const puts = readFileSync(
+      new URL(
+        '../../experiments/issue-57-session/gas-puts-unicode.s',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    expect(hello).toBe(greeting.sources.gas);
+    expect(translator.translate(hello, 'gas', 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+    expect(translator.translate(puts, 'gas', 'javascript')).toBe(
+      'console.log("café");\n'
+    );
+    expect(readGas(empty.sources.gas).main.code).toEqual([['return-nothing']]);
+    for (const [needle, replacement] of [
+      ['.section .rodata', '.data'],
+      ['café', 'caf\\377'],
+      ['greeting(%rip)', 'missing(%rip)'],
+      ['main:', 'unrelated:'],
+      ['.size main, .-main', ''],
+    ]) {
+      expect(() => readGas(puts.replace(needle, replacement))).toThrow(
+        'Cannot read gas line'
+      );
+    }
+  });
+
+  it('lifts an independent WAT export and overlays the initial data segments', () => {
+    const hello = readFileSync(
+      new URL('../../examples/rosetta/hello-world/hello.wat', import.meta.url),
+      'utf8'
+    );
+    const text = readFileSync(
+      new URL(
+        '../../experiments/issue-57-session/wat-static-memory.wat',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    expect(hello).toBe(greeting.sources.wat);
+    expect(translator.translate(hello, 'wat', 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+    expect(readWat(text).main.code).toEqual([
+      ['print-text', 'café\0!🌍'],
+      ['print-newline'],
+    ]);
+    expect(readWat(empty.sources.wat).main.code).toEqual([]);
+    for (const [needle, replacement, message] of [
+      ['1 1)', '65537)', 'unsupported memory declaration'],
+      ['const 22)', 'const 65535)', 'data segment is outside'],
+      ['const 11', 'const 65536', 'static text range is outside'],
+      ['(export "memory") 1', '1', 'static text range is outside'],
+      ['i32 i32', 'i64 i64', 'unknown instruction'],
+      ['\\00?', '\\gg?', 'invalid or unsupported string escape'],
+      ['call $finish', 'unreachable', 'unknown instruction'],
+      ['  )\n)', '', 'the function or module is not closed'],
+    ]) {
+      expect(() => readWat(text.replace(needle, replacement))).toThrow(message);
+    }
+    const largeText = text
+      .replace('1 1)', '100)')
+      .replace('const 11', 'const 4194305');
+    expect(() => readWat(largeText)).toThrow(
+      'static text exceeds the supported total size'
+    );
+  });
+});
+
+it('returns the last value of a result-valued WebAssembly text function', () => {
+  const source = `(module
+  (func $increment (param $value i64) (result i64)
+    local.get $value
+    i64.const 1
+    i64.add
+  )
+  (func (export "main")
+  )
+)`;
+  expect(readWat(source).functions[0].code.at(-1)).toEqual(['return']);
+  expect(translator.translate(source, 'wat', 'javascript')).toContain(
+    'return value + 1;'
+  );
+  expect(() =>
+    translator.translate(source.replace('    i64.add', ''), 'wat', 'javascript')
+  ).toThrow('values are left on the stack');
+});
+
+it('round-trips byte-array I/O through WebAssembly text', () => {
+  const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const contents = readFileBytes("input.bin");
+contents[0] = 255;
+writeFileBytes("output.bin", contents);
+`;
+  const wat = translator.translate(source, 'javascript', 'wat');
+  expect(wat).toContain('(export "allocate_array" (func $new_array))');
+  expect(wat).toContain('"read_file_bytes_into_array"');
+  expect(wat).toContain('"write_file_bytes_from_array"');
+  expect(translator.translate(wat, 'wat', 'javascript')).toBe(
+    translator.translate(source, 'javascript', 'javascript')
+  );
+  const malformed = wat.replace(
+    '(param i64) (result i64)',
+    '(param i32) (result i64)'
+  );
+  expect(() => readWat(malformed)).toThrow('unknown instruction');
+});
+
+it('lifts native framed AArch64 puts calls and a leaf main', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/hello.arm64', import.meta.url),
+    'utf8'
+  );
+  const leaf = readFileSync(
+    new URL('../../examples/rosetta/empty/empty.arm64', import.meta.url),
+    'utf8'
+  );
+  const puts = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/arm64-puts.arm64',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.arm64);
+  expect(leaf).toBe(empty.sources.arm64);
+  expect(readArm64(leaf).main.code).toEqual([['return-nothing']]);
+  expect(translator.translate(hello, 'arm64', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  expect(translator.translate(puts, 'arm64', 'javascript')).toBe(
+    'console.log("café 🌍");\nconsole.log("again");\n'
+  );
+  for (const [needle, replacement] of [
+    [':lo12:greeting', ':lo12:suffix'],
+    ['.section .rodata', '.data'],
+    ['\\303\\251', '\\377'],
+    ['.text', '.text\n.set puts, main'],
+    ['ldp x29, x30, [sp], #16', ''],
+    ['mov w0, #0', 'mov w0, #1'],
+    [
+      '    ret\n',
+      '    ret\n    mov w0, #0\n    ldp x29, x30, [sp], #16\n    ret\n',
+    ],
+  ]) {
+    expect(() => readArm64(puts.replace(needle, replacement))).toThrow(
+      'Cannot read arm64 line'
+    );
+  }
+});
+
+it('lifts a macro-free NASM entry point and direct puts calls', () => {
+  const hello = readFileSync(
+    new URL('../../examples/rosetta/hello-world/hello.asm', import.meta.url),
+    'utf8'
+  );
+  const puts = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/nasm-puts-unicode.asm',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(hello).toBe(greeting.sources.nasm);
+  expect(translator.translate(hello, 'nasm', 'javascript')).toBe(
+    'console.log("Hello world!");\n'
+  );
+  expect(translator.translate(puts, 'nasm', 'javascript')).toBe(
+    'console.log("café, world");\n'
+  );
+  expect(readNasm(empty.sources.nasm).main.code).toEqual([['return-nothing']]);
+  for (const [needle, replacement] of [
+    ['section .rodata', 'section .data'],
+    ["'café,'", '0xff'],
+    ['0x00', '256'],
+    ['0x00', '1'],
+    ['rel message', 'rel missing'],
+    ['extern puts', ''],
+    ['    ret', ''],
+  ]) {
+    expect(() => readNasm(puts.replace(needle, replacement))).toThrow(
+      'Cannot read nasm line'
+    );
+  }
+  const generated = translator.translate(
+    'console.log(5);',
+    'javascript',
+    'nasm'
+  );
+  expect(() => readNasm(generated.replace('%pop', ''))).toThrow(
+    'no %pop for the function'
+  );
 });

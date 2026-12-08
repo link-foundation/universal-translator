@@ -233,6 +233,7 @@ pub struct Syntax {
     /// not `in`.
     pub for_in: Option<&'static str>,
     pub print_line: &'static str,
+    pub print_line_with_io: bool,
     pub print_calls: Option<PrintCalls>,
     /// Lines that start every program.
     pub prelude: &'static [&'static str],
@@ -428,6 +429,7 @@ pub(super) const JAVASCRIPT: Syntax = Syntax {
     braced_else_if: None,
     for_in: None,
     print_line: "console.log",
+    print_line_with_io: false,
     print_calls: None,
     prelude: &[],
     entry_point: EntryPoint::TopLevel,
@@ -537,6 +539,11 @@ pub static LANGUAGES: [Syntax; 32] = [
         operators: BRACE_OPERATORS,
         else_if: Some("elsif"),
         print_line: "puts",
+        print_calls: Some(PrintCalls {
+            line: &["puts"],
+            text: &["print"],
+            adjacent: false,
+        }),
         terms: METHOD_TERMS,
         ..JAVASCRIPT
     },
@@ -560,6 +567,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         },
         else_if: Some("elseif"),
         print_line: "print",
+        text_conversions: &["tostring"],
         // A local function called before its definition is declared first.
         forward_declarations: ForwardDeclarations::Local,
         ..JAVASCRIPT
@@ -697,7 +705,11 @@ pub static LANGUAGES: [Syntax; 32] = [
         escape_sigils: &["$"],
         declarations: &["var", "val"],
         function_keyword: Some("fun"),
-        print_line: "println",
+        print_calls: Some(PrintCalls {
+            line: &["println"],
+            text: &["print"],
+            adjacent: false,
+        }),
         entry_point: EntryPoint::MainFunction,
         typed: Typed::Annotation,
         types: Some(Types {
@@ -735,7 +747,7 @@ pub static LANGUAGES: [Syntax; 32] = [
     },
     Syntax {
         id: "perl",
-        for_each: Some("for my {variable} (@{array-name})"),
+        for_each: Some("for my {variable} (@{{array}})"),
         label: "Perl",
         naming: same(Convention::Snake),
         line_comment: "#",
@@ -789,7 +801,7 @@ pub static LANGUAGES: [Syntax; 32] = [
             ..BRACE_OPERATORS
         },
         print_calls: Some(PrintCalls {
-            line: &["print"],
+            line: &["print", "stdout.writeln"],
             text: &["stdout.write"],
             adjacent: false,
         }),
@@ -1243,7 +1255,6 @@ pub static LANGUAGES: [Syntax; 32] = [
         quotes: BOTH_QUOTES,
         interpolation: &[],
         declarations: &["local"],
-        variable_sigil: Some('$'),
         function_keyword: None,
         operators: Operators {
             integer_divide: Some("/"),
@@ -1255,13 +1266,13 @@ pub static LANGUAGES: [Syntax; 32] = [
     },
     Syntax {
         id: "matlab",
-        for_each: None,
+        for_each: Some("for {variable} = builtin('reshape', {array}, 1, [])"),
         array_base: 1,
         label: "MATLAB/Octave",
         naming: same(Convention::Snake),
         // Functions, fprintf formats and the script layout are in
         // dialects/matlab.rs.
-        blocks: Blocks::Keywords,
+        blocks: Blocks::End,
         line_comment: "%",
         block_comment: None,
         quotes: &['\''],
@@ -1390,6 +1401,10 @@ pub static LANGUAGES: [Syntax; 32] = [
 /// The identifiers of the machine targets.
 pub fn machine_target_ids() -> Vec<&'static str> {
     MACHINE_TARGETS.iter().map(|syntax| syntax.id).collect()
+}
+
+pub(crate) fn supports_machine_array_parameters(target: &str) -> bool {
+    matches!(target, "cil" | "jvm" | "llvm" | "wat")
 }
 
 /// The description of a language by its identifier.

@@ -1,0 +1,288 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { naturalLanguageIds } from '../../js/src/index.js';
+import {
+  assertBehavior,
+  javascriptEngine,
+  rustEngine,
+  verifyPair,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
+
+const test = JSON.parse(
+  await readFile(new URL('../../examples/rosetta/16.json', import.meta.url))
+);
+const [binary, phase = 'all'] = process.argv.slice(2);
+if (!['all', 'sources', 'binaries'].includes(phase)) {
+  throw new Error(`Unknown file input/output phase ${phase}`);
+}
+const engines = binary
+  ? [javascriptEngine(), rustEngine(binary)]
+  : [javascriptEngine()];
+
+const sources = { javascript: test.source, ...test.sources };
+const natural = new Set(naturalLanguageIds());
+const byteTargets = [
+  'javascript',
+  'typescript',
+  'python',
+  'python@2',
+  'python@3.5',
+  'python@3.12',
+  'python@3.13',
+  'rust',
+  'java',
+  'lua',
+  'lua@5.1',
+  'php',
+  'php@5',
+  'cpp',
+  'csharp',
+  'csharp@5',
+  'nim',
+  'd',
+  'dart',
+  'julia',
+  'r',
+  'ruby',
+  'wat',
+];
+const selected = process.env.ROSETTA_FILE_IO_TARGET;
+if (selected && !byteTargets.includes(selected)) {
+  throw new Error(`No native file-byte fixture for ${selected}`);
+}
+const outputTargets = selected ? [selected] : byteTargets;
+if (phase !== 'binaries') {
+  const sourceCases = selected
+    ? [[selected, sources[selected]]]
+    : Object.entries(sources);
+  for (const [target, source] of sourceCases) {
+    if (!natural.has(target)) {
+      assertBehavior(observeProgram, source, target, test.runs);
+    }
+    for (const engine of engines) {
+      verifyPair(test, target, engine);
+      if (target !== 'javascript') {
+        verifySource(test, target, engine);
+      }
+      console.log(
+        `Verified File input/output for ${target} with ${engine.name}`
+      );
+    }
+  }
+}
+
+if (phase !== 'sources') {
+  for (const [format, binaries] of Object.entries(test.binaries)) {
+    for (const [index, bytes] of binaries.entries()) {
+      const sample = Buffer.from(bytes, 'base64');
+      const runs = [test.runs[index]];
+      assertBehavior(observeProgram, sample, format, runs);
+      for (const engine of engines) {
+        for (const target of outputTargets) {
+          const output = engine.binary(sample, format, target);
+          engine.assertMeaning(sample, output, format, target);
+          assertBehavior(observeProgram, output, target, runs);
+          console.log(
+            `Verified File input/output for ${format} case ${index + 1} to ${target} with ${engine.name}`
+          );
+        }
+      }
+    }
+    console.log(`Verified native File input/output for ${format}`);
+  }
+
+  const jvmFileBytes = await readFile(
+    new URL(
+      '../../examples/programs/binary/JvmFileBytes.class',
+      import.meta.url
+    )
+  );
+  const javaFileBytes = await readFile(
+    new URL(
+      '../../examples/programs/binary/JvmFileBytes.java',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const javaRosetta = await readFile(
+    new URL(
+      '../../examples/rosetta/file-input-output/Main.java',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const wasmFileBytes = await readFile(
+    new URL(
+      '../../examples/programs/binary/wasm-file-bytes.wasm',
+      import.meta.url
+    )
+  );
+  const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
+  const alternate = Buffer.from([0xff, 0x00, 0x80]);
+  const jvmRuns = [
+    [octets, alternate],
+    [Buffer.alloc(0), octets],
+    [alternate, Buffer.alloc(0)],
+  ].map(([input, replacement]) => ({
+    files: {
+      'input.bin': input,
+      'replacement.bin': replacement,
+      'stage.bin': 'stale',
+      'output.bin': 'stale',
+      'snapshot.bin': 'stale',
+    },
+    stdout: '',
+    written: {
+      'stage.bin': replacement,
+      'output.bin': input,
+      'snapshot.bin': replacement,
+    },
+  }));
+  const wasmByteRuns = jvmRuns.map(({ files, written }) => ({
+    files,
+    stdout: '0',
+    written: {
+      'output.bin': files['replacement.bin'],
+      'snapshot.bin': written['output.bin'],
+    },
+  }));
+  for (const [label, source, from, runs] of [
+    ['pinned Java source', javaRosetta, 'java', test.runs],
+    ['independent JVM file bytes', jvmFileBytes, 'jvm-class', jvmRuns],
+    ['independent Java file bytes', javaFileBytes, 'java', jvmRuns],
+    ['independent WebAssembly file bytes', wasmFileBytes, 'wasm', wasmByteRuns],
+  ]) {
+    assertBehavior(observeProgram, source, from, runs);
+    for (const engine of engines) {
+      for (const target of outputTargets) {
+        const output =
+          from === 'java'
+            ? engine.translate(source, from, target)
+            : engine.binary(source, from, target);
+        engine.assertMeaning(source, output, from, target);
+        assertBehavior(observeProgram, output, target, runs);
+        console.log(
+          `Verified ${label} and ordered I/O to ${target} with ${engine.name}`
+        );
+      }
+    }
+  }
+
+  const mutateBytes = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const contents = readFileBytes("input.bin");
+contents[0] = 255;
+writeFileBytes("output.bin", contents);
+`;
+  for (const engine of engines) {
+    const run = {
+      files: { 'input.bin': Buffer.from([0, 128, 13]), 'output.bin': 'stale' },
+      stdout: '',
+      written: { 'output.bin': Buffer.from([255, 128, 13]) },
+    };
+    verifyPair({ source: mutateBytes, runs: [run] }, 'wat', engine);
+    const writeLiteral = `import { writeFileBytes } from "./common-library.mjs";
+writeFileBytes("output.bin", [0, 128, 255]);
+`;
+    verifyPair(
+      {
+        source: writeLiteral,
+        runs: [
+          { ...run, written: { 'output.bin': Buffer.from([0, 128, 255]) } },
+        ],
+      },
+      'wat',
+      engine
+    );
+    const invalid = engine.translate(
+      writeLiteral.replace('255', '256'),
+      'javascript',
+      'wat'
+    );
+    assert.throws(
+      () => observeProgram(invalid, 'wat', run),
+      /byte.*integer|integer.*byte/i
+    );
+    console.log(
+      `Verified mutable and literal WebAssembly byte arrays with ${engine.name}`
+    );
+  }
+
+  const wasmHostIo = await readFile(
+    new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
+  );
+  const wasmRuns = [
+    {
+      input: 'café\u0000🌍\r\n',
+      files: { 'input.txt': 'before\u0000😀', 'output.txt': 'stale' },
+      stdout: '0café\u0000🌍|before\u0000😀-3',
+      written: { 'output.txt': 'café\u0000🌍' },
+    },
+  ];
+  assertBehavior(observeProgram, wasmHostIo, 'wasm', wasmRuns);
+  for (const engine of engines) {
+    const output = engine.binary(wasmHostIo, 'wasm');
+    engine.assertMeaning(wasmHostIo, output, 'wasm');
+    assertBehavior(observeProgram, output, 'javascript', wasmRuns);
+    console.log(
+      `Verified WebAssembly text handles, write return value and I/O order with ${engine.name}`
+    );
+  }
+
+  const luaLineCases = [
+    {
+      source: String.raw`console.log("caf\u00E9\u00005\uD83C\uDF0D"); console.log("\\u00E9");`,
+      runs: [{ stdout: 'café\u00005🌍\n\\u00E9\n' }],
+    },
+    {
+      source: `import { readLine } from "./common-library.mjs";
+console.log(readLine());
+console.log(readLine());
+console.log(readLine());
+console.log(readLine());`,
+      runs: [
+        { input: 'café\u0000\r\n\nlast\r', stdout: 'café\u0000\n\nlast\r\n\n' },
+      ],
+    },
+    {
+      source: `import { readFileLines } from "./common-library.mjs";
+const lines = readFileLines("input.txt");
+for (const line of lines) {
+  console.log(line);
+}`,
+      runs: [
+        {
+          files: { 'input.txt': '\nfirst\r\n\r\ncafé\u0000\r\nlast\r' },
+          stdout: '\nfirst\n\ncafé\u0000\nlast\r\n',
+        },
+        { files: { 'input.txt': '' }, stdout: '' },
+        { files: { 'input.txt': '\r\n' }, stdout: '\n' },
+      ],
+    },
+  ];
+  for (const edition of ['lua', 'lua@5.1']) {
+    assertBehavior(
+      observeProgram,
+      `local common_library = require("common_library")
+local lines = common_library.read_file_lines("input.txt")
+io.write(common_library.read_line(), "|", lines[1], "\\n")`,
+      edition,
+      [
+        {
+          input: 'stdin\u0000bytes\r\n',
+          files: { 'input.txt': 'file\u0000bytes\r\n' },
+          stdout: 'stdin\u0000bytes|file\u0000bytes\n',
+        },
+      ]
+    );
+    for (const engine of engines) {
+      for (const lineCase of luaLineCases) {
+        verifyPair(lineCase, edition, engine);
+      }
+      console.log(
+        `Verified stdin and file lines for ${edition} with ${engine.name}`
+      );
+    }
+  }
+}

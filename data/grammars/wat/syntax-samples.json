@@ -1,0 +1,8 @@
+[
+  ["(module)", true],
+  ["(module\n  ;; café\n  (func $id (result i32) i32.const 16))", true],
+  [" (module (;comment;) (func (result i32) (i32.const 0x10)))  ", true],
+  ["(module (func (result i32) i32.const))", false],
+  ["(module (func (func)))", false],
+  ["(module) (module)", false]
+]

@@ -5,19 +5,10 @@
 // are left exactly as written.
 
 import { mapOrigins } from '../translation/source-origins.js';
+import { declaredNames } from '../meta/names.js';
 import { rewrite } from '../meta/tree.js';
 
-// "greatestCommonDivisor", "greatest_common_divisor" and
-// "GreatestCommonDivisor" all become ["greatest", "common", "divisor"].
-// Letters of every script count: "суммаКвадратов" is ["сумма", "квадратов"].
-export function nameWords(identifier) {
-  return identifier
-    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
-    .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
-    .split(/[\s_]+/)
-    .filter(Boolean)
-    .map((word) => word.toLowerCase());
-}
+export { declaredNames, nameWords, neutralName } from '../meta/names.js';
 
 const capitalize = (word) => {
   const [first = '', ...rest] = word;
@@ -34,41 +25,12 @@ export const conventions = {
   snake: (words) => words.join('_'),
 };
 
-export function neutralName(identifier) {
-  return nameWords(identifier).join('-');
-}
-
 export function spellName(neutral, convention) {
   const spell = conventions[convention];
   if (!spell) {
     throw new Error(`Unknown naming convention "${convention}"`);
   }
   return spell(neutral.split('-'));
-}
-
-// Every name the program itself introduces.
-export function declaredNames(program) {
-  const names = new Set((program.mainParameters ?? []).map(({ name }) => name));
-  for (const item of program.functions) {
-    names.add(item.name);
-    item.parameters.forEach((parameter) => names.add(parameter.name));
-  }
-  rewrite(program, (current) => {
-    if (current.kind === 'InstanceMethod') {
-      current.parameters.forEach(({ name }) => names.add(name));
-    }
-    if (['Declaration', 'Catch'].includes(current.kind) && current.name) {
-      names.add(current.name);
-    }
-    if (['CountingLoop', 'ForEach', 'Query'].includes(current.kind)) {
-      names.add(current.variable);
-    }
-    if (current.kind === 'Lambda' || current.kind === 'BlockLambda') {
-      current.parameters.forEach((parameter) => names.add(parameter));
-    }
-    return current;
-  });
-  return names;
 }
 
 // Apply `rename(name, role)` to every declared name; role is "function" or
@@ -214,7 +176,7 @@ const reservedLists = {
   matlab:
     'break case catch classdef continue disp else elseif end false fix for fprintf function global if otherwise parfor persistent rem result return source sprintf spmd switch true try while',
   zig: 'addrspace align allowzero and anyframe anytype asm break callconv catch comptime const continue defer else enum errdefer error export extern false fn for if inline linksection noalias noinline nosuspend opaque or orelse packed pub resume return struct suspend switch test threadlocal true try undefined union unreachable usingnamespace var volatile while out buffer writer init std common_library main',
-  lean: 'abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary',
+  lean: 'abbrev at axiom break by calc class continue deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary',
   rocq: 'as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero',
   nasm: 'ut_print_real ut_real_remainder',
   gas: 'ut_print_real ut_real_remainder',
@@ -254,7 +216,7 @@ const declarableReserved = Object.fromEntries(
   Object.entries({
     bash: 'echo printf dirname',
     fortran: 'print write',
-    matlab: 'disp fix fprintf rem sprintf',
+    matlab: 'builtin disp fix fprintf rem sprintf',
     nim: 'echo stdout int string bool',
     pascal: 'write writeln int64 boolean string',
     perl: 'print',

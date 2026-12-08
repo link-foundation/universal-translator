@@ -52,6 +52,7 @@ natural:
       else: (literal: 'Senão, fazer isto')
       while: (sequence: (literal: 'Enquanto ') (capture: condition) (literal: ', repetir isto'))
       for: (sequence: (literal: 'Para cada ') (capture: variable) (literal: ' de ') (capture: start) (literal: ' até ') (capture: last) (literal: ', repetir isto'))
+      for-stepped: (sequence: (literal: 'Para cada ') (capture: variable) (literal: ' de ') (capture: start) (literal: ' até ') (capture: end) (literal: ' sem incluir esse valor, com passo ') (capture: step) (literal: ', repetir isto'))
       call: (sequence: (capture: callee) (literal: ' de (') (capture: arguments) (literal: ')'))
       call-without-arguments: (sequence: (capture: callee) (literal: ' sem argumentos'))
       join: (sequence: (capture: left) (literal: ' seguido de ') (capture: right))

@@ -18,6 +18,59 @@ const nativeJob = workflow.slice(
   workflow.indexOf('\n  native-translation:\n'),
   workflow.indexOf('\n  docker-build:\n')
 );
+const fakeTool = `#!/bin/sh
+printf '%s\\n' "\${0##*/}" >> "$NATIVE_CALLS"
+if [ "\${1-}" = --version ]; then
+  printf '8.0.0\\n'
+elif [ "\${0##*/}" != kotlinc ]; then
+  printf 'Hello World!\\n'
+elif [ -n "$NATIVE_FAIL" ]; then
+  exit 1
+fi
+`;
+
+function runNativeGroup(args, env = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'native-groups-'));
+  const calls = join(root, 'calls');
+  try {
+    for (const tool of [
+      'kotlinc',
+      'java',
+      'scala',
+      'scalac',
+      'groovy',
+      'dotnet',
+    ]) {
+      writeFileSync(join(root, tool), fakeTool, { mode: 0o755 });
+    }
+    const result = spawnSync(
+      'node',
+      [
+        resolve('examples/programs/verify-native.mjs'),
+        '--jobs=2',
+        '--tasks=hello-world',
+        '--require-all',
+        '--target-group=jvm-dotnet',
+        ...args,
+      ],
+      {
+        encoding: 'utf8',
+        timeout: 20000,
+        env: {
+          ...process.env,
+          PATH: `${root}:${process.env.PATH}`,
+          NATIVE_CALLS: calls,
+          NATIVE_DEBUG: '',
+          NATIVE_FAIL: '',
+          ...env,
+        },
+      }
+    );
+    return { ...result, tools: readFileSync(calls, 'utf8') };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
 
 describe('native target cost groups', () => {
   for (const commonLibrary of [false, true]) {
@@ -69,93 +122,68 @@ describe('native target cost groups', () => {
     expect(nativeJob).toContain(
       'name: Native translation (${{ matrix.target-group }})'
     );
-    expect(
-      nativeJob.match(/NATIVE_TARGET_GROUP: \$\{\{ matrix.target-group \}\}/g)
-        ?.length
-    ).toBe(2);
-    expect(nativeJob).toContain(
-      '--require-all --target-group="$NATIVE_TARGET_GROUP"'
-    );
-    expect(nativeJob).toContain(
-      '--require-all --common-library --target-group="$NATIVE_TARGET_GROUP"'
-    );
+    const steps = nativeJob.split('\n      - name: ');
+    for (const [stepName, flags] of [
+      ['Run every translation with its native toolchain', '--require-all'],
+      [
+        'Run every common library translation with its native toolchain',
+        '--require-all --common-library',
+      ],
+    ]) {
+      const step = steps.find((candidate) =>
+        candidate.startsWith(`${stepName}\n`)
+      );
+      expect(step).toContain('NATIVE_TARGET_GROUP: ${{ matrix.target-group }}');
+      expect(step).toContain(
+        `verify-native.mjs ${flags} --target-group="$NATIVE_TARGET_GROUP"`
+      );
+    }
     expect(nativeJob).toContain(
       "- name: Run native verification for focused examples and experiments\n        if: matrix.target-group == 'other'"
     );
     expect(
       workflow.match(/needs\.native-translation\.result == 'success'/g)?.length
-    ).toBe(2);
+    ).toBe(3);
     expect(workflow).toContain('      - native-translation\n');
   });
 
-  itUnless(sandboxed, noPosixShell)(
-    'forwards the group to workers and still fails a compiler error under --require-all',
-    () => {
-      const root = mkdtempSync(join(tmpdir(), 'native-groups-'));
-      try {
-        const calls = join(root, 'calls');
-        const output = 'Hello World!\n';
-        for (const tool of [
-          'kotlinc',
-          'java',
-          'scala',
-          'scalac',
-          'groovy',
-          'dotnet',
-        ]) {
-          writeFileSync(
-            join(root, tool),
-            `#!/usr/bin/env node\nimport { appendFileSync } from 'node:fs';\nappendFileSync(process.env.NATIVE_CALLS, JSON.stringify(process.argv.slice(1)) + '\\n');\nif (process.argv.includes('--version')) console.log('8.0.0');\nelse if (!process.argv[1].endsWith('kotlinc')) process.stdout.write(${JSON.stringify(output)});\nif (process.env.NATIVE_FAIL && process.argv[1].endsWith('kotlinc')) process.exitCode = 1;\n`,
-            { mode: 0o755 }
-          );
-        }
-        const run = (extra, env = {}) =>
-          spawnSync(
-            'node',
-            [
-              resolve('examples/programs/verify-native.mjs'),
-              '--jobs=2',
-              '--tasks=hello-world',
-              '--require-all',
-              '--target-group=jvm-dotnet',
-              ...extra,
-            ],
-            {
-              encoding: 'utf8',
-              timeout: 20000,
-              env: {
-                ...process.env,
-                PATH: `${root}:${process.env.PATH}`,
-                NATIVE_CALLS: calls,
-                NATIVE_DEBUG: '',
-                NATIVE_FAIL: '',
-                ...env,
-              },
-            }
-          );
-        for (const args of [[], ['--common-library']]) {
-          const result = run(args);
-          expect([
-            result.status,
-            result.stderr,
-            result.stdout.match(/^FAIL.*$/gm),
-          ]).toEqual([0, '', null]);
-          const programs = programFiles().filter(
-            ({ task }) => task === 'hello-world'
-          ).length;
-          expect(result.stdout.match(/^PASS /gm)?.length).toBe(programs * 5);
-          expect(result.stdout).not.toContain('SKIP');
-        }
-        expect(readFileSync(calls, 'utf8')).toContain('kotlinc');
-        const failed = run([], { NATIVE_FAIL: '1' });
-        expect(failed.status).toBe(1);
-        expect(failed.stdout).toContain('FAIL hello-world.js -> kotlin');
-        const debug = run(['kotlin'], { NATIVE_DEBUG: '1' });
-        expect(debug.status).toBe(0);
-        expect(debug.stderr).toMatch(/TIME hello-world.js -> kotlin: \d+ms/);
-      } finally {
-        rmSync(root, { recursive: true, force: true });
+  for (const commonLibrary of [false, true]) {
+    itUnless(sandboxed, noPosixShell)(
+      `forwards the group to workers (commonLibrary=${commonLibrary})`,
+      () => {
+        const result = runNativeGroup(
+          commonLibrary ? ['--common-library'] : []
+        );
+        expect([
+          result.status,
+          result.stderr,
+          result.stdout.match(/^FAIL.*$/gm),
+        ]).toEqual([0, '', null]);
+        const programs = programFiles().filter(
+          ({ task }) => task === 'hello-world'
+        ).length;
+        expect(result.stdout.match(/^PASS /gm)?.length).toBe(programs * 5);
+        expect(result.stdout).not.toContain('SKIP');
+        expect(result.tools).toContain('kotlinc');
       }
+    );
+  }
+
+  itUnless(sandboxed, noPosixShell)(
+    'fails a compiler error under --require-all',
+    () => {
+      const failed = runNativeGroup([], { NATIVE_FAIL: '1' });
+      expect(failed.status).toBe(1);
+      expect(failed.stdout).toContain('FAIL hello-world.js -> kotlin');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'reports debug timing for the selected target',
+    () => {
+      const debug = runNativeGroup(['kotlin'], { NATIVE_DEBUG: '1' });
+      expect(debug.status).toBe(0);
+      expect(debug.stderr).toMatch(/TIME hello-world.js -> kotlin: \d+ms/);
     }
   );
 });

@@ -76,10 +76,12 @@ support:
   typescript-type-projection:
     rust: 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-query-program:
-    writer-sql: 'SQL requires selection queries as top-level statements'
+    writer-sql: 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
   query:
     writer-query-es5: 'Query emission requires ECMAScript 2015 arrow functions'
     writer-without-query: 'This target has no writer for selection queries'
+  stepped-range:
+    writer-without-stepped-range: 'This target needs a lowering for captured bounds and signed steps'
   deferred-query:
     writer-sql: 'SQL selection execution cannot preserve a deferred iterator'
     writer-eager-query: 'Deferred query emission requires a lazy iterator'
@@ -117,12 +119,16 @@ support:
     writer-machine: 'The machine writers have no mapping for C++ file-scope state'
   array-growth:
     writer-array-growth: 'The target writer uses fixed-size arrays or has no growable-array lowering'
+  numeric-array-parameter:
+    writer-machine-without-array-parameters: 'The machine writer has no calling convention for numeric arrays'
   common-collections:
     writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
   standard-input:
     writer-io: 'The target has no runtime binding for reading standard input'
   file-io:
     writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
+  file-bytes:
+    writer-file-bytes: 'The target has no runtime bindings for reading and writing files as bytes'
   process-arguments:
     writer-process-arguments: 'The target has no writer for a text array of command-line arguments'
   real-number:
@@ -130,10 +136,8 @@ support:
   real-printing:
     common-library: 'The common library writes a text or an integer; it has no write for a real'
   text-length:
-    machine: 'The machine writers have length for arrays only'
     writer-text-length: 'The writer has no Unicode scalar length lowering'
   text-indexing:
-    machine: 'The machine writers have indexing for arrays only'
     writer-text-indexing: 'The writer has no scalar-to-text indexing lowering'
   text-substring:
     machine: 'The machine writers have no Unicode scalar substring lowering'
@@ -144,13 +148,10 @@ support:
     machine: 'The machine writers have no Unicode scalar iteration lowering'
     writer-text-character-iteration: 'The writer has no sequence of one-scalar text values'
   text-comparison:
-    machine: 'The machine writers have no Unicode scalar order comparison'
     writer-text-comparison: 'The writer has no Unicode scalar order comparison'
   text-embedded-nul:
     c: 'The C writer represents text as a NUL-terminated string'
     objc: 'The Objective-C writer represents text as a NUL-terminated string'
-    cpp: 'The C++ writer constructs text literals from NUL-terminated strings'
-    lua: 'The Lua writer cannot spell embedded NUL across its supported versions'
     r: 'R character vectors cannot contain embedded NUL'
     bash: 'Bash variables cannot contain embedded NUL'
   callable-expression:
@@ -181,8 +182,20 @@ support:
     matlab: 'An anonymous function handle only permits an expression'
     lean: 'The writer has no effect analysis for a statement lambda'
     rocq: 'The writer has no action lowering for a statement lambda'
+  text-decode-utf8:
+    writer-text-decode-utf8: 'The writer has no UTF-8 byte slice decoder'
+  binary64-decode:
+    writer-binary64-decode: 'The writer has no little-endian binary64 byte decoder'
+  binary64-encode:
+    writer-binary64-encode: 'The writer has no little-endian binary64 byte encoder'
   text-utf16-length:
     writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
+  text-utf8-length:
+    writer-text-utf8-length: 'The writer has no UTF-8 byte length lowering for text'
+  text-utf8-byte:
+    writer-text-utf8-byte: 'The writer has no UTF-8 byte access lowering for text'
+  random-below:
+    writer-random-below: 'The writer has no bounded pseudo-random integer operation'
   absolute-value:
     writer-absolute-value: 'The writer has no numeric absolute value binding for Math.abs'
   documentation-write:

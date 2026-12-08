@@ -1,0 +1,23 @@
+Strict source-reading samples from Rosetta Code on 2026-12-04
+Translator baseline d40845501c7550de300993d9e06877ee11ed2857
+
+Each permanent revision includes the complete upstream implementations.
+
+100 doors (page 564, revision 420243)
+JavaScript: Expected "{" but found "doors" (line 3).
+Python: Expected ")" but found "," (line 3), in range with a step.
+Rust: Expected "]" but found ";", in repeat array initialization.
+C: Array declarator rejected by the source parser.
+
+FizzBuzz (page 563, revision 420294)
+JavaScript: Comma-separated declarations rejected by the source parser.
+Rust: Match expression cannot be lowered to the supported program model.
+
+Repeat a string (page 2710, revision 418530)
+Python: A string multiplied by an integer was emitted as JavaScript numeric
+multiplication. The target produces NaN for the sample text "ha".
+JavaScript: The dynamically selected repeat member lacks a supported lowering.
+
+Hello world/Text (page 19, revision 420471)
+JavaScript: Browser document.write is carried through a Python translation,
+where the DOM receiver has no definition.

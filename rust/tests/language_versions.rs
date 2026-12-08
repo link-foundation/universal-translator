@@ -65,7 +65,7 @@ fn writes_ecmascript_5_with_var_plus_and_a_fill_loop() {
     assert!(es5.contains("var half = ~~(n / 2);"), "{es5}");
     assert!(es5.contains("var items = new Array(3);"), "{es5}");
     assert!(
-        es5.contains("for (var index = 0; index < 3; index++) {"),
+        es5.contains("for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {"),
         "{es5}"
     );
 }
@@ -113,6 +113,62 @@ fn refuses_a_version_a_language_does_not_have() {
     ] {
         let error = translate(SOURCE, "javascript", target, Mode::default()).unwrap_err();
         assert!(error.to_string().contains(message), "{error}");
+    }
+}
+
+#[test]
+fn reads_complete_es5_array_fills_back_as_filled_arrays() {
+    let source = "const first = new Array(3).fill(7);\n\
+                  const second = new Array(4).fill(2);\n\
+                  console.log(first[1] + second[3]);\n";
+    let es5 = written(source, "javascript@es5");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
+fn uses_a_private_es5_fill_counter_when_another_function_uses_index() {
+    let source = "function cursor() { const index = 3; return index; }\n\
+                  function external() { return arrayFillIndex(); }\n\
+                  const values = new Array(2).fill(-2.5);\n\
+                  console.log(cursor() + values[0]);";
+    let es5 = written(source, "javascript@es5");
+    assert!(es5.contains("for (var arrayFillIndex2 = 0;"), "{es5}");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
+fn keeps_sparse_es5_arrays_and_preserves_visible_fill_cursors() {
+    let sparse = "var values = new Array(3);\n";
+    let fill = "for (var index = 0; index < 3; index++) values[index] = 7;\n";
+    for source in [
+        format!("{sparse}console.log(values[0]);\n"),
+        format!(
+            "{sparse}{}console.log(values[2]);\n",
+            fill.replace("< 3", "< 2")
+        ),
+        format!("{sparse}{fill}console.log(index);\n"),
+        format!("var Array = constructor;\n{sparse}{fill}"),
+        format!(
+            "{sparse}{}console.log(values[0]);\n",
+            fill.replace("= 7", "= valueAt()")
+        ),
+    ] {
+        let output = read(&source, "javascript@es5");
+        assert!(output.contains("new Array(3);"), "{output}");
     }
 }
 
@@ -282,4 +338,29 @@ fn joins_text_with_plus_and_string_value_of_in_scala_2_9() {
     let default = written(source, "scala");
     assert!(default.contains("println(s\"n is ${n}\")"), "{default}");
     assert_eq!(read(&scala, "scala@2.9"), source);
+}
+
+#[test]
+fn reads_scala_array_parameter_access_in_the_parameter_scope() {
+    let source = r#"object Main {
+    def coordinates(value: Double): Double = { return value * value }
+    def first(coordinates: Array[Double]): Double = { return coordinates(0) }
+    def main(args: Array[String]): Unit = {
+        val vector: Array[Double] = Array(2.5, 3.0)
+        println(first(vector))
+        println(coordinates(2.5))
+    }
+}
+"#;
+    for edition in ["scala", "scala@2.9"] {
+        let javascript = read(source, edition);
+        assert!(
+            javascript.contains("return coordinates[0];"),
+            "{javascript}"
+        );
+        assert!(
+            javascript.contains("console.log(coordinates(2.5));"),
+            "{javascript}"
+        );
+    }
 }

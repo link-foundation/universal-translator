@@ -11,21 +11,33 @@ import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 describe('cross-language JavaScript runtime', () => {
   itUnless(sandboxed)('starts its executable parity fixtures with Bun', () => {
-    const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+    const release = readFileSync('.github/workflows/release.yml', 'utf8');
+    const workflow = readFileSync(
+      '.github/workflows/cross-language.yml',
+      'utf8'
+    );
+    const comparisonScript = 'scripts/check-cross-language.sh';
+    const commands = readFileSync(comparisonScript, 'utf8');
+    const nativeScript = 'scripts/check-native-examples.sh';
+    const nativeCommands = readFileSync(nativeScript, 'utf8');
+    expect(release).toContain('uses: ./.github/workflows/cross-language.yml');
+    expect(workflow).toContain(`bash ${comparisonScript} "$CHECK_GROUP"`);
+    expect(commands).toContain('translator=target/debug/universal-translator');
     for (const script of [
       'examples/translation/verify-records.mjs',
       'examples/programs/collections/verify-native.mjs',
     ]) {
-      expect(workflow).toContain(
-        `bun ${script} target/debug/universal-translator`
-      );
+      expect(commands).toContain(`bun ${script} "$translator"`);
     }
-    expect(workflow).toContain(
+    expect(release).toContain(`bash ${nativeScript} sources`);
+    expect(nativeCommands).toContain(
       'bun examples/programs/collections/verify-native.mjs --extended-arrays'
     );
-    expect(workflow).not.toMatch(
-      /^\s+(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
-    );
+    for (const source of [release, workflow, commands, nativeCommands]) {
+      expect(source).not.toMatch(
+        /^\s*(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
+      );
+    }
   });
 
   itUnless(sandboxed, !process.versions.bun)(

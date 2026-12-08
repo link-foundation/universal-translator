@@ -22,9 +22,10 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::numbers::{is_real, real_value, with_real_operands};
 use crate::formal::parser::{Parsed, Parser};
+use crate::meta::loop_control::current_loop_control;
 use crate::meta::{
     GrammarError, Node, Value, binary, block, callables::function_signature, later_calls, name,
-    rewrite, walk,
+    rewrite, text, walk,
 };
 
 pub(crate) struct Rocq;
@@ -39,11 +40,98 @@ const UNIT_ARGUMENT: &str = "Unit";
 const INPUT_PREFIX: &str = "ut_io_value_";
 
 fn io_spelling(kind: &str) -> Option<String> {
-    if kind == "ProcessArguments" {
-        return Some("HostIO.process_arguments".into());
+    match kind {
+        "ProcessArguments" => return Some("HostIO.process_arguments".into()),
+        "RandomBelow" => return Some("HostIO.random_below".into()),
+        _ => {}
     }
     let operation = &crate::meta::io::OPERATIONS.get(kind)?.name;
     Some(format!("HostIO.{}", operation.replace('-', "_")))
+}
+
+#[derive(Default)]
+struct Reading {
+    host_library_loaded: bool,
+    input_references: Option<HashMap<String, usize>>,
+    loop_exits: Vec<Option<Vec<String>>>,
+}
+
+#[derive(Default)]
+struct ActionScope {
+    inputs: HashMap<String, Node>,
+    pending: Vec<(String, Node)>,
+}
+
+fn contains_draw(tree: &Node) -> bool {
+    let mut found = false;
+    walk(tree, |part| found |= part.is("RandomBelow"));
+    found
+}
+
+fn breaks_while(tree: &Node) -> bool {
+    tree.is("While")
+        && tree
+            .node("body")
+            .is_some_and(|body| current_loop_control(body, "break").is_some())
+}
+
+// Only eager positions may inline a draw that already ran outside them.
+fn eager_fields(tree: &Node) -> &[&str] {
+    match tree.kind.as_str() {
+        "ArrayLiteral" => &["elements"],
+        "Assignment" | "Declaration" | "Print" | "PrintError" | "Return" => &["value"],
+        "Binary" if matches!(tree.str("operator"), Some("and" | "or")) => &["left"],
+        "Binary" => &["left", "right"],
+        "Call" => &["arguments"],
+        "CountingLoop" => &["start", "end"],
+        "Evaluate" => &["expression"],
+        "ForEach" | "Length" => &["array"],
+        "If" => &["condition"],
+        "Index" => &["array", "index"],
+        "IndexAssignment" => &["index", "value"],
+        "NewArray" => &["length", "fill"],
+        "Unary" => &["operand"],
+        _ if host_primitive(tree) => &["arguments"],
+        _ => &[],
+    }
+}
+
+struct InputOrder<'a> {
+    scope: &'a ActionScope,
+    actions: HashMap<&'a str, &'a Node>,
+    references: &'a HashMap<String, usize>,
+    seen: HashSet<&'a str>,
+    next: usize,
+}
+
+impl InputOrder<'_> {
+    fn visit(&mut self, tree: &Node) -> bool {
+        if tree.is("Name")
+            && let Some(binding) = tree.str("name")
+            && self.scope.inputs.contains_key(binding)
+        {
+            let Some((&name, &action)) = self.actions.get_key_value(binding) else {
+                return false;
+            };
+            if !self.seen.insert(name) || !self.visit(action) {
+                return false;
+            }
+            let expected = self
+                .scope
+                .pending
+                .get(self.next)
+                .map(|(name, _)| name.as_str());
+            self.next += 1;
+            return expected == Some(name) && self.references.get(name) == Some(&2);
+        }
+        eager_fields(tree).iter().all(|field| {
+            if let Some(value) = tree.node(field) {
+                self.visit(value)
+            } else {
+                tree.nodes(field).into_iter().all(|item| self.visit(item))
+            }
+        })
+    }
 }
 
 /// The comparisons, which Rocq spells with a question mark.
@@ -59,6 +147,22 @@ pub(crate) fn comparison(operator: &str) -> Option<&'static str> {
 
 fn empty() -> Node {
     Node::new("Statements").with("statements", Vec::<Node>::new())
+}
+
+fn literal_output(p: &mut Parser) -> Parsed {
+    p.next()?; // Eval
+    p.next()?; // compute or vm_compute
+    p.expect("in")?;
+    let output = atom(p)?;
+    p.expect(".")?;
+    let value = output.str("value").unwrap_or_default();
+    if value.is_empty() {
+        return Ok(empty());
+    }
+    let without_newline = value.strip_suffix('\n');
+    Ok(Node::new("Print")
+        .with("value", text(without_newline.unwrap_or(value)))
+        .with("newline", without_newline.is_some()))
 }
 
 /// The meta type of a Rocq type spelling.
@@ -103,14 +207,16 @@ fn skip_command(p: &mut Parser) -> Parsed<Vec<String>> {
 }
 
 /// The variables an if or a loop hands back: x <- or '(a, b) <-.
-fn binder(p: &mut Parser) -> Parsed<()> {
+fn binder(p: &mut Parser) -> Parsed<Option<String>> {
     if p.is("'") {
         pattern(p)?;
         p.expect("<-")?;
     } else if p.kind(0) == TokenType::Name && p.is_at("<-", 1) {
-        p.position += 2;
+        let binding = p.expect_name()?;
+        p.expect("<-")?;
+        return Ok(Some(binding));
     }
-    Ok(())
+    Ok(None)
 }
 
 /// _, x or '(a, b): the state a function of a loop receives.
@@ -144,20 +250,27 @@ fn state(p: &mut Parser) -> Parsed<()> {
 }
 
 /// (if c then ... else ...), loop_while and for_range.
-fn control(p: &mut Parser) -> Parsed {
+fn control(p: &mut Parser, binding: Option<&str>) -> Parsed {
     if p.accept("(") {
         let statement = if_statement(p)?;
         p.expect(")")?;
         return Ok(statement);
     }
-    let effectful = p.is("HostIO") && p.is_at(".", 1) && p.is_at("loop_while_io", 2);
+    let host_loop = p.is("HostIO") && p.is_at(".", 1);
+    let breaks = host_loop && p.is_at("loop_while_break", 2);
+    let effectful = breaks || (host_loop && p.is_at("loop_while_io", 2));
     if effectful || p.accept("loop_while") {
+        if breaks && !p.state::<Reading>().host_library_loaded {
+            return Err(GrammarError::new(
+                "Rocq loop exit requires Load common_library_io.",
+            ));
+        }
         if effectful {
             p.position += 3;
         }
         p.expect("(")?;
         p.expect("fun")?;
-        pattern(p)?;
+        loop_pattern(p, binding)?;
         p.expect("=>")?;
         let condition = if effectful {
             input_value(p)?
@@ -165,7 +278,7 @@ fn control(p: &mut Parser) -> Parsed {
             p.expression()?
         };
         p.expect(")")?;
-        let (_, body) = loop_body(p, false)?;
+        let (_, body) = loop_body(p, false, binding, breaks)?;
         return Ok(Node::new("While")
             .with("condition", condition)
             .with("body", body));
@@ -173,7 +286,7 @@ fn control(p: &mut Parser) -> Parsed {
     if p.is("HostIO") && p.is_at(".", 1) && p.is_at("for_each_text", 2) {
         p.position += 3;
         let array = atom(p)?;
-        let (variable, body) = loop_body(p, true)?;
+        let (variable, body) = loop_body(p, true, binding, false)?;
         return Ok(Node::new("ForEach")
             .with("array", array)
             .with_opt("variable", variable)
@@ -182,7 +295,7 @@ fn control(p: &mut Parser) -> Parsed {
     p.expect("for_range")?;
     let start = atom(p)?;
     let end = atom(p)?;
-    let (variable, body) = loop_body(p, true)?;
+    let (variable, body) = loop_body(p, true, binding, false)?;
     Ok(Node::new("CountingLoop")
         .with_opt("variable", variable)
         .with("start", start)
@@ -190,8 +303,22 @@ fn control(p: &mut Parser) -> Parsed {
         .with("body", body))
 }
 
+fn loop_pattern(p: &mut Parser, binding: Option<&str>) -> Parsed<()> {
+    if let Some(binding) = binding {
+        p.expect(binding)?;
+        Ok(())
+    } else {
+        pattern(p)
+    }
+}
+
 /// (fun '(a, b) => ...) state, with the counter first in a counting loop.
-fn loop_body(p: &mut Parser, counting: bool) -> Parsed<(Option<String>, Node)> {
+fn loop_body(
+    p: &mut Parser,
+    counting: bool,
+    binding: Option<&str>,
+    breaks: bool,
+) -> Parsed<(Option<String>, Node)> {
     p.expect("(")?;
     p.expect("fun")?;
     let variable = if counting {
@@ -199,11 +326,29 @@ fn loop_body(p: &mut Parser, counting: bool) -> Parsed<(Option<String>, Node)> {
     } else {
         None
     };
-    pattern(p)?;
+    let start = p.position;
+    loop_pattern(p, binding)?;
+    let loop_exit = breaks.then(|| {
+        let pattern = &p.tokens[start..p.position];
+        match pattern.first().map(|token| token.value.as_str()) {
+            Some("_") => vec!["tt".into()],
+            Some("'") => pattern[1..]
+                .iter()
+                .map(|token| token.value.clone())
+                .collect(),
+            _ => pattern.iter().map(|token| token.value.clone()).collect(),
+        }
+    });
+    p.state::<Reading>().loop_exits.push(loop_exit);
     p.expect("=>")?;
-    let body = sequence(p)?;
+    let body = sequence(p, binding)?;
+    p.state::<Reading>().loop_exits.pop();
     p.expect(")")?;
-    state(p)?;
+    if let Some(binding) = binding {
+        p.expect(binding)?;
+    } else {
+        state(p)?;
+    }
     Ok((variable, body))
 }
 
@@ -212,14 +357,16 @@ fn if_statement(p: &mut Parser) -> Parsed {
     p.expect("if")?;
     let condition = p.expression()?;
     p.expect("then")?;
-    let then = sequence(p)?;
+    let then = sequence(p, None)?;
     p.expect("else")?;
-    let mut inputs = HashMap::new();
-    while input_binding(p, &mut inputs)? {}
+    let mut scope = ActionScope::default();
+    while input_binding(p, &mut scope)? {}
     let otherwise = if p.is("if") {
-        Some(resolve_inputs(if_statement(p)?, &inputs))
+        let statement = if_statement(p)?;
+        Some(consume_inputs(p, statement, &mut scope)?)
     } else {
-        Some(sequence(p)?).filter(|block| !block.nodes("statements").is_empty())
+        Some(sequence_with_scope(p, None, scope)?)
+            .filter(|block| !block.nodes("statements").is_empty())
     };
     Ok(Node::new("If")
         .with("condition", condition)
@@ -229,9 +376,12 @@ fn if_statement(p: &mut Parser) -> Parsed {
 
 /// The statements of an action up to the `pure` that ends it, or up to a
 /// `stop` that is not followed by more statements.
-fn sequence(p: &mut Parser) -> Parsed {
+fn sequence(p: &mut Parser, loop_state: Option<&str>) -> Parsed {
+    sequence_with_scope(p, loop_state, ActionScope::default())
+}
+
+fn sequence_with_scope(p: &mut Parser, loop_state: Option<&str>, mut scope: ActionScope) -> Parsed {
     let mut statements = Vec::new();
-    let mut inputs: HashMap<String, Node> = HashMap::new();
     while p.kind(0) != TokenType::End {
         match p.kind(0) {
             TokenType::Comment => {
@@ -243,22 +393,33 @@ fn sequence(p: &mut Parser) -> Parsed {
                 statements.extend(blank_node(&token, &statements));
             }
             _ if p.accept("pure") => {
-                state(p)?;
+                if let Some(binding) = loop_state {
+                    let value = p.expression()?;
+                    let value = consume_inputs(p, value, &mut scope)?;
+                    if !value.is("Name") || value.str("name") != Some(binding) {
+                        statements.push(
+                            Node::new("Assignment")
+                                .with("name", binding)
+                                .with("operator", "=")
+                                .with("value", value),
+                        );
+                    }
+                } else {
+                    state(p)?;
+                    consume_inputs(p, Node::new(UNIT_ARGUMENT), &mut scope)?;
+                }
                 break;
             }
             _ if p.accept("stop") => {
-                let value = resolve_inputs(p.expression()?, &inputs);
-                statements.push(Node::new("Return").with_opt(
-                    "value",
-                    Some(value).filter(|value| !value.is(UNIT_ARGUMENT)),
-                ));
+                statements.push(stop_statement(p, &mut scope)?);
                 if !p.accept(";;") {
                     break;
                 }
             }
             _ => {
-                if !input_binding(p, &mut inputs)? {
-                    statements.push(resolve_inputs(p.statement()?, &inputs));
+                if !input_binding(p, &mut scope)? {
+                    let statement = p.statement()?;
+                    statements.push(consume_inputs(p, statement, &mut scope)?);
                 }
             }
         }
@@ -266,11 +427,76 @@ fn sequence(p: &mut Parser) -> Parsed {
     Ok(block(statements))
 }
 
-fn input_binding(p: &mut Parser, inputs: &mut HashMap<String, Node>) -> Parsed<bool> {
+fn stop_statement(p: &mut Parser, scope: &mut ActionScope) -> Parsed {
+    if p.is("(") && p.is_at("HostIO", 1) && p.is_at(".", 2) && p.is_at("break_loop", 3) {
+        let Some(state) = p.state::<Reading>().loop_exits.last().cloned().flatten() else {
+            return Err(GrammarError::new(
+                "Rocq break requires an enclosing breakable loop",
+            ));
+        };
+        p.position += 4;
+        for token in state {
+            p.expect(&token)?;
+        }
+        p.expect(")")?;
+        consume_inputs(p, Node::new(UNIT_ARGUMENT), scope)?;
+        return Ok(Node::new("LoopControl").with("action", "break"));
+    }
+    let value = p.expression()?;
+    let mut value = consume_inputs(p, value, scope)?;
+    for _ in 0..p.state::<Reading>().loop_exits.iter().flatten().count() {
+        if !value.is("Call")
+            || value.str("callee") != Some("HostIO.return_from_loop")
+            || value.nodes("arguments").len() > 1
+        {
+            return Err(GrammarError::new(
+                "Rocq return must propagate through enclosing breakable loops",
+            ));
+        }
+        value = value
+            .node_list("arguments")
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| Node::new(UNIT_ARGUMENT));
+    }
+    Ok(Node::new("Return").with_opt(
+        "value",
+        Some(value).filter(|value| !value.is(UNIT_ARGUMENT)),
+    ))
+}
+
+fn random_binding(p: &Parser) -> bool {
+    p.kind(0) == TokenType::Name
+        && p.is_at("<-", 1)
+        && p.is_at("HostIO", 2)
+        && p.is_at(".", 3)
+        && p.is_at("random_below", 4)
+}
+
+fn random_action(p: &mut Parser) -> Parsed {
+    if !p.state::<Reading>().host_library_loaded {
+        return Err(GrammarError::new(
+            "Rocq bounded draws require Load common_library_io.",
+        ));
+    }
+    let call = p.expression()?;
+    if call.is("Call")
+        && call.str("callee") == Some("HostIO.random_below")
+        && let Some(draw) = crate::meta::runtime_operations::operation("RandomBelow")
+            .and_then(|operation| operation.expression(call.node_list("arguments")))
+    {
+        return Ok(draw);
+    }
+    Err(GrammarError::new(
+        "Rocq bounded draws require a valid constant bound",
+    ))
+}
+
+fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     let member = p.value(4);
     let known = matches!(
         member,
-        "result" | "and_values" | "or_values" | "process_arguments"
+        "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
     ) || crate::meta::io::OPERATIONS
         .values()
         .any(|operation| operation.name.replace('-', "_") == member);
@@ -298,19 +524,63 @@ fn input_binding(p: &mut Parser, inputs: &mut HashMap<String, Node>) -> Parsed<b
         let right = input_value(p)?;
         p.expect(")")?;
         binary(operation, left, right)
+    } else if p.is_at("random_below", 2) {
+        random_action(p)?
     } else {
         p.expression()?
     };
-    inputs.insert(variable, resolve_inputs(action, inputs));
+    scope.pending.push((variable.clone(), action.clone()));
+    let resolved = resolve_inputs(action, &scope.inputs);
+    scope.inputs.insert(variable, resolved);
     p.expect(";;")?;
     Ok(true)
 }
 
 fn input_value(p: &mut Parser) -> Parsed {
-    let mut inputs = HashMap::new();
-    while input_binding(p, &mut inputs)? {}
+    let mut scope = ActionScope::default();
+    while input_binding(p, &mut scope)? {}
     p.expect("pure")?;
-    Ok(resolve_inputs(atom(p)?, &inputs))
+    let value = atom(p)?;
+    consume_inputs(p, value, &mut scope)
+}
+
+fn consume_inputs(p: &mut Parser, tree: Node, scope: &mut ActionScope) -> Parsed {
+    if !scope.pending.is_empty()
+        && (contains_draw(&tree)
+            || scope
+                .pending
+                .iter()
+                .any(|(_, action)| contains_draw(action)))
+    {
+        if p.state::<Reading>().input_references.is_none() {
+            let mut references = HashMap::new();
+            for token in &p.tokens {
+                if token.kind == TokenType::Name && token.value.starts_with(INPUT_PREFIX) {
+                    *references.entry(token.value.clone()).or_default() += 1;
+                }
+            }
+            p.state::<Reading>().input_references = Some(references);
+        }
+        let references = p.state::<Reading>().input_references.as_ref().unwrap();
+        let mut order = InputOrder {
+            scope,
+            actions: scope
+                .pending
+                .iter()
+                .map(|(name, action)| (name.as_str(), action))
+                .collect(),
+            references,
+            seen: HashSet::new(),
+            next: 0,
+        };
+        if !order.visit(&tree) || order.next != scope.pending.len() {
+            return Err(GrammarError::new(
+                "Rocq bounded draw binds must run once, in source order",
+            ));
+        }
+    }
+    scope.pending.clear();
+    Ok(resolve_inputs(tree, &scope.inputs))
 }
 
 fn resolve_inputs(expression: Node, inputs: &HashMap<String, Node>) -> Node {
@@ -370,8 +640,25 @@ fn let_statement(p: &mut Parser) -> Parsed {
         .with("value", value))
 }
 
-/// Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the next
-/// function of a group, and Definition main.
+fn result_statement(p: &mut Parser) -> Parsed {
+    p.skip_newlines();
+    let conditional = p.accept("if");
+    let value = p.expression()?;
+    p.skip_newlines();
+    if !conditional {
+        return Ok(Node::new("Return").with("value", value));
+    }
+    p.expect("then")?;
+    let then = block(vec![result_statement(p)?]);
+    p.expect("else")?;
+    let otherwise = block(vec![result_statement(p)?]);
+    Ok(Node::new("If")
+        .with("condition", value)
+        .with("then", then)
+        .with("otherwise", otherwise))
+}
+
+/// Definitions and fixpoints can return a pure term or an action result.
 fn definition(p: &mut Parser) -> Parsed {
     p.next()?;
     let function_name = p.expect_name()?;
@@ -395,11 +682,27 @@ fn definition(p: &mut Parser) -> Parsed {
         p.expect("}")?;
     }
     p.expect(":")?;
+    let action = p.is("Action");
     let return_type = type_until(p, ":=")?;
     p.expect(":=")?;
-    p.accept("value");
+    p.skip_newlines();
+    let wrapped = p.is("value") && p.is_at("(", 1);
+    if !wrapped && !action && return_type != "nothing" {
+        let result = result_statement(p)?;
+        if !p.is("with") {
+            p.expect(".")?;
+        }
+        return Ok(Node::new("Function")
+            .with("name", function_name)
+            .with("parameters", parameters)
+            .with("returnType", return_type)
+            .with("body", block(vec![result])));
+    }
+    if wrapped {
+        p.next()?;
+    }
     p.expect("(")?;
-    let mut statements = sequence(p)?.node_list("statements");
+    let mut statements = sequence(p, None)?.node_list("statements");
     p.expect(")")?;
     p.accept(".");
     // `stop default` only gives a value to a function whose last statement
@@ -508,6 +811,13 @@ fn atom(p: &mut Parser) -> Parsed {
         p.expect(")")?;
         return Ok(inner);
     }
+    if p.accept("fun") {
+        let parameter = p.expect_name()?;
+        p.expect("=>")?;
+        return Ok(Node::new("Lambda")
+            .with("parameters", vec![parameter])
+            .with("body", p.expression()?));
+    }
     if p.accept("[") {
         let mut elements = Vec::new();
         while !p.accept("]") {
@@ -560,6 +870,7 @@ impl ParserDialect for Rocq {
         }
         if p.is("Load") {
             let words = skip_command(p)?;
+            p.state::<Reading>().host_library_loaded |= words == ["Load", "common_library_io"];
             return Ok(Node::new("Import").with("text", format!("{}.", words.join(" "))));
         }
         // #[bypass_check(guard)] lets a function call itself freely.
@@ -572,20 +883,70 @@ impl ParserDialect for Rocq {
         if p.is("Fixpoint") || p.is("with") || p.is("Definition") {
             return definition(p);
         }
-        // Eval and Set only run and print the program.
+        if p.is("Eval") && (p.is_at("compute", 1) || p.is_at("vm_compute", 1)) && p.is_at("in", 2) {
+            if p.kind(3) == TokenType::Text && p.is_at(".", 4) {
+                return literal_output(p);
+            }
+            if let Some(close) = p.closing_parenthesis(3)
+                && p.is_at(":", close - 2)
+                && p.is_at("Z", close - 1)
+                && p.is_at(".", close + 1)
+            {
+                p.position += 4;
+                let value = p.expression()?;
+                p.expect(":")?;
+                p.expect("Z")?;
+                p.expect(")")?;
+                p.expect(".")?;
+                return Ok(Node::new("Print")
+                    .with("value", value)
+                    .with("newline", true));
+            }
+        }
+        // The generated Eval command displays output from the main action.
         skip_command(p)?;
         Ok(empty())
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if random_binding(p) {
+            let variable = p.expect_name()?;
+            p.expect("<-")?;
+            let value = random_action(p)?;
+            p.expect(";;")?;
+            return Ok(if variable == "_" {
+                Node::new("Evaluate").with("expression", value)
+            } else {
+                Node::new("Declaration")
+                    .with("name", variable)
+                    .with("type", "integer")
+                    .with("value", value)
+            });
+        }
         if p.is("let") {
             return let_statement(p);
         }
-        if p.is("print_line") || p.is("print") {
-            let newline = p.next_value()? == "print_line";
+        let standard_error = p.is("HostIO")
+            && p.is_at(".", 1)
+            && (p.is_at("print_error", 2) || p.is_at("print_error_line", 2));
+        if standard_error || p.is("print_line") || p.is("print") {
+            if standard_error {
+                if !p.state::<Reading>().host_library_loaded {
+                    return Err(GrammarError::new(
+                        "Rocq standard error requires Load common_library_io.",
+                    ));
+                }
+                p.position += 2;
+            }
+            let newline = p.next_value()?.ends_with("_line");
             let value = atom(p)?;
             p.expect(";;")?;
-            return Ok(Node::new("Print")
+            let kind = if standard_error {
+                "PrintError"
+            } else {
+                "Print"
+            };
+            return Ok(Node::new(kind)
                 .with("value", value)
                 .with("newline", newline));
         }
@@ -599,8 +960,8 @@ impl ParserDialect for Rocq {
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
         }
-        binder(p)?;
-        let statement = control(p)?;
+        let binding = binder(p)?;
+        let statement = control(p, binding.as_deref())?;
         p.expect(";;")?;
         Ok(statement)
     }
@@ -643,10 +1004,12 @@ struct Writing {
     input_count: usize,
     host_io: bool,
     io_functions: HashSet<String>,
+    loop_exits: Vec<String>,
 }
 
 fn host_primitive(node: &Node) -> bool {
-    node.is("ProcessArguments") || crate::meta::io::OPERATIONS.contains_key(&node.kind)
+    matches!(node.kind.as_str(), "ProcessArguments" | "RandomBelow")
+        || crate::meta::io::OPERATIONS.contains_key(&node.kind)
 }
 
 fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
@@ -659,7 +1022,7 @@ fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
 fn has_host_io(program: &Node, functions: &HashSet<String>) -> bool {
     let mut found = false;
     walk(program, |part| {
-        found |= host_primitive(part) || host_call(part, functions)
+        found |= part.is("PrintError") || host_primitive(part) || host_call(part, functions)
     });
     found
 }
@@ -749,7 +1112,15 @@ fn bind_expression(
         let right = input_expression(e, field(&expression, "right")?)?;
         format!("HostIO.{operator}_values ({left}) ({right})")
     } else {
-        let fields = std::mem::take(&mut expression.fields);
+        let mut fields = std::mem::take(&mut expression.fields);
+        // The array length is evaluated before the fill value.
+        if expression.is("NewArray")
+            && let Some(length) = fields.remove("length")
+        {
+            expression
+                .fields
+                .insert("length".into(), bind_value(e, length, lines)?);
+        }
         for (field, value) in fields {
             expression
                 .fields
@@ -806,13 +1177,18 @@ fn assigned_variables(body: &Node) -> Vec<String> {
 }
 
 /// Whether a block ends by returning, so it hands back no state.
+fn terminates(statement: &Node) -> bool {
+    statement.is("Return")
+        || statement.is("LoopControl") && statement.str("action") == Some("break")
+}
+
 fn returns(block: Option<&Node>) -> bool {
     block
         .and_then(|block| {
             block
                 .nodes("statements")
                 .last()
-                .map(|last| last.is("Return"))
+                .map(|last| terminates(last))
         })
         .unwrap_or(false)
 }
@@ -868,7 +1244,7 @@ fn append(e: &mut Emitter, text: &str) {
 /// Statements of which a last return ends the action: no `;;` follows.
 fn statements(e: &mut Emitter, statements: &[&Node]) -> Result<()> {
     for (index, statement) in statements.iter().enumerate() {
-        if index == statements.len() - 1 && statement.is("Return") {
+        if index == statements.len() - 1 && terminates(statement) {
             e.statement(&(*statement).clone().with("final", true))?;
         } else {
             e.statement(statement)?;
@@ -963,7 +1339,10 @@ fn while_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
     let state = state_spellings(&assigned_variables(body));
     let value = field(statement, "condition")?;
-    let (callee, condition) = if has_host_io(value, &e.state::<Writing>().io_functions) {
+    let breaks = breaks_while(statement);
+    let (callee, condition) = if breaks {
+        ("HostIO.loop_while_break", input_expression(e, value)?)
+    } else if has_host_io(value, &e.state::<Writing>().io_functions) {
         ("HostIO.loop_while_io", input_expression(e, value)?)
     } else {
         ("loop_while", e.expression(value)?)
@@ -972,13 +1351,24 @@ fn while_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
         "{}{callee} (fun {} => {condition}) (fun {} =>",
         state.binder, state.pattern, state.pattern
     ));
+    if breaks {
+        e.state::<Writing>().loop_exits.push(state.value.clone());
+    }
     action(e, Some(body), &format!("pure {}", state.value))?;
+    if breaks {
+        e.state::<Writing>().loop_exits.pop();
+    }
     append(e, &format!(") {} ;;", state.value));
     Ok(())
 }
 
 fn counting_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
+    if current_loop_control(body, "break").is_some() {
+        return Err(GrammarError::new(
+            "Cannot emit loop break in a Rocq counting loop",
+        ));
+    }
     let state = state_spellings(&assigned_variables(body));
     let variable = statement.str("variable").unwrap_or_default();
     let start = e.expression_in(field(statement, "start")?, 8.0)?;
@@ -994,6 +1384,11 @@ fn counting_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
 
 fn for_each_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
+    if current_loop_control(body, "break").is_some() {
+        return Err(GrammarError::new(
+            "Cannot emit loop break in a Rocq text iteration",
+        ));
+    }
     let state = state_spellings(&assigned_variables(body));
     let variable = statement.str("variable").unwrap_or_default();
     let array = e.expression_in(field(statement, "array")?, 8.0)?;
@@ -1324,14 +1719,19 @@ impl EmitterDialect for Rocq {
             statement
         };
         match statement.kind.as_str() {
-            "Print" => {
-                let printer = if statement.flag("newline") == Some(true) {
-                    "print_line"
+            "Print" | "PrintError" => {
+                let printer = if statement.is("PrintError") {
+                    "HostIO.print_error"
                 } else {
                     "print"
                 };
+                let suffix = if statement.flag("newline") == Some(true) {
+                    "_line"
+                } else {
+                    ""
+                };
                 let value = printed(e, field(statement, "value")?)?;
-                e.line(&format!("{printer} {value} ;;"));
+                e.line(&format!("{printer}{suffix} {value} ;;"));
             }
             "Evaluate" => {
                 // A value nobody reads is bound to _.
@@ -1348,19 +1748,34 @@ impl EmitterDialect for Rocq {
                 e.line(&line);
             }
             "Return" => {
-                let value = match statement.node("value") {
+                let mut value = match statement.node("value") {
                     Some(value) => {
                         let kind = e.state::<Writing>().return_type.clone();
                         argument(e, value, &kind, 8.0)?
                     }
                     None => "tt".to_owned(),
                 };
+                for _ in &e.state::<Writing>().loop_exits {
+                    value = format!("(HostIO.return_from_loop {value})");
+                }
                 let more = if statement.flag("final") == Some(true) {
                     ""
                 } else {
                     " ;;"
                 };
                 e.line(&format!("stop {value}{more}"));
+            }
+            "LoopControl" if statement.str("action") == Some("break") => {
+                let state = e.state::<Writing>().loop_exits.last().ok_or_else(|| {
+                    GrammarError::new("Rocq break requires an enclosing breakable loop")
+                })?;
+                let more = if statement.flag("final") == Some(true) {
+                    ""
+                } else {
+                    " ;;"
+                };
+                let line = format!("stop (HostIO.break_loop {state}){more}");
+                e.line(&line);
             }
             "Declaration" => {
                 let line = declaration(e, statement)?;
@@ -1445,7 +1860,8 @@ impl EmitterDialect for Rocq {
     /// group; the functions after it stand on their own.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         e.unit = "  ";
-        let host_io = has_host_io(program, &HashSet::new());
+        let mut host_io = has_host_io(program, &HashSet::new());
+        walk(program, |part| host_io |= breaks_while(part));
         let functions = program.node_list("functions");
         let state = e.state::<Writing>();
         state.host_io = host_io;

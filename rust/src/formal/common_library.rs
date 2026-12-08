@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use super::languages::{Role, language_syntax};
 use super::names::{name_words, spell_name};
 use super::rules::parts_to_value;
+use super::versions::split_version;
 use crate::meta::GrammarError;
 use crate::meta::Settings;
 use crate::meta::collections::OPERATIONS;
@@ -20,6 +21,8 @@ use crate::source_origins::combine_origins;
 /// The output operations supported by all common library implementations.
 pub const COMMON_LIBRARY_OPERATIONS: [&str; 4] =
     ["print-line", "write-text", "write-integer", "end-line"];
+
+const R_COMMON_LIBRARY_PATH: &str = "UT_R_COMMON_LIBRARY";
 
 /// The languages with a common library implementation, in listing order.
 pub const COMMON_LIBRARY_LANGUAGES: [&str; 33] = [
@@ -61,6 +64,15 @@ pub const COMMON_LIBRARY_LANGUAGES: [&str; 33] = [
 /// The lines that make the library available in a language, given the
 /// spelled operations a program uses.
 pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
+    if language == "r"
+        && names
+            .iter()
+            .any(|name| matches!(name.as_str(), "read_file_bytes" | "write_file_bytes"))
+    {
+        return vec![format!(
+            r#"source(Sys.getenv("{R_COMMON_LIBRARY_PATH}", "common_library.R"))"#
+        )];
+    }
     let names = names.join(", ");
     match language {
         "javascript" => vec![format!("import {{ {names} }} from './common-library.mjs';")],
@@ -68,7 +80,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
         "python" => vec![format!("from common_library import {names}")],
         "ruby" => vec!["require_relative \"common_library\"".into()],
         "lua" => vec!["local common_library = require(\"common_library\")".into()],
-        "php" => vec!["require_once 'common_library.php';".into()],
+        "php" => vec!["require_once __DIR__ . '/common_library.php';".into()],
         "c" => vec!["#include \"common_library.h\"".into()],
         "cpp" => vec!["#include \"common_library.hpp\"".into()],
         "perl" => vec!["require \"./common_library.pl\";".into()],
@@ -248,18 +260,77 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
     merged
 }
 
+fn loads_library(call: Option<&Node>, callee: &str, paths: &[&str]) -> bool {
+    call.is_some_and(|call| {
+        if !call.is("Call") || call.str("callee") != Some(callee) {
+            return false;
+        }
+        let arguments = call.nodes("arguments");
+        arguments.len() == paths.len()
+            && arguments
+                .iter()
+                .zip(paths)
+                .all(|(argument, path)| argument.is("Text") && argument.str("value") == Some(*path))
+    })
+}
+
+fn loads_r_library(statement: &Node) -> bool {
+    let Some(call) = statement.node("expression").filter(|call| {
+        statement.is("Evaluate") && call.is("Call") && call.str("callee") == Some("source")
+    }) else {
+        return false;
+    };
+    matches!(call.nodes("arguments").as_slice(), [path] if
+        (path.is("Text") && path.str("value") == Some("common_library.R"))
+        || loads_library(Some(path), "Sys.getenv", &[R_COMMON_LIBRARY_PATH, "common_library.R"]))
+}
+
+fn loads_io_library(program: &Node, language: &str, own_functions: &HashSet<String>) -> bool {
+    let Some(main) = program.node("main") else {
+        return false;
+    };
+    match language {
+        "lua" => main.nodes("statements").into_iter().any(|statement| {
+            statement.is("Declaration")
+                && statement.str("name") == Some("common_library")
+                && loads_library(statement.node("value"), "require", &["common_library"])
+        }),
+        "julia" if !own_functions.contains("include") => {
+            main.nodes("statements").into_iter().any(|statement| {
+                statement.is("Evaluate")
+                    && loads_library(
+                        statement.node("expression"),
+                        "include",
+                        &["common_library.jl"],
+                    )
+            })
+        }
+        _ => false,
+    }
+}
+
 /// Read library calls as neutral collection operations and print statements.
 pub fn recognize_common_library(program: Node, language: &str) -> Node {
+    let id = split_version(language).0;
     let imports = program.texts("imports");
-    let imported = imports.iter().any(|line| is_library_import(line))
-        || program
-            .node("main")
-            .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load));
     let own_functions: HashSet<String> = program
         .nodes("functions")
         .iter()
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
+    let r_loader =
+        id == "r" && !own_functions.contains("source") && !own_functions.contains("Sys.getenv");
+    let loads_r = |statement: &Node| r_loader && loads_r_library(statement);
+    let call_loaded_library = loads_io_library(&program, id, &own_functions)
+        || (r_loader
+            && program
+                .node("main")
+                .is_some_and(|main| main.nodes("statements").into_iter().any(loads_r)));
+    let imported = call_loaded_library
+        || imports.iter().any(|line| is_library_import(line))
+        || program
+            .node("main")
+            .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load));
     let recognized = rewrite(program, |current| {
         if current.is("Declaration")
             && let Some(value) = current
@@ -272,16 +343,23 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
         {
             return current.with("type", contract.result.as_str());
         }
-        if imported && current.is("Call") {
+        if (imported || id == "csharp") && current.is("Call") {
             let callee = current.str("callee").unwrap_or_default();
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
             if !own_functions.contains(callee)
-                && let Some(io) = super::io::recognize(&current, &imports, language, &operation)
+                && let Some(io) = super::io::recognize(
+                    &current,
+                    &imports,
+                    language,
+                    &operation,
+                    call_loaded_library,
+                )
             {
                 return io;
             }
-            if !own_functions.contains(callee)
+            if imported
+                && !own_functions.contains(callee)
                 && let Some(spec) = OPERATIONS.get(&operation)
             {
                 let arguments = current.node_list("arguments");
@@ -334,6 +412,7 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             .enumerate()
             .filter(|(index, statement)| {
                 !is_library_load(statement)
+                    && !loads_r(statement)
                     && !(language == "lean"
                         && *index == 0
                         && imports.iter().any(|line| line == "import CommonLibrary")
@@ -452,7 +531,16 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             return current.with("emptyCollection", true);
         }
         match operation(&current) {
-            Some(spelling) => current.with("callee", format!("{prefix}{spelling}")),
+            Some(spelling) => {
+                let prefix = if settings.to == "csharp"
+                    && matches!(current.kind.as_str(), "ReadFileBytes" | "WriteFileBytes")
+                {
+                    super::io::CSHARP_FILE_BYTES_PREFIX
+                } else {
+                    prefix
+                };
+                current.with("callee", format!("{prefix}{spelling}"))
+            }
             None => current,
         }
     });

@@ -2,8 +2,9 @@
 // below the 500 kB warning limit and changes on its own schedule, so a
 // browser keeps the others cached across releases. A group must not import
 // a group that imports it back (Vite warns about a circular chunk): the
-// machine backends import the shared formal and meta chunk. Their language
-// descriptions and I/O operation definitions are shared with the grammar rules.
+// machine backends import the formal and ontology chunks. Their language
+// descriptions, I/O operation definitions and signed range analysis are shared
+// with the grammar rules and the lifting stage.
 // Runtime templates and ontology sources contain only data and form a chunk.
 // Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
@@ -26,13 +27,14 @@ const chunkGroups = [
   ],
   [
     'translator-machine',
-    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io)\.)[^\\/]+)?|lowering)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io|stepped-range)\.)[^\\/]+)?|lowering)\.js$/,
   ],
   [
     'translator-formal-data',
     /[\\/]data[\\/]runtime[\\/].*\.json$|[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
-  ['translator-formal', /[\\/]js[\\/]src[\\/](formal|meta)[\\/]/],
+  ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
+  ['translator-formal', /[\\/]js[\\/]src[\\/]formal[\\/]/],
   [
     'translator-corpus',
     /[\\/]js[\\/]src[\\/]translation[\\/]corpus-frequencies\.js$/,

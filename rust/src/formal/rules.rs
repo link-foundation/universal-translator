@@ -48,9 +48,17 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("recognizeRealPrinting", super::real_printing::recognize),
         rule("finishNativeText", super::text_building::finish_native),
         rule("recognizeTextHelpers", |program, _| {
-            super::text_operations::recognize(program)
+            super::runtime_operations::recognize(program)
         }),
+        rule("recognizeSteppedRanges", super::stepped_range::recognize),
+        rule("recognizeRandomIntegers", super::random_integers::recognize),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
+        rule("lowerJavaStringBuilders", |program, settings| {
+            super::java_string_builders::lower(program, &settings.from)
+        }),
+        rule("lowerJavaNio", |program, settings| {
+            super::java_nio::lower(program, &settings.from)
+        }),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))
         }),
@@ -65,6 +73,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             recognize_common_library(program, &settings.from)
         }),
         rule("recognizeArrays", recognize_arrays),
+        rule("recognizeStandardError", super::standard_error::recognize),
         rule("recognizePrint", recognize_print),
         rule("dropTextConversions", drop_text_conversions),
         rule("dropEmptyStatements", drop_empty_statements),
@@ -81,7 +90,7 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("raiseCountingLoops", |program, _| {
             raise_counting_loops(program)
         }),
-        rule("raiseArrayFills", |program, _| raise_array_fills(program)),
+        rule("raiseArrayFills", raise_array_fills),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule("raiseTruthValues", raise_truth_values),
         rule("recognizeObjects", super::objects::recognize),
@@ -104,8 +113,9 @@ pub fn understanding_rules() -> Vec<Rule> {
 pub fn meaning_rules() -> Vec<Rule> {
     vec![
         rule("recognizeTextReceivers", |program, settings| {
-            super::text_operations::recognize_receivers(program, split_version(&settings.from).0)
+            super::runtime_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),
+        rule("lowerTextRepetition", super::text_repetition::lower),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule(
             "raiseIntegerArithmetic",
@@ -114,6 +124,7 @@ pub fn meaning_rules() -> Vec<Rule> {
         rule("concatenationToInterpolation", |program, settings| {
             normalize_concatenation(program, split_version(&settings.from).0 == "cpp")
         }),
+        rule("raiseBufferedGmlLines", super::gml_output::raise),
         rule(
             "normalizeObjectiveCConditions",
             super::objpak::normalize_objc_conditions,
@@ -129,7 +140,7 @@ pub fn context_rules() -> Vec<Rule> {
         rule("expandArrayFills", expand_array_fills),
         rule("expandForEach", expand_for_each),
         rule("lowerTextEquality", |program, settings| {
-            super::text_operations::lower_equality(program, &settings.to)
+            super::runtime_operations::lower_equality(program, &settings.to)
         }),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
@@ -161,7 +172,17 @@ pub fn raise_truth_values(program: Node, settings: &Settings) -> Node {
         .ok()
         .and_then(|syntax| syntax.words);
     if words.is_some_and(|(truth, _)| truth == "1") {
-        raise_truth_functions(program)
+        rewrite(raise_truth_functions(program), |mut current| {
+            if matches!(current.kind.as_str(), "If" | "While")
+                && let Some(condition) = current.node("condition")
+                && (condition.is_number(0.0) || condition.is_number(1.0))
+            {
+                let mut value = Node::new("Boolean").with("value", condition.is_number(1.0));
+                value.origin = condition.origin.clone();
+                current.set("condition", value);
+            }
+            current
+        })
     } else {
         program
     }
@@ -549,10 +570,19 @@ enum PrintKind {
 /// Which kind of output procedure a call names, from the source language's
 /// own output procedures where it lists them.
 fn print_kind(callee: &str, syntax: Option<&Syntax>) -> Option<PrintKind> {
-    if let Some(own) = syntax.and_then(|syntax| syntax.print_calls) {
-        return if own.line.contains(&callee) {
+    if let Some((syntax, own)) =
+        syntax.and_then(|syntax| syntax.print_calls.map(|own| (syntax, own)))
+    {
+        let matches = |name: &&str| {
+            if syntax.case_insensitive {
+                name.eq_ignore_ascii_case(callee)
+            } else {
+                *name == callee
+            }
+        };
+        return if own.line.iter().any(matches) {
             Some(PrintKind::Line)
-        } else if own.text.contains(&callee) {
+        } else if own.text.iter().any(matches) {
             Some(PrintKind::Text)
         } else {
             None
@@ -617,6 +647,9 @@ fn print_line(values: Vec<Node>, named: &[Node]) -> Node {
 }
 
 fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
+    if super::standard_error::redirects_native_print(call, syntax.map(|syntax| syntax.id)) {
+        return None;
+    }
     let callee = call.str("callee").unwrap_or_default();
     let kind = print_kind(callee, syntax);
     let arguments = call.node_list("arguments");
@@ -698,6 +731,10 @@ pub fn drop_empty_statements(program: Node, settings: &Settings) -> Node {
 
 pub fn recognize_print(program: Node, settings: &Settings) -> Node {
     let syntax = language_syntax(&settings.from).ok();
+    recognize_output(program, syntax.as_ref())
+}
+
+pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
     rewrite(program, |current| {
         if !current.is("Evaluate") {
             return current;
@@ -706,7 +743,7 @@ pub fn recognize_print(program: Node, settings: &Settings) -> Node {
             return current;
         };
         if expression.is("Call") {
-            return print_from_call(expression, syntax.as_ref()).unwrap_or(current);
+            return print_from_call(expression, syntax).unwrap_or(current);
         }
         if expression.is("Binary") && expression.str("operator") == Some("stream") {
             let mut values = stream_parts(expression);
@@ -907,6 +944,7 @@ impl Declarer {
             "CountingLoop" => {
                 self.read_field(&statement, "start");
                 self.read_field(&statement, "end");
+                self.read_field(&statement, "step");
                 if let Some(variable) = statement.str("variable") {
                     self.scope.insert(variable.to_owned());
                 }
@@ -1217,19 +1255,19 @@ pub fn integer_division_calls(program: Node, settings: &Settings) -> Node {
         ("method", IntegerDivision::Method),
     ];
     let language = Some(split_version(&settings.from).0);
-    let spellings = forms
-        .into_iter()
-        .flat_map(|(form, bind)| {
-            library_spellings("library-integer-division", form, language)
+    let spellings = [
+        ("library-integer-division", "divide"),
+        ("library-floor-division", "floorDivide"),
+    ]
+    .into_iter()
+    .flat_map(|(library, operator)| {
+        forms.into_iter().flat_map(move |(form, bind)| {
+            library_spellings(library, form, language)
                 .into_iter()
-                .map(move |word| (bind(word), "divide"))
+                .map(move |word| (bind(word), operator))
         })
-        .chain(
-            library_spellings("library-floor-division", "wrapper", language)
-                .into_iter()
-                .map(|word| (IntegerDivision::Wrapper(word), "floorDivide")),
-        )
-        .collect::<Vec<_>>();
+    })
+    .collect::<Vec<_>>();
     rewrite(program, |current| {
         if !current.is("Call") {
             return current;

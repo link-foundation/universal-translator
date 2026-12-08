@@ -5,11 +5,11 @@ use universal_translator::custom_rules::lino_value;
 use universal_translator::meta::notation::format_meta;
 use universal_translator::meta::{format_number, to_json};
 use universal_translator::natural::check_text;
-use universal_translator::server::{serve, serve_configuration};
+use universal_translator::server::{languages_json, serve, serve_configuration};
 use universal_translator::translator::{Translator, languages, natural_languages};
 use universal_translator::{
     CustomRules, Detection, Equivalence, Mode, Options, PartialReading, SourceDocument,
-    check_equivalence, nest_grammars, translate_program,
+    check_binary_equivalence, check_equivalence, nest_grammars, translate_program,
 };
 
 const USAGE: &str = "Usage:
@@ -23,7 +23,7 @@ const USAGE: &str = "Usage:
   universal-translator decode-source [file|-]
   universal-translator encode-cst <language> [file|-]
   universal-translator decode-cst [file|-]
-  universal-translator languages
+  universal-translator languages [--json]
   universal-translator check-words <natural> [file|-]
   universal-translator serve [--port <port>] [--host <host>]
   universal-translator --version
@@ -301,16 +301,31 @@ fn check_equivalence_command(arguments: &[&str]) -> (String, Option<String>) {
     if files.len() > 2 {
         return (String::new(), Some(USAGE.into()));
     }
-    let checked = source(files.first().copied()).and_then(|text| {
+    let checked = (|| {
+        let file = files.first().copied();
+        let translator = Translator::new();
+        let options = Options::default();
+        if matches!(*from, "wasm" | "jvm-class") {
+            let bytes = source_bytes(file)?;
+            let translation = files.get(1).map(|file| source(Some(file))).transpose()?;
+            return check_binary_equivalence(
+                &translator,
+                (&bytes, from),
+                (translation.as_deref(), to),
+                options,
+            )
+            .map_err(|error| error.to_string());
+        }
+        let text = source(file)?;
         let translation = files.get(1).map(|file| source(Some(file))).transpose()?;
         check_equivalence(
-            &Translator::new(),
+            &translator,
             (&text, from),
             (translation.as_deref(), to),
-            Options::default(),
+            options,
         )
         .map_err(|error| error.to_string())
-    });
+    })();
     match checked {
         Ok(result) => {
             let failure = (!result.equivalent)
@@ -577,6 +592,7 @@ fn run(arguments: &[String]) -> Result<String, String> {
     match arguments.as_slice() {
         [] | ["--help" | "-h"] => Ok(format!("{USAGE}\n")),
         ["--version" | "-v"] => Ok(format!("{}\n", env!("CARGO_PKG_VERSION"))),
+        ["languages", "--json"] => Ok(format!("{}\n", languages_json())),
         ["languages"] => Ok(languages()
             .into_iter()
             .map(|language| {

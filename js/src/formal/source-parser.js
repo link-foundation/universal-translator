@@ -1,10 +1,18 @@
 // Parsing and library contracts retain a separate lossless concrete record.
+import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
+import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
-import { realPrintingSource } from './real-printing.js';
-import { textOperationSource } from './text-operations.js';
+import { binary64Source, realPrintingSource } from './real-printing.js';
+import {
+  assertCompleteRandomDraws,
+  completeDrawLanguages,
+  isRandomRuntimeBinding,
+  runtimeOperationSource,
+} from './runtime-operations.js';
 import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
+import { rangeRuntimeSource } from './stepped-range.js';
 import {
   concreteParser,
   concreteSyntax,
@@ -12,20 +20,53 @@ import {
 import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
-  const textLibrary = textBuildingSource(source, syntax);
-  const textOperations = textOperationSource(textLibrary.source, syntax, [
+  const arrayLengths = cArrayLengthSource(source, syntax);
+  const textLibrary = textBuildingSource(arrayLengths.source, syntax);
+  const runtimeOperations = runtimeOperationSource(textLibrary.source, syntax, [
     '',
     ...textLibrary.bindings,
   ]);
-  const sqlLibrary = sqlValueSource(textOperations.source, syntax);
+  const sqlLibrary = sqlValueSource(runtimeOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const library = objpakSource(realLibrary.source, syntax.id, syntax);
+  const binary64 = binary64Source(realLibrary.source, syntax);
+  const rangeLibrary = rangeRuntimeSource(binary64.source, syntax);
+  const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(tokens, syntax),
     source
   );
+  if (syntax.id === 'bash') {
+    parser.randomDrawBindings = new Set(
+      runtimeOperations.bindings.filter(isRandomRuntimeBinding)
+    );
+  }
   const tree = parser.program();
+  if (
+    completeDrawLanguages.has(syntax.id) &&
+    runtimeOperations.bindings.length
+  ) {
+    const draws = new Set(
+      runtimeOperations.bindings.filter(isRandomRuntimeBinding)
+    );
+    if (draws.size) {
+      // The Ada reader discards output layout arguments.
+      const sourceDraws =
+        syntax.id === 'ada'
+          ? tokens.filter(
+              ({ type, value }) =>
+                type === 'name' && draws.has(value.toLowerCase())
+            ).length
+          : undefined;
+      assertCompleteRandomDraws(
+        tree,
+        syntax.id,
+        (current) =>
+          current.kind === 'Call' && draws.has(current.callee?.toLowerCase()),
+        sourceDraws
+      );
+    }
+  }
   if (library.bindings.length) {
     tree.objpakBindings = library.bindings;
   }
@@ -41,33 +82,46 @@ export function parseSource(source, syntax, LanguageParser) {
   if (realLibrary.bindings.length) {
     tree.realPrintingBindings = realLibrary.bindings;
   }
+  if (binary64.bindings.length) {
+    tree.binary64Bindings = binary64.bindings;
+  }
   if (textLibrary.bindings.length) {
     tree.textBuildingBindings = textLibrary.bindings;
   }
-  if (textOperations.bindings.length) {
-    tree.textOperationBindings = textOperations.bindings;
+  if (runtimeOperations.bindings.length) {
+    tree.textOperationBindings = runtimeOperations.bindings;
+  }
+  if (rangeLibrary.bindings.length) {
+    tree.steppedRangeBindings = rangeLibrary.bindings;
   }
   registerOrigins(tree, locations, source);
+  validateLoopControl(tree);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
       ![
         ...library.definitions,
-        ...textOperations.definitions,
+        ...arrayLengths.definitions,
+        ...runtimeOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
+        ...binary64.definitions,
+        ...rangeLibrary.definitions,
         ...textLibrary.definitions,
       ].some(
         ([start, end]) => rawSpan && rawSpan[0] >= start && rawSpan[1] <= end
       )
   );
   return {
-    ...tree,
+    ...readCArrayLengths(tree, arrayLengths),
     syntax: [
       [library, undefined],
+      [arrayLengths, 'cArrayLengthLibrary'],
       [sqlLibrary, 'sqlValueLibrary'],
       [realLibrary, 'realPrintingLibrary'],
+      [binary64, 'binary64Library'],
       [textLibrary, 'textBuildingLibrary'],
-      [textOperations, 'textOperationLibrary'],
+      [runtimeOperations, 'textOperationLibrary'],
+      [rangeLibrary, 'steppedRangeLibrary'],
     ].reduce(
       (concrete, [entry, kind]) =>
         objpakConcrete(concrete, source, entry.definitions, kind),

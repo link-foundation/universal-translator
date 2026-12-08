@@ -67,7 +67,7 @@ export const keywordParser = (Base) =>
     typeOf(spelling) {
       if (
         (this.syntax.id === 'pascal' &&
-          spelling.toLowerCase() === 'ansistring') ||
+          ['ansistring', 'utf8string'].includes(spelling.toLowerCase())) ||
         (this.syntax.id === 'ada' &&
           spelling.toLowerCase() === 'unbounded_string')
       ) {

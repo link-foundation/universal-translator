@@ -4,7 +4,10 @@ import {
   languageSyntax,
   queryLanguageIds,
 } from './languages.js';
-import { machineTargetIds } from './machine-targets.js';
+import {
+  machineTargetIds,
+  supportsMachineArrayParameters,
+} from './machine-targets.js';
 import { supportsRecords } from './record-model.js';
 import { splitVersion } from './versions.js';
 
@@ -32,6 +35,11 @@ defineSupportGroup(
 );
 defineSupportGroup('writer-c-entry', supportsNativeEntry);
 defineSupportGroup('writer-machine', machineTargetIds);
+defineSupportGroup(
+  'writer-machine-without-array-parameters',
+  machineTargetIds.filter((target) => !supportsMachineArrayParameters(target))
+);
+const usesCArrayParameters = (target) => ['c', 'objc'].includes(baseId(target));
 defineSupportGroup(
   'writer-without-c-expressions',
   (target) => !['c', 'cpp', 'objc'].includes(baseId(target))
@@ -73,6 +81,7 @@ defineSupportGroup('writer-record-definition', (target) =>
 export function requireProgramWriterSupport(program, target, syntax) {
   if (
     syntax.query ||
+    usesCArrayParameters(target) ||
     program.definitions?.length ||
     program.mainParameters?.length
   ) {

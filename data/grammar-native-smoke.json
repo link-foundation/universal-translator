@@ -1,0 +1,50 @@
+[
+  {
+    "language": "javascript",
+    "samples": [
+      {
+        "feature": "automatic semicolon insertion",
+        "source": "const x = 1\nconsole.log(x)\n",
+        "ok": true
+      },
+      {
+        "feature": "template interpolation",
+        "source": "const s = `hello ${name}!`;\n",
+        "ok": true
+      },
+      { "feature": "invalid declaration", "source": "const = ;", "ok": false }
+    ]
+  },
+  {
+    "language": "typescript",
+    "samples": [
+      {
+        "feature": "mapped type",
+        "source": "type Keys<T> = { [K in keyof T]?: T[K] };\n",
+        "ok": true
+      },
+      {
+        "feature": "typed template interpolation",
+        "source": "const s: string = `hello ${name}!`;\n",
+        "ok": true
+      },
+      { "feature": "invalid type", "source": "type Key = ;", "ok": false }
+    ]
+  },
+  {
+    "language": "rust",
+    "samples": [
+      {
+        "feature": "raw string delimiter and Unicode",
+        "source": "fn main() { let s = r##\"hello \"# мир\"##; }\n",
+        "ok": true
+      },
+      {
+        "feature": "nested block comments",
+        "source": "/* outer /* nested */ done */ fn main() {}\n",
+        "ok": true
+      },
+      { "feature": "invalid function", "source": "fn main( {", "ok": false }
+    ]
+  }
+]

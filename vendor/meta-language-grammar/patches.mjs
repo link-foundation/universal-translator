@@ -98,6 +98,44 @@ function ml_ctorDomain(tag, fields, domains) {
   );
 }
 
+function treeSitterNative(bytes) {
+  const source = bytes.toString('utf8');
+  const start = '\nfunction caseFold(node) {';
+  const end = '\nfunction classItem(item) {';
+  const anchor = "import { excludedKeywordTexts } from './tree-sitter-keywords.js';";
+  if ([start, end, anchor].some((part) => source.split(part).length !== 2)) throw new Error('Review the Tree-sitter case-folding patch against upstream');
+  const folded = source.slice(0, source.indexOf(start)) + source.slice(source.indexOf(end));
+  const imported = folded.replace(anchor, `${anchor}\nimport { foldTreeSitterPattern as caseFold } from '../../simple-case-folding.js';`);
+  const order = 'for (const order of imported.precedences ?? [])';
+  if (source.split(order).length !== 2) throw new Error('Review the Tree-sitter precedence patch against upstream');
+  return Buffer.from(imported.replace(order, 'for (const order of (imported.precedences ?? []).filter((entries) => entries.length > 1))'));
+}
+
+function treeSitterReserved(bytes) {
+  const source = bytes.toString('utf8');
+  const imports = "import { foldTreeSitterPattern as caseFold } from '../../simple-case-folding.js';";
+  const context = "      case 'RESERVED': return expr(node.content, inToken, keywords);";
+  const extras = '  const extras = [];';
+  const body = "          body = expr(bare.type === 'TOKEN' ? bare.content : bare, true, keywords);";
+  if ([imports, context, extras, body].some((anchor) => source.split(anchor).length !== 2)) {
+    throw new Error('Review the Tree-sitter reserved-keyword patch against upstream');
+  }
+  return Buffer.from(
+    source
+      .replace(imports, `${imports}\nimport { excludeReservedWords, globalReservedWords } from '../../tree-sitter-reserved.js';`)
+      .replace(context, "      case 'RESERVED': throw new UnsupportedTreeSitterPattern('reserved keyword context');")
+      .replace(extras, `  const reservedWords = globalReservedWords(
+    grammar.reserved, keywords,
+    wordBody !== null && lexicalRule(word, ruleNames.indexOf(word))
+      && unwrapPrecedence(grammar.rules[word]).type !== 'IMMEDIATE_TOKEN',
+  );
+  if (reservedWords === null) report.unsupported.push('reserved keyword sets require contextual lowering');
+
+${extras}`)
+      .replace(body, `${body}\n          if (name === word) body = excludeReservedWords(body, reservedWords, enc);`)
+  );
+}
+
 export function patchMetaLanguage(path, bytes, revision, repository) {
   if (path === 'src/grammar-merge.js') {
     return Buffer.from(portableHash(bytes.toString('utf8')));
@@ -107,6 +145,9 @@ export function patchMetaLanguage(path, bytes, revision, repository) {
   }
   if (path === 'src/translation/emit-javascript.js') {
     return javascriptEmitter(bytes);
+  }
+  if (path === 'src/grammar-importers/tree-sitter-native.js') {
+    return treeSitterReserved(treeSitterNative(bytes));
   }
   return bytes;
 }

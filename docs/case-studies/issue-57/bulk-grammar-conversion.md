@@ -1,0 +1,742 @@
+# Bulk grammar conversion investigation
+
+This continuation addresses the [December 5 review request](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7437656278)
+to import external grammars in bulk. It does not complete issue 57. Every task
+contract is still incomplete, and the conformance gate remains failing.
+
+## Requirements and evidence
+
+| Requirement                                                                | Implementation / evidence                                                                                                                                                                                                | Acceptance                                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Every programming and draft task, all languages and editions, both engines | The independent inventory reports 1,792 incomplete contracts across 123 target IDs. Five tasks have partial contracts.                                                                                                   | Unfinished                                                                    |
+| Keep CI and releases failing until the full matrix passes                  | The inventory and aggregate jobs remain strict; no coverage exceptions were added                                                                                                                                        | Gate retained                                                                 |
+| Read all issue and PR feedback and required sub-issues                     | Archived issue, comments, timeline, PR conversation, inline comments and reviews; the sub-issue API returned an empty list                                                                                               | Research complete for the captured snapshot                                   |
+| Automate external grammar conversion to Meta Language Links                | `scripts/import-grammar-catalog.mjs`, pinned `data/grammars/catalog.json`, serial downloads, digest verification, original artifacts and per-source reports                                                              | Implemented infrastructure; full grammar coverage unfinished                  |
+| Preserve, transform, merge, parse and emit in both engines                 | Native Links import/export in both workspaces; shared fixture retains concepts and source names; existing transform/merge/runtime APIs remain available                                                                  | Native Links and scanner fixtures passed hosted Rust; Unicode fixture pending |
+| Preserve generator data and identify incomplete lowerings                  | Full Tree-sitter data Links round-trip plus upstream native conversion reports; original ANTLR source, combined lexer/parser parts and rule notes retained                                                               | Verified for the measured bulk run                                            |
+| Diagnose and report upstream failures                                      | Multi-code-point case mappings generated invalid Links with an empty unsupported report; pinned simple-folding patch, reproducer and [upstream issue 260](https://github.com/link-foundation/meta-language/issues/260)   | Unicode 16 simple folding implemented; remaining pattern gaps documented      |
+| Regression tests, release metadata and parity                              | Both workspace suites use `data/grammar-links.lino`; catalog tests mock downloads and exercise failure continuation, digests, cache reuse, scanner gaps and stale-output removal; patch changeset and regenerated parity | Focused checks passed; complete task matrix unfinished                        |
+| Final PR readiness                                                         | No requirement is waived by grammar conversion; `Fixes #57` stays in the PR description                                                                                                                                  | PR remains draft and unmerged                                                 |
+
+## Root causes and approach
+
+The structural `tree-sitter-json` importer rejects full grammars referencing
+external scanner tokens and lowers several features to captures. It is not the
+native conversion API. The initial bulk experiment converted 16 of 38 sources
+and rejected 22, mostly on external tokens such as Python's `_dedent`.
+
+The same pinned Meta Language revision contains `importTreeSitterNative`,
+`renderTreeSitterNative` and their keyword/token-conflict helpers. Materializing
+these three additional files expands the verified dependency from 198 to 201
+files. This reuses the upstream converter for patterns, named and dynamic
+precedence, lexical precedence, aliases, fields, keywords and conflicts. The
+converter reports unported scanners and approximations. A placeholder that
+rejects input is an incomplete draft, not faithful grammar support.
+
+The catalog curator reads a pinned nvim-treesitter registry and adds explicit
+sources for Lean, Rocq, GML, WebAssembly text, VB.NET and CIL. Every downloaded
+artifact has an exact revision URL and SHA-256. It never evaluates upstream
+grammar JavaScript. Tree-sitter JSON and node types round-trip through the
+existing data adapter; original source, scanners, notices and conversion
+diagnostics are archived independently of the executable grammar.
+
+The command combines explicitly listed ANTLR lexer/parser parts. For WAT this
+changes the draft from 67 rules with unresolved lexer references to 172 rules
+with no undefined references. Lexer commands, predicates, actions, modes and
+import semantics still need reviewed native lowering, so ANTLR conversions
+remain incomplete. Declared references alone do not verify behavior.
+
+## Measured limits
+
+The first 40-source run reports **13 converted, 24 incomplete and three failed**.
+Adding six existing native ports gives **19 converted, 24 incomplete and three
+failed across 46 sources**. All 46 have `semanticLowering: 'unverified'`. The report also retains five
+unresolved catalog records rather than silently dropping them:
+
+- Perl's pinned repository lacks generated `node-types.json`.
+- The selected VB.NET repository lacks generated grammar and node-type JSON.
+- CIL has no license artifact at the reviewed standard paths.
+- No matching JVM assembly grammar was selected from the pinned registries.
+
+On December 6, the Perl node types were recovered from the official v2.1.2
+release archive and verified byte-for-byte against the pinned npm artifact.
+The release tag points to the existing catalog revision, and the archive
+has SHA-256 `dd9733b1c6345dcbc1f00d513667b6611ecf0ce48484c9d79135f66242abfb47`.
+The generated grammar, node types and scanner for VB.NET are now from a
+licensed WillBooster revision. Both inputs produce readable Links drafts
+and preserve their original generator JSON and node types. Perl has 289
+draft rules and 64 unported scanner tokens. VB.NET has 217 draft rules and
+21 unported scanner tokens. The full catalog now reports **19 converted,
+26 incomplete and one failed**, with semantic lowering unverified for
+all 46. [Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-perl-vb.tar.gz) · [Perl upstream release](https://github.com/tree-sitter-perl/tree-sitter-perl/releases/tag/v2.1.2) · [VB.NET source](https://github.com/WillBooster/tree-sitter-vbnet/tree/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23)
+
+The catalog now pins the .NET runtime's MIT-licensed ILAsm Bison grammar and
+Jasmin's BSD-style Java CUP grammar for JVM assembly. The importer writes
+their productions, start rules, recursive alternatives, terminal declarations
+and CUP symbol bindings as native Links. The original source, scanner and
+keyword tables remain pinned. Diagnostics record the production and alternative
+for each embedded action, with UTF-16 offsets into the decoded source. ILAsm
+imports 185 rules, 288 external tokens and 786 action references. Jasmin imports
+104 rules, 71 external tokens and 116 action references. Both have zero undefined
+rules. The catalog reports **19 converted, 28 incomplete and zero failed
+across 47 sources**, and every semantic lowering is unverified. Scanner
+behavior, precedence, side effects and binary readers remain open.
+[Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-cil-jvm.tar.gz) · [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
+
+The previous `gml` entry referenced the ANTLR grammar for Graph Modelling
+Language. Its generated parser accepted a graph document and rejected each of
+the three GameMaker fixtures. The catalog now pins an MIT-licensed GameMaker
+PEG.js grammar and converts its 133 productions into native Links. The PEG.js
+import reads its grammar AST using Peggy, retains ordered choice, lookahead and
+captures, and records the source offsets for all 82 embedded JavaScript code
+regions without running them. The GameMaker fixture covers hexadecimal literals,
+`repeat` and `with`, source reconstruction, and rejection of the old graph
+syntax. The 47-source conversion summary remains 19 converted, 28 incomplete
+and zero failed. The GameMaker entry remains incomplete pending AST actions,
+Unicode edge cases, ontology lowering, modern syntax coverage and runtime tests.
+[GameMaker grammar](https://github.com/ThomasHickman/gml-pegjs/tree/59278a5f4ead338506b91f209e8debd3c70b7ebb) · [Graph grammar](https://github.com/antlr/grammars-v4/blob/87a918f83e312505db4dd3576a0c1569537ab239/gml/gml.g4) · [Pinned inputs and verification](data/2026-12-06-continuation/grammar-catalog-gamemaker.tar.gz)
+
+Run the before and after probe with the catalog output directory and the
+archived `before/graph.lino`. Omit the latter to verify the current fixture only.
+
+```bash
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json /tmp/ut-grammars
+node experiments/issue-57-session/verify-gml-grammar.mjs /tmp/ut-grammars
+```
+
+Nim's native conversion initially failed because it emitted a singleton precedence
+declaration rejected by the Links reader. A second digest-checked patch omits
+empty and singleton orders, which impose no constraints, and retains orders
+with two or more entries. The regression verifies both parsing and rejection;
+the issue is reported as [upstream issue 261](https://github.com/link-foundation/meta-language/issues/261).
+Nim now produces a readable draft with its scanner gaps reported. The remaining
+failures are source/conversion gaps;
+they do not establish that translation itself is blocked externally. Binary
+container validation, language editions, scanner ports, semantic ontology
+readers, task-specific effects and target emitters remain required work.
+
+The converted group is C, Java, Groovy, Objective-C, Pascal, Ada, Zig, Lean,
+Rocq, NASM, GNU assembly, ARM64 assembly and LLVM IR. This label means the
+recorded grammar could be serialized and read back without a reported native
+lowering gap. It does not assert dialect completeness, successful parsing of
+all programs, or behavioral conformance.
+
+The Unicode reproducer shows two failures before the changes: the workspace
+rejects `format: 'links'`, and unpatched native conversion of the pattern `ß`
+with flag `i` emits `(char SS)`. Afterward the workspace parses `hello мир`,
+and the converter emits valid Links. The initial guard reported the missing
+lowering. A subsequent fix implements Unicode 16 simple folding using 1,454
+pinned equivalence groups, matching all 2,938 entries of the Rust reference
+table. Fifteen acceptance/rejection cases cover scalar and class patterns,
+ranges, properties and set operators. See the [Unicode investigation](unicode-case-folding.md)
+for reproduction, licensing, version limits and the shared Rust fixtures.
+
+Self-review also reproduced a cache invalidation defect: changing an artifact's
+pinned digest retained its previous cached bytes and failed conversion without
+requesting the new revision. Cached bytes are now reused only when their size
+and digest match. Otherwise the importer fetches and verifies the replacement
+before writing it. The mocked bulk regression fails before this fix and passes
+afterward; unchanged artifacts still cause no requests, and a bad download
+still fails verification.
+
+A subsequent audit found that `grammar.reserved` and `RESERVED` expressions
+were silently ignored by the native importer. A finite reproducer accepts
+`if if` even though `if` is in the global reserved set. The [Tree-sitter DSL](https://tree-sitter.github.io/tree-sitter/creating-parsers/2-the-grammar-dsl.html)
+defines contextual reserved-word overrides, which require explicit lowering.
+The new reporting guard marks those declarations unsupported and uses a valid
+failing draft for an unsupported context. It does not implement that missing
+semantic behavior. Go moves from converted to incomplete. The before/after
+observations and [upstream issue 262](https://github.com/link-foundation/meta-language/issues/262)
+record the evidence and suggested implementation.
+
+The source investigation also found existing native grammar ports for C, Go,
+Java, JavaScript, TypeScript and Rust at the pinned Meta Language revision.
+The catalog now retains those six alternatives with their original licenses
+and source/patch/scanner provenance. The native ports can refer to different
+upstream revisions from the raw generator entries, so their scanner declarations
+are not attached to unrelated grammar versions. A nine-input bounded experiment
+verifies semicolon insertion, template interpolation, mapped types, Rust raw
+strings, nested comments and rejection of malformed input, with exact source
+reconstruction. The shared `data/grammar-native-smoke.json` drives corresponding
+JavaScript and Rust workspace regressions and the reusable
+`examples/grammar/native-scanners.mjs` example. This verifies selected syntax;
+it does not supply semantic ontology readers or task contracts.
+
+## Verification and CI evidence
+
+```sh
+node --test --test-timeout=30000 js/tests/grammar-case-folding.test.js js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
+bun test js/tests/grammar-case-folding.test.js js/tests/grammar-catalog.test.js js/tests/grammar-workspace.test.js
+node experiments/issue-57-session/grammar-regression.mjs
+node scripts/build-parity-inventory.mjs --check
+cargo fmt --all -- --check
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammar-catalog
+node scripts/check-rosetta.mjs inventory
+```
+
+The focused Node and Bun runs each passed 36 tests. Parity checked 4,203 entries
+with the same 27 previously recorded engine gaps. The bulk command and task
+inventory exit 1 for the documented incomplete criteria. A serial Rust test
+build used optimization level 0 for Meta Language, no debug information and no
+incremental compilation. It was stopped when a compiler reached 2,234,568 KiB
+RSS near the shared 2.92 GiB container limit. No Rust execution result is
+claimed from that stopped build; the existing hosted Rust job provides that
+verification.
+
+Before this continuation, three Checks and release runs on
+`1b8763bbd46b37de2b5de19971990dcf1c6e7b8c` failed with the same inventory
+deficit. The newest run, [47491745322](https://github.com/link-foundation/universal-translator/actions/runs/47491745322),
+was created at `2026-12-05T06:59:48Z`. Its full log identifies the actual failure
+at line **507**: all 1,792 contracts incomplete across 123 IDs. Line **509**
+records exit 1. Lines **28844–28847** show the dependent aggregate failure
+`Failing jobs: rosetta-inventory`. The other checks in this run passed. The
+non-passing rollup included duplicate checks from the three repeated runs;
+the reported check count was not eight distinct implementation failures.
+
+The first new-head run, [47521264865](https://github.com/link-foundation/universal-translator/actions/runs/47521264865),
+tested `6f86cb9e69330e2d50a88843a01ab7e28f478658` after the push at
+`2026-12-05T12:44:35Z`. It passed syntax, lint, formatting, documentation,
+line limits and 2,709 Bun tests (two skips). Full-log lines **241–243** record
+the unchanged inventory failure; line **254** verifies live membership of all
+1,792 tasks. Lines **9689–9690** identify the inventory as the sole failing
+aggregate dependency. Rust/native jobs were skipped on draft synchronization;
+manual `checks` dispatch is required to exercise those jobs without marking
+the incomplete PR ready.
+
+The manual `checks` run [47522204173](https://github.com/link-foundation/universal-translator/actions/runs/47522204173)
+tested `35cdce14c4b264b586ac1f53c0018f6b8386790e` and completed at
+`2026-12-05T13:11:35Z`. It passed 573 Rust tests across 57 test-result summaries,
+2,710 Bun tests (two skips), CLI parity and both native translation jobs. Its
+full log records the native Links regression at line **14686**, the exchanged
+CST check at **15440**, and the sole failing dependency at **27204**:
+`rosetta-inventory`. Lines **230–232** retain the incomplete 1,792-task matrix
+and exit 1. This run precedes the additional native-scanner fixture. The next manual run
+[47524814635](https://github.com/link-foundation/universal-translator/actions/runs/47524814635)
+on `7d40e7f` passed that fixture at full-log line **26028**, CLI parity, native
+translation and 2,711 Bun tests. The inventory still failed at **228**; the live
+membership request also received a Cloudflare challenge at **249**. The aggregate
+reports `rosetta-inventory` as its sole failing job at **27252**.
+
+The later text-repetition commit `31c1b0d` exposed integration regressions in
+[47526373332](https://github.com/link-foundation/universal-translator/actions/runs/47526373332):
+three Bun failures at **6933**, **7788** and **7803**, concerning an independent
+example compared against a different algorithm and stale Meta-view expectations.
+The manual hosted Rust job reproduced two corresponding failures. These are
+implementation/test integration work to resolve; passing earlier runs do not
+verify the later commit. The new Unicode fixture also requires hosted execution.
+
+The final pre-recovery run, [47529250411](https://github.com/link-foundation/universal-translator/actions/runs/47529250411),
+tested `31c1b0d7`. In its archived log, line **507** records the incomplete
+inventory, lines **8567**, **9422** and **9437** show the three Bun failures,
+and lines **20152** and **20160** show two Rust failures. At line **28168**
+the aggregate identifies the failed test, conformance inventory and native
+translation dependencies. The preceding run
+[47526420942](https://github.com/link-foundation/universal-translator/actions/runs/47526420942)
+on the same commit also failed. Internal addresses have been redacted while
+preserving log line numbers. [Run 47529250411 log](data/2026-12-06-continuation/checks-47529250411.log.gz) · [Run 47526420942 log](data/2026-12-06-continuation/checks-47526420942.log.gz)
+
+The December 6 recovery restores Unicode simple folding and the shared
+recursive text-repetition snapshot. The independent Python input now
+checks read-back against its own ontology and compares native observations
+with the reference output. The recovered changes pass 136 focused Bun tests
+and 53 focused Node tests. The three earlier Bun failures were reproduced before
+applying the fixes. [Before log](data/2026-12-06-continuation/repetition-before-bun.log.gz) · [Bun results](data/2026-12-06-continuation/recovery-bun.log.gz) · [Node results](data/2026-12-06-continuation/recovery-node.log.gz)
+
+The hosted draft run [47700354855](https://github.com/link-foundation/universal-translator/actions/runs/47700354855)
+tested recovery commit `f8b3240c`. Lines **9486–9488** show 2,741 passing
+Bun tests, two skips and zero failures. Line **241** retains the task inventory
+failure and line **9789** identifies it as the sole failed dependency. The
+draft run skipped the Rust and native jobs. [Hosted log](data/2026-12-06-continuation/checks-47700354855.log.gz)
+
+The manual run [47701882487](https://github.com/link-foundation/universal-translator/actions/runs/47701882487)
+on `cd78aed1` found a new layering violation in the shared binary
+read-back change. The Bun log reports it at line **1039** and the Rust job's
+requirements check at lines **8465–8466**. The ontology arithmetic modules
+had imported the formal language version parser. Both translation and
+read-back now resolve the edition in the outer layer. The requirements gate
+reproduces the failure before the correction, and 66 focused Bun tests pass
+afterward. [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47701882487/job/146247843801) · [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/47701882487/job/146247843749) · [Local before and after logs](data/2026-12-06-continuation)
+
+The full log of run 47701882487 records the Rust layering violation at
+**14234** and the aggregate failure at **26028**. Both native translation
+groups passed. [Archived run](data/2026-12-06-continuation/checks-47701882487.log.gz)
+
+The verifier originally compared the two CLI listings after discarding all
+edition suffixes. It now compares the editions and their default selections.
+The inventory still reports 123 target IDs. A native Python 3.12 call
+reproduced the missing-runner failure before the adapter correction.
+_Hello world/Text_ and _Empty program_ now pass with Python 2.7.16, 3.5.3,
+3.12.3, 3.13.5 and Lua 5.1.5 in the JavaScript probe. The workflow also
+probes Python 3.12 and Lua 5.1 through Rust. [Before log](data/2026-12-06-continuation/native-edition-before.log.gz) · [Python 3.12 and Lua probes](data/2026-12-06-continuation/native-edition-probes.log.gz) · [Other Python probes and package hashes](data/2026-12-06-continuation/native-python-editions.log.gz) · [Lua source](https://www.lua.org/ftp/)
+
+JavaScript ES5 and PHP 5 also lacked native runners. Node 0.10.48 and
+PHP 5.6.33 each pass _Hello world/Text_ and _Empty program_ with the
+JavaScript engine after adding version-checked adapters. [Before log](data/2026-12-06-continuation/es5-php5-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/es5-php5-after.log.gz) · [Node release files](https://nodejs.org/dist/v0.10.48/) · [Debian packages](https://archive.debian.org/debian/pool/main/p/php5/)
+
+C# 5 uses the .NET SDK in C# 5 language mode and accepts both pinned task
+probes with the JavaScript engine. The native regression passes standard
+input and arguments through to the program and checks that the compiler
+rejects C# 6 string interpolation. The runner retains the compiler's
+stdout diagnostic when the CLI prints a failure summary to stderr. [Before log](data/2026-12-06-continuation/csharp5-before.log.gz) · [Probe results](data/2026-12-06-continuation/csharp5-after.log.gz) · [C# language version](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/configure-language-version)
+
+Scala 2.9.3 reported missing `java.lang.Object` and `java.lang.String`
+when run with Java 25. The version-checked adapter uses Scala 2.9.3 with
+pinned OpenJDK 7u181. Both task probes pass with the JavaScript engine.
+The remaining historical editions are Java 1.4 and Swift 1. Current ECJ
+has a minimum source level of 1.8. An older ECJ can compile 1.4 source,
+and the original Java 1.4 SDK download requires an Oracle account. Swift
+1 requires the archived Xcode 6 toolchain and a compatible macOS host.
+[Before log](data/2026-12-06-continuation/scala29-before.log.gz) · [Probe results and package hashes](data/2026-12-06-continuation/scala29-after.log.gz) · [Scala 2.9.3 release](https://www.scala-lang.org/download/2.9.3.html) · [Oracle Java 1.4 archive](https://www.oracle.com/java/technologies/java-archive-javase-v14-downloads.html) · [Xcode 6 release notes](https://developer.apple.com/library/archive/documentation/Xcode/Conceptual/RN-Xcode-Archive/Chapters/xc6_release_notes.html)
+
+The archived Python packages initially failed to import the native SSL and
+hashing modules. Python 2.7 also needed the older libffi ABI. Python 3.5
+needed the matching mpdecimal, curses and readline libraries. The installer
+now checks package hashes from the signed Ubuntu Disco, Ubuntu Zesty and
+Debian Trixie package indexes. Each interpreter loads its own shared libraries.
+The installer checks OpenSSL hashing, SSL, curses, readline, SQLite, ctypes
+and native Python 3 decimal arithmetic without making network requests through
+the interpreters. Both pinned task probes still pass for all three editions.
+[Regression and installation log](data/2026-12-06-continuation/python-stdlib.log.gz)
+
+The automatic inventory job on `54b12dab` failed the strict completeness
+check at log lines 240–242. The independent live check recorded a Cloudflare
+warning at line 253. [Hosted inventory job](https://github.com/link-foundation/universal-translator/actions/runs/47712968632/job/146282704899) · [Archived diagnostics](data/2026-12-06-continuation/job-146282704899-failure.log.gz)
+
+Nested file inputs used to fail during setup with `ENOENT`. The contract
+schema and execution helpers accept relative path segments, create parent
+directories and compare output files inside the prepared workspace. The
+regression copies a nested input to a nested output. Bun and Node each pass
+49 focused conformance, workflow and requirements tests. [Before log](data/2026-12-06-continuation/nested-fixture-before.log.gz) · [Bun results](data/2026-12-06-continuation/nested-fixture-bun.log.gz) · [Node results](data/2026-12-06-continuation/nested-fixture-node.log.gz)
+
+The manual workflow [47704128150](https://github.com/link-foundation/universal-translator/actions/runs/47704128150)
+tested `32b6a9c4`. Its inventory job records 1,792 incomplete contracts at
+**228**, exit 1 at **230** and successful live membership verification at
+**241**. The Bun job records 2,748 passes, two skips and zero failures at
+**3773–3775**. Rust and both native translation groups passed. The Rust
+job records the parser-generator regression at **8985** and the Python
+3.12 and Lua 5.1 probes at **9810–9811**. [Inventory job log](data/2026-12-06-continuation/job-146254665323.log.gz) · [Bun job log](data/2026-12-06-continuation/job-146254932591.log.gz) · [Rust job log](data/2026-12-06-continuation/job-146254932663.log.gz)
+
+One manual checks-only run on the pull-request branch received a Cloudflare
+challenge at **250–260**, while the later pull-request event classified the
+same response as a warning at **253**. The manual feature-branch checks now
+use the pull-request exception for a confirmed challenge. Main, tag and
+release checks retain the administrator instructions. The pinned completeness
+gate always runs. [Manual inventory log](data/2026-12-06-continuation/job-146259568844.log.gz) · [Pull-request inventory log](data/2026-12-06-continuation/job-146262348388.log.gz) · [Regression reproduction](data/2026-12-06-continuation/manual-catalog-challenge-before.log.gz)
+
+Recent probes reproduce the missing GML runtime adapter, the SQL
+selection-only limit, and the WebAssembly, JVM and Python failures for
+_100 doors_. [Target probes](data/2026-12-06-continuation/remaining-target-probes.log.gz) · [100 doors probe](data/2026-12-06-continuation/remaining-100-doors.log.gz)
+
+Native Perl, R, Fortran, Swift and Kotlin also dropped arguments, standard
+input and the contract working directory. Running the observation experiment
+against the prior runners reproduced missing fixture files with each tool.
+The same program now observes one argument containing a space, standard
+input, and exact file bytes with all five. The experiment also covers Bash,
+PHP, Java, C, C++ and Go. The hosted jobs run each example with its native
+toolchain. [Before and after](data/2026-12-06-continuation/native-runner-five.log.gz)
+
+The SQL probe for _Empty program_ previously reached native observation and
+failed because the verifier had no SQL runner. SQLite now executes scripts
+against a fresh in-memory database with deterministic list output. The same
+probe passes with an independent comment-only SQL source. A native query
+experiment verifies result rows, fixture loading and errors. The ontology's
+SQL lowering still cannot express imperative programs such as _100 doors_.
+[SQL observation evidence](data/2026-12-06-continuation/native-sql.log.gz)
+
+_Hello world/Text_ and _Empty program_ each add sixteen independently
+written programs for base language identifiers. The JavaScript probe checks
+native references, generated native output, and ontology read-back for all
+sixteen. The probes now accept a comma-separated target list, so reference
+and binary observations run once per group. The hosted native jobs exercise
+both tasks. [Grouped probe results](data/2026-12-06-continuation/rosetta-grouped-probes.log.gz)
+
+The checks-only workflow on `df495055` passed the Rust suite and both native
+groups. The Rust log at **9865–9872** verifies the default Python, Python
+3.12, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 probes in both
+engines. The inventory logs for `35548c58` report the strict completeness
+failure at **241–243** and successful live membership at **254**.
+[Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/47707231635/job/146265401625) · [Inventory job log](data/2026-12-06-continuation/job-146272092541.log.gz)
+
+The automatic run on `0ec3cfa1` also verified live membership and failed the
+strict inventory. Its Bun job had one additional failure at **3059–3066**.
+The native workflow test expected exactly two uses of the matrix variable,
+and the grouped Rosetta probe added a third use. The test now checks the
+matrix binding and command in each of the two full-matrix steps. A local
+mutation that binds one step to `other` for all workers still fails. Four
+separate lightweight subprocess fixtures exercise both execution modes,
+compiler failure and debug timing within the existing per-test limit. The
+focused suites pass 68 tests each in Bun and Node.
+[Hosted Bun log](data/2026-12-06-continuation/job-146274679843.log.gz) · [Inventory log](data/2026-12-06-continuation/job-146273678363.log.gz) · [Reproduction and verification](data/2026-12-06-continuation/native-target-groups.log.gz)
+
+Both WebAssembly readers previously rejected the globals section before
+reading its declarations. Both now validate private `i32` and `i64`
+globals with integer initializers and lift a read of an immutable `i64`
+global to its initialized value. The regression uses a module accepted by
+the native WebAssembly engine, including a separate unused mutable global.
+It also verifies diagnostics for a mutable read and an invalid global
+index. The _100 doors_ and _Repeat a string_ binary probes advance to the
+unsupported function signatures once the readers accept section 6.
+[WebAssembly globals section](https://webassembly.github.io/spec/core/binary/modules.html#global-section) · [Binary reader regressions and probes](data/2026-12-06-continuation/wasm-globals.log.gz)
+
+### Lua file input and output
+
+The strict translator originally rejected file I/O for Lua before emission.
+Both engines now recognize the Lua common-library binding and lower file and
+standard input operations to it. Native Lua 5.3.6 and 5.1.5 runs cover replacing
+a file containing BOM, CRLF and NUL bytes, creating an empty file, reading
+blank lines and handling EOF. Bun and Node both pass the JavaScript engine
+round-trip and native experiment. The Rust execution is included in hosted
+verification. The strict file task still reports the WebAssembly host
+signature and JVM reference-array instruction, and lacks 116 independent
+source variants. [Lua releases](https://www.lua.org/ftp/) · [Before and after logs](data/2026-12-06-continuation/lua-fileio.log.gz)
+
+Lua 5.1's built-in `print` truncated the line at its first NUL byte.
+Both writers now spell Lua 5.1 line output as `io.write` with an explicit
+newline. Both readers and writers preserve NUL in Lua source using the
+three-digit decimal escape. The native regression checks a NUL immediately
+before a digit and a literal backslash, in addition to NUL from stdin and
+files. The focused suites pass 186 tests each in Bun and Node.
+[Byte-level comparison and runtime logs](data/2026-12-06-continuation/lua51-print.log.gz)
+
+The source-literal case also exposed missing four-digit Unicode escapes in
+the JavaScript and TypeScript readers. The native Lua output reproduced
+`u00E9` and `uD83CuDF0D` in place of `é` and `🌍`. Both readers now decode
+the tested BMP scalar and surrogate pair, including when a NUL and a digit
+appear between them. The case also checks a literal backslash before `u00E9`.
+The shared Lua translations for line input, file lines and file writes were
+missing after Lua I/O became available. Regenerating the three examples lets
+both grammar suites check the new outputs. The local Rust compilation hit its
+address-space limit in the Meta Language dependency. An isolated run of the
+production Rust decoder passed, and the complete Rust check runs on GitHub.
+[Regression and hosted inventory logs](data/2026-12-06-continuation/unicode-escape-regression.log.gz)
+
+The independent WebAssembly text module ran natively but failed translation
+with “no main function.” It exports an unnamed function and gives the host
+imports local names. Its output also depends on applying two overlapping
+segments in order. Both readers now resolve these imports and reconstruct the
+requested ranges of initialized memory. The text regression checks the UTF-8
+bytes and embedded zero against WABT and Node. The two task contracts verify
+real execution and ontology read-back. The preceding GNU assembly commit's
+hosted inventory check reports 1,792 incomplete tasks and records the
+Cloudflare response from live membership verification.
+[WAT regression](data/2026-12-06-continuation/wat-static-memory.log.gz) · [Hosted inventory log](data/2026-12-06-continuation/job-146305136525.log.gz)
+
+### Fixed Rust arrays in 100 doors
+
+The independent Rust program printed the ten squares in the native run.
+The prior reader rejected the semicolon in `[0; 101]` on line 2. Both
+readers now lower numeric repeat initializers with nonnegative literal
+lengths to the existing filled-array ontology. The regression exercises
+multiline input, length zero, array lists and dynamic vectors. Fixed
+arrays retain their distinction from growable vectors.
+
+The focused experiment checks the JavaScript reference and independent
+Rust source natively, both translation directions and recursive read-back.
+The JavaScript engine passes under Bun and Node. The checks-only workflow
+also runs it with the Rust executable. The full task probe reaches the
+unsupported WebAssembly `i32` host signature and JVM `StackMapTable`.
+The pinned inventory still reports all 1,792 contracts incomplete.
+[Regression experiment](../../../experiments/issue-57-session/100-doors-array-initializers.mjs) · [Local evidence](data/2026-12-06-continuation/rust-array-repeat.log.gz) · [Hosted WAT inventory](data/2026-12-06-continuation/job-146310717085.log.gz)
+
+### Implicit zero initialization in C arrays
+
+The independent C program for 100 doors printed the ten squares. The previous
+JavaScript translation of `int opened[101] = {0}` initialized a single element
+and printed nothing. Both readers now retain the literal bound and lower a
+partial brace initializer to a zero-filled array followed by stores for the
+explicit elements that need them. This preserves the sign of an explicitly
+initialized negative zero in a real array. [C11 draft, §6.7.9](https://port70.net/~nsz/c/c11/n1570.html#6.7.9p21)
+
+The focused checks pass all 175 tests each under Bun and Node. The experiment
+runs the C and Rust programs natively and verifies both translation directions
+and ontology read-back through the JavaScript engine. The remaining WebAssembly
+and JVM errors still fail the full task probe. The pinned inventory reports 119
+missing non-reference identifiers for 100 doors and 1,792 incomplete contracts
+overall. The preceding hosted inventory check recorded the same incomplete task
+count and a Cloudflare challenge to live membership verification.
+[Regression experiment](../../../experiments/issue-57-session/100-doors-array-initializers.mjs) · [Local evidence](data/2026-12-06-continuation/c-array-initializer.log.gz) · [Hosted Rust array inventory](data/2026-12-06-continuation/job-146314429819.log.gz)
+
+### Prefix updates in C-style `for` statements
+
+Native C ran `++i` and `--i` in loop updates and printed the expected ascending
+and descending sequences. Both readers previously expected a variable name
+before the operator in that position. The result of the update expression is
+unused, so the existing lowering for `i++` and `i--` also applies to the prefix
+forms. The regression checks both the counting-loop and while-loop lowerings.
+The independent 100 doors program uses `++pass` and `++door` in its loop headers.
+
+The focused checks pass all 187 tests each under Bun and Node, including native
+execution and ontology read-back through the JavaScript engine. The preceding
+C array commit's hosted inventory reports 1,792 incomplete contracts across
+123 targets and records the Cloudflare challenge to live membership verification.
+[Native regression](../../../experiments/issue-57-session/for-prefix-updates.c) · [Local evidence](data/2026-12-06-continuation/for-prefix-updates.log.gz) · [Hosted C array inventory](data/2026-12-06-continuation/job-146318142405.log.gz)
+
+### Independent NASM programs
+
+NASM and a C linker ran the independent greeting and empty programs. The prior
+readers reported that the programs had no entry point. Both readers now accept a
+plain System V `main`, and lift a RIP-relative address passed to `puts` through
+the ELF procedure linkage table. The focused Unicode regression uses quoted
+strings and individual `db` byte values in `.rodata`, and verifies that output
+stops at the first NUL and ends with a newline. Generated NASM fixtures continue
+to pass. [NASM initialized data](https://www.nasm.us/doc/nasm03.html) · [NASM ELF relocations](https://www.nasm.us/doc/nasm09.html)
+
+The focused checks pass all 183 tests each under Bun and Node. Both runtimes
+pass native execution and ontology read-back for the greeting, empty program and
+Unicode regression through the JavaScript engine. An isolated build of the
+production Rust readers passes eight focused cases. The greeting and empty task
+contracts still lack 92 and 91 non-reference sources, respectively. The hosted
+inventory for the preceding prefix update verified all 1,792 live task entries
+at line 253 and reported 1,792 incomplete contracts at line 240.
+[Native regression](../../../experiments/issue-57-session/nasm-puts.mjs) · [Local evidence](data/2026-12-06-continuation/nasm-puts-regression.log.gz) · [Hosted prefix inventory](data/2026-12-06-continuation/job-146319307768.log.gz)
+
+### Full conformance scheduling
+
+Each of the 64 CI shards visits every 64th task in pinned page ID order, from
+its own starting offset. With 1,792 tasks, that assigns 28 tasks to each shard.
+Each shard runs the global inventory check before it starts a native tool or
+engine. CI builds the Rust executable once from the workflow revision, uploads
+it, and shares it with the shards. Both release jobs require the entire matrix
+to pass. The unsharded local command still runs the complete task list.
+[GitHub Actions matrix syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrix)
+
+Focused tests under Node and Bun verify that seven or 64 shards cover the full
+catalog exactly once, reject invalid shard arguments and keep the release gate
+closed if a shard fails or is skipped. A local `verify` call with shard `64/64`
+still reports 1,792 incomplete contracts across 123 targets before the Rust
+binary would be invoked. The hosted shard jobs require the complete inventory
+and have yet to run. [Local evidence](data/2026-12-06-continuation/rosetta-verification-shards.log.gz)
+
+### Independent Jasmin classes
+
+Jasmin 2.5.0 assembled the independently written greeting, empty program and
+Unicode fixture. The previous native adapter always launched `Program`, and
+both source readers rejected the `getstatic` and `println(String)` sequence.
+The adapter now launches the class named in the `.class` directive. Both
+readers lift `println(String)` as a text write followed by a newline, support
+`ldc_w` string constants and decode uppercase hexadecimal Unicode escapes. A
+truncated method now reports the missing `.end method` delimiter.
+
+Native probes and ontology read-back pass for the greeting, empty program and
+Unicode fixture through the JavaScript engine under Node and Bun. The focused
+suites pass 193 tests each, and an isolated build of the production Rust
+readers passes nine cases. The greeting and empty task contracts still lack
+91 and 90 non-reference sources, respectively. All 1,792 contracts remain
+incomplete across the full target list. [Native regression](../../../experiments/issue-57-session/jasmin-println.mjs) · [Local evidence](data/2026-12-06-continuation/jasmin-println.log.gz)
+
+### Independent AArch64 assembly programs
+
+Clang assembled the greeting, empty program and a two-line UTF-8 test. All
+three ran under QEMU. The previous AArch64 readers required a stack allocation
+after saving the frame pointer and link register. They also rejected a leaf
+entry point without a frame. Both readers now recognize these entry points and
+lift the standard libc `puts` call when `adrp` and `:lo12:` name the same
+read-only UTF-8 string. They reject mismatched relocations, writable storage
+and an incomplete return sequence. [Arm calling convention](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst#the-frame-pointer) · [Arm ELF relocations](https://github.com/ARM-software/abi-aa/blob/main/aaelf64/aaelf64.rst#relocation)
+
+The JavaScript engine passes native execution and ontology read-back under Node
+and Bun for all three inputs. Both runtimes pass 163 focused tests. An isolated
+build of the production Rust assembly reader passes its valid and invalid
+input cases. The full hosted inventory check on the preceding Jasmin commit
+verified all 1,792 live task entries and found all 1,792 contracts incomplete.
+[Fixture recipes](../../../examples/rosetta/README.md#independent-aarch64-assembly-fixtures) · [Local evidence](data/2026-12-06-continuation/arm64-puts.log.gz) · [Hosted inventory evidence](data/2026-12-06-continuation/job-146327282196.log.gz)
+
+### JVM stack map frames
+
+The JVM verifies and executes a Java 8 fixture with seven stack map frames
+covering full and compressed forms. The previous binary readers rejected the
+`StackMapTable` attribute. Both readers now check frame offsets, constant-pool
+references, double-width values, slot limits and the types at each instruction
+in the existing straight-line subset. The tests corrupt the table to exercise
+those checks and verify that a dropped local cannot be read.
+[JVM specification §4.7.4](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.4)
+
+The JavaScript engine passes native execution and ontology read-back in Node
+and Bun. Both runtimes pass 198 focused tests, including the native workflow
+regressions. An isolated build of the production Rust readers passes 12 cases.
+The original **100 doors** class prints the ten squares in the JVM. The
+translator now reaches opcode `0xbc` (`newarray`), which still blocks binary
+translation of that class.
+[Reproduction](../../../experiments/issue-57-session/jvm-stack-maps.mjs) · [Local evidence](data/2026-12-06-continuation/jvm-stack-maps.log.gz)
+
+The preceding hosted inventory job verified all 1,792 live task entries on
+line 254 and reported 1,792 incomplete contracts across 123 targets on line 241. Its Bun run also exposed three failures on lines 520, 1156 and 2757.
+The native setup test now follows the calls in the shared action, the Deno lock
+includes the direct Peggy dependency, and the shard download opts out of the
+same specific Node deprecation warning as the release artifact download. The
+shard planner now uses a quoted heredoc, and the hosted actionlint image passes
+locally with ShellCheck enabled.
+[Hosted inventory log](data/2026-12-06-continuation/job-146331309496.log.gz) · [Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/47728200344/job/146332310349) · [Hosted workflow lint](https://github.com/link-foundation/universal-translator/actions/runs/47728200324/job/146331433296)
+
+### WebAssembly text handles and file I/O
+
+The original **File input/output** WebAssembly binaries run natively. Both
+binary readers previously rejected the `(i32, i32) -> i64` import signature
+for `env.text_value`. Both readers now resolve static UTF-8 data, track text
+handles through the operand stack and locals, and lift supported host calls
+for text, stdin and files. A separate WABT fixture observes the zero return
+from `write_file` and reads the overwritten file back. The two task cases
+and the extra fixture compare native output and file bytes with the
+JavaScript engine's output and check ontology read-back in Node and Bun.
+The bounds and type regressions reject invalid addresses and attempts to
+exchange integer operands and text handles.
+[WebAssembly execution rules](https://webassembly.github.io/spec/core/exec/instructions.html#variable-instructions) · [Fixture recipes](../../../examples/rosetta/README.md#file-inputoutput) · [Local evidence](data/2026-12-06-continuation/wasm-host-io.log.gz)
+
+The full task probe still rejects the JVM instruction `anewarray` and the
+inventory reports 116 missing independent source fixtures for this task.
+The preceding hosted job verified membership of all 1,792 tasks on line 253
+and reported all 1,792 contracts incomplete on line 240.
+[Hosted inventory log](data/2026-12-06-continuation/job-146335664297.log.gz)
+
+### Independent CIL, Lean and Lua programs
+
+ILAsm assembles and .NET runs both CIL fixtures. The existing readers initially
+rejected the CIL greeting's `Console.WriteLine(string)` overload. Both readers
+now lift its text and trailing newline, including UTF-16 byte array literals.
+Lean evaluates the single-action greeting and empty program directly. Both
+Lean readers now accept inline `IO.print`, `IO.println` and `pure ()` in
+`IO Unit` definitions alongside the existing `do` syntax.
+[Console.WriteLine documentation](<https://learn.microsoft.com/en-us/dotnet/api/system.console.writeline?view=net-8.0#system-console-writeline(system-string)>) · [Lean reference on streams](https://lean-lang.org/doc/reference/latest/IO/Files___-File-Handles___-and-Streams/)
+
+With the default Lua examples included, the two task probes pass native
+execution and ontology read-back through the JavaScript engine in Node and
+Bun. Both focused suites pass 244 tests and 15 isolated Rust machine reader
+checks pass. The full Rust translation tests, including the Lean
+regressions, run in hosted CI. The inventory still reports all 1,792
+contracts incomplete. **Hello world/Text** lacks 87 independent source
+fixtures and **Empty program** lacks 86.
+[Reproduction](../../../examples/rosetta/README.md#independent-cil-lean-and-lua-fixtures) · [Local evidence](data/2026-12-06-continuation/cil-lean-lua.log.gz)
+
+### Go reserved words in Links
+
+Both the raw Tree-sitter conversion and the pinned native Go artifact now
+exclude the 25 Go keywords from identifier tokens. The predicate tests the
+complete token, so `if0` and `ifα` remain valid and a rejected keyword cannot
+backtrack to an identifier prefix. The prebuilt import retains its concept
+annotations and checks that its identifier production still matches the pinned
+Tree-sitter source before applying the correction. Both imports retain all 117
+rules and use `source_file` as their entry point. Grammars with contextual
+reserved-word overrides still report an incomplete conversion.
+[Tree-sitter grammar DSL](https://tree-sitter.github.io/tree-sitter/creating-parsers/2-the-grammar-dsl.html) · [Go keyword specification](https://go.dev/ref/spec#Keywords) · [Meta Language issue](https://github.com/link-foundation/meta-language/issues/262)
+
+The original prebuilt grammar accepts five invalid programs that both
+`gofmt` and the native Tree-sitter Go parser reject. The corrected imports
+agree with both native tools on those five and three valid programs, then
+reconstruct each original input byte for byte. The shared fixtures also test
+the Rust and JavaScript Links workspaces. The focused run passes 111 tests
+each in Bun and Node. Full Rust checks run in hosted CI. The bulk command now
+reports 20 conversions, 27 incomplete sources and zero failed downloads.
+[Local evidence](data/2026-12-06-continuation/go-reserved-words.log.gz)
+
+To repeat the comparison, run the bulk importer into `.cache/grammar-catalog`.
+Build the oracle with the Tree-sitter runtime at `v0.25.10` and the Go parser
+at `2346a3ab1bb3857b48b29d779a1ef9799a248cd7`, with their source directories
+available as shown below. The comparator accepts the oracle executable, the
+old native artifact, and both corrected Links files.
+
+```bash
+cc -std=c11 -O0 -D_DEFAULT_SOURCE \
+  -I .cache/tree-sitter/lib/include -I .cache/tree-sitter/lib/src \
+  -o .cache/go-tree-sitter-oracle .cache/tree-sitter/lib/src/lib.c \
+  .cache/tree-sitter-go/src/parser.c experiments/issue-57-session/tree-sitter-oracle.c
+node experiments/issue-57-session/go-reserved-words.mjs \
+  .cache/go-tree-sitter-oracle .cache/grammar-catalog/native-go/grammar.lino \
+  .cache/grammar-catalog/go/executable.lino data/grammars/go/grammar.lino
+```
+
+### C++ raw strings in Links
+
+The pinned Tree-sitter C++ grammar uses an external scanner to capture raw
+string delimiters and match them again at the end of each literal. The Links
+conversion now stores the opening delimiter in a rule action and uses a
+predicate to check each candidate closing suffix. It preserves delimiter and
+payload tokens and matches comment markers and whitespace literally inside
+the payload. It also distinguishes a malformed raw string prefix from the
+valid case of a separate macro followed by an ordinary string literal.
+[C++ string grammar](https://eel.is/c++draft/lex.string) · [C++ basic character set](https://eel.is/c++draft/lex.charset)
+
+Clang 21 in C++26 mode and the corrected Links grammar agree on eight valid
+and five invalid files. The original Links import loses the raw payloads and
+accepts all five invalid inputs. The pinned upstream scanner rejects the
+valid 16-character boundary and accepts two invalid delimiter characters.
+The tested scanner patch agrees with Clang on all 13 files. The workspace
+regressions share those fixtures and check the reconstructed source bytes,
+the named payload tokens, and normalized Links export in both engines.
+[Tree-sitter delimiter length issue](https://github.com/tree-sitter/tree-sitter-cpp/issues/371) · [Tree-sitter delimiter character issue](https://github.com/tree-sitter/tree-sitter-cpp/issues/390) · [Local evidence](data/2026-12-06-continuation/cpp-raw-string-grammar.log.gz)
+
+The bulk importer converts the C++ `translation_unit` grammar with 331
+rules. The catalog now reports 21 converted sources, 26 incomplete sources
+and zero failed downloads. C++ semantic lowering remains unverified.
+
+To reproduce the differential check, build the oracle with Tree-sitter
+`v0.25.10` and the C++ parser at
+`c009222808634c1014f82438d4883753516a2c24`. Build a second oracle using a
+copy of `scanner.c` with the ordering and character changes in the issue.
+Run the bulk importer into `.cache/grammar-catalog` to fetch the pinned
+grammar JSON. The experiment defaults to `clang++` and accepts a path to a
+C++26-capable Clang as its optional fourth argument.
+
+```bash
+for scanner in scanner scanner-proposal; do
+  cc -std=c11 -O0 -D_DEFAULT_SOURCE -DTREE_SITTER_LANGUAGE=tree_sitter_cpp \
+    -I .cache/tree-sitter/lib/include -I .cache/tree-sitter/lib/src \
+    -o ".cache/cpp-$scanner" .cache/tree-sitter/lib/src/lib.c \
+    .cache/tree-sitter-cpp/src/parser.c ".cache/tree-sitter-cpp/src/$scanner.c" \
+    experiments/issue-57-session/tree-sitter-oracle.c
+done
+node --max-old-space-size=256 experiments/issue-57-session/cpp-raw-string-grammar.mjs \
+  .cache/grammar-catalog/cpp/grammar.json .cache/cpp-scanner .cache/cpp-scanner-proposal
+```
+
+### PostgreSQL dollar quoting in Links
+
+The SQL conversion lowers the dollar-quote scanner for string literals and
+routine bodies. Rule actions capture the case-sensitive opening tag and match
+the first equal closing tag, including when a payload dollar sign overlaps it.
+The routine body parser stays within the closing boundary even when parsing
+nested strings or comments. SQL identifiers still accept embedded dollar signs,
+and the body scanner preserves its leading newline and other trivia.
+[PostgreSQL lexical syntax](https://www.postgresql.org/docs/17/sql-syntax-lexical.html#SQL-SYNTAX-DOLLAR-QUOTING) · [Routine body issue](https://github.com/derekstride/tree-sitter-sql/issues/409)
+
+PostgreSQL 17.7 and the corrected Links grammar agree on 13 valid and six
+invalid inputs. The valid inputs also agree on the precise payload bytes. The
+original Links grammar rejects every fixture that has a valid dollar-quoted
+body. Native Tree-sitter disagrees with PostgreSQL on nine of the 19 fixtures.
+The overlap and invalid tag character defects were reproduced independently
+against the native parser and reported upstream. Shared JavaScript and Rust
+regressions check normalized Links export, reconstructed source and named
+payload ranges.
+[Overlapping closing tags](https://github.com/derekstride/tree-sitter-sql/issues/434) · [Invalid tag characters](https://github.com/derekstride/tree-sitter-sql/issues/435) · [Local evidence](data/2026-12-06-continuation/sql-dollar-quoting.log.gz)
+
+The importer reports 22 converted sources, 25 incomplete sources and zero
+failed downloads. The SQL `program` grammar contains 699 rules and declares
+the closing-boundary scanner in Links. SQL semantic lowering and execution
+coverage remain unverified.
+
+The upstream parser and the earlier Links port rejected `RETURN;` inside a
+dollar-quoted PL/pgSQL block because they required a return expression. The
+Links port now accepts it in a procedure, a void function, a function with
+output parameters and a set-returning function. PostgreSQL 17.7 produces a
+return node with no expression on all four inputs. The SQL-standard `RETURN`
+body and `BEGIN ATOMIC` block still require an expression. All ten return
+fixtures match the native PostgreSQL parser and preserve their source bytes.
+A separate probe found that both grammars still require a `RETURNS` clause
+when declaring a function with `OUT` parameters. PostgreSQL also accepts a
+signature that omits that clause.
+[PostgreSQL return statements](https://www.postgresql.org/docs/17/plpgsql-control-structures.html#PLPGSQL-STATEMENTS-RETURNING-PROCEDURE) · [Upstream bare return report](https://github.com/derekstride/tree-sitter-sql/issues/436) · [Local evidence](data/2026-12-06-continuation/sql-bare-return.log.gz)
+
+Run the bulk importer into `.cache/grammar-catalog`, then compare the pinned
+grammar with PostgreSQL and the corresponding native Tree-sitter release.
+
+```bash
+python -m venv .cache/sql-oracles
+.cache/sql-oracles/bin/python -m pip install pglast==7.25 tree-sitter==0.27.0 tree-sitter-sql==0.3.13
+.cache/sql-oracles/bin/python experiments/issue-57-session/sql-dollar-quote-oracles.py
+node --max-old-space-size=256 experiments/issue-57-session/sql-dollar-quotes.mjs \
+  .cache/grammar-catalog/sql/grammar.json
+```
+
+The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
+registry research, complete compressed CI logs, focused logs, the before/after
+observation, the bulk report and compressed conversion artifacts. The original
+complete task inventory remains in `data/task-catalog.jsonl`.

@@ -1,0 +1,129 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+
+export function runAdaSource(file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const binary = `${file}.out`;
+  const replay = execution?.randomDraws;
+  const options = /^\s*#if UT_REPLAY_RANDOM then\s*$/mu.test(
+    readFileSync(file, 'utf8')
+  )
+    ? [`-gnateDUT_REPLAY_RANDOM=${replay ? 'True' : 'False'}`]
+    : [];
+  run(
+    'gnatmake',
+    [
+      '-q',
+      '-gnat2022',
+      '-gnatwa',
+      '-gnatwe',
+      ...options,
+      '-o',
+      binary,
+      file,
+      ...(replay ? ['-largs', compileNativeRandomDriver(file)] : []),
+    ],
+    { cwd: dirname(file) }
+  );
+  return executeNativeReplay(file, binary, [], execution);
+}
+
+export function runRustSource(file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const binary = `${file}.out`;
+  const replay = execution?.randomDraws
+    ? [
+        '--cfg',
+        'ut_replay_random',
+        '-C',
+        `link-arg=${compileNativeRandomDriver(file)}`,
+      ]
+    : [];
+  run('rustc', ['-o', binary, ...replay, file]);
+  return executeNativeReplay(file, binary, [], execution);
+}
+
+export function runFortranSource(file, library, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const binary = `${file}.out`;
+  const replay = execution?.randomDraws
+    ? ['-DUT_REPLAY_RANDOM', compileNativeRandomDriver(file)]
+    : [];
+  const usePreprocessor =
+    replay.length > 0 ||
+    /^#ifdef UT_REPLAY_RANDOM\s*$/mu.test(readFileSync(file, 'utf8'));
+  run(
+    'gfortran',
+    [
+      '-std=f2018',
+      '-Wall',
+      '-Werror',
+      ...(usePreprocessor ? ['-cpp'] : []),
+      '-o',
+      binary,
+      ...library,
+      file,
+      ...replay,
+    ],
+    { cwd: dirname(file) }
+  );
+  return executeNativeReplay(file, binary, [], execution);
+}
+
+export function runPascalSource(file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const binary = `${file}.out`;
+  const replay = execution?.randomDraws
+    ? [
+        '-dUT_REPLAY_RANDOM',
+        `-Fl${dirname(run('gcc', ['-print-file-name=crtbegin.o']).trim())}`,
+        `-k${compileNativeRandomDriver(file)}`,
+      ]
+    : [];
+  run('fpc', ['-v0', '-Sew', `-o${binary}`, ...replay, file], {
+    cwd: dirname(file),
+  });
+  return executeNativeReplay(file, binary, [], execution);
+}
+
+export function runZigSource(zig, file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const directory = dirname(file);
+  const cache = [
+    '--cache-dir',
+    join(directory, 'zig-cache'),
+    '--global-cache-dir',
+    join(dirname(directory), 'zig-global-cache'),
+  ];
+  if (!execution?.randomDraws) {
+    return executeNativeReplay(
+      file,
+      zig,
+      ['run', file, ...cache, '--'],
+      execution
+    );
+  }
+  const binary = `${file}.out`;
+  const wrapper = join(directory, 'ut-replay-main.zig');
+  writeFileSync(
+    wrapper,
+    `extern "c" fn ut_host_random_below(limit: u64) u64;
+
+pub fn utReplayRandomBelow(limit: i64) i64 {
+    return @intCast(ut_host_random_below(@intCast(limit)));
+}
+
+pub const main = @import(${JSON.stringify(basename(file))}).main;
+`
+  );
+  run(zig, [
+    'build-exe',
+    wrapper,
+    compileNativeRandomDriver(file),
+    '-lc',
+    '-j1',
+    ...cache,
+    `-femit-bin=${binary}`,
+  ]);
+  return executeNativeReplay(file, binary, [], execution);
+}

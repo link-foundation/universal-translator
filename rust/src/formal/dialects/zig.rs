@@ -1,17 +1,20 @@
 //! Zig: functions write their result type after the parameters, output goes
 //! through a buffered writer that main opens on standard output, and a
-//! counting loop is a while loop with a continue expression. Integer
-//! division and remainder are the builtins @divTrunc and @rem, and a value
-//! the program does not use is discarded with `_ =`.
+//! counting loop can be an integer range or a while with a continue expression.
+//! Integer division and remainder are the builtins @divTrunc and @rem, and a
+//! value the program does not use is discarded with `_ =`.
 
 use std::collections::{HashSet, VecDeque};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::array_spellings::is_array_declaration;
 use crate::formal::emitter::{Emitter, Format, Result, field};
-use crate::formal::lexer::{Token, TokenType, decode_escapes};
+use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser, source_type};
+use crate::formal::standard_error::standard_error_output;
 use crate::meta::GrammarError;
+use crate::meta::loop_control::update_before_continue;
+use crate::meta::names::neutral_name;
 use crate::meta::{Node, add, block, number, text, walk};
 
 pub(crate) struct Zig;
@@ -25,6 +28,7 @@ const WRITER_SETUP: [&str; 4] = [
     "defer out.flush() catch {};",
 ];
 const WRITER_NAMES: [&str; 3] = ["out", "buffer", "writer"];
+const STDERR_CALL: [&str; 5] = [")", ".", "debug", ".", "print"];
 
 fn placeholder(kind: Option<&str>) -> &'static str {
     match kind {
@@ -131,8 +135,8 @@ fn is_counting(start: Option<&Node>, condition: &Node, update: &Node, rest: &[No
         && !read_later(rest, name)
 }
 
-/// Every other loop with a continue expression runs it at the end of its
-/// body.
+/// Every other loop with a continue expression runs it before a restart
+/// or when control reaches the end of its body.
 fn join_loops(items: Vec<Node>) -> Vec<Node> {
     let mut joined: Vec<Node> = Vec::new();
     for (index, item) in items.iter().enumerate() {
@@ -149,6 +153,8 @@ fn join_loops(items: Vec<Node>) -> Vec<Node> {
             continue;
         }
         if !is_counting(joined.last(), condition, update, &items[index + 1..]) {
+            let mut body = body.clone();
+            update_before_continue(&mut body, update);
             let mut statements = body.node_list("statements");
             statements.push(update.clone());
             joined.push(
@@ -255,6 +261,9 @@ impl ParserDialect for Zig {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("for") {
+            return range_loop(p);
+        }
         // `_ = f(x);` drops a result, and `_ = x;` marks an unused parameter.
         if p.is("_") && p.is_at("=", 1) {
             p.position += 2;
@@ -268,6 +277,18 @@ impl ParserDialect for Zig {
         }
         if p.is("out") && p.is_at(".", 1) && p.is_at("print", 2) {
             return print_statement(p);
+        }
+        if p.is("@")
+            && p.is_at("import", 1)
+            && p.is_at("(", 2)
+            && p.kind(3) == TokenType::Text
+            && p.value(3) == "std"
+            && STDERR_CALL
+                .iter()
+                .enumerate()
+                .all(|(offset, word)| p.is_at(word, offset + 4))
+        {
+            return error_print_statement(p);
         }
         let legacy = legacy_print_length(p);
         if legacy > 0 {
@@ -303,6 +324,25 @@ impl ParserDialect for Zig {
             .with("body", p.block()?))
     }
 
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        let value = p.base_postfix()?;
+        if value.is("Call")
+            && value.str("callee") == Some("std.unicode.utf8CountCodepoints")
+            && value.flag("catchUnreachable") != Some(true)
+        {
+            p.expect("catch")?;
+            p.expect("unreachable")?;
+            if !matches!(p.value(0), "," | ";" | ")" | "}" | "]") && p.kind(0) != TokenType::End {
+                return Err(GrammarError::syntax(
+                    "Group the Zig UTF-8 count before using it in an expression",
+                    p.current().line,
+                ));
+            }
+            return Ok(value.with("catchUnreachable", true));
+        }
+        Ok(value)
+    }
+
     /// @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     /// change the integer type, and .{ a, b } is an array literal.
     fn primary(&self, p: &mut Parser) -> Parsed {
@@ -324,6 +364,10 @@ impl ParserDialect for Zig {
             p.position += 2;
             return p.array_literal("}");
         }
+        if p.is("&") && p.is_at(".", 1) && p.is_at("{", 2) {
+            p.position += 3;
+            return p.array_literal("}");
+        }
         let operator = builtin(&p.peek(1).value);
         let Some(operator) = operator.filter(|_| p.is("@") && p.is_at("(", 2)) else {
             return p.base_primary();
@@ -338,6 +382,87 @@ impl ParserDialect for Zig {
             .with("left", left)
             .with("right", right))
     }
+}
+
+#[derive(Default)]
+struct RangeState {
+    captures: Vec<String>,
+    used_names: Option<HashSet<String>>,
+    discarded_count: usize,
+}
+
+fn discarded_range_name(p: &mut Parser) -> String {
+    if p.state::<RangeState>().used_names.is_none() {
+        p.state::<RangeState>().used_names = Some(
+            p.tokens
+                .iter()
+                .filter(|token| token.kind == TokenType::Name)
+                .map(|token| neutral_name(&token.value))
+                .collect(),
+        );
+    }
+    let state = p.state::<RangeState>();
+    let used = state
+        .used_names
+        .as_ref()
+        .expect("the source names are collected");
+    loop {
+        let candidate = format!("zig_unused{}", state.discarded_count);
+        state.discarded_count += 1;
+        if !used.contains(&neutral_name(&candidate)) {
+            return candidate;
+        }
+    }
+}
+
+fn range_loop(p: &mut Parser) -> Parsed {
+    let line = p.next()?.line;
+    p.expect("(")?;
+    let start = p.expression()?;
+    p.expect("..")?;
+    let end = p.expression()?;
+    p.expect(")")?;
+    p.expect("|")?;
+    let variable = p.expect_name()?;
+    p.expect("|")?;
+
+    // Zig evaluates usize bounds once and requires start <= end. A
+    // bounded capture is immutable and safe to use as an inner limit.
+    let literal_bound = |value: &Node| {
+        value.number("value").filter(|number| {
+            value.is("Number")
+                && number.fract() == 0.0
+                && (0.0..=f64::from(u32::MAX)).contains(number)
+        })
+    };
+    let captures = &mut p.state::<RangeState>().captures;
+    let captured_end = end.is("Name")
+        && end
+            .str("name")
+            .is_some_and(|name| name != "_" && captures.iter().any(|capture| capture == name));
+    let ordered = literal_bound(&start).is_some_and(|start| {
+        literal_bound(&end).is_some_and(|end| start <= end) || (start == 0.0 && captured_end)
+    });
+    if !ordered {
+        return Err(GrammarError::syntax(
+            "Zig for requires an ordered portable integer range",
+            line,
+        ));
+    }
+
+    captures.push(variable.clone());
+    let variable = if variable == "_" {
+        discarded_range_name(p)
+    } else {
+        variable
+    };
+    let body = p.block();
+    p.state::<RangeState>().captures.pop();
+    Ok(Node::new("CountingLoop")
+        .with("variable", variable)
+        .with("start", start)
+        .with("end", end)
+        .with("body", body?))
 }
 
 /// const a = std.heap.page_allocator.alloc(i64, @intCast(n)) catch
@@ -438,7 +563,7 @@ fn legacy_print(p: &mut Parser, length: usize) -> Parsed {
     }
     p.expect(")")?;
     p.end_statement()?;
-    formatted_print(&format, values)
+    formatted_print(p, &format, values)
 }
 
 /// out.print("format\n", .{ values }) catch {};
@@ -452,20 +577,62 @@ fn print_statement(p: &mut Parser) -> Parsed {
         p.expect(word)?;
     }
     p.end_statement()?;
-    formatted_print(&format, values)
+    formatted_print(p, &format, values)
+}
+
+fn error_print_statement(p: &mut Parser) -> Parsed {
+    p.position += 4 + STDERR_CALL.len();
+    p.expect("(")?;
+    let format = p.next()?;
+    p.expect(",")?;
+    let values = tuple(p)?;
+    p.expect(")")?;
+    p.end_statement()?;
+    if format.kind == TokenType::Text {
+        let literal = p.text_literal(&format)?;
+        let written = literal.str("value").unwrap_or_default();
+        if written == "{s}"
+            && let [value] = values.as_slice()
+            && value.is("Text")
+        {
+            return Ok(standard_error_output(
+                value.str("value").unwrap_or_default().to_owned(),
+                false,
+            ));
+        }
+        if values.is_empty() {
+            let mut output = String::new();
+            let mut characters = written.chars();
+            while let Some(character) = characters.next() {
+                if matches!(character, '{' | '}') && characters.next() != Some(character) {
+                    return Err(GrammarError::syntax(
+                        "Zig standard error requires a literal text format and arguments",
+                        format.line,
+                    ));
+                }
+                output.push(character);
+            }
+            return Ok(standard_error_output(output, false));
+        }
+    }
+    Err(GrammarError::syntax(
+        "Zig standard error requires a literal text format and arguments",
+        format.line,
+    ))
 }
 
 /// The text a format token and its values print.
-fn formatted_print(format: &Token, values: Vec<Node>) -> Parsed {
+fn formatted_print(p: &Parser, format: &Token, values: Vec<Node>) -> Parsed {
     if format.kind != TokenType::Text {
         return Err(GrammarError::syntax("A format must be text", format.line));
     }
-    let written = decode_escapes(&format.value);
+    let literal = p.text_literal(format)?;
+    let written = literal.str("value").unwrap_or_default();
     let newline = written.ends_with('\n');
     let written = if newline {
         &written[..written.len() - 1]
     } else {
-        &written
+        written
     };
     let mut parts = format_parts(written, values);
     let value = if parts.len() > 1 {
@@ -484,6 +651,41 @@ fn formatted_print(format: &Token, values: Vec<Node>) -> Parsed {
 
 /// Arrays of n values live as long as the function, in pages of memory.
 const ALLOCATOR: &str = "std.heap.page_allocator";
+
+fn slice_element(kind: Option<&str>) -> Option<&'static str> {
+    match kind {
+        Some("array") => Some("i64"),
+        Some("array<real>") => Some("f64"),
+        _ => None,
+    }
+}
+
+fn require_read_only_slices(item: &Node, body: &Node) -> Result<()> {
+    let arrays: HashSet<_> = item
+        .nodes("parameters")
+        .into_iter()
+        .filter(|parameter| slice_element(parameter.str("type")).is_some())
+        .filter_map(|parameter| parameter.str("name"))
+        .collect();
+    if arrays.is_empty() {
+        return Ok(());
+    }
+    let mut writes_array = false;
+    walk(body, |current| {
+        let binding = match current.kind.as_str() {
+            "Assignment" | "AssignmentExpression" | "IndexAssignment" => current.str("name"),
+            "ArrayAppend" => current.node("array").and_then(|array| array.str("name")),
+            _ => None,
+        };
+        writes_array |= binding.is_some_and(|name| arrays.contains(name));
+    });
+    if writes_array {
+        return Err(GrammarError::new(
+            "Zig numeric slice parameters require read-only use",
+        ));
+    }
+    Ok(())
+}
 
 /// An array of values is a Zig array of their count; an array of n values
 /// is allocated, freed when the function ends and filled.
@@ -572,6 +774,23 @@ impl EmitterDialect for Zig {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("PrintError") {
+            let value = field(statement, "value")?;
+            if !value.is("Text") {
+                return Err(GrammarError::new(
+                    "Zig standard error requires literal text",
+                ));
+            }
+            let mut output = value.str("value").unwrap_or_default().to_owned();
+            if statement.flag("newline") == Some(true) {
+                output.push('\n');
+            }
+            let literal = e.escape(&output, Format::None);
+            e.line(&format!(
+                r#"@import("std").debug.print("{{s}}", .{{"{literal}"}});"#
+            ));
+            return Ok(());
+        }
         // A result the program does not use is discarded explicitly.
         if statement.is("Evaluate") {
             let expression = field(statement, "expression")?;
@@ -659,7 +878,11 @@ impl EmitterDialect for Zig {
             .nodes("parameters")
             .iter()
             .map(|parameter| {
-                let kind = e.type_name(parameter.str("type").unwrap_or_default());
+                let kind = parameter.str("type");
+                let kind = match slice_element(kind) {
+                    Some(element) => format!("[]const {element}"),
+                    None => e.type_name(kind.unwrap_or_default()),
+                };
                 format!("{}: {kind}", parameter.str("name").unwrap_or_default())
             })
             .collect::<Vec<_>>()
@@ -671,12 +894,24 @@ impl EmitterDialect for Zig {
         )
     }
 
+    fn call_argument(&self, e: &mut Emitter, argument: &Node) -> Result<String> {
+        let written = e.expression(argument)?;
+        if argument.is("ArrayLiteral") {
+            return Ok(format!("&{written}"));
+        }
+        if argument.is("Name") && slice_element(argument.str("type")).is_some() {
+            return Ok(format!("{written}[0..]"));
+        }
+        Ok(written)
+    }
+
     /// Zig rejects a parameter that is never read, so it is discarded.
     fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
+        let body = field(item, "body")?;
+        require_read_only_slices(item, body)?;
         e.comments(item, "comments");
         let signature = e.signature(item);
         e.open_block(&signature);
-        let body = field(item, "body")?;
         for parameter in item.nodes("parameters") {
             let name = parameter.str("name").unwrap_or_default();
             if !body
@@ -749,13 +984,18 @@ impl EmitterDialect for Zig {
     }
 
     fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
-        // Printing and the allocator of filled arrays need the standard
-        // library.
+        // Printing, allocation, scalar counting and bounded draws use std.
         let Writing {
             writes, allocates, ..
         } = *e.state::<Writing>();
         let mut lines = Vec::new();
-        if writes || allocates || e.built_text {
+        if writes
+            || allocates
+            || e.built_text
+            || e.runtime_operations
+                .iter()
+                .any(|(kind, _)| matches!(*kind, "TextLength" | "RandomBelow"))
+        {
             lines.push("const std = @import(\"std\");".to_owned());
         }
         if writes {

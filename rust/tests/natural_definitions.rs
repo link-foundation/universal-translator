@@ -1,6 +1,7 @@
 use universal_translator::natural::{
     compile_natural_language, read_natural, read_natural_with, write_natural_with,
 };
+use universal_translator::{Mode, Translator};
 
 const SOURCE: &str = include_str!("../../examples/natural-definitions/recursive-english.lino");
 
@@ -58,4 +59,41 @@ fn reads_ontology_defined_operations_and_checks_literal_numbers() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn defines_the_phrases_for_byte_file_operations() {
+    let language = compile_natural_language(include_str!(
+        "../../examples/natural-definitions/byte-files-english.lino"
+    ))
+    .unwrap();
+    let text = concat!(
+        "Create octets with value Take the bytes from “input.bin”.\n",
+        "Run Save octets at “output.bin”.\n",
+    );
+    let actual = read_natural_with(text, &language).unwrap();
+    let standard = concat!(
+        "Create octets with value “read-file-bytes” (“input.bin”).\n",
+        "Run “write-file-bytes” (“output.bin”) (octets).\n",
+    );
+    assert_eq!(actual, read_natural(standard, "english").unwrap());
+    let written = write_natural_with(&actual, &language).unwrap();
+    assert_eq!(
+        written,
+        concat!(
+            "Create octets with value Take the bytes from (“input.bin”).\n",
+            "Run Save (octets) at (“output.bin”).\n",
+        )
+    );
+    assert_eq!(read_natural_with(&written, &language).unwrap(), actual);
+
+    let translator = Translator::new();
+    let js = translator
+        .translate(standard, "english", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("writeFileBytes(\"output.bin\", octets)"));
+    let restored = translator
+        .translate(&js, "javascript", "english", Mode::default())
+        .unwrap();
+    assert_eq!(read_natural(&restored, "english").unwrap(), actual);
 }

@@ -253,6 +253,28 @@ pub(super) fn decode_bytes(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+pub(super) const WASM_PAGE_BYTES: u64 = 65_536;
+pub(super) const MAX_WASM_STATIC_TEXT_BYTES: u64 = 4 * 1024 * 1024;
+
+pub(super) fn wasm_memory_text<'a>(
+    data: impl Iterator<Item = (u64, &'a [u8])>,
+    offset: u64,
+    length: u64,
+) -> String {
+    let end = offset + length;
+    let mut text = vec![0; length as usize];
+    // Memory is initially zero. Later segments take precedence in overlaps.
+    for (start, bytes) in data {
+        let first = start.max(offset);
+        let last = (start + bytes.len() as u64).min(end);
+        if first < last {
+            text[(first - offset) as usize..(last - offset) as usize]
+                .copy_from_slice(&bytes[(first - start) as usize..(last - start) as usize]);
+        }
+    }
+    decode_bytes(&text)
+}
+
 pub(super) fn float(text: &str) -> Result<f64> {
     text.parse()
         .map_err(|_| GrammarError::new(format!("Invalid real number {text}")))
@@ -327,4 +349,109 @@ pub(super) fn typed_procedure(
     item.return_type = return_type;
     item.slot_types = types;
     item
+}
+
+// Test for each wrap without computing a signed sum outside the i32 range.
+pub(super) fn i32_add_procedure(name: String) -> Procedure {
+    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return};
+    let mut code = Vec::new();
+    for (direction, limit, other_limit, offset, sign, no_wrap) in [
+        ("positive", i32::MAX, i32::MIN, -1.0, "less", "lessOrEqual"),
+        (
+            "negative",
+            i32::MIN,
+            i32::MAX,
+            1.0,
+            "greaterOrEqual",
+            "greaterOrEqual",
+        ),
+    ] {
+        let next = format!("after_{direction}");
+        let done = format!("{next}_done");
+        let gap = || [Push(f64::from(limit)), Load(1), Arithmetic("subtract")];
+        code.extend([Load(1), Push(0.0), CompareJump(sign, next.clone()), Load(0)]);
+        code.extend(gap());
+        code.extend([CompareJump(no_wrap, next.clone()), Load(0)]);
+        code.extend(gap());
+        code.extend([
+            Arithmetic("subtract"),
+            Push(offset),
+            Arithmetic("add"),
+            Push(f64::from(other_limit)),
+            Arithmetic("add"),
+            Return,
+            Jump(done.clone()),
+            Label(next),
+            Label(done),
+        ]);
+    }
+    code.extend([Load(0), Load(1), Arithmetic("add"), Return]);
+    procedure(
+        name,
+        2,
+        vec!["first".into(), "second".into()],
+        true,
+        Vec::new(),
+        code,
+    )
+}
+
+pub(super) fn i32_subtract_procedure(name: String, add: String) -> Procedure {
+    use Instruction::{Arithmetic, Call, Load, Push, Return, Store};
+    // Complementing a signed operand with -1 - value stays in range.
+    procedure(
+        name,
+        2,
+        vec!["first".into(), "second".into(), "sum".into()],
+        true,
+        Vec::new(),
+        vec![
+            Push(-1.0),
+            Load(0),
+            Arithmetic("subtract"),
+            Load(1),
+            Call(add, 2),
+            Store(2),
+            Push(-1.0),
+            Load(2),
+            Arithmetic("subtract"),
+            Return,
+        ],
+    )
+}
+
+pub(super) fn signed_remainder_procedure(name: String) -> Procedure {
+    use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Return, Trap};
+    procedure(
+        name,
+        2,
+        vec!["dividend".into(), "divisor".into()],
+        true,
+        Vec::new(),
+        vec![
+            Load(1),
+            Push(0.0),
+            CompareJump("notEqual", "nonzero".into()),
+            Trap,
+            Jump("checked".into()),
+            Label("nonzero".into()),
+            Label("checked".into()),
+            // Avoid signed overflow in C for the minimum integer modulo -1.
+            Load(1),
+            Push(-1.0),
+            CompareJump("notEqual", "ordinary".into()),
+            Push(0.0),
+            Return,
+            Jump("finished".into()),
+            Label("ordinary".into()),
+            Label("finished".into()),
+            Load(0),
+            Load(1),
+            Arithmetic("remainder"),
+            // ECMAScript produces negative zero for an exact negative dividend.
+            Push(0.0),
+            Arithmetic("add"),
+            Return,
+        ],
+    )
 }

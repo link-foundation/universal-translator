@@ -1,5 +1,10 @@
 use super::{Parsed, Parser};
-use crate::formal::{languages::Syntax, lexer::tokenize, objpak, objpak_reader};
+use crate::formal::{
+    c_array_lengths,
+    languages::Syntax,
+    lexer::{TokenType, tokenize},
+    objpak, objpak_reader, stepped_range,
+};
 use crate::meta::Node;
 
 impl Parser {
@@ -53,23 +58,60 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let (sql_library, between_bindings, in_bindings) =
         crate::formal::sql_values::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
+    let binary64 = crate::formal::real_printing::prepare_binary64_source(source, syntax);
     let text_library = crate::formal::text_building::prepare_source(source, syntax);
-    let text_operations =
-        crate::formal::text_operations::prepare_source(source, syntax, &text_library.bindings);
+    let runtime_operations =
+        crate::formal::runtime_operations::prepare_source(source, syntax, &text_library.bindings);
+    let range_library = stepped_range::prepare_source(source, syntax);
     let library = objpak_reader::prepare(source, syntax);
+    let array_lengths = c_array_lengths::prepare_source(source, syntax);
     let definitions = library
         .definitions
         .iter()
+        .chain(&array_lengths.definitions)
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
+        .chain(&binary64.definitions)
         .chain(&text_library.definitions)
-        .chain(&text_operations.definitions)
+        .chain(&runtime_operations.definitions)
+        .chain(&range_library.definitions)
         .copied()
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
     let mut parser = Parser::new(tokens.clone(), syntax.clone()).with_source(source);
+    if syntax.id == "bash" {
+        crate::formal::dialects::set_random_draw_bindings(
+            &mut parser,
+            &runtime_operations.bindings,
+        );
+    }
     let mut tree = parser.program()?;
+    if crate::formal::runtime_operations::requires_complete_draws(syntax.id) {
+        let draws = runtime_operations
+            .bindings
+            .iter()
+            .filter(|binding| crate::formal::runtime_operations::is_random_binding(binding))
+            .collect::<Vec<_>>();
+        if !draws.is_empty() {
+            let is_draw_name =
+                |callee: &str| draws.iter().any(|name| callee.eq_ignore_ascii_case(name));
+            // The Ada reader discards output layout arguments.
+            let source_draws = (syntax.id == "ada").then(|| {
+                tokens
+                    .iter()
+                    .filter(|token| token.kind == TokenType::Name && is_draw_name(&token.value))
+                    .count()
+            });
+            crate::formal::runtime_operations::assert_complete_draws(
+                &tree,
+                syntax.id,
+                |node| node.is("Call") && node.str("callee").is_some_and(is_draw_name),
+                source_draws,
+            )?;
+        }
+    }
+    crate::meta::loop_control::validate(&tree, false)?;
     if !library.bindings.is_empty() {
         tree.set("objpakBindings", library.bindings.clone());
     }
@@ -85,14 +127,21 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     if !real_library.bindings.is_empty() {
         tree.set("realPrintingBindings", real_library.bindings.clone());
     }
+    if !binary64.bindings.is_empty() {
+        tree.set("binary64Bindings", binary64.bindings.clone());
+    }
     if !text_library.bindings.is_empty() {
         tree.set("textBuildingBindings", text_library.bindings.clone());
     }
-    if !text_operations.bindings.is_empty() {
-        tree.set("textOperationBindings", text_operations.bindings.clone());
+    if !runtime_operations.bindings.is_empty() {
+        tree.set("textOperationBindings", runtime_operations.bindings.clone());
+    }
+    if !range_library.bindings.is_empty() {
+        tree.set("steppedRangeBindings", range_library.bindings.clone());
     }
     crate::formal::sql_values::validate_bindings(&tree)?;
     crate::formal::real_printing::validate(&tree, syntax)?;
+    crate::formal::real_printing::validate_binary64(&tree)?;
     if syntax.id == "objc" {
         objpak::validate_entries(&tree)?;
     }
@@ -104,11 +153,15 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         parser.productions,
         [
             (&library, "objpakLibrary"),
+            (&array_lengths, "cArrayLengthLibrary"),
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
+            (&binary64, "binary64Library"),
             (&text_library, "textBuildingLibrary"),
-            (&text_operations, "textOperationLibrary"),
+            (&runtime_operations, "textOperationLibrary"),
+            (&range_library, "steppedRangeLibrary"),
         ],
     );
+    let tree = c_array_lengths::read(tree, &array_lengths.bindings)?;
     Ok(tree.with("syntax", concrete))
 }

@@ -5,10 +5,12 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchMetaLanguage } from '../vendor/meta-language-grammar/patches.mjs';
+import { HttpError, retryRead } from './github-api.mjs';
 
 const defaultRoot = fileURLToPath(
   new URL('../vendor/meta-language-grammar/', import.meta.url)
 );
+const fetchBatchSize = 4;
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 async function matches(path, expected) {
@@ -57,13 +59,14 @@ async function fetchDependency(path, entry, options) {
   const { repository, revision, fetchSource, updating, trace } = options;
   const upstream = path === 'LICENSE' ? path : `js/${path}`;
   trace(`Downloading ${upstream} at ${revision}`);
-  const response = await fetchSource(
-    `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`
-  );
-  if (!response.ok) {
-    throw new Error(`Could not retrieve ${upstream}: HTTP ${response.status}`);
-  }
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const url = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`;
+  const bytes = await retryRead(async () => {
+    const response = await fetchSource(url);
+    if (!response.ok) {
+      throw new HttpError(response.status, `retrieving ${upstream}`);
+    }
+    return Buffer.from(await response.arrayBuffer());
+  });
   if (bytes.length > 1024 * 1024) {
     throw new Error(`Review unexpectedly large upstream source: ${path}`);
   }
@@ -75,6 +78,23 @@ async function fetchDependency(path, entry, options) {
     throw new Error(`Patched digest mismatch: ${path}`);
   }
   return { bytes, patched };
+}
+
+async function materializeFile(path, entry, options) {
+  const { root, check, updating } = options;
+  const destination = safePath(root, path);
+  if (!updating && (await matches(destination, entry.sha256))) {
+    return;
+  }
+  if (check) {
+    throw new Error(`Missing or modified dependency: ${path}`);
+  }
+  const { bytes, patched } = await fetchDependency(path, entry, options);
+  await replaceFile(destination, patched);
+  if (updating) {
+    entry.upstreamSha256 = digest(bytes);
+    entry.sha256 = digest(patched);
+  }
 }
 
 export async function materializeMetaLanguage({
@@ -91,24 +111,25 @@ export async function materializeMetaLanguage({
   const revision = requestedRevision ?? manifest.revision;
   const updating = requestedRevision !== undefined;
   validatePin(repository, revision, check, updating);
-  for (const [path, entry] of Object.entries(files)) {
-    const destination = safePath(root, path);
-    if (!updating && (await matches(destination, entry.sha256))) {
-      continue;
-    }
-    if (check) {
-      throw new Error(`Missing or modified dependency: ${path}`);
-    }
-    const { bytes, patched } = await fetchDependency(path, entry, {
-      repository,
-      revision,
-      fetchSource,
-      updating,
-      trace,
-    });
-    await replaceFile(destination, patched);
-    if (updating) {
-      files[path] = { upstreamSha256: digest(bytes), sha256: digest(patched) };
+  const options = {
+    root,
+    check,
+    repository,
+    revision,
+    fetchSource,
+    updating,
+    trace,
+  };
+  const entries = Object.entries(files);
+  for (let start = 0; start < entries.length; start += fetchBatchSize) {
+    const batch = entries.slice(start, start + fetchBatchSize);
+    // Let in-flight writes settle before the caller handles a failed batch.
+    const results = await Promise.allSettled(
+      batch.map(([path, entry]) => materializeFile(path, entry, options))
+    );
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure) {
+      throw failure.reason;
     }
   }
   if (updating) {

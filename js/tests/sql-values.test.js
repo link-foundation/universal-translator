@@ -1,9 +1,11 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   createTranslator,
   checkText,
+  checkEquivalence,
   naturalLanguageIds,
 } from '../src/index.js';
 import { sameMeaning, rewrite } from '../src/meta/tree.js';
@@ -16,6 +18,7 @@ import {
   nativeJavaScriptBatch,
 } from '../../examples/queries/native-expression.mjs';
 import cases from '../../examples/queries/nullable.json' with { type: 'json' };
+import fibonacci from '../../examples/rosetta/1022.json' with { type: 'json' };
 import betweenMethods from '../../data/runtime/sql-between.json' with { type: 'json' };
 import inMethods from '../../data/runtime/sql-in.json' with { type: 'json' };
 
@@ -31,26 +34,641 @@ const native = (command, source, input) =>
     })
   );
 
+const countdownSource = readFileSync(
+  new URL(
+    '../../experiments/issue-57-session/sqlite-recursive-sum.js',
+    import.meta.url
+  ),
+  'utf8'
+);
+
+const conditionalRange = readFileSync(
+  new URL(
+    '../../experiments/issue-57-session/sqlite-conditional-range.js',
+    import.meta.url
+  ),
+  'utf8'
+);
+
+describe('SQLite counted integer function', () => {
+  it('round trips the initial values and sequential loop-local updates', () => {
+    const checked = checkEquivalence(translator, {
+      source: fibonacci.source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+    assert.match(checked.translation, /WITH RECURSIVE/u);
+  });
+
+  it('rejects escaping locals, a changing bound and unsafe intermediates', () => {
+    for (const [before, after] of [
+      ['return previous;', 'return next;'],
+      ['const next = previous + current;', 'const next = next + current;'],
+      ['previous = current;', 'index = index - 1;'],
+      ['previous + current', 'previous * 9007199254740991 + current'],
+      ['previous + current', 'previous % 0'],
+    ]) {
+      const source = fibonacci.source.replace(before, after);
+      assert.notEqual(source, fibonacci.source);
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
+describe('SQLite conditional ranges', () => {
+  it('round trips indexed branches with text and integer rows', () => {
+    const result = checkEquivalence(translator, {
+      source: conditionalRange,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /CASE WHEN .* THEN 'it''s 🌍'/u);
+    assert.match(result.translation, /ORDER BY sqlite_index ASC/u);
+    assert.throws(() =>
+      translator.toMeta(
+        result.translation.replace(
+          'ORDER BY sqlite_index ASC',
+          'ORDER BY sqlite_index DESC'
+        ),
+        'sql'
+      )
+    );
+  });
+
+  it('requires safe evaluation and one complete line per branch', () => {
+    for (const source of [
+      conditionalRange.replace('item < 6', 'item < 20001'),
+      conditionalRange.replace('item * 2', 'item % 0'),
+      conditionalRange.replace('item * 2', 'item / 2'),
+      conditionalRange.replace('item * 2', 'item * 9007199254740991'),
+      conditionalRange.replace("console.log('');", "process.stdout.write('');"),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
+describe('SQLite recursive integer reductions', () => {
+  it('preserves the base case and independent arguments in a countdown sum', () => {
+    const result = checkEquivalence(translator, {
+      source: countdownSource,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /WITH RECURSIVE/u);
+    assert.match(result.translation, /sqlite_state1 \+ sqlite_state2/u);
+  });
+
+  it('rejects unsafe countdown reductions', () => {
+    for (const source of [
+      countdownSource.replace('score(value - 1)', 'score(value + 1)'),
+      countdownSource.replaceAll('score(5)', 'score(515)'),
+      countdownSource.replace('return 7', 'return 9007199254740991'),
+      countdownSource.replace('return 7', 'return -0'),
+      countdownSource.replace('value <= 2', 'value <= -2'),
+      countdownSource.replaceAll('value', 'score'),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
+const indexedSource = readFileSync(
+  new URL(
+    '../../experiments/issue-57-session/sqlite-indexed-array.js',
+    import.meta.url
+  ),
+  'utf8'
+);
+
+describe('SQLite indexed recurrences', () => {
+  it('recovers the array fill, scoped counters, updates and guarded scan from executable SQL', () => {
+    const result = checkEquivalence(translator, {
+      source: indexedSource,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /json_insert\(/u);
+    assert.match(result.translation, /json_set\(/u);
+    for (const invalid of [
+      result.translation.replace('ORDER BY "item" ASC', 'ORDER BY "item" DESC'),
+      result.translation.replace('"cell" < 4', '"cell" < 3'),
+      `${result.translation}SELECT 99;`,
+    ]) {
+      assert.notEqual(invalid, result.translation);
+      assert.throws(
+        () => translator.toMeta(invalid, 'sql'),
+        /indexed.*recurrence/iu
+      );
+    }
+  });
+
+  it('rejects unproven indices, unsafe arithmetic and nonterminating transitions', () => {
+    for (const source of [
+      indexedSource.replace('while (cell < 4)', 'while (cell < 5)'),
+      indexedSource.replace('cell = cell - 4 + pass', 'cell = pass - 1'),
+      indexedSource.replace('cell = cell + 1', 'cell = cell + 0'),
+      indexedSource.replace(
+        'cells[cell] * 2',
+        'cells[cell] * 9007199254740991'
+      ),
+      indexedSource.replace('cell = cell + 1', 'cell = cells[cell]'),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
+describe('SQLite script output', () => {
+  it('round trips literal rows as line output and preserves their text', () => {
+    const sql =
+      "SELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';\n";
+    const javascript =
+      'console.log("it\'s café 🌍 | C:\\\\tmp");\nconsole.log("a\\tb\\nc");\nconsole.log("");';
+    const expected = translator.toMeta(javascript, 'javascript');
+    const read = translator.toMeta(sql, 'sql');
+    assert.ok(sameMeaning(expected, read));
+    const written = translator.translate(javascript, 'javascript', 'sql');
+    assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
+  });
+
+  it('preserves fragments and restores the normal row terminator', () => {
+    const sql = `.separator "|" ""
+SELECT 'café 😀';
+SELECT '';
+.separator "|" "\\n"
+SELECT '!';
+`;
+    const source =
+      'process.stdout.write("café 😀"); process.stdout.write(""); console.log("!");';
+    const expected = translator.toMeta(source, 'javascript');
+    assert.ok(sameMeaning(expected, translator.toMeta(sql, 'sql')));
+    const written = translator.translate(source, 'javascript', 'sql');
+    assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
+    for (const invalid of [
+      sql.replace("SELECT '';", "SELECT '' -- no semicolon"),
+      sql.replace("SELECT '!';", 'SELECT name FROM users;'),
+      sql.replace('.separator "|" ""', '.separator "," "!"'),
+      ` ${sql}`,
+    ]) {
+      assert.throws(() => translator.toMeta(invalid, 'sql'));
+    }
+  });
+
+  it('round trips safe integer output without folding its arithmetic', () => {
+    const source =
+      'console.log(9007199254740991); console.log(-7 % 4); ' +
+      'console.log((3 + 2) * (8 - 1)); console.log(-(9 - 3)); ' +
+      'console.log(5 - (2 - 1)); console.log(0);';
+    const sql =
+      'SELECT 9007199254740991; SELECT -7 % 4; SELECT (3 + 2) * (8 - 1); ' +
+      'SELECT -(9 - 3); SELECT 5 - (2 - 1); SELECT -0;';
+    const expected = translator.toMeta(source, 'javascript');
+    assert.ok(sameMeaning(expected, translator.toMeta(sql, 'sql')));
+    const written = translator.translate(source, 'javascript', 'sql');
+    assert.match(written, /-7 % 4/u);
+    assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
+  });
+
+  it('retains relational queries and declines unproven script output', () => {
+    const query = translator.toMeta("SELECT 'text' FROM people;", 'sql');
+    assert.equal(query.main.statements[0].expression.kind, 'Query');
+    for (const sql of [
+      'SELECT 1.0;',
+      'SELECT 9007199254740992;',
+      'SELECT 9007199254740991 + 1 - 1;',
+      'SELECT 1 % 0;',
+      'SELECT 3 / 2;',
+      "SELECT 'left', 'right';",
+      "SELECT 'text' WHERE 0;",
+      "SELECT 'a\x1bb';",
+      "SELECT 'text'; SELECT 'one' FROM people;",
+    ]) {
+      assert.throws(() => translator.toMeta(sql, 'sql'), undefined, sql);
+    }
+    for (const javascript of [
+      'console.log("a\\x00b");',
+      'console.log("a\\rb");',
+      'console.log(1.5);',
+      'console.log(-0);',
+      'console.log(-4 % 2);',
+      'console.log(-1 * 0);',
+      'console.log(9007199254740991 + 1 - 1);',
+    ]) {
+      assert.throws(
+        () => translator.translate(javascript, 'javascript', 'sql'),
+        /non-query-program/,
+        javascript
+      );
+    }
+  });
+
+  it('preserves both text units when specializing an output procedure', () => {
+    const source = `function report(sample) {
+      console.log(Array.from(sample).length);
+      console.log(new TextEncoder().encode(sample).length);
+    }
+    report("\\uFEFF\\0é😀 ");
+    report("it’s a test");`;
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const statements = translator.toMeta(result.translation, 'sql').main
+      .statements;
+    assert.deepEqual(
+      statements.map(({ value }) => [value.kind, value.arguments[0].value]),
+      [
+        ['TextLength', '\uFEFF\0é😀 '],
+        ['TextUtf8Length', '\uFEFF\0é😀 '],
+        ['TextLength', 'it’s a test'],
+        ['TextUtf8Length', 'it’s a test'],
+      ]
+    );
+    const changed = result.translation.replace(' AS BLOB', ' AS TEXT');
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  });
+
+  it('requires proven literal text and declines procedures with other effects', () => {
+    for (const sql of [
+      'SELECT length(NULL);',
+      'SELECT length(12);',
+      "SELECT length(CAST(unhex('ff') AS TEXT));",
+      "SELECT length(CAST(unhex('00') AS TEXT));",
+      "SELECT length(hex('é')) / 2.0;",
+      "SELECT length(CAST(unhex(replace(hex('é'), '00', '80')) AS TEXT));",
+    ]) {
+      assert.throws(() => translator.toMeta(sql, 'sql'), undefined, sql);
+    }
+    const source = `function report(sample) {
+      sample = "another value";
+      console.log(Array.from(sample).length);
+    }
+    report("original value");`;
+    assert.throws(
+      () => translator.translate(source, 'javascript', 'sql'),
+      /non-query-program/
+    );
+  });
+});
+
+describe('closed recursive SQLite queries', () => {
+  const sql = `WITH RECURSIVE
+    seeds(key, start, steps) AS (VALUES (7, 10, 2), (2, 1, 3)),
+    moving(output_key, value, steps) AS (
+      SELECT key, start, steps FROM seeds UNION ALL
+      SELECT output_key, -value + steps, steps - 1 FROM moving WHERE steps > 0
+    )
+    SELECT value FROM moving WHERE steps <= 0 ORDER BY output_key ASC;`;
+
+  it('lifts a loop with simultaneous updates and stable output ordering', () => {
+    const result = checkEquivalence(translator, {
+      source: sql,
+      from: 'sql',
+      to: 'javascript',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const tree = translator.toMeta(sql, 'sql');
+    const loop = tree.functions[0].body.statements[0];
+    assert.equal(loop.kind, 'While');
+    assert.deepEqual(
+      loop.body.statements.map(({ kind }) => kind),
+      ['Declaration', 'Declaration', 'Assignment', 'Assignment']
+    );
+    assert.deepEqual(
+      tree.main.statements.map(({ value }) => value.arguments[0].value),
+      [1, 10]
+    );
+  });
+
+  it('rejects ambiguous order, output cardinality, unsafe arithmetic and termination', () => {
+    for (const [old, value, reason] of [
+      ['(2, 1, 3)', '(7, 1, 3)', /distinct seed key/u],
+      ['steps <= 0', 'steps < 0', /complement/u],
+      ['-value + steps', 'value % 0', /zero divisor/u],
+      ['-value + steps', '9007199254740991 + steps', /integer overflow/u],
+      ['steps - 1', 'steps', /termination/u],
+      ['-value + steps', 'output_key', /over the recursion state/u],
+    ]) {
+      assert.throws(
+        () => translator.toMeta(sql.replace(old, value), 'sql'),
+        reason
+      );
+    }
+  });
+});
+
+describe('SQLite output from each scalar loop iteration', () => {
+  const sql = readFileSync(
+    new URL(
+      '../../examples/rosetta/loops-while/loops-while.sql',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const source = `let value = 1024;
+    while (1 <= value) {
+      console.log(value);
+      value = Math.trunc(value / 2);
+    }`;
+
+  it('lifts the output effect inside the loop and writes ordered rows', () => {
+    const lifted = checkEquivalence(translator, {
+      source: sql,
+      from: 'sql',
+      to: 'javascript',
+    });
+    assert.ok(lifted.equivalent, JSON.stringify(lifted.differences));
+    assert.match(lifted.translation, /while \([^)]+\) \{\n\s+console\.log/u);
+    const emitted = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(emitted.equivalent, JSON.stringify(emitted.differences));
+    assert.match(emitted.translation, /SELECT ut_key \+ 1,/u);
+    assert.match(emitted.translation.trimEnd(), /ORDER BY ut_key;$/u);
+
+    for (const [translation, equivalent] of [
+      [sql, true],
+      [sql.replace('SELECT amount FROM', 'SELECT amount + 1 FROM'), false],
+    ]) {
+      const readBack = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'sql',
+        translation,
+      });
+      assert.equal(readBack.equivalent, equivalent);
+    }
+  });
+
+  it('keeps sequential recurrences isolated and in script order', () => {
+    const independent = readFileSync(
+      new URL(
+        '../../examples/rosetta/loops-for-step/progression.sql',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const [first, second] = independent.trim().split(/;\s+/u);
+    const stepped = `let term = -4;
+      while (term <= 7) {
+        console.log(term);
+        term = term + 3;
+      }
+      let multiple = 0;
+      while (multiple <= 10) {
+        console.log(multiple);
+        multiple = multiple + 5;
+      }`;
+    const compare = (translation) =>
+      checkEquivalence(translator, {
+        source: stepped,
+        from: 'javascript',
+        to: 'sql',
+        translation,
+      });
+    for (const translation of [undefined, independent]) {
+      const result = compare(translation);
+      assert.ok(result.equivalent, JSON.stringify(result.differences));
+      assert.equal(result.translation.match(/WITH RECURSIVE/gu).length, 2);
+    }
+    assert.equal(compare(`${second}\n${first};`).equivalent, false);
+    assert.throws(
+      () =>
+        translator.translate(
+          stepped.replace('let multiple = 0;', 'let multiple = term;'),
+          'javascript',
+          'sql'
+        ),
+      /non-query-program/u
+    );
+  });
+
+  it('requires a deterministic ordinal, guarded output and portable arithmetic', () => {
+    for (const [before, after, reason] of [
+      ['(0, 1024)', '(0, 1024), (1, 16)', /one ordered seed/u],
+      ['visit + 1', 'visit + 2', /row key increment of one/u],
+      [
+        'WHERE 1 <= amount ORDER BY',
+        'WHERE 0 <= amount ORDER BY',
+        /match the recursive guard/u,
+      ],
+      ['ORDER BY visit', 'ORDER BY amount', /ordered by the seed key/u],
+      ['amount / 2', 'amount / 0', /zero divisor/u],
+      ['amount / 2', 'amount / 2.0', /portable integer arithmetic/u],
+      ['amount / 2', 'amount', /termination/u],
+    ]) {
+      assert.throws(
+        () => translator.toMeta(sql.replace(before, after), 'sql'),
+        reason
+      );
+    }
+    assert.throws(
+      () =>
+        translator.translate(
+          source.replace('Math.trunc(value / 2)', 'value / 2'),
+          'javascript',
+          'sql'
+        ),
+      /non-query-program/u
+    );
+  });
+});
+
+describe('SQLite output from parallel loop state', () => {
+  it('updates several columns from one prior row and keeps later queries independent', () => {
+    const source = `let a = 0;
+      let b = 1;
+      while (a < 3) {
+        console.log(b);
+        const nextA = b;
+        const nextB = a + b;
+        a = nextA;
+        b = nextB;
+      }
+      let remaining = 2;
+      while (remaining > 0) {
+        console.log(remaining);
+        remaining = remaining - 1;
+      }`;
+    const emitted = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(emitted.equivalent, JSON.stringify(emitted.differences));
+    assert.match(
+      emitted.translation,
+      /SELECT ut_key \+ 1, sqlite_state2, \(sqlite_state1 \+ sqlite_state2\)/u
+    );
+    assert.match(
+      emitted.translation,
+      /SELECT ut_key \+ 1, \(sqlite_state3 - 1\)/u
+    );
+    const formatted = emitted.translation.replace(
+      'SELECT sqlite_state2 FROM ut_step WHERE (sqlite_state1 < 3) ORDER',
+      'SELECT sqlite_state2\nFROM ut_step\nWHERE (sqlite_state1 < 3)\nORDER'
+    );
+    assert.notEqual(formatted, emitted.translation);
+    assert.ok(
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'sql',
+        translation: formatted,
+      }).equivalent
+    );
+    for (const unsafe of [
+      source.replace('const nextB = a + b;', 'const nextB = nextA + b;'),
+      source
+        .replace('const nextA = b;', 'const a = b;')
+        .replace('a = nextA;', 'a = a;'),
+      source.replace('a = nextA;', 'a = b;'),
+      source.replace('let b = 1;', 'let b = -0;'),
+    ]) {
+      assert.throws(
+        () => translator.translate(unsafe, 'javascript', 'sql'),
+        /non-query-program/u
+      );
+    }
+  });
+});
+
+describe('SQLite output from nested counted loops', () => {
+  const sql = readFileSync(
+    new URL('../../examples/rosetta/loops-for/triangle.sql', import.meta.url),
+    'utf8'
+  );
+  const source = `for (let width = 1; width < 6; width++) {
+    for (let position = 0; position < width; position++) {
+      process.stdout.write('*');
+    }
+    console.log('');
+  }`;
+
+  it('lifts both nested loops and writes their ordered complete rows', () => {
+    for (const [from, to, input, translation] of [
+      ['sql', 'javascript', sql, source],
+      ['javascript', 'sql', source],
+      ['javascript', 'sql', source.replace('position < width', 'position < 3')],
+    ]) {
+      const result = checkEquivalence(translator, {
+        source: input,
+        from,
+        to,
+        translation,
+      });
+      assert.equal(result.equivalent, true, JSON.stringify(result.differences));
+    }
+  });
+
+  it('rejects altered seeds, steps, guards and row ordering', () => {
+    for (const [before, after] of [
+      ['WHERE 1 < 6', 'WHERE 2 < 6'],
+      ['WHERE width + 1 < 6', 'WHERE width + 1 < 7'],
+      ['position + 1', 'position + 2'],
+      ['WHERE position >= width', 'WHERE position > width'],
+      ['ORDER BY width ASC', 'ORDER BY width DESC'],
+      ["SELECT width, 0, ''", "SELECT width, 0, '*'"],
+    ]) {
+      assert.throws(() => translator.toMeta(sql.replace(before, after), 'sql'));
+    }
+    assert.throws(() =>
+      translator.toMeta(sql.replaceAll('< 6', '< 10000000'), 'sql')
+    );
+    for (const changed of [
+      source.replace('width < 6', 'width < 10000000'),
+      source.replace("console.log('');", ''),
+    ]) {
+      assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+    }
+  });
+});
+
+describe('SQLite integer function compilation', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/sqlite-closed-integer-function.mjs',
+      import.meta.url
+    ),
+    'utf8'
+  );
+
+  it('preserves ordered calls, loops and lazy branches in recursive SQL', () => {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /WITH RECURSIVE[\s\S]+CASE WHEN/u);
+    const rewrite = checkEquivalence(translator, {
+      source: result.translation,
+      from: 'sql',
+      to: 'sql',
+    });
+    assert.ok(rewrite.equivalent, JSON.stringify(rewrite.differences));
+    const changed = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+      translation: result.translation.replace(
+        'SELECT sqlite_state3 FROM',
+        'SELECT sqlite_state3 + 1 FROM'
+      ),
+    });
+    assert.equal(changed.equivalent, false);
+  });
+
+  it('declines reached unsafe arithmetic, nontermination and signed zero', () => {
+    const plain = source.replace('Math.abs(value)', 'value');
+    for (const [before, after] of [
+      ['total(1, 2)', 'total(1, 1)'],
+      ['5 % (steps - 1)', '9007199254740991 + steps'],
+      ['steps = steps - 1', 'steps = steps'],
+      ['return value', 'return -value * 0'],
+    ]) {
+      assert.throws(
+        () =>
+          translator.translate(
+            plain.replace(before, after),
+            'javascript',
+            'sql'
+          ),
+        /non-query-program/
+      );
+    }
+  });
+});
+
 describe('nullable SQL values', () => {
-  it('round trips every nullable operator through four host grammars and SQL', () => {
-    for (const test of cases) {
-      const source = selection(test);
-      const meta = translator.toMeta(source, 'sql');
-      for (const language of [
-        'sql',
-        'python',
-        'javascript',
-        'typescript',
-        'csharp',
-      ]) {
+  for (const language of [
+    'sql',
+    'python',
+    'javascript',
+    'typescript',
+    'csharp',
+  ]) {
+    it(`round trips every nullable operator through ${language}`, () => {
+      for (const test of cases) {
+        const source = selection(test);
+        const meta = translator.toMeta(source, 'sql');
         const written = translator.fromMeta(meta, language);
         assert.ok(
           sameMeaning(meta, translator.toMeta(written, language)),
           `${source}: ${language}: ${written}`
         );
       }
-    }
-  });
+    });
+  }
 
   it('keeps nullable operations distinct from ordinary host operations', () => {
     const q = translator.toMeta(

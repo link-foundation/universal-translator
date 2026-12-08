@@ -12,12 +12,114 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
+import { SyntaxError } from '../lexer.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 import { buildsText } from '../text-building.js';
 import { isReal, realValue } from '../numbers.js';
+import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { declaredVariables, keywordParser } from './shared.js';
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
+const adaTypes = new Map([
+  ['integer_array', 'array'],
+  ['real_array', 'array<real>'],
+  ['long_float', 'real'],
+]);
+
+function readGnatOutput(parser) {
+  const word = parser.peek(4).value.toLowerCase();
+  const stream = parser.peek(10).value.toLowerCase();
+  const prefix = [
+    'gnat',
+    '.',
+    'io',
+    '.',
+    word,
+    '(',
+    'gnat',
+    '.',
+    'io',
+    '.',
+    stream,
+    ',',
+  ];
+  if (
+    !parser.gnatIO ||
+    (word !== 'put' && word !== 'put_line') ||
+    (stream !== 'standard_output' && stream !== 'standard_error') ||
+    !prefix.every((token, index) => parser.is(token, index))
+  ) {
+    return undefined;
+  }
+  parser.position += prefix.length;
+  const value = parser.expression();
+  parser.expect(')');
+  parser.expect(';');
+  const stderr = stream === 'standard_error';
+  if (stderr && value.kind !== 'Text') {
+    throw new SyntaxError(
+      'Ada standard error requires literal text',
+      parser.peek().line
+    );
+  }
+  return node(stderr ? 'PrintError' : 'Print', {
+    value,
+    newline: word === 'put_line',
+  });
+}
+
+function literalOutputOnly(program) {
+  const statements = program.main.statements.filter(
+    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+  );
+  return (
+    !program.functions.length &&
+    !program.definitions?.length &&
+    !program.libraryImports?.length &&
+    statements.some(({ kind, newline }) => kind === 'Print' && !newline) &&
+    statements.every(
+      ({ kind, value }) =>
+        (kind === 'Print' || kind === 'PrintError') && value.kind === 'Text'
+    )
+  );
+}
+
+// for I in T range First .. Last loop: the meta loop stops before its end.
+function parseAdaFor(parser) {
+  const variable = parser.expectName();
+  parser.expect('in');
+  const reverse = parser.accept('reverse');
+  if (parser.is('range', 1)) {
+    parser.position += 2;
+  }
+  const first = parser.expression();
+  parser.expect('..');
+  const last = parser.expression();
+  if (reverse) {
+    const step = number(-1);
+    const end = literalRangeBound(last, first, step, 1);
+    if (end === undefined) {
+      throw new SyntaxError(descendingRangeError, parser.peek().line);
+    }
+    return node('CountingLoop', {
+      variable,
+      start: last,
+      end: number(end),
+      step,
+      body: parser.loopBody(),
+    });
+  }
+  return node('CountingLoop', {
+    variable,
+    start: first,
+    end: add(last, number(1)),
+    body: parser.loopBody(),
+  });
+}
 
 // Statements: if, while, for, return, null, assignments, calls and output.
 const statements = (Base) =>
@@ -31,11 +133,26 @@ const statements = (Base) =>
         return node('While', { condition, body: this.loopBody() });
       }
       if (this.accept('for')) {
-        return this.adaFor();
+        return parseAdaFor(this);
+      }
+      if (this.accept('exit')) {
+        const transfer = node('LoopControl', { action: 'break' });
+        const result = this.accept('when')
+          ? node('If', {
+              condition: this.expression(),
+              then: block([transfer]),
+            })
+          : transfer;
+        this.expect(';');
+        return result;
       }
       if (this.accept('return')) {
         const value = this.is(';') ? undefined : this.expression();
         return node('Return', { value });
+      }
+      const output = readGnatOutput(this);
+      if (output) {
+        return output;
       }
       if (outputWords.has(this.peek().value.toLowerCase())) {
         return this.output();
@@ -124,24 +241,6 @@ const statements = (Base) =>
         : node('Interpolation', { parts, type: 'text' });
     }
 
-    // for I in T range First .. Last loop: the meta loop stops before its end.
-    adaFor() {
-      const variable = this.expectName();
-      this.expect('in');
-      if (this.is('range', 1)) {
-        this.position += 2;
-      }
-      const start = this.expression();
-      this.expect('..');
-      const last = this.expression();
-      return node('CountingLoop', {
-        variable,
-        start,
-        end: add(last, number(1)),
-        body: this.loopBody(),
-      });
-    }
-
     loopBody() {
       this.expect('loop');
       const body = this.statementsUntil(() => this.is('end'));
@@ -194,12 +293,63 @@ const expressions = (Base) =>
       return this.literal(close);
     }
 
-    // Numbers'Length.
-    primary() {
-      const value = super.primary();
+    emptyArray() {
+      // The null range avoids the predecessor of the index type's minimum,
+      // which GNAT uses for a bare empty aggregate of an unconstrained array.
       if (
-        value.kind === 'Name' &&
-        ['long_long_integer', 'boolean'].includes(value.name.toLowerCase()) &&
+        this.is('[') &&
+        this.peek(1).type === 'number' &&
+        this.peek(1).value === '0' &&
+        this.is('..', 2) &&
+        this.is('-', 3) &&
+        this.peek(4).type === 'number' &&
+        this.peek(4).value === '1' &&
+        ['=>', '<', '>', ']'].every((token, index) => this.is(token, index + 5))
+      ) {
+        this.position += 9;
+        return node('ArrayLiteral', { elements: [] });
+      }
+      return undefined;
+    }
+
+    qualifiedArray() {
+      this.expect("'");
+      this.expect('[');
+      const elements = [];
+      do {
+        const index = this.next();
+        if (
+          index.type !== 'number' ||
+          index.value !== String(elements.length)
+        ) {
+          throw new SyntaxError(
+            'Ada array literal indices must start at zero and be consecutive',
+            index.line
+          );
+        }
+        this.expect('=>');
+        elements.push(this.expression());
+      } while (this.accept(','));
+      this.expect(']');
+      return node('ArrayLiteral', { elements });
+    }
+
+    primary() {
+      const empty = this.emptyArray();
+      if (empty) {
+        return empty;
+      }
+      const value = super.primary();
+      const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
+      if (
+        ['integer_array', 'real_array'].includes(name) &&
+        this.is("'") &&
+        this.is('[', 1)
+      ) {
+        return this.qualifiedArray();
+      }
+      if (
+        ['long_long_integer', 'boolean'].includes(name) &&
         this.is("'") &&
         this.is('image', 1)
       ) {
@@ -209,16 +359,58 @@ const expressions = (Base) =>
         this.expect(')');
         return node('AdaTextImage', { value: operand });
       }
-      if (value.kind === 'Name' && this.is("'") && this.is('length', 1)) {
+      return value;
+    }
+
+    // Both names and function results can be array attribute prefixes.
+    postfix() {
+      const value = super.postfix();
+      if (this.is("'") && this.is('length', 1)) {
         this.position += 2;
-        return node('Length', { array: value });
+        return value.kind === 'Name'
+          ? node('Length', { array: value })
+          : node('AdaArrayLength', { value });
       }
       return value;
     }
   };
 
+// Read the initializers of objects whose types the portable ontology knows.
+function objectDeclaration(parser, items) {
+  let end = 0;
+  while (parser.peek(end).type === 'name' && parser.is(',', end + 1)) {
+    end += 2;
+  }
+  const mutable = !parser.is('constant', end + 2);
+  const typeOffset = end + (mutable ? 2 : 3);
+  const type = parser.typeOf(parser.peek(typeOffset).value);
+  if (
+    parser.peek(end).type !== 'name' ||
+    !parser.is(':', end + 1) ||
+    !type ||
+    !parser.is(':=', typeOffset + 1)
+  ) {
+    parser.skipDeclaration();
+    return;
+  }
+  const names = [];
+  for (let index = 0; index <= end; index += 2) {
+    names.push(parser.peek(index).value);
+  }
+  parser.position += typeOffset + 2;
+  const value = parser.expression();
+  parser.expect(';');
+  for (const name of names) {
+    items.push(node('Declaration', { name, type, value, mutable }));
+  }
+}
+
 const parser = (Base) =>
   class AdaParser extends statements(expressions(keywordParser(Base))) {
+    typeOf(spelling) {
+      return adaTypes.get(spelling.toLowerCase()) ?? super.typeOf(spelling);
+    }
+
     // `null;` stands for a block without statements.
     statementsUntil(done) {
       return super
@@ -256,8 +448,20 @@ const parser = (Base) =>
       const items = [];
       this.gatherComments(items);
       while (this.is('with') || this.is('use')) {
-        this.skipLine();
-        this.skipLines();
+        if (this.accept('with')) {
+          do {
+            let unit = this.expectName();
+            while (this.accept('.')) {
+              unit += `.${this.expectName()}`;
+            }
+            unit = unit.toLowerCase();
+            this.gnatIO ||= unit === 'gnat.io';
+            items.push(node('Import', { text: `with ${unit}` }));
+          } while (this.accept(','));
+          this.expect(';');
+        } else {
+          this.skipDeclaration();
+        }
         this.gatherComments(items);
       }
       this.expect('procedure');
@@ -272,7 +476,7 @@ const parser = (Base) =>
             items.push(routine);
           }
         } else if (!this.is('begin')) {
-          this.skipDeclaration();
+          objectDeclaration(this, items);
         }
       }
       items.push(...this.statementsUntil(() => this.is('end')));
@@ -320,10 +524,11 @@ const parser = (Base) =>
         return undefined;
       }
       this.expect('is');
-      this.skipLines();
+      const declarations = [];
+      this.gatherComments(declarations);
       while (!this.accept('begin')) {
-        this.skipDeclaration();
-        this.skipLines();
+        objectDeclaration(this, declarations);
+        this.gatherComments(declarations);
       }
       const body = this.statementsUntil(() => this.is('end'));
       this.expect('end');
@@ -331,6 +536,11 @@ const parser = (Base) =>
       // `Number := Initial_Number;` first declares the copy of a parameter.
       const copied = (statement) =>
         statement.kind === 'Assignment' &&
+        !declarations.some(
+          ({ kind, name }) =>
+            kind === 'Declaration' &&
+            name.toLowerCase() === statement.name.toLowerCase()
+        ) &&
         parameters.some(({ name: source }) => source === statement.value.name);
       for (let index = 0; body[index] && copied(body[index]); index += 1) {
         const { name: copy, value } = body[index];
@@ -340,7 +550,7 @@ const parser = (Base) =>
         name,
         parameters,
         returnType,
-        body: block(body),
+        body: block([...declarations, ...body]),
       });
     }
   };
@@ -369,6 +579,11 @@ const outputEmitter = (Base) =>
     }
 
     print({ value, newline }) {
+      if (this.rawTextOutput) {
+        this.uses.add('gnat_io');
+        const call = newline ? 'Put_Line' : 'Put';
+        return `GNAT.IO.${call} (GNAT.IO.Standard_Output, ${this.quote(value.value)});`;
+      }
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       if (newline && parts.length === 1 && parts[0].kind === 'Text') {
         this.uses.add('text_io');
@@ -381,6 +596,20 @@ const outputEmitter = (Base) =>
           this.put(part, newline && index === parts.length - 1)
         )
         .join(' ');
+    }
+
+    printError({ value, newline }) {
+      if (
+        value.kind !== 'Text' ||
+        [...value.value].some(
+          (character) => character < ' ' || character === '\x7f'
+        )
+      ) {
+        throw new Error('Ada standard error requires a printable text literal');
+      }
+      this.uses.add('gnat_io');
+      const call = newline ? 'Put_Line' : 'Put';
+      return `GNAT.IO.${call} (GNAT.IO.Standard_Error, ${this.quote(value.value)});`;
     }
   };
 
@@ -600,14 +829,41 @@ const statementEmitter = (Base) =>
       return variables.size;
     }
 
+    routineType(type) {
+      if (type === 'array<real>') {
+        this.uses.add('real_array');
+        return 'Real_Array';
+      }
+      if (type === 'array' || type === 'array<integer>') {
+        this.uses.add('array');
+        return 'Integer_Array';
+      }
+      return this.type(type);
+    }
+
+    arrayLiteral(elements, type = 'array') {
+      if (!['array', 'array<integer>', 'array<real>'].includes(type)) {
+        throw new Error(`Ada cannot write an inline ${type} literal`);
+      }
+      if (elements.length === 0) {
+        return '[0 .. -1 => <>]';
+      }
+      const real = type === 'array<real>' ? 'real' : undefined;
+      const values = elements.map(
+        (element, index) =>
+          `${index} => ${this.expression(realValue(element, real, this.syntax))}`
+      );
+      return `${this.routineType(type)}'[${values.join(', ')}]`;
+    }
+
     heading(item) {
       const parameters = item.parameters
-        .map(({ name, type }) => `${name} : ${this.type(type)}`)
+        .map(({ name, type }) => `${name} : ${this.routineType(type)}`)
         .join('; ');
       const list = parameters ? ` (${parameters})` : '';
       return item.returnType === 'nothing'
         ? `procedure ${item.name}${list}`
-        : `function ${item.name}${list} return ${this.type(item.returnType)}`;
+        : `function ${item.name}${list} return ${this.routineType(item.returnType)}`;
     }
 
     functionDefinition(item) {
@@ -622,12 +878,19 @@ const statementEmitter = (Base) =>
     }
   };
 
-function textPackages(uses, printsReal) {
+function runtimePackages(uses, printsReal) {
   return [
     ...(printsReal ? ['Ada.Numerics.Big_Numbers.Big_Integers'] : []),
     ...(printsReal || uses.has('text-fixed') ? ['Ada.Strings.Fixed'] : []),
     ...(uses.has('text-handling') ? ['Ada.Characters.Handling'] : []),
     ...(uses.has('text-latin-1') ? ['Ada.Characters.Latin_1'] : []),
+    ...(uses.has('ada-utf8-encoding')
+      ? ['Ada.Strings.UTF_Encoding.Wide_Wide_Strings']
+      : []),
+    ...(uses.has('ada-discrete-random')
+      ? ['Ada.Numerics.Discrete_Random']
+      : []),
+    ...(uses.has('gnat_io') ? ['GNAT.IO'] : []),
   ];
 }
 
@@ -637,7 +900,15 @@ const emitter = (Base) =>
     // an earlier one calls them, then the variables of the main procedure.
     program(program) {
       this.nameRealPrinter(program);
+      // Ada.Text_IO may terminate an open line at program exit.
+      this.rawTextOutput = literalOutputOnly(program);
       this.builtText = buildsText(program);
+      walk(program, ({ kind, type }) => {
+        if (kind === 'Declaration' && type === 'text') {
+          this.builtText = true;
+        }
+      });
+      prepareRuntimeOperations(this, program);
       this.depth = 1;
       const announced = this.announcements(program.functions);
       program.functions.forEach((item, index) => {
@@ -685,7 +956,7 @@ const emitter = (Base) =>
       }
       // The routine that writes a real names what it uses in full.
       const routine = this.realPrinterLines();
-      const needed = textPackages(this.uses, routine.length > 0);
+      const needed = runtimePackages(this.uses, routine.length > 0);
       for (const unit of needed.filter((unit) => !units.includes(unit))) {
         this.line(`with ${unit};`);
       }
@@ -716,6 +987,9 @@ const emitter = (Base) =>
           this.line(line && `    ${line}`);
         }
         this.line();
+      }
+      for (const line of runtimeOperationDefinitions(this)) {
+        this.line(line && `    ${line}`);
       }
     }
   };

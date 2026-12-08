@@ -86,7 +86,7 @@ fn query_capabilities_and_detection_are_explicit() {
     let t = Translator::new();
     assert_eq!(t.detect_language(SQL, 3)[0].id, "sql");
     assert!(
-        t.translate("print(1)", "python", "sql", Mode::ContextDependent)
+        t.translate("print(1.5)", "python", "sql", Mode::ContextDependent)
             .unwrap_err()
             .message
             .contains("selection queries")

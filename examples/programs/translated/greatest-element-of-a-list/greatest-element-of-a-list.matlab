@@ -4,8 +4,7 @@
 
 numbers = [17, 4, 93, 28, 65, 3, 80];
 greatest = numbers(1);
-for index = 0:numel(numbers) - 1
-    number = numbers(index + 1);
+for number = builtin('reshape', numbers, 1, [])
     if number > greatest
         greatest = number;
     end

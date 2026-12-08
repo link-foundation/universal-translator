@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'test-anywhere';
+import task from '../../examples/rosetta/2206.json' with { type: 'json' };
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+
+const translator = createTranslator();
+const read = (source, target) => translator.toMeta(source, target);
+const assertRoundTrip = (meta, target) => {
+  const generated = translator.fromMeta(meta, target, { from: 'javascript' });
+  expect(meaningDifference(meta, read(generated, target))).toBe(undefined);
+  return generated;
+};
+
+describe('bounded random draws with loop exits', () => {
+  for (const [target, sample] of [
+    ['rocq', 'chosen'],
+    ['sql', 'candidate'],
+  ]) {
+    it(`lifts the independent ${target} program and writes back its effects`, () => {
+      const meta = read(task.source, 'javascript');
+      let independentSource = task.source.replaceAll('first', sample);
+      if (target === 'rocq') {
+        independentSource = independentSource.replace(
+          'console.log(Math.floor(Math.random() * 20));',
+          'const other = Math.floor(Math.random() * 20); console.log(other);'
+        );
+      }
+      const independent = read(independentSource, 'javascript');
+      expect(
+        meaningDifference(independent, read(task.sources[target], target))
+      ).toBe(undefined);
+      assertRoundTrip(meta, target);
+    });
+  }
+
+  it('keeps ordered SQL draws and quotes scalar keywords used as identifiers', () => {
+    const source = task.source.replaceAll('first', 'current_time');
+    const sql = assertRoundTrip(read(source, 'javascript'), 'sql');
+    expect(sql).toContain('"current_time"');
+    expect(sql).toContain('ORDER BY');
+    expect(() =>
+      read(sql.replaceAll('"current_time"', 'current_time'), 'sql')
+    ).toThrow('inconsistent bounded draw loop column');
+    expect(() => read(`${sql}SELECT 42;`, 'sql')).toThrow('only query');
+  });
+
+  it('rejects SQLite queries with mismatched limits, rows or exit conditions', () => {
+    const sql = task.sources.sql;
+    for (const [before, after, error] of [
+      ['ELSE 20', 'ELSE 19', 'invalid bounded draw loop literal first'],
+      ['THEN 20', 'THEN 20.0', 'invalid bounded draw loop limit second'],
+      [
+        'ORDER BY step',
+        'ORDER BY candidate',
+        'inconsistent bounded draw loop column ordinal',
+      ],
+      ['<> 10', '<> 20', 'must have a reachable exit'],
+      [
+        'WHERE phase = 1',
+        'WHERE phase = 0',
+        'expected 1 in the bounded draw loop',
+      ],
+    ]) {
+      expect(sql).toContain(before);
+      expect(() => read(sql.replace(before, after), 'sql')).toThrow(error);
+    }
+    const illegal = task.source.replace('first === 10', 'first === 20');
+    expect(() =>
+      translator.fromMeta(read(illegal, 'javascript'), 'sql', {
+        from: 'javascript',
+      })
+    ).toThrow('non-query-program');
+  });
+
+  it('keeps Rocq loop conditions and guarded operands effectful', () => {
+    const source = `function draw() { return Math.floor(Math.random() * 20); }
+let copies = 0;
+while (draw() === 9) {
+  copies = copies + 1;
+}
+if (copies > 0 && draw() === 10) {
+  console.log(100);
+}
+if (copies > 0 || draw() === 10) {
+  console.log(copies);
+}
+const values = new Array(draw()).fill(draw());
+console.log(values.length);
+`;
+    const rocq = assertRoundTrip(read(source, 'javascript'), 'rocq');
+    expect(rocq).toContain('HostIO.loop_while_io');
+    expect(rocq).toContain('HostIO.and_values');
+    expect(rocq).toContain('HostIO.or_values');
+  });
+
+  it('threads Rocq mutable state before exits and propagates nested returns', () => {
+    const source = `function stopAt(limit) {
+  let total = 0;
+  let rounds = 0;
+  while (total < 4) {
+    total = total + 1;
+    while (true) {
+      rounds = rounds + 1;
+      if (total === limit) { return rounds + total; }
+      break;
+    }
+    if (total === 3) { break; }
+  }
+  return rounds * 10 + total;
+}
+console.log(stopAt(2));
+`;
+    const rocq = assertRoundTrip(read(source, 'javascript'), 'rocq');
+    expect(rocq).toContain('HostIO.break_loop (total, rounds)');
+    expect(rocq).toContain('HostIO.return_from_loop (HostIO.return_from_loop');
+  });
+
+  it('rejects Rocq draw bindings that are discarded, repeated or reordered', () => {
+    const draw = (name, bound = 20) =>
+      `${name} <- HostIO.random_below ${bound} ;;`;
+    const first = 'ut_io_value_1';
+    const second = 'ut_io_value_2';
+    const program = (body) => `Load rocq_runtime.
+Load common_library_io.
+Definition main (_ : unit) : Action unit unit := (
+  ${body}
+  pure tt).
+Extraction "extracted.ml" main.
+`;
+    for (const body of [
+      `${draw(first)} print_line (show 17) ;;`,
+      `${draw(first)} print_line (show (${first} + ${first})) ;;`,
+      `${draw(first)} ${draw(second)} print_line (show (${second} - ${first})) ;;`,
+      `${draw(first)} (if true then print_line (show ${first}) else pure tt) ;;`,
+      `${draw(first, 0)} print_line (show ${first}) ;;`,
+    ]) {
+      expect(() => read(program(body), 'rocq')).toThrow(/Rocq bounded draw/u);
+    }
+    const noLibrary = task.sources.rocq.replace('Load common_library_io.', '');
+    expect(() => read(noLibrary, 'rocq')).toThrow(
+      'require Load common_library_io'
+    );
+    const badState = task.sources.rocq.replace(
+      'HostIO.break_loop tt',
+      'HostIO.break_loop chosen'
+    );
+    expect(() => read(badState, 'rocq')).toThrow();
+    expect(() =>
+      read(program('stop (HostIO.break_loop tt) ;;'), 'rocq')
+    ).toThrow('requires an enclosing breakable loop');
+  });
+});

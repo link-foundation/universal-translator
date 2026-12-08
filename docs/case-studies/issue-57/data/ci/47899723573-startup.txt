@@ -1,0 +1,8 @@
+
+X issue-57-e3577fb80f73 Checks and release link-foundation/universal-translator#58 · 47899723573
+Triggered via workflow_dispatch about 3 minutes ago
+
+X This run likely failed because of a workflow file issue.
+
+For more information, see: https://github.com/link-foundation/universal-translator/actions/runs/47899723573
+failed to get run log: log not found

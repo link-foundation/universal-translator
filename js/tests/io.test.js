@@ -102,8 +102,8 @@ describe('program input and output', () => {
     const source = readFileSync('experiments/lean-io-short-circuit.js', 'utf8');
     const meta = translator.toMeta(source, 'javascript');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
-    expect(lean).toContain('_root_.andM (do return shouldRead)');
-    expect(lean).toContain('_root_.orM (do return !shouldRead)');
+    expect(lean).toContain('_root_.andM (do return (shouldRead : Bool))');
+    expect(lean).toContain('_root_.orM (do return (!shouldRead : Bool))');
     expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
       undefined
     );

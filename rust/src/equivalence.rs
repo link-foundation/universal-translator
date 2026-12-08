@@ -11,8 +11,13 @@
 //! The same check as js/src/translation/equivalence.js.
 
 use crate::GrammarError;
+use crate::formal::versions::split_version;
+use crate::meta::integer_arithmetic::{
+    normalize_machine_integer_zero, normalize_source_integer_zero,
+};
+use crate::meta::loop_control::{lower_conditional_restarts, uses_conditional_restart};
 use crate::meta::notation::format_meta;
-use crate::meta::tree::{Node, Value};
+use crate::meta::tree::{Node, Value, is_literal_empty_array};
 use crate::translator::{Options, Translator};
 
 /// Fields that do not change what a program does.
@@ -51,8 +56,35 @@ fn value_effect(value: &Value) -> Value {
     }
 }
 
+// Machine branches encode literal Boolean loop guards as a test against zero.
+fn loop_guard(node: &Node) -> Option<Node> {
+    let operator = node.str("operator")?;
+    let left = node.node("left")?;
+    if node.is("Binary")
+        && matches!(operator, "equal" | "notEqual")
+        && (left.is_number(0.0) || left.is_number(1.0))
+        && node.node("right")?.is_number(0.0)
+    {
+        let value = left.is_number(0.0) == (operator == "equal");
+        return Some(crate::source_origins::inherit(
+            Node::new("Boolean").with("value", value),
+            node,
+        ));
+    }
+    None
+}
+
 /// The meta program without the parts that have no effect.
 pub fn effect_of(node: &Node) -> Node {
+    if node.is("NewArray")
+        && let (Some(length), Some(fill)) = (node.node("length"), node.node("fill"))
+        && is_literal_empty_array(length, fill)
+    {
+        return crate::source_origins::inherit(
+            Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()),
+            node,
+        );
+    }
     Node {
         kind: node.kind.clone(),
         origin: node.origin.clone(),
@@ -60,7 +92,16 @@ pub fn effect_of(node: &Node) -> Node {
             .fields
             .iter()
             .filter(|(field, _)| !WITHOUT_EFFECT.contains(&field.as_str()))
-            .map(|(field, value)| (field.clone(), value_effect(value)))
+            .map(|(field, value)| {
+                if field == "condition"
+                    && node.is("While")
+                    && let Value::Node(condition) = value
+                    && let Some(literal) = loop_guard(condition)
+                {
+                    return (field.clone(), Value::Node(literal));
+                }
+                (field.clone(), value_effect(value))
+            })
             .collect(),
     }
 }
@@ -124,8 +165,69 @@ pub fn check_equivalence(
         Some(text) => text.to_owned(),
         None => translator.translate_with(source, from, to, options)?,
     };
-    let source_lines = lines_of(&translator.to_meta(source, from)?);
-    let target_lines = lines_of(&translator.to_meta(&translation, to)?);
+    let program = normalize_source_integer_zero(
+        translator.to_meta(source, from)?,
+        split_version(from).0,
+        split_version(to).0,
+    );
+    let program = if split_version(to).0 == "sql" {
+        crate::meta::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(program))
+    } else {
+        program
+    };
+    check_read_back(translator, program, translation, from, to)
+}
+
+/// Check a WebAssembly module or a JVM class against its text translation.
+pub fn check_binary_equivalence(
+    translator: &Translator,
+    (source, from): (&[u8], &str),
+    (translation, to): (Option<&str>, &str),
+    options: Options,
+) -> Result<Equivalence, GrammarError> {
+    let program = match from {
+        "wasm" => translator.to_meta_wasm(source)?,
+        "jvm-class" => translator.to_meta_jvm_class(source)?,
+        _ => {
+            return Err(GrammarError::new(format!(
+                "Unsupported binary input {from}"
+            )));
+        }
+    };
+    let translation = match translation {
+        Some(text) => text.to_owned(),
+        None if from == "wasm" => translator.translate_wasm(source, to, options)?,
+        None => translator.translate_jvm_class(source, to, options)?,
+    };
+    check_read_back(
+        translator,
+        normalize_machine_integer_zero(program, split_version(to).0),
+        translation,
+        from,
+        to,
+    )
+}
+
+fn check_read_back(
+    translator: &Translator,
+    program: Node,
+    translation: String,
+    from: &str,
+    to: &str,
+) -> Result<Equivalence, GrammarError> {
+    let target = translator.to_meta(&translation, to)?;
+    let (program, target) = if uses_conditional_restart(split_version(from).0)
+        || uses_conditional_restart(split_version(to).0)
+    {
+        (
+            lower_conditional_restarts(program),
+            lower_conditional_restarts(target),
+        )
+    } else {
+        (program, target)
+    };
+    let source_lines = lines_of(&program);
+    let target_lines = lines_of(&target);
     let differences = differences_of(&source_lines, &target_lines);
     Ok(Equivalence {
         equivalent: differences.is_empty(),

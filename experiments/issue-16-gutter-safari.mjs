@@ -36,8 +36,9 @@ async function request(path, method = 'GET', payload) {
 
 async function waitFor(probe, description) {
   for (let attempt = 0; attempt < 120; attempt++) {
-    if (await probe()) {
-      return;
+    const result = await probe();
+    if (result) {
+      return result;
     }
     await pause(250);
   }
@@ -80,9 +81,12 @@ function scrollToGutter() {
 
 function geometry() {
   const margin = globalThis.document.querySelector('#source-text .margin');
-  const last = [...margin.querySelectorAll('.line-numbers')].find(
+  const last = Array.from(margin?.querySelectorAll('.line-numbers') ?? []).find(
     (line) => line.textContent === '12'
   );
+  if (!last) {
+    return null;
+  }
   const gutter = margin.getBoundingClientRect();
   const bottom = last.getBoundingClientRect().bottom;
   const x = Math.round(gutter.left + gutter.width / 2);
@@ -148,6 +152,12 @@ const mouse = (actions) =>
     ],
   });
 
+async function capture(name, snapshot) {
+  const image = await session('/screenshot');
+  await writeFile(join(captures, `${name}.png`), Buffer.from(image, 'base64'));
+  console.log(JSON.stringify({ name, ...snapshot }));
+}
+
 try {
   console.log(
     JSON.stringify({
@@ -182,11 +192,24 @@ try {
     'the C translation'
   );
   await evaluate(scrollToGutter);
-  await waitFor(async () => {
-    const position = await evaluate(geometry);
-    return position.blankHitsMargin && position.blank > position.bottom + 24;
-  }, 'the blank gutter inside the editor margin');
-  const { bottom, blank, x } = await evaluate(geometry);
+  let initial;
+  try {
+    // The target text can update before Monaco paints the line decorations.
+    initial = await waitFor(async () => {
+      const position = await evaluate(geometry);
+      if (
+        position?.bars.length &&
+        position.blankHitsMargin &&
+        position.blank > position.bottom + 24
+      ) {
+        return position;
+      }
+    }, 'mapping bars and the blank gutter inside the editor margin');
+  } catch (error) {
+    await capture('initial', await evaluate(geometry));
+    throw error;
+  }
+  const { bottom, blank, x } = initial;
   const last = Math.floor(bottom - 9);
   const selections = [];
   for (const [name, actions] of [
@@ -198,15 +221,10 @@ try {
     if (actions.length) {
       await mouse(actions);
     }
-    const snapshot = await evaluate(geometry);
-    const image = await session('/screenshot');
-    await writeFile(
-      join(captures, `${name}.png`),
-      Buffer.from(image, 'base64')
-    );
-    console.log(JSON.stringify({ name, ...snapshot }));
+    const snapshot = actions.length ? await evaluate(geometry) : initial;
+    await capture(name, snapshot);
     assert.ok(
-      snapshot.bars.length,
+      snapshot?.bars.length,
       'The fixture must have visible mapping bars'
     );
     assert.ok(

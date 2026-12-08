@@ -1,0 +1,7 @@
+[
+  ["var count = 0XFF; show_debug_message(count);", true],
+  ["repeat (2) { show_debug_message(\"Hello\"); }", true],
+  ["// GameMaker script\nwith (other) { show_debug_message(\"café\"); }", true],
+  ["graph [ node [ id 1 ] ]", false],
+  ["var = ;", false]
+]

@@ -1,5 +1,6 @@
 // Exception bodies and handlers retain their control-flow boundaries.
 import { node } from '../meta/tree.js';
+import { exceptionMarker } from './exception-handlers.js';
 import { SyntaxError } from './lexer.js';
 import { sourceType } from './type-metadata.js';
 
@@ -14,6 +15,33 @@ const distinctCppTypes = new Set([
   'short',
 ]);
 
+function afterLineEnds(parser, offset) {
+  while (parser.peek(offset).type === 'newline') {
+    offset += 1;
+  }
+  return offset;
+}
+
+// Java's checked exception declarations affect type checking. Execution uses
+// the method body, so the shared program only needs to recognize the suffix.
+export function javaThrowsEnd(parser, offset) {
+  if (parser.syntax.id !== 'java') {
+    return offset;
+  }
+  let end = afterLineEnds(parser, offset);
+  if (!parser.is('throws', end)) {
+    return offset;
+  }
+  do {
+    end = afterLineEnds(parser, end + 1);
+    if (parser.peek(end).type !== 'name') {
+      return undefined;
+    }
+    end = afterLineEnds(parser, end + 1);
+  } while (parser.is('.', end) || parser.is(',', end));
+  return end;
+}
+
 function cppIntLiteral(tokens) {
   const literal = tokens.at(-1);
   return (
@@ -22,6 +50,29 @@ function cppIntLiteral(tokens) {
     /^(0|[1-9]\d{0,4})$/.test(literal.value) &&
     Number(literal.value) <= 32767
   );
+}
+
+function textExceptionPayload(value, language) {
+  const contents =
+    language === 'python' &&
+    value?.kind === 'Call' &&
+    value.callee === 'BaseException'
+      ? value.arguments
+      : ['javascript', 'typescript'].includes(language) &&
+          value?.kind === 'ArrayLiteral'
+        ? value.elements
+        : [];
+  const [marker, tag, payload] = contents;
+  if (
+    contents.length === 3 &&
+    marker.kind === 'Text' &&
+    marker.value === exceptionMarker &&
+    tag.kind === 'Text' &&
+    tag.value === 'text' &&
+    payload.kind === 'Text'
+  ) {
+    return payload;
+  }
 }
 
 export const withExceptionParser = (Base) =>
@@ -46,9 +97,11 @@ export const withExceptionParser = (Base) =>
               ? 'int'
               : undefined;
           this.endStatement();
+          const payload = textExceptionPayload(value, this.syntax.id);
           return node('Throw', {
-            value,
-            mode: this.syntax.id === 'python' ? 'exception' : 'value',
+            value: payload ?? value,
+            mode:
+              this.syntax.id === 'python' && !payload ? 'exception' : 'value',
             ...(cppType && { cppType }),
           });
         }

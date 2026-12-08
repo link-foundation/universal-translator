@@ -1,0 +1,146 @@
+{
+  "revision": 420389,
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nconst contents = readFileBytes(\"input.txt\");\nwriteFileBytes(\"output.txt\", contents);\n",
+  "sources": {
+    "english": "Run “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "french": "Exécuter «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "german": "Führe „write-file-bytes“ („output.txt“) („read-file-bytes“ („input.txt“)) aus.\n",
+    "russian": "Выполнить «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "spanish": "Ejecutar «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "arabic": "نفّذ «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "bengali": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) চালাও।\n",
+    "chinese": "执行 “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”))。\n",
+    "dutch": "Voer “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) uit.\n",
+    "dutch-gellish": "de actie “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) wordt uitgevoerd.\n",
+    "english-ace": "The program runs “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "english-asd-ste100": "Do “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "english-basic-english": "Do “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "english-british": "Run ‘write-file-bytes’ (‘output.txt’) (‘read-file-bytes’ (‘input.txt’)).\n",
+    "english-e-prime": "Run “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "english-gellish": "the action “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) is performed.\n",
+    "english-globish": "Do “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "english-plain-language": "Run “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "english-sbvr": "It is obligatory that “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) is performed.\n",
+    "english-special-english": "Do “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "gujarati": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) ચલાવો.\n",
+    "hausa": "Gudanar da “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "hindi": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) चलाएँ।\n",
+    "indonesian": "Jalankan “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "italian": "Esegui «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "japanese": "「write-file-bytes」 (「output.txt」) (「read-file-bytes」 (「input.txt」)) を 実行 する。\n",
+    "korean": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) 을 실행한다.\n",
+    "marathi": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) चालवा.\n",
+    "minimal-arabic": "افعل «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "minimal-bengali": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) করো।\n",
+    "minimal-chinese": "做 “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”))。\n",
+    "minimal-dutch": "Doe “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-english": "Do “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-french": "Faire «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "minimal-german": "Tue „write-file-bytes“ („output.txt“) („read-file-bytes“ („input.txt“)).\n",
+    "minimal-gujarati": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) કરો.\n",
+    "minimal-hausa": "Yi “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-hindi": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) करें।\n",
+    "minimal-indonesian": "Lakukan “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-italian": "Fare «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "minimal-japanese": "「write-file-bytes」 (「output.txt」) (「read-file-bytes」 (「input.txt」)) を する。\n",
+    "minimal-korean": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) 을 한다.\n",
+    "minimal-marathi": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) करा.\n",
+    "minimal-persian": "«write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)) را بکن.\n",
+    "minimal-polish": "Zrobić „write-file-bytes” („output.txt”) („read-file-bytes” („input.txt”)).\n",
+    "minimal-portuguese": "Fazer “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-punjabi": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) ਕਰੋ।\n",
+    "minimal-russian": "Сделать «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "minimal-spanish": "Hacer «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "minimal-swahili": "Fanya “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-tagalog": "Gawin ang “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-tamil": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) செய்.\n",
+    "minimal-telugu": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) చేయి.\n",
+    "minimal-thai": "ทำ “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "minimal-turkish": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) yap.\n",
+    "minimal-ukrainian": "Зробити «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "minimal-urdu": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) کریں۔\n",
+    "minimal-vietnamese": "Làm “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "persian": "«write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)) را اجرا کن.\n",
+    "polish": "Wykonaj „write-file-bytes” („output.txt”) („read-file-bytes” („input.txt”)).\n",
+    "portuguese": "Executar “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "punjabi": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) ਚਲਾਓ।\n",
+    "swahili": "Endesha “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "tagalog": "Patakbuhin ang “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "tamil": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) இயக்கு.\n",
+    "telugu": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) అమలు చేయి.\n",
+    "thai": "ทำงาน “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "turkish": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) çalıştır.\n",
+    "ukrainian": "Виконати «write-file-bytes» («output.txt») («read-file-bytes» («input.txt»)).\n",
+    "urdu": "“write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)) چلائیں۔\n",
+    "vietnamese": "Thực hiện “write-file-bytes” (“output.txt”) (“read-file-bytes” (“input.txt”)).\n",
+    "typescript": "import { readFileBytes, writeFileBytes } from \"./common-library.ts\";\n\nconst backup = readFileBytes(\"input.txt\");\nwriteFileBytes(\"output.txt\", backup);\n",
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\nbuffer = read_file_bytes(\"input.txt\")\nwrite_file_bytes(\"output.txt\", buffer)\n",
+    "python@2": "from common_library import read_file_bytes, write_file_bytes\n\ncontents = read_file_bytes('input.txt')\nwrite_file_bytes('output.txt', contents)\n",
+    "python@3.5": "from common_library import read_file_bytes, write_file_bytes\n\nwrite_file_bytes('output.txt', read_file_bytes('input.txt'))\n",
+    "python@3.12": "from common_library import read_file_bytes, write_file_bytes\n\ninput_path = 'input.txt'\noutput_path = 'output.txt'\nwrite_file_bytes(output_path, read_file_bytes(input_path))\n",
+    "python@3.13": "from common_library import read_file_bytes, write_file_bytes\n\ndestination = 'output.txt'\noctets = read_file_bytes('input.txt')\nwrite_file_bytes(destination, octets)\n",
+    "cpp": "#include \"common_library.hpp\"\n#include <vector>\n\nint main() {\n    const std::vector<int> data = read_file_bytes(\"input.txt\");\n    write_file_bytes(\"output.txt\", data);\n}\n",
+    "csharp": "class CopyProgram\n{\n    static void Main()\n    {\n        int[] octets = global::UniversalTranslator.CommonLibrary.FileBytes.ReadFileBytes(\"input.txt\");\n        global::UniversalTranslator.CommonLibrary.FileBytes.WriteFileBytes(\"output.txt\", octets);\n    }\n}\n",
+    "csharp@5": "class CopyProgram\n{\n    static void Main()\n    {\n        string destination = \"output.txt\";\n        global::UniversalTranslator.CommonLibrary.FileBytes.WriteFileBytes(destination, global::UniversalTranslator.CommonLibrary.FileBytes.ReadFileBytes(\"input.txt\"));\n    }\n}\n",
+    "nim": "import common_library\n\nlet destination = \"output.txt\"\nlet octets = readFileBytes(\"input.txt\")\nwriteFileBytes(destination, octets)\n",
+    "d": "import common_library;\n\nvoid main() {\n    auto octets = readFileBytes(\"input.txt\");\n    writeFileBytes(\"output.txt\", octets);\n}\n",
+    "dart": "import 'common_library.dart';\n\nvoid main() {\n  final octets = readFileBytes('input.txt');\n  writeFileBytes('output.txt', octets);\n}\n",
+    "julia": "include(\"common_library.jl\")\n\nfunction main()\n    destination = \"output.txt\"\n    contents = read_file_bytes(\"input.txt\")\n    write_file_bytes(destination, contents)\nend\n\nmain()\n",
+    "r": "source(Sys.getenv(\"UT_R_COMMON_LIBRARY\", \"common_library.R\"))\n\ninput_path <- \"input.txt\"\nwrite_file_bytes(\"output.txt\", read_file_bytes(input_path))\n",
+    "php": "<?php\nrequire_once __DIR__ . '/common_library.php';\n\nwriteFileBytes('output.txt', readFileBytes('input.txt'));\n",
+    "php@5": "<?php\nrequire_once 'common_library.php';\n\n$destination = 'output.txt';\nwriteFileBytes($destination, readFileBytes('input.txt'));\n",
+    "ruby": "require_relative \"common_library\"\n\npayload = read_file_bytes(\"input.txt\")\nwrite_file_bytes(\"output.txt\", payload)\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn main() {\n    let input = read_file_bytes(\"input.txt\");\n    write_file_bytes(\"output.txt\", &input);\n}\n",
+    "lua": "local common_library = require(\"common_library\")\n\nlocal backup = common_library.read_file_bytes(\"input.txt\")\ncommon_library.write_file_bytes(\"output.txt\", backup)\n",
+    "lua@5.1": "local common_library = require('common_library')\n\nlocal path = 'input.txt'\nlocal content = common_library.read_file_bytes(path)\ncommon_library.write_file_bytes('output.txt', content)\n",
+    "java": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Paths;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        byte[] contents = Files.readAllBytes(Paths.get(\"input.txt\"));\n        Files.write(Paths.get(\"output.txt\"), contents);\n    }\n}\n",
+    "wat": "(module\n  (import \"env\" \"text_value\" (func $ut.text_value (param i32 i32) (result i64)))\n  (import \"env\" \"read_file_bytes_into_array\" (func $ut.read_file_bytes (param i64) (result i64)))\n  (import \"env\" \"write_file_bytes_from_array\" (func $ut.write_file_bytes (param i64 i64) (result i64)))\n  (memory (export \"memory\") 1)\n  (data (i32.const 8) \"input.txt\")\n  (data (i32.const 24) \"output.txt\")\n  (global $heap (mut i32) (i32.const 40))\n  (export \"array_heap\" (global $heap))\n  (export \"allocate_array\" (func $new_array))\n\n  (func (export \"main\")\n    (local $contents i64)\n    i32.const 8\n    i32.const 9\n    call $ut.text_value\n    call $ut.read_file_bytes\n    local.set $contents\n    i32.const 24\n    i32.const 10\n    call $ut.text_value\n    local.get $contents\n    call $ut.write_file_bytes\n    drop\n  )\n\n  (func $new_array (param $size i64) (param $fill i64) (result i64)\n    (local $content i32) (local $end i32) (local $cursor i32)\n    global.get $heap\n    local.get $size\n    i64.store\n    global.get $heap\n    i32.const 8\n    i32.add\n    local.tee $content\n    local.get $size\n    i32.wrap_i64\n    i32.const 8\n    i32.mul\n    i32.add\n    local.tee $end\n    global.set $heap\n    local.get $content\n    local.set $cursor\n    block $done\n      loop $initialize\n        local.get $cursor\n        local.get $end\n        i32.eq\n        br_if $done\n        local.get $cursor\n        local.get $fill\n        i64.store\n        local.get $cursor\n        i32.const 8\n        i32.add\n        local.set $cursor\n        br $initialize\n      end\n    end\n    local.get $content\n    i64.extend_i32_u\n  )\n)\n"
+  },
+  "runs": [
+    {
+      "stdout": "",
+      "files": {
+        "input.txt": "﻿first\r\n\r\ncafé\nlast\u0000",
+        "output.txt": "stale output"
+      },
+      "written": {
+        "output.txt": "﻿first\r\n\r\ncafé\nlast\u0000"
+      }
+    },
+    {
+      "stdout": "",
+      "files": {
+        "input.txt": ""
+      },
+      "written": {
+        "output.txt": ""
+      }
+    },
+    {
+      "stdout": "",
+      "files": {
+        "input.txt": {
+          "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+        },
+        "output.txt": "stale output"
+      },
+      "written": {
+        "output.txt": {
+          "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+        }
+      }
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABFQRgAn9/AX5gAX4BfmACfn4BfmAAAAI/AwNlbnYKdGV4dF92YWx1ZQAAA2Vudg9yZWFkX2ZpbGVfYnl0ZXMAAQNlbnYQd3JpdGVfZmlsZV9ieXRlcwACAwIBAwQFAXABAQEFAwEAAgYIAX8BQaCIBAsHEQIGbWVtb3J5AgAEbWFpbgADCjMBMQEBfkGLiICAAEEJEICAgIAAEIGAgIAAIQBBgIiAgABBChCAgICAACAAEIKAgIAAGgsLHAEAQYAICxVvdXRwdXQudHh0AGlucHV0LnR4dAA=",
+      "AGFzbQEAAAABFQRgAn9/AX5gAX4BfmACfn4BfmAAAAI/AwNlbnYKdGV4dF92YWx1ZQAAA2Vudg9yZWFkX2ZpbGVfYnl0ZXMAAQNlbnYQd3JpdGVfZmlsZV9ieXRlcwACAwIBAwQFAXABAQEFAwEAAgYIAX8BQaCIBAsHEQIGbWVtb3J5AgAEbWFpbgADCjMBMQEBfkGLiICAAEEJEICAgIAAEIGAgIAAIQBBgIiAgABBChCAgICAACAAEIKAgIAAGgsLHAEAQYAICxVvdXRwdXQudHh0AGlucHV0LnR4dAA=",
+      "AGFzbQEAAAABFQRgAn9/AX5gAX4BfmACfn4BfmAAAAI/AwNlbnYKdGV4dF92YWx1ZQAAA2Vudg9yZWFkX2ZpbGVfYnl0ZXMAAQNlbnYQd3JpdGVfZmlsZV9ieXRlcwACAwIBAwQFAXABAQEFAwEAAgYIAX8BQaCIBAsHEQIGbWVtb3J5AgAEbWFpbgADCjMBMQEBfkGLiICAAEEJEICAgIAAEIGAgIAAIQBBgIiAgABBChCAgICAACAAEIKAgIAAGgsLHAEAQYAICxVvdXRwdXQudHh0AGlucHV0LnR4dAA="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAJwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCAAIAQAJaW5wdXQudHh0BwAKAQAQamF2YS9sYW5nL1N0cmluZwoADAANBwAODAAPABABABNqYXZhL25pby9maWxlL1BhdGhzAQADZ2V0AQA7KExqYXZhL2xhbmcvU3RyaW5nO1tMamF2YS9sYW5nL1N0cmluZzspTGphdmEvbmlvL2ZpbGUvUGF0aDsKABIAEwcAFAwAFQAWAQATamF2YS9uaW8vZmlsZS9GaWxlcwEADHJlYWRBbGxCeXRlcwEAGChMamF2YS9uaW8vZmlsZS9QYXRoOylbQggAGAEACm91dHB1dC50eHQHABoBABhqYXZhL25pby9maWxlL09wZW5PcHRpb24KABIAHAwAHQAeAQAFd3JpdGUBAEcoTGphdmEvbmlvL2ZpbGUvUGF0aDtbQltMamF2YS9uaW8vZmlsZS9PcGVuT3B0aW9uOylMamF2YS9uaW8vZmlsZS9QYXRoOwcAIAEABE1haW4BAARDb2RlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApFeGNlcHRpb25zBwAmAQATamF2YS9pby9JT0V4Y2VwdGlvbgAhAB8AAgAAAAAAAgABAAUABgABACEAAAARAAEAAQAAAAUqtwABsQAAAAAACQAiACMAAgAhAAAALAADAAIAAAAgEgcDvQAJuAALuAARTBIXA70ACbgACysDvQAZuAAbV7EAAAAAACQAAAAEAAEAJQAA",
+      "yv66vgAAADQAJwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCAAIAQAJaW5wdXQudHh0BwAKAQAQamF2YS9sYW5nL1N0cmluZwoADAANBwAODAAPABABABNqYXZhL25pby9maWxlL1BhdGhzAQADZ2V0AQA7KExqYXZhL2xhbmcvU3RyaW5nO1tMamF2YS9sYW5nL1N0cmluZzspTGphdmEvbmlvL2ZpbGUvUGF0aDsKABIAEwcAFAwAFQAWAQATamF2YS9uaW8vZmlsZS9GaWxlcwEADHJlYWRBbGxCeXRlcwEAGChMamF2YS9uaW8vZmlsZS9QYXRoOylbQggAGAEACm91dHB1dC50eHQHABoBABhqYXZhL25pby9maWxlL09wZW5PcHRpb24KABIAHAwAHQAeAQAFd3JpdGUBAEcoTGphdmEvbmlvL2ZpbGUvUGF0aDtbQltMamF2YS9uaW8vZmlsZS9PcGVuT3B0aW9uOylMamF2YS9uaW8vZmlsZS9QYXRoOwcAIAEABE1haW4BAARDb2RlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApFeGNlcHRpb25zBwAmAQATamF2YS9pby9JT0V4Y2VwdGlvbgAhAB8AAgAAAAAAAgABAAUABgABACEAAAARAAEAAQAAAAUqtwABsQAAAAAACQAiACMAAgAhAAAALAADAAIAAAAgEgcDvQAJuAALuAARTBIXA70ACbgACysDvQAZuAAbV7EAAAAAACQAAAAEAAEAJQAA",
+      "yv66vgAAADQAJwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCAAIAQAJaW5wdXQudHh0BwAKAQAQamF2YS9sYW5nL1N0cmluZwoADAANBwAODAAPABABABNqYXZhL25pby9maWxlL1BhdGhzAQADZ2V0AQA7KExqYXZhL2xhbmcvU3RyaW5nO1tMamF2YS9sYW5nL1N0cmluZzspTGphdmEvbmlvL2ZpbGUvUGF0aDsKABIAEwcAFAwAFQAWAQATamF2YS9uaW8vZmlsZS9GaWxlcwEADHJlYWRBbGxCeXRlcwEAGChMamF2YS9uaW8vZmlsZS9QYXRoOylbQggAGAEACm91dHB1dC50eHQHABoBABhqYXZhL25pby9maWxlL09wZW5PcHRpb24KABIAHAwAHQAeAQAFd3JpdGUBAEcoTGphdmEvbmlvL2ZpbGUvUGF0aDtbQltMamF2YS9uaW8vZmlsZS9PcGVuT3B0aW9uOylMamF2YS9uaW8vZmlsZS9QYXRoOwcAIAEABE1haW4BAARDb2RlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApFeGNlcHRpb25zBwAmAQATamF2YS9pby9JT0V4Y2VwdGlvbgAhAB8AAgAAAAAAAgABAAUABgABACEAAAARAAEAAQAAAAUqtwABsQAAAAAACQAiACMAAgAhAAAALAADAAIAAAAgEgcDvQAJuAALuAARTBIXA70ACbgACysDvQAZuAAbV7EAAAAAACQAAAAEAAEAJQAA"
+    ]
+  }
+}

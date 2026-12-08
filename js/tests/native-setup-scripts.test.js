@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
+import { itUnless, noPosixShell, notLinux, sandboxed } from './helpers/skip.js';
 
 // The install and smoke-test steps run scripts, so a shellcheck job and these
 // tests can check what used to be inline workflow text.
@@ -19,12 +19,20 @@ const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
+const crossLanguage = readFileSync(
+  '.github/workflows/cross-language.yml',
+  'utf8'
+).replaceAll('\r\n', '\n');
+const toolchains = readFileSync(
+  '.github/actions/setup-native-toolchains/action.yml',
+  'utf8'
+).replaceAll('\r\n', '\n');
 
-function step(name) {
-  const start = workflow.indexOf(`- name: ${name}\n`);
-  expect(start).toBeGreaterThan(-1);
-  const end = workflow.indexOf('\n      - ', start + 1);
-  return workflow.slice(start, end === -1 ? undefined : end);
+function step(source, name) {
+  const steps = source.split(/\n +(?=- (?:name|uses):)/u);
+  const found = steps.find((entry) => entry.startsWith(`- name: ${name}\n`));
+  expect(typeof found).toBe('string');
+  return found;
 }
 
 function writeStub(file, body) {
@@ -77,26 +85,64 @@ function runWithStubs(script, stubs, { args = [], env = {}, home = {} } = {}) {
 
 describe('native translation setup scripts', () => {
   it('runs the scripts from the workflow steps', () => {
-    expect(step('Install Dart, Julia, Scala, Groovy and Zig')).toContain(
-      'run: bash scripts/install-native-archives.sh'
+    const nativeTools = step(workflow, 'Set up native translation toolchains');
+    expect(nativeTools).toContain(
+      'uses: ./.github/actions/setup-native-toolchains'
     );
-    const provers = step('Install Lean and Rocq');
+    expect(nativeTools).toContain(
+      "scope: ${{ matrix.target-group == 'jvm-dotnet' && 'jvm-dotnet' || 'all' }}"
+    );
+    const archives = step(toolchains, 'Install native archives');
+    expect(archives).toContain(
+      'bash scripts/install-native-archives.sh "${args[@]}"'
+    );
+    expect(archives).toContain('args=(--jvm-dotnet-only)');
+    expect(step(toolchains, 'Install native tools')).toContain(
+      "if: inputs.scope == 'all'"
+    );
+    expect(
+      step(crossLanguage, 'Install Dart and Julia for native comparisons')
+    ).toContain('bash scripts/install-native-archives.sh --file-io-only');
+    const rosettaTools = step(
+      crossLanguage,
+      'Set up native translation toolchains for Rosetta Code'
+    );
+    expect(rosettaTools).toContain(
+      'uses: ./.github/actions/setup-native-toolchains'
+    );
+    expect(rosettaTools).toContain("INSTALL_ROSETTA_LEGACY: 'true'");
+    expect(
+      step(crossLanguage, 'Compare the JavaScript and Rust command lines')
+    ).toContain('OGM: ${{ runner.temp }}/opengml-bin/ogm');
+    const provers = step(toolchains, 'Install Lean and Rocq');
     expect(provers).toContain(
       'CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}'
     );
-    expect(provers).toContain('run: bash scripts/install-provers.sh');
-    const smoke = step('Smoke test the Docker image');
+    expect(provers).toContain('bash scripts/install-provers.sh');
+    const smoke = step(workflow, 'Smoke test the Docker image');
     expect(smoke).toContain('IMAGE: pr-check:${{ github.sha }}');
     expect(smoke).toContain(
       'run: bash scripts/smoke-test-docker-image.sh "$IMAGE"'
     );
   });
+});
+
+describe('native runtime archives', () => {
+  const downloads = {
+    curl: 'echo "curl $*" >> "$CALLS"; for last; do :; done; touch "$last"',
+    sha256sum: 'cat >/dev/null',
+    unzip: 'echo "unzip $*" >> "$CALLS"',
+    tar: 'echo "tar $*" >> "$CALLS"',
+  };
 
   it('pins a SHA-256 sum for every archive it downloads', () => {
     const script = readFileSync('scripts/install-native-archives.sh', 'utf8');
-    const fetches = script.match(/^fetch /gm) ?? [];
+    const fetches = script.match(/^[ \t]*fetch /gmu) ?? [];
     expect(fetches.length).toBe(5);
-    expect(script.match(/ [0-9a-f]{64}$/gm)?.length).toBe(5);
+    const pinned = script.match(
+      /^[ \t]*fetch (?:"[^"]+"|\S+) \\\r?\n[ \t]+\S+ [0-9a-f]{64}\r?$/gmu
+    );
+    expect(pinned?.length).toBe(fetches.length);
   });
 
   itUnless(sandboxed, noPosixShell)(
@@ -112,6 +158,104 @@ describe('native translation setup scripts', () => {
       expect(result.githubEnv).toBe('');
     }
   );
+
+  itUnless(sandboxed, noPosixShell)(
+    'can install only the file I/O runtimes without modifying the workflow environment',
+    () => {
+      const result = runWithStubs(
+        'scripts/install-native-archives.sh',
+        downloads,
+        { args: ['--file-io-only'] }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls).toContain('dartsdk-linux-x64-release.zip');
+      expect(result.calls).toContain('unzip -qo');
+      expect(result.calls).toContain('julia-1.11.2-linux-x86_64.tar.gz');
+      expect(result.calls).toContain('tar -xzf');
+      expect(result.calls.match(/^curl /gm)?.length).toBe(2);
+      expect(result.githubPath).toBe('');
+      expect(result.githubEnv).toBe('');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'installs Scala and Groovy for Rosetta Code with Dart and Julia',
+    () => {
+      const result = runWithStubs(
+        'scripts/install-native-archives.sh',
+        downloads,
+        { args: ['--rosetta-only'] }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls.match(/^curl /gm)?.length).toBe(4);
+      expect(result.githubPath).toContain('/dart-sdk/bin');
+      expect(result.githubPath).toContain('/julia-1.11.2/bin');
+      expect(result.githubPath).toContain('/scala3-3.3.4/bin');
+      expect(result.githubPath).toContain('/groovy-4.0.24/bin');
+      expect(result.githubEnv).toContain('GROOVY_HOME=');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'installs only JVM runtime archives',
+    () => {
+      const result = runWithStubs(
+        'scripts/install-native-archives.sh',
+        downloads,
+        {
+          args: ['--jvm-dotnet-only'],
+        }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls.match(/^curl /gm)?.length).toBe(2);
+      expect(result.calls).toContain('scala3-3.3.4.tar.gz');
+      expect(result.calls).toContain('groovy-binary-4.0.24.zip');
+      expect(result.githubPath.trim().split('\n')).toEqual([
+        `${result.root}/tools/scala3-3.3.4/bin`,
+        `${result.root}/tools/groovy-4.0.24/bin`,
+      ]);
+      expect(result.githubEnv).toContain('GROOVY_HOME=');
+    }
+  );
+});
+
+describe('legacy Rosetta runtime downloads', () => {
+  itUnless(sandboxed, notLinux)(
+    'recovers from transport failures and still checks the archive digest',
+    () => {
+      const { status, stderr, stdout } = spawnSync(
+        'bash',
+        ['experiments/issue-57-session/legacy-download-transport.sh'],
+        { encoding: 'utf8', timeout: 5000 }
+      );
+      if (status !== 0) {
+        throw new Error(
+          `Transport experiment exited with ${status}\n${stdout}${stderr}`
+        );
+      }
+      expect(stdout).toContain(
+        'Transport fallback, checksum enforcement, and HTTP error propagation passed'
+      );
+    }
+  );
+});
+
+describe('proof assistant setup', () => {
+  itUnless(sandboxed, noPosixShell)('reuses just Lean for Rosetta Code', () => {
+    const result = runWithStubs(
+      'scripts/install-provers.sh',
+      { curl: 'exit 1', opam: 'exit 1' },
+      {
+        args: ['--lean-only'],
+        env: { CACHE_HIT: 'true' },
+        home: { '.elan/bin/lean': 'echo "$0 --version" >> "$CALLS"' },
+      }
+    );
+    expect(result.status).toBe(0);
+    expect(result.calls).toContain('/.elan/bin/lean --version');
+    expect(result.githubPath.trimEnd()).toMatch(/\/.elan\/bin$/);
+    expect(result.githubPath).not.toContain('opam');
+  });
 
   itUnless(sandboxed, noPosixShell)(
     'reuses cached provers without downloading them',
@@ -147,7 +291,9 @@ describe('native translation setup scripts', () => {
       expect(result.githubPath).toBe('');
     }
   );
+});
 
+describe('Docker image smoke test', () => {
   const dockerStub = [
     'echo "docker $*" >> "$CALLS"',
     'case "$1 $2" in',

@@ -9,6 +9,18 @@
 // float formatting, library behaviour) stays outside it.
 
 import { formatMeta } from '../meta/notation.js';
+import { isLiteralEmptyArray } from '../meta/tree.js';
+import { lowerSqlOutput } from '../meta/sql-values.js';
+import {
+  normalizeMachineIntegerZero,
+  normalizeSourceIntegerZero,
+} from '../meta/integer-arithmetic.js';
+import { splitVersion } from '../formal/versions.js';
+import { normalizeSqliteRecurrence } from '../meta/sql-recurrence.js';
+import {
+  lowerConditionalRestarts,
+  usesConditionalRestart,
+} from '../meta/loop-control.js';
 
 // Fields that do not change what a program does.
 const WITHOUT_EFFECT = new Set([
@@ -29,6 +41,24 @@ const LAYOUT = new Set(['Blank', 'Comment']);
 const isLayout = (value) =>
   Boolean(value) && typeof value === 'object' && LAYOUT.has(value.kind);
 
+// Machine branches encode literal Boolean loop guards as a test against zero.
+function loopGuard(condition) {
+  if (
+    condition.kind === 'Binary' &&
+    ['equal', 'notEqual'].includes(condition.operator) &&
+    condition.left.kind === 'Number' &&
+    [0, 1].includes(condition.left.value) &&
+    condition.right.kind === 'Number' &&
+    condition.right.value === 0
+  ) {
+    return {
+      kind: 'Boolean',
+      value: (condition.left.value === 0) === (condition.operator === 'equal'),
+    };
+  }
+  return condition;
+}
+
 // The meta program without the parts that have no effect.
 export function effectOf(value) {
   if (Array.isArray(value)) {
@@ -37,10 +67,23 @@ export function effectOf(value) {
   if (!value || typeof value !== 'object') {
     return value;
   }
+  if (
+    value.kind === 'NewArray' &&
+    isLiteralEmptyArray(value.length, value.fill)
+  ) {
+    return { kind: 'ArrayLiteral', elements: [] };
+  }
   return Object.fromEntries(
     Object.entries(value)
       .filter(([field]) => !WITHOUT_EFFECT.has(field))
-      .map(([field, child]) => [field, effectOf(child)])
+      .map(([field, child]) => [
+        field,
+        effectOf(
+          value.kind === 'While' && field === 'condition'
+            ? loopGuard(child)
+            : child
+        ),
+      ])
   );
 }
 
@@ -76,9 +119,42 @@ export function checkEquivalence(
   translator,
   { source, from, to, translation, options = {} }
 ) {
-  const target = translation ?? translator.translate(source, from, to, options);
-  const sourceLines = linesOf(translator.toMeta(source, from));
-  const targetLines = linesOf(translator.toMeta(target, to));
+  let target = translation;
+  let program;
+  if (from === 'wasm') {
+    program = normalizeMachineIntegerZero(
+      translator.toMetaWasm(source),
+      splitVersion(to).id
+    );
+    target ??= translator.translateWasm(source, to, options);
+  } else if (from === 'jvm-class') {
+    program = normalizeMachineIntegerZero(
+      translator.toMetaJvmClass(source),
+      splitVersion(to).id
+    );
+    target ??= translator.translateJvmClass(source, to, options);
+  } else {
+    target ??= translator.translate(source, from, to, options);
+    program = normalizeSourceIntegerZero(
+      translator.toMeta(source, from),
+      splitVersion(from).id,
+      splitVersion(to).id
+    );
+  }
+  const lowered = lowerSqlOutput(program, splitVersion(to).id);
+  const normalize =
+    usesConditionalRestart(splitVersion(from).id) ||
+    usesConditionalRestart(splitVersion(to).id)
+      ? lowerConditionalRestarts
+      : (meta) => meta;
+  const sourceLines = linesOf(
+    normalize(
+      splitVersion(to).id === 'sql'
+        ? normalizeSqliteRecurrence(lowered)
+        : lowered
+    )
+  );
+  const targetLines = linesOf(normalize(translator.toMeta(target, to)));
   const differences = differencesOf(sourceLines, targetLines);
   return {
     equivalent: differences.length === 0,

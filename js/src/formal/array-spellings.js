@@ -114,10 +114,11 @@ const spellings = {
     length: (array) => `${array}.count`,
   },
   perl: {
-    literal: (elements) => `(${elements})`,
-    create: (length, fill) => `(${fill}) x ${length}`,
-    createParent: 7,
-    length: (array) => `scalar(@${array.slice(1)})`,
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `[(${fill}) x ${length}]`,
+    lengthParent: 7,
+    open: '->[',
+    length: (array) => `scalar(@{${array}})`,
   },
   dart: {
     literal: (elements) => `[${elements}]`,
@@ -356,8 +357,6 @@ function arrayDeclaration(emitter, statement) {
         ? `${element} ${name}[${emitter.expression(value.length)}];`
         : `${element} ${name}[] = ${emitter.expression(value)};`;
     }
-    case 'perl':
-      return `my @${name} = ${emitter.expression(value)};`;
     case 'rust':
       return `let ${mutable ? 'mut ' : ''}${name}: ${emitter.type(type)} = ${emitter.expression(value)};`;
     default:
@@ -374,6 +373,30 @@ function arrayDeclaration(emitter, statement) {
 
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
+    callArgument(value) {
+      if (this.id === 'c' && value.kind === 'ArrayLiteral') {
+        const real = value.type === realArray;
+        if (
+          !value.elements.length ||
+          value.elements.some(
+            (element) =>
+              element.kind !== 'Number' ||
+              !Number.isFinite(Number(element.value)) ||
+              (!real &&
+                (element.type !== 'integer' ||
+                  element.value < -2147483648 ||
+                  element.value > 2147483647))
+          )
+        ) {
+          throw new Error(
+            'C compound arrays require nonempty numeric literals'
+          );
+        }
+        return `(${real ? 'double' : 'int'}[])${this.expression(value)}`;
+      }
+      return this.expression(value);
+    }
+
     spelling() {
       return (
         versionSpellings[`${this.id}@${this.syntax.version}`] ??

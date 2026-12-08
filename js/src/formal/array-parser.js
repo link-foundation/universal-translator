@@ -1,5 +1,5 @@
 // How the shared parser reads arrays: literals, the constructors written as
-// syntax (`new int[n]`, `vec![v; n]`, `[Int](repeating: v, count: n)`),
+// syntax (`new int[n]`, `[v; n]`, `vec![v; n]`, `[Int](repeating: v, count: n)`),
 // indexing with brackets and element assignment. Library
 // calls that create or measure an array are read by the rules in arrays.js.
 
@@ -42,6 +42,88 @@ const constructorReaders = {
   cast: 'namedCast',
 };
 
+const isLiteralLength = (length) =>
+  length.kind === 'Number' &&
+  length.type !== 'real' &&
+  Number.isSafeInteger(length.value) &&
+  length.value >= 0;
+
+// C initializes any omitted elements to zero. A fill with individual
+// stores keeps the model proportional to the source even for a large bound.
+function cArrayInitializer(declaration, length, line) {
+  const { elements } = declaration.value;
+  if (!isLiteralLength(length)) {
+    throw new SyntaxError('C array initializer requires a literal bound', line);
+  }
+  if (elements.length > length.value) {
+    throw new SyntaxError('Too many elements in C array initializer', line);
+  }
+  if (elements.length === length.value) {
+    return declaration;
+  }
+  const filled = {
+    ...declaration,
+    value: node('NewArray', { length, fill: number(0) }),
+  };
+  const stores = elements.flatMap((value, index) =>
+    value.kind === 'Number' && Object.is(value.value, 0)
+      ? []
+      : [
+          node('IndexAssignment', {
+            name: declaration.name,
+            index: number(index),
+            value,
+          }),
+        ]
+  );
+  return stores.length
+    ? node('Statements', { statements: [filled, ...stores] })
+    : filled;
+}
+
+function readCCompoundArray(parser) {
+  const castType = parser.peek(1).value;
+  if (
+    (parser.syntax.family ?? parser.syntax.id) !== 'c' ||
+    !['int', 'double'].includes(castType) ||
+    !['(', castType, '[', ']', ')', '{'].every((value, index) =>
+      parser.is(value, index)
+    )
+  ) {
+    return undefined;
+  }
+  const { line } = parser.peek();
+  parser.position += 6;
+  const elements = parser.elementList('}');
+  if (
+    !elements.length ||
+    elements.some(
+      (element) =>
+        element.kind !== 'Number' || !Number.isFinite(Number(element.value))
+    )
+  ) {
+    throw new SyntaxError(
+      'C compound arrays require nonempty numeric literals',
+      line
+    );
+  }
+  if (castType === 'double') {
+    return node('ArrayLiteral', { elements, type: 'array<real>' });
+  }
+  return node('ArrayLiteral', {
+    elements: elements.map(({ value }) => {
+      const converted = Math.trunc(value);
+      if (converted < -2147483648 || converted > 2147483647) {
+        throw new SyntaxError(
+          'C compound array element is outside int range',
+          line
+        );
+      }
+      return number(converted + 0);
+    }),
+  });
+}
+
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
   class ArrayConstructorParser extends Base {
@@ -75,10 +157,22 @@ const withArrayConstructors = (Base) =>
               : number(0),
         });
       }
-      // JavaScript: new Array(n), filled later.
-      if (this.peek(1).type === 'name' && this.is('(', 2)) {
-        this.next();
-        return name(`new ${this.next().value}`);
+      // A Java constructor can use a fully qualified class name.
+      if (this.peek(1).type === 'name') {
+        let next = 2;
+        if (this.syntax.id === 'java') {
+          while (this.is('.', next) && this.peek(next + 1).type === 'name') {
+            next += 2;
+          }
+        }
+        if (this.is('(', next)) {
+          this.next();
+          let className = this.next().value;
+          for (let part = 2; part < next; part += 2) {
+            className += this.next().value + this.next().value;
+          }
+          return name(`new ${className}`);
+        }
       }
       return undefined;
     }
@@ -90,24 +184,7 @@ const withArrayConstructors = (Base) =>
       }
       this.next();
       this.next();
-      if (this.accept(']')) {
-        return node('ArrayLiteral', { elements: [], growable: true });
-      }
-      const first = this.expression();
-      if (this.accept(';')) {
-        const length = this.expression();
-        this.expect(']');
-        return node('NewArray', { length, fill: first, growable: true });
-      }
-      if (this.accept(']')) {
-        return node('ArrayLiteral', { elements: [first], growable: true });
-      }
-      this.expect(',');
-      const rest = this.elementList(']');
-      return node('ArrayLiteral', {
-        elements: [first, ...rest],
-        growable: true,
-      });
+      return this.rustArray(true);
     }
 
     // Kotlin: IntArray(n) { v }.
@@ -169,11 +246,22 @@ const withArrayConstructors = (Base) =>
     cast() {
       const castType = this.peek(1).value;
       const cppChar = this.syntax.id === 'cpp' && castType === 'char';
+      const family = this.syntax.family ?? this.syntax.id;
+      if (
+        ['c', 'objc'].includes(family) &&
+        this.is('(') &&
+        castType === 'unsigned' &&
+        this.is('char', 2) &&
+        this.is(')', 3)
+      ) {
+        this.position += 4;
+        return node('CUnsignedCharCast', { operand: this.unary() });
+      }
       if (
         this.is('(') &&
         (castTypes.has(castType) || cppChar) &&
         this.is(')', 2) &&
-        ['c', 'objc', 'cpp'].includes(this.syntax.family ?? this.syntax.id)
+        ['c', 'objc', 'cpp'].includes(family)
       ) {
         this.position += 3;
         const operand = this.unary();
@@ -186,17 +274,91 @@ const withArrayConstructors = (Base) =>
     }
 
     // Perl: (a, b, c), and (v) x n for n copies of v.
-    perlList() {
+    perlList(listContext = false) {
       this.next();
       const elements = this.elementList(')');
       if (this.accept('x')) {
+        if (elements.length !== 1) {
+          throw new SyntaxError(
+            'Perl repetition needs a single fill value',
+            this.peek().line
+          );
+        }
         return node('NewArray', { length: this.unary(), fill: elements[0] });
       }
-      return elements.length === 1
+      return elements.length === 1 && !listContext
         ? elements[0]
         : node('ArrayLiteral', { elements });
     }
   };
+
+// Read the brackets that follow an array name, including Perl references.
+function indexAfterName(parser, expression) {
+  if (
+    parser.syntax.id === 'perl' &&
+    expression.kind === 'Name' &&
+    parser.is('->') &&
+    parser.is('[', 1)
+  ) {
+    parser.next();
+  }
+  while (
+    expression.kind === 'Name' &&
+    parser.is('[') &&
+    !parenthesesIndex.has(parser.syntax.id)
+  ) {
+    parser.next();
+    if (
+      parser.syntax.id === 'zig' &&
+      parser.peek().type === 'number' &&
+      parser.peek().value === '0' &&
+      parser.is('..', 1) &&
+      parser.is(']', 2)
+    ) {
+      parser.position += 3;
+      continue;
+    }
+    const index = parser.expression();
+    parser.expect(']');
+    expression = node('Index', {
+      array: expression,
+      index: offset(index, -(parser.syntax.arrayBase ?? 0)),
+    });
+  }
+  return expression;
+}
+
+function perlArrayPrimary(parser) {
+  if (parser.is('scalar') && parser.is('(', 1) && parser.is('@', 2)) {
+    parser.position += 2;
+    let array = parser.perlArrayReference();
+    if (!array) {
+      parser.expect('@');
+      array = name(parser.expectName());
+    }
+    parser.expect(')');
+    return node('Length', { array });
+  }
+  if (parser.is('\\') && parser.is('@', 1) && parser.peek(2).type === 'name') {
+    parser.position += 2;
+    return name(parser.next().value);
+  }
+  if (parser.is('@') && parser.peek(1).type === 'name') {
+    parser.next();
+    return name(parser.next().value);
+  }
+  return parser.is('(') ? parser.perlList() : undefined;
+}
+
+function perlBracket(parser) {
+  const close = parser.closingParenthesis(0);
+  if (close !== undefined && parser.is('x', close + 1)) {
+    const repeated = parser.perlList();
+    parser.expect(']');
+    return repeated;
+  }
+  return parser.literal(']');
+}
 
 // Array expressions: literals, indexing and the length operator.
 const withArrayExpressions = (Base) =>
@@ -227,24 +389,45 @@ const withArrayExpressions = (Base) =>
       return node('ArrayLiteral', { elements: this.elementList(close) });
     }
 
-    primary() {
-      const read = this.arrayPrimary();
-      let expression = read ?? super.primary();
-      // a[i], counted from 1 in Lua, Julia and R.
-      while (
-        expression.kind === 'Name' &&
-        this.is('[') &&
-        !parenthesesIndex.has(this.syntax.id)
-      ) {
-        this.next();
-        const index = this.expression();
+    rustArray(growable) {
+      const options = growable ? { growable: true } : {};
+      this.skipLineEnds();
+      if (this.accept(']')) {
+        return node('ArrayLiteral', { elements: [], ...options });
+      }
+      const first = this.expression();
+      this.skipLineEnds();
+      if (this.accept(';')) {
+        this.skipLineEnds();
+        const length = this.expression();
+        this.skipLineEnds();
         this.expect(']');
-        expression = node('Index', {
-          array: expression,
-          index: offset(index, -(this.syntax.arrayBase ?? 0)),
+        // A numeric literal is also safe in emitters that use a fill loop.
+        const validFixedOperands =
+          first.kind === 'Number' && isLiteralLength(length);
+        if (!growable && !validFixedOperands) {
+          throw new SyntaxError(
+            'Rust array repetition requires a numeric literal and a nonnegative literal length',
+            this.peek().line
+          );
+        }
+        return node('NewArray', { length, fill: first, ...options });
+      }
+      if (this.accept(',')) {
+        return node('ArrayLiteral', {
+          elements: [first, ...this.elementList(']')],
+          ...options,
         });
       }
-      return expression;
+      this.expect(']');
+      return node('ArrayLiteral', { elements: [first], ...options });
+    }
+
+    primary() {
+      const perl =
+        this.syntax.id === 'perl' ? perlArrayPrimary(this) : undefined;
+      const read = perl ?? this.arrayPrimary();
+      return indexAfterName(this, read ?? super.primary());
     }
 
     arrayPrimary() {
@@ -260,25 +443,38 @@ const withArrayExpressions = (Base) =>
         this.next();
         return this.literal('}');
       }
-      // Nim: @[a, b]. Perl: @name.
+      // Nim: @[a, b].
       if (this.is('@') && this.is('[', 1)) {
         this.next();
         this.next();
         return this.literal(']');
       }
-      if (this.is('@') && this.peek(1).type === 'name' && id === 'perl') {
-        this.next();
-        return name(this.next().value);
-      }
       if (token.type !== 'name') {
-        return id === 'perl' && this.is('(') ? this.perlList() : this.cast();
+        return readCCompoundArray(this) ?? this.cast();
       }
       return this.namedConstructor(token.value);
+    }
+
+    // @{$array} dereferences an array reference in list context.
+    perlArrayReference() {
+      if (this.syntax.id !== 'perl' || !this.is('@') || !this.is('{', 1)) {
+        return undefined;
+      }
+      this.position += 2;
+      const array = this.expression();
+      this.expect('}');
+      return array;
     }
 
     // [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
     bracketPrimary() {
       this.next();
+      if (this.syntax.id === 'rust') {
+        return this.rustArray(false);
+      }
+      if (this.syntax.id === 'perl') {
+        return perlBracket(this);
+      }
       if (this.is(']') && this.peek(1).type === 'name') {
         this.next();
         const type = sourceType(`[]${this.next().value}`);
@@ -341,7 +537,7 @@ const withArrayStatements = (Base) =>
         this.next();
         const variable = this.expectName();
         this.expect('=');
-        const value = this.expression();
+        const value = this.is('(') ? this.perlList(true) : this.expression();
         this.endStatement();
         return node('Declaration', { name: variable, type: 'array', value });
       }
@@ -389,6 +585,7 @@ const withArrayStatements = (Base) =>
       }
       let value;
       let variable;
+      let length;
       const element = this.peek(start === 'vector' ? 4 : 0).value;
       const type = sourceType(element) === 'real' ? 'array<real>' : 'array';
       if (start === 'vector') {
@@ -409,7 +606,7 @@ const withArrayStatements = (Base) =>
         this.next();
         variable = this.expectName();
         this.expect('[');
-        const length = this.is(']') ? undefined : this.expression();
+        length = this.is(']') ? undefined : this.expression();
         this.expect(']');
         // int a[n]; holds no values until a loop fills it.
         value = length && node('NewArray', { length, fill: number(0) });
@@ -417,8 +614,12 @@ const withArrayStatements = (Base) =>
       if (this.accept('=')) {
         value = this.expression();
       }
+      const line = this.peek().line;
       this.endStatement();
-      return node('Declaration', { name: variable, type, value });
+      const declaration = node('Declaration', { name: variable, type, value });
+      return length && value?.kind === 'ArrayLiteral'
+        ? cArrayInitializer(declaration, length, line)
+        : declaration;
     }
 
     simpleStatement() {
@@ -435,11 +636,12 @@ const withArrayStatements = (Base) =>
       const [open, close] = parenthesesIndex.has(this.syntax.id)
         ? ['(', ')']
         : ['[', ']'];
-      if (!this.is(open, 1)) {
+      const start = this.syntax.id === 'perl' && this.is('->', 1) ? 2 : 1;
+      if (!this.is(open, start)) {
         return undefined;
       }
       let depth = 0;
-      for (let index = 1; this.peek(index).type !== 'end'; index += 1) {
+      for (let index = start; this.peek(index).type !== 'end'; index += 1) {
         const { value } = this.peek(index);
         depth += value === open ? 1 : value === close ? -1 : 0;
         if (depth === 0) {
@@ -454,6 +656,9 @@ const withArrayStatements = (Base) =>
 
     elementAssignment(close) {
       const variable = this.next().value;
+      if (this.syntax.id === 'perl') {
+        this.accept('->');
+      }
       this.next();
       const written = this.expression();
       this.expect(close);

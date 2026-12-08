@@ -4,9 +4,16 @@
 
 use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
-use crate::formal::lexer::{Token, TokenType};
+use crate::formal::lexer::TokenType;
+use crate::formal::stepped_range::{
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_RANGE_ERROR, RUBY_RANGE_ERROR,
+    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range, integer_literal,
+    kotlin_range_bound, literal_range_bound, lua_range_bound, r_range_bound, rust_stride,
+    scala_range_end,
+};
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, number};
+use crate::meta::names::neutral_name;
+use crate::meta::{MAX_SAFE_INTEGER, Node, add, binary, block, name, number};
 
 /// `++` and `--` written as the compound assignment they stand for.
 pub(super) fn step_operator(symbol: &str) -> Option<&'static str> {
@@ -21,6 +28,7 @@ pub(super) fn step_operator(symbol: &str) -> Option<&'static str> {
 struct Range {
     start: Node,
     end: Node,
+    step: Option<Node>,
 }
 
 /// What a loop runs over: a counting range or the elements of an array.
@@ -28,6 +36,10 @@ enum Over {
     Range(Range),
     Array(Node),
 }
+
+const R_SEQUENCE: [&str; 6] = ["base", "::", "seq", ".", "int", "("];
+const R_EMPTY_GUARD: [&str; 4] = ["if", "(", "FALSE", ")"];
+const NIM_COUNTDOWN: [&str; 4] = ["system", ".", "countdown", "("];
 
 /// The word or symbol that stands between the loop variable and the array in
 /// the for-each template of a language, such as `of`, `in`, `:` and `<-`.
@@ -47,6 +59,63 @@ pub(crate) struct Update {
 }
 
 impl Parser {
+    fn private_loop_name(&mut self, prefix: &str, position: usize) -> String {
+        let names = self.loop_source_names.get_or_insert_with(|| {
+            self.tokens
+                .iter()
+                .filter(|token| token.kind == TokenType::Name)
+                .map(|token| neutral_name(&token.value))
+                .collect()
+        });
+        let mut candidate = format!("{prefix}{position}");
+        let mut suffix = 1;
+        while names.contains(&neutral_name(&candidate)) {
+            candidate = format!("{prefix}{position}Guard{suffix}");
+            suffix += 1;
+        }
+        candidate
+    }
+
+    pub(crate) fn do_while_statement(&mut self) -> Parsed {
+        // The private flag skips the first condition evaluation. Clear it
+        // before the body, so every path back to the condition tests it.
+        let first_token = self.position;
+        self.expect("do")?;
+        let mut statements = self.for_body()?.node_list("statements");
+        self.skip_newlines();
+        while self.kind(0) == TokenType::Comment {
+            statements.push(self.item()?);
+            self.skip_newlines();
+        }
+        self.expect("while")?;
+        self.expect("(")?;
+        let condition = self.expression()?;
+        self.expect(")")?;
+        if matches!(self.syntax.id, "javascript" | "typescript") {
+            self.accept(";");
+        } else {
+            self.expect(";")?;
+        }
+
+        let flag = self.private_loop_name("utDoFirst", first_token);
+        let initialize = Node::new("Declaration")
+            .with("name", flag.clone())
+            .with("value", number(1.0))
+            .with("mutable", true);
+        let clear = Node::new("Assignment")
+            .with("name", flag.clone())
+            .with("operator", "=")
+            .with("value", number(0.0));
+        statements.insert(0, clear);
+        let looped = Node::new("While")
+            .with(
+                "condition",
+                binary("or", binary("notEqual", name(flag), number(0.0)), condition),
+            )
+            .with("body", block(statements));
+        Ok(Node::new("Statements").with("statements", vec![initialize, looped]))
+    }
+
     pub(crate) fn for_statement(&mut self) -> Parsed {
         self.position += 1;
         let parenthesized = self.syntax.id != "go"
@@ -56,7 +125,7 @@ impl Parser {
             self.expect("(")?;
         }
         // C family: for (init; condition; update)
-        if self.tokens_until_block().any(|token| token.value == ";") {
+        if self.has_for_separators(parenthesized) {
             let initial = self.statement()?;
             let condition = self.expression()?;
             self.expect(";")?;
@@ -64,7 +133,7 @@ impl Parser {
             if parenthesized {
                 self.expect(")")?;
             }
-            let body = self.block()?;
+            let body = self.for_body()?;
             return counting_loop(initial, condition, update, body);
         }
         if self.syntax.id == "go" {
@@ -111,17 +180,23 @@ impl Parser {
 
     /// PHP: `foreach ($a as $x)`, D: `foreach (x; a)`, C#: `foreach (T x in a)`
     pub(crate) fn foreach_statement(&mut self) -> Parsed {
+        let first_token = self.position;
         self.position += 1;
         self.expect("(")?;
         let id = self.syntax.id;
+        let binding_start = self.position;
         self.skip_declarators();
         let first = self.expression()?;
+        let inferred = self.position == binding_start + 1;
         self.expect(match id {
             "php" => "as",
             "d" => ";",
             _ => "in",
         })?;
         let second = self.expression()?;
+        if id == "d" && self.accept("..") {
+            return self.d_for_range(first, second, inferred, first_token);
+        }
         self.expect(")")?;
         let body = self.block()?;
         let (element, array) = if id == "php" {
@@ -131,6 +206,49 @@ impl Parser {
         };
         let variable = element.str("name").unwrap_or_default().to_owned();
         Ok(for_each_node(variable, array, body))
+    }
+
+    fn d_for_range(
+        &mut self,
+        iterator: Node,
+        start: Node,
+        inferred: bool,
+        first_token: usize,
+    ) -> Parsed {
+        let end = self.expression()?;
+        let index = iterator
+            .str("name")
+            .filter(|_| inferred && iterator.is("Name"));
+        let valid_bound = |bound: &Node| {
+            bound
+                .number("value")
+                .is_some_and(|value| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value))
+        };
+        let Some(index) = index.filter(|_| {
+            literal_range_bound(&start, &end, &number(1.0), 0).is_some()
+                && valid_bound(&start)
+                && valid_bound(&end)
+        }) else {
+            return Err(GrammarError::syntax(
+                "D foreach ranges require an inferred value binding and literal signed 32-bit bounds",
+                self.current().line,
+            ));
+        };
+        self.expect(")")?;
+        let mut statements = self.block()?.node_list("statements");
+        // The loop variable is a fresh value copy, separate from the cursor.
+        let variable = self.private_loop_name("utDRange", first_token);
+        let copy = Node::new("Declaration")
+            .with("name", index)
+            .with("value", name(&variable))
+            .with("mutable", true);
+        statements.insert(0, copy);
+        let range = Range {
+            start,
+            end,
+            step: None,
+        };
+        Ok(counting_node(variable, range, block(statements)))
     }
 
     /// The words that declare a loop variable, or give its type, before it.
@@ -157,18 +275,28 @@ impl Parser {
         Ok(for_each_node(variable, array, body))
     }
 
-    /// Lua: `for i = first, last do ... end`
+    /// Lua: `for i = first, last [, stride] do ... end`
     pub(crate) fn numeric_for(&mut self, variable: String) -> Parsed {
         self.expect("=")?;
         let start = self.expression()?;
         self.expect(",")?;
         let last = self.expression()?;
+        let step = if self.accept(",") {
+            Some(self.expression()?)
+        } else {
+            None
+        };
+        let end = if let Some(stride) = &step {
+            number(
+                lua_range_bound(&start, &last, stride, false)
+                    .ok_or_else(|| GrammarError::syntax(LUA_RANGE_ERROR, self.current().line))?,
+            )
+        } else {
+            add(last, number(1.0))
+        };
         let body = self.block()?;
         self.close_keyword_block()?;
-        let range = Range {
-            start,
-            end: add(last, number(1.0)),
-        };
+        let range = Range { start, end, step };
         Ok(counting_node(variable, range, body))
     }
 
@@ -187,7 +315,7 @@ impl Parser {
         if opener == "(" || parenthesized {
             self.expect(")")?;
         }
-        let body = self.block()?;
+        let body = self.for_body()?;
         self.close_keyword_block()?;
         Ok(match range {
             Over::Array(array) => for_each_node(variable, array, body),
@@ -195,41 +323,69 @@ impl Parser {
         })
     }
 
-    /// Ruby: `(first..last).each do |variable| ... end`
-    pub(crate) fn is_range_each(&self) -> bool {
-        if !self.is("(") {
-            return false;
+    /// JavaScript and TypeScript can use one statement in place of a block.
+    fn for_body(&mut self) -> Parsed {
+        if !matches!(self.syntax.id, "javascript" | "typescript") {
+            return self.block();
         }
-        let mut depth = 0;
-        for offset in 0.. {
-            let token = self.peek(offset);
-            if matches!(token.kind, TokenType::End | TokenType::Newline) {
-                return false;
-            }
-            if token.value == "(" {
-                depth += 1;
-            }
-            if token.value == ")" {
-                depth -= 1;
-                if depth == 0 {
-                    return self.is_at(".", offset + 1) && self.is_at("each", offset + 2);
-                }
-            }
+        let mut statements = Vec::new();
+        self.skip_newlines();
+        while self.kind(0) == TokenType::Comment {
+            statements.push(self.item()?);
+            self.skip_newlines();
         }
-        false
-    }
-
-    pub(crate) fn range_each(&mut self) -> Parsed {
-        self.expect("(")?;
-        let Over::Range(range) = self.range_expression(false)? else {
+        if self.is("{") {
+            statements.extend(self.block()?.node_list("statements"));
+        } else if self.is("let") || self.is("const") {
             return Err(GrammarError::syntax(
-                "Expected a range",
+                "A lexical declaration requires a block",
                 self.current().line,
             ));
-        };
-        for word in [")", ".", "each", "do", "|"] {
-            self.expect(word)?;
+        } else if !self.accept(";") {
+            let body = self.statement()?;
+            if body.is("Statements") {
+                statements.extend(body.node_list("statements"));
+            } else {
+                statements.push(body);
+            }
         }
+        Ok(block(statements))
+    }
+
+    /// Ruby range and numeric iteration methods with blocks.
+    pub(crate) fn ruby_loop_method(&self) -> Option<&'static str> {
+        let receiver = self.closing_parenthesis(0)?;
+        if !self.is_at(".", receiver + 1) {
+            return None;
+        }
+        if self.is_at("each", receiver + 2) {
+            return Some("each");
+        }
+        if self.is_at("step", receiver + 2) {
+            let arguments_end = self.closing_parenthesis(receiver + 3)?;
+            return self.is_at("do", arguments_end + 1).then_some("step");
+        }
+        None
+    }
+
+    pub(crate) fn ruby_loop(&mut self, method: &str) -> Parsed {
+        self.expect("(")?;
+        let range = if method == "step" {
+            self.ruby_stepped_range()?
+        } else {
+            let Over::Range(range) = self.range_expression(false)? else {
+                return Err(GrammarError::syntax(
+                    "Expected a range",
+                    self.current().line,
+                ));
+            };
+            for word in [")", ".", "each"] {
+                self.expect(word)?;
+            }
+            range
+        };
+        self.expect("do")?;
+        self.expect("|")?;
         let variable = self.expect_name()?;
         self.expect("|")?;
         let body = self.block()?;
@@ -237,15 +393,65 @@ impl Parser {
         Ok(counting_node(variable, range, body))
     }
 
-    pub(crate) fn tokens_until_block(&self) -> impl Iterator<Item = &Token> {
-        self.tokens[self.position.min(self.tokens.len() - 1)..]
-            .iter()
-            .take_while(|token| {
-                !matches!(token.kind, TokenType::End | TokenType::Newline) && token.value != "{"
-            })
+    fn ruby_stepped_range(&mut self) -> Parsed<Range> {
+        let start = self.binary(ADDITIVE)?;
+        let operator = self.value(0);
+        let range = matches!(operator, ".." | "...");
+        let adjustment = i64::from(operator != "...");
+        let last = if range {
+            self.position += 1;
+            Some(self.binary(ADDITIVE)?)
+        } else {
+            None
+        };
+        for word in [")", ".", "step", "("] {
+            self.expect(word)?;
+        }
+        let last = if let Some(last) = last {
+            last
+        } else {
+            let last = self.expression()?;
+            self.expect(",")?;
+            last
+        };
+        let step = self.expression()?;
+        self.expect(")")?;
+        let end = literal_range_bound(&start, &last, &step, adjustment)
+            .filter(|_| !range || step.number("value").is_some_and(|stride| stride > 0.0))
+            .ok_or_else(|| GrammarError::syntax(RUBY_RANGE_ERROR, self.current().line))?;
+        Ok(Range {
+            start,
+            end: number(end),
+            step: Some(step),
+        })
+    }
+
+    fn has_for_separators(&self, parenthesized: bool) -> bool {
+        let mut nested = 0;
+        for token in &self.tokens[self.position.min(self.tokens.len() - 1)..] {
+            match (token.kind, token.value.as_str()) {
+                (TokenType::End | TokenType::Newline, _) | (TokenType::Symbol, "{") => break,
+                (TokenType::Symbol, ")") if parenthesized && nested == 0 => break,
+                (TokenType::Symbol, ";") if nested == 0 => return true,
+                (TokenType::Symbol, "(") => nested += 1,
+                (TokenType::Symbol, ")") => nested -= 1,
+                _ => continue,
+            }
+        }
+        false
     }
 
     pub(crate) fn for_update(&mut self) -> Parsed<Update> {
+        if self.syntax.id != "go"
+            && let Some(operator) = step_operator(self.value(0))
+        {
+            self.position += 1;
+            return Ok(Update {
+                name: self.expect_name()?,
+                operator: operator.to_owned(),
+                value: number(1.0),
+            });
+        }
         let name = self.expect_name()?;
         let written = self.next_value()?;
         if let Some(operator) = step_operator(&written) {
@@ -271,7 +477,224 @@ impl Parser {
     fn is_range_operator(&self) -> bool {
         let value = self.value(0);
         ["until", "..<", "...", "..", "..=", "to"].contains(&value)
+            || (value == "downTo" && self.syntax.id == "kotlin")
             || (value == ":" && ["julia", "r"].contains(&self.syntax.id))
+    }
+
+    fn kotlin_progression(
+        &mut self,
+        start: &Node,
+        operator: &str,
+        last: &Node,
+    ) -> Parsed<Option<(f64, f64)>> {
+        if self.syntax.id != "kotlin" || !matches!(operator, ".." | "..<" | "until" | "downTo") {
+            return Ok(None);
+        }
+        let descending = operator == "downTo";
+        let stride = if self.accept("step") {
+            self.binary(ADDITIVE)?
+        } else if descending {
+            number(1.0)
+        } else {
+            return Ok(None);
+        };
+        let (limit, magnitude) = kotlin_range_bound(start, last, &stride, 0)
+            .zip(stride.number("value").filter(|step| *step > 0.0))
+            .ok_or_else(|| GrammarError::syntax(KOTLIN_RANGE_ERROR, self.current().line))?;
+        let direction = if descending { -1.0 } else { 1.0 };
+        let adjustment = if matches!(operator, "until" | "..<") {
+            0.0
+        } else {
+            direction
+        };
+        Ok(Some((limit as f64 + adjustment, direction * magnitude)))
+    }
+
+    fn swift_stride(&mut self) -> Parsed<Over> {
+        self.position += 3;
+        self.expect("(")?;
+        self.expect("from")?;
+        self.expect(":")?;
+        let start = self.expression()?;
+        self.expect(",")?;
+        let inclusive = self.accept("through");
+        if !inclusive {
+            self.expect("to")?;
+        }
+        self.expect(":")?;
+        let last = self.expression()?;
+        self.expect(",")?;
+        self.expect("by")?;
+        self.expect(":")?;
+        let step = self.expression()?;
+        self.expect(")")?;
+        let end = literal_range_bound(&start, &last, &step, i64::from(inclusive))
+            .ok_or_else(|| GrammarError::syntax(SWIFT_RANGE_ERROR, self.current().line))?;
+        Ok(Over::Range(Range {
+            start,
+            end: number(end),
+            step: Some(step),
+        }))
+    }
+
+    fn rust_step_reversed(&self) -> Option<bool> {
+        if self.syntax.id != "rust" {
+            return None;
+        }
+        let receiver = self.closing_parenthesis(0)?;
+        if !self.is_at(".", receiver + 1) {
+            return None;
+        }
+        if self.is_at("step_by", receiver + 2) {
+            return Some(false);
+        }
+        ["rev", "(", ")"]
+            .into_iter()
+            .enumerate()
+            .all(|(offset, word)| self.is_at(word, receiver + 2 + offset))
+            .then_some(true)
+    }
+
+    fn rust_range_literal(&mut self, suffix: &str) -> Parsed<i64> {
+        let sign = if self.accept("-") { -1 } else { 1 };
+        let token = self.next()?;
+        let value = token.value.parse::<i64>().ok().filter(|value| {
+            token.kind == TokenType::Number
+                && token
+                    .rust_integer_suffix
+                    .is_none_or(|written| written == suffix)
+                && (0..=MAX_SAFE_INTEGER as i64).contains(value)
+        });
+        value
+            .map(|value| value * sign)
+            .ok_or_else(|| GrammarError::syntax(RUST_RANGE_ERROR, token.line))
+    }
+
+    fn rust_stepped_range(&mut self, reversed: bool) -> Parsed<Over> {
+        self.expect("(")?;
+        let first = self.rust_range_literal("i64")?;
+        let inclusive = self.accept("..=");
+        if !inclusive {
+            self.expect("..")?;
+        }
+        let last = self.rust_range_literal("i64")?;
+        self.expect(")")?;
+        if reversed {
+            for word in [".", "rev", "(", ")"] {
+                self.expect(word)?;
+            }
+        }
+        let magnitude = if !reversed || self.is(".") {
+            for word in [".", "step_by", "("] {
+                self.expect(word)?;
+            }
+            let magnitude = self.rust_range_literal("usize")?;
+            self.expect(")")?;
+            magnitude
+        } else {
+            1
+        };
+        let (start, end, direction) = if reversed {
+            (last - i64::from(!inclusive), first - 1, -1)
+        } else {
+            (first, last + i64::from(inclusive), 1)
+        };
+        let stride = rust_stride(&number(magnitude as f64))
+            .filter(|_| {
+                [start, end]
+                    .into_iter()
+                    .all(|value| value.abs() <= MAX_SAFE_INTEGER as i64)
+            })
+            .ok_or_else(|| GrammarError::syntax(RUST_RANGE_ERROR, self.current().line))?;
+        Ok(Over::Range(Range {
+            start: number(start as f64),
+            end: number(end as f64),
+            step: Some(number((direction * stride) as f64)),
+        }))
+    }
+
+    fn nim_countdown(&mut self) -> Parsed<Over> {
+        for token in NIM_COUNTDOWN {
+            self.expect(token)?;
+        }
+        let start = self.expression()?;
+        self.expect(",")?;
+        let last = self.expression()?;
+        let stride = if self.accept(",") {
+            self.expression()?
+        } else {
+            number(1.0)
+        };
+        self.expect(")")?;
+        let magnitude = integer_literal(&stride)
+            .filter(|value| *value > 0)
+            .ok_or_else(|| {
+                GrammarError::syntax(
+                    "Nim countdown requires a positive literal integer stride",
+                    self.current().line,
+                )
+            })?;
+        let step = number(-magnitude as f64);
+        let end = literal_range_bound(&start, &last, &step, 1).ok_or_else(|| {
+            GrammarError::syntax(
+                "Nim countdown requires a safe literal range",
+                self.current().line,
+            )
+        })?;
+        Ok(Over::Range(Range {
+            start,
+            end: number(end),
+            step: Some(step),
+        }))
+    }
+
+    fn r_sequence_guard(&self) -> Option<bool> {
+        if self.syntax.id != "r" {
+            return None;
+        }
+        let matches = |tokens: &[&str], offset| {
+            tokens
+                .iter()
+                .enumerate()
+                .all(|(index, token)| self.is_at(token, offset + index))
+        };
+        if matches(&R_SEQUENCE, 0) {
+            return Some(false);
+        }
+        (matches(&R_EMPTY_GUARD, 0) && matches(&R_SEQUENCE, R_EMPTY_GUARD.len())).then_some(true)
+    }
+
+    fn r_stepped_range(&mut self, guarded: bool) -> Parsed<Over> {
+        self.position += R_SEQUENCE.len() + if guarded { R_EMPTY_GUARD.len() } else { 0 };
+        let start = self.expression()?;
+        self.expect(",")?;
+        let last = self.expression()?;
+        self.expect(",")?;
+        if self.accept("by") {
+            self.expect("=")?;
+        }
+        let step = self.expression()?;
+        self.expect(")")?;
+        if guarded {
+            for token in ["else", "base", "::", "integer", "(", ")"] {
+                self.expect(token)?;
+            }
+        }
+        let end = r_range_bound(&start, &last, &step, true)
+            .filter(|_| {
+                guarded
+                    == empty_r_range(
+                        start.number("value").unwrap_or_default(),
+                        last.number("value").unwrap_or_default(),
+                        step.number("value").unwrap_or_default(),
+                    )
+            })
+            .ok_or_else(|| GrammarError::syntax(R_RANGE_ERROR, self.current().line))?;
+        Ok(Over::Range(Range {
+            start,
+            end: number(end),
+            step: Some(step),
+        }))
     }
 
     /// The range a loop counts over, or the array when the loop visits its
@@ -280,9 +703,54 @@ impl Parser {
         if is_array {
             return Ok(Over::Array(self.expression()?));
         }
+        if let Some(guarded) = self.r_sequence_guard() {
+            return self.r_stepped_range(guarded);
+        }
+        if self.syntax.id == "swift"
+            && self.syntax.version != Some("1")
+            && self.is("Swift")
+            && self.is_at(".", 1)
+            && self.is_at("stride", 2)
+        {
+            return self.swift_stride();
+        }
+        if self.syntax.id == "nim"
+            && NIM_COUNTDOWN
+                .iter()
+                .enumerate()
+                .all(|(index, token)| self.is_at(token, index))
+        {
+            return self.nim_countdown();
+        }
+        if let Some(reversed) = self.rust_step_reversed() {
+            return self.rust_stepped_range(reversed);
+        }
         if self.accept("range") {
             self.expect("(")?;
             let first = self.expression()?;
+            if self.syntax.id == "python" {
+                let mut rest = Vec::with_capacity(2);
+                while rest.len() < 2 && self.accept(",") && !self.is(")") {
+                    rest.push(self.expression()?);
+                }
+                if rest.len() == 2 {
+                    self.accept(",");
+                }
+                self.expect(")")?;
+                let mut rest = rest.into_iter();
+                return Ok(Over::Range(match rest.next() {
+                    Some(end) => Range {
+                        start: first,
+                        end,
+                        step: rest.next(),
+                    },
+                    None => Range {
+                        start: number(0.0),
+                        end: first,
+                        step: None,
+                    },
+                }));
+            }
             let second = if self.accept(",") {
                 Some(self.expression()?)
             } else {
@@ -290,19 +758,58 @@ impl Parser {
             };
             self.expect(")")?;
             return Ok(Over::Range(match second {
-                Some(end) => Range { start: first, end },
+                Some(end) => Range {
+                    start: first,
+                    end,
+                    step: None,
+                },
                 None => Range {
                     start: number(0.0),
                     end: first,
+                    step: None,
                 },
             }));
         }
-        let start = self.binary(ADDITIVE)?;
+        let start = match self.perl_array_reference()? {
+            Some(array) => array,
+            None => self.binary(ADDITIVE)?,
+        };
         if !self.is_range_operator() {
             return Ok(Over::Array(start));
         }
         let operator = self.next_value()?;
         let last = self.binary(ADDITIVE)?;
+        if let Some((end, step)) = self.kotlin_progression(&start, &operator, &last)? {
+            return Ok(Over::Range(Range {
+                start,
+                end: number(end),
+                step: Some(number(step)),
+            }));
+        }
+        if self.syntax.id == "scala"
+            && matches!(operator.as_str(), "to" | "until")
+            && self.accept("by")
+        {
+            let step = self.binary(ADDITIVE)?;
+            let end = scala_range_end(&start, &last, &step, operator == "to")
+                .ok_or_else(|| GrammarError::syntax(SCALA_RANGE_ERROR, self.current().line))?;
+            return Ok(Over::Range(Range {
+                start,
+                end: number(end as f64),
+                step: Some(step),
+            }));
+        }
+        if operator == ":" && self.syntax.id == "julia" && self.accept(":") {
+            let step = last;
+            let last = self.binary(ADDITIVE)?;
+            let bound = literal_range_bound(&start, &last, &step, 1)
+                .ok_or_else(|| GrammarError::syntax(JULIA_RANGE_ERROR, self.current().line))?;
+            return Ok(Over::Range(Range {
+                start,
+                end: number(bound),
+                step: Some(step),
+            }));
+        }
         let inclusive = |last: Node| add(last, number(1.0));
         let end = match operator.as_str() {
             "until" | "..<" => last,
@@ -318,7 +825,11 @@ impl Parser {
                 ));
             }
         };
-        Ok(Over::Range(Range { start, end }))
+        Ok(Over::Range(Range {
+            start,
+            end,
+            step: None,
+        }))
     }
 }
 
@@ -334,13 +845,19 @@ fn counting_node(variable: String, range: Range, body: Node) -> Node {
         .with("variable", variable)
         .with("start", range.start)
         .with("end", range.end)
+        .with_opt("step", range.step)
         .with("body", body)
 }
 
 /// `for (i = a; i < b; i++)` is a counting loop. Every other C-style loop
 /// becomes its initial assignment followed by a while loop that ends with
 /// the update.
-fn counting_loop(initial: Node, condition: Node, update: Update, body: Node) -> Parsed {
+pub(in crate::formal) fn counting_loop(
+    initial: Node,
+    condition: Node,
+    update: Update,
+    body: Node,
+) -> Parsed {
     let variable = initial.str("name").unwrap_or_default().to_owned();
     let declares = initial.is("Declaration") || initial.is("Assignment");
     let operator = condition.str("operator").unwrap_or_default();
@@ -355,6 +872,7 @@ fn counting_loop(initial: Node, condition: Node, update: Update, body: Node) -> 
         && update.value.is("Number")
         && update.value.number("value") == Some(1.0);
     if !counts {
+        crate::formal::loop_control::reject_continue_before_update(&body)?;
         let start = if initial.is("Declaration") {
             Node::new("Assignment")
                 .with("name", variable)

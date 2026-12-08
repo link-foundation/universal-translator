@@ -19,7 +19,12 @@ import {
   nativeHostCalls,
   nativeIoEmitter,
 } from './machine-native-io.js';
-import { managedHostCall, managedHostEntry } from './machine-managed-io.js';
+import {
+  cilErrorStream,
+  cilWriteError,
+  managedHostCall,
+  managedHostEntry,
+} from './machine-managed-io.js';
 import { writeArm64, writeGas } from './machine-assembly.js';
 import { writeLlvm } from './machine-llvm.js';
 import {
@@ -209,6 +214,7 @@ function nasmProcedure(item, texts) {
       ...(item.calls.get(name) ? ['push rax'] : []),
     ],
     return: () => ['pop rax', 'leave', 'ret'],
+    trap: () => ['ud2'],
     'return-nothing': () =>
       item.name === 'main'
         ? ['xor eax, eax', 'leave', 'ret']
@@ -290,7 +296,7 @@ function writeNasm(program) {
   const returns = new Map(
     program.functions.map((item) => [item.name, item.returns])
   );
-  const host = nativeHostCalls(program);
+  const host = nativeHostCalls(program, 'nasm');
   const procedures = [...program.functions, program.main].map((item) =>
     nasmProcedure({ ...item, calls: returns, host }, textLabel)
   );
@@ -316,7 +322,7 @@ function writeNasm(program) {
       ...(arrays ? ['extern malloc'] : []),
       'global main',
       '',
-      'section .data',
+      host.includes('print_error_text') ? 'section .rodata' : 'section .data',
       'integer_format: db "%lld", 0',
       'text_format: db "%s", 0',
       'newline_format: db 10, 0',
@@ -388,6 +394,17 @@ const jvmType = (type) =>
   ({ real: 'D', array: '[J', 'array<text>': '[J', 'array<real>': '[D' })[
     type
   ] ?? 'J';
+// JVM method arguments use one local slot for a reference and two for J or D.
+export function jvmParameterLayout(descriptors, base) {
+  let localsBase = base;
+  const slots = descriptors.map((type) => {
+    const index = localsBase;
+    localsBase += type.startsWith('[') ? 1 : 2;
+    return index;
+  });
+  return { slots, localsBase };
+}
+
 const realLiteral = (value) => {
   const [mantissa, exponent] = String(value).split('e');
   const decimal = mantissa.includes('.') ? mantissa : `${mantissa}.0`;
@@ -463,6 +480,7 @@ function cilMethod(item, signatures, initializeArguments) {
     'compare-jump': (relation, label) => [`${cilJumps[relation]} ${label}`],
     call: (callee) => [`call ${signatures.get(callee)}`],
     return: () => ['ret'],
+    trap: () => ['ldnull', 'throw'],
     'return-nothing': () => ['ret'],
     'print-integer': () => [
       'call void [System.Console]System.Console::Write(int64)',
@@ -470,6 +488,11 @@ function cilMethod(item, signatures, initializeArguments) {
     'print-text': (text) => [
       `ldstr ${cilText(text)}`,
       'call void [System.Console]System.Console::Write(string)',
+    ],
+    'print-error-text': (text) => [
+      cilErrorStream,
+      `ldstr ${cilText(text)}`,
+      cilWriteError('Write'),
     ],
     'text-value': (text) => [
       `ldstr ${cilText(text)}`,
@@ -493,7 +516,7 @@ function cilMethod(item, signatures, initializeArguments) {
   };
   const body = [
     ...(isMain ? ['.entrypoint'] : []),
-    `.maxstack ${Math.max(item.maxDepth, 1)}`,
+    `.maxstack ${Math.max(item.maxDepth, item.code.some(([op]) => op === 'print-error-text') ? 2 : 1)}`,
     ...(locals.length ? [`.locals init (${locals.join(', ')})`] : []),
     ...machineTypeComment(item, '//', true),
     ...(hostEntry ? managedHostEntry('cil') : []),
@@ -622,8 +645,12 @@ function jvmText(text) {
 
 function jvmMethod(item, descriptors, initializeArguments) {
   const isMain = item.name === 'main';
-  const base = isMain ? 1 : 0;
-  const slot = (index) => base + 2 * index;
+  const { slots, localsBase } = jvmParameterLayout(
+    item.slotTypes.slice(0, item.parameterCount).map(jvmType),
+    isMain ? 1 : 0
+  );
+  const slot = (index) =>
+    slots[index] ?? localsBase + 2 * (index - item.parameterCount);
   // Arrays are references, loaded with aload; integers are longs.
   const prefix = (index) =>
     ({ D: 'd', J: 'l' })[jvmType(item.slotTypes[index])] ?? 'a';
@@ -649,6 +676,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
     ],
     call: (callee) => [`invokestatic Program/${descriptors.get(callee)}`],
     return: () => [item.returnType === 'real' ? 'dreturn' : 'lreturn'],
+    trap: () => ['aconst_null', 'athrow'],
     'return-nothing': () => ['return'],
     'print-integer': () => [
       `getstatic ${printStream}`,
@@ -658,6 +686,11 @@ function jvmMethod(item, descriptors, initializeArguments) {
     ],
     'print-text': (text) => [
       `getstatic ${printStream}`,
+      `ldc ${jvmText(text)}`,
+      'invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V',
+    ],
+    'print-error-text': (text) => [
+      'getstatic java/lang/System/err Ljava/io/PrintStream;',
       `ldc ${jvmText(text)}`,
       'invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V',
     ],
@@ -684,7 +717,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
   };
   const body = [
     `.limit stack ${2 * item.maxDepth + 3}`,
-    `.limit locals ${base + 2 * item.slotCount}`,
+    `.limit locals ${slot(item.slotCount)}`,
     ...item.slotNames.map(
       (slotName, index) =>
         `.var ${slot(index)} is ${jasminName(slotName)} ${jvmType(item.slotTypes[index])}`

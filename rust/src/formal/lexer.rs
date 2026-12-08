@@ -71,6 +71,7 @@ pub struct Token {
     pub span: Option<(usize, usize)>,
     /// Entire source spelling, including comment markers and quote delimiters.
     pub raw_span: Option<(usize, usize)>,
+    pub rust_integer_suffix: Option<&'static str>,
 }
 
 impl Token {
@@ -80,6 +81,42 @@ impl Token {
         let empty = self.value.is_empty() || (self.kind == TokenType::Dedent && self.value == "0");
         if empty { self.kind.word() } else { &self.value }
     }
+}
+
+/// Bash command substitution inside double quotes has its own quoting context.
+pub(crate) fn bash_delimiter_end(
+    characters: impl Iterator<Item = (usize, char)>,
+    delimiter: char,
+) -> Option<usize> {
+    let mut characters = characters.peekable();
+    let mut pending = vec![(delimiter, true)];
+    while let Some((end, character)) = characters.next() {
+        let (context, escapes) = *pending.last()?;
+        if character == '\\' && escapes {
+            characters.next();
+        } else if character == context {
+            pending.pop();
+            if pending.is_empty() {
+                return Some(end);
+            }
+        } else if matches!(context, ')' | '"') {
+            let next = characters.peek().map(|(_, next)| *next);
+            match (context, character, next) {
+                (_, '$', Some('(')) => {
+                    pending.push((')', true));
+                    characters.next();
+                }
+                (')', '$', Some('\'')) => {
+                    pending.push(('\'', true));
+                    characters.next();
+                }
+                (')', '(', _) => pending.push((')', true)),
+                (')', '"' | '\'', _) => pending.push((character, character == '"')),
+                _ => {}
+            }
+        }
+    }
+    None
 }
 
 /// Text between quotes. Most languages escape with a backslash; Pascal, Ada,
@@ -92,6 +129,7 @@ fn read_quoted(
     line: usize,
     doubled: bool,
     triple: bool,
+    multiline: bool,
 ) -> Result<(String, usize), GrammarError> {
     let width = if triple { 3 } else { 1 };
     let mut index = start + width;
@@ -110,7 +148,7 @@ fn read_quoted(
             raw.extend(&source[index..(index + 2).min(source.len())]);
             index += 2;
         } else {
-            if source[index] == '\n' && quote != '`' && !triple {
+            if source[index] == '\n' && !multiline {
                 return Err(GrammarError::syntax("Unterminated text literal", line));
             }
             raw.push(source[index]);
@@ -126,6 +164,50 @@ fn read_quoted(
 /// Replace escape sequences such as `\n` and `\u{1F600}` with the characters
 /// they stand for. An unknown escape stands for the escaped character.
 pub fn decode_escapes(raw: &str) -> String {
+    decode_escapes_for(raw, "")
+}
+
+/// Zig hex escapes are bytes, so their UTF-8 validity is determined together.
+pub(super) fn zig_text(mut raw: &str) -> Option<String> {
+    let mut bytes = Vec::with_capacity(raw.len());
+    while let Some((literal, escape)) = raw.split_once('\\') {
+        bytes.extend(literal.as_bytes());
+        let (kind, remainder) = escape.split_at_checked(1)?;
+        raw = match kind {
+            "x" => {
+                let (hex, rest) = remainder.split_at_checked(2)?;
+                if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    return None;
+                }
+                bytes.push(u8::from_str_radix(hex, 16).ok()?);
+                rest
+            }
+            "u" => {
+                let (hex, rest) = remainder.strip_prefix('{')?.split_once('}')?;
+                if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    return None;
+                }
+                let scalar = char::from_u32(u32::from_str_radix(hex, 16).ok()?)?;
+                bytes.extend(scalar.encode_utf8(&mut [0; 4]).as_bytes());
+                rest
+            }
+            "n" | "r" | "t" | "\\" | "\"" | "'" => {
+                bytes.push(match kind {
+                    "n" => b'\n',
+                    "r" => b'\r',
+                    "t" => b'\t',
+                    _ => kind.as_bytes()[0],
+                });
+                remainder
+            }
+            _ => return None,
+        };
+    }
+    bytes.extend(raw.as_bytes());
+    String::from_utf8(bytes).ok()
+}
+
+pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
     let characters: Vec<char> = raw.chars().collect();
     let mut result = String::new();
     let mut index = 0;
@@ -134,7 +216,16 @@ pub fn decode_escapes(raw: &str) -> String {
         let following = characters.get(index + 1).copied();
         match following {
             Some(code) if character == '\\' && code != '\n' && code != '\r' => {
-                if let Some((decoded, length)) = unicode_escape(&characters[index + 1..]) {
+                let rest = &characters[index + 1..];
+                let escape =
+                    if matches!(language, "lua" | "cpp") && rest.starts_with(&['0', '0', '0']) {
+                        Some(('\0', 3))
+                    } else if matches!(language, "javascript" | "typescript") {
+                        utf16_escape(rest).or_else(|| unicode_escape(rest))
+                    } else {
+                        unicode_escape(rest)
+                    };
+                if let Some((decoded, length)) = escape {
                     result.push(decoded);
                     index += 1 + length;
                     continue;
@@ -155,6 +246,27 @@ pub fn decode_escapes(raw: &str) -> String {
         }
     }
     result
+}
+
+/// Fixed-width `uHHHH`; a high surrogate needs a second escaped unit.
+fn utf16_escape(rest: &[char]) -> Option<(char, usize)> {
+    fn unit(escape: &[char]) -> Option<u16> {
+        let digits = escape.strip_prefix(&['u'])?.get(..4)?;
+        digits.iter().try_fold(0u16, |value, digit| {
+            Some(value * 16 + digit.to_digit(16)? as u16)
+        })
+    }
+
+    let first = unit(rest)?;
+    if let Some(scalar) = char::from_u32(u32::from(first)) {
+        return Some((scalar, 5));
+    }
+    if !(0xD800..=0xDBFF).contains(&first) || rest.get(5) != Some(&'\\') {
+        return None;
+    }
+    let second = unit(rest.get(6..)?)?;
+    let scalar = char::decode_utf16([first, second]).next()?.ok()?;
+    Some((scalar, 11))
 }
 
 /// `u{hex}` at the start of `rest`: the character and the length consumed.
@@ -478,6 +590,7 @@ impl<'a> Lexer<'a> {
             block: false,
             span: None,
             raw_span: None,
+            rust_integer_suffix: None,
         });
     }
 
@@ -718,8 +831,22 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
-    /// Preprocessor lines such as `#include <stdio.h>`.
+    /// Preprocessor lines and supported SQLite shell commands.
     fn directive(&mut self) -> bool {
+        if self.syntax.id == "sql"
+            && self.column() == 0
+            && (self.starts_with(".separator", self.index)
+                || self.starts_with(".output", self.index))
+        {
+            let stop = self.until_line_end();
+            let command = self.slice(self.index, stop);
+            self.push(
+                TokenType::Directive,
+                command.trim_end_matches([' ', '\t', '\r']),
+            );
+            self.index = stop;
+            return true;
+        }
         let runtime = super::dialects::OBJC_RUNTIME_HEADER;
         if self.syntax.id == "objc" && self.starts_with(runtime, self.index) {
             let end = self.index + runtime.chars().count();
@@ -785,7 +912,34 @@ impl<'a> Lexer<'a> {
                 .source
                 .get(start..start + 3)
                 .is_some_and(|part| part.iter().all(|c| *c == quote));
-        let (raw, end) = read_quoted(&self.source, start, quote, self.line, doubled, triple)?;
+        let multiline = triple || quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
+        let raw_gml = self.syntax.id == "gml" && prefix.is_none();
+        let (raw, end) = if self.syntax.id == "bash" && quote == '"' {
+            let indexes =
+                (start + 1..self.source.len()).map(|index| (index + 1, self.source[index]));
+            let end = bash_delimiter_end(indexes, quote)
+                .ok_or_else(|| GrammarError::syntax("Unterminated Bash text literal", self.line))?;
+            (self.slice(start + 1, end - 1), end)
+        } else if raw_gml {
+            let contents = &self.source[start + 1..];
+            let width = contents
+                .iter()
+                .position(|character| *character == quote)
+                .ok_or_else(|| {
+                    GrammarError::syntax("Unterminated GameMaker text literal", self.line)
+                })?;
+            (contents[..width].iter().collect(), start + width + 2)
+        } else {
+            read_quoted(
+                &self.source,
+                start,
+                quote,
+                self.line,
+                doubled,
+                triple,
+                multiline,
+            )?
+        };
         let style = interpolation_style(self.syntax, quote, prefix);
         let kind = if self.syntax.id == "sql" && quote == '"' {
             TokenType::Name
@@ -794,7 +948,7 @@ impl<'a> Lexer<'a> {
         };
         self.push_text(kind, &raw, Some(quote), style);
         // Doubled quotes are already read, so the text has no escapes left.
-        self.tokens.last_mut().expect("pushed").decoded = doubled;
+        self.tokens.last_mut().expect("pushed").decoded = doubled || raw_gml;
         self.line += raw.matches('\n').count();
         self.index = end;
         Ok(true)
@@ -824,11 +978,29 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
-        let suffix = self.syntax.number_suffix.or(self.syntax.long_suffix);
+        let rust_suffix = self.rust_integer_suffix(&value);
+        if let Some(token) = self.tokens.last_mut() {
+            token.rust_integer_suffix = rust_suffix;
+        }
+        let suffix = rust_suffix
+            .or(self.syntax.number_suffix)
+            .or(self.syntax.long_suffix);
         if let Some(suffix) = suffix.filter(|suffix| self.starts_with(suffix, self.index)) {
             self.index += suffix.chars().count();
         }
         true
+    }
+
+    fn rust_integer_suffix(&self, value: &str) -> Option<&'static str> {
+        if self.syntax.id != "rust" || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        ["i64", "usize"].into_iter().find(|suffix| {
+            self.starts_with(suffix, self.index)
+                && !self
+                    .at(suffix.len())
+                    .is_some_and(|next| next == '_' || next.is_alphanumeric())
+        })
     }
 
     /// Names, including Rust macro names such as `println!` (but not `x != y`).

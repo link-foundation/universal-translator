@@ -16,6 +16,8 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { loopControlAction } from '../loop-control.js';
+import { standardErrorOutput } from '../standard-error.js';
 import { commentNode, defaultValues } from './shared.js';
 import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
@@ -34,6 +36,8 @@ const keywords = new Set([
   'return',
   'for',
   'while',
+  'break',
+  'continue',
   'fun',
   'def',
   'partial',
@@ -102,6 +106,12 @@ const statementParser = (Base) =>
       if (this.is('for')) {
         return this.forStatement();
       }
+      const action = loopControlAction('lean', this.peek().value);
+      if (action) {
+        this.next();
+        this.endStatement();
+        return node('LoopControl', { action });
+      }
       if (this.is('return')) {
         this.next();
         const value = this.isStatementEnd() ? undefined : this.expression();
@@ -112,7 +122,7 @@ const statementParser = (Base) =>
         return this.printStatement();
       }
       // `pure ()` is an empty block.
-      if (this.is('pure') && this.is('(', 1) && this.is(')', 2)) {
+      if (this.isPureUnit()) {
         this.position += 3;
         this.endStatement();
         return node('Statements', { statements: [] });
@@ -123,19 +133,40 @@ const statementParser = (Base) =>
     }
 
     isPrint() {
+      const start = this.is('_root_') && this.is('.', 1) ? 2 : 0;
       return (
-        this.is('IO') &&
-        this.is('.', 1) &&
-        ['println', 'print'].includes(this.peek(2).value)
+        this.is('IO', start) &&
+        this.is('.', start + 1) &&
+        ['println', 'print', 'eprintln', 'eprint'].includes(
+          this.peek(start + 2).value
+        )
       );
     }
 
-    // IO.println value and IO.print value.
+    isPureUnit() {
+      return this.is('pure') && this.is('(', 1) && this.is(')', 2);
+    }
+
+    // Lean writes literal diagnostics with IO.eprintln and IO.eprint.
     printStatement() {
-      const newline = this.peek(2).value === 'println';
+      if (this.is('_root_')) {
+        this.position += 2;
+      }
+      const token = this.peek(2);
+      const newline = token.value.endsWith('ln');
+      const error = token.value.startsWith('e');
       this.position += 3;
       const value = this.atom();
       this.endStatement();
+      if (error) {
+        if (value.kind !== 'Text') {
+          throw new SyntaxError(
+            'Lean standard error requires literal text',
+            token.line
+          );
+        }
+        return standardErrorOutput(value.value, newline);
+      }
       return node('Print', { value, newline });
     }
 
@@ -528,11 +559,9 @@ const parser = (Base) =>
         this.expect('.');
         this.expect('run');
       }
-      const isDoBlock = identity || io || this.is('do');
-      const body = isDoBlock
-        ? this.doDefinition()
-        : this.natDefinition(parameters);
-      if (!isDoBlock && returnType === 'Nat') {
+      const natMatch = !identity && !io && !this.is('do');
+      const body = this.definitionBody(parameters, identity, io, returnType);
+      if (natMatch && returnType === 'Nat') {
         returnType = 'integer';
       }
       return node('Function', {
@@ -541,6 +570,21 @@ const parser = (Base) =>
         returnType,
         body,
       });
+    }
+
+    definitionBody(parameters, identity, io, returnType) {
+      if (!identity && io && returnType === 'nothing') {
+        if (this.isPrint()) {
+          return block([this.printStatement()]);
+        }
+        if (this.isPureUnit()) {
+          this.statement();
+          return block();
+        }
+      }
+      return identity || io || this.is('do')
+        ? this.doDefinition()
+        : this.natDefinition(parameters);
     }
 
     doDefinition() {
@@ -594,12 +638,22 @@ const statementEmitter = (Base) =>
       this.depth -= 1;
     }
 
+    errorOutput({ value, newline }) {
+      if (value.kind !== 'Text') {
+        throw new Error('Lean standard error requires literal text');
+      }
+      const method = newline ? 'eprintln' : 'eprint';
+      return this.line(`_root_.IO.${method} ${this.expression(value)}`);
+    }
+
     statement(statement) {
       switch (statement.kind) {
         case 'Print':
           return this.line(
             `IO.${statement.newline ? 'println' : 'print'} ${this.printed(statement.value, 8)}`
           );
+        case 'PrintError':
+          return this.errorOutput(statement);
         case 'Evaluate': {
           // A value nobody reads is bound to _.
           const { expression } = statement;
@@ -677,6 +731,7 @@ function usesIo(expression, effects) {
     found ||=
       ioOperations.has(current.kind) ||
       current.kind === 'ProcessArguments' ||
+      current.kind === 'RandomBelow' ||
       (current.kind === 'Call' && effects?.has(current.callee));
   });
   return found;
@@ -790,9 +845,9 @@ const emitter = (Base) =>
         (operator === 'and' || operator === 'or') &&
         usesIo(right, this.ioFunctions)
       ) {
-        // A nested action would otherwise run before the pure boolean operator.
+        // Keep both lifts inside their actions and coerce propositions to Bool.
         const action = operator === 'and' ? 'andM' : 'orM';
-        return `(← _root_.${action} (do return ${this.expression(left)}) (do return ${this.expression(right)}))`;
+        return `(← _root_.${action} (do return (${this.expression(left)} : Bool)) (do return (${this.expression(right)} : Bool)))`;
       }
       const spelled = { divide: 'Int.tdiv', remainder: 'Int.tmod' }[operator];
       if (!spelled) {

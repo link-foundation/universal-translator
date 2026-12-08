@@ -19,6 +19,18 @@
     "parameters": ["path", "contents"],
     "result": "nothing"
   },
+  "ReadFileBytes": {
+    "name": "read-file-bytes",
+    "parameters": ["path"],
+    "result": "array",
+    "machine": false
+  },
+  "WriteFileBytes": {
+    "name": "write-file-bytes",
+    "parameters": ["path", "contents"],
+    "result": "nothing",
+    "machine": false
+  },
   "ThreadStart": {
     "name": "thread-start",
     "parameters": ["worker"],

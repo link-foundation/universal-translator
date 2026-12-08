@@ -21,12 +21,17 @@
 //! Arrays live in local slots. An array literal is a new array of zeros
 //! whose elements are stored one by one.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use super::languages::supports_machine_array_parameters;
 use super::machine_io::HostIo;
+use super::machine_stepped_range::{safe_range, slot_mentions};
+use super::names::neutral_name;
 use super::numbers::approximate_number;
 use crate::meta::GrammarError;
 use crate::meta::Node;
+use crate::meta::loop_control::current_loop_continue;
+use crate::meta::{number, walk};
 
 /// One stack machine instruction.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,9 +55,11 @@ pub enum Instruction {
     Call(String, usize),
     Return,
     ReturnNothing,
+    Trap,
     PrintInteger,
     PrintReal,
     PrintText(String),
+    PrintErrorText(String),
     PrintTextValue,
     TextValue(String),
     HostIo(HostIo),
@@ -95,19 +102,23 @@ pub struct LoweredProgram {
 }
 
 pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Result<()> {
-    let instructions = program
+    let unsupported = program
         .functions
         .iter()
         .chain(std::iter::once(&program.main))
-        .flat_map(|procedure| &procedure.code);
-    if !super::machine_io::supports(target)
-        && instructions.into_iter().any(|instruction| {
-            matches!(
-                instruction,
-                Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_)
-            )
-        })
-    {
+        .flat_map(|procedure| &procedure.code)
+        .any(|instruction| match instruction {
+            Instruction::HostIo(HostIo::ReadFileBytes | HostIo::WriteFileBytes) => target != "wat",
+            Instruction::PrintErrorText(_) => {
+                !matches!(target, "wat" | "jvm" | "cil")
+                    && !super::machine_native_io::supports_error_text(target)
+            }
+            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+                !super::machine_io::supports(target)
+            }
+            _ => false,
+        });
+    if unsupported {
         return Err(GrammarError::new(format!(
             "{target} has no machine runtime for host I/O"
         )));
@@ -197,14 +208,23 @@ struct FunctionLowering<'a> {
     returns: bool,
     functions: &'a HashMap<String, Signature>,
     host_io: bool,
+    target: &'a str,
+    body: &'a Node,
+    bindings: Option<HashMap<String, usize>>,
+    used_bindings: Option<HashSet<String>>,
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
     code: Vec<Instruction>,
     origins: Vec<(usize, crate::emission_map::Origins)>,
+    loop_targets: Option<(String, Option<String>)>,
     labels: usize,
     depth: i64,
     max_depth: i64,
+}
+
+fn is_numeric_array_type(kind: &str) -> bool {
+    matches!(kind, "array" | "array<real>")
 }
 
 impl<'a> FunctionLowering<'a> {
@@ -213,7 +233,8 @@ impl<'a> FunctionLowering<'a> {
         parameters: &[&Node],
         returns: bool,
         functions: &'a HashMap<String, Signature>,
-        host_io: bool,
+        target: &'a str,
+        body: &'a Node,
     ) -> Self {
         let mut slots = HashMap::new();
         for (index, parameter) in parameters.iter().enumerate() {
@@ -223,7 +244,11 @@ impl<'a> FunctionLowering<'a> {
             name: name.to_owned(),
             returns,
             functions,
-            host_io,
+            host_io: super::machine_io::supports(target),
+            target,
+            body,
+            bindings: None,
+            used_bindings: None,
             parameter_count: parameters.len(),
             slots,
             types: parameters
@@ -240,6 +265,7 @@ impl<'a> FunctionLowering<'a> {
             depth: 0,
             max_depth: 0,
             origins: Vec::new(),
+            loop_targets: None,
         }
     }
 
@@ -365,11 +391,12 @@ impl<'a> FunctionLowering<'a> {
                 let done = self.label();
                 self.emit(Instruction::Label(top.clone()));
                 self.when_false(field(node, "condition")?, &done)?;
-                self.block(field(node, "body")?)?;
+                self.loop_body(field(node, "body")?, &done, Some(&top))?;
                 self.emit(Instruction::Jump(top));
                 self.emit(Instruction::Label(done));
             }
             "CountingLoop" => self.counting_loop(node)?,
+            "LoopControl" => self.loop_control(node)?,
             "Return" => match node.node("value") {
                 Some(value) => {
                     let real = self
@@ -382,6 +409,17 @@ impl<'a> FunctionLowering<'a> {
                 None => self.emit(Instruction::ReturnNothing),
             },
             "Print" => self.print(node)?,
+            "PrintError" => {
+                let value = field(node, "value")?;
+                if !value.is("Text") {
+                    return Err(unsupported("printing a nonliteral value to standard error"));
+                }
+                let mut text = value.str("value").unwrap_or_default().to_owned();
+                if node.flag("newline").unwrap_or(false) {
+                    text.push('\n');
+                }
+                self.emit(Instruction::PrintErrorText(text));
+            }
             "Evaluate" => {
                 let expression = field(node, "expression")?;
                 self.value(expression)?;
@@ -395,6 +433,34 @@ impl<'a> FunctionLowering<'a> {
             }
             kind => return Err(unsupported(&format!("the {kind} statement"))),
         }
+        Ok(())
+    }
+
+    fn loop_body(&mut self, body: &Node, exit: &str, restart: Option<&str>) -> Result<()> {
+        let previous = self
+            .loop_targets
+            .replace((exit.to_owned(), restart.map(str::to_owned)));
+        let result = self.block(body);
+        self.loop_targets = previous;
+        result
+    }
+
+    fn loop_control(&mut self, node: &Node) -> Result<()> {
+        let action = node.str("action").unwrap_or_default();
+        let target = self
+            .loop_targets
+            .as_ref()
+            .and_then(|(exit, restart)| match action {
+                "break" => Some(exit),
+                "continue" => restart.as_ref(),
+                _ => None,
+            });
+        let Some(target) = target else {
+            return Err(unsupported(&format!(
+                "the {action} statement outside a supported loop"
+            )));
+        };
+        self.emit(Instruction::Jump(target.clone()));
         Ok(())
     }
 
@@ -423,10 +489,9 @@ impl<'a> FunctionLowering<'a> {
     }
 
     /// `[a, b]` is a new array of two zeros whose elements become a and b.
-    fn array_literal(&mut self, node: &Node) -> Result<()> {
+    fn array_literal(&mut self, node: &Node, real: bool) -> Result<()> {
         let elements = node.nodes("elements");
         self.emit(Instruction::Push(elements.len() as f64));
-        let real = node.str("type") == Some("array<real>");
         self.emit(if real {
             Instruction::PushReal(0.0)
         } else {
@@ -452,23 +517,113 @@ impl<'a> FunctionLowering<'a> {
     }
 
     fn counting_loop(&mut self, node: &Node) -> Result<()> {
-        let slot = self.slot(node.str("variable").unwrap_or_default());
+        let variable = node.str("variable").unwrap_or_default();
+        let slot = self.slot(variable);
+        let start = field(node, "start")?;
+        let end = field(node, "end")?;
+        let step = node.node("step");
+        let body = field(node, "body")?;
+        let (cursor, stride) = if let Some(step) = step {
+            if !safe_range(start, end, step) {
+                return Err(unsupported(
+                    "stepped ranges without literal safe integer controls and a nonzero stride",
+                ));
+            }
+            (
+                self.range_cursor(node, variable, slot)?,
+                step.number("value").unwrap_or_default(),
+            )
+        } else {
+            (slot, 1.0)
+        };
         let top = self.label();
         let done = self.label();
-        self.value(field(node, "start")?)?;
-        self.emit(Instruction::Store(slot));
+        let restart = current_loop_continue(body).is_some().then(|| self.label());
+        if restart.is_some() && step.is_none() {
+            self.check_counting_restart(node, body, variable, slot)?;
+        }
+        self.value(start)?;
+        self.emit(Instruction::Store(cursor));
         self.emit(Instruction::Label(top.clone()));
-        self.emit(Instruction::Load(slot));
-        self.value(field(node, "end")?)?;
-        self.emit(Instruction::CompareJump("greaterOrEqual", done.clone()));
-        self.block(field(node, "body")?)?;
-        self.emit(Instruction::Load(slot));
-        self.emit(Instruction::Push(1.0));
+        self.emit(Instruction::Load(cursor));
+        self.value(end)?;
+        let relation = if stride < 0.0 {
+            "lessOrEqual"
+        } else {
+            "greaterOrEqual"
+        };
+        self.emit(Instruction::CompareJump(relation, done.clone()));
+        if step.is_some() {
+            self.emit(Instruction::Load(cursor));
+            self.emit(Instruction::Store(slot));
+        }
+        self.loop_body(body, &done, restart.as_deref())?;
+        if let Some(restart) = restart {
+            self.emit(Instruction::Label(restart));
+        }
+        self.emit(Instruction::Load(cursor));
+        self.emit(Instruction::Push(stride));
         self.emit(Instruction::Arithmetic("add"));
-        self.emit(Instruction::Store(slot));
+        self.emit(Instruction::Store(cursor));
         self.emit(Instruction::Jump(top));
         self.emit(Instruction::Label(done));
         Ok(())
+    }
+
+    fn check_counting_restart(
+        &mut self,
+        node: &Node,
+        body: &Node,
+        variable: &str,
+        slot: usize,
+    ) -> Result<()> {
+        let bounds_are_safe = safe_range(field(node, "start")?, field(node, "end")?, &number(1.0));
+        let mut assigns_term = false;
+        walk(body, |statement| {
+            assigns_term |= (statement.is("Assignment") || statement.is("Declaration"))
+                && statement.str("name") == Some(variable);
+        });
+        if !bounds_are_safe || !self.has_local_range_variable(node, variable, slot) || assigns_term
+        {
+            return Err(unsupported(
+                "continue with nonliteral bounds or a shared or changed counting variable",
+            ));
+        }
+        Ok(())
+    }
+
+    fn has_local_range_variable(&mut self, node: &Node, variable: &str, slot: usize) -> bool {
+        let bindings = self
+            .bindings
+            .get_or_insert_with(|| slot_mentions(self.body));
+        slot >= self.parameter_count && bindings.get(variable) == slot_mentions(node).get(variable)
+    }
+
+    fn range_cursor(&mut self, node: &Node, variable: &str, slot: usize) -> Result<usize> {
+        if !self.has_local_range_variable(node, variable, slot) {
+            return Err(unsupported(
+                "stepped ranges with an iteration variable shared outside the loop",
+            ));
+        }
+        let used = self.used_bindings.get_or_insert_with(|| {
+            self.bindings
+                .iter()
+                .flat_map(|bindings| bindings.keys())
+                .chain(self.slots.keys())
+                .map(|name| neutral_name(name))
+                .collect()
+        });
+        let mut suffix = self.slots.len();
+        let cursor = loop {
+            let name = format!("machineRangeCursor{suffix}");
+            if used.insert(neutral_name(&name)) {
+                break name;
+            }
+            suffix += 1;
+        };
+        // The rejected cursor can be larger than a safe integer and still
+        // fits in the signed 64-bit machine slot.
+        Ok(self.slot(&cursor))
     }
 
     fn print(&mut self, node: &Node) -> Result<()> {
@@ -551,9 +706,18 @@ impl<'a> FunctionLowering<'a> {
                 self.emit(Instruction::HostIo(HostIo::ProcessArguments));
             }
             kind => {
-                let operation = HostIo::from_kind(kind)
+                let operation = HostIo::for_target(kind, self.target)
                     .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
-                for argument in node.nodes("arguments") {
+                let arguments = node.nodes("arguments");
+                if operation == HostIo::WriteFileBytes
+                    && !matches!(
+                        arguments.get(1).and_then(|argument| argument.str("type")),
+                        Some("array" | "array<integer>")
+                    )
+                {
+                    return Err(unsupported("writing a file from a non-integer byte array"));
+                }
+                for argument in arguments {
                     self.value(argument)?;
                 }
                 self.emit(Instruction::HostIo(operation));
@@ -609,14 +773,34 @@ impl<'a> FunctionLowering<'a> {
                         "a call to the unknown function \"{callee}\""
                     )));
                 };
-                let real_parameters: Vec<_> = signature
-                    .parameters
-                    .iter()
-                    .map(|kind| kind == "real")
-                    .collect();
                 let arguments = node.nodes("arguments");
+                if supports_machine_array_parameters(self.target) {
+                    for (index, kind) in signature.parameters.iter().enumerate() {
+                        if is_numeric_array_type(kind)
+                            && arguments.get(index).is_none_or(|argument| {
+                                argument.str("type") != Some(kind.as_str())
+                                    && !(argument.is("ArrayLiteral")
+                                        && argument.nodes("elements").is_empty())
+                            })
+                        {
+                            return Err(unsupported(&format!(
+                                "argument {} of \"{callee}\" as {kind}",
+                                index + 1
+                            )));
+                        }
+                    }
+                }
                 for (index, argument) in arguments.iter().enumerate() {
-                    self.value_as(argument, real_parameters.get(index) == Some(&true))?;
+                    let kind = signature.parameters.get(index).map(String::as_str);
+                    if supports_machine_array_parameters(self.target)
+                        && kind == Some("array<real>")
+                        && argument.is("ArrayLiteral")
+                        && argument.nodes("elements").is_empty()
+                    {
+                        self.array_literal(argument, true)?;
+                    } else {
+                        self.value_as(argument, kind == Some("real"))?;
+                    }
                 }
                 self.emit(Instruction::Call(callee.to_owned(), arguments.len()));
             }
@@ -654,7 +838,7 @@ impl<'a> FunctionLowering<'a> {
                 }
                 None => self.boolean_value(node)?,
             },
-            "ArrayLiteral" => self.array_literal(node)?,
+            "ArrayLiteral" => self.array_literal(node, node.str("type") == Some("array<real>"))?,
             "NewArray" => {
                 self.value(field(node, "length")?)?;
                 let real = node.str("type") == Some("array<real>");
@@ -855,6 +1039,7 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
                 && !(host_io && kind == "text")
+                && !(supports_machine_array_parameters(target) && is_numeric_array_type(kind))
             {
                 return Err(unsupported(&format!(
                     "the {kind} parameter \"{}\"",
@@ -869,18 +1054,21 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         let returns = functions
             .get(name)
             .is_some_and(|signature| signature.returns);
+        let body = field(item, "body")?;
         let mut lowering = FunctionLowering::new(
             name,
             &item.nodes("parameters"),
             returns,
             &functions,
-            host_io,
+            target,
+            body,
         );
-        lowering.block(field(item, "body")?)?;
+        lowering.block(body)?;
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
-    let mut main = FunctionLowering::new("main", &[], false, &functions, host_io);
-    main.block(field(program, "main")?)?;
+    let body = field(program, "main")?;
+    let mut main = FunctionLowering::new("main", &[], false, &functions, target, body);
+    main.block(body)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),
         functions: lowered,

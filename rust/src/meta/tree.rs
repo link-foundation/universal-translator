@@ -15,7 +15,7 @@
 //!   Assignment     { name, operator, value }
 //!   If             { condition, then, otherwise }
 //!   While          { condition, body }
-//!   CountingLoop   { variable, start, end (exclusive), body }
+//!   CountingLoop   { variable, start, end (exclusive), step (optional), body }
 //!   ForEach        { variable, array, body }   the body runs once for each
 //!                  element of the array, with the variable holding it
 //!   Return         { value }
@@ -255,6 +255,11 @@ impl Node {
     pub fn is_name(&self, identifier: &str) -> bool {
         self.is("Name") && self.str("name") == Some(identifier)
     }
+}
+
+/// The fill expression is evaluated even when there are no elements.
+pub(crate) fn is_literal_empty_array(length: &Node, fill: &Node) -> bool {
+    length.is_number(0.0) && fill.is("Number")
 }
 
 pub fn block(statements: Vec<Node>) -> Node {

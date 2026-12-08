@@ -38,6 +38,323 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn round_trips_an_octave_loop_over_scalar_elements_of_a_numeric_vector() {
+    let source = "function total(values) {
+  let sum = 0.0;
+  for (const value of values) sum += value;
+  return sum;
+}
+const sample = [1.5, 2.25];
+console.log(total(sample));
+";
+    let written = translate(source, "javascript", "matlab");
+    assert!(written.contains("for value = builtin('reshape', values, 1, [])"));
+    assert!(read_back(source, "matlab").contains("for-each value"));
+    let invalid_matrix = written.replace("values, 1, []", "values, 2, []");
+    let error = Translator::new()
+        .to_meta(&invalid_matrix, "matlab")
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("MATLAB iteration expects a scalar range or a row vector"),
+        "{error}"
+    );
+}
+
+#[test]
+fn prints_octave_reals_without_rounding_or_shadowing_user_functions() {
+    let source = "function utRealText(value) { return value * 2.0; }
+const total = 17.828125;
+console.log(`total ${total}`);
+console.log(utRealText(total));
+";
+    let written = translate(source, "javascript", "matlab");
+    assert!(written.contains("function output = ut_real_text2(value)"));
+    assert!(written.contains("fprintf('total %s\\n', ut_real_text2(total));"));
+    read_back(source, "matlab");
+    assert!(!translate("console.log(4);", "javascript", "matlab").contains("ut_real_text"));
+}
+
+#[test]
+fn reads_c_family_array_declarators_with_a_separate_count() {
+    let source = include_str!("../../experiments/issue-57-session/c-array-parameter.c");
+    let translator = Translator::new();
+    for language in ["c", "objc"] {
+        let original = translator.to_meta(source, language).unwrap();
+        assert!(format_meta(&original).contains("parameter values (type array<real>)"));
+        let written = translate(source, language, "javascript");
+        assert!(written.contains("function squares(values, count)"));
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, "javascript").unwrap()
+        ));
+        let pointer_size =
+            source.replace("index < count", "index < sizeof values / sizeof values[0]");
+        assert!(
+            translator
+                .to_meta(&pointer_size, language)
+                .unwrap_err()
+                .to_string()
+                .contains("sizeof on a C array parameter measures a pointer")
+        );
+    }
+}
+
+#[test]
+fn round_trips_numeric_array_parameters_with_explicit_c_counts() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/numeric-array-counts.js");
+    let original = translator.to_meta(source, "javascript").unwrap();
+    for language in ["c", "objc"] {
+        let written = translate(source, "javascript", language);
+        assert!(written.contains("double squares(double values[], int count)"));
+        assert!(written.contains("squares((double[]){1.5, -2.25, 4.0}, 2)"));
+        assert!(written.contains("first((int[]){8, -9})"));
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, language).unwrap()
+        ));
+        let coerced = written.replace("{8, -9}", "{8.75, -9.75}");
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&coerced, language).unwrap()
+        ));
+    }
+}
+
+#[test]
+fn carries_numeric_array_lengths_through_c_family_calls() {
+    let source = include_str!("../../examples/programs/collections/numeric-array-lengths.js")
+        .replace(
+            "return values[values.length - 1];",
+            "values[0] += 1.0; return values[values.length - 1];",
+        );
+    let translator = Translator::new();
+    for language in ["c", "objc"] {
+        let written = translate(&source, "javascript", language);
+        assert!(written.contains("typedef int ut_array_length;"));
+        assert!(written.contains("return update(values, ut_count2);"));
+        assert!(written.contains("sizeof samples / sizeof samples[0]"));
+        assert!(written.contains("forward((double[]){0.0}, 0)"));
+        assert!(written.contains("double empty[ut_empty_array];"));
+        assert!(written.contains("sizeof empty[0]) - 1"));
+        let padded_count = written.replace("sizeof empty[0]) - 1", "sizeof empty[0])");
+        assert!(
+            translator
+                .to_meta(&padded_count, language)
+                .unwrap_err()
+                .to_string()
+                .contains("must exclude its storage element")
+        );
+        read_back(&source, language);
+        for invalid in [
+            written.replace("sizeof samples[0]", "sizeof samples"),
+            written.replace("update((double[]){4.0}, 1)", "update((double[]){4.0}, 2)"),
+        ] {
+            assert_ne!(invalid, written);
+            assert!(
+                translator
+                    .to_meta(&invalid, language)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("does not pass the length of its array argument")
+            );
+        }
+    }
+    let collision = source.replace(
+        "console.log(samples[0]);",
+        "function ut_array_length(value) { return value; } console.log(ut_array_length(samples[0]));",
+    );
+    assert!(translate(&collision, "javascript", "c").contains("typedef int ut_array_length2;"));
+}
+
+#[test]
+fn preserves_a_named_empty_array_without_a_companion_count() {
+    let source = "const empty = Array(0).fill(3.0); console.log(empty.length);";
+    for language in ["c", "objc"] {
+        read_back(source, language);
+    }
+}
+
+#[test]
+fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["source"].as_str().unwrap();
+    let formatted = read_back(source, "vb");
+    assert!(
+        formatted
+            .lines()
+            .any(|line| line.contains("parameter ") && line.contains("(type array<real>)"))
+    );
+    let writer = translate(source, "javascript", "vb");
+    let alternate = writer.replace("values As Double()", "values() As Double");
+    assert_ne!(alternate, writer);
+    let translator = Translator::new();
+    assert!(same_meaning(
+        &translator.to_meta(&writer, "vb").unwrap(),
+        &translator.to_meta(&alternate, "vb").unwrap(),
+    ));
+}
+
+#[test]
+fn round_trips_ada_unconstrained_array_parameters_and_their_lengths() {
+    let reals = "function total(values) {\n  let result = 0.0;\n  for (const value of values) {\n    result = result + value;\n  }\n  return result;\n}\nconst sample = [1.5, 2.5];\nconsole.log(total(sample));\n";
+    let output = translate(reals, "javascript", "ada").to_ascii_lowercase();
+    assert!(output.contains("function total (values : real_array) return long_float"));
+    assert!(read_back(reals, "ada").contains("for-each value"));
+
+    let integers = "function first(items) { return items[0]; }\nconst sample = [8, 9];\nconsole.log(first(sample));\n";
+    let output = translate(integers, "javascript", "ada").to_ascii_lowercase();
+    assert!(output.contains("function first (items : integer_array)"));
+    assert!(read_back(integers, "ada").contains("index"));
+}
+
+#[test]
+fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
+    let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
+    let output = translate(source, "javascript", "ada");
+    assert!(output.contains("Real_Array'[0 => 1.5, 1 => 2.25, 2 => 4.0]"));
+    assert!(output.contains("Real_Array'[0 => 3.5]"));
+    assert!(output.contains("Total ([0 .. -1 => <>])"));
+    assert!(output.contains("Integer_Array'[0 => 9, 1 => 8]"));
+    assert!(read_back(source, "ada").contains("for-each value"));
+    let nonzero = output.replace("[0 => 3.5]", "[1 => 3.5]");
+    let error = Translator::new().to_meta(&nonzero, "ada").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Ada array literal indices must start at zero and be consecutive")
+    );
+}
+
+#[test]
+fn round_trips_numeric_array_arguments_in_machine_code() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
+    let original = translator.to_meta(source, "javascript").unwrap();
+    for language in ["arm64", "cil", "gas", "jvm", "llvm", "nasm", "wat"] {
+        let written = translate(source, "javascript", language);
+        let reread = translator.to_meta(&written, language).unwrap();
+        assert!(same_meaning(&original, &reread), "{language}");
+        let formatted = format_meta(&reread);
+        assert!(formatted.contains("parameter values (type array<real>)"));
+        assert!(formatted.contains("parameter values (type array)"));
+        if language == "jvm" {
+            assert!(written.contains(".var 0 is values [J\n    .var 1 is index J"));
+        }
+    }
+}
+
+#[test]
+fn round_trips_fortran_assumed_shape_numeric_array_parameters() {
+    let source = include_str!("../../examples/programs/collections/numeric-array-assumed-shape.js");
+    let written = translate(source, "javascript", "fortran");
+    assert!(written.contains("real(8), dimension(:) :: values"));
+    assert!(written.contains("integer(8), dimension(:) :: items"));
+    assert!(written.contains("real(8), allocatable, dimension(:) :: empty"));
+
+    let independent = written
+        .replace(
+            "dimension(:) :: values",
+            "dimension(:), intent(in) :: values",
+        )
+        .replace(", dimension(:) :: items", ", intent(in) :: items(:)");
+    assert_ne!(independent, written);
+    let translator = Translator::new();
+    let reread = translator.to_meta(&independent, "fortran").unwrap();
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &reread,
+    ));
+    let formatted = format_meta(&reread);
+    assert!(formatted.contains("parameter values (type array<real>)"));
+    assert!(formatted.contains("parameter items (type array)"));
+}
+
+#[test]
+fn round_trips_pascal_open_array_parameters_and_empty_real_vectors() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["source"].as_str().unwrap();
+    let formatted = read_back(source, "pascal");
+    assert!(
+        formatted
+            .lines()
+            .any(|line| { line.contains("parameter ") && line.contains("(type array<real>)") })
+    );
+    assert!(formatted.contains("for-each value"));
+
+    let written = translate(source, "javascript", "pascal");
+    assert!(written.contains("(const Values: array of Double)"));
+    let value_parameter = written.replace("(const Values:", "(Values:");
+    let error = Translator::new()
+        .to_meta(&value_parameter, "pascal")
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Pascal open array parameters require const"),
+        "{error}"
+    );
+}
+
+#[test]
+fn round_trips_perl_array_references_with_length_iteration_and_element_updates() {
+    let source = "function total(values) { let sum = 0.0; for (const value of values) sum += value; return sum; }\nconst sample = new Array(1 + 1).fill(2.5);\nsample[0] += 1.0;\nconsole.log(sample.length);\nconsole.log(total(sample));\nconsole.log(total([1.5]));\n";
+    let written = translate(source, "javascript", "perl");
+    assert!(written.contains("for my $value (@{$values})"));
+    assert!(written.contains("$sample->[0] = $sample->[0] + 1.0;"));
+    assert!(written.contains("total([1.5])"));
+    assert!(read_back(source, "perl").contains("for-each value"));
+
+    let legacy = written.replace(
+        "print(total([1.5])",
+        "my @singleton = (1.5);\nprint(total(\\@singleton)",
+    );
+    assert!(translate(&legacy, "perl", "javascript").contains("singleton = [1.5]"));
+}
+
+#[test]
+fn round_trips_zig_numeric_slice_parameters_named_arrays_and_literals() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["source"].as_str().unwrap();
+    let program = format!("{source}\nconsole.log(sumSquares([1.5, 2.5]));\n");
+    let written = translate(&program, "javascript", "zig");
+    assert!(written.contains("fn sumSquares(values: []const f64)"));
+    assert!(written.contains("sumSquares(singleton[0..])"));
+    assert!(written.contains("sumSquares(&.{"));
+    assert!(read_back(&program, "zig").contains("for-each value"));
+    assert!(
+        Translator::new()
+            .to_meta(&written.replace("singleton[0..]", "singleton[1..]"), "zig")
+            .is_err()
+    );
+
+    let integers = "function first(items) { return items[0]; }\nconsole.log(first([8, 9]));\n";
+    assert!(translate(integers, "javascript", "zig").contains("[]const i64"));
+    assert!(read_back(integers, "zig").contains("index"));
+}
+
+#[test]
+fn rejects_writes_through_a_zig_read_only_slice_parameter() {
+    let source = "function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let error = translator
+        .from_meta(&meta, "zig", Some("javascript"), Mode::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Zig numeric slice parameters require read-only use"),
+        "{error}"
+    );
+}
+
+#[test]
 fn round_trips_real_functions_comparisons_and_remainder() {
     let temperature = include_str!("../../examples/programs/temperature-conversion.js");
     let operations = include_str!("../../examples/printing/real-machine-operators.js");
@@ -54,6 +371,44 @@ fn round_trips_real_functions_comparisons_and_remainder() {
             "{target}"
         );
     }
+}
+
+#[test]
+fn d_materializes_binary64_operands_before_the_next_operation() {
+    let source = include_str!("../../examples/printing/real-binary64-edges.js");
+    let written = translate(source, "javascript", "d");
+    assert!(written.contains("ut_real_text(ut_binary64(0.1) + ut_binary64(0.2))"));
+    assert!(written.contains("ut_binary64(ut_binary64(10000000000000000.0)"));
+    read_back(source, "d");
+
+    let source = "function utBinary64(value) { return value * 2.0; }
+let total = 0.1;
+total = total + 0.2;
+console.log(utBinary64(total));";
+    let written = translate(source, "javascript", "d");
+    assert!(written.contains("static double ut_binary642(double value)"));
+    assert!(written.contains("total = total + ut_binary642(0.2);"));
+    read_back(source, "d");
+}
+
+#[test]
+fn r_prints_reals_with_the_shortest_round_tripping_decimal() {
+    let source = "const ratio = 17.828125;
+const count = 3;
+console.log(`ratio ${ratio} of ${count}`);";
+    let written = translate(source, "javascript", "r");
+    assert!(
+        written
+            .contains("cat(\"ratio \", ut_real_text(ratio), \" of \", count, \"\\n\", sep = \"\")")
+    );
+    read_back(source, "r");
+    let source = format!(
+        "function utRealText(value) {{ return value * 2.0; }}\n{source}\nconsole.log(utRealText(ratio));"
+    );
+    let written = translate(&source, "javascript", "r");
+    assert!(written.contains("ut_real_text2 <- function(value)"));
+    read_back(&source, "r");
+    assert!(!translate("console.log(3);", "javascript", "r").contains("ut_real_text"));
 }
 
 #[test]
@@ -110,10 +465,9 @@ fn writes_a_true_division_with_real_operands_where_the_slash_divides_integers() 
         translate(HALVES, "javascript", "rust"),
         "fn main() {\n    let x: f64 = 7.0 / 2.0;\n    let y: f64 = 1.5 * 2.0;\n    println!(\"{}\", x + y);\n}\n"
     );
-    assert_eq!(
-        translate(HALVES, "javascript", "c"),
-        "#include <stdio.h>\n\nint main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf(\"%g\\n\", x + y);\n}\n"
-    );
+    assert!(translate(HALVES, "javascript", "c").contains(
+        "int main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf(\"%s\\n\", ut_real_text(x + y).text);\n}\n"
+    ));
     assert!(
         translate(HALVES, "javascript", "java")
             .contains("        double x = 7.0 / 2;\n        double y = 1.5 * 2;\n")
@@ -236,6 +590,44 @@ fn integer_division_wrappers_keep_grouped_operands() {
         assert!(
             universal_translator::meta::same_meaning(&meta, &read),
             "{language}: {written}"
+        );
+    }
+}
+#[test]
+fn c_family_binary64_output_uses_independent_text_results() {
+    let translator = Translator::new();
+    let source = concat!(
+        "const first = 17.828125;\n",
+        "const second = 0.1 + 0.2;\n",
+        "console.log(`${first} / ${second}`);\n",
+        "const pair = `${second} / ${first}`;\n",
+        "console.log(pair);\n"
+    );
+    let expected = translator
+        .translate(source, "javascript", "javascript", Mode::default())
+        .unwrap();
+    for target in ["c", "objc"] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains(
+            r#"printf("%s / %s\n", ut_real_text(first).text, ut_real_text(second).text);"#
+        ));
+        assert!(written.contains(
+            r#"ut_text("%s / %s", ut_real_text(second).text, ut_real_text(first).text)"#
+        ));
+        let read = translator
+            .translate(&written, target, "javascript", Mode::default())
+            .unwrap();
+        assert_eq!(read, expected, "{target}");
+        let invalid = written.replacen("ut_real_text(first).text", "ut_real_text(first)", 1);
+        let error = translator
+            .translate(&invalid, target, "javascript", Mode::default())
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Real printing routine is redefined or used outside a printed text")
         );
     }
 }

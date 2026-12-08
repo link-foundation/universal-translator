@@ -1,0 +1,42 @@
+[
+  {
+    "feature": "a keyword used in its declared production",
+    "source": "package main\nfunc main() { return }\n",
+    "ok": true
+  },
+  {
+    "feature": "keyword prefixes in identifiers including a digit and Unicode",
+    "source": "package main\nvar if0 = 1\nvar if_ = 2\nvar ifα = 3\nfunc return0() {}\nfunc main() { return0() }\n",
+    "ok": true
+  },
+  {
+    "feature": "keyword text inside trivia and a string",
+    "source": "package main\n// if\nvar note = \"if\"\n",
+    "ok": true
+  },
+  {
+    "feature": "keyword as a package name",
+    "source": "package if\n",
+    "ok": false
+  },
+  {
+    "feature": "keyword as a variable name",
+    "source": "package main\nvar if = 1\n",
+    "ok": false
+  },
+  {
+    "feature": "keyword as a type name",
+    "source": "package main\ntype switch int\n",
+    "ok": false
+  },
+  {
+    "feature": "keyword as a field name",
+    "source": "package main\ntype example struct { if int }\n",
+    "ok": false
+  },
+  {
+    "feature": "keyword as a selector",
+    "source": "package main\nfunc example() { x.if() }\n",
+    "ok": false
+  }
+]

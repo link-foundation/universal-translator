@@ -10,6 +10,7 @@ export const derivedModules = new Map([
 const portPaths = new Map([
   ['formal/annotations.js', ['formal/parser/annotations.rs']],
   ['formal/array-parser.js', ['formal/parser/arrays.rs']],
+  ['formal/dialects/rocq-actions.js', ['formal/dialects/rocq.rs']],
   ['formal/evaluation-parser.js', ['formal/parser/evaluation.rs']],
   ['formal/exception-handlers.js', ['formal/exceptions.rs']],
   ['formal/exception-parser.js', ['formal/parser/exceptions.rs']],
@@ -19,6 +20,13 @@ const portPaths = new Map([
   ],
   ['formal/library-members.js', ['meta/library_members.rs']],
   ['formal/loop-parser.js', ['formal/parser/loops.rs']],
+  [
+    'formal/machine-reader-wasm-binary.js',
+    [
+      'formal/machine_reader_wasm_binary.rs',
+      'formal/machine_reader_wasm_numeric.rs',
+    ],
+  ],
   ['formal/machine-source.js', ['formal/machine_shared.rs']],
   ['formal/machine-targets.js', ['formal/machine_languages.rs']],
   ['formal/objpak-expressions.js', ['formal/objpak_objc.rs']],

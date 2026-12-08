@@ -107,8 +107,12 @@ impl GrammarWorkspace {
                 "A grammar source needs an id without colon and a language",
             ));
         }
-        let importer = interchange::grammar_importer(&source.format)
-            .ok_or_else(|| error(format!("Unsupported grammar format {}", source.format)))?;
+        let importer: interchange::GrammarImporter = if source.format == "links" {
+            interchange::parse_grammar_links
+        } else {
+            interchange::grammar_importer(&source.format)
+                .ok_or_else(|| error(format!("Unsupported grammar format {}", source.format)))?
+        };
         self.trace("beforeImport", &source.id);
         let mut text = source.source.clone();
         for transform in &self.hooks.before_import {
@@ -311,20 +315,28 @@ impl GrammarWorkspace {
         edition: &str,
         source_id: Option<&str>,
     ) -> Result<String, GrammarError> {
-        let emitter = interchange::grammar_emitter(format)
-            .ok_or_else(|| error(format!("Unsupported grammar format {format}")))?;
+        let emitter = interchange::grammar_emitter(format);
+        if format != "links" && emitter.is_none() {
+            return Err(error(format!("Unsupported grammar format {format}")));
+        }
         let (mut grammar, _) = self.grammar(language, edition, source_id)?;
         self.trace("beforeExport", format);
         for transform in &self.hooks.before_export {
             grammar = transform(grammar, format)?;
         }
-        let (mut text, report) = emitter(&grammar).map_err(error)?;
-        if !report.lossy.is_empty() {
-            return Err(error(format!(
-                "Grammar conversion would lose: {}",
-                report.lossy.join("; ")
-            )));
-        }
+        let mut text = if format == "links" {
+            interchange::render_grammar_links(&grammar)
+        } else {
+            let emitter = emitter.expect("validated grammar emitter");
+            let (text, report) = emitter(&grammar).map_err(error)?;
+            if !report.lossy.is_empty() {
+                return Err(error(format!(
+                    "Grammar conversion would lose: {}",
+                    report.lossy.join("; ")
+                )));
+            }
+            text
+        };
         self.trace("afterExport", format);
         for transform in &self.hooks.after_export {
             text = transform(text, format)?;

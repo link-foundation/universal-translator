@@ -363,7 +363,7 @@ pub const TEMPLATE_KEYS: [&str; 38] = [
 /// as the counting loop it lowers to, and increase and decrease (everyday
 /// wordings of an assignment that adds to or subtracts from the variable)
 /// are written as the assignment.
-pub const OPTIONAL_TEMPLATE_KEYS: [&str; 17] = [
+pub const OPTIONAL_TEMPLATE_KEYS: [&str; 21] = [
     "note",
     "answer-query",
     "question-query",
@@ -372,6 +372,10 @@ pub const OPTIONAL_TEMPLATE_KEYS: [&str; 17] = [
     "for-each",
     "increase",
     "decrease",
+    "break-loop",
+    "continue-loop",
+    "print-error",
+    "print-error-line",
     "documentation",
     "answer-type",
     "question-type",
@@ -726,7 +730,40 @@ fn reflection_templates(
 }
 
 fn contextual_template(key: &str) -> bool {
-    key == "documentation" || key.starts_with("question-") || key.starts_with("answer-")
+    matches!(
+        key,
+        "documentation"
+            | "for-stepped"
+            | "break-loop"
+            | "continue-loop"
+            | "print-error"
+            | "print-error-line"
+    ) || key.starts_with("question-")
+        || key.starts_with("answer-")
+}
+
+/// Use the profile's evaluation sentence when it has no dedicated wording.
+fn derive_evaluation_templates(language: &mut Language) {
+    for (key, name, captures) in [
+        ("break-loop", "__break_loop__", [].as_slice()),
+        ("continue-loop", "__continue_loop__", [].as_slice()),
+        ("print-error", "__stderr__", ["value"].as_slice()),
+        ("print-error-line", "__stderr_line__", ["value"].as_slice()),
+    ] {
+        if language.templates.get(key).is_some() {
+            continue;
+        }
+        let operation =
+            super::schema::technical((&language.quotes.0, &language.quotes.1), name, captures);
+        let variants = language
+            .templates
+            .get("evaluate")
+            .into_iter()
+            .flatten()
+            .map(|sentence| sentence.replace("{expression}", &operation))
+            .collect();
+        language.templates.insert(key, variants);
+    }
 }
 
 /// Templates become token lists once, with slot tokens for the holes.
@@ -772,6 +809,28 @@ fn compile(description: Description) -> Result<Language, String> {
     };
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
+    derive_evaluation_templates(&mut language);
+    if language.templates.get("for-stepped").is_none() {
+        // Keep the profile's loop wording and use the shared quoted operation
+        // for the counting range, including its exclusive bound and stride.
+        let range = super::schema::technical(
+            (&language.quotes.0, &language.quotes.1),
+            "range",
+            &["start", "end", "step"],
+        );
+        let variants = language
+            .templates
+            .get("for")
+            .into_iter()
+            .flatten()
+            .filter_map(|text| {
+                let (prefix, bounds) = text.split_once("{start}")?;
+                let (middle, suffix) = bounds.split_once("{last}")?;
+                (!middle.contains(['{', '}'])).then(|| format!("{prefix}{range}{suffix}"))
+            })
+            .collect();
+        language.templates.insert("for-stepped", variants);
+    }
     for (key, texts) in &language.templates.entries {
         let variants = texts
             .iter()

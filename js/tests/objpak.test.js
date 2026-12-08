@@ -1,5 +1,6 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { TextEncoder } from 'node:util';
 import {
@@ -288,13 +289,30 @@ describe('Objpak concrete records and scopes', () => {
         [1, true],
       ]
     );
-    for (const language of ['javascript', 'python', 'rust', 'objc']) {
+    for (const language of ['javascript', 'python', 'rust', 'objc', 'java']) {
       const written = t.fromMeta(meta, language);
       assert.ok(
         sameMeaning(meta, t.toMeta(written, language)),
         `${language}: ${written}`
       );
     }
+  });
+  it('updates a Java loop counter even when the condition fails', () => {
+    const source = `public class Main {
+      public static void main(String[] args) {
+        int count = 2;
+        while (count-- > 0) {
+          System.out.println(count);
+        }
+        System.out.println(count);
+        System.out.println(++count);
+      }
+    }`;
+    const output = t.translate(source, 'java', 'javascript');
+    assert.equal(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' }),
+      '1\n0\n-1\n0\n'
+    );
   });
   it('respects parameters shadowing native library class names', () => {
     const meta = t.toMeta(

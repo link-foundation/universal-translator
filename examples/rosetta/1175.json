@@ -1,0 +1,27 @@
+{
+  "revision": 419876,
+  "source": "let value = 0;\ndo {\n  value += 1;\n  console.log(value);\n} while (value % 6 !== 0);\n",
+  "sources": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n = 0;\n    do {\n        n += 1;\n        printf(\"%d\\n\", n);\n    } while (n % 6 != 0);\n}\n",
+    "cpp": "#include <iostream>\n\nint main() {\n    int count = 0;\n    do {\n        count++;\n        std::cout << count << std::endl;\n    } while (count % 6 != 0);\n}\n",
+    "csharp": "using System;\n\nclass Program {\n    public static void Main() {\n        int current = 0;\n        do {\n            current = current + 1;\n            Console.WriteLine(current);\n        } while (current % 6 != 0);\n    }\n}\n",
+    "java": "public final class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        do {\n            count++;\n            System.out.println(count);\n        } while (count % 6 != 0);\n    }\n}\n",
+    "python": "number = 0\nnumber += 1\nprint(number)\nwhile number % 6 != 0:\n    number += 1\n    print(number)\n",
+    "ruby": "term = 0\nterm += 1\nputs term\nwhile term % 6 != 0\n  term += 1\n  puts term\nend\n",
+    "typescript": "let counter: number = 0;\ndo {\n  counter++;\n  console.log(counter);\n} while (counter % 6 !== 0);\n",
+    "wat": "(module\n  (import \"env\" \"print_integer\" (func $print (param i64)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (func (export \"main\")\n    (local $counter i64)\n    i64.const 0\n    local.set $counter\n    loop $next\n      local.get $counter\n      i64.const 1\n      i64.add\n      local.set $counter\n      local.get $counter\n      call $print\n      call $newline\n      local.get $counter\n      i64.const 6\n      i64.rem_s\n      i64.const 0\n      i64.ne\n      br_if $next\n    end\n  )\n)\n"
+  },
+  "runs": [
+    {
+      "stdout": "1\n2\n3\n4\n5\n6\n"
+    }
+  ],
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABCAJgAX4AYAAAAikCA2Vudg1wcmludF9pbnRlZ2VyAAADZW52DXByaW50X25ld2xpbmUAAQMCAQEHCAEEbWFpbgACCiQBIgEBfkIAIQADQCAAQgF8IQAgABAAEAEgAEIGgUIAUg0ACws="
+    ],
+    "jvm-class": [
+      "yv66vgAAADQAGQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsKAA4ADwcAEAwAEQASAQATamF2YS9pby9QcmludFN0cmVhbQEAB3ByaW50bG4BAAQoSSlWBwAUAQAETWFpbgEABENvZGUBAARtYWluAQAWKFtMamF2YS9sYW5nL1N0cmluZzspVgEADVN0YWNrTWFwVGFibGUAMQATAAIAAAAAAAIAAQAFAAYAAQAVAAAAEQABAAEAAAAFKrcAAbEAAAAAAAkAFgAXAAEAFQAAACwAAgACAAAAFAM8hAEBsgAHG7YADRsQBnCa//KxAAAAAQAYAAAABgAB/AACAQAA"
+    ]
+  }
+}

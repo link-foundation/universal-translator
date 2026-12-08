@@ -4,6 +4,7 @@
 //! undone first: the blocks that end at the labels, the dispatch loop with its
 //! br_table, and the "$.stack.N" locals that carry the stack across a jump.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 use regex::Captures;
@@ -11,16 +12,21 @@ use regex::Captures;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{
-    ReadRule, Result, decode_bytes, fixed, group, integer, leading_comments, pattern_regex,
-    procedure, program, read_error, read_instructions, rule, trimmed_lines, without_results,
+    MAX_WASM_STATIC_TEXT_BYTES, ReadRule, Result, WASM_PAGE_BYTES, fixed, group, integer,
+    leading_comments, pattern_regex, procedure, program, read_error, read_instructions, rule,
+    trimmed_lines, wasm_memory_text, without_results,
 };
 use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
-use crate::emission_map::{clone_source_line, include_source_line};
+use super::machine_wasm::text_signature_lines;
+use crate::emission_map::{clone_source_line, include_source_line, map_source_line};
 use crate::meta::GrammarError;
 
 const RELATION_PATTERN: &str = r"^(i64\.(?:eq|ne|lt_s|le_s|gt_s|ge_s))$";
-const HEADER: &str =
-    r#"^\(func \$(\S+?)(?: \(export "main"\))?((?: \(param \$\S+ i64\))*)( \(result i64\))?$"#;
+const HEADER: &str = r#"^\(func (?:\$(\S+?)(?: \(export "main"\))?|\(export "main"\))((?: \(param \$\S+ i64\))*)( \(result i64\))?$"#;
+const STATIC_ADDRESS: &str = r"^i32\.const ([0-9]+)$";
+const NAMED_CALL: &str = r"^call \$(\S+)$";
+const LOOP_HEADER: &str = r"^loop(?: (\$\S+))?$";
+const BLOCK_HEADER: &str = r"^block(?: (\$\S+))?$";
 
 fn wat_relation(relation: &str) -> &'static str {
     match relation {
@@ -43,38 +49,137 @@ fn wat_arithmetic(operation: &str) -> &'static str {
     }
 }
 
-/// The bytes of a string literal with hexadecimal escapes.
-fn wat_string(literal: &str) -> String {
-    let body = literal
-        .get(1..literal.len().saturating_sub(1))
-        .unwrap_or("");
+fn wat_string(body: &str, line: &str) -> Result<Vec<u8>> {
     let source = body.as_bytes();
-    let mut bytes: Vec<u8> = Vec::new();
+    let mut bytes = Vec::with_capacity(source.len());
     let mut index = 0;
     while index < source.len() {
-        if source[index] == b'\\' {
-            let digits = body.get(index + 1..index + 3).unwrap_or("");
-            bytes.push(u8::from_str_radix(digits, 16).unwrap_or(0));
-            index += 3;
-        } else {
-            bytes.push(source[index]);
-            index += 1;
+        match source[index] {
+            b'\\' => {
+                index += 1;
+                let escape = match source.get(index).copied() {
+                    Some(b't') => b'\t',
+                    Some(b'n') => b'\n',
+                    Some(b'r') => b'\r',
+                    Some(byte @ (b'"' | b'\'' | b'\\')) => byte,
+                    _ => {
+                        let digits = body.get(index..index + 2).unwrap_or_default();
+                        if digits.len() != 2 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+                        {
+                            return Err(read_error(
+                                "wat",
+                                line,
+                                "invalid or unsupported string escape",
+                            ));
+                        }
+                        index += 1;
+                        u8::from_str_radix(digits, 16).expect("two hexadecimal digits")
+                    }
+                };
+                bytes.push(escape);
+            }
+            b'"' | 0..=0x1f | 0x7f => {
+                return Err(read_error("wat", line, "unescaped character in string"));
+            }
+            byte => bytes.push(byte),
         }
+        index += 1;
     }
-    decode_bytes(&bytes)
+    Ok(bytes)
 }
 
-/// The texts of the data segments by offset and length.
-fn wat_texts(lines: &[String]) -> HashMap<String, String> {
-    let declaration = pattern_regex(r#"^\(data \(i32\.const (\d+)\) (".*")\)$"#);
-    lines
-        .iter()
-        .filter_map(|line| declaration.captures(line))
-        .map(|found| {
-            let text = wat_string(group(&found, 2));
-            (format!("{}:{}", group(&found, 1), text.len()), text)
+struct WatMemory {
+    size: Option<u64>,
+    exported: bool,
+    data: Vec<(u64, Vec<u8>)>,
+    remaining: Cell<u64>,
+}
+
+impl WatMemory {
+    fn read(lines: &[String]) -> Result<Self> {
+        let memory = pattern_regex(r#"^\(memory( \(export "memory"\))? ([0-9]+)(?: ([0-9]+))?\)$"#);
+        let segment = pattern_regex(r#"^\(data \(i32\.const ([0-9]+)\) "(.*)"\)$"#);
+        let memory_keyword = pattern_regex(r"^\(memory\b");
+        let data_keyword = pattern_regex(r"^\(data\b");
+        let mut size = None;
+        let mut exported = false;
+        for line in lines.iter().filter(|line| memory_keyword.is_match(line)) {
+            let found = memory
+                .captures(line)
+                .filter(|_| size.is_none())
+                .ok_or_else(|| read_error("wat", line, "unsupported memory declaration"))?;
+            let minimum = group(&found, 2).parse::<u64>().unwrap_or(u64::MAX);
+            let maximum = found.get(3).map_or(65_536, |value| {
+                value.as_str().parse::<u64>().unwrap_or(u64::MAX)
+            });
+            if minimum > maximum || maximum > 65_536 {
+                return Err(read_error("wat", line, "unsupported memory declaration"));
+            }
+            size = Some(minimum * WASM_PAGE_BYTES);
+            exported = found.get(1).is_some();
+        }
+        let mut data = Vec::new();
+        for line in lines.iter().filter(|line| data_keyword.is_match(line)) {
+            let found = segment
+                .captures(line)
+                .ok_or_else(|| read_error("wat", line, "unsupported data segment"))?;
+            let start = group(&found, 1)
+                .parse::<u32>()
+                .map(u64::from)
+                .map_err(|_| {
+                    read_error("wat", line, "data segment is outside the initial memory")
+                })?;
+            let bytes = wat_string(group(&found, 2), line)?;
+            if size.is_none_or(|size| start + bytes.len() as u64 > size) {
+                return Err(read_error(
+                    "wat",
+                    line,
+                    "data segment is outside the initial memory",
+                ));
+            }
+            data.push((start, bytes));
+        }
+        Ok(Self {
+            size,
+            exported,
+            data,
+            remaining: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
         })
-        .collect()
+    }
+
+    fn text_at(&self, address: &Captures, count: &Captures) -> Result<String> {
+        let outside_memory = || {
+            read_error(
+                "wat",
+                group(address, 0),
+                "static text range is outside exported memory",
+            )
+        };
+        let offset = group(address, 1)
+            .parse::<i32>()
+            .map_err(|_| outside_memory())? as u64;
+        let length = group(count, 1)
+            .parse::<u32>()
+            .map_err(|_| outside_memory())? as u64;
+        if !self.exported || self.size.is_none_or(|size| offset + length > size) {
+            return Err(outside_memory());
+        }
+        self.remaining
+            .set(self.remaining.get().checked_sub(length).ok_or_else(|| {
+                read_error(
+                    "wat",
+                    group(count, 0),
+                    "static text exceeds the supported total size",
+                )
+            })?);
+        Ok(wasm_memory_text(
+            self.data
+                .iter()
+                .map(|(start, bytes)| (*start, bytes.as_slice())),
+            offset,
+            length,
+        ))
+    }
 }
 
 /// What the writer wraps around the instructions is not part of the stack
@@ -123,6 +228,279 @@ fn strip_frame(lines: &[String]) -> (Vec<String>, Vec<String>) {
     (labels, kept)
 }
 
+fn inverted_comparison(line: &str) -> Option<&'static str> {
+    Some(match line {
+        "i64.eq" => "i64.ne",
+        "i64.ne" => "i64.eq",
+        "i64.lt_s" => "i64.ge_s",
+        "i64.le_s" => "i64.gt_s",
+        "i64.gt_s" => "i64.le_s",
+        "i64.ge_s" => "i64.lt_s",
+        _ => return None,
+    })
+}
+
+enum WatControl<'a> {
+    Block {
+        label: Option<&'a str>,
+        loop_exit: bool,
+    },
+    If {
+        index: usize,
+        has_else: bool,
+    },
+    Loop {
+        index: usize,
+        label: Option<&'a str>,
+        guard: String,
+        repeats: bool,
+        break_at: Option<usize>,
+    },
+}
+
+fn unconditional_control(
+    target: &str,
+    frames: &mut [WatControl<'_>],
+    next: Option<&str>,
+    after_next: Option<&str>,
+) -> std::result::Result<Vec<String>, &'static str> {
+    if let [
+        ..,
+        WatControl::Block { loop_exit, .. },
+        WatControl::Loop {
+            label,
+            repeats,
+            break_at: Some(_),
+            ..
+        },
+    ] = frames
+    {
+        if (target != "0" && *label != Some(target))
+            || next != Some("end")
+            || after_next != Some("end")
+        {
+            return Err("expected a loop backedge before both ends");
+        }
+        *repeats = true;
+        *loop_exit = true;
+        return Ok(Vec::new());
+    }
+
+    let depth = frames
+        .iter()
+        .rev()
+        .take_while(|frame| matches!(frame, WatControl::If { .. }))
+        .count();
+    let candidate = frames.iter().rev().nth(depth);
+    if depth > 0
+        && matches!(next, Some("end" | "else"))
+        && let Some(WatControl::Loop { index, label, .. }) = candidate
+        && (target == depth.to_string() || *label == Some(target))
+    {
+        return Ok(vec![format!("br $wat_loop_top{index}")]);
+    }
+    Err("unsupported structured control instruction")
+}
+
+fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<Vec<String>> {
+    let mut frames = Vec::new();
+    let mut used_slots: HashSet<_> = slots.iter().cloned().collect();
+    let mut result = Vec::new();
+    let loop_header = pattern_regex(LOOP_HEADER);
+    let block_header = pattern_regex(BLOCK_HEADER);
+    for (index, line) in body.iter().enumerate() {
+        let next = body.get(index + 1).map(String::as_str);
+        let prior = index.checked_sub(1).map(|previous| body[previous].as_str());
+        let has_predicate = prior.is_some_and(|comparison| {
+            comparison == "i64.eqz" || inverted_comparison(comparison).is_some()
+        });
+        let error = |message| read_error("wat", line, message);
+        let cycle = loop_header.captures(line);
+        let block = block_header.captures(line);
+        if (line == "if" || cycle.is_some() || block.is_some()) && frames.len() == 64 {
+            return Err(error("structured control is nested too deeply"));
+        }
+        let lines = if let Some(block) = block {
+            if !next.is_some_and(|next| loop_header.is_match(next)) {
+                return Err(error("a block must wrap a pre-tested loop"));
+            }
+            frames.push(WatControl::Block {
+                label: block.get(1).map(|label| label.as_str()),
+                loop_exit: false,
+            });
+            Vec::new()
+        } else if let Some(cycle) = cycle {
+            let mut guard = format!("wat_loop_guard{index}");
+            while !used_slots.insert(guard.clone()) {
+                guard.push('_');
+            }
+            slots.push(guard.clone());
+            frames.push(WatControl::Loop {
+                index,
+                label: cycle.get(1).map(|label| label.as_str()),
+                guard: guard.clone(),
+                repeats: false,
+                break_at: None,
+            });
+            vec![
+                "i64.const 1".into(),
+                format!("local.set ${guard}"),
+                format!("end ;; wat_loop_top{index}"),
+                format!("local.get ${guard}"),
+                "i64.const 0".into(),
+                "i64.eq".into(),
+                format!("br_if $wat_loop_exit{index}"),
+            ]
+        } else if line == "if" {
+            if !has_predicate {
+                return Err(error("if requires an integer comparison"));
+            }
+            frames.push(WatControl::If {
+                index,
+                has_else: false,
+            });
+            vec![format!("br_if $wat_else{index}")]
+        } else if line == "else" {
+            let Some(WatControl::If { index, has_else }) = frames.last_mut() else {
+                return Err(error("unexpected else"));
+            };
+            if std::mem::replace(has_else, true) {
+                return Err(error("unexpected else"));
+            }
+            vec![
+                format!("br $wat_join{index}"),
+                format!("end ;; wat_else{index}"),
+            ]
+        } else if let Some(target) = line.strip_prefix("br_if ") {
+            if let [
+                ..,
+                WatControl::Block { label: outer, .. },
+                WatControl::Loop {
+                    label, break_at, ..
+                },
+            ] = frames.as_mut_slice()
+                && *label != Some(target)
+                && (target == "1" || *outer == Some(target))
+                && has_predicate
+                && break_at.is_none()
+            {
+                *break_at = Some(index);
+                result.push(map_source_line(line, |_| {
+                    format!("br_if $wat_exit_test{index}")
+                }));
+                continue;
+            }
+            const BRANCH_ERROR: &str =
+                "expected a trailing integer comparison branch to the innermost loop";
+            let Some(WatControl::Loop {
+                label,
+                guard,
+                repeats,
+                break_at: None,
+                ..
+            }) = frames.last_mut()
+            else {
+                return Err(error(BRANCH_ERROR));
+            };
+            if (target != "0" && *label != Some(target)) || next != Some("end") || !has_predicate {
+                return Err(error(BRANCH_ERROR));
+            }
+            *repeats = true;
+            vec![
+                format!("br_if $wat_loop_again{index}"),
+                "i64.const 0".into(),
+                format!("local.set ${guard}"),
+                format!("br $wat_loop_test{index}"),
+                format!("end ;; wat_loop_again{index}"),
+                format!("end ;; wat_loop_test{index}"),
+            ]
+        } else if let Some(target) = line.strip_prefix("br ") {
+            unconditional_control(
+                target,
+                &mut frames,
+                next,
+                body.get(index + 2).map(String::as_str),
+            )
+            .map_err(error)?
+        } else if line == "end" {
+            match frames.pop() {
+                Some(WatControl::Block {
+                    loop_exit: true, ..
+                }) => Vec::new(),
+                Some(WatControl::Block { .. }) => {
+                    return Err(error("a block must wrap a pre-tested loop"));
+                }
+                Some(WatControl::If { index, has_else }) => {
+                    let mut lines = Vec::new();
+                    if !has_else {
+                        lines.push(format!("br $wat_join{index}"));
+                        lines.push(format!("end ;; wat_else{index}"));
+                    }
+                    lines.push(format!("end ;; wat_join{index}"));
+                    lines
+                }
+                Some(WatControl::Loop {
+                    index,
+                    guard,
+                    repeats,
+                    break_at,
+                    ..
+                }) => {
+                    let mut lines = Vec::new();
+                    if let Some(exit) = break_at {
+                        if !repeats {
+                            return Err(error("a pre-tested loop requires a backedge"));
+                        }
+                        lines.extend([
+                            format!("br $wat_exit_test{exit}_join"),
+                            format!("end ;; wat_exit_test{exit}"),
+                            "i64.const 0".into(),
+                            format!("local.set ${guard}"),
+                            format!("end ;; wat_exit_test{exit}_join"),
+                        ]);
+                    } else if !repeats {
+                        lines.extend(["i64.const 0".into(), format!("local.set ${guard}")]);
+                    }
+                    lines.push(format!("br $wat_loop_top{index}"));
+                    lines.push(format!("end ;; wat_loop_exit{index}"));
+                    lines
+                }
+                None => return Err(error("unexpected end")),
+            }
+        } else if (line.starts_with("block ")
+            || line.starts_with("br ")
+            || line.starts_with("end ")
+            || line == "return")
+            && (!frames.is_empty() || line != "return")
+        {
+            return Err(error("unsupported structured control instruction"));
+        } else if line == "i64.eqz"
+            && next.is_some_and(|next| next == "if" || next.starts_with("br_if "))
+        {
+            let relation = if next == Some("if") {
+                "i64.ne"
+            } else {
+                "i64.eq"
+            };
+            vec!["i64.const 0".into(), relation.into()]
+        } else if let Some(inverse) = inverted_comparison(line).filter(|_| next == Some("if")) {
+            vec![inverse.into()]
+        } else {
+            result.push(clone_source_line(line));
+            continue;
+        };
+        result.extend(lines.into_iter().map(|new| map_source_line(line, |_| new)));
+    }
+    if !frames.is_empty() {
+        return Err(read_error(
+            "wat",
+            body.last().map_or("", String::as_str),
+            "unclosed structured control",
+        ));
+    }
+    Ok(result)
+}
+
 fn jump_target(labels: &[String], number: &str) -> Result<String> {
     number
         .parse::<usize>()
@@ -138,12 +516,17 @@ fn one(instruction: Instruction) -> Result<Option<Vec<Option<Instruction>>>> {
 }
 
 struct Frame<'a> {
-    texts: &'a HashMap<String, String>,
     slot_names: &'a [String],
     labels: &'a [String],
     returns: bool,
-    counts: &'a HashMap<String, usize>,
-    io: &'a HashSet<String>,
+    module: &'a WatModule,
+}
+
+struct WatModule {
+    memory: WatMemory,
+    counts: HashMap<String, usize>,
+    prints: HashMap<String, String>,
+    io: HashSet<String>,
 }
 
 fn compare_jumps<'a>(labels: &'a [String]) -> Vec<ReadRule<'a>> {
@@ -290,12 +673,10 @@ fn wat_real_rules<'a>(labels: &'a [String]) -> Vec<ReadRule<'a>> {
 
 fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
     let Frame {
-        texts,
         slot_names,
         labels,
         returns,
-        counts,
-        io,
+        module,
     } = *frame;
     let slot_of = move |name: &str| slot_names.iter().position(|known| known == name);
     let mut rules = vec![
@@ -381,62 +762,52 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
             }],
         ),
         fixed(&[r"^call \$new_array$"], vec![Instruction::NewArray]),
-        fixed(
-            &[r"^call \$print_integer$"],
-            vec![Instruction::PrintInteger],
-        ),
-        fixed(
-            &[r"^call \$print_newline$"],
-            vec![Instruction::PrintNewline],
-        ),
         rule(
-            &[
-                r"^i32\.const (\d+)$",
-                r"^i32\.const (\d+)$",
-                r"^call \$print_text$",
-            ],
-            move |m| {
-                let key = format!("{}:{}", group(&m[0], 1), group(&m[1], 1));
-                let text = texts.get(&key).cloned().unwrap_or_default();
-                one(Instruction::PrintText(text))
+            &[STATIC_ADDRESS, STATIC_ADDRESS, NAMED_CALL],
+            move |m| match module.prints.get(group(&m[2], 1)).map(String::as_str) {
+                Some("print_text") => {
+                    one(Instruction::PrintText(module.memory.text_at(&m[0], &m[1])?))
+                }
+                Some("print_error_text") => one(Instruction::PrintErrorText(
+                    module.memory.text_at(&m[0], &m[1])?,
+                )),
+                _ => Ok(None),
             },
         ),
         rule(&[r"^call \$ut\.print_text_value$"], move |_| {
-            if io.contains("print_text_value") {
+            if module.io.contains("print_text_value") {
                 one(Instruction::PrintTextValue)
             } else {
                 Ok(None)
             }
         }),
         rule(
-            &[
-                r"^i32\.const (\d+)$",
-                r"^i32\.const (\d+)$",
-                r"^call \$ut\.text_value$",
-            ],
+            &[STATIC_ADDRESS, STATIC_ADDRESS, r"^call \$ut\.text_value$"],
             move |m| {
-                let key = format!("{}:{}", group(&m[0], 1), group(&m[1], 1));
-                match texts.get(&key) {
-                    Some(text) if io.contains("text_value") => {
-                        one(Instruction::TextValue(text.clone()))
-                    }
-                    _ => Ok(None),
+                if module.io.contains("text_value") {
+                    one(Instruction::TextValue(module.memory.text_at(&m[0], &m[1])?))
+                } else {
+                    Ok(None)
                 }
             },
         ),
         rule(&[r"^call \$ut\.(\w+)$"], move |m| {
             let name = group(&m[0], 1);
-            match HostIo::from_name(name).filter(|_| io.contains(name)) {
+            match HostIo::from_wat_name(name).filter(|_| module.io.contains(name)) {
                 Some(operation) => one(Instruction::HostIo(operation)),
                 None => Ok(None),
             }
         }),
-        rule(&[r"^call \$(\S+)$"], move |m| {
+        rule(&[NAMED_CALL], move |m| {
             let name = group(&m[0], 1);
-            one(Instruction::Call(
-                name.into(),
-                counts.get(name).copied().unwrap_or(0),
-            ))
+            match module.prints.get(name).map(String::as_str) {
+                Some("print_integer") => one(Instruction::PrintInteger),
+                Some("print_newline") => one(Instruction::PrintNewline),
+                _ => Ok(module
+                    .counts
+                    .get(name)
+                    .map(|&count| vec![Some(Instruction::Call(name.into(), count))])),
+            }
         }),
     ]);
     rules.splice(0..0, wat_real_rules(labels));
@@ -447,11 +818,9 @@ fn read_wat_function(
     found: &Captures,
     comments: Vec<String>,
     lines: &[String],
-    texts: &HashMap<String, String>,
-    counts: &HashMap<String, usize>,
-    io: &HashSet<String>,
+    module: &WatModule,
 ) -> Result<Procedure> {
-    let name = group(found, 1);
+    let name = found.get(1).map(|name| name.as_str());
     let returns = found.get(3).is_some();
     let parameter = pattern_regex(r"\(param \$(\S+) i64\)");
     let parameters: Vec<String> = parameter
@@ -467,57 +836,121 @@ fn read_wat_function(
             if !group(&declared, 1).starts_with('.') {
                 slot_names.push(group(&declared, 1).to_owned());
             }
-        } else if !helper.is_match(line) {
+        } else if !line.is_empty() && !helper.is_match(line) {
             body.push(clone_source_line(line));
         }
     }
     let (return_type, types) = machine_types(&mut body);
-    let (labels, instructions) = strip_frame(&body);
+    let prefix = text_signature_lines(parameters.len(), &return_type, &types);
+    if body.starts_with(&prefix) {
+        body.drain(..prefix.len());
+    }
+    let written_frame = name.is_some()
+        && (body.iter().any(|line| line.starts_with("br_table "))
+            || (body.iter().any(|line| line.starts_with("block $"))
+                && body.iter().any(|line| line.starts_with("end ;; "))));
+    let loop_header = pattern_regex(LOOP_HEADER);
+    let block_header = pattern_regex(BLOCK_HEADER);
+    let direct_control = body.iter().any(|line| {
+        matches!(line.as_str(), "if" | "else" | "end")
+            || loop_header.is_match(line)
+            || block_header.is_match(line)
+    });
+    let (labels, instructions) = if written_frame || (name.is_some() && !direct_control) {
+        strip_frame(&body)
+    } else if direct_control {
+        (
+            Vec::new(),
+            lower_structured_control(&body, &mut slot_names)?,
+        )
+    } else {
+        (Vec::new(), body)
+    };
     let frame = Frame {
-        texts,
         slot_names: &slot_names,
         labels: &labels,
         returns,
-        counts,
-        io,
+        module,
     };
-    let code = read_instructions(&instructions, &wat_rules(&frame), "wat")?;
+    let mut code = without_results(read_instructions(&instructions, &wat_rules(&frame), "wat")?);
+    // A result-valued body can leave its result on the stack at its closing end.
+    if returns && !written_frame && !code.contains(&Instruction::Return) {
+        code.push(Instruction::Return);
+    }
     Ok(typed_procedure(
         procedure(
-            name.to_owned(),
+            name.unwrap_or("main").to_owned(),
             parameters.len(),
             slot_names,
             returns,
             comments,
-            without_results(code),
+            code,
         ),
         return_type,
         types,
     ))
 }
 
-/// Read WebAssembly text written in the style of the WAT writer.
+/// Read supported WebAssembly text and recover the shared stack code.
 pub fn read_wat(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
     let (comments, rest) = leading_comments(&lines, ";;", r"^\(module$");
-    let texts = wat_texts(&rest);
     let header = pattern_regex(HEADER);
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    let mut io = HashSet::new();
-    let imported = pattern_regex(r#"^\(import "env" "(\w+)" \(func \$ut\.(\w+)[ )]"#);
+    let mut module = WatModule {
+        memory: WatMemory::read(&rest)?,
+        counts: HashMap::new(),
+        prints: HashMap::new(),
+        io: HashSet::new(),
+    };
+    let imported = pattern_regex(r#"^\(import "env" "(\w+)" \(func \$([^\s)]+)(.*?)\)\)$"#);
+    let start = pattern_regex(r"^\(start\b");
     for line in &rest {
-        if let Some(found) = imported.captures(line)
-            && group(&found, 1) == group(&found, 2)
-        {
-            io.insert(group(&found, 1).to_owned());
+        if start.is_match(line) {
+            return Err(read_error("wat", line, "start functions are unsupported"));
         }
-        if let Some(found) = header.captures(line) {
-            counts.insert(
-                group(&found, 1).to_owned(),
+        if let Some(found) = imported.captures(line) {
+            let external = group(&found, 1);
+            let internal = group(&found, 2);
+            let signature = group(&found, 3);
+            if let Some(name) = internal.strip_prefix("ut.") {
+                let expected = HostIo::from_wat_name(name);
+                let valid = match expected {
+                    Some(operation)
+                        if operation.wat_import() != name || operation == HostIo::RandomBelow =>
+                    {
+                        external == operation.wat_import()
+                            && signature == format!(" {}", operation.wat_signature())
+                    }
+                    _ => external == name,
+                };
+                if valid {
+                    module.io.insert(name.to_owned());
+                }
+            }
+            if matches!(
+                (external, signature),
+                ("print_integer", " (param i64)")
+                    | ("print_newline", "")
+                    | ("print_text", " (param i32 i32)")
+                    | ("print_error_text", " (param i32 i32)")
+            ) {
+                module
+                    .prints
+                    .insert(internal.to_owned(), external.to_owned());
+            }
+        }
+        if let Some(found) = header.captures(line)
+            && let Some(name) = found.get(1)
+        {
+            module.counts.insert(
+                name.as_str().to_owned(),
                 group(&found, 2).matches("(param ").count(),
             );
         }
     }
+    let module_end = rest
+        .iter()
+        .rposition(|line| !line.is_empty() && !line.starts_with(";;"));
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;
@@ -535,14 +968,13 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
                 .iter()
                 .position(|item| item == ")")
                 .map(|offset| index + offset)
-                .ok_or_else(|| read_error("wat", line, "the function is not closed"))?;
+                .filter(|&end| module_end.is_some_and(|last| end < last && rest[last] == ")"))
+                .ok_or_else(|| read_error("wat", line, "the function or module is not closed"))?;
             items.push(read_wat_function(
                 &found,
                 std::mem::take(&mut pending),
                 &rest[index + 1..end],
-                &texts,
-                &counts,
-                &io,
+                &module,
             )?);
             index = end;
         } else if !line.is_empty() {

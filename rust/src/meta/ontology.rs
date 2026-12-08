@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use super::links::{label_of, parse_root, values_of};
+use super::sql_values::{is_output as is_sql_output, is_selection as is_sql_selection};
 use super::tree::{Node, Value, walk};
 
 pub const CONCEPTS: &str = include_str!("../../../data/ontology/concepts.lino");
@@ -217,6 +218,8 @@ impl Ontology {
                                 | "property"
                                 | "format"
                                 | "stream"
+                                | "stream-first"
+                                | "stream-last"
                                 | "wrapper"
                         )
                     {
@@ -377,11 +380,12 @@ static MEMBER_TERMS_BY_KIND: LazyLock<BTreeMap<&'static str, Vec<&'static str>>>
 
 fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
     match node.kind.as_str() {
-        "Print" => {
-            let term = if node.flag("newline") == Some(true) {
-                "library-print-line"
-            } else {
-                "library-print"
+        "Print" | "PrintError" => {
+            let term = match (node.is("PrintError"), node.flag("newline") == Some(true)) {
+                (true, true) => "library-print-error-line",
+                (true, false) => "library-print-error",
+                (false, true) => "library-print-line",
+                (false, false) => "library-print",
             };
             present.insert(term.to_owned());
         }
@@ -551,16 +555,43 @@ fn has_file_scope_references(program: &Node) -> bool {
         })
 }
 
+fn is_numeric_array_parameter(node: &Node) -> bool {
+    matches!(node.str("type"), Some("array" | "array<real>"))
+}
+
+fn has_numeric_array_parameter_length(function: &Node) -> bool {
+    let arrays: BTreeSet<_> = function
+        .nodes("parameters")
+        .into_iter()
+        .filter(|parameter| is_numeric_array_parameter(parameter))
+        .filter_map(|parameter| parameter.str("name"))
+        .collect();
+    let mut found = false;
+    if !arrays.is_empty()
+        && let Some(body) = function.node("body")
+    {
+        walk(body, |node| {
+            found |= node.is("Length")
+                && node
+                    .node("array")
+                    .and_then(|array| array.str("name"))
+                    .is_some_and(|name| arrays.contains(name));
+        });
+    }
+    found
+}
+
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
+        "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()
                 || node.node("main").is_some_and(|main| {
-                    main.nodes("statements").iter().any(|item| {
-                        !matches!(item.kind.as_str(), "Comment" | "Blank")
-                            && !(item.is("Evaluate")
-                                && item.node("expression").is_some_and(|expr| expr.is("Query")))
-                    })
+                    let mut statements = main
+                        .nodes("statements")
+                        .into_iter()
+                        .filter(|item| !matches!(item.kind.as_str(), "Comment" | "Blank"));
+                    !statements.clone().all(is_sql_selection) && !statements.all(is_sql_output)
                 })
         }
         "raw-record-references" => {
@@ -612,6 +643,7 @@ fn has_shape(shape: &str, held: Option<&Value>, declared: &BTreeSet<String>) -> 
         ("nonempty", Some(Value::List(parts))) => !parts.is_empty(),
         ("deferred", Some(Value::Bool(eager))) => !eager,
         ("enabled", Some(Value::Bool(enabled))) => *enabled,
+        ("explicit-step", Some(Value::Node(_))) => true,
         ("invalid-c-entry-signature", Some(Value::List(parts))) => match parts.as_slice() {
             [] => false,
             [Value::Node(count), Value::Node(vector)] => {
@@ -626,6 +658,9 @@ fn has_shape(shape: &str, held: Option<&Value>, declared: &BTreeSet<String>) -> 
                 .collect();
             names.len() != parts.len()
         }
+        ("has-numeric-array-parameter", Some(Value::List(parts))) => parts
+            .iter()
+            .any(|part| part.as_node().is_some_and(is_numeric_array_parameter)),
         ("short-row-projection", Some(Value::Node(projection))) => {
             projection.is("ArrayLiteral") && projection.nodes("elements").len() < 2
         }
@@ -965,9 +1000,25 @@ pub fn unsupported_concepts(
     route: Route,
 ) -> Vec<(String, String)> {
     let (present, member_spellings) = evidence_of(meta);
+    let sqlite_script =
+        target == "sql" && route.ways.is_empty() && present.contains("non-query-program");
+    let sqlite_draw_loop = sqlite_script && super::sqlite_draw_loop::plan(meta).is_some();
+    let sqlite_recurrence = sqlite_script
+        && (super::sqlite_recurrence::plans(meta).is_some()
+            || super::sqlite_recurrence::plan_counted_output(meta).is_some()
+            || super::sqlite_recurrence::plan_periodic_output(meta).is_some()
+            || super::sqlite_recurrence::plan_projection(meta).is_some()
+            || super::sqlite_indexed_array::plan(meta).is_some());
     present
         .into_iter()
         .filter_map(|term| {
+            if (sqlite_recurrence
+                && matches!(term.as_str(), "non-query-program" | "absolute-value"))
+                || (sqlite_draw_loop
+                    && matches!(term.as_str(), "non-query-program" | "random-below"))
+            {
+                return None;
+            }
             let reason = unsupported_reason(&term, target, groups, route)?;
             let reason = if let Some(spellings) = member_spellings.get(&term) {
                 let members = spellings

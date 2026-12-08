@@ -6,7 +6,8 @@ use std::fs;
 use std::path::Path;
 use universal_translator::meta::notation::format_meta;
 use universal_translator::{
-    Difference, Mode, Options, Translator, check_equivalence, effect_of, translate,
+    Difference, Mode, Options, Translator, check_binary_equivalence, check_equivalence, effect_of,
+    translate,
 };
 
 const SUM: &str = "let total = 0;
@@ -24,6 +25,111 @@ fn check(translation: Option<&str>, to: &str) -> universal_translator::Equivalen
         Options::default(),
     )
     .expect("both texts read")
+}
+
+#[test]
+fn reads_back_webassembly_array_arguments_with_their_element_types() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/sum-of-squares/sum-of-squares.js");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "wat"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("(param $values i64)"));
+    assert!(result.translation.contains("f64.load"));
+    let incompatible = "function first(items) { return items[0]; } const ints = [1, 2]; console.log(first(ints)); const reals = [1.5, 2.5]; console.log(first(reals));";
+    let error = translator
+        .translate_with(incompatible, "javascript", "wat", Options::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("argument 1 of \"first\" as array")
+    );
+}
+
+#[test]
+fn preserves_evaluation_of_the_fill_expression_for_an_empty_array() {
+    let translator = Translator::new();
+    let source = "function fill() { console.log(7); return 1; } const xs = Array(0).fill(fill()); console.log(xs.length);";
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "wat"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let dropped_effect = source.replace("Array(0).fill(fill())", "[]");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&dropped_effect), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!result.equivalent);
+}
+
+#[test]
+fn reads_back_the_generated_carrier_of_a_thrown_text_literal() {
+    let translator = Translator::new();
+    let source = ("int main() { throw \"failure\"; }", "cpp");
+    for to in ["javascript", "python"] {
+        let result =
+            check_equivalence(&translator, source, (None, to), Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let different_tag = result.translation.replace("\"text\"", "\"integer\"");
+        let different = check_equivalence(
+            &translator,
+            source,
+            (Some(&different_tag), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(!different.equivalent);
+    }
+}
+
+#[test]
+fn compares_binary_inputs_with_their_own_decoded_programs() {
+    let translator = Translator::new();
+    let fixtures: [(&[u8], &str); 2] = [
+        (
+            include_bytes!("../../examples/programs/binary/wasm-stack.wasm"),
+            "wasm",
+        ),
+        (
+            include_bytes!("../../examples/programs/binary/StackArithmetic.class"),
+            "jvm-class",
+        ),
+    ];
+    for (source, from) in fixtures {
+        let translated = check_binary_equivalence(
+            &translator,
+            (source, from),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .expect("read both programs");
+        assert!(
+            translated.equivalent,
+            "{from}: {:?}",
+            translated.differences
+        );
+        let changed = check_binary_equivalence(
+            &translator,
+            (source, from),
+            (Some("console.log(0);"), "javascript"),
+            Options::default(),
+        )
+        .expect("read both programs");
+        assert!(!changed.equivalent, "{from}");
+    }
 }
 
 #[test]

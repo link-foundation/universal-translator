@@ -7,19 +7,59 @@
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { loopControlAction } from '../loop-control.js';
+import { isReal } from '../numbers.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
+import { literalRangeBound } from '../stepped-range.js';
 import { eachStatement, keywordParser } from './shared.js';
 
 // The output variable of every function that returns a value.
 const result = 'result';
+const rangeError =
+  'MATLAB stepped ranges require literal 32-bit integer controls and a nonzero stride';
+
+function steppedBound(start, bound, step, inclusive) {
+  const shifted = literalRangeBound(start, bound, step, inclusive ? 1 : -1);
+  const last = inclusive ? bound.value : shifted;
+  // Keep the distance and the individual terms exact in the native double range.
+  return shifted !== undefined &&
+    [start.value, last, step.value].every(
+      (value) => value >= -2147483648 && value <= 2147483647
+    )
+    ? shifted
+    : undefined;
+}
+
+// MATLAB assigns a whole column on each iteration. A row provides one scalar
+// per iteration, including when the original vector was a column or empty.
+function iterationVector(expression) {
+  if (expression.kind !== 'Call' || expression.callee !== 'builtin') {
+    return undefined;
+  }
+  const [callee, array, rows, columns] = expression.arguments;
+  return expression.arguments.length === 4 &&
+    callee.kind === 'Text' &&
+    callee.value === 'reshape' &&
+    rows.kind === 'Number' &&
+    rows.value === 1 &&
+    columns.kind === 'ArrayLiteral' &&
+    columns.elements.length === 0
+    ? array
+    : undefined;
+}
+
 // Escapes of a format: a line end, a tab, a backslash.
 const formatEscapes = { n: '\n', t: '\t', r: '\r', '\\': '\\' };
 
 // The parts of a format and its values: %d, %g and %s take the next value.
-function formatParts(format, values) {
+function formatParts(format, values, line) {
   const parts = [];
   let literal = '';
   let index = 0;
-  const pattern = /%%|%[dgs]|\\./y;
+  const pattern = /%%|%[cdgs]|\\./y;
   while (index < format.length) {
     pattern.lastIndex = index;
     const found = pattern.exec(format)?.[0];
@@ -31,6 +71,12 @@ function formatParts(format, values) {
     index += found.length;
     if (found === '%%') {
       literal += '%';
+    } else if (found === '%c') {
+      const value = values.shift();
+      if (value?.kind !== 'Number' || value.value !== 0) {
+        throw new SyntaxError('MATLAB %c requires a literal zero', line);
+      }
+      literal += '\x00';
     } else if (found.startsWith('\\')) {
       literal += formatEscapes[found[1]] ?? found;
     } else {
@@ -47,10 +93,77 @@ function formatParts(format, values) {
   return parts;
 }
 
+function validateErrorFormat(format, values, line) {
+  const pattern = /%%|%[cs]|\\[ntr\\]|[%\\]/gu;
+  let index = 0;
+  const fail = () =>
+    new SyntaxError(
+      'MATLAB standard error requires a literal format and values',
+      line
+    );
+  for (const [part] of format.matchAll(pattern)) {
+    if (part === '%' || part === '\\') {
+      throw fail();
+    }
+    if (part === '%c') {
+      index += 1; // formatParts checks that %c receives a literal zero.
+    } else if (part === '%s' && values[index++]?.kind !== 'Text') {
+      throw fail();
+    }
+  }
+  if (values.length !== index) {
+    throw fail();
+  }
+}
+
+// fprintf writes to stdout by default and to stderr for file identifier 2.
+function readOutput(parser) {
+  const callee = parser.next().value;
+  parser.expect('(');
+  if (callee === 'disp') {
+    const value = parser.expression();
+    parser.expect(')');
+    return node('Print', { value, newline: true });
+  }
+  const file = parser.peek();
+  const stderr = file.type === 'number' && file.value === '2';
+  if (stderr) {
+    parser.next();
+    parser.expect(',');
+  }
+  const line = parser.peek().line;
+  const [format, ...values] = parser.formatted();
+  if (stderr) {
+    validateErrorFormat(format, values, line);
+  }
+  const newline = /(?:^|[^\\])(?:\\\\)*\\n$/u.test(format);
+  const parts = formatParts(
+    newline ? format.slice(0, -2) : format,
+    values,
+    line
+  );
+  const value =
+    parts.length > 1 || parts[0]?.kind === 'Text'
+      ? node('Interpolation', { parts })
+      : (parts[0] ?? text(''));
+  return node(stderr ? 'PrintError' : 'Print', {
+    value: parser.merged(value),
+    newline,
+  });
+}
+
 // Statements: if, while, for, fprintf, return, assignments and calls.
 const statements = (Base) =>
   class MatlabStatements extends Base {
     statement() {
+      const token = this.peek();
+      const action =
+        token.type === 'name' && loopControlAction(this.syntax.id, token.value);
+      if (action) {
+        this.next();
+        this.endStatement();
+        return node('LoopControl', { action });
+      }
       if (this.accept('if')) {
         return this.matlabIf();
       }
@@ -65,7 +178,7 @@ const statements = (Base) =>
         return node('Return', {});
       }
       if (this.is('fprintf') || this.is('disp')) {
-        return this.output();
+        return readOutput(this);
       }
       const store = this.isElementAssignment();
       if (store) {
@@ -84,25 +197,6 @@ const statements = (Base) =>
         return node('Assignment', { name, operator: '=', value });
       }
       return node('Evaluate', { expression: this.called(this.expression()) });
-    }
-
-    // fprintf('format\n', values) and disp(value).
-    output() {
-      const callee = this.next().value;
-      this.expect('(');
-      if (callee === 'disp') {
-        const value = this.expression();
-        this.expect(')');
-        return node('Print', { value, newline: true });
-      }
-      const [format, ...values] = this.formatted();
-      const newline = format.endsWith('\\n');
-      const parts = formatParts(newline ? format.slice(0, -2) : format, values);
-      const value =
-        parts.length > 1 || parts[0]?.kind === 'Text'
-          ? node('Interpolation', { parts })
-          : (parts[0] ?? text(''));
-      return node('Print', { value: this.merged(value), newline });
     }
 
     // Text in one piece is plain text.
@@ -130,19 +224,40 @@ const statements = (Base) =>
       return [format.value, ...values];
     }
 
-    // for name = first:last ... end: the meta loop stops before its end.
+    // The colon range includes its last bound when the stride reaches it.
     matlabFor() {
       const variable = this.expectName();
       this.expect('=');
       const start = this.expression();
-      this.expect(':');
-      const last = this.expression();
+      if (!this.accept(':')) {
+        const array = iterationVector(start);
+        if (!array) {
+          throw new SyntaxError(
+            'MATLAB iteration expects a scalar range or a row vector',
+            this.peek().line
+          );
+        }
+        return node('ForEach', { variable, array, body: this.untilEnd() });
+      }
+      const control = this.expression();
+      const range = this.accept(':')
+        ? this.steppedRange(start, control)
+        : { end: add(control, number(1)) };
       return node('CountingLoop', {
         variable,
         start,
-        end: add(last, number(1)),
+        ...range,
         body: this.untilEnd(),
       });
+    }
+
+    steppedRange(start, step) {
+      const last = this.expression();
+      const end = steppedBound(start, last, step, true);
+      if (end === undefined) {
+        throw new SyntaxError(rangeError, this.peek().line);
+      }
+      return { end: number(end), step };
     }
 
     untilEnd() {
@@ -181,8 +296,9 @@ const statements = (Base) =>
       }
       if (this.is('sprintf') && this.is('(', 1)) {
         this.position += 2;
+        const line = this.peek().line;
         const [format, ...values] = this.formatted();
-        const parts = formatParts(format, values);
+        const parts = formatParts(format, values, line);
         return this.merged(node('Interpolation', { parts }));
       }
       return super.primary();
@@ -240,11 +356,15 @@ const parser = (Base) =>
   };
 
 // Text in a format: % and \ are doubled, a line end is \n.
-function formatText(value) {
+function formatText(value, values) {
   return value
     .replace(/'/g, "''")
     .replace(/%/g, '%%')
     .replace(/\\/g, '\\\\')
+    .replaceAll('\0', () => {
+      values.push('0');
+      return '%c';
+    })
     .replace(/\n/g, '\\n')
     .replace(/\t/g, '\\t')
     .replace(/\r/g, '\\r');
@@ -253,16 +373,15 @@ function formatText(value) {
 // Statements: if, while, for, fprintf and the output variable.
 const statementEmitter = (Base) =>
   class MatlabStatementEmitter extends Base {
-    // 'format', values: text is written into the format, values take %s
-    // when they are text, %g when they are real and %d otherwise.
+    // Text literals go in the format. Text and formatted reals use %s.
     format(parts, ending = '') {
       const values = [];
       const pieces = parts.map((part) => {
         if (part.kind === 'Text') {
-          return formatText(part.value);
+          return formatText(part.value, values);
         }
-        values.push(this.expression(part));
-        return { text: '%s', real: '%g' }[part.type] ?? '%d';
+        values.push(this.printed(part));
+        return part.type === 'text' || isReal(part) ? '%s' : '%d';
       });
       return [`'${pieces.join('')}${ending}'`, ...values].join(', ');
     }
@@ -270,6 +389,13 @@ const statementEmitter = (Base) =>
     print({ value, newline }) {
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       return `fprintf(${this.format(parts, newline ? '\\n' : '')});`;
+    }
+
+    printError({ value, newline }) {
+      if (value.kind !== 'Text') {
+        throw new Error('MATLAB standard error requires literal text');
+      }
+      return `fprintf(2, ${this.format([value], newline ? '\\n' : '')});`;
     }
 
     returnStatement({ value }) {
@@ -311,9 +437,15 @@ const statementEmitter = (Base) =>
       this.line('end');
     }
 
-    countingLoop({ variable, start, end, body }) {
-      const last = this.expression(add(end, number(-1)));
-      this.line(`for ${variable} = ${this.expression(start)}:${last}`);
+    countingLoop({ variable, start, end, step, body }) {
+      const last = step
+        ? steppedBound(start, end, step, false)
+        : this.expression(add(end, number(-1)));
+      if (last === undefined) {
+        throw new Error(rangeError);
+      }
+      const stride = step ? `${this.expression(step)}:` : '';
+      this.line(`for ${variable} = ${this.expression(start)}:${stride}${last}`);
       this.indented(body);
       this.line('end');
     }
@@ -323,8 +455,8 @@ const emitter = (Base) =>
   class MatlabEmitter extends statementEmitter(Base) {
     // Single quotes keep backslashes; text with a line end is a format.
     quote(value) {
-      if (/[\n\t\r]/.test(value)) {
-        return `sprintf('${formatText(value)}')`;
+      if (value.includes('\0') || /[\n\t\r]/u.test(value)) {
+        return `sprintf(${this.format([text(value)])})`;
       }
       return `'${value.replace(/'/g, "''")}'`;
     }
@@ -355,6 +487,8 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      prepareRuntimeOperations(this, program);
+      this.nameRealPrinter(program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -364,8 +498,18 @@ const emitter = (Base) =>
       for (const line of program.libraryImports ?? []) {
         this.line(line);
       }
+      const runtimeStart = this.lines.length;
+      const helpers = runtimeOperationDefinitions(this);
+      if (helpers.length) {
+        this.line();
+        helpers.forEach((line) => this.line(line));
+      }
       program.functions.forEach((item, index) => {
-        if (index === 0 || this.spacedAfter(program.functions, index - 1)) {
+        if (
+          index === 0
+            ? !helpers.length
+            : this.spacedAfter(program.functions, index - 1)
+        ) {
           this.line();
         }
         this.functionDefinition(item);
@@ -373,6 +517,10 @@ const emitter = (Base) =>
       this.line();
       this.comments(program, 'mainComments');
       this.body(program.main);
+      const routine = this.realPrinterLines();
+      if (routine.length) {
+        this.lines.splice(runtimeStart, 0, '', ...routine);
+      }
       return renderLines(this, this.lines);
     }
   };

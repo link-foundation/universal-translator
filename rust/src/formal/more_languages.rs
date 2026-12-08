@@ -3,8 +3,8 @@
 //! fields; their dialects are in [`super::dialects`].
 
 use super::languages::{
-    BRACE_OPERATORS, C_QUOTES, CommandCalls, Convention, FUNCTION_TERMS, Interpolation,
-    InterpolationStyle, JAVASCRIPT, PrintCalls, Syntax, same,
+    BRACE_OPERATORS, CommandCalls, Convention, FUNCTION_TERMS, Interpolation, InterpolationStyle,
+    JAVASCRIPT, PrintCalls, Syntax, same,
 };
 
 /// Every further language, in listing order.
@@ -16,7 +16,7 @@ pub static MORE_LANGUAGES: [Syntax; 1] = [Syntax {
     for_each: None,
     label: "GameMaker Language",
     naming: same(Convention::Snake),
-    quotes: C_QUOTES,
+    quotes: &['"', '\''],
     interpolation: &[Interpolation {
         quote: Some('"'),
         prefix: Some("$"),

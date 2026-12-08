@@ -1,0 +1,7 @@
+natural:
+  id: byte-files-english
+  extends: english
+  definitions:
+    productions:
+      read-file-bytes: (sequence: (literal: 'Take the bytes from ') (capture: path))
+      write-file-bytes: (sequence: (literal: 'Save ') (capture: contents) (literal: ' at ') (capture: path))

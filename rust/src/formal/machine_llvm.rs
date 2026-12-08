@@ -81,9 +81,10 @@ fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
     match name {
         "start" => ("void", vec!["i32", "ptr"]),
         "text_value" => ("i64", vec!["ptr", "i64"]),
+        "print_error_text" => ("void", vec!["ptr", "i64"]),
         "print_text_value" => ("void", vec!["i64"]),
         _ => {
-            let operation = HostIo::from_name(name).expect("known host operation");
+            let operation = HostIo::from_native_name(name).expect("known host operation");
             let result = if matches!(operation, HostIo::ProcessArguments | HostIo::ReadFileLines) {
                 "ptr"
             } else {
@@ -335,7 +336,18 @@ impl<'a> LlvmFunction<'a> {
                 );
             }
             Instruction::PrintTextValue => self.host_call("print_text_value", None),
+            Instruction::PrintErrorText(text) => {
+                let name = self.text_name(text);
+                self.host_call(
+                    "print_error_text",
+                    Some(vec![format!("@{name}"), text.len().to_string()]),
+                );
+            }
             Instruction::HostIo(operation) => self.host_call(operation.name(), None),
+            Instruction::Trap => {
+                self.emit("call void @llvm.trap()", false);
+                self.emit("unreachable", true);
+            }
             Instruction::Comment(text) => {
                 self.lines
                     .extend(comments(";", std::slice::from_ref(text), "  "));
@@ -583,7 +595,7 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         .iter()
         .map(|item| (item.name.as_str(), item))
         .collect();
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "llvm");
     let mut functions = Vec::new();
     for item in all_functions(program) {
         functions.push(LlvmFunction::new(item, &calls, &mut texts, host.contains("start")).write());
@@ -599,6 +611,9 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         lines.push(String::new());
     }
     lines.push("declare i32 @printf(ptr, ...)".into());
+    if uses(program, &Instruction::Trap) {
+        lines.push("declare void @llvm.trap()".into());
+    }
     lines.extend(host.into_iter().map(|name| {
         let (result, types) = host_signature(name);
         format!("declare {result} @{}({})", symbol(name), types.join(", "))

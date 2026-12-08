@@ -1,0 +1,200 @@
+[
+  {
+    "feature": "empty tag and payload",
+    "source": "SELECT $$$$;",
+    "contents": [""]
+  },
+  {
+    "feature": "payload with literal comments, quotes and a dollar sign",
+    "source": "SELECT $tag$中文 /* bare */ -- still text\n' \\ $1$tag$;",
+    "contents": ["中文 /* bare */ -- still text\n' \\ $1"],
+    "stock": false
+  },
+  {
+    "feature": "different tag inside a quoted payload",
+    "source": "SELECT $outer$before $wrong$ after$outer$;",
+    "contents": ["before $wrong$ after"]
+  },
+  {
+    "feature": "dollar sign overlapping the closing tag",
+    "source": "SELECT $t$cash$$t$;",
+    "contents": ["cash$"],
+    "stock": false
+  },
+  {
+    "feature": "Unicode identifier tag",
+    "source": "SELECT $标签_1$body$标签_1$;",
+    "contents": ["body"]
+  },
+  {
+    "feature": "restart delimiter state between literals",
+    "source": "SELECT $$first$$, $a$second$a$;",
+    "contents": ["first", "second"]
+  },
+  {
+    "feature": "an identifier can contain dollar signs",
+    "source": "SELECT column$name FROM table$name;",
+    "contents": []
+  },
+  {
+    "feature": "a function closing tag adjacent to END",
+    "source": "CREATE FUNCTION f() RETURNS int AS $$begin return 1; end$$ LANGUAGE plpgsql;",
+    "contents": ["begin return 1; end"],
+    "stock": false
+  },
+  {
+    "feature": "nested function quote with a different tag",
+    "source": "CREATE FUNCTION f() RETURNS text AS $outer$begin return $inner$字$inner$; end$outer$ LANGUAGE plpgsql;",
+    "contents": ["begin return $inner$字$inner$; end"],
+    "stock": false
+  },
+  {
+    "feature": "a function closing tag adjacent to an identifier",
+    "source": "CREATE FUNCTION f() RETURNS int AS $$select x from t$$ LANGUAGE sql;",
+    "contents": ["select x from t"],
+    "stock": false
+  },
+  {
+    "feature": "a procedure closing tag adjacent to END",
+    "source": "CREATE PROCEDURE p() LANGUAGE plpgsql AS $body$begin update t set x = 1; end$body$;",
+    "contents": ["begin update t set x = 1; end"],
+    "stock": false
+  },
+  {
+    "feature": "comments and multiline whitespace at the body boundary",
+    "source": "CREATE FUNCTION f() RETURNS int AS /* separator */ $body$\nbegin\n  return 1;\nend;\n$body$ LANGUAGE plpgsql;",
+    "contents": ["\nbegin\n  return 1;\nend;\n"]
+  },
+  {
+    "feature": "a new query starts with fresh tag state after a function",
+    "source": "CREATE FUNCTION f() RETURNS int AS $$select x from t$$ LANGUAGE sql; SELECT $next$body$next$;",
+    "contents": ["select x from t", "body"],
+    "stock": false
+  },
+  {
+    "feature": "tags are case sensitive",
+    "source": "SELECT $TAG$body$tag$;",
+    "contents": null
+  },
+  {
+    "feature": "an unterminated tag",
+    "source": "SELECT $tag$unterminated;",
+    "contents": null
+  },
+  {
+    "feature": "an identifier tag cannot start with a digit",
+    "source": "SELECT ($7tag$body$7tag$);",
+    "contents": null,
+    "stock": true
+  },
+  {
+    "feature": "an identifier tag cannot contain ASCII punctuation",
+    "source": "SELECT $tag!$body$tag!$;",
+    "contents": null,
+    "stock": true
+  },
+  {
+    "feature": "a keyword needs separation from the opening tag",
+    "source": "SELECT$tag$body$tag$;",
+    "contents": null
+  },
+  {
+    "feature": "an ordinary SQL quote cannot hide an outer closing tag",
+    "source": "CREATE FUNCTION f() RETURNS text AS $$begin return '$$'; end$$ LANGUAGE plpgsql;",
+    "contents": null
+  },
+  {
+    "feature": "a PL/pgSQL procedure can exit with a bare return",
+    "source": "CREATE PROCEDURE p() LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL void function can exit with a bare return",
+    "source": "CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL function can return its output parameters implicitly",
+    "source": "CREATE FUNCTION f(OUT n int) RETURNS int LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL set-returning function can finish with a bare return",
+    "source": "CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a PL/pgSQL scalar function still parses a return expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$BEGIN RETURN 1; END; $$;",
+    "contents": ["BEGIN RETURN 1; END; "],
+    "proceduralReturn": "valued"
+  },
+  {
+    "feature": "a PL/pgSQL return statement needs its semicolon",
+    "source": "CREATE PROCEDURE p() LANGUAGE plpgsql AS $$BEGIN RETURN END; $$;",
+    "contents": null,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "a standard SQL return body needs an expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL RETURN;",
+    "contents": null
+  },
+  {
+    "feature": "a standard SQL return body with an expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL RETURN 42;",
+    "contents": []
+  },
+  {
+    "feature": "an OUT parameter can supply the function result type",
+    "source": "CREATE FUNCTION f(OUT n int) LANGUAGE SQL RETURN 42;",
+    "contents": [],
+    "stock": false,
+    "implicitResult": true
+  },
+  {
+    "feature": "multiple output parameters can supply the function result type",
+    "source": "CREATE FUNCTION f(IN x int, OUT n int, OUT t text) LANGUAGE SQL BEGIN ATOMIC SELECT x, 'text'; END;",
+    "contents": [],
+    "stock": false,
+    "implicitResult": true
+  },
+  {
+    "feature": "a PL/pgSQL INOUT parameter can supply the function result type",
+    "source": "CREATE FUNCTION f(INOUT n int) LANGUAGE plpgsql AS $$BEGIN RETURN; END; $$;",
+    "contents": ["BEGIN RETURN; END; "],
+    "stock": false,
+    "implicitResult": true,
+    "proceduralReturn": "bare"
+  },
+  {
+    "feature": "raw parsing leaves a missing result type for PostgreSQL DDL validation",
+    "source": "CREATE FUNCTION f(x int) LANGUAGE SQL RETURN x;",
+    "contents": [],
+    "stock": false,
+    "implicitResult": true
+  },
+  {
+    "feature": "an explicit RETURNS clause needs a type",
+    "source": "CREATE FUNCTION f(OUT n int) RETURNS LANGUAGE SQL RETURN 42;",
+    "contents": null
+  },
+  {
+    "feature": "a standard SQL atomic block needs a return expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL BEGIN ATOMIC RETURN; END;",
+    "contents": null
+  },
+  {
+    "feature": "a standard SQL atomic block with a return expression",
+    "source": "CREATE FUNCTION f() RETURNS int LANGUAGE SQL BEGIN ATOMIC RETURN 42; END;",
+    "contents": []
+  }
+]

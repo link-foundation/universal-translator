@@ -38,10 +38,16 @@ export const optionalTemplateKeys = [...productionSchema]
 // what they say.
 const everydayTemplateKeys = ['increase', 'decrease'];
 
-// Reflection words only introduce complete phrases; they do not prevent a
-// program from using an ordinary name such as "source" or "information".
+// These words introduce complete phrases and can also appear in program names.
 const contextualTemplate = (key) =>
-  key === 'documentation' || /^(question|answer)-/u.test(key);
+  [
+    'documentation',
+    'for-stepped',
+    'break-loop',
+    'continue-loop',
+    'print-error',
+    'print-error-line',
+  ].includes(key) || /^(question|answer)-/u.test(key);
 
 // Restricted standards can invoke the same operations without adding words to
 // their vocabulary. Quoted operation names are technical data, like program
@@ -236,6 +242,26 @@ function resolve(descriptions, id, seen = new Set()) {
   };
 }
 
+// Reuse each profile's evaluation sentence for a quoted technical operation.
+function evaluationTemplates(language) {
+  return Object.fromEntries(
+    [
+      ['break-loop', '__break_loop__', []],
+      ['continue-loop', '__continue_loop__', []],
+      ['print-error', '__stderr__', ['value']],
+      ['print-error-line', '__stderr_line__', ['value']],
+    ].map(([key, name, captures]) => {
+      const operation = technicalSyntax(language, name, captures);
+      return [
+        key,
+        language.templates.evaluate.map((sentence) =>
+          sentence.replace('{expression}', () => operation)
+        ),
+      ];
+    })
+  );
+}
+
 // Templates become token lists once, with {slot} tokens for the holes.
 function compile(description) {
   const missing = templateKeys.filter((key) => !description.templates[key]);
@@ -255,8 +281,18 @@ function compile(description) {
   language.templates = {
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),
+    ...evaluationTemplates(language),
     ...description.templates,
   };
+  if (!language.templates['for-stepped']) {
+    // Keep the profile's loop wording and use the shared quoted operation
+    // for the counting range, including its exclusive bound and stride.
+    const bounds = /\{start\}[^{}]*\{last\}/u;
+    const range = technicalSyntax(language, 'range', ['start', 'end', 'step']);
+    language.templates['for-stepped'] = language.templates.for
+      .filter((text) => bounds.test(text))
+      .map((text) => text.replace(bounds, () => range));
+  }
   language.compiled = Object.fromEntries(
     Object.entries(language.templates).map(([key, texts]) => [
       key,

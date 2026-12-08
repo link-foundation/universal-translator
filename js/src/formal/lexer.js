@@ -2,12 +2,44 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
+import { SyntaxError } from '../translation/source-syntax.js';
 
-export const asciiLowercase = (value) =>
-  value.replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
+export { SyntaxError };
+
+// Bash command substitution inside double quotes has its own quoting context.
+export function bashDelimiterEnd(source, start, delimiter) {
+  const pending = [delimiter];
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index];
+    const context = pending.at(-1);
+    if (character === '\\' && context !== "'") {
+      index += 1;
+    } else if (character === (context === 'ansi' ? "'" : context)) {
+      pending.pop();
+      if (!pending.length) {
+        return index + 1;
+      }
+    } else if (')"'.includes(context)) {
+      const next = source[index + 1];
+      if (character === '$' && next === '(') {
+        pending.push(')');
+        index += 1;
+      } else if (context === ')') {
+        if (character === '$' && next === "'") {
+          pending.push('ansi');
+          index += 1;
+        } else if ('("\''.includes(character)) {
+          pending.push(character === '(' ? ')' : character);
+        }
+      }
+    }
+  }
+  return undefined;
+}
 
 const symbols = [
   '...',
@@ -72,7 +104,6 @@ const escapes = {
   t: '\t',
   r: '\r',
   0: '\0',
-  u0000: '\0',
   x00: '\0',
   '\\': '\\',
   '"': '"',
@@ -80,13 +111,6 @@ const escapes = {
   '`': '`',
   $: '$',
 };
-
-export class SyntaxError extends Error {
-  constructor(message, line) {
-    super(`${message} (line ${line})`);
-    this.line = line;
-  }
-}
 
 // Text between quotes. Most languages escape with a backslash; Pascal, Ada,
 // Fortran and Visual Basic write a quote inside text as two quotes instead,
@@ -96,8 +120,7 @@ function readQuoted(
   start,
   quote,
   line,
-  doubled = false,
-  triple = false
+  { doubled, triple, multiline }
 ) {
   const delimiter = triple ? quote.repeat(3) : quote;
   let index = start + delimiter.length;
@@ -113,7 +136,7 @@ function readQuoted(
       raw += source.slice(index, index + 2);
       index += 2;
     } else {
-      if (source[index] === '\n' && quote !== '`' && !triple) {
+      if (source[index] === '\n' && !multiline) {
         throw new SyntaxError('Unterminated text literal', line);
       }
       raw += source[index];
@@ -126,12 +149,22 @@ function readQuoted(
   return { raw, end: index + delimiter.length };
 }
 
-export function decodeEscapes(raw) {
-  return raw.replace(/\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g, (_, code) =>
-    code.startsWith('u{')
-      ? String.fromCodePoint(parseInt(code.slice(2, -1), 16))
-      : (escapes[code] ?? code)
-  );
+export function decodeEscapes(raw, language) {
+  let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  if (language === 'javascript' || language === 'typescript') {
+    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x00|.)/g;
+  } else if (language === 'lua' || language === 'cpp') {
+    pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  }
+  return raw.replace(pattern, (_, code) => {
+    if (code.startsWith('u{')) {
+      return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
+    }
+    if (code.startsWith('u') && code.length === 5) {
+      return String.fromCharCode(parseInt(code.slice(1), 16));
+    }
+    return escapes[code === '000' ? '0' : code] ?? code;
+  });
 }
 
 // Concrete syntax: the text of a comment keeps its inner whitespace. Only
@@ -494,8 +527,19 @@ class Lexer {
     return true;
   }
 
-  // Preprocessor lines such as #include <stdio.h>.
+  // Preprocessor lines and supported SQLite shell commands.
   directive() {
+    if (
+      this.syntax.id === 'sql' &&
+      this.column() === 0 &&
+      /^\.(?:separator|output)\b/u.test(this.rest())
+    ) {
+      const stop = this.untilLineEnd();
+      const command = this.source.slice(this.index, stop);
+      this.push('directive', command.replace(/[ \t\r]+$/u, ''));
+      this.index = stop;
+      return true;
+    }
     // This known header alternative defines the same scalar type on both
     // runtimes. Arbitrary conditional code still requires preprocessing.
     if (
@@ -546,26 +590,45 @@ class Lexer {
     const start = prefixed ? this.index + prefixed.length : this.index;
     const quote = this.source[start];
     const doubled = Boolean(this.syntax.doubledQuotes);
-    const { raw, end } = readQuoted(
-      this.source,
-      start,
-      quote,
-      this.line,
-      doubled,
+    const triple =
       this.syntax.id === 'python' &&
-        this.source.startsWith(quote.repeat(3), start)
-    );
+      this.source.startsWith(quote.repeat(3), start);
     const style = interpolationStyle(this.syntax, quote, prefixed);
+    const rawGml = this.syntax.id === 'gml' && !prefixed;
+    const { raw, end } = this.quotedText(start, quote, doubled, triple, rawGml);
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote === '"';
     this.push(identifier ? 'name' : 'text', raw, {
       quote,
       style,
-      decoded: doubled,
+      decoded: doubled || rawGml,
     });
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;
+  }
+
+  quotedText(start, quote, doubled, triple, rawGml) {
+    if (rawGml) {
+      const end = this.source.indexOf(quote, start + 1);
+      if (end < 0) {
+        throw new SyntaxError('Unterminated GameMaker text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end), end: end + 1 };
+    }
+    if (this.syntax.id === 'bash' && quote === '"') {
+      const end = bashDelimiterEnd(this.source, start + 1, quote);
+      if (end === undefined) {
+        throw new SyntaxError('Unterminated Bash text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end - 1), end };
+    }
+    return readQuoted(this.source, start, quote, this.line, {
+      doubled,
+      triple,
+      multiline:
+        triple || quote === '`' || ['rocq', 'sql'].includes(this.syntax.id),
+    });
   }
 
   number() {
@@ -578,10 +641,15 @@ class Lexer {
     if (!number) {
       return false;
     }
-    this.push('number', number[0].replace(/d/i, 'e'));
     this.index += number[0].length;
+    const rustSuffix =
+      this.syntax.id === 'rust' && /^\d+$/.test(number[0])
+        ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
+        : undefined;
+    this.push('number', number[0].replace(/d/i, 'e'), { rustSuffix });
     // R writes integers as 1L and Scala long ones.
-    const suffix = this.syntax.numberSuffix ?? this.syntax.longSuffix;
+    const suffix =
+      rustSuffix ?? this.syntax.numberSuffix ?? this.syntax.longSuffix;
     if (suffix && this.source.startsWith(suffix, this.index)) {
       this.index += suffix.length;
     }

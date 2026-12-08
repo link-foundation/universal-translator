@@ -7,7 +7,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
       ? 'plain'
       : token.style;
   // Text read with doubled quotes (token.decoded) has no escapes.
-  const decode = (raw) => (token.decoded ? raw : decodeEscapes(raw));
+  const decode = (raw) => (token.decoded ? raw : decodeEscapes(raw, syntax.id));
   if (style === 'plain' || !style) {
     return text(
       token.quote === "'" && syntax.id === 'php'

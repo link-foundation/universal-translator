@@ -1,0 +1,9 @@
+    .text
+    .global main
+    .type main, %function
+main:
+    mov w0, #0
+    ret
+    .size main, .-main
+
+    .section .note.GNU-stack,"",%progbits

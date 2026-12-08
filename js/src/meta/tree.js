@@ -17,9 +17,10 @@
 //   ExpressionSequence { steps, value }     evaluates steps, then yields value
 //   If             { condition, then, otherwise }
 //   While          { condition, body }
-//   CountingLoop   { variable, start, end (exclusive), body }
+//   CountingLoop   { variable, start, end (exclusive), step (optional), body }
 //   ForEach        { variable, array, body }   the body runs once for each
 //                  element of the array, with the variable holding it
+//   LoopControl    { action }  break or continue for the nearest loop
 //   Return         { value }
 //   Print          { value, newline }
 //   Evaluate       { expression }
@@ -95,6 +96,13 @@ export function layout(statements = []) {
 }
 
 export const number = (value) => node('Number', { value });
+
+// The fill expression is evaluated even when there are no elements.
+export function isLiteralEmptyArray(length, fill) {
+  return (
+    length?.kind === 'Number' && length.value === 0 && fill?.kind === 'Number'
+  );
+}
 
 // Decimal digits from a language with exact integers. Keep wide values
 // as canonical decimal text so they survive JSON and meta-tree rewrites.

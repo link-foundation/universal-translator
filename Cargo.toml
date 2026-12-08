@@ -11,6 +11,9 @@ include = [
     "/rust/tests/**",
     "/examples/translation/**",
     "/examples/programs/**",
+    "/examples/rosetta/fizzbuzz/**",
+    "/examples/rosetta/564.json",
+    "/experiments/issue-57-session/sqlite-indexed-array.js",
     "/examples/texts/growing-text.js",
     "/examples/layout/**",
     "/examples/rules/**",
@@ -75,6 +78,10 @@ name = "grammar"
 path = "rust/tests/grammar.rs"
 
 [[test]]
+name = "text_repetition"
+path = "rust/tests/text_repetition.rs"
+
+[[test]]
 name = "common_library"
 path = "rust/tests/common_library.rs"
 
@@ -93,6 +100,10 @@ path = "rust/tests/arrow_functions.rs"
 [[test]]
 name = "machine_dialects"
 path = "rust/tests/machine_dialects.rs"
+
+[[test]]
+name = "rosetta_fizzbuzz"
+path = "rust/tests/rosetta_fizzbuzz.rs"
 
 [[test]]
 name = "natural"

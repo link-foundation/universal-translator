@@ -351,11 +351,48 @@ jobs:
           COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
         run: bash scripts/run-with-budget-warning.sh 540 "Bun test suite" bash scripts/test-bun.sh
 
+  rosetta-inventory:
+    name: Rosetta Code task inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.x'
+      - name: Install inventory dependencies
+        run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
+      - name: Require a behavioral contract for every Rosetta Code task
+        run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
+      - name: Check both upstream task categories for inventory drift
+        if: ${{ !cancelled() }}
+        env:
+          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
+        run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
+      - name: Plan verification shards
+        id: plan
+        env:
+          ROSETTA_SHARD_COUNT: '64'
+        run: |
+          node >> "$GITHUB_OUTPUT" <<'JS'
+            const count = Number(process.env.ROSETTA_SHARD_COUNT);
+            const shards = Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
+            console.log(`shards=${JSON.stringify(shards)}`);
+          JS
+
   # Exercise the shared data with both implementations and an independent oracle.
   translation:
-    name: Rust and cross-language translation
+    name: Rust translation and parity
     runs-on: ubuntu-24.04
-    # Leave headroom above the Rust tests and command-line comparison budgets.
+    # Leave headroom above Rust compilation and test execution.
     timeout-minutes: 35
     needs:
       [
@@ -380,6 +417,9 @@ jobs:
       (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
+    outputs:
+      artifact-name: ${{ steps.cross-binary.outputs.artifact-name }}
+      source-tree: ${{ steps.cross-binary.outputs.source-tree }}
     env:
       UT_JS_RUNTIME: bun
       CARGO_BUILD_JOBS: '1'
@@ -463,30 +503,33 @@ jobs:
 
       # Cold optimized dependencies took 217s to compile, consuming the test
       # execution budget. Bound compilation separately so every test can run.
-      - name: Build Rust test executables
-        run: bash scripts/run-with-budget-warning.sh 480 "Rust test compilation" cargo test --locked --no-run
+      - name: Build Rust test executables and the CLI
+        run: bash scripts/run-with-budget-warning.sh 480 "Rust compilation" bash -c 'cargo test --locked --no-run && cargo build --locked --bin universal-translator'
 
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked
 
-      - name: Install machine runtimes for Rust I/O fixtures
+      - name: Identify the translator for the CLI checks
+        id: cross-binary
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt
+          printf 'artifact-name=cross-language-translator-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          printf 'source-tree=%s\n' "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-      - name: Check that the JavaScript and Rust command lines agree
-        run: |
-          bun scripts/update-meta-grammar.mjs --check
-          cargo build --locked --bin universal-translator
-          bun experiments/verify-syntax-exchange.mjs
-          bun examples/translation/verify-portable-programs.mjs target/debug/universal-translator
-          bun examples/translation/verify-exceptions.mjs target/debug/universal-translator
-          bun examples/translation/verify-records.mjs target/debug/universal-translator
-          bun examples/programs/collections/verify-native.mjs target/debug/universal-translator
-          bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator=target/debug/universal-translator javascript typescript python ruby rust wat nasm gas llvm
-          bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=classes,polymorphism,concurrent-computing,sockets --translator=target/debug/universal-translator javascript python rust
-          bun experiments/verify-host-io.mjs target/debug/universal-translator wat
-          bun examples/translation/dependent-meanings.mjs
+      - name: Upload the tested translator
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.cross-binary.outputs.artifact-name }}
+          path: target/debug/universal-translator
+          if-no-files-found: error
+          retention-days: 7
+
+  cross-language:
+    needs: [translation]
+    if: ${{ !cancelled() && needs.translation.result == 'success' }}
+    uses: ./.github/workflows/cross-language.yml
+    with:
+      artifact-name: ${{ needs.translation.outputs.artifact-name }}
+      source-tree: ${{ needs.translation.outputs.source-tree }}
 
   native-translation:
     name: Native translation (${{ matrix.target-group }})
@@ -509,21 +552,36 @@ jobs:
         test-compilation,
         lint,
         check-file-line-limits,
+        rosetta-inventory,
       ]
     env:
       UT_JS_RUNTIME: bun
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (
-        needs.detect-changes.outputs.native-changed == 'true' ||
-        needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks') &&
+          needs.detect-changes.result == 'skipped'
+        ) ||
+        (
+          needs.detect-changes.result == 'success' &&
+          (
+            needs.rosetta-inventory.result == 'success' ||
+            (
+              (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
+              (
+                needs.detect-changes.outputs.native-changed == 'true' ||
+                needs.detect-changes.outputs.should-release == 'true'
+              )
+            )
+          )
         )
       ) &&
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
+      (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
+      (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
+      (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     steps:
       - uses: actions/checkout@v7
         with:
@@ -531,111 +589,88 @@ jobs:
           persist-credentials: false
 
       - name: Simulate fresh merge with base branch (PR only)
-        if: github.event_name == 'pull_request'
+        # Full Rosetta shards use the same event SHA as the compiler artifact.
+        if: github.event_name == 'pull_request' && needs.rosetta-inventory.result != 'success'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: bash scripts/simulate-fresh-merge.sh
 
-      - uses: actions/setup-node@v7
+      - name: Set up native translation toolchains
+        uses: ./.github/actions/setup-native-toolchains
         with:
-          node-version: '24.x'
-          cache: npm
-
-      # A cold install materializes the pinned grammar from GitHub.
-      - name: Install native test dependencies
+          scope: ${{ matrix.target-group == 'jvm-dotnet' && 'jvm-dotnet' || 'all' }}
         env:
           CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
-        run: bash scripts/run-with-budget-warning.sh 240 "Native translation dependency installation" bash scripts/install-native-test-dependencies.sh
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.x'
-
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Install native tools
-        # Free Pascal, GNAT and Octave are the largest packages.
-        timeout-minutes: 7
-        run: bash scripts/install-native-tools.sh
-
-      - name: Cache Dart, Julia, Scala, Groovy and Zig archives
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/tools-archives
-          key: native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1
-
-      - name: Install Dart, Julia, Scala, Groovy and Zig
-        timeout-minutes: 9
-        run: bash scripts/install-native-archives.sh
-
-      # Saved right after the install, so a cold build is kept even when a
-      # later step fails.
-      - name: Restore Lean and Rocq
-        id: provers-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.elan
-            ~/.opam
-          key: native-provers-lean4.35.0-rocq9.3.0-stdlib9.2.0-ocaml-system-noble
-
-      - name: Install Lean and Rocq
-        # A cached install takes seconds; a cold one builds Rocq and its
-        # standard library from source in about ten minutes.
-        timeout-minutes: 15
-        env:
-          CACHE_HIT: ${{ steps.provers-cache.outputs.cache-hit }}
-          OPAMYES: '1'
-          OPAMRETRIES: '3'
-        run: bash scripts/install-provers.sh
-
-      - name: Save Lean and Rocq
-        if: steps.provers-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.elan
-            ~/.opam
-          key: ${{ steps.provers-cache.outputs.cache-primary-key }}
-
-      # The program matrices each have their own budget. Keep the focused
-      # checks separate so a slow matrix does not spend their runtime budget.
+          INSTALL_OPENGML: ${{ matrix.target-group == 'other' }}
+          INSTALL_ROSETTA_LEGACY: ${{ matrix.target-group == 'other' }}
+      # Each matrix and the focused probes have their own runtime budget.
       - name: Run every translation with its native toolchain
         env:
           LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
             bun examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
 
+      - name: Verify native Rosetta Code greeting, empty programs and file I/O
+        if: matrix.target-group == 'other'
+        env:
+          LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        run: |
+          bun scripts/check-rosetta.mjs probe 19 cil,gml,lean,lua,rocq
+          bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
+          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          bun scripts/check-rosetta.mjs probe 19 java@1.4
+          bun scripts/check-rosetta.mjs probe 96 java@1.4
+          bun experiments/issue-57-session/java-14-native.mjs
+          bun experiments/issue-57-session/string-length.mjs - java@1.4
+          LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs
+          bun experiments/issue-57-session/rocq-literal-output.mjs
+          bun experiments/issue-57-session/opengml-headless.mjs
+          PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" LUA=lua5.3 bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output" bun experiments/issue-57-session/verify-file-input-output.mjs
+
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'
         env:
           LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native examples and experiments" \
-            bash -e -c '
-              bun examples/programs/collections/verify-native.mjs --extended-arrays
-              bun examples/queries/verify-native.mjs
-              bun examples/objpak/verify-native.mjs
-              bun examples/printing/verify-native.mjs
-              bun examples/printing/verify-reals.mjs --require-all
-              bun examples/texts/verify-native.mjs
-              bun examples/texts/verify-growing.mjs
-              bun examples/arithmetic/verify-native.mjs
-              bun examples/arithmetic/verify-rounding.mjs --require-all
-              bun examples/runtime-headers/verify-native.mjs
-              bun experiments/verify-host-io.mjs
-              bun examples/translation/verify-portable-programs.mjs --native-logic
-              OBJC=gcc bun experiments/issue-16-evaluation-order.mjs
-              bun experiments/issue-16-cpp-member-calls.mjs
-              bun experiments/issue-16-c-stdio.mjs
-              bun experiments/issue-16-rust-print.mjs
-              bun experiments/issue-16-wasm-binary.mjs
-              bun experiments/issue-16-jvm-class.mjs
-            '
+            bash scripts/check-native-examples.sh sources
+
+      - name: Run native verification for focused binary examples and experiments
+        if: matrix.target-group == 'other'
+        run: |
+          bash scripts/run-with-budget-warning.sh 240 "Native binary examples and experiments" \
+            bash scripts/check-native-examples.sh binaries
+
+      - name: Verify native JVM and .NET program observations
+        if: matrix.target-group == 'jvm-dotnet'
+        run: |
+          bun experiments/issue-57-session/native-runner-io.mjs kotlin
+          bun experiments/issue-57-session/string-length.mjs - kotlin,csharp,csharp@5,vb,scala,groovy
+
+      - name: Verify independent 100 doors square calculations
+        env:
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        run: bun experiments/issue-57-session/100-doors-squares.mjs
+
+      - name: Verify the Rosetta Code greeting and empty program
+        env:
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        run: |
+          if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
+            bun scripts/check-rosetta.mjs probe-text 19 kotlin,csharp,vb,groovy,scala
+            bun scripts/check-rosetta.mjs probe-text 96 kotlin,csharp,vb,groovy,scala
+          else
+            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig,dart,julia,matlab
+            bun scripts/check-rosetta.mjs probe 19 "$targets"
+            bun scripts/check-rosetta.mjs probe 96 "$targets"
+            bun scripts/check-rosetta.mjs probe 19 sql
+            bun experiments/issue-57-session/sqlite-literal-output.mjs
+          fi
 
       - name: Run every common library translation with its native toolchain
         env:
@@ -644,6 +679,82 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Common library translations" \
             bun examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
+
+      - name: Build the shared Rosetta Code translator
+        if: matrix.target-group == 'other'
+        env:
+          CARGO_BUILD_JOBS: '1'
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: cargo build --locked --bin universal-translator
+
+      - name: Verify native Ada, Bash, C, Lean, Objective-C, Octave, Rocq, SQLite and Zig string length
+        if: matrix.target-group == 'other'
+        run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,c,lean,matlab,objc,rocq,sql,zig
+
+      - name: Verify native GameMaker string length
+        if: matrix.target-group == 'other'
+        env:
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator gml
+
+      - name: Verify native machine string length
+        if: matrix.target-group == 'other'
+        run: bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
+
+      - name: Upload the Rosetta Code translator
+        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-translator
+          path: target/debug/universal-translator
+          if-no-files-found: error
+          retention-days: 3
+
+  rosetta-conformance:
+    name: Rosetta Code conformance (shard ${{ matrix.shard }})
+    needs: [rosetta-inventory, native-translation]
+    if: |
+      needs.rosetta-inventory.result == 'success' &&
+      needs.native-translation.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.rosetta-inventory.outputs.shards) }}
+    env:
+      UT_JS_RUNTIME: bun
+      LUA: lua5.4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the Rosetta Code translator
+        uses: actions/download-artifact@v8
+        env:
+          NODE_OPTIONS: --disable-warning=DEP0005
+        with:
+          name: rosetta-translator
+          path: target/debug
+
+      - name: Set up native translation toolchains
+        uses: ./.github/actions/setup-native-toolchains
+        env:
+          CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
+
+      - name: Extract the pinned Rosetta Code runtimes
+        run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
+
+      - name: Require this Rosetta Code shard to translate and run
+        env:
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+          ROSETTA_SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x target/debug/universal-translator
+          PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" bash scripts/run-with-budget-warning.sh 3600 "Rosetta Code conformance shard" \
+            bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
 
   docker-build:
     name: Docker Image Build Check
@@ -778,8 +889,11 @@ jobs:
         changeset-check,
         lint,
         test,
+        rosetta-inventory,
         translation,
+        cross-language,
         native-translation,
+        rosetta-conformance,
         docker-build,
         validate-docs,
         release-preflight,
@@ -800,8 +914,11 @@ jobs:
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
+      needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -928,8 +1045,11 @@ jobs:
         changeset-check,
         lint,
         test,
+        rosetta-inventory,
         translation,
+        cross-language,
         native-translation,
+        rosetta-conformance,
         docker-build,
         validate-docs,
         release-preflight,
@@ -941,8 +1061,11 @@ jobs:
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
+      needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1311,8 +1434,11 @@ jobs:
       - changeset-check
       - lint
       - test
+      - rosetta-inventory
       - translation
+      - cross-language
       - native-translation
+      - rosetta-conformance
       - docker-build
       - docker-publish-config
       - docker-publish-build

@@ -1,0 +1,625 @@
+import { it, expect } from 'test-anywhere';
+import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
+import {
+  createGrammarWorkspace,
+  reconstructConcrete,
+} from '../src/grammar/index.js';
+import { grammarEngine } from '../src/index.js';
+import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
+import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
+import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
+import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
+import sqlDollarQuoteSamples from '../../data/grammars/sql/dollar-quote-samples.json' with { type: 'json' };
+import parserGenerators from '../../data/grammar-parser-generators.json' with { type: 'json' };
+import {
+  importTreeSitterNative,
+  renderTreeSitterNative,
+} from '../../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
+
+it('imports simple case folding without invalid scalar expansions', () => {
+  for (const value of ['ß', '[ß]']) {
+    const native = importTreeSitterNative({
+      name: 'case_fold',
+      rules: { start: { type: 'PATTERN', value, flags: 'i' } },
+    });
+    expect(native.report.unsupported).toEqual([]);
+    expect(
+      grammarEngine
+        .parseGrammarLinks(renderTreeSitterNative(native))
+        .ruleNames()
+    ).toEqual(['start']);
+  }
+});
+
+it('omits vacuous precedence orders while retaining actual ordering', () => {
+  const name = (value) => ({ type: 'STRING', value });
+  const native = importTreeSitterNative({
+    name: 'precedence',
+    precedences: [[], [name('only')], [name('high'), name('low')]],
+    rules: { start: { type: 'STRING', value: 'x' } },
+  });
+  const source = renderTreeSitterNative(native);
+  expect(source).toContain('(precedences (name high) (name low))');
+  expect(source).not.toContain('(precedences (name only))');
+  const workspace = createGrammarWorkspace();
+  workspace.import({ id: 'toy', language: 'toy', format: 'links', source });
+  expect(workspace.parse('x', { sourceId: 'toy' }).ok).toBe(true);
+  expect(workspace.parse('y', { sourceId: 'toy' }).ok).toBe(false);
+});
+
+it('reports reserved keyword sets and contexts requiring native lowering', () => {
+  const native = importTreeSitterNative({
+    name: 'reserved',
+    reserved: { global: [{ type: 'STRING', value: 'if' }], property: [] },
+    rules: {
+      start: {
+        type: 'RESERVED',
+        context_name: 'property',
+        content: { type: 'STRING', value: 'if' },
+      },
+    },
+  });
+  expect(native.report.unsupported).toEqual([
+    'reserved keyword sets require contextual lowering',
+    'start: reserved keyword context',
+  ]);
+  expect(
+    grammarEngine.parseGrammarLinks(renderTreeSitterNative(native)).ruleNames()
+  ).toEqual(['start']);
+});
+
+it('matches a whole word before rejecting a globally reserved token', () => {
+  const native = importTreeSitterNative({
+    name: 'reserved',
+    word: 'identifier',
+    reserved: { global: [{ type: 'STRING', value: 'if' }] },
+    rules: {
+      start: {
+        type: 'SEQ',
+        members: [
+          { type: 'STRING', value: 'if' },
+          { type: 'STRING', value: ' ' },
+          { type: 'SYMBOL', name: 'identifier' },
+          {
+            type: 'CHOICE',
+            members: [{ type: 'BLANK' }, { type: 'STRING', value: 'f' }],
+          },
+        ],
+      },
+      identifier: { type: 'PATTERN', value: '[a-z][a-z0-9]*' },
+    },
+  });
+  expect(native.report.unsupported).toEqual([]);
+  const workspace = createGrammarWorkspace();
+  const source = renderTreeSitterNative(native);
+  workspace.import({ id: 'toy', language: 'toy', format: 'links', source });
+  for (const [sample, ok] of [
+    ['if if0', true],
+    ['if iffy', true],
+    ['if if', false],
+  ]) {
+    expect(workspace.parse(sample, { sourceId: 'toy' }).ok).toBe(ok);
+  }
+});
+
+it('round-trips the pinned Go identifier and its reserved keywords in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/go/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = { sourceId: 'go' };
+  const { grammar } = workspace.import({
+    id: 'go',
+    language: 'go',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  for (const { feature, source: sample, ok } of goReservedSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('round-trips pinned C++ raw strings and their delimiters in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/cpp/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'cpp',
+    limits: {
+      maxDepth: 128,
+      stepLimit: 800_000,
+      memoLimit: 35_000,
+      memoryLimit: 60_000,
+    },
+  };
+  const { grammar } = workspace.import({
+    id: 'cpp',
+    language: 'cpp',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  const rawContents = (node) =>
+    node?.kind === 'raw_string_content'
+      ? [node.text]
+      : (node?.children ?? []).flatMap(rawContents);
+  for (const { feature, source: sample, contents } of cppRawStringSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, contents !== null]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+    if (contents !== null) {
+      expect([feature, rawContents(result.tree)]).toEqual([feature, contents]);
+    }
+  }
+});
+
+it('round-trips SQL dollar-quoted values and procedural bodies in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/sql/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'sql',
+    limits: {
+      maxDepth: 128,
+      stepLimit: 800_000,
+      memoLimit: 35_000,
+      memoryLimit: 60_000,
+    },
+  };
+  const { grammar } = workspace.import({
+    id: 'sql',
+    language: 'sql',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+
+  function payloads(node, bytes) {
+    if (node?.kind === 'literal') {
+      const token = node.children.find((child) => !child.trivia)?.text;
+      if (token?.startsWith('$')) {
+        const tagLength = token.indexOf('$', 1) + 1;
+        return [token.slice(tagLength, -tagLength)];
+      }
+    }
+    if (node?.kind === 'function_body' || node?.kind === 'procedure_body') {
+      const tags = node.children.filter(({ kind }) => kind === 'dollar_quote');
+      if (tags.length === 2) {
+        const closing = tags[1].children.find((child) => !child.trivia);
+        return [bytes.subarray(tags[0].end, closing.start).toString('utf8')];
+      }
+    }
+    return (node?.children ?? []).flatMap((child) => payloads(child, bytes));
+  }
+
+  for (const { feature, source: sample, contents } of sqlDollarQuoteSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, contents !== null]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+    if (contents !== null) {
+      expect([feature, payloads(result.tree, Buffer.from(sample))]).toEqual([
+        feature,
+        contents,
+      ]);
+    }
+  }
+});
+
+it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'antlr-catalog-'));
+  const files = {
+    'parser.g4': 'parser grammar ToyParser; helper: WORD; start: helper EOF;',
+    'lexer.g4': "lexer grammar ToyLexer; WORD: 'hello';",
+    LICENSE: 'MIT\n',
+  };
+  const artifacts = Object.entries(files).map(([name, text]) => ({
+    name,
+    url: `https://example.org/${name}`,
+    sha256: createHash('sha256').update(text).digest('hex'),
+  }));
+  try {
+    const source = {
+      id: 'toy',
+      language: 'toy',
+      format: 'antlr',
+      source: 'parser.g4',
+      parts: ['parser.g4', 'lexer.g4'],
+      startRule: 'start',
+      license: 'LICENSE',
+      artifacts,
+    };
+    const report = await importGrammarCatalog(
+      {
+        sources: [
+          source,
+          { ...source, id: 'missing-start', startRule: 'missing' },
+        ],
+      },
+      directory,
+      (url) => new globalThis.Response(files[url.pathname.slice(1)])
+    );
+    expect(report.incomplete).toBe(1);
+    expect(report.failed).toBe(1);
+    expect(report.sources[1].error).toBe('Unknown catalog start rule missing');
+    expect(report.sources[0].startRule).toBe('start');
+    expect(report.sources[0].undefinedRules).toEqual([]);
+    expect(report.sources[0].lowering.unsupported.length).toBe(1);
+    const workspace = createGrammarWorkspace();
+    const imported = workspace.import({
+      id: 'toy',
+      language: 'toy',
+      format: 'links',
+      source: await readFile(join(directory, 'toy/executable.lino'), 'utf8'),
+    });
+    expect(imported.grammar.startRule().name).toBe('start');
+    expect(workspace.parse('hello', { sourceId: 'toy' }).ok).toBe(true);
+    expect(workspace.parse('hello!', { sourceId: 'toy' }).ok).toBe(false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => {
+  const [entry] = catalog.sources.filter(({ id }) => id === 'wat');
+  const [source, samples, comments] = await Promise.all(
+    ['grammar.lino', 'syntax-samples.json', 'comment-samples.json'].map(
+      (name) =>
+        readFile(
+          new URL(`../../data/grammars/wat/${name}`, import.meta.url),
+          'utf8'
+        )
+    )
+  );
+  const workspace = createGrammarWorkspace();
+  const options = { sourceId: entry.id };
+  const { grammar } = workspace.import({ ...entry, format: 'links', source });
+  expect(grammar.startRule().name).toBe(entry.startRule);
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  for (const [sample, accepted] of [
+    ...JSON.parse(samples),
+    ...JSON.parse(comments).map(({ source, ok }) => [source, ok]),
+  ]) {
+    const result = workspace.parse(sample, options);
+    expect(result.ok).toBe(accepted);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('preserves Bison and CUP productions while reporting unported semantics', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'parser-generator-catalog-'));
+  const fixtures = [
+    {
+      format: 'bison',
+      text: `%token <label> WORD "word"
+  EXTRA
+%left LOW
+%start start
+%%
+other : %empty ;
+start : start '!' | "word" EXTRA | 'x' { const char *s = "}"; /* { */ } %prec LOW ;
+%%`,
+      terminals: ['WORD', 'EXTRA', 'LOW'],
+      action: '{ const char *s = "}"; /* { */ }',
+    },
+    {
+      format: 'java-cup',
+      text: `terminal java.lang.String WORD;
+terminal LOW;
+non terminal other, start;
+start with start;
+other ::= ;
+start ::= WORD:label {: Object value = ":}"; /* :} */ :} %prec LOW | ;`,
+      terminals: ['WORD', 'LOW'],
+      action: '{: Object value = ":}"; /* :} */ :}',
+    },
+  ];
+  try {
+    const sources = fixtures.map(({ format, text }) => ({
+      id: format,
+      language: 'toy',
+      format,
+      source: format,
+      license: 'LICENSE',
+      artifacts: [
+        [format, text],
+        ['LICENSE', 'MIT\n'],
+      ].map(([name, body]) => ({
+        name,
+        url: `https://example.org/${name}`,
+        sha256: createHash('sha256').update(body).digest('hex'),
+      })),
+    }));
+    const files = Object.fromEntries(
+      fixtures.map(({ format, text }) => [`/${format}`, text])
+    );
+    const report = await importGrammarCatalog(
+      { sources },
+      directory,
+      (url) => new globalThis.Response(files[url.pathname] ?? 'MIT\n')
+    );
+    expect(report.incomplete).toBe(2);
+    expect(report.failed).toBe(0);
+    for (const [index, fixture] of fixtures.entries()) {
+      const { format, text, action, terminals } = fixture;
+      const result = report.sources[index];
+      expect(result.semanticLowering).toBe('unverified');
+      expect(result.undefinedRules).toEqual([]);
+      expect(result.externalTokens).toEqual(terminals);
+      expect(result.diagnostics.precedences.length).toBe(1);
+      expect(result.diagnostics.precedences[0].precedence).toBe('LOW');
+      expect(result.diagnostics.actions.length).toBe(1);
+      const { offset, end } = result.diagnostics.actions[0];
+      expect(text.slice(offset, end)).toBe(action);
+      const links = await readFile(
+        join(directory, format, 'executable.lino'),
+        'utf8'
+      );
+      expect(grammarEngine.parseGrammarLinks(links).startRule().name).toBe(
+        'start'
+      );
+      const shared = parserGenerators.find((item) => item.format === format);
+      expect(links).toBe(shared.links);
+      const workspace = createGrammarWorkspace();
+      workspace.import({
+        id: format,
+        language: 'toy',
+        format: 'links',
+        source: links,
+      });
+      const options = { sourceId: format, maxDepth: 32, stepLimit: 10_000 };
+      expect(workspace.parse(shared.accept, options).ok).toBe(true);
+      expect(workspace.parse(shared.reject, options).ok).toBe(false);
+      expect(await readFile(join(directory, format, format), 'utf8')).toBe(
+        text
+      );
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('imports ordered PEG.js syntax without evaluating embedded JavaScript', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pegjs-catalog-'));
+  const grammar = `{ throw Error("unused"); }
+start = name:Word "!" { throw Error("unused"); } / ![a-z] .
+Word "word" = $([A-Z] [a-f]i+)`;
+  const files = { 'grammar.pegjs': grammar, LICENSE: 'MIT\n' };
+  const artifacts = Object.entries(files).map(([name, body]) => ({
+    name,
+    url: `https://example.org/${name}`,
+    sha256: createHash('sha256').update(body).digest('hex'),
+  }));
+  try {
+    const report = await importGrammarCatalog(
+      {
+        sources: [
+          {
+            id: 'toy',
+            language: 'toy',
+            format: 'pegjs',
+            source: 'grammar.pegjs',
+            license: 'LICENSE',
+            artifacts,
+          },
+        ],
+      },
+      directory,
+      (url) => new globalThis.Response(files[url.pathname.slice(1)])
+    );
+    expect(report.incomplete).toBe(1);
+    const [result] = report.sources;
+    expect(result.undefinedRules).toEqual([]);
+    expect(result.diagnostics.actions.map(({ rule }) => rule)).toEqual([
+      null,
+      'start',
+    ]);
+    for (const { offset, end } of result.diagnostics.actions) {
+      expect(grammar.slice(offset, end).trim()).toBe('throw Error("unused");');
+    }
+    const source = await readFile(
+      join(directory, 'toy/executable.lino'),
+      'utf8'
+    );
+    expect(source).toContain('(choice ordered');
+    expect(source).toContain('(capture labeled name');
+    const workspace = createGrammarWorkspace();
+    workspace.import({ id: 'toy', language: 'toy', format: 'links', source });
+    for (const [sample, accepted] of [
+      ['AaF!', true],
+      ['Az!', false],
+      ['?', true],
+    ]) {
+      expect(workspace.parse(sample, { sourceId: 'toy' }).ok).toBe(accepted);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('round-trips real GameMaker syntax from the licensed catalog grammar', async () => {
+  const [entry] = catalog.sources.filter(({ id }) => id === 'gml');
+  expect(entry.format).toBe('pegjs');
+  expect(entry.license).toBe('LICENSE');
+  const source = await readFile(
+    new URL('../../data/grammars/gml/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = { sourceId: entry.id };
+  const grammar = workspace.import({
+    ...entry,
+    format: 'links',
+    source,
+  }).grammar;
+  expect(grammar.undefinedNonterminals()).toEqual([]);
+  expect(workspace.export('links', options)).toBe(source);
+  for (const [sample, accepted] of gmlSamples) {
+    const result = workspace.parse(sample, options);
+    expect(result.ok).toBe(accepted);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('bulk converts pinned sources, preserves generator data and reports failures', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'grammar-catalog-'));
+  const grammar = JSON.stringify({
+    name: 'toy',
+    extras: [],
+    conflicts: [['start']],
+    rules: { start: { type: 'STRING', value: 'мир' } },
+  });
+  const files = {
+    'grammar.json': grammar,
+    'node-types.json': '[]',
+    LICENSE: 'MIT\n',
+    'bad.g4': 'not a grammar',
+    'scanner.json': JSON.stringify({
+      name: 'scanner',
+      externals: [{ type: 'SYMBOL', name: 'indent' }],
+      rules: { start: { type: 'SYMBOL', name: 'indent' } },
+    }),
+  };
+  const artifacts = Object.entries(files).map(([name, text]) => ({
+    name,
+    url: `https://example.org/${name}`,
+    sha256: createHash('sha256').update(text).digest('hex'),
+  }));
+  const source = {
+    id: 'toy',
+    language: 'toy',
+    format: 'tree-sitter-json',
+    source: 'grammar.json',
+    nodeTypes: 'node-types.json',
+    license: 'LICENSE',
+    revision: 'pinned',
+    artifacts: artifacts.slice(0, 3),
+  };
+  let requests = 0;
+  const fetchResponse = (url) => {
+    requests++;
+    return new globalThis.Response(files[url.pathname.slice(1)]);
+  };
+  try {
+    const catalog = {
+      sources: [
+        { ...source, id: 'bad', format: 'antlr', source: 'bad.g4', artifacts },
+        source,
+        {
+          ...source,
+          id: 'scanner',
+          source: 'scanner.json',
+          artifacts: [...artifacts.slice(0, 3), artifacts.at(-1)],
+        },
+        {
+          ...source,
+          id: 'corrupt',
+          artifacts: [{ ...artifacts[0], sha256: '0'.repeat(64) }],
+        },
+      ],
+    };
+    const report = await importGrammarCatalog(
+      catalog,
+      directory,
+      fetchResponse
+    );
+    expect(report.converted).toBe(1);
+    expect(report.failed).toBe(2);
+    expect(report.incomplete).toBe(1);
+    expect(report.sources[0].status).toBe('failed');
+    expect(report.sources[1].semanticLowering).toBe('unverified');
+    expect(report.sources[1].diagnostics.generatorFields).toEqual([
+      'conflicts',
+    ]);
+    expect(report.sources[2].lowering.unsupported).toContain(
+      'external indent has no native scanner'
+    );
+    expect(report.sources[3].error).toContain('SHA-256');
+    const workspace = createGrammarWorkspace();
+    workspace.import({
+      id: 'copy',
+      language: 'toy',
+      format: 'links',
+      source: await readFile(join(directory, 'toy/executable.lino'), 'utf8'),
+    });
+    expect(workspace.parse('мир', { sourceId: 'copy' }).ok).toBe(true);
+    const before = requests;
+    await importGrammarCatalog({ sources: [source] }, directory, fetchResponse);
+    expect(requests).toBe(before);
+    expect(
+      JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'))
+        .converted
+    ).toBe(1);
+    const updatedGrammar = grammar.replace('мир', 'hello');
+    files['grammar.json'] = updatedGrammar;
+    const revised = {
+      ...source,
+      revision: 'next-pin',
+      artifacts: source.artifacts.map((file) =>
+        file.name === 'grammar.json'
+          ? {
+              ...file,
+              sha256: createHash('sha256').update(updatedGrammar).digest('hex'),
+            }
+          : file
+      ),
+    };
+    expect(
+      (
+        await importGrammarCatalog(
+          { sources: [revised] },
+          directory,
+          fetchResponse
+        )
+      ).converted
+    ).toBe(1);
+    expect(requests).toBe(before + 1);
+    expect(await readFile(join(directory, 'toy/grammar.json'), 'utf8')).toBe(
+      updatedGrammar
+    );
+    const invalid = {
+      ...source,
+      artifacts: [{ ...artifacts[0], sha256: '0'.repeat(64) }],
+    };
+    expect(
+      (
+        await importGrammarCatalog(
+          { sources: [invalid] },
+          directory,
+          fetchResponse
+        )
+      ).failed
+    ).toBe(1);
+    const missing = await readFile(join(directory, 'toy/executable.lino')).then(
+      () => false,
+      (error) => error.code === 'ENOENT'
+    );
+    expect(missing).toBe(true);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

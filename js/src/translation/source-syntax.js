@@ -3,6 +3,13 @@
 import { byteOffsets, concreteSyntax } from './concrete-syntax.js';
 import { sourceOrigin } from './source-origins.js';
 
+export class SyntaxError extends Error {
+  constructor(message, line) {
+    super(`${message} (line ${line})`);
+    this.line = line;
+  }
+}
+
 const lexemes = /[\p{L}\p{M}\p{N}_\u200c\u200d]+|[^\s]/gu;
 
 function lineStarts(source) {

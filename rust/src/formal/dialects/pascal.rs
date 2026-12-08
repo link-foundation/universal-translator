@@ -1,15 +1,24 @@
 //! Pascal (Free Pascal): a program heading, procedures and functions with
 //! their own var sections, and a main block between begin and end.
 
-use super::shared::declared_variables;
+use super::shared::{declared_variables, default_value};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::TokenType;
+use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
-use crate::meta::{Node, add, block, number};
+use crate::formal::stepped_range::{DESCENDING_RANGE_ERROR, literal_range_bound};
+use crate::meta::names::neutral_name;
+use crate::meta::{GrammarError, Node, add, block, name, number, rewrite, text, walk};
+use std::collections::{HashMap, HashSet};
 
 pub(crate) struct Pascal;
+
+#[derive(Default)]
+struct PascalScope {
+    loop_overrides: HashMap<String, String>,
+    has_imports: bool,
+}
 
 /// Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
 /// a comparison inside a logical operation keeps its parentheses.
@@ -55,6 +64,7 @@ impl ParserDialect for Pascal {
             if p.accept("uses") {
                 loop {
                     let unit = p.expect_name()?;
+                    p.state::<PascalScope>().has_imports |= !unit.eq_ignore_ascii_case("system");
                     items.push(Node::new("Import").with("text", format!("uses {unit}")));
                     if !p.accept(",") {
                         break;
@@ -80,7 +90,7 @@ impl ParserDialect for Pascal {
             .with("items", items))
     }
 
-    /// Statements: if, while, for, Exit, assignments and procedure calls.
+    /// Statements: if, while, for, loop transfers, Exit, assignments and calls.
     fn statement(&self, p: &mut Parser) -> Parsed {
         if p.accept("if") {
             return pascal_if(p);
@@ -116,9 +126,99 @@ impl ParserDialect for Pascal {
                 .with("operator", "=")
                 .with("value", p.expression()?));
         }
-        let expression = Parser::called(p.expression()?);
+        if let Some(transfer) = loop_transfer(p) {
+            return Ok(transfer);
+        }
+        if let Some(output) = read_diagnostic_output(p)? {
+            return Ok(output);
+        }
+        let mut expression = Parser::called(p.expression()?);
+        if let Some(spelling) = expression.str("callee").and_then(|callee| {
+            p.state::<PascalScope>()
+                .loop_overrides
+                .get(&callee.to_ascii_lowercase())
+        }) {
+            expression.set("callee", spelling.as_str());
+        }
         Ok(Node::new("Evaluate").with("expression", expression))
     }
+}
+
+fn read_diagnostic_output(p: &mut Parser) -> Parsed<Option<Node>> {
+    let action = p.value(2).to_ascii_lowercase();
+    let prefix = ["system", ".", &action, "(", "system", ".", "stderr", ","];
+    if !matches!(action.as_str(), "write" | "writeln") || !matches_prefix(p, &prefix) {
+        return Ok(None);
+    }
+    p.position += prefix.len();
+    let mut output = String::new();
+    loop {
+        if matches_prefix(p, &["system", ".", "chr", "("]) {
+            p.position += 4;
+            let code = p.next()?;
+            let character = match (code.kind, code.value.as_str()) {
+                (TokenType::Number, "0") => '\0',
+                (TokenType::Number, "10") => '\n',
+                (TokenType::Number, "13") => '\r',
+                _ => {
+                    return Err(GrammarError::syntax(
+                        "Unsupported Pascal standard error character",
+                        code.line,
+                    ));
+                }
+            };
+            p.expect(")")?;
+            output.push(character);
+        } else {
+            let token = p.next()?;
+            if token.kind != TokenType::Text {
+                return Err(GrammarError::syntax(
+                    "Pascal standard error requires literal text",
+                    token.line,
+                ));
+            }
+            output.push_str(&token.value);
+        }
+        if !p.accept(",") {
+            break;
+        }
+    }
+    p.expect(")")?;
+    Ok(Some(
+        Node::new("PrintError")
+            .with("value", text(output))
+            .with("newline", action == "writeln"),
+    ))
+}
+
+fn matches_prefix(p: &Parser, prefix: &[&str]) -> bool {
+    prefix
+        .iter()
+        .enumerate()
+        .all(|(offset, token)| p.is_at(token, offset))
+}
+
+fn loop_transfer(p: &mut Parser) -> Option<Node> {
+    let qualified = p.is("system") && p.is_at(".", 1);
+    let offset = if qualified { 2 } else { 0 };
+    let action = p.peek(offset).value.to_ascii_lowercase();
+    let after = offset + 1;
+    if !matches!(action.as_str(), "break" | "continue")
+        || !(matches!(
+            p.kind(after),
+            TokenType::Newline | TokenType::Comment | TokenType::End
+        ) || [";", "else", "end"]
+            .iter()
+            .any(|token| p.is_at(token, after)))
+    {
+        return None;
+    }
+    let scope = p.state::<PascalScope>();
+    if !qualified && (scope.has_imports || scope.loop_overrides.contains_key(&action)) {
+        return None;
+    }
+    p.position += after;
+    Some(Node::new("LoopControl").with("action", action))
 }
 
 /// for I := First to Last do: the meta loop stops before its end.
@@ -126,15 +226,27 @@ fn pascal_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect(":=")?;
     let start = p.expression()?;
-    p.expect("to")?;
+    let descending = p.accept("downto");
+    if !descending {
+        p.expect("to")?;
+    }
     let last = p.expression()?;
     p.expect("do")?;
-    let body = branch(p)?;
+    let step = descending.then(|| number(-1.0));
+    let end = if let Some(step) = &step {
+        number(
+            literal_range_bound(&start, &last, step, 1)
+                .ok_or_else(|| GrammarError::syntax(DESCENDING_RANGE_ERROR, p.current().line))?,
+        )
+    } else {
+        add(last, number(1.0))
+    };
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
         .with("start", start)
-        .with("end", add(last, number(1.0)))
-        .with("body", body))
+        .with("end", end)
+        .with_opt("step", step)
+        .with("body", branch(p)?))
 }
 
 fn pascal_if(p: &mut Parser) -> Parsed {
@@ -183,21 +295,116 @@ fn skip_variables(p: &mut Parser) {
     }
 }
 
+/// Assigning to the function name stores the result while execution continues.
+fn function_body(body: Node, routine: &str, kind: Option<&str>, tokens: &[Token]) -> Node {
+    let is_result = |current: &Node| {
+        current
+            .str("name")
+            .is_some_and(|identifier| identifier.eq_ignore_ascii_case(routine))
+    };
+    let mut assigns_result = false;
+    walk(&body, |current| {
+        assigns_result |= current.is("Assignment") && is_result(current);
+    });
+    if !assigns_result {
+        return body;
+    }
+    let used: HashSet<_> = tokens
+        .iter()
+        .filter(|token| token.kind == TokenType::Name)
+        .map(|token| neutral_name(&token.value).replace('-', ""))
+        .collect();
+    let mut result = "pascal_result".to_owned();
+    let mut suffix = 2;
+    while used.contains(&result.replace('_', "")) {
+        result = format!("pascal_result{suffix}");
+        suffix += 1;
+    }
+    let value = name(result.clone());
+    let mut statements = rewrite(body, |mut current| {
+        if (current.is("Assignment") || current.is("Name")) && is_result(&current) {
+            current.set("name", result.as_str());
+        } else if current.is("Return") && current.get("value").is_none() {
+            current.set("value", value.clone());
+        }
+        current
+    })
+    .node_list("statements");
+    if !statements
+        .iter()
+        .rev()
+        .find(|current| !current.is("Comment") && !current.is("Blank"))
+        .is_some_and(|current| current.is("Return"))
+    {
+        statements.push(Node::new("Return").with("value", value));
+    }
+    statements.insert(
+        0,
+        Node::new("Declaration")
+            .with("name", result)
+            .with_opt("type", kind)
+            .with("value", default_value(kind.unwrap_or("integer")))
+            .with("mutable", true),
+    );
+    block(statements)
+}
+
+fn read_routine_type(p: &mut Parser) -> Parsed<Option<&'static str>> {
+    let spelling = p.expect_name()?;
+    Ok(if spelling.eq_ignore_ascii_case("double") {
+        Some("real")
+    } else {
+        p.type_of(&spelling)
+    })
+}
+
+fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<&'static str>> {
+    if !p.is("array") {
+        return read_routine_type(p);
+    }
+    let array = p.next()?;
+    if !read_only {
+        return Err(GrammarError::syntax(
+            "Pascal open array parameters require const",
+            array.line,
+        ));
+    }
+    p.expect("of")?;
+    let element = p.current().clone();
+    match read_routine_type(p)? {
+        Some("real") => Ok(Some("array<real>")),
+        Some("integer") => Ok(Some("array")),
+        _ => Err(GrammarError::syntax(
+            format!(
+                "Unsupported Pascal open array element type {}",
+                element.value
+            ),
+            element.line,
+        )),
+    }
+}
+
 /// function Name(A, B: Int64; C: String): Int64; ... begin ... end;
 /// A heading followed by `forward;` only announces a later definition.
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let is_function = p.next()?.value.eq_ignore_ascii_case("function");
     let name = p.expect_name()?;
+    let binding = name.to_ascii_lowercase();
+    if matches!(binding.as_str(), "break" | "continue") {
+        p.state::<PascalScope>()
+            .loop_overrides
+            .insert(binding, name.clone());
+    }
     let mut parameters = Vec::new();
     if p.accept("(") {
         while !p.is(")") {
+            let read_only = p.accept("const");
             let mut names = vec![p.expect_name()?];
             while p.accept(",") {
                 names.push(p.expect_name()?);
             }
             p.expect(":")?;
-            let spelled = p.expect_name()?;
-            let kind = p.type_of(&spelled);
+            let kind = read_parameter_type(p, read_only)?;
             for parameter in names {
                 parameters.push(
                     Node::new("Parameter")
@@ -213,8 +420,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     }
     let return_type = if is_function {
         p.expect(":")?;
-        let spelled = p.expect_name()?;
-        p.type_of(&spelled)
+        read_routine_type(p)?
     } else {
         Some("nothing")
     };
@@ -229,15 +435,20 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
         skip_variables(p);
     }
     p.expect("begin")?;
-    let body = p.statements_until(&|p| p.is("end"))?;
+    let body = block(p.statements_until(&|p| p.is("end"))?);
     p.expect("end")?;
     p.accept(";");
+    let body = if is_function {
+        function_body(body, &name, return_type, &p.tokens)
+    } else {
+        body
+    };
     Ok(Some(
         Node::new("Function")
             .with("name", name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
-            .with("body", block(body)),
+            .with("body", body),
     ))
 }
 
@@ -336,6 +547,31 @@ impl EmitterDialect for Pascal {
             "Write"
         };
         Ok(format!("{call}({written});"))
+    }
+
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let literal = value
+            .str("value")
+            .filter(|_| value.is("Text"))
+            .ok_or_else(|| GrammarError::new("Pascal standard error requires literal text"))?;
+        let mut parts = Vec::new();
+        let mut start = 0;
+        for (end, character) in literal.match_indices(['\0', '\n', '\r']) {
+            parts.push(self.quote(e, &literal[start..end]));
+            parts.push(format!("System.Chr({})", character.as_bytes()[0]));
+            start = end + character.len();
+        }
+        parts.push(self.quote(e, &literal[start..]));
+        let call = if statement.flag("newline") == Some(true) {
+            "WriteLn"
+        } else {
+            "Write"
+        };
+        Ok(format!(
+            "System.{call}(System.StdErr, {});",
+            parts.join(", ")
+        ))
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -447,8 +683,17 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
         .nodes("parameters")
         .iter()
         .map(|parameter| {
-            let kind = e.type_name(parameter.str("type").unwrap_or_default());
-            format!("{}: {kind}", parameter.str("name").unwrap_or_default())
+            let spelling = parameter.str("type").unwrap_or_default();
+            let read_only = if matches!(spelling, "array" | "array<real>") {
+                "const "
+            } else {
+                ""
+            };
+            let kind = e.type_name(spelling);
+            format!(
+                "{read_only}{}: {kind}",
+                parameter.str("name").unwrap_or_default()
+            )
         })
         .collect::<Vec<_>>()
         .join("; ");

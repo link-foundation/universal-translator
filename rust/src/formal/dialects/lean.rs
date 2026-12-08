@@ -15,14 +15,15 @@ use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
+use crate::formal::standard_error::standard_error_output;
 use crate::meta::{GrammarError, Node, block, later_calls, name, number, walk};
 
 pub(crate) struct Lean;
 
 /// Words that end an application: `if f x then`, `for i in ... do`.
-const KEYWORDS: [&str; 14] = [
+const KEYWORDS: [&str; 16] = [
     "then", "else", "do", "in", "with", "if", "let", "mut", "return", "for", "while", "fun", "def",
-    "partial",
+    "partial", "break", "continue",
 ];
 
 /// Marks `()`, the argument of a function without parameters.
@@ -93,7 +94,18 @@ fn definition(p: &mut Parser) -> Parsed {
         p.expect(".")?;
         p.expect("run")?;
     }
-    let body = if identity || io || p.is("do") {
+    let direct = if !identity && io && return_type == "nothing" {
+        direct_unit_action(p)?
+    } else {
+        None
+    };
+    let body = if let Some(action) = direct {
+        block(if action.is("Statements") {
+            Vec::new()
+        } else {
+            vec![action]
+        })
+    } else if identity || io || p.is("do") {
         p.expect("do")?;
         let mut statements = indented_block(p)?.node_list("statements");
         // `return default` fills in a do block that does not return.
@@ -124,6 +136,46 @@ fn definition(p: &mut Parser) -> Parsed {
         .with("parameters", parameters)
         .with("returnType", return_type)
         .with("body", body))
+}
+
+fn direct_unit_action(p: &mut Parser) -> Parsed<Option<Node>> {
+    let start = if p.is("_root_") && p.is_at(".", 1) {
+        2
+    } else {
+        0
+    };
+    let method = p.value(start + 2);
+    if p.is_at("IO", start)
+        && p.is_at(".", start + 1)
+        && matches!(method, "println" | "print" | "eprintln" | "eprint")
+    {
+        let newline = method.ends_with("ln");
+        let error = method.starts_with('e');
+        let line = p.current().line;
+        p.position += start + 3;
+        let value = atom(p)?;
+        p.end_statement()?;
+        if error {
+            let output = value
+                .str("value")
+                .filter(|_| value.is("Text"))
+                .ok_or_else(|| {
+                    GrammarError::syntax("Lean standard error requires literal text", line)
+                })?;
+            return Ok(Some(standard_error_output(output.to_owned(), newline)));
+        }
+        return Ok(Some(
+            Node::new("Print")
+                .with("value", value)
+                .with("newline", newline),
+        ));
+    }
+    if p.is("pure") && p.is_at("(", 1) && p.is_at(")", 2) {
+        p.position += 3;
+        p.end_statement()?;
+        return Ok(Some(empty()));
+    }
+    Ok(None)
 }
 
 /// A definition can return an exhaustive match on a Nat parameter.
@@ -541,6 +593,11 @@ impl ParserDialect for Lean {
         if p.is("for") {
             return for_statement(p);
         }
+        if let Some(action) = crate::formal::loop_control::action("lean", &p.current().value) {
+            p.next()?;
+            p.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
         if p.accept("return") {
             let value = if is_statement_end(p) {
                 None
@@ -550,22 +607,8 @@ impl ParserDialect for Lean {
             p.end_statement()?;
             return Ok(Node::new("Return").with_opt("value", value));
         }
-        if p.is("IO") && p.is_at(".", 1) {
-            let printer = p.value(2).to_owned();
-            if printer == "println" || printer == "print" {
-                p.position += 3;
-                let value = atom(p)?;
-                p.end_statement()?;
-                return Ok(Node::new("Print")
-                    .with("value", value)
-                    .with("newline", printer == "println"));
-            }
-        }
-        // `pure ()` is an empty block.
-        if p.is("pure") && p.is_at("(", 1) && p.is_at(")", 2) {
-            p.position += 3;
-            p.end_statement()?;
-            return Ok(empty());
+        if let Some(action) = direct_unit_action(p)? {
+            return Ok(action);
         }
         let expression = p.expression()?;
         p.end_statement()?;
@@ -613,6 +656,7 @@ fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
     let mut found = false;
     walk(expression, |node| {
         found |= io_expression(node)
+            || node.is("RandomBelow")
             || (node.is("Call")
                 && node
                     .str("callee")
@@ -800,12 +844,12 @@ impl EmitterDialect for Lean {
             Some(operator @ ("and" | "or")) => {
                 let right = field(expression, "right")?;
                 if uses_io(right, &e.state::<Writing>().io_functions) {
-                    // A nested action would otherwise run before the pure boolean operator.
+                    // Keep both lifts inside their actions and coerce propositions to Bool.
                     let action = if operator == "and" { "andM" } else { "orM" };
                     let left = e.expression(field(expression, "left")?)?;
                     let right = e.expression(right)?;
                     return Ok(format!(
-                        "(← _root_.{action} (do return {left}) (do return {right}))"
+                        "(← _root_.{action} (do return ({left} : Bool)) (do return ({right} : Bool)))"
                     ));
                 }
                 return e.base_binary(expression, parent);
@@ -843,6 +887,21 @@ impl EmitterDialect for Lean {
                 };
                 let value = printed(e, field(statement, "value")?, 8.0)?;
                 e.line(&format!("IO.{printer} {value}"));
+            }
+            "PrintError" => {
+                let value = field(statement, "value")?;
+                if !value.is("Text") {
+                    return Err(GrammarError::new(
+                        "Lean standard error requires literal text",
+                    ));
+                }
+                let method = if statement.flag("newline") == Some(true) {
+                    "eprintln"
+                } else {
+                    "eprint"
+                };
+                let value = e.expression(value)?;
+                e.line(&format!("_root_.IO.{method} {value}"));
             }
             "Evaluate" => {
                 // A value nobody reads is bound to _.

@@ -73,7 +73,7 @@ describe('compositional selection queries', () => {
     );
     assert.equal(translator.detectLanguage(sql)[0].id, 'sql');
     assert.throws(
-      () => translator.translate('print(1)', 'python', 'sql'),
+      () => translator.translate('print(1.5)', 'python', 'sql'),
       /selection queries/u
     );
     assert.throws(

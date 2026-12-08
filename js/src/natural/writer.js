@@ -1,4 +1,4 @@
-import { textOperations } from '../meta/text-operations.js';
+import { runtimeOperations } from '../meta/runtime-operations.js';
 import { absoluteValueName } from '../meta/library-members.js';
 // Meta program -> controlled natural language text.
 //
@@ -206,7 +206,10 @@ function numberToken({ type, value }) {
 
 const naturalCalls = {
   ...Object.fromEntries(
-    Object.entries(textOperations).map(([kind, { natural }]) => [kind, natural])
+    Object.entries(runtimeOperations).map(([kind, { natural }]) => [
+      kind,
+      natural,
+    ])
   ),
   AbsoluteValue: absoluteValueName,
 };
@@ -405,6 +408,7 @@ class Writer {
       case 'IndexAssignment':
         return this.binding(statement, depth);
       case 'Print':
+      case 'PrintError':
         return this.printing(statement, depth);
       case 'Return':
         return this.giveBack(statement, depth);
@@ -412,14 +416,10 @@ class Writer {
         return this.evaluation(statement.expression, depth);
       case 'If':
         return this.conditional(statement, depth);
-      case 'While':
-      case 'CountingLoop':
-      case 'ForEach':
-        return this.loop(statement, depth);
       case 'Block':
         return this.block(statement, depth);
       default:
-        throw new Error(`Cannot write a ${statement.kind} statement in words`);
+        return this.loop(statement, depth);
     }
   }
 
@@ -442,7 +442,8 @@ class Writer {
   }
 
   printing(statement, depth) {
-    const key = statement.newline ? 'print-line' : 'print';
+    const operation = statement.kind === 'PrintError' ? 'print-error' : 'print';
+    const key = statement.newline ? `${operation}-line` : operation;
     return this.sentence(depth, key, {
       value: this.expression(statement.value),
     });
@@ -487,6 +488,10 @@ class Writer {
   }
 
   loop(statement, depth) {
+    if (statement.kind === 'LoopControl') {
+      this.sentence(depth, `${statement.action}-loop`, {});
+      return;
+    }
     if (statement.kind === 'While') {
       this.sentence(
         depth,
@@ -501,6 +506,20 @@ class Writer {
         {
           variable: [word(writeName(statement.variable, this.language))],
           array: this.expression(statement.array, levelIndex.primary),
+        },
+        true
+      );
+    } else if (statement.kind !== 'CountingLoop') {
+      throw new Error(`Cannot write a ${statement.kind} statement in words`);
+    } else if (statement.step) {
+      this.sentence(
+        depth,
+        'for-stepped',
+        {
+          variable: [word(writeName(statement.variable, this.language))],
+          start: this.expression(statement.start),
+          end: this.expression(statement.end),
+          step: this.expression(statement.step),
         },
         true
       );

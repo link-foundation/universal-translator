@@ -1,7 +1,31 @@
 use std::process::Command;
+use universal_translator::formal::{languages::language_syntax, parser::parse_program};
 use universal_translator::{Mode, Translator};
 
 const SOURCE: &str = include_str!("../../examples/translation/exceptions.cpp");
+
+#[test]
+fn reads_java_qualified_throws_lists_and_local_byte_arrays() {
+    let source = "class Main {
+      static void main(String[] args)
+          throws java.io.IOException,
+                 InterruptedException {
+        byte[] contents = readBytes();
+      }
+    }";
+    let java = language_syntax("java").unwrap();
+    let program = parse_program(source, &java).unwrap();
+    let method = program.nodes("items")[0].nodes("items")[0];
+    assert_eq!(method.str("name"), Some("main"));
+    let contents = method.node("body").unwrap().nodes("statements")[0];
+    assert!(contents.is("Declaration"));
+    assert_eq!(contents.str("type"), Some("source:byte [ ]"));
+    assert_eq!(
+        contents.node("value").unwrap().str("callee"),
+        Some("readBytes")
+    );
+    assert!(parse_program(&source.replace("InterruptedException {", "{"), &java).is_err());
+}
 
 fn execute(source: &str, target: &str) -> i32 {
     let (command, flag) = if target == "python" {

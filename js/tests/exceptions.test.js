@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator, detectLanguage } from '../src/index.js';
+import { languageSyntax } from '../src/formal/languages.js';
+import { parseProgram } from '../src/formal/parser.js';
 
 const translator = createTranslator();
 const source = readFileSync(
@@ -20,6 +22,29 @@ function execute(source, language) {
 }
 
 describe('typed exception handling', () => {
+  it('reads Java qualified throws lists and local byte array declarations', () => {
+    const java = `class Main {
+      static void main(String[] args)
+          throws java.io.IOException,
+                 InterruptedException {
+        byte[] contents = readBytes();
+      }
+    }`;
+    const [mainClass] = parseProgram(java, languageSyntax('java')).items;
+    const [method] = mainClass.items;
+    expect(method.name).toBe('main');
+    const [contents] = method.body.statements;
+    expect(contents.kind).toBe('Declaration');
+    expect(contents.type).toBe('source:byte [ ]');
+    expect(contents.value.callee).toBe('readBytes');
+    expect(() =>
+      parseProgram(
+        java.replace('InterruptedException {', '{'),
+        languageSyntax('java')
+      )
+    ).toThrow();
+  });
+
   it('distinguishes a try body, typed handler and throw value', () => {
     const meta = translator.toMeta(source, 'cpp');
     const [attempt] = meta.main.statements;

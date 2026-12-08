@@ -1,20 +1,253 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
-import { createTranslator, readWasmBinary } from '../src/index.js';
+import { runWasm } from '../../examples/programs/run-wasm.mjs';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { assertBehavior } from '../../scripts/check-rosetta.mjs';
+import {
+  checkEquivalence,
+  createTranslator,
+  readWasmBinary,
+} from '../src/index.js';
+import fizzBuzz from '../../examples/rosetta/563.json' with { type: 'json' };
+import loopsForeach from '../../examples/rosetta/1173.json' with { type: 'json' };
+import sumOfSquares from '../../examples/rosetta/780.json' with { type: 'json' };
+import { readWat } from '../src/formal/machine-reader-wasm.js';
 
 const fixture = readFileSync(
   new URL('../../examples/programs/binary/wasm-stack.wasm', import.meta.url)
 );
+const hello = readFileSync(
+  new URL('../../examples/rosetta/hello-world/hello.wasm', import.meta.url)
+);
+const hostIo = readFileSync(
+  new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
+);
+const fileBytes = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-file-bytes.wasm',
+    import.meta.url
+  )
+);
+const integerWidths = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-integer-widths.wasm',
+    import.meta.url
+  )
+);
+const structuredControl = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-structured-control.wasm',
+    import.meta.url
+  )
+);
+const i32Add = readFileSync(
+  new URL('../../examples/programs/binary/wasm-i32-add.wasm', import.meta.url)
+);
+const i32Arithmetic = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-i32-arithmetic.wasm',
+    import.meta.url
+  )
+);
+const i32Comparisons = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-i32-comparisons.wasm',
+    import.meta.url
+  )
+);
+const i64Conditions = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-i64-conditions.wasm',
+    import.meta.url
+  )
+);
+const numericSignatures = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-numeric-signatures.wasm',
+    import.meta.url
+  )
+);
+const globals = readFileSync(
+  new URL('../../examples/programs/binary/wasm-globals.wasm', import.meta.url)
+);
+const memoryCopy = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-memory-copy.wasm',
+    import.meta.url
+  )
+);
+const sharedMemory = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-shared-memory.wasm',
+    import.meta.url
+  )
+);
+const memoryText = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-memory-text.wasm',
+    import.meta.url
+  )
+);
+const realArithmetic = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-real-arithmetic.wasm',
+    import.meta.url
+  )
+);
+
+it('lifts native f64 calls, locals and arithmetic from WebAssembly bytes', async () => {
+  const native = await runWasm(realArithmetic);
+  assert.equal(native, '21.0625\n-2.625\n');
+  const translator = createTranslator();
+  for (const target of ['javascript', 'python']) {
+    const generated = translator.translateWasm(realArithmetic, target);
+    assert.equal(observeProgram(generated, target, {}).stdout, native);
+  }
+});
+
+const realMemory = readFileSync(
+  new URL(
+    '../../examples/rosetta/sum-of-squares/sum-of-squares.wasm',
+    import.meta.url
+  )
+);
+
+it('loads unaligned binary64 values from the same memory that i32.store writes', async () => {
+  assert.equal(realMemory.toString('base64'), sumOfSquares.binaries.wasm[0]);
+  const native = await runWasm(realMemory);
+  assert.equal(native, sumOfSquares.runs[0].stdout);
+  const translator = createTranslator();
+  for (const to of ['javascript', 'python', 'typescript']) {
+    const translation = translator.translateWasm(realMemory, to);
+    assert.deepEqual(
+      checkEquivalence(translator, {
+        source: realMemory,
+        from: 'wasm',
+        to,
+        translation,
+      }).differences,
+      []
+    );
+    assertBehavior(observeProgram, translation, to, sumOfSquares.runs);
+  }
+});
+
+it('traps a binary64 load based at the unsigned end of memory', async () => {
+  const bytes = Buffer.from(realMemory);
+  const call = bytes.indexOf(Buffer.from([0x41, 0, 0x41, 1, 0x10, 3]));
+  assert.ok(call > 0);
+  bytes[call + 1] = 0x7f; // i32.const -1 represents the unsigned address 4294967295.
+  assert.equal(globalThis.WebAssembly.validate(bytes), true);
+  await assert.rejects(runWasm(bytes), globalThis.WebAssembly.RuntimeError);
+  const result = spawnSync(process.execPath, ['-'], {
+    input: createTranslator().translateWasm(bytes, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(result.stdout, '0\n');
+  assert.equal(result.status, 1);
+
+  const load = bytes.indexOf(Buffer.from([0x2b, 0, 1]));
+  assert.ok(load > 0);
+  bytes[load + 1] = 4;
+  assert.throws(
+    () => readWasmBinary(bytes),
+    /invalid alignment for an f64 memory access/
+  );
+});
+
+const realStore = readFileSync(
+  new URL(
+    '../../examples/programs/binary/wasm-f64-memory.wasm',
+    import.meta.url
+  )
+);
+
+it('preserves binary64 comparisons with signed zero and unordered values', async () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/wasm-f64-comparisons.wasm',
+      import.meta.url
+    )
+  );
+  const native = await runWasm(bytes);
+  assert.equal(native, '1\n1\n0\n1\n1\n0\n');
+  const translator = createTranslator();
+  for (const to of ['javascript', 'python', 'typescript']) {
+    const translation = translator.translateWasm(bytes, to);
+    assert.deepEqual(
+      checkEquivalence(translator, {
+        source: bytes,
+        from: 'wasm',
+        to,
+        translation,
+      }).differences,
+      []
+    );
+    assert.equal(observeProgram(translation, to, {}).stdout, native);
+  }
+
+  const operands = bytes.indexOf(Buffer.from([0x20, 0, 0x20, 0, 0x62]));
+  assert.ok(operands >= 0);
+  bytes[operands] = 0x41;
+  assert.throws(() => readWasmBinary(bytes), /expected real operands/);
+});
+
+it('stores binary64 bytes and preserves negative zero across private calls', async () => {
+  const native = await runWasm(realStore);
+  assert.equal(native, '-1717986918\n1069128089\n0.1\n-2147483648\n');
+  const translator = createTranslator();
+  for (const to of ['javascript', 'python', 'typescript']) {
+    const translation = translator.translateWasm(realStore, to);
+    assert.deepEqual(
+      checkEquivalence(translator, {
+        source: realStore,
+        from: 'wasm',
+        to,
+        translation,
+      }).differences,
+      []
+    );
+    assert.equal(observeProgram(translation, to, {}).stdout, native);
+  }
+});
+
+it('rejects invalid binary64 store operands and traps a one-byte overrun', async () => {
+  const invalid = Buffer.from(realStore);
+  const store = invalid.indexOf(Buffer.from([0x20, 0, 0x20, 1, 0x39, 0, 1]));
+  assert.ok(store > 0);
+  invalid[store + 3] = 0;
+  assert.throws(
+    () => readWasmBinary(invalid),
+    /expected i32 integer and real operands/
+  );
+
+  const overrun = Buffer.from(realStore);
+  const base = overrun.indexOf(Buffer.from([0x41, 0xf7, 0xff, 3]));
+  assert.ok(base > 0);
+  overrun[base + 1] = 0xf8;
+  assert.equal(globalThis.WebAssembly.validate(overrun), true);
+  await assert.rejects(runWasm(overrun), globalThis.WebAssembly.RuntimeError);
+  const result = spawnSync(process.execPath, ['-'], {
+    input: createTranslator().translateWasm(overrun, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(result.stdout, '-1717986918\n1069128089\n0.1\n');
+  assert.equal(result.status, 1);
+});
 
 const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
 const main = [
   1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 7, 8, 1, 4, 109, 97, 105, 110, 0, 0,
 ];
-const moduleWithBody = (body) =>
+const moduleWithBody = (body, table = []) =>
   Uint8Array.from([
     ...header,
-    ...main,
+    ...main.slice(0, 10),
+    ...table,
+    ...main.slice(10),
     10,
     body.length + 2,
     1,
@@ -22,7 +255,707 @@ const moduleWithBody = (body) =>
     ...body,
   ]);
 
+it('sign-extends i32 collection elements into i64 print operands', async () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/loops-foreach/loops-foreach.wasm',
+      import.meta.url
+    )
+  );
+  assert.equal(source.toString('base64'), loopsForeach.binaries.wasm[0]);
+  assert.equal(await runWasm(source), loopsForeach.runs[0].stdout);
+  const translator = createTranslator();
+  const translation = translator.translateWasm(source, 'javascript');
+  assertBehavior(observeProgram, translation, 'javascript', loopsForeach.runs);
+  assert.deepEqual(
+    checkEquivalence(translator, { source, from: 'wasm', to: 'javascript' })
+      .differences,
+    []
+  );
+
+  for (const prefix of [[], [0x42, 0]]) {
+    const invalid = moduleWithBody([0, ...prefix, 0xac, 0x1a, 0x0b]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /i64.extend_i32_s requires an i32 operand/u
+    );
+  }
+});
+
+it('preserves the independent FizzBuzz loop and nested conditions from WAT', async () => {
+  const wat = readFileSync(
+    new URL('../../examples/rosetta/fizzbuzz/fizzbuzz.wat', import.meta.url),
+    'utf8'
+  );
+  const wasm = readFileSync(
+    new URL('../../examples/rosetta/fizzbuzz/fizzbuzz.wasm', import.meta.url)
+  );
+  assert.equal(wat, fizzBuzz.sources.wat);
+  assert.equal(wasm.toString('base64'), fizzBuzz.binaries.wasm[0]);
+  assert.equal(await runWasm(wasm), fizzBuzz.runs[0].stdout);
+  const translator = createTranslator();
+  const generated = translator.translate(wat, 'wat', 'javascript');
+  const result = spawnSync(process.execPath, ['-'], {
+    input: generated,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, fizzBuzz.runs[0].stdout);
+  assert.throws(
+    () => readWat(wat.replace('br_if $next', 'br_if $outer')),
+    /innermost loop/u
+  );
+});
+
+it('matches native wide comparisons, optional else branches and signed remainders', async () => {
+  const expected = '1\n1\n1\n1\n0\n0\n1\n0\n1\n1\n0\n1\n42\n-1\n1\n0\n0\n';
+  assert.equal(await runWasm(i64Conditions), expected);
+  const translator = createTranslator();
+  const generated = translator.translateWasm(i64Conditions, 'javascript');
+  const result = spawnSync(process.execPath, ['-'], {
+    input: generated,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, expected);
+
+  const exactRemainder = Buffer.from([0x41, 0x7a, 0x41, 3, 0x10, 3]);
+  const aborting = Buffer.from(i64Conditions);
+  const divisor = aborting.indexOf(exactRemainder) + 3;
+  assert.ok(divisor > 3);
+  aborting[divisor] = 0;
+  let nativePrefix = '';
+  await assert.rejects(
+    runWasm(aborting, {
+      sink: (text) => {
+        nativePrefix += text;
+      },
+    }),
+    globalThis.WebAssembly.RuntimeError
+  );
+  const trapped = spawnSync(process.execPath, ['-'], {
+    input: translator.translateWasm(aborting, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(trapped.status, 1);
+  assert.equal(trapped.stdout, nativePrefix);
+  assert.match(trapped.stderr, /Machine trap/u);
+});
+
+describe('WebAssembly binary text handles', () => {
+  const expected = '\uFEFFcafé 🌍�\0\n\uFEFFcafé 🌍�\0\nOK\n';
+
+  it('decodes current memory and retains decoded text when the bytes change', async () => {
+    assert.equal(await runWasm(memoryText), expected);
+    const translator = createTranslator();
+    const generated = translator.translateWasm(memoryText, 'javascript');
+    const result = spawnSync(process.execPath, ['-'], {
+      input: generated,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
+  });
+
+  it('preserves a dynamic range failure after earlier output and rejects non-i32 operands', async () => {
+    const call = Buffer.from([0x41, 0xc0, 0, 0x41, 2, 0x10, 0]);
+    const offset = memoryText.indexOf(call);
+    assert.ok(offset > 0);
+
+    const outOfBounds = Buffer.from(memoryText);
+    outOfBounds[offset + 4] = 0x7f;
+    assert.equal(globalThis.WebAssembly.validate(outOfBounds), true);
+    await assert.rejects(runWasm(outOfBounds), RangeError);
+    const result = spawnSync(process.execPath, ['-'], {
+      input: createTranslator().translateWasm(outOfBounds, 'javascript'),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, expected.slice(0, -3));
+    assert.match(result.stderr, /UTF-8 slice is outside the byte array/u);
+
+    const wrongType = Buffer.from(memoryText);
+    wrongType[offset + 3] = 0x42;
+    assert.equal(globalThis.WebAssembly.validate(wrongType), false);
+    assert.throws(
+      () => readWasmBinary(wrongType),
+      /expected i32 integer operands/u
+    );
+  });
+
+  it('lifts typed text handles and executes a file write before reading its result', () => {
+    const { main } = readWasmBinary(hostIo);
+    const write = main.code.findIndex(
+      ([op, name]) => op === 'host-io' && name === 'write_file'
+    );
+    expect(write).toBeGreaterThan(0);
+    expect(main.code.slice(write, write + 4)).toEqual([
+      ['host-io', 'write_file'],
+      ['pop'],
+      ['push', 0],
+      ['host-io', 'show_integer'],
+    ]);
+    const translator = createTranslator();
+    expect(translator.toMetaWasm(hostIo).kind).toBe('Program');
+    const output = translator.translateWasm(hostIo, 'javascript');
+    const writePosition = output.indexOf('writeFile("output.txt",');
+    expect(writePosition).toBeGreaterThan(0);
+    expect(writePosition).toBeLessThan(
+      output.indexOf('readFile("output.txt")')
+    );
+  });
+
+  it('rejects integer reinterpretation of text handles and invalid text memory ranges', () => {
+    const inputCall = Buffer.from([0x41, 16, 0x41, 9, 0x10, 0, 0x10, 1]);
+    const offset = hostIo.indexOf(inputCall);
+    expect(offset).toBeGreaterThan(0);
+    for (const [position, value, message] of [
+      [1, 0x7f, /text_value range is outside exported memory/u],
+      [7, 5, /expected integer operands on the instruction stack/u],
+      [5, 1, /expected text operands on the instruction stack/u],
+    ]) {
+      const source = Buffer.from(hostIo);
+      source[offset + position] = value;
+      if (position !== 5) {
+        expect(globalThis.WebAssembly.validate(source)).toBe(true);
+      }
+      assert.throws(() => readWasmBinary(source), message);
+    }
+
+    const invalidHandle = Buffer.from(hostIo);
+    const show = invalidHandle.indexOf(Buffer.from([0x42, 0x7d, 0x10, 5]));
+    expect(show).toBeGreaterThan(0);
+    invalidHandle[show + 3] = 1;
+    expect(globalThis.WebAssembly.validate(invalidHandle)).toBe(true);
+    assert.throws(
+      () => readWasmBinary(invalidHandle),
+      /expected text operands on the instruction stack/u
+    );
+  });
+});
+
+describe('WebAssembly binary file handles', () => {
+  const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
+  const empty = Buffer.alloc(0);
+
+  it('preserves arbitrary bytes, handle snapshots and the write result', () => {
+    const translator = createTranslator();
+    const generated = translator.translateWasm(fileBytes, 'javascript');
+    for (const [input, replacement] of [
+      [octets, empty],
+      [empty, octets],
+    ]) {
+      const fixture = {
+        files: {
+          'input.bin': input,
+          'replacement.bin': replacement,
+          'output.bin': 'stale',
+          'snapshot.bin': 'stale',
+        },
+        written: ['output.bin', 'snapshot.bin'],
+      };
+      const expected = {
+        stdout: '0',
+        files: [
+          ['output.bin', replacement],
+          ['snapshot.bin', input],
+        ],
+      };
+      expect(observeProgram(fileBytes, 'wasm', fixture)).toEqual(expected);
+      expect(observeProgram(generated, 'javascript', fixture)).toEqual(
+        expected
+      );
+    }
+  });
+
+  it('rejects a file byte handle supplied in place of a path', () => {
+    const original = Buffer.from([0x20, 1, 0x20, 0, 0x10, 2, 0x10, 3]);
+    const offset = fileBytes.indexOf(original);
+    assert.ok(offset > 0);
+    const swapped = Buffer.from(fileBytes);
+    swapped[offset + 1] = 0;
+    swapped[offset + 3] = 1;
+    assert.equal(globalThis.WebAssembly.validate(swapped), true);
+    assert.throws(
+      () => readWasmBinary(swapped),
+      /expected text and file bytes/u
+    );
+    expect(() =>
+      observeProgram(swapped, 'wasm', {
+        files: { 'input.bin': octets },
+      })
+    ).toThrow('Invalid WebAssembly text handle');
+  });
+});
+
+describe('WebAssembly binary integer widths', () => {
+  it('lifts both widths of function arguments and results', async () => {
+    expect(await runWasm(numericSignatures)).toBe('42\n1099511627789\n');
+    const { main, functions } = readWasmBinary(numericSignatures);
+    const [narrow, wide] = functions;
+    expect([narrow.parameterCount, wide.parameterCount]).toEqual([3, 2]);
+    expect(narrow.returns && wide.returns).toBe(true);
+    expect(main.code.filter(([operation]) => operation === 'call')).toEqual([
+      ['call', wide.name, 2],
+      ['call', narrow.name, 3],
+      ['call', wide.name, 2],
+    ]);
+  });
+
+  it('rejects mismatched function argument and result widths', () => {
+    for (const [encoding, position, replacement, message] of [
+      [
+        [0x41, 17, 0x42],
+        0,
+        0x42,
+        'operand types do not match function parameters',
+      ],
+      [
+        [0x60, 3, 0x7f, 0x7e, 0x7f, 1, 0x7f],
+        6,
+        0x7e,
+        'unexpected values on the function stack',
+      ],
+    ]) {
+      const source = Buffer.from(numericSignatures);
+      const offset = source.indexOf(Buffer.from(encoding));
+      expect(offset).toBeGreaterThan(0);
+      source[offset + position] = replacement;
+      expect(globalThis.WebAssembly.validate(source)).toBe(false);
+      expect(() => readWasmBinary(source)).toThrow(message);
+    }
+  });
+
+  it('uses numeric comparison results and rejects a different operand width', () => {
+    const { main, functions } = readWasmBinary(i32Comparisons);
+    expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([
+      1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    ]);
+    expect(main.code.slice(0, 5)).toEqual([
+      ['push', 0],
+      ['call', 'wasm_i32_eqz', 1],
+      ['store', 0],
+      ['load', 0],
+      ['print-integer'],
+    ]);
+    const body = [0, 0x42, 0, 0x45, 0x1a, 0x0b];
+    expect(() => readWasmBinary(moduleWithBody(body))).toThrow(
+      'expected i32 integer operands'
+    );
+  });
+
+  it('lifts both widths of integer output alongside static text', async () => {
+    expect(await runWasm(integerWidths)).toBe(
+      '0\n-2147483648\n2147483647\n1099511627776\n1099511627776\n17\n-17\ntext\n'
+    );
+    const { main } = readWasmBinary(integerWidths);
+    expect(main.code.slice(0, 4)).toEqual([
+      ['push', 0],
+      ['store', 0],
+      ['push', 0],
+      ['store', 1],
+    ]);
+    expect(
+      main.code.filter(
+        ([operation, value]) =>
+          operation === 'print-text' ||
+          (operation === 'push' && Math.abs(value) > 42)
+      )
+    ).toEqual([
+      ['push', -2147483648],
+      ['push', 2147483647],
+      ['push', 1099511627776],
+      ['print-text', 'text'],
+    ]);
+  });
+
+  it('checks the width of integer host operands and local writes', () => {
+    const narrowLoad = integerWidths.indexOf(Buffer.from([0x20, 0, 0x10, 0]));
+    expect(narrowLoad).toBeGreaterThan(0);
+    const wideCall = Buffer.from(integerWidths);
+    wideCall[narrowLoad + 3] = 1;
+    expect(() => readWasmBinary(wideCall)).toThrow('expected integer operands');
+
+    const wideLoad = integerWidths.indexOf(Buffer.from([0x20, 1, 0x10, 1]));
+    expect(wideLoad).toBeGreaterThan(0);
+    const narrowCall = Buffer.from(integerWidths);
+    narrowCall[wideLoad + 3] = 0;
+    expect(() => readWasmBinary(narrowCall)).toThrow('expected i32 integer');
+
+    for (const [width, opcode] of [
+      [0x7e, 0x41],
+      [0x7f, 0x42],
+    ]) {
+      for (const [write, remaining] of [
+        [0x21, []],
+        [0x22, [0x1a]],
+      ]) {
+        const body = [1, 1, width, opcode, 0, write, 0, ...remaining, 0x0b];
+        expect(() => readWasmBinary(moduleWithBody(body))).toThrow(
+          'unsupported reinterpretation of a local value'
+        );
+      }
+    }
+  });
+
+  it('uses a collision-free helper for signed i32 wrapping addition', () => {
+    const { main, functions } = readWasmBinary(i32Add);
+    expect(functions.map(({ name }) => name)).toEqual([
+      'wasm_i32_add',
+      'wasm_i32_add_private',
+    ]);
+    const calls = main.code.filter(([instruction]) => instruction === 'call');
+    expect(calls.length).toBe(6);
+    expect(calls.every(([, name]) => name === 'wasm_i32_add_private')).toBe(
+      true
+    );
+    const invalid = moduleWithBody([0, 0x42, 0, 0x41, 0, 0x6a, 0x1a, 0x0b]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /expected i32 integer operands/
+    );
+  });
+
+  it('uses typed helpers for i32 subtraction, multiplication and bitwise AND', () => {
+    const { main, functions } = readWasmBinary(i32Arithmetic);
+    expect(functions.slice(1).map(({ name }) => name)).toEqual([
+      'wasm_i32_add',
+      'wasm_i32_sub',
+      'wasm_i32_mul',
+      'wasm_i32_and',
+    ]);
+    expect(
+      main.code.filter(
+        ([opcode, name]) => opcode === 'call' && name === 'wasm_i32_mul'
+      ).length
+    ).toBe(7);
+    for (const opcode of [0x6b, 0x6c, 0x71]) {
+      const body = [0, 0x42, 0, 0x41, 0, opcode, 0x1a, 0x0b];
+      expect(() => readWasmBinary(moduleWithBody(body))).toThrow(
+        'expected i32 integer operands'
+      );
+    }
+  });
+});
+
+describe('WebAssembly linear memory', () => {
+  const memory = [5, 3, 1, 0, 1];
+  const copy = [0xfc, 10, 0, 0];
+  const invalidAccesses = [
+    [0x41, 0x7f, 0x28, 2, 0, 0x1a],
+    [0x41, 0xfd, 0xff, 3, 0x28, 2, 0, 0x1a],
+    [0x41, 4, 0x28, 2, 0xfc, 0xff, 0xff, 0xff, 0x0f, 0x1a],
+    [0x41, 0xfd, 0xff, 3, 0x41, 2, 0x36, 2, 0],
+    [0x41, 0xff, 0xff, 3, 0x2d, 0, 1, 0x1a],
+    [0x41, 0x7f, 0x2d, 0, 0, 0x1a],
+    [0x41, 0, 0x41, 0, 0x41, 0x7f, ...copy],
+    [0x41, 0, 0x41, 0, 0x41, 0x81, 0x80, 4, ...copy],
+    [0x41, 0x81, 0x80, 4, 0x41, 0, 0x41, 0, ...copy],
+    [0x41, 0, 0x41, 0x80, 0x80, 4, 0x41, 1, ...copy],
+  ];
+
+  it('traps on out-of-bounds memory operations, including unsigned overflow', async () => {
+    const translator = createTranslator();
+    for (const access of invalidAccesses) {
+      const source = moduleWithBody([0, ...access, 0x0b], memory);
+      assert.equal(globalThis.WebAssembly.validate(source), true);
+      await assert.rejects(runWasm(source), {
+        name: 'RuntimeError',
+        message: /out of bounds/iu,
+      });
+      const translated = translator.translateWasm(source, 'javascript');
+      const result = spawnSync(process.execPath, ['-'], {
+        input: translated,
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Machine trap/u);
+      assert.equal(result.stdout, '');
+    }
+  });
+
+  it('rejects invalid alignment, address operands and memory indices', () => {
+    for (const [body, message] of [
+      [[0x41, 0, 0x28, 3, 0, 0x1a], 'invalid alignment'],
+      [[0x42, 0, 0x28, 2, 0, 0x1a], 'expected i32 integer operands'],
+      [[0x41, 0, 0x2d, 1, 0, 0x1a], 'invalid alignment'],
+      [[0x42, 0, 0x2d, 0, 0, 0x1a], 'expected i32 integer operands'],
+      [[0x41, 0, 0x41, 0, 0x42, 0, ...copy], 'expected i32 integer operands'],
+      [[0x41, 0, 0x41, 0, 0x41, 0, 0xfc, 10, 0, 1], 'memory index 0'],
+    ]) {
+      expect(() =>
+        readWasmBinary(moduleWithBody([0, ...body, 0x0b], memory))
+      ).toThrow(message);
+    }
+  });
+
+  it('loads the unsigned final byte with a nonzero immediate offset', async () => {
+    const lastWord = [0x41, 0xfc, 0xff, 3]; // i32.const 65532
+    const source = moduleWithBody(
+      [
+        0,
+        ...lastWord,
+        0x41,
+        0x7f,
+        0x36,
+        2,
+        0, // word store of -1
+        ...lastWord,
+        0x2d,
+        0,
+        3, // i32.load8_u offset=3
+        0x41,
+        0xff,
+        1,
+        0x47,
+        0x04,
+        0x40,
+        0x41,
+        0x7f,
+        0x2d,
+        0,
+        0,
+        0x1a,
+        0x0b, // trap if the result differs from 255
+        0x0b,
+      ],
+      memory
+    );
+    assert.equal(await runWasm(source), '');
+    const translation = createTranslator().translateWasm(source, 'javascript');
+    assert.equal(observeProgram(translation, 'javascript', {}).stdout, '');
+  });
+
+  it('copies overlapping ranges in both directions and accepts a zero-length copy at the end', async () => {
+    const expected = '33620481\n100992003\n67305985\n100992517\n';
+    assert.equal(await runWasm(memoryCopy), expected);
+    const translator = createTranslator();
+    const result = spawnSync(process.execPath, ['-'], {
+      input: translator.translateWasm(memoryCopy, 'javascript'),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
+  });
+
+  it('passes one memory array to private functions alongside mutable globals', async () => {
+    const expected = '17\n6\n17\n';
+    assert.equal(await runWasm(sharedMemory), expected);
+    const { main, functions } = readWasmBinary(sharedMemory);
+    expect(main.slotNames.slice(0, 2)).toEqual(['wasm_globals', 'wasm_memory']);
+    assert.equal(
+      main.code.filter(([operation]) => operation === 'new-array').length,
+      2
+    );
+    const [store] = functions;
+    expect(store.parameterCount).toBe(4);
+    expect(store.slotNames.slice(0, 5)).toEqual([
+      'wasm_local0',
+      'wasm_local1',
+      'wasm_globals',
+      'wasm_memory',
+      'wasm_local4',
+    ]);
+    expect(store.slotTypes.slice(2, 4)).toEqual(['array', 'array']);
+    assert.ok(
+      main.code.some(
+        ([operation, target, count]) =>
+          operation === 'call' && target === store.name && count === 4
+      )
+    );
+    const result = spawnSync(process.execPath, ['-'], {
+      input: createTranslator().translateWasm(sharedMemory, 'javascript'),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
+  });
+});
+
+describe('WebAssembly structured control', () => {
+  it('recovers a signed dispatcher range and preserves a default-zero local', async () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/binary/wasm-dispatched-range.wasm',
+        import.meta.url
+      )
+    );
+    const translator = createTranslator();
+    const expected = '3\n1\n0\n';
+    expect(await runWasm(source)).toBe(expected);
+    const loop = translator
+      .toMetaWasm(source)
+      .main.statements.find((statement) => statement.kind === 'CountingLoop');
+    expect(loop.step.value).toBe(-2);
+    const output = translator.translateWasm(source, 'python');
+    expect(observeProgram(output, 'python', {}).stdout).toBe(expected);
+
+    const table = source.indexOf(Buffer.from([0x0e, 3, 0, 1, 2, 0]));
+    assert.ok(table > 0);
+    source[table + 3] = 0;
+    expect(globalThis.WebAssembly.validate(source)).toBe(true);
+    expect(() => readWasmBinary(source)).toThrow(
+      'unsupported dispatcher table target'
+    );
+  });
+
+  it('lifts nested loops, conditional block exits and single-pass loops', async () => {
+    expect(await runWasm(structuredControl)).toBe('1\n2\n-1\n3\n4\n99\n');
+    const meta = createTranslator().toMetaWasm(structuredControl);
+    const main = meta.main.statements;
+    const outer = main.find((statement) => statement.kind === 'While');
+    expect(outer.body.statements.some(({ kind }) => kind === 'While')).toBe(
+      true
+    );
+    expect(outer.body.statements.some(({ kind }) => kind === 'If')).toBe(true);
+  });
+
+  it('rejects unsupported branches and rejects a non-i32 condition', () => {
+    const empty = 0x40;
+    const block = 0x02;
+    const loop = 0x03;
+    const end = 0x0b;
+    const zero = [0x41, 0];
+    const cases = [
+      [
+        [block, 0x7f, ...zero, end, 0x1a],
+        /empty structured control signatures/,
+      ],
+      [[loop, empty, ...zero, 0x0d, 0, ...zero, 0x1a, end], /precede its end/],
+      [[block, empty, block, empty, ...zero, 0x0d, 1, end, end], /innermost/],
+      [[...zero, block, empty, end, 0x1a], /empty operand stack/],
+    ];
+    for (const [body, message] of cases) {
+      const source = moduleWithBody([0, ...body, end]);
+      expect(globalThis.WebAssembly.validate(source)).toBe(true);
+      assert.throws(() => readWasmBinary(source), message);
+    }
+    const invalid = moduleWithBody([
+      0,
+      block,
+      empty,
+      0x42,
+      0,
+      0x0d,
+      0,
+      end,
+      end,
+    ]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /br_if requires an i32 operand/
+    );
+  });
+});
+
 describe('WebAssembly binary', () => {
+  it('lifts static UTF-8 output after applying data segments in order', async () => {
+    expect(await runWasm(hello)).toBe('Hello world!\n');
+    expect(readWasmBinary(hello).main.code).toEqual([
+      ['print-text', 'Hello world!'],
+      ['print-newline'],
+      ['return-nothing'],
+    ]);
+    const translator = createTranslator();
+    expect(translator.translateWasm(hello, 'javascript')).toBe(
+      'console.log("Hello world!");\n'
+    );
+
+    const unicode = Buffer.from(hello);
+    const text = unicode.indexOf('Hello world?');
+    expect(text).toBeGreaterThan(0);
+    unicode.write('éllo world?', text);
+    expect(await runWasm(unicode)).toBe('éllo world!\n');
+    expect(readWasmBinary(unicode).main.code[0]).toEqual([
+      'print-text',
+      'éllo world!',
+    ]);
+
+    const outOfBounds = Buffer.from(hello);
+    const address = outOfBounds.indexOf(Buffer.from([0x41, 16, 0x41, 12]));
+    expect(address).toBeGreaterThan(0);
+    outOfBounds[address + 1] = 0x7f; // Signed i32 constant -1.
+    expect(globalThis.WebAssembly.validate(outOfBounds)).toBe(true);
+    expect(() => readWasmBinary(outOfBounds)).toThrow(
+      'print_text range is outside exported memory'
+    );
+  });
+
+  it('accepts a private unused function table while rejecting observable tables', () => {
+    const body = [0, 0x42, 42, 0x1a, 0x0b];
+    const table = [4, 5, 1, 0x70, 1, 1, 1];
+    const input = moduleWithBody(body, table);
+    expect(globalThis.WebAssembly.validate(input)).toBe(true);
+    expect(readWasmBinary(input).main.code).toEqual(
+      readWasmBinary(moduleWithBody(body)).main.code
+    );
+
+    const tableSize = moduleWithBody([0, 0xfc, 16, 0, 0x1a, 0x0b], table);
+    expect(globalThis.WebAssembly.validate(tableSize)).toBe(true);
+    expect(() => readWasmBinary(tableSize)).toThrow('unsupported opcode 0xfc');
+
+    const invalidLimits = moduleWithBody(body, [4, 5, 1, 0x70, 1, 2, 1]);
+    expect(() => readWasmBinary(invalidLimits)).toThrow('invalid table limits');
+  });
+});
+
+describe('WebAssembly binary globals', () => {
+  it('lifts private immutable integer globals as their initialized values', () => {
+    const body = [0, 0x23, 0, 0x1a, 0x23, 1, 0x1a, 0x0b];
+    const section = [
+      6, 11, 2, 0x7f, 0, 0x41, 0, 0x0b, 0x7e, 0, 0x42, 0x7f, 0x0b,
+    ];
+    const input = moduleWithBody(body, section);
+    expect(globalThis.WebAssembly.validate(input)).toBe(true);
+    expect(readWasmBinary(input).main.code).toEqual([
+      ['push', 0],
+      ['pop'],
+      ['push', -1],
+      ['pop'],
+      ['return-nothing'],
+    ]);
+    expect(() =>
+      readWasmBinary(moduleWithBody([0, 0x23, 2, 0x1a, 0x0b], section))
+    ).toThrow('unknown global index');
+  });
+
+  it('shares mutable integer globals across calls without shifting Wasm locals', async () => {
+    expect(await runWasm(globals)).toBe('1\n6\n-19\n11\n11\n1099511627776\n');
+    const { main, functions } = readWasmBinary(globals);
+    expect(main.slotNames[0]).toBe('wasm_globals');
+    expect(main.slotTypes[0]).toBe('array');
+    const [update, bump] = functions;
+    expect(update.slotNames.slice(0, 4)).toEqual([
+      'wasm_local0',
+      'wasm_local1',
+      'wasm_globals',
+      'wasm_local3',
+    ]);
+    expect(bump.slotTypes[0]).toBe('array');
+    expect(
+      bump.code.some(
+        ([opcode, name, count]) =>
+          opcode === 'call' && name === update.name && count === 3
+      )
+    ).toBe(true);
+  });
+
+  it('rejects global writes with the wrong width or to immutable globals', () => {
+    for (const [encoding, position, replacement, message] of [
+      [[0x20, 1, 0x24, 2], 1, 0, 'expected integer operands'],
+      [[0x22, 2, 0x24, 0], 3, 1, 'cannot write an immutable global'],
+    ]) {
+      const source = Buffer.from(globals);
+      const offset = source.indexOf(Buffer.from(encoding));
+      expect(offset).toBeGreaterThan(0);
+      source[offset + position] = replacement;
+      expect(globalThis.WebAssembly.validate(source)).toBe(false);
+      expect(() => readWasmBinary(source)).toThrow(message);
+    }
+  });
+});
+
+describe('WebAssembly binary program lifting', () => {
   it('decodes executable instructions and uses the ordinary machine lifting stage', () => {
     const { functions, main: entry } = readWasmBinary(fixture);
     expect(functions.map(({ parameterCount }) => parameterCount)).toEqual([
@@ -70,10 +1003,24 @@ describe('WebAssembly binary', () => {
       [moduleWithBody([0, 0x10, 0, 0x0b]), /unsupported call target/],
       [moduleWithBody([0, 0x10, 10, 0x0b]), /unsupported call target/],
       [moduleWithBody([1, 0x81, 2, 0x7e, 0x0b]), /too many local slots/],
-      [moduleWithBody([1, 1, 0x7f, 0x0b]), /only i64 locals/],
+      [moduleWithBody([1, 1, 0x7d, 0x0b]), /only i32, i64 and f64 locals/],
+      [moduleWithBody([0, 0x44, 0, 0x0b]), /truncated f64 constant/],
+      [
+        moduleWithBody([0, 0x44, 0, 0, 0, 0, 0, 0, 0xf0, 0x7f, 0x1a, 0x0b]),
+        /non-finite f64 constant/,
+      ],
+      [
+        moduleWithBody([1, 1, 0x7e, 0x44, ...Array(8).fill(0), 0x21, 0, 0x0b]),
+        /unsupported reinterpretation of a local value/,
+      ],
+      [
+        moduleWithBody([0, 0x42, 0, 0x9a, 0x1a, 0x0b]),
+        /expected real operands/,
+      ],
       [moduleWithBody([1, 0, 0x7e, 0x0b, 0]), /unexpected bytes/],
       [moduleWithBody([0, 0x0f, 0x01, 0x0b]), /instructions after return/],
-      [moduleWithBody([0, 0x41, 0, 0x0b]), /unsupported opcode 0x41/],
+      [moduleWithBody([0, 0x41, 0, 0x0b]), /unexpected values/],
+      [moduleWithBody([0, 0x41, ...Array(5).fill(0x80)]), /signed LEB128/],
     ];
     for (const [input, message] of invalid) {
       expect(() => readWasmBinary(input)).toThrow(message);

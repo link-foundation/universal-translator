@@ -1,0 +1,951 @@
+import { rejects } from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { describe, expect, it } from 'test-anywhere';
+import { runCli } from '../../bin/universal-translator.js';
+import { runGroovy } from '../../examples/programs/java-source.mjs';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
+import { checkText, naturalLanguageIds } from '../src/index.js';
+import {
+  assertBehavior,
+  caseProblems,
+  inventoryProblems,
+  javascriptEngine,
+  requireMatchingTargets,
+  rosettaTargets,
+  selectTaskShard,
+  verifyContract,
+  verifyPair,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
+import {
+  catalogDrift,
+  checkCatalog,
+  fetchCatalog,
+  fetchPinnedRevisions,
+  parseCatalog,
+  readCatalog,
+  taskCategories,
+} from '../../scripts/rosetta-catalog.mjs';
+import empty from '../../examples/rosetta/96.json' with { type: 'json' };
+import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+
+it('preserves the independent greeting and empty program in every controlled profile', () => {
+  const engine = javascriptEngine();
+  for (const test of [greeting, empty]) {
+    for (const profile of naturalLanguageIds()) {
+      const source = test.sources[profile];
+      expect(typeof source).toBe('string');
+      expect(checkText(source, profile)).toEqual([]);
+      const translation = engine.translate(source, profile, 'javascript');
+      engine.assertMeaning(test.source, translation);
+    }
+  }
+});
+
+it('reads independent Lean unit actions outside do syntax', () => {
+  const engine = javascriptEngine();
+  for (const test of [greeting, empty]) {
+    verifySource(test, 'lean', engine);
+  }
+  const source = 'def main : IO Unit := IO.print "café 🌍"\n';
+  verifySource(
+    { sources: { lean: source }, runs: [{ stdout: 'café 🌍' }] },
+    'lean',
+    engine
+  );
+});
+
+it('preserves independent Rocq literal evaluation as exact output', () => {
+  const engine = javascriptEngine();
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/RocqLiteralOutput.v',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const translated = engine.translate(source, 'rocq', 'javascript');
+  expect(observeProgram(translated, 'javascript', {}).stdout).toBe(
+    'He said "café". C:\\my folder\\new.\n\nwithout newline'
+  );
+  for (const test of [greeting, empty]) {
+    engine.assertMeaning(
+      test.source,
+      engine.translate(test.sources.rocq, 'rocq', 'javascript')
+    );
+  }
+});
+
+it('verifies integer remainder in both directions across a C translation', () => {
+  const test = {
+    source: 'let value = 5;\nconsole.log(value % 5);\n',
+    runs: [{ stdout: '0\n' }],
+  };
+  const observe = (source, id, inputs) =>
+    id === 'javascript'
+      ? observeProgram(source, id, inputs)
+      : { stdout: '0\n', files: [] };
+  expect(() =>
+    verifyPair(test, 'c', javascriptEngine(), observe)
+  ).not.toThrow();
+});
+
+it('accepts different decimal spelling while requiring exact numeric lines', () => {
+  const run = {
+    stdout: '0\n-6.25\n9007199254740993\n',
+    stdoutFormat: 'decimal-lines',
+  };
+  const verify = (stdout, expected = run) =>
+    assertBehavior(() => ({ stdout, files: [] }), '', 'python', [expected]);
+  expect(() =>
+    verify('  -0.0\r\n-.625e1\r\n+90071992547409930e-1\r\n')
+  ).not.toThrow();
+  for (const stdout of [
+    '0\n-6.25\n9007199254740992\n',
+    '1e-999\n-6.25\n9007199254740993\n',
+    '0\n-6.25\n9007199254740993',
+    '0\n-6.25\n9007199254740993\nextra\n',
+  ]) {
+    expect(() => verify(stdout)).toThrow('stdout differs');
+  }
+  expect(() => verify('0.0\n', { stdout: '0\n' })).toThrow('stdout differs');
+});
+
+const page = (pageid, revid) => ({
+  pageid,
+  ns: 0,
+  title: `Task ${pageid}`,
+  revisions: [{ revid }],
+});
+
+async function collectPinnedRevisions(tasks, get) {
+  const revisions = [];
+  for await (const revision of fetchPinnedRevisions(tasks, get)) {
+    revisions.push(revision);
+  }
+  return revisions;
+}
+
+const revisionPages = (tasks, content) =>
+  tasks.map(({ pageid, revision }) => ({
+    ...page(pageid, revision),
+    revisions: [
+      {
+        revid: revision,
+        sha1: createHash('sha1').update(content).digest('hex'),
+        slots: { main: { contentmodel: 'wikitext', content } },
+      },
+    ],
+  }));
+
+it('fetches exact historical task text and verifies its digest in catalog order', async () => {
+  const tasks = [
+    { pageid: 1, revision: 101 },
+    { pageid: 2, revision: 102 },
+  ];
+  const content = 'Pinned historic text\n';
+  const pages = revisionPages(tasks, content).reverse();
+  const actual = await collectPinnedRevisions(tasks, async (parameters) => {
+    expect(parameters).toEqual({
+      prop: 'revisions',
+      revids: '101|102',
+      rvprop: 'ids|sha1|content',
+      rvslots: 'main',
+    });
+    return { query: { pages } };
+  });
+  expect(actual).toEqual(
+    tasks.map((task) => ({
+      ...task,
+      sha1: pages[0].revisions[0].sha1,
+      wikitext: content,
+    }))
+  );
+});
+
+it('rejects missing revisions, substituted revisions and mismatched pinned content', async () => {
+  const tasks = [{ pageid: 1, revision: 101 }];
+  const [substitute] = revisionPages(
+    [{ pageid: 1, revision: 102 }],
+    'original'
+  );
+  const [corrupted] = revisionPages(tasks, 'original');
+  corrupted.revisions[0].slots.main.content = 'corrupted';
+  for (const pages of [[], [substitute], [corrupted]]) {
+    await rejects(
+      collectPinnedRevisions(tasks, async () => ({ query: { pages } })),
+      /Missing or invalid content for page 1, revision 101/
+    );
+  }
+});
+
+it('counts later source candidates after translation and read-back failures', () => {
+  const task = { pageid: 1, revision: 101 };
+  const python = [
+    'parse error',
+    'meaning changed',
+    'equivalent',
+    'x'.repeat(32769),
+  ];
+  const wikitext = [
+    '=={{header|Python}}==',
+    ...python.map(
+      (code) => `<syntaxhighlight lang="python">${code}</syntaxhighlight>`
+    ),
+  ].join('\n');
+  const translationLanguages = [];
+  const engine = {
+    translate: (code, sourceLanguage, targetLanguage) => {
+      translationLanguages.push([sourceLanguage, targetLanguage]);
+      if (code === 'parse error\n') {
+        throw new Error(code);
+      }
+      return 'generated';
+    },
+    assertMeaning: (code) => {
+      if (code === 'meaning changed\n') {
+        throw new Error(code);
+      }
+    },
+  };
+  expect(inspectRevision({ ...task, wikitext }, engine)).toEqual({
+    ...task,
+    languages: {
+      python: {
+        blocks: 4,
+        translated: 2,
+        equivalent: 1,
+        limited: 1,
+        firstEquivalent: 3,
+      },
+    },
+  });
+  expect(
+    inspectRevision({ ...task, wikitext: 'No candidates.' }, engine)
+  ).toEqual({
+    ...task,
+    languages: {},
+  });
+  expect(translationLanguages).toEqual([
+    ['python', 'javascript'],
+    ['python', 'javascript'],
+    ['python', 'javascript'],
+  ]);
+});
+
+it('assigns every pinned task to exactly one verification shard', async () => {
+  const tasks = await readCatalog();
+  expect(selectTaskShard(tasks)).toEqual(tasks);
+  for (const count of [7, 64]) {
+    const shards = Array.from({ length: count }, (_, index) =>
+      selectTaskShard(tasks, `${index + 1}/${count}`)
+    );
+    const sizes = shards.map((shard) => shard.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(2);
+    expect(
+      shards.flat().sort((left, right) => left.pageid - right.pageid)
+    ).toEqual(tasks);
+  }
+  for (const invalid of ['0/2', '3/2', '1/0', '01/2', '1/2/3', '1/999999']) {
+    expect(() => selectTaskShard(tasks, invalid)).toThrow(
+      'Invalid Rosetta Code shard'
+    );
+  }
+});
+
+describe('Rosetta Code task catalog', () => {
+  it('pins every continued page from both categories by page ID and revision', async () => {
+    const tasks = await fetchCatalog(async ({ gcmtitle, gcmcontinue }) => {
+      if (gcmtitle.endsWith(taskCategories[1])) {
+        return { query: { pages: [page(2, 12), page(3, 13)] } };
+      }
+      if (gcmcontinue === 'more') {
+        return { query: { pages: [page(2, 12)] } };
+      }
+      return {
+        query: { pages: [page(1, 11)] },
+        continue: { gcmcontinue: 'more' },
+      };
+    });
+    expect(tasks.map(({ pageid, revision }) => [pageid, revision])).toEqual([
+      [1, 11],
+      [2, 12],
+      [3, 13],
+    ]);
+    expect(tasks[1].categories).toEqual(taskCategories);
+    const text = tasks.map((task) => JSON.stringify(task)).join('\n');
+    expect(parseCatalog(text)).toEqual(tasks);
+    expect(() => parseCatalog(text.split('\n')[0])).toThrow(
+      'both task categories'
+    );
+    expect(catalogDrift(tasks, tasks.slice(1))).toEqual(['removed: Task 1']);
+    expect(
+      catalogDrift(tasks, [
+        { ...tasks[0], title: 'Renamed' },
+        ...tasks.slice(1),
+      ])
+    ).toEqual(['changed title or categories: Renamed']);
+  });
+
+  it('allows only a confirmed Cloudflare challenge to skip live membership on a pull request', async () => {
+    const challenge = () =>
+      new globalThis.Response('Challenge page', {
+        status: 403,
+        headers: { 'cf-mitigated': 'challenge' },
+      });
+    await rejects(
+      checkCatalog([], { fetchResponse: challenge }),
+      /Ask a Rosetta Code site administrator.*then rerun the Checks and release workflow/
+    );
+    expect(
+      await checkCatalog([], { fetchResponse: challenge, allowChallenge: true })
+    ).toEqual({
+      skipped: true,
+      message:
+        'Skipped live Rosetta Code membership verification. Could not verify Category:Programming_Tasks: Rosetta Code returned HTTP 403 (Cloudflare challenge).',
+    });
+    await rejects(
+      checkCatalog([], {
+        fetchResponse: () =>
+          new globalThis.Response('Forbidden', { status: 403 }),
+        allowChallenge: true,
+      }),
+      /Rosetta Code returned HTTP 403$/
+    );
+  });
+
+  it('still rejects upstream drift when the challenge exception is enabled', async () => {
+    const fetchResponse = (url) => {
+      const title = new URL(url).searchParams.get('cmtitle');
+      const pageid = title === `Category:${taskCategories[0]}` ? 1 : 2;
+      return globalThis.Response.json({
+        query: { categorymembers: [page(pageid, 11)] },
+      });
+    };
+    const pinned = taskCategories.map((category, i) => ({
+      ...page(i + 1, 11),
+      categories: [category],
+    }));
+    const options = { fetchResponse, allowChallenge: true };
+    expect(await checkCatalog(pinned, options)).toEqual({
+      skipped: false,
+      message: 'Verified membership of 2 Rosetta Code tasks',
+    });
+    await rejects(checkCatalog(pinned.slice(0, 1), options), /added: Task 2/);
+  });
+});
+
+describe('Rosetta Code language editions', () => {
+  for (const [target, tool, version, probe, extension] of [
+    ['javascript@es5', 'node-es5', 'v0.10', '-p', 'js'],
+    ['php@5', 'php5', '5', '-n -r', 'php'],
+  ]) {
+    it(`runs ${target} with the version-checked native runtime`, () => {
+      const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+      const path = process.env.PATH;
+      try {
+        writeFileSync(
+          join(directory, tool),
+          `#!/bin/sh\ncase "$*" in\n  '${probe} '*) echo '${version}';;\n  *".${extension} fixture") pwd; echo source-ran;;\n  *) exit 1;;\nesac\n`,
+          { mode: 0o755 }
+        );
+        process.env.PATH = `${directory}${delimiter}${path}`;
+        const { stdout } = observeProgram('', target, { args: ['fixture'] });
+        expect(stdout).toMatch(/rosetta-native-[^/]+\/files\nsource-ran\n$/);
+      } finally {
+        process.env.PATH = path;
+        rmSync(directory, { recursive: true, force: true });
+      }
+    });
+  }
+
+  it('pins the C# language version, passes arguments and preserves compiler diagnostics', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+    const path = process.env.PATH;
+    try {
+      writeFileSync(
+        join(directory, 'dotnet'),
+        `#!/bin/sh
+if [ "$1" = --version ]; then echo 10.0.115; exit; fi
+grep -q '<LangVersion>5</LangVersion>' "$3/Program.csproj" || exit 1
+if [ "$4" != -- ]; then exit 1; fi
+if [ "$5" = bad ]; then
+  echo 'interpolated strings require C# 6'
+  echo 'build failed' >&2
+  exit 1
+fi
+echo "$5"
+`,
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${path}`;
+      expect(observeProgram('', 'csharp@5', { args: ['ok'] }).stdout).toBe(
+        'ok\n'
+      );
+      expect(() => observeProgram('', 'csharp@5', { args: ['bad'] })).toThrow(
+        /build failed[\s\S]*interpolated strings require C# 6/
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('checks the Scala 2.9 compiler and executes the compiled entry point', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+    const path = process.env.PATH;
+    const compiler = join(directory, 'scalac-2.9');
+    const writeCompiler = (version) =>
+      writeFileSync(
+        compiler,
+        `#!/bin/sh\nif [ "$1" = -version ]; then echo 'Scala compiler version ${version}'; exit; fi\n[ "$1" = -d ] && [ -f "$3" ] && touch "$2/Main.class"\n`,
+        { mode: 0o755 }
+      );
+    try {
+      writeCompiler('2.13.4');
+      writeFileSync(
+        join(directory, 'scala-2.9'),
+        '#!/bin/sh\n[ "$1" = -classpath ] && [ -f "$2/$3.class" ] && echo "$4"\n',
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${path}`;
+      expect(() => observeProgram('', 'scala@2.9', {})).toThrow(
+        /scalac-2.9 must report .*got Scala compiler version 2.13.4/
+      );
+      writeCompiler('2.9.3');
+      expect(observeProgram('', 'scala@2.9', { args: ['ok'] }).stdout).toBe(
+        'ok\n'
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a native Python runner from the wrong edition before execution', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
+    const path = process.env.PATH;
+    try {
+      writeFileSync(
+        join(directory, 'python3.12'),
+        '#!/bin/sh\nif [ "$1" = "-c" ]; then echo 3.13; else echo program-ran; fi\n',
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${path}`;
+      expect(() => observeProgram('print(42)\n', 'python@3.12', {})).toThrow(
+        'python3.12 must report 3.12, got 3.13'
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('uses the language listing to detect one-sided editions and default changes', () => {
+    let output = '';
+    const write = (value) => (output = value);
+    expect(runCli(['languages'], { write })).toBe(0);
+    expect(output).toContain('python\tPython\n');
+    expect(runCli(['languages', '--json'], { write })).toBe(0);
+    const listing = JSON.parse(output);
+    expect(listing.naturalLanguages.map(({ id }) => id)).toContain('english');
+    requireMatchingTargets(listing);
+
+    const python = listing.languages.find(({ id }) => id === 'python');
+    const previousDefault = python.versions.find((edition) => edition.default);
+    const formerEdition = python.versions.find(
+      ({ version }) => version === '2'
+    );
+    formerEdition.version = 'experimental';
+    expect(() => requireMatchingTargets(listing)).toThrow(
+      'missing in Rust: python@2; missing in JavaScript: python@experimental'
+    );
+
+    formerEdition.version = '2';
+    previousDefault.default = false;
+    formerEdition.default = true;
+    expect(() => requireMatchingTargets(listing)).toThrow(
+      'missing in Rust: python@3 (default), python@2; missing in JavaScript: python@3, python@2 (default)'
+    );
+  });
+});
+
+it('launches Java file-byte programs and their library as compiled classes', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
+  const priorPath = process.env.PATH;
+  try {
+    writeFileSync(
+      join(directory, 'javac'),
+      `#!/bin/sh
+set -eu
+[ "$#" -eq 4 ]
+[ "$1" = -d ]
+[ "$3" = "$2/Main.java" ]
+[ -f "$3" ]
+[ "$4" = "$2/CommonLibrary.java" ]
+[ -f "$4" ]
+touch "$2/Main.class" "$2/CommonLibrary.class"
+`,
+      { mode: 0o755 }
+    );
+    writeFileSync(
+      join(directory, 'java'),
+      `#!/bin/sh
+set -eu
+[ "$#" -eq 3 ]
+[ "$1" = -cp ]
+[ "$3" = Main ]
+[ -f "$2/Main.class" ]
+[ -f "$2/CommonLibrary.class" ]
+printf 'compiled\\n'
+`,
+      { mode: 0o755 }
+    );
+    process.env.PATH = `${directory}${delimiter}${priorPath}`;
+    const source =
+      'class Main { public static void main(String[] args) { CommonLibrary.readFileBytes("input.bin"); } }';
+    expect(observeProgram(source, 'java', {}).stdout).toBe('compiled\n');
+  } finally {
+    process.env.PATH = priorPath;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+describe('Rosetta Code execution files', () => {
+  it('launches a named JVM class from its declared package', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'rosetta-jvm-'));
+    const priorPath = process.env.PATH;
+    const source = readFileSync(
+      new URL('../../examples/programs/binary/Greeting𐐀.class', import.meta.url)
+    );
+    try {
+      writeFileSync(
+        join(directory, 'java'),
+        `#!/bin/sh
+set -eu
+[ "$#" -eq 4 ]
+[ "$1" = -cp ]
+[ "$3" = 'samples.Greeting𐐀' ]
+[ -f "$2/samples/Greeting𐐀.class" ]
+[ -f fixture.txt ]
+printf 'native %s\\n' "$4"
+`,
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${directory}${delimiter}${priorPath}`;
+      expect(
+        observeProgram(source, 'jvm-class', {
+          args: ['two words'],
+          files: { 'fixture.txt': 'fixture contents' },
+        })
+      ).toEqual({ stdout: 'native two words\n', files: [] });
+
+      const invalid = Buffer.from(source);
+      const nameStart = invalid.indexOf('samples/');
+      expect(nameStart).toBeGreaterThan(0);
+      for (const prefix of ['../test/', '@samples', '-samples']) {
+        invalid.write(prefix, nameStart);
+        expect(() => observeProgram(invalid, 'jvm-class', {})).toThrow(
+          'invalid native class name'
+        );
+      }
+      expect(() =>
+        observeProgram(source.subarray(0, 20), 'jvm-class', {})
+      ).toThrow('truncated field');
+    } finally {
+      process.env.PATH = priorPath;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  for (const [target, tool, launch] of [
+    ['bash', 'bash', 'interpreter'],
+    ['php', 'php', 'interpreter'],
+    ['java', 'java', 'interpreter'],
+    ['c', 'gcc', 'compiler'],
+    ['cpp', 'g++', 'compiler'],
+    ['go', 'go', 'go build'],
+  ]) {
+    it(`passes stdin, arguments and files to native ${target}`, () => {
+      const directory = mkdtempSync(join(tmpdir(), 'rosetta-io-'));
+      const priorPath = process.env.PATH;
+      try {
+        const program = `#!/bin/sh
+set -eu
+[ "$#" -eq 1 ]
+cat input.txt > output.txt
+IFS= read -r line
+printf '%s|%s\\n' "$line" "$1"
+`;
+        const compiler = `#!/bin/sh
+set -eu
+while [ "$1" != -o ]; do shift; done
+cat > "$2" <<'PROGRAM'
+${program}PROGRAM
+chmod +x "$2"
+`;
+        const launcher =
+          launch === 'interpreter'
+            ? `#!/bin/sh\nshift\n${program.split('\n').slice(1).join('\n')}`
+            : launch === 'go build'
+              ? compiler.replace('set -eu\n', 'set -eu\n[ "$1" = build ]\n')
+              : compiler;
+        writeFileSync(join(directory, tool), launcher, { mode: 0o755 });
+        process.env.PATH = `${directory}${delimiter}${priorPath}`;
+        const argument = target === 'go' ? 'two words.go' : 'two words';
+        const result = observeProgram('', target, {
+          input: 'stdin\n',
+          args: [argument],
+          files: { 'input.txt': 'fixture contents' },
+          written: ['output.txt'],
+        });
+        expect(result).toEqual({
+          stdout: `stdin|${argument}\n`,
+          files: [['output.txt', Buffer.from('fixture contents')]],
+        });
+      } finally {
+        process.env.PATH = priorPath;
+        rmSync(directory, { recursive: true, force: true });
+      }
+    });
+  }
+
+  it('uses the same working directory to prepare and observe nested files', () => {
+    const result = observeProgram(
+      "require('node:fs').copyFileSync('nested/input.txt', 'nested/output.txt');",
+      'javascript',
+      {
+        files: { 'nested/input.txt': 'input data' },
+        written: ['nested/output.txt'],
+      }
+    );
+    expect(result.files).toEqual([
+      ['nested/output.txt', Buffer.from('input data')],
+    ]);
+  });
+
+  it('resolves the common library beside the program and copies file contents unchanged', () => {
+    const result = observeProgram(
+      'import { readFile, writeFile } from "./common-library.mjs";\n' +
+        'const contents = readFile("input.txt");\n' +
+        'writeFile("output.txt", contents);\n',
+      'javascript',
+      {
+        files: {
+          'input.txt': '\uFEFFfirst\r\n\r\ncafé\nlast\0',
+          'output.txt': 'stale output',
+          'common-library.mjs': 'unrelated fixture content',
+        },
+        written: ['output.txt'],
+      }
+    );
+    expect(result).toEqual({
+      stdout: '',
+      files: [['output.txt', Buffer.from('\uFEFFfirst\r\n\r\ncafé\nlast\0')]],
+    });
+  });
+
+  it('keeps test files with the same name as the program separate from its source', () => {
+    const result = observeProgram(
+      "console.log(require('node:fs').readFileSync('program.js', 'utf8'));",
+      'javascript',
+      { files: { 'program.js': 'input data' } }
+    );
+    expect(result.stdout).toBe('input data\n');
+  });
+});
+
+describe('Rosetta Code standard error', () => {
+  const source = "process.stderr.write('Goodbye, World!\\r\\n');";
+  const run = { stdout: '', stderr: 'Goodbye, World!\r\n' };
+
+  it('observes both streams with exact line endings', () => {
+    expect(observeProgram(source, 'javascript', run)).toEqual({
+      stdout: '',
+      stderr: run.stderr,
+      files: [],
+    });
+    assertBehavior(observeProgram, source, 'javascript', [run]);
+    assertBehavior(observeProgram, '', 'javascript', [
+      { stdout: '', stderr: '' },
+    ]);
+  });
+
+  it('passes ordinary Groovy launches through the fixture executor', () => {
+    const execution = { args: ['one argument'], observeStderr() {} };
+    const result = runGroovy('/fixture/greeting.groovy', execution, {
+      execute(tool, args, receivedExecution) {
+        expect(tool).toBe('groovy');
+        expect(args).toEqual(['-cp', '/fixture', '/fixture/greeting.groovy']);
+        expect(receivedExecution).toBe(execution);
+        return 'stdout';
+      },
+    });
+    expect(result).toBe('stdout');
+  });
+
+  it('rejects a wrong stream, a wrong line ending, and an unobserved stream', () => {
+    expect(() =>
+      assertBehavior(
+        observeProgram,
+        "process.stdout.write('Goodbye, World!\\r\\n');",
+        'javascript',
+        [run]
+      )
+    ).toThrow('stdout differs');
+    expect(() =>
+      assertBehavior(observeProgram, source, 'javascript', [
+        { ...run, stderr: 'Goodbye, World!\n' },
+      ])
+    ).toThrow('stderr differs');
+    expect(() =>
+      assertBehavior(() => ({ stdout: '', files: [] }), source, 'javascript', [
+        run,
+      ])
+    ).toThrow('stderr differs');
+  });
+
+  it('accepts explicit empty stderr and rejects a non-text expectation', () => {
+    const task = { ...page(1, 11), revision: 11 };
+    const test = { revision: 11, source: '' };
+    const problem = 'missing or malformed behavioral expectations';
+    expect(
+      caseProblems({ ...test, runs: [{ stdout: '', stderr: '' }] }, task)
+    ).not.toContain(problem);
+    expect(
+      caseProblems({ ...test, runs: [{ stdout: '', stderr: null }] }, task)
+    ).toContain(problem);
+  });
+});
+
+describe('Rosetta Code binary files', () => {
+  it('checks binary files exactly, including invalid UTF-8 and empty files', () => {
+    const source =
+      "require('node:fs').copyFileSync('input.bin', 'output.bin');";
+    const data = { base64: '/4AAEQ==' };
+    const emptyFile = { base64: '' };
+    const run = {
+      stdout: '',
+      files: { 'input.bin': data, 'output.bin': 'stale' },
+      written: { 'output.bin': data },
+    };
+    assertBehavior(observeProgram, source, 'javascript', [
+      run,
+      {
+        ...run,
+        files: { ...run.files, 'input.bin': emptyFile },
+        written: { 'output.bin': emptyFile },
+      },
+    ]);
+    expect(() =>
+      assertBehavior(observeProgram, source, 'javascript', [
+        { ...run, written: { 'output.bin': { base64: '/4AAEg==' } } },
+      ])
+    ).toThrow('file contents differ: output.bin');
+  });
+
+  it('validates canonical binary files for input and expected output', () => {
+    const task = { ...page(1, 11), revision: 11 };
+    const test = { revision: 11, source: '' };
+    const binaryRun = {
+      stdout: '',
+      files: { 'input.bin': { base64: '/w==' } },
+      written: { 'empty.bin': { base64: '' } },
+    };
+    const problem = 'missing or malformed behavioral expectations';
+    expect(caseProblems({ ...test, runs: [binaryRun] }, task)).not.toContain(
+      problem
+    );
+    for (const invalid of [
+      { base64: '/w' },
+      { base64: '/w==\n' },
+      { base64: '/x==' },
+      { base64: '/w==', utf8: 'extra' },
+      { base64: null },
+    ]) {
+      expect(
+        caseProblems(
+          {
+            ...test,
+            runs: [{ ...binaryRun, written: { 'empty.bin': invalid } }],
+          },
+          task
+        )
+      ).toContain(problem);
+    }
+  });
+});
+
+it('requires both binary fixtures by default and supports an explicit text probe', () => {
+  const task = { title: 'Text coverage' };
+  const test = { source: 'source', runs: [{ stdout: 'expected' }] };
+  const observe = () => ({ stdout: 'expected', files: [] });
+  const problems = [];
+  const report = (problem) => problems.push(problem);
+  verifyContract(test, task, [], report, [], { observe, formats: [] });
+  expect(problems).toEqual([]);
+  verifyContract(test, task, [], report, [], { observe });
+  expect(problems).toEqual([
+    'Text coverage / wasm source: Missing wasm source fixtures',
+    'Text coverage / jvm-class source: Missing jvm-class source fixtures',
+  ]);
+});
+
+describe('Rosetta Code conformance', () => {
+  it('requires current textual fixtures and a binary fixture per observation', () => {
+    const task = { ...page(1, 11), revision: 11 };
+    const test = {
+      revision: 11,
+      source: '',
+      sources: Object.fromEntries(
+        rosettaTargets
+          .filter((target) => target !== 'javascript')
+          .map((target) => [target, ''])
+      ),
+      runs: [{ stdout: '' }],
+      binaries: { wasm: ['AA=='], 'jvm-class': ['AA=='] },
+    };
+    expect(inventoryProblems([task], new Map()).length).toBe(1);
+    expect(inventoryProblems([task], new Map([[1, test]])).length).toBe(0);
+    expect(caseProblems({ ...test, revision: 10 }, task)).toEqual([
+      'missing contract for the pinned revision',
+    ]);
+    delete test.sources.python;
+    expect(caseProblems(test, task)).toEqual([
+      `missing independent source coverage (1/${rosettaTargets.length - 1} non-reference language identifiers)`,
+    ]);
+    test.sources.python = '';
+    expect(
+      caseProblems(
+        { ...test, runs: [{ stdout: '', files: { 'folder/input.txt': '' } }] },
+        task
+      )
+    ).toEqual([]);
+    expect(
+      caseProblems(
+        {
+          ...test,
+          runs: [{ stdout: '', files: { 'folder/../input.txt': '' } }],
+        },
+        task
+      )
+    ).toEqual(['missing or malformed behavioral expectations']);
+    expect(
+      caseProblems({ ...test, runs: [{ stdout: '' }, { stdout: '' }] }, task)
+    ).toEqual([
+      'missing wasm source fixtures',
+      'missing jvm-class source fixtures',
+    ]);
+  });
+
+  it('rejects a native output that differs even when both readers agree', () => {
+    const test = { source: 'source', runs: [{ stdout: 'expected' }] };
+    const engine = {
+      translate: (source, from, to) =>
+        to === 'javascript' ? 'source' : 'target',
+      assertMeaning() {},
+    };
+    const observe = (source, id) => ({
+      stdout: id === 'javascript' ? 'expected' : 'wrong',
+      files: [],
+    });
+    expect(() => verifyPair(test, 'python', engine, observe)).toThrow(
+      'stdout differs'
+    );
+  });
+
+  it('checks original binary output independently of agreeing decoders', () => {
+    const task = { title: 'Binary output' };
+    const test = {
+      source: 'source',
+      runs: [{ stdout: 'expected' }],
+      binaries: { wasm: ['AA=='], 'jvm-class': ['AQ=='] },
+    };
+    const engine = {
+      name: 'engine',
+      binary: () => 'source',
+      assertMeaning() {},
+    };
+    const observed = [];
+    const observe = (source, target) => {
+      observed.push([target, typeof source]);
+      return {
+        stdout: target === 'wasm' ? 'wrong' : 'expected',
+        files: [],
+      };
+    };
+    const problems = [];
+    verifyContract(
+      test,
+      task,
+      [engine, engine],
+      (problem) => problems.push(problem),
+      [],
+      { observe }
+    );
+    expect(observed.filter(([target]) => target !== 'javascript')).toEqual([
+      ['wasm', 'object'],
+      ['jvm-class', 'object'],
+    ]);
+    expect(problems).toEqual([
+      'Binary output / native wasm reference behavior: stdout differs:\nwrong',
+    ]);
+  });
+
+  it('checks binary translation against the ontology of the independent bytes', () => {
+    const task = { title: 'Independent binary' };
+    const test = {
+      source: 'text reference',
+      runs: [{ stdout: 'expected' }],
+      binaries: { wasm: ['AA=='], 'jvm-class': ['AQ=='] },
+    };
+    const engine = {
+      name: 'engine',
+      binary: () => 'binary translation',
+      assertMeaning(source, translation, from) {
+        expect(source).toEqual(Buffer.from([from === 'wasm' ? 0 : 1]));
+        expect(translation).toBe('binary translation');
+      },
+    };
+    const observe = () => ({ stdout: 'expected', files: [] });
+    const problems = [];
+    verifyContract(
+      test,
+      task,
+      [engine],
+      (problem) => problems.push(problem),
+      [],
+      { observe }
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('requires independently written input even when generated Python reads back', () => {
+    const test = {
+      source: 'source',
+      sources: { python: 'idiomatic Python' },
+      runs: [{ stdout: 'expected' }],
+    };
+    const engine = {
+      translate(source, from, to) {
+        if (from === 'python' && source === test.sources.python) {
+          throw new Error('Unsupported syntax in the Python reader');
+        }
+        return to === 'javascript' ? 'source' : 'generated Python';
+      },
+      assertMeaning() {},
+    };
+    const observe = () => ({ stdout: 'expected', files: [] });
+    expect(() => verifyPair(test, 'python', engine, observe)).not.toThrow();
+    expect(() => verifySource(test, 'python', engine, observe)).toThrow(
+      'Unsupported syntax in the Python reader'
+    );
+    expect(() => verifySource(test, 'python@2', engine, observe)).toThrow(
+      'Missing independent python@2 source fixture'
+    );
+  });
+});

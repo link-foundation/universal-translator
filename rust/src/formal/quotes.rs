@@ -11,7 +11,8 @@ impl Emitter {
         let nul = match self.id() {
             "javascript" | "typescript" | "python" | "ruby" | "go" | "java" | "csharp"
             | "kotlin" | "dart" => Some("\\u0000"),
-            "php" | "perl" => Some("\\x00"),
+            "php" | "perl" | "d" | "nim" | "lean" | "zig" => Some("\\x00"),
+            "lua" | "cpp" => Some("\\000"),
             "rust" | "swift" => Some("\\u{0}"),
             _ => None,
         };
@@ -40,5 +41,14 @@ impl Emitter {
 
     pub(crate) fn base_quote(&self, value: &str) -> String {
         format!("\"{}\"", self.escape(value, Format::None))
+    }
+
+    pub(crate) fn text_expression(&mut self, value: &str) -> String {
+        let literal = self.quote(value);
+        if self.id() == "cpp" && value.contains('\0') {
+            self.uses.insert("string");
+            return format!("std::string({literal}, {})", value.len());
+        }
+        literal
     }
 }

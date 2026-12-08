@@ -7,12 +7,29 @@ use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{Node, add, block, number};
+use crate::formal::stepped_range::literal_range_bound;
+use crate::meta::{GrammarError, Node, add, block, number};
 
 pub(crate) struct VisualBasic;
 
 /// Words before a procedure that do not change what it means.
 const MODIFIERS: [&str; 4] = ["private", "public", "shared", "friend"];
+
+fn read_type(p: &mut Parser, array_after_name: bool) -> Parsed<Option<&'static str>> {
+    let spelling = p.expect_name()?;
+    let real = spelling.eq_ignore_ascii_case("double");
+    let suffix = p.accept("(");
+    if suffix {
+        p.expect(")")?;
+    }
+    Ok(if array_after_name || suffix {
+        Some(if real { "array<real>" } else { "array" })
+    } else if real {
+        Some("real")
+    } else {
+        p.type_of(&spelling)
+    })
+}
 
 /// The operators Visual Basic binds at different levels: * and / above \,
 /// and \ above Mod.
@@ -64,12 +81,16 @@ impl ParserDialect for VisualBasic {
         }
         if p.accept("while") {
             let condition = p.expression()?;
+            let body = in_loop(p, "while", |p| until(p, "while"))?;
             return Ok(Node::new("While")
                 .with("condition", condition)
-                .with("body", until(p, "while")?));
+                .with("body", body));
         }
         if p.accept("for") {
             return vb_for(p);
+        }
+        if p.is("continue") || p.is("exit") {
+            return loop_transfer(p);
         }
         if p.accept("return") {
             let value = if matches!(p.kind(0), TokenType::Newline | TokenType::End) {
@@ -97,6 +118,32 @@ impl ParserDialect for VisualBasic {
 #[derive(Default)]
 struct Reading {
     console_imported: bool,
+    loop_kind: Option<&'static str>,
+}
+
+fn in_loop(p: &mut Parser, kind: &'static str, read: impl FnOnce(&mut Parser) -> Parsed) -> Parsed {
+    let previous = p.state::<Reading>().loop_kind.replace(kind);
+    let result = read(p);
+    p.state::<Reading>().loop_kind = previous;
+    result
+}
+
+fn loop_transfer(p: &mut Parser) -> Parsed {
+    let verb = p.next()?;
+    let action = if verb.value.eq_ignore_ascii_case("continue") {
+        "continue"
+    } else {
+        "break"
+    };
+    let kind = p.state::<Reading>().loop_kind;
+    if !kind.is_some_and(|kind| p.accept(kind)) {
+        return Err(GrammarError::syntax(
+            "Visual Basic loop transfer requires the innermost For or While",
+            verb.line,
+        ));
+    }
+    p.end_statement()?;
+    Ok(Node::new("LoopControl").with("action", action))
 }
 
 /// After Imports System.Console, WriteLine and Write are the console's.
@@ -158,34 +205,39 @@ fn dim(p: &mut Parser) -> Parsed {
         let last = p.expression()?;
         p.expect(")")?;
         p.expect("as")?;
-        p.expect_name()?;
+        let kind = read_type(p, true)?.unwrap_or("array");
+        let mut fill = number(0.0);
+        if kind == "array<real>" {
+            fill.set("type", "real");
+        }
         return Ok(Node::new("Declaration")
             .with("name", name)
-            .with("type", "array")
+            .with("type", kind)
             .with(
                 "value",
                 Node::new("NewArray")
                     .with("length", offset(last, 1))
-                    .with("fill", number(0.0)),
+                    .with("fill", fill),
             )
             .with("mutable", true));
     }
-    let mut kind = Some("integer");
-    if p.accept("as") {
-        let spelled = p.expect_name()?;
-        kind = p.type_of(&spelled);
-        if p.accept("(") {
-            p.expect(")")?;
-            kind = None;
-        }
-    }
+    let kind = if p.accept("as") {
+        read_type(p, false)?
+    } else {
+        Some("integer")
+    };
     let value = if p.accept("=") {
         Some(p.expression()?)
     } else {
-        kind.map(default_value)
+        kind.filter(|kind| !kind.starts_with("array"))
+            .map(default_value)
     };
     Ok(Node::new("Declaration")
         .with("name", name)
+        .with_opt(
+            "type",
+            kind.filter(|kind| matches!(*kind, "real" | "array<real>")),
+        )
         .with_opt("value", value)
         .with("mutable", true))
 }
@@ -194,14 +246,26 @@ fn dim(p: &mut Parser) -> Parsed {
 /// end.
 fn vb_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
-    if p.accept("as") {
-        p.expect_name()?;
-    }
+    let counter_type = p.accept("as").then(|| p.expect_name()).transpose()?;
     p.expect("=")?;
     let start = p.expression()?;
     p.expect("to")?;
     let last = p.expression()?;
-    let body = block(p.statements_until(&|p| p.is("next"))?);
+    let step = p.accept("step").then(|| p.expression()).transpose()?;
+    let end = if let Some(step) = &step {
+        literal_range_bound(&start, &last, step, 1)
+            .filter(|_| counter_type.is_some_and(|kind| kind.eq_ignore_ascii_case("long")))
+            .map(number)
+            .ok_or_else(|| GrammarError::syntax(
+                "Visual Basic For Step requires an As Long counter, a safe literal range, and a nonzero literal integer stride",
+                p.current().line,
+            ))?
+    } else {
+        add(last, number(1.0))
+    };
+    let body = in_loop(p, "for", |p| {
+        Ok(block(p.statements_until(&|p| p.is("next"))?))
+    })?;
     p.expect("next")?;
     if p.kind(0) == TokenType::Name {
         p.position += 1;
@@ -209,7 +273,8 @@ fn vb_for(p: &mut Parser) -> Parsed {
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
         .with("start", start)
-        .with("end", add(last, number(1.0)))
+        .with("end", end)
+        .with_opt("step", step)
         .with("body", body))
 }
 
@@ -253,18 +318,20 @@ fn procedure(p: &mut Parser) -> Parsed {
     while !p.accept(")") {
         p.accept("byval");
         let parameter = p.expect_name()?;
+        let array_after_name = p.accept("(");
+        if array_after_name {
+            p.expect(")")?;
+        }
         p.expect("as")?;
-        let spelled = p.expect_name()?;
         parameters.push(
             Node::new("Parameter")
                 .with("name", parameter)
-                .with_opt("type", p.type_of(&spelled)),
+                .with_opt("type", read_type(p, array_after_name)?),
         );
         p.accept(",");
     }
     let return_type = if kind == "function" && p.accept("as") {
-        let spelled = p.expect_name()?;
-        p.type_of(&spelled)
+        read_type(p, false)?
     } else {
         Some("nothing")
     };
@@ -276,6 +343,11 @@ fn procedure(p: &mut Parser) -> Parsed {
 }
 
 // ---- writing ----
+
+#[derive(Default)]
+struct Writing {
+    loop_kind: Option<&'static str>,
+}
 
 impl EmitterDialect for VisualBasic {
     fn terminator(&self, _: &Emitter) -> &'static str {
@@ -398,7 +470,7 @@ impl EmitterDialect for VisualBasic {
     fn while_statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         let condition = e.expression(field(statement, "condition")?)?;
         e.line(&format!("While {condition}"));
-        indented(e, field(statement, "body")?)?;
+        loop_body(e, "While", field(statement, "body")?)?;
         e.line("End While");
         Ok(())
     }
@@ -410,9 +482,24 @@ impl EmitterDialect for VisualBasic {
         let kind = e.type_name("integer");
         let start = e.expression(field(statement, "start")?)?;
         e.line(&format!("For {variable} As {kind} = {start} To {last}"));
-        indented(e, field(statement, "body")?)?;
+        loop_body(e, "For", field(statement, "body")?)?;
         e.line("Next");
         Ok(())
+    }
+
+    fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("LoopControl")
+            && let Some(kind) = e.state::<Writing>().loop_kind
+        {
+            let verb = match statement.str("action") {
+                Some("continue") => "Continue",
+                Some("break") => "Exit",
+                _ => return e.base_statement(statement),
+            };
+            e.line(&format!("{verb} {kind}"));
+            return Ok(());
+        }
+        e.base_statement(statement)
     }
 
     fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
@@ -452,6 +539,9 @@ impl EmitterDialect for VisualBasic {
         }
         e.line("Module Program");
         e.depth = 1;
+        for line in super::super::runtime_operations::definitions(e) {
+            e.line(&line);
+        }
         let functions = program.nodes("functions");
         for (index, item) in functions.iter().enumerate() {
             e.function_definition(item)?;
@@ -474,4 +564,11 @@ fn indented(e: &mut Emitter, body: &Node) -> Result<()> {
     e.body(body)?;
     e.depth -= 1;
     Ok(())
+}
+
+fn loop_body(e: &mut Emitter, kind: &'static str, body: &Node) -> Result<()> {
+    let previous = e.state::<Writing>().loop_kind.replace(kind);
+    let result = indented(e, body);
+    e.state::<Writing>().loop_kind = previous;
+    result
 }

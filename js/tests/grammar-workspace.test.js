@@ -24,6 +24,42 @@ const descriptor = (id = 'one', source = 'start = "hello", " ", "мир" ;') => 
   revision: 'v1',
 });
 
+it('preserves native scanner behavior for JavaScript, TypeScript and Rust', () => {
+  const cases = JSON.parse(
+    readFileSync(
+      new URL('../../data/grammar-native-smoke.json', import.meta.url)
+    )
+  );
+  for (const { language, samples } of cases) {
+    const workspace = createGrammarWorkspace();
+    workspace.import({
+      id: language,
+      language,
+      format: 'links',
+      source: readFileSync(
+        new URL(
+          `../../vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`,
+          import.meta.url
+        ),
+        'utf8'
+      ),
+    });
+    for (const sample of samples) {
+      const result = workspace.parse(sample.source, {
+        sourceId: language,
+        limits: {
+          maxDepth: 128,
+          stepLimit: 200_000,
+          memoLimit: 20_000,
+          memoryLimit: 40_000,
+        },
+      });
+      expect(result.ok).toBe(sample.ok);
+      expect(reconstructConcrete(result.syntax)).toBe(sample.source);
+    }
+  }
+});
+
 describe('executable grammar interchange', () => {
   it('exposes the same grammar APIs from the browser-safe package entry', () => {
     expect(browserGrammar.createGrammarWorkspace).toBe(createGrammarWorkspace);
@@ -37,7 +73,7 @@ describe('executable grammar interchange', () => {
       { encoding: 'utf8' }
     );
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('198 pinned grammar files');
+    expect(result.stdout).toContain('201 pinned grammar files');
   });
 
   it('writes JavaScript for escaped names, literal text and clamped casts', async () => {
@@ -94,6 +130,33 @@ describe('executable grammar interchange', () => {
       });
       expect(copy.parse('hello мир', { language: 'toy' }).ok).toBe(true);
     }
+  });
+
+  it('imports and exports native Links with concept and source metadata', () => {
+    const source = readFileSync(
+      new URL('../../data/grammar-links.lino', import.meta.url),
+      'utf8'
+    );
+    const workspace = createGrammarWorkspace();
+    const entry = workspace.import({
+      ...descriptor(),
+      format: 'links',
+      source,
+    });
+    expect(workspace.parse('hello мир', { sourceId: 'one' }).ok).toBe(true);
+    const output = workspace.export('links', { sourceId: 'one' });
+    expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+      entry.grammar.normalized()
+    );
+    expect(output).toContain('(concept greeting)');
+    expect(output).toContain('(source-names (upstream greeting))');
+    workspace.import({
+      ...descriptor('copy'),
+      format: 'links',
+      source: output,
+    });
+    expect(workspace.merge().groups.length).toBe(1);
+    expect(workspace.parse('bye мир', { sourceId: 'copy' }).ok).toBe(false);
   });
 
   it('preserves nesting, trivia, CRLF and error records', () => {

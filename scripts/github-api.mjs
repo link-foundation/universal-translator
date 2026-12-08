@@ -44,7 +44,7 @@ function isTransientReadReply(message) {
   );
 }
 
-async function retryRead(
+export async function retryRead(
   operation,
   { attempts = 3, delayMs = 500, sleepFn = sleep } = {}
 ) {

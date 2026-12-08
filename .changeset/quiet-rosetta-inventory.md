@@ -1,0 +1,187 @@
+---
+'@link-foundation/universal-translator': patch
+---
+
+Read JavaScript and TypeScript `for` statements with an unbraced body in both translator implementations. Add a Rosetta Code conformance gate that requires behavioral coverage of every pinned programming and draft task.
+
+Read Java prefix and postfix numeric updates in both translators, including updates in loop conditions.
+
+Read and write safe integer and arithmetic output in standalone SQLite scripts with both translators.
+
+Read closed recursive SQLite queries with ordered integer seed rows and prove that their updates terminate with portable integer values.
+
+Compile closed integer functions with ordered output calls to recursive SQLite queries. Verify generated and independently written SQLite Greatest common divisor programs in both engines.
+
+Lower Python text repetition to the shared ontology and check WebAssembly and JVM translations against the decoded source program. Import pinned external grammar productions to native Links and report scanner and semantic lowering gaps.
+
+Read WebAssembly binaries with a private, unused 32-bit function table in both translators.
+
+Validate private WebAssembly integer globals and translate reads of immutable `i64` globals as constants in both translators.
+
+Translate static UTF-8 output from WebAssembly binaries in both translators. The reader applies data segments in order and validates each printed range against the exported memory.
+
+Import and export native Meta Language Links grammars through both workspaces, preserving concepts and source metadata. Add a pinned bulk external grammar converter with explicit incomplete-lowering reports, omit vacuous precedence orders, and diagnose unsupported reserved-word contexts.
+
+Refresh cached grammar artifacts when their pinned digest changes, while continuing to reject unverified downloads.
+
+Include existing native C, Go, Java, JavaScript, TypeScript and Rust grammar ports as separately pinned catalog alternatives, preserving scanner declarations and upstream provenance.
+
+Preserve Python text repetition in both engines using existing portable functions, loops and branches, including Boolean and negative counts and left-to-right operand evaluation.
+
+Lower case-insensitive Tree-sitter patterns with pinned Unicode 16 simple equivalence classes, preserving sharp S, Kelvin sign, long s, supplementary ranges and set semantics.
+
+Check WebAssembly and JVM binary translations against their decoded ontology in both engines. Keep test-provided files in a separate execution directory.
+
+Expose language editions in machine-readable CLI listings and enforce edition parity during Rosetta verification. Run supported Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 with native toolchains in their declared language versions. Support nested paths in task input and expected output files.
+
+Pass Rosetta Code fixture input, arguments and working files to Bash, PHP, Java, C, C++ and Go.
+
+Supply common-library modules to isolated Rosetta Code programs and verify byte-for-byte copying and empty-file creation in the pinned File input/output task.
+
+Read JVM methods with checked exception declarations in both binary translators.
+
+Provision matching native standard-library dependencies for the archived Python runners and verify the extensions used by the edition probes.
+
+Convert the pinned GameMaker PEG.js grammar into native Links and exercise its concrete syntax in both grammar workspaces.
+
+Lift independent LLVM entry points and UTF-8 strings printed with `puts` in both machine readers.
+
+Lift independent GNU assembly `puts` calls and report incomplete function declarations in both machine readers.
+
+Lift independently written WebAssembly text with anonymous `main` exports and aliased print imports. Read static text from initial linear memory with data segments applied in order.
+
+Translate WebAssembly text that reads and writes exact file bytes using mutable integer arrays. Verify copying all 256 byte values with independent WAT source.
+
+Read independently written WebAssembly loops and nested conditions, lift wide comparisons and signed remainder in WebAssembly binaries, and recognize shared forward joins in JVM bytecode. Verify these paths against the partial FizzBuzz contract.
+
+Read bare Bash words as text while preserving variable expansions. Verify the ontology of each translation leg in its own language, including C and C++ integer remainder on return to JavaScript. Extend the FizzBuzz contract to 23 targets.
+
+Read signed JVM integer negation with 32-bit wrapping and return implicit WebAssembly text function results in both translators.
+
+Preserve both LLVM conditional branch destinations when either successor appears first, including unordered floating-point comparisons.
+
+Read LLVM `printf` output from validated format and UTF-8 constants in both translators.
+
+Read signed WebAssembly `i32`-to-`i64` widening in both binary translators and verify the pinned Loops/Foreach contract against independent native programs.
+
+Preserve the scalar state returned by a Rocq loop action in both translators. Verify the Loops/While fixture with the Rocq runtime and both engines.
+
+Read and write closed scalar loops with ordered SQLite output before each state transition in both translators. Verify integer division and the Loops/While contract using native SQLite.
+
+Preserve Kotlin writes without a line break and recognize Dart `stdout.writeln` as line output in both translators.
+
+Read bounded Zig for ranges and verify Loops/For against independent programs in 120 textual targets and two binary formats.
+
+Lower bounded literal writes to complete GameMaker output lines and lift the native accumulator pattern back to portable nested loops in both engines.
+
+Compile bounded nested counted output to ordered recursive SQLite rows and lift the verified query pattern back to the same loops.
+
+Read and write stepped counting ranges in all controlled-language profiles in both translators. Keep existing localized syntax and provide a quoted range operation within each profile's own loop syntax.
+
+Read top-level Fortran DO loops with explicit signed integer literal steps in both translators. Preserve the final loop variable after normal completion and its initialized value for empty loops.
+
+Read and write Julia ranges with a signed literal integer step in both translators. Verify the inclusive bound conversion against native Julia and Python.
+
+Read and write Kotlin Int progressions with literal strides in both translators. Preserve direction, empty ranges and signed 32-bit endpoints.
+
+Read and write stepped Scala ranges in both editions. Preserve signed strides, empty ranges, the Int limit on range size and Long literals in loop expressions.
+
+Read and write qualified Swift standard-library strides with literal integer controls, including descending, empty and inclusive ranges.
+
+Read Ruby literal integer `Range#step` and `Numeric#step` blocks and emit signed strides using `Numeric#step` in both translators.
+
+Read and write Rust literal integer ranges with `step_by` and `rev().step_by` in both translators.
+
+Read and write MATLAB/Octave colon loops with explicit signed 32-bit integer strides in both translators.
+
+Read and write R loops over qualified `base::seq.int` with signed literal integer controls, including empty ranges.
+
+Read Jasmin integer output that loads its argument directly from a local variable, and verify six independent machine-language sources for the stepped-loop task.
+
+Read and write consecutive SQLite scalar recurrences in script order, with independent bindings and integer safety checks for each query.
+
+Lower signed literal ranges to all seven machine dialects and read back private cursor loops without exposing the cursor as a source binding.
+
+Read empty-stack WebAssembly dispatchers emitted for void routines and preserve default-zero locals that are read before assignment.
+
+Read straight-line integer output from version 46 Jasmin class files, including its category 2 stack layout.
+
+Read JVM long comparisons followed by a conditional branch in both engines.
+
+Infer integer local types for pre-tested loops in JVM classes before class-file version 50.
+
+Read JVM long constants and statically checked arithmetic across the portable safe-integer range.
+
+Retain known values of JVM long locals that are never written inside a loop.
+
+Reconstruct signed literal ranges with private long cursors from legacy JVM classes in both readers.
+
+Verify portable JVM long sums using bounds proven for signed range terms in both readers.
+
+Translate bounded indexed array updates and ordered scans through recursive SQLite queries in both engines.
+
+Translate closed recursive integer sums and products to SQLite when every reached step is safe and the original recursion depth is bounded.
+
+Translate single counted loops in closed integer functions to SQLite when scoped state, loop bounds and integer arithmetic can be verified.
+
+Read and write Unicode scalar indexing and ordering in the seven machine dialects, and lift these host operations from WebAssembly binaries in both translators.
+
+Read result-bearing WebAssembly dispatchers with typed early returns and a verified final return in both translators.
+
+Preserve private WebAssembly text parameters and results through native assembly and recursive read-back in both translators.
+
+Read WebAssembly scalar calls in dispatcher expressions and forward branches that only cross consecutive block ends.
+
+Recognize direct single-member Rust common-library imports and verify the integer comparison task with independently authored Rust.
+
+Read equality comparisons of text handles in structured WebAssembly binaries. Verify independently authored WebAssembly text and binaries for Integer comparison.
+
+Read Ruby methods whose final expression returns a value. Verify exact Unicode palindrome detection through independent Python, Ruby and WebAssembly programs.
+
+Read JVM class files that pass typed text handles to the shared Unicode scalar and standard I/O operations.
+
+Preserve discarded final expressions when rendering Ruby methods and refresh the machine-language golden files for text operations.
+
+Lift signed JVM integer conversions that preserve the input value and verify the Palindrome detection class against eight native inputs, including supplementary Unicode scalars and embedded NUL.
+
+Read `lconst_0` and `lconst_1` from Jasmin text. Verify the independent Jasmin palindrome program and the JVM integer comparison class in both engines.
+
+Pin the Rosetta Code post-tested loop and lift Java class files whose loop ends with a conditional backedge.
+
+Read and write break and continue in all controlled-language profiles in both translators. Check nearest-loop behavior and verify the independent Loops/Continue programs.
+
+Preserve break and continue in Groovy, Julia, PHP, and R in both translators. Verify Loops/Continue against the pinned sources and eight language editions.
+
+Verify bounded draws and loop exits in Fortran, Free Pascal, Ada, Zig, Lean, and the MATLAB dialect in both translators. Run independent and generated programs with deterministic native replay.
+
+Verify bounded draws and loop exits in GameMaker Language in both translators using the pinned OpenGML headless runner.
+
+Verify bounded draws and while-loop exits in Rocq through native OCaml extraction in both translators.
+
+Verify ordered SQLite loop output and bounded draws using a recursive query and a native SQLite extension in both translators.
+
+Read inclusive descending ranges in Ada, Free Pascal, Nim, Rust, and Visual Basic. Verify the pinned countdown through independent source and binary programs.
+
+Preserve simultaneous ordered SQLite state updates in both translators. Verify the 50 prefix sums in the pinned Sum of first n cubes draft through independent native source and binary programs.
+
+Preserve literal output fragments in Ada and GameMaker and scalar row separators in SQLite shell scripts. Verify the pinned Hello world/Newline omission contract against independent native sources and binaries.
+
+Preserve standard error separately from standard output across the Rosetta Code console fixtures. Rocq extracts diagnostic writes to the OCaml stderr stream, and both translators verify exact bytes in the pinned native task and mixed-stream regression.
+
+Preserve byte-counted LLVM standard error writes, including Unicode fragments with embedded NUL. Validate literal bounds and the host declaration when reading the program back.
+
+Preserve byte-counted standard error writes in NASM, GNU x86-64 assembly and AArch64. Verify the static address, byte range and native host binding when lifting these programs.
+
+Preserve private array fill counters in ECMAScript 5 and resolve Scala array indexing from parameter types. Expand native and controlled-language Sum of squares coverage to 100 textual targets and two binary formats.
+
+Preserve shortest decimal output and binary64 arithmetic operands in D. Verify the independent D Sum of squares fixture against both translators and GDC.
+
+Preserve companion counts and named empty numeric arrays in C and Objective-C. Verify independent native Sum of squares programs and recursive read-back in both translators.
+
+Preserve Fortran assumed-shape numeric parameters and recover declared array subscripts. Verify the independent Fortran Sum of squares program with GNU Fortran and both translators.
+
+Preserve LLVM numeric array parameters and contextual types for empty arguments. Verify an independent LLVM Sum of squares program with `lli` and both translators.
+
+Enable typed CIL numeric array parameters and verify an independent backward traversal with ILAsm, .NET and both translators.
+
+Preserve JVM local-slot widths for numeric array and scalar parameters. Verify independent Jasmin code with packed locals in both translators.

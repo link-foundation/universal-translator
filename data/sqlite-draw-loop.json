@@ -1,0 +1,11 @@
+[
+  "WITH RECURSIVE @rows(@ordinal, @phase, @sample) AS (",
+  "  SELECT 0, 0, ut_random_below(@first)",
+  "  UNION ALL",
+  "  SELECT @ordinal + 1, 1 - @phase,",
+  "    ut_random_below(CASE WHEN @phase = 0 THEN @second ELSE @first END)",
+  "  FROM @rows",
+  "  WHERE @phase = 1 OR @sample <> @stop",
+  ")",
+  "SELECT @sample FROM @rows ORDER BY @ordinal;"
+]

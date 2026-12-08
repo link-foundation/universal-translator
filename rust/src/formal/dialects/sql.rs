@@ -1,12 +1,42 @@
 //! SQL selection clauses preserve scoped row expressions.
+//! SQLite scripts can render portable scalar output.
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::sqlite_recurrence::SqliteQueries;
 use crate::meta::queries::query;
-use crate::meta::{GrammarError, Node, name, rewrite, text};
+use crate::meta::runtime_operations::operation;
+use crate::meta::sql_values::{
+    is_output, printed_integer, printed_length, printed_literal, text_value,
+};
+use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 pub(super) struct Sql;
+
+const FRAGMENT_SEPARATOR: &str = r#".separator "|" """#;
+const LINE_SEPARATOR: &str = r#".separator "|" "\n""#;
+const STDERR_OUTPUT: &str = ".output stderr";
+const STDOUT_OUTPUT: &str = ".output stdout";
+
+fn script_projection(projection: Node) -> Node {
+    if projection.is("Text") {
+        return projection;
+    }
+    if let Some(length) = length_projection(&projection) {
+        return length;
+    }
+    rewrite(projection, |mut part| {
+        match part.kind.as_str() {
+            "Number" if part.str("type") != Some("real") && part.number("value") == Some(0.0) => {
+                return part.with("value", 0.0);
+            }
+            "SqlBinary" | "SqlUnary" => part.kind = part.kind[3..].into(),
+            _ => {}
+        }
+        part
+    })
+}
 
 // In SQLite, NOT binds below comparisons, BETWEEN and IN and above AND,
 // including when it begins the right operand of another operation.
@@ -188,6 +218,14 @@ fn bind_columns(
     qualifiers: &[Vec<String>],
     line: usize,
 ) -> Parsed {
+    let mut has_cast = false;
+    walk(&expression, |part| has_cast |= part.is("SqlCast"));
+    if has_cast {
+        return Err(GrammarError::syntax(
+            "Unsupported SQL cast in a relational query",
+            line,
+        ));
+    }
     let mut invalid = None;
     let bound = rewrite(expression, |current| {
         if !current.is("Name") {
@@ -261,7 +299,157 @@ fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Resul
     e.expression(projection)
 }
 
+fn call_arguments<'a, const N: usize>(value: &'a Node, name: &str) -> Option<[&'a Node; N]> {
+    if !value.is("Call") || !value.str("callee")?.eq_ignore_ascii_case(name) {
+        return None;
+    }
+    value.nodes("arguments").try_into().ok()
+}
+
+fn cast_operand<'a>(value: &'a Node, target: &str) -> Option<&'a Node> {
+    if !value.is("SqlCast") || value.str("target") != Some(target) {
+        return None;
+    }
+    value.node("operand")
+}
+
+fn literal_text(value: &Node) -> Option<Node> {
+    if text_value(value).is_some_and(|literal| !literal.contains('\0')) {
+        return Some(value.clone());
+    }
+    let [hex] = call_arguments(cast_operand(value, "text")?, "unhex")?;
+    let digits = text_value(hex)?;
+    if !digits.len().is_multiple_of(2) || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let bytes = (0..digits.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&digits[index..index + 2], 16))
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .ok()?;
+    Some(text(&String::from_utf8(bytes).ok()?))
+}
+
+fn scalar_length(operand: &Node) -> Option<Node> {
+    if let Some(direct) = literal_text(operand)
+        && text_value(&direct).is_some_and(|literal| !literal.contains('\0'))
+    {
+        return Some(direct);
+    }
+    let [unhex] = call_arguments(cast_operand(operand, "text")?, "unhex")?;
+    let [hex, zeros, nonzero] = call_arguments(unhex, "replace")?;
+    if text_value(zeros) != Some("00") || text_value(nonzero) != Some("11") {
+        return None;
+    }
+    let [argument] = call_arguments(hex, "hex")?;
+    literal_text(argument)
+}
+
+fn hexadecimal_length(value: &Node) -> Option<Node> {
+    let divisor = value.node("right")?;
+    if !value.is("SqlBinary")
+        || value.str("operator") != Some("divide")
+        || !divisor.is("Number")
+        || divisor.number("value") != Some(2.0)
+    {
+        return None;
+    }
+    let [hex] = call_arguments(value.node("left")?, "length")?;
+    let [argument] = call_arguments(hex, "hex")?;
+    literal_text(argument)
+}
+
+fn length_projection(value: &Node) -> Option<Node> {
+    if let Some([operand]) = call_arguments(value, "length") {
+        if let Some(bytes) = cast_operand(operand, "blob").and_then(literal_text) {
+            return operation("TextUtf8Length")?.expression(vec![bytes]);
+        }
+        return operation("TextLength")?.expression(vec![scalar_length(operand)?]);
+    }
+    operation("TextUtf8Length")?.expression(vec![hexadecimal_length(value)?])
+}
+
+fn write_text_length(value: &str, kind: &str, quoted: impl FnOnce(&str) -> String) -> String {
+    use std::fmt::Write as _;
+    let has_nul = value.contains('\0');
+    let literal = if has_nul {
+        let mut hex = String::new();
+        for byte in value.bytes() {
+            let _ = write!(hex, "{byte:02x}");
+        }
+        format!("CAST(unhex('{hex}') AS TEXT)")
+    } else {
+        quoted(value)
+    };
+    if kind == "TextUtf8Length" {
+        return format!("length(CAST({literal} AS BLOB))");
+    }
+    // Removing pairs of zero nibbles keeps every byte's continuation class.
+    if has_nul {
+        return format!("length(CAST(unhex(replace(hex({literal}), '00', '11')) AS TEXT))");
+    }
+    format!("length({literal})")
+}
+
 impl ParserDialect for Sql {
+    fn program(&self, p: &mut Parser) -> Parsed {
+        let program = p.base_program()?;
+        let items = program.nodes("items");
+        let state = p.state::<SqliteQueries>();
+        if state.directives_used
+            && items.iter().any(|item| {
+                !matches!(
+                    item.kind.as_str(),
+                    "Comment" | "Blank" | "Print" | "PrintError"
+                )
+            })
+        {
+            return Err(GrammarError::syntax(
+                "SQLite output directives require standalone scalar queries",
+                1,
+            ));
+        }
+        if state.directives_used && state.unterminated_scalar {
+            return Err(GrammarError::syntax(
+                "SQLite output directives require semicolon-terminated queries",
+                1,
+            ));
+        }
+        let single_query = if state.draw_loop {
+            Some((1, "A SQLite bounded draw loop"))
+        } else if state.indexed_array {
+            Some((4, "An indexed SQLite recurrence"))
+        } else {
+            None
+        };
+        if let Some((expected, query)) = single_query {
+            let count = items
+                .iter()
+                .filter(|part| !matches!(part.kind.as_str(), "Comment" | "Blank"))
+                .count();
+            if count != expected {
+                return Err(GrammarError::syntax(
+                    format!("{query} must be the only query in its script"),
+                    1,
+                ));
+            }
+        }
+        if items.iter().filter(|item| item.is("Function")).count() > 1 {
+            return Err(GrammarError::syntax(
+                "SQL accepts one closed recursive query per script",
+                1,
+            ));
+        }
+        if items.iter().any(|item| item.is("Print")) && items.iter().any(|item| item.is("Evaluate"))
+        {
+            return Err(GrammarError::syntax(
+                "SQL mixes script output and relational queries",
+                1,
+            ));
+        }
+        Ok(program)
+    }
+
     fn expression(&self, p: &mut Parser) -> Parsed {
         expression(p, 0)
     }
@@ -270,6 +458,29 @@ impl ParserDialect for Sql {
         if p.kind(0) == TokenType::Comment {
             return p.base_item();
         }
+        if p.kind(0) == TokenType::Directive {
+            let token = p.next()?;
+            let state = p.state::<SqliteQueries>();
+            match token.value.as_str() {
+                FRAGMENT_SEPARATOR | LINE_SEPARATOR => {
+                    state.fragment_rows = token.value == FRAGMENT_SEPARATOR;
+                }
+                STDERR_OUTPUT | STDOUT_OUTPUT => {
+                    state.redirect_to_stderr = token.value == STDERR_OUTPUT;
+                }
+                _ => {
+                    return Err(GrammarError::syntax(
+                        "Unsupported SQLite output directive",
+                        token.line,
+                    ));
+                }
+            }
+            state.directives_used = true;
+            return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
+        }
+        if p.is("with") {
+            return crate::formal::sqlite_recurrence::read(p);
+        }
         let line = p.current().line;
         p.expect("select")?;
         let projection = if p.accept("*") {
@@ -277,6 +488,29 @@ impl ParserDialect for Sql {
         } else {
             Some(projection_list(p)?)
         };
+        if !p.is("from")
+            && let Some(projection) = projection
+        {
+            let state = p.state::<SqliteQueries>();
+            let kind = if state.redirect_to_stderr {
+                "PrintError"
+            } else {
+                "Print"
+            };
+            let output = Node::new(kind)
+                .with("value", script_projection(projection))
+                .with("newline", !state.fragment_rows);
+            if !is_output(&output) {
+                return Err(GrammarError::syntax(
+                    "Unsupported standalone SQL projection",
+                    line,
+                ));
+            }
+            let terminated = p.is(";");
+            p.state::<SqliteQueries>().unterminated_scalar |= !terminated;
+            p.end_statement()?;
+            return Ok(output);
+        }
         p.expect("from")?;
         let mut source = p.postfix()?;
         if !source.is("Name") {
@@ -323,6 +557,16 @@ impl ParserDialect for Sql {
         if p.accept("null") {
             return Ok(Node::new("Null"));
         }
+        if p.is_at("(", 1) && p.accept("cast") {
+            p.expect("(")?;
+            let operand = p.expression()?;
+            p.expect("as")?;
+            let target = p.expect_name()?.to_ascii_lowercase();
+            p.expect(")")?;
+            return Ok(Node::new("SqlCast")
+                .with("operand", operand)
+                .with("target", target));
+        }
         if p.kind(0) == TokenType::Name && !p.is("true") && !p.is("false") {
             let mut parts = vec![p.expect_name()?];
             while p.accept(".") {
@@ -338,7 +582,43 @@ impl ParserDialect for Sql {
     }
 }
 
+fn with_row_separator(statement: &Node, query: String) -> String {
+    if statement.flag("newline") == Some(false) {
+        format!("{FRAGMENT_SEPARATOR}\n{query}\n{LINE_SEPARATOR}")
+    } else {
+        query
+    }
+}
+
 impl EmitterDialect for Sql {
+    fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let query = if let Some((kind, value)) = printed_length(statement) {
+            let expression = write_text_length(value, kind, |value| self.quote(e, value));
+            format!("SELECT {expression};")
+        } else if let Some(integer) = printed_integer(statement) {
+            let expression = rewrite(integer.clone(), |mut part| {
+                if matches!(part.kind.as_str(), "Binary" | "Unary") {
+                    part.kind.insert_str(0, "Sql");
+                }
+                part
+            });
+            format!("SELECT {};", e.expression(&expression)?)
+        } else {
+            let literal = printed_literal(statement)
+                .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
+            format!("SELECT {};", self.quote(e, literal))
+        };
+        Ok(with_row_separator(statement, query))
+    }
+
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let literal = printed_literal(statement)
+            .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
+        let quoted = self.quote(e, literal);
+        let query = format!("{STDERR_OUTPUT}\nSELECT {quoted};\n{STDOUT_OUTPUT}");
+        Ok(with_row_separator(statement, query))
+    }
+
     fn unary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         if expression.str("operator") == Some("not") {
             Ok(format!(
@@ -487,8 +767,39 @@ impl EmitterDialect for Sql {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
         e.comments(program, "comments");
-        for item in main.nodes("statements") {
-            e.statement(item)?;
+        if let Some(plan) = crate::meta::sqlite_draw_loop::plan(program) {
+            e.lines
+                .push(crate::formal::sqlite_draw_loop::write(&plan, identifier));
+        } else if let Some(plan) = crate::meta::sqlite_indexed_array::plan(program) {
+            e.lines.push(crate::formal::sqlite_indexed_array::write(
+                &plan, identifier,
+            ));
+        } else if let Some(plans) = crate::meta::sqlite_recurrence::plans(program) {
+            e.lines.extend(
+                plans
+                    .into_iter()
+                    .map(crate::formal::sqlite_recurrence::write),
+            );
+        } else if let Some(plan) = crate::meta::sqlite_recurrence::plan_counted_output(program) {
+            let query =
+                crate::formal::sqlite_recurrence::write_counted_output(plan, identifier, |value| {
+                    self.quote(e, value)
+                });
+            e.lines.push(query);
+        } else if let Some(plan) = crate::meta::sqlite_recurrence::plan_periodic_output(program) {
+            let query = crate::formal::sqlite_recurrence::write_periodic_output(plan, |value| {
+                self.quote(e, value)
+            });
+            e.lines.push(query);
+        } else if let Some(plan) = crate::meta::sqlite_recurrence::plan_projection(program) {
+            let query = crate::formal::sqlite_recurrence::write_projection(plan, |value| {
+                self.quote(e, value)
+            });
+            e.lines.push(query);
+        } else {
+            for item in main.nodes("statements") {
+                e.statement(item)?;
+            }
         }
         Ok(if e.lines.is_empty() {
             String::new()

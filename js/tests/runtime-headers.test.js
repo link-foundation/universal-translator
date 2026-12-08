@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, reconstructConcrete } from '../src/index.js';
 import { languageSyntax } from '../src/formal/languages.js';
@@ -44,4 +45,17 @@ it('does not discard changed Rocq helpers or changed quoted runtime values', () 
   ]) {
     expect(() => translator.toMeta(source, 'rocq')).toThrow();
   }
+});
+
+it('preserves the expression returned as scalar Rocq loop state', () => {
+  const action = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/rocq-loop-result.v',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const source = `${header}\n${action}`;
+  const output = translator.translate(source, 'rocq', 'javascript');
+  expect(output).toContain('remaining = Math.trunc(remaining / 2);');
 });

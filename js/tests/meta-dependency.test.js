@@ -47,6 +47,41 @@ describe('pinned Meta Language dependency', () => {
     });
   });
 
+  it('hydrates a cold cache with bounded concurrent downloads', async () => {
+    await fixture(async ({ root, bytes, manifest }) => {
+      const entry = manifest.files['src/example.js'];
+      for (let index = 0; index < 6; index += 1) {
+        manifest.files[`src/example-${index}.js`] = entry;
+      }
+      await writeFile(join(root, 'SOURCE.json'), JSON.stringify(manifest));
+
+      let active = 0;
+      let peak = 0;
+      const firstBatch = Promise.withResolvers();
+      const deadline = setTimeout(firstBatch.resolve, 1000);
+      try {
+        await materializeMetaLanguage({
+          root,
+          fetchSource: async () => {
+            active += 1;
+            peak = Math.max(peak, active);
+            if (active === 4) {
+              firstBatch.resolve();
+            }
+            await firstBatch.promise;
+            active -= 1;
+            return { ok: true, arrayBuffer: async () => bytes };
+          },
+        });
+      } finally {
+        clearTimeout(deadline);
+      }
+
+      assert.equal(peak, 4);
+      await materializeMetaLanguage({ root, check: true });
+    });
+  });
+
   it('rejects tampered bytes and unsuccessful responses without replacing a file', async () => {
     await fixture(async ({ root }) => {
       await mkdir(join(root, 'src'));
@@ -141,6 +176,28 @@ describe('pinned Meta Language dependency', () => {
         materializeMetaLanguage({ root }),
         /Invalid dependency path/
       );
+    });
+  });
+});
+
+describe('upstream grammar download recovery', () => {
+  it('retries a reset while downloading pinned upstream bytes', async () => {
+    await fixture(async ({ root, bytes }) => {
+      let downloads = 0;
+      const fetchSource = async () => {
+        downloads += 1;
+        if (downloads === 1) {
+          throw new TypeError('fetch failed', {
+            cause: Object.assign(new Error('read ECONNRESET'), {
+              code: 'ECONNRESET',
+            }),
+          });
+        }
+        return { ok: true, arrayBuffer: async () => bytes };
+      };
+      await materializeMetaLanguage({ root, fetchSource });
+      await materializeMetaLanguage({ root, check: true });
+      assert.equal(downloads, 2);
     });
   });
 });

@@ -20,9 +20,38 @@ const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 
+export const csharpFileBytesPrefix =
+  'global::UniversalTranslator.CommonLibrary.FileBytes.';
+
 export function supportsIo(target) {
   const { id, version } = splitVersion(target);
-  return targets.has(id) && version !== 'es5' && version !== '2';
+  return (
+    (id === 'lua' || targets.has(id)) && version !== 'es5' && version !== '2'
+  );
+}
+
+export function supportsFileBytes(target) {
+  const { id, version } = splitVersion(target);
+  return (
+    [
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'lua',
+      'ruby',
+      'java',
+      'php',
+      'cpp',
+      'csharp',
+      'nim',
+      'd',
+      'dart',
+      'julia',
+      'r',
+      'wat',
+    ].includes(id) && version !== 'es5'
+  );
 }
 
 export function supportsProcessArguments(target) {
@@ -42,11 +71,39 @@ const bindings = {
   javascript:
     /^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/common-library\.(?:mjs|ts)['"]/u,
   python: /^from\s+common_library\s+import\s+(.+)/u,
-  rust: /^use\s+common_library::\{([^}]*)\}/u,
+  rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
+};
+
+const byteBindings = {
+  php: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern:
+      /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
+  },
+  cpp: {
+    names: ['read_file_bytes', 'write_file_bytes'],
+    pattern: /^#\s*include\s+"common_library\.hpp"$/u,
+  },
+  nim: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^import common_library$/u,
+  },
+  d: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^import common_library$/u,
+  },
+  dart: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^import "common_library\.dart"$/u,
+  },
 };
 
 function importsOperation(program, language, callee) {
+  const bytes = byteBindings[language];
   return program.imports.some((line) => {
+    if (bytes) {
+      return bytes.names.includes(callee) && bytes.pattern.test(line);
+    }
     if (language === 'lean') {
       return (
         line === 'import CommonLibrary' && callee.startsWith('CommonLibrary.')
@@ -63,20 +120,46 @@ function importsOperation(program, language, callee) {
     }
     const match =
       bindings[language === 'typescript' ? 'javascript' : language]?.exec(line);
-    return match?.[1].split(',').some((item) => item.trim() === callee);
+    const members = match?.[1] ?? match?.[2];
+    return members?.split(',').some((item) => item.trim() === callee);
   });
 }
 
-export function recognizeIo(current, program, language, operation) {
+function importedOperation(program, id, callee, callLoadedLibrary) {
+  if (id === 'csharp') {
+    return (
+      callee === `${csharpFileBytesPrefix}ReadFileBytes` ||
+      callee === `${csharpFileBytesPrefix}WriteFileBytes`
+    );
+  }
+  if (callLoadedLibrary && id === 'lua') {
+    return /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
+      callee
+    );
+  }
+  if (callLoadedLibrary && (id === 'julia' || id === 'r')) {
+    return ['read_file_bytes', 'write_file_bytes'].includes(callee);
+  }
+  return importsOperation(program, id, callee);
+}
+
+export function recognizeIo(
+  current,
+  program,
+  language,
+  operation,
+  callLoadedLibrary
+) {
+  const { id } = splitVersion(language ?? '');
   const values = current.arguments;
   const spec = operationsByName.get(operation);
   const argumentsCall =
-    (libraryArguments(language) || language === 'rocq') &&
+    (libraryArguments(id) || id === 'rocq') &&
     operation === 'process-arguments';
   if (
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||
-    !importsOperation(program, language, current.callee)
+    !importedOperation(program, id, current.callee, callLoadedLibrary)
   ) {
     return undefined;
   }

@@ -6,7 +6,7 @@ use crate::meta::Node;
 
 /// The import lines a used feature needs, before and after the common
 /// library imports.
-const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
+const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 8] = [
     ("System.Linq", "using System.Linq;"),
     ("inspect", "import inspect"),
     ("sys", "import sys"),
@@ -14,15 +14,24 @@ const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
     ("strformat", "import std/strformat"),
     ("std.conv", "import std.conv;"),
     ("dart:io", "import 'dart:io';"),
+    ("utf8-strings", "{$codepage utf8}"),
 ];
-const IMPORTS_AFTER_LIBRARY: [(&str, &str); 7] = [
+const IMPORTS_AFTER_LIBRARY: [(&str, &str); 15] = [
+    ("Foundation", "import Foundation"),
     ("objc", super::dialects::OBJC_RUNTIME_HEADER),
     ("stdbool", "#include <stdbool.h>"),
     ("stdio", "#include <stdio.h>"),
+    ("math.h", "#include <math.h>"),
+    ("stdlib.h", "#include <stdlib.h>"),
+    ("string.h", "#include <string.h>"),
     ("iostream", "#include <iostream>"),
+    ("charconv", "#include <charconv>"),
+    ("cmath", "#include <cmath>"),
     ("string", "#include <string>"),
     ("functional", "#include <functional>"),
     ("fmt", "import \"fmt\""),
+    ("math/rand", "import \"math/rand\""),
+    ("os", "import \"os\""),
 ];
 
 impl Emitter {

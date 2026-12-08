@@ -16,14 +16,22 @@ import { isReal, realText, realValue, withRealOperands } from '../numbers.js';
 import { rocqReals } from '../rocq-runtime.js';
 import { mappedLine } from '../../translation/emission-map.js';
 import { functionSignature } from '../../meta/callables.js';
-import { ioOperations } from '../../meta/io.js';
-import { laterCalls, name, node, rewrite, walk } from '../../meta/tree.js';
+import { currentLoopControl } from '../../meta/loop-control.js';
+import { laterCalls, name, node, text, walk } from '../../meta/tree.js';
 import {
   blankNode,
   commentNode,
   defaultValues,
   eachStatement,
 } from './shared.js';
+
+import {
+  actionScope,
+  hasHostIo,
+  hostFunctions,
+  ioEmitter,
+  ioParser,
+} from './rocq-actions.js';
 
 // Words that end an application: `if f x then`, `let x := f y in`.
 const keywords = new Set([
@@ -72,43 +80,8 @@ const metaTypes = {
 // Marks `tt`, the argument of a function without parameters.
 const unitArgument = { kind: 'Unit' };
 
-const ioBindings = new Map(
-  [...ioOperations].map(([kind, spec]) => [
-    kind,
-    `HostIO.${spec.name.replaceAll('-', '_')}`,
-  ])
-);
-ioBindings.set('ProcessArguments', 'HostIO.process_arguments');
-
-const inputPrefix = 'ut_io_value_';
-const inputActions = new Set([
-  ...[...ioBindings.values()].map((binding) => binding.slice('HostIO.'.length)),
-  'result',
-  'and_values',
-  'or_values',
-]);
-const hasHostIo = (program, effects) => {
-  let usesIo = false;
-  walk(program, ({ kind, callee }) => {
-    usesIo ||=
-      ioBindings.has(kind) || (kind === 'Call' && effects?.has(callee));
-  });
-  return usesIo;
-};
-
-function hostFunctions(functions) {
-  const effects = new Set();
-  let count;
-  do {
-    count = effects.size;
-    for (const { name: identifier, body } of functions) {
-      if (!effects.has(identifier) && hasHostIo(body, effects)) {
-        effects.add(identifier);
-      }
-    }
-  } while (count !== effects.size);
-  return effects;
-}
+const breaksWhile = ({ kind, body }) =>
+  kind === 'While' && currentLoopControl(body, 'break');
 
 // The comparisons, which Rocq spells with a question mark.
 const comparisons = {
@@ -159,8 +132,11 @@ const controlParser = (Base) =>
         this.pattern();
         this.expect('<-');
       } else if (this.peek().type === 'name' && this.is('<-', 1)) {
-        this.position += 2;
+        const binding = this.expectName();
+        this.expect('<-');
+        return binding;
       }
+      return undefined;
     }
 
     // _, x or '(a, b): the state a function of a loop receives.
@@ -186,50 +162,77 @@ const controlParser = (Base) =>
     }
 
     // (if c then ... else ...), loop_while and for_range.
-    control() {
+    control(binding) {
       if (this.accept('(')) {
         const statement = this.ifStatement();
         this.expect(')');
         return statement;
       }
-      const effectful =
-        this.is('HostIO') && this.is('.', 1) && this.is('loop_while_io', 2);
+      const hostLoop = this.is('HostIO') && this.is('.', 1);
+      const breaks = hostLoop && this.is('loop_while_break', 2);
+      const effectful = breaks || (hostLoop && this.is('loop_while_io', 2));
       if (effectful || this.accept('loop_while')) {
+        if (breaks && !this.hostLibraryLoaded) {
+          throw new Error('Rocq loop exit requires Load common_library_io.');
+        }
         if (effectful) {
           this.position += 3;
         }
         this.expect('(');
         this.expect('fun');
-        this.pattern();
+        this.loopPattern(binding);
         this.expect('=>');
         const condition = effectful ? this.inputValue() : this.expression();
         this.expect(')');
-        const { body } = this.loopBody(false);
+        const { body } = this.loopBody(false, binding, breaks);
         return node('While', { condition, body });
       }
       if (this.is('HostIO') && this.is('.', 1) && this.is('for_each_text', 2)) {
         this.position += 3;
         const array = this.atom();
-        const { variable, body } = this.loopBody(true);
+        const { variable, body } = this.loopBody(true, binding);
         return node('ForEach', { variable, array, body });
       }
       this.expect('for_range');
       const start = this.atom();
       const end = this.atom();
-      const { variable, body } = this.loopBody(true);
+      const { variable, body } = this.loopBody(true, binding);
       return node('CountingLoop', { variable, start, end, body });
     }
 
+    loopPattern(binding) {
+      if (binding === undefined) {
+        this.pattern();
+      } else {
+        this.expect(binding);
+      }
+    }
+
     // (fun '(a, b) => ...) state, with the counter first in a counting loop.
-    loopBody(counting) {
+    loopBody(counting, binding, breaks = false) {
       this.expect('(');
       this.expect('fun');
       const variable = counting ? this.expectName() : undefined;
-      this.pattern();
+      const start = this.position;
+      this.loopPattern(binding);
+      if (breaks) {
+        const pattern = this.tokens
+          .slice(start, this.position)
+          .map(({ value }) => value);
+        const state = pattern[0] === "'" ? pattern.slice(1) : pattern;
+        this.loopExits.push(state[0] === '_' ? ['tt'] : state);
+      } else {
+        this.loopExits.push(undefined);
+      }
       this.expect('=>');
-      const body = this.sequence();
+      const body = this.sequence(binding);
+      this.loopExits.pop();
       this.expect(')');
-      this.state();
+      if (binding === undefined) {
+        this.state();
+      } else {
+        this.expect(binding);
+      }
       return { variable, body };
     }
 
@@ -240,29 +243,42 @@ const controlParser = (Base) =>
       this.expect('then');
       const then = this.sequence();
       this.expect('else');
-      const inputs = new Map();
-      while (this.inputBinding(inputs)) {
+      const scope = actionScope();
+      while (this.inputBinding(scope)) {
         // A guarded alternative can bind inputs before testing its condition.
       }
       let otherwise;
       if (this.is('if')) {
-        otherwise = this.resolveInputs(this.ifStatement(), inputs);
+        otherwise = this.consumeInputs(this.ifStatement(), scope);
       } else {
-        const block = this.sequence();
+        const block = this.sequence(undefined, scope);
         otherwise = block.statements.length ? block : undefined;
       }
       return node('If', { condition, then, otherwise });
     }
   };
 
+function parseConsoleAction(parser, standardError) {
+  if (standardError) {
+    if (!parser.hostLibraryLoaded) {
+      throw new Error('Rocq standard error requires Load common_library_io.');
+    }
+    parser.next();
+    parser.next();
+  }
+  const newline = parser.next().value.endsWith('_line');
+  const value = parser.atom();
+  parser.expect(';;');
+  return node(standardError ? 'PrintError' : 'Print', { value, newline });
+}
+
 // Statements of an action: bindings, prints, ifs and loops.
 const statementParser = (Base) =>
-  class RocqStatementParser extends controlParser(Base) {
+  class RocqStatementParser extends ioParser(controlParser(Base)) {
     // The statements of an action up to the `pure` that ends it, or up to
     // a `stop` that is not followed by more statements.
-    sequence() {
+    sequence(loopState, scope = actionScope()) {
       const statements = [];
-      const inputs = new Map();
       while (this.peek().type !== 'end') {
         const token = this.peek();
         if (token.type === 'comment') {
@@ -271,84 +287,95 @@ const statementParser = (Base) =>
         } else if (token.type === 'newline') {
           statements.push(...blankNode(this.next(), statements));
         } else if (this.accept('pure')) {
-          this.state();
+          if (loopState === undefined) {
+            this.state();
+            this.consumeInputs(unitArgument, scope);
+          } else {
+            const value = this.consumeInputs(this.expression(), scope);
+            if (value.kind !== 'Name' || value.name !== loopState) {
+              statements.push(
+                node('Assignment', { name: loopState, operator: '=', value })
+              );
+            }
+          }
           break;
         } else if (this.accept('stop')) {
-          const value = this.resolveInputs(this.expression(), inputs);
-          statements.push(
-            node('Return', {
-              value: value === unitArgument ? undefined : value,
-            })
-          );
+          statements.push(this.stopStatement(scope));
           if (!this.accept(';;')) {
             break;
           }
-        } else if (!this.inputBinding(inputs)) {
-          statements.push(this.resolveInputs(this.statement(), inputs));
+        } else if (!this.inputBinding(scope)) {
+          statements.push(this.consumeInputs(this.statement(), scope));
         }
       }
       return node('Block', { statements });
     }
 
-    resolveInputs(tree, inputs) {
-      return inputs.size
-        ? rewrite(tree, (part) =>
-            part.kind === 'Name' ? (inputs.get(part.name) ?? part) : part
-          )
-        : tree;
-    }
-
-    inputBinding(inputs) {
+    stopStatement(scope) {
       if (
-        !this.peek().value.startsWith(inputPrefix) ||
-        !this.is('<-', 1) ||
-        !this.is('HostIO', 2) ||
-        !this.is('.', 3) ||
-        !inputActions.has(this.peek(4).value)
+        this.is('(') &&
+        this.is('HostIO', 1) &&
+        this.is('.', 2) &&
+        this.is('break_loop', 3)
       ) {
-        return false;
-      }
-      const variable = this.next().value;
-      this.expect('<-');
-      let action;
-      const operation = { and_values: 'and', or_values: 'or' }[
-        this.peek(2).value
-      ];
-      if (operation) {
-        this.position += 3;
-        this.expect('(');
-        const left = this.inputValue();
+        const state = this.loopExits.at(-1);
+        if (!state) {
+          throw new Error('Rocq break requires an enclosing breakable loop');
+        }
+        this.position += 4;
+        for (const token of state) {
+          this.expect(token);
+        }
         this.expect(')');
-        this.expect('(');
-        const right = this.inputValue();
-        this.expect(')');
-        action = node('Binary', { operator: operation, left, right });
-      } else {
-        action = this.expression();
+        this.consumeInputs(unitArgument, scope);
+        return node('LoopControl', { action: 'break' });
       }
-      inputs.set(variable, this.resolveInputs(action, inputs));
-      this.expect(';;');
-      return true;
+      let value = this.consumeInputs(this.expression(), scope);
+      for (
+        let depth = this.loopExits.filter(Boolean).length;
+        depth > 0;
+        depth--
+      ) {
+        if (
+          value.kind !== 'Call' ||
+          value.callee !== 'HostIO.return_from_loop' ||
+          value.arguments.length > 1
+        ) {
+          throw new Error(
+            'Rocq return must propagate through enclosing breakable loops'
+          );
+        }
+        value = value.arguments[0] ?? unitArgument;
+      }
+      return node('Return', {
+        value: value === unitArgument ? undefined : value,
+      });
     }
 
-    inputValue() {
-      const inputs = new Map();
-      while (this.inputBinding(inputs)) {
-        // Each action binds the value used by the remaining expression.
-      }
-      this.expect('pure');
-      return this.resolveInputs(this.atom(), inputs);
+    standardErrorAction() {
+      return (
+        this.is('HostIO') &&
+        this.is('.', 1) &&
+        (this.is('print_error', 2) || this.is('print_error_line', 2))
+      );
     }
 
     statement() {
+      if (this.randomBinding()) {
+        const variable = this.expectName();
+        this.expect('<-');
+        const value = this.randomAction();
+        this.expect(';;');
+        return variable === '_'
+          ? node('Evaluate', { expression: value })
+          : node('Declaration', { name: variable, type: 'integer', value });
+      }
       if (this.is('let')) {
         return this.letStatement();
       }
-      if (this.is('print_line') || this.is('print')) {
-        const newline = this.next().value === 'print_line';
-        const value = this.atom();
-        this.expect(';;');
-        return node('Print', { value, newline });
+      const standardError = this.standardErrorAction();
+      if (standardError || this.is('print_line') || this.is('print')) {
+        return parseConsoleAction(this, standardError);
       }
       if (this.accept('call')) {
         const expression = this.atom();
@@ -360,8 +387,7 @@ const statementParser = (Base) =>
         this.expect(';;');
         return node('Evaluate', { expression });
       }
-      this.binder();
-      const statement = this.control();
+      const statement = this.control(this.binder());
       this.expect(';;');
       return statement;
     }
@@ -401,6 +427,7 @@ const expressionParser = (Base) =>
   class RocqExpressionParser extends statementParser(Base) {
     constructor(tokens, syntax) {
       super(tokens, syntax);
+      this.loopExits = [];
       for (const [operator, spelled] of Object.entries(comparisons)) {
         this.levels[3][operator] = [...this.levels[3][operator], spelled];
       }
@@ -498,6 +525,14 @@ const expressionParser = (Base) =>
         this.expect(')');
         return inner;
       }
+      if (this.accept('fun')) {
+        const parameter = this.expectName();
+        this.expect('=>');
+        return node('Lambda', {
+          parameters: [parameter],
+          body: this.expression(),
+        });
+      }
       if (this.accept('[')) {
         const elements = [];
         while (!this.accept(']')) {
@@ -534,6 +569,54 @@ const expressionParser = (Base) =>
     }
   };
 
+function skipNewlines(parser) {
+  while (parser.peek().type === 'newline') {
+    parser.next();
+  }
+}
+
+function resultStatement(parser) {
+  skipNewlines(parser);
+  const conditional = parser.accept('if');
+  const value = parser.expression();
+  skipNewlines(parser);
+  if (!conditional) {
+    return node('Return', { value });
+  }
+  parser.expect('then');
+  const then = node('Block', { statements: [resultStatement(parser)] });
+  parser.expect('else');
+  const otherwise = node('Block', { statements: [resultStatement(parser)] });
+  return node('If', { condition: value, then, otherwise });
+}
+
+// Definitions and fixpoints can return a pure term or an action result.
+function definitionBody(parser, action, returnType) {
+  skipNewlines(parser);
+  const wrapped = parser.is('value') && parser.is('(', 1);
+  if (!wrapped && !action && returnType !== 'nothing') {
+    const result = resultStatement(parser);
+    if (!parser.is('with')) {
+      parser.expect('.');
+    }
+    return node('Block', { statements: [result] });
+  }
+  if (wrapped) {
+    parser.next();
+  }
+  parser.expect('(');
+  const body = parser.sequence();
+  parser.expect(')');
+  parser.accept('.');
+  // `stop default` only gives a value to a function whose last
+  // statement does not return.
+  const last = body.statements.at(-1);
+  if (last?.kind === 'Return' && last.value?.name === 'default') {
+    body.statements.pop();
+  }
+  return body;
+}
+
 const parser = (Base) =>
   class RocqParser extends expressionParser(Base) {
     item() {
@@ -544,6 +627,7 @@ const parser = (Base) =>
       }
       if (this.is('Load')) {
         const words = this.skipCommand();
+        this.hostLibraryLoaded ||= words.join(' ') === 'Load common_library_io';
         return node('Import', { text: `${words.join(' ')}.` });
       }
       // #[bypass_check(guard)] lets a function call itself freely.
@@ -556,9 +640,59 @@ const parser = (Base) =>
       if (this.is('Fixpoint') || this.is('with') || this.is('Definition')) {
         return this.definition();
       }
-      // Eval and Set only run and print the program.
+      if (this.is('Eval')) {
+        const output = this.evaluation();
+        if (output) {
+          return output;
+        }
+      }
+      // The generated Eval command displays output from the main action.
       this.skipCommand();
       return node('Statements', { statements: [] });
+    }
+
+    evaluation() {
+      if (
+        !(this.is('compute', 1) || this.is('vm_compute', 1)) ||
+        !this.is('in', 2)
+      ) {
+        return undefined;
+      }
+      if (this.peek(3).type === 'text' && this.is('.', 4)) {
+        return this.literalOutput();
+      }
+      const close = this.closingParenthesis(3);
+      if (
+        close === undefined ||
+        !this.is(':', close - 2) ||
+        !this.is('Z', close - 1) ||
+        !this.is('.', close + 1)
+      ) {
+        return undefined;
+      }
+      this.position += 4;
+      const value = this.expression();
+      this.expect(':');
+      this.expect('Z');
+      this.expect(')');
+      this.expect('.');
+      return node('Print', { value, newline: true });
+    }
+
+    literalOutput() {
+      this.next(); // Eval
+      this.next(); // compute or vm_compute
+      this.expect('in');
+      const { value } = this.atom();
+      this.expect('.');
+      if (value === '') {
+        return node('Statements', { statements: [] });
+      }
+      const newline = value.endsWith('\n');
+      return node('Print', {
+        value: text(newline ? value.slice(0, -1) : value),
+        newline,
+      });
     }
 
     // The words of a command up to the full stop that ends it.
@@ -582,8 +716,6 @@ const parser = (Base) =>
       return metaTypes[result ?? spelled] ?? spelled;
     }
 
-    // Fixpoint name (a : Z) {struct a} : Z := value (...), `with` for the
-    // next function of a group, and Definition main.
     definition() {
       this.next();
       const functionName = this.expectName();
@@ -606,24 +738,14 @@ const parser = (Base) =>
         this.expect('}');
       }
       this.expect(':');
+      const action = this.is('Action');
       const returnType = this.typeUntil(':=');
       this.expect(':=');
-      this.accept('value');
-      this.expect('(');
-      const body = this.sequence();
-      this.expect(')');
-      this.accept('.');
-      // `stop default` only gives a value to a function whose last
-      // statement does not return.
-      const last = body.statements.at(-1);
-      if (last?.kind === 'Return' && last.value?.name === 'default') {
-        body.statements.pop();
-      }
       return node('Function', {
         name: functionName,
         parameters,
         returnType,
-        body,
+        body: definitionBody(this, action, returnType),
       });
     }
   };
@@ -650,7 +772,10 @@ function assignedVariables(block) {
 }
 
 // Whether a block ends by returning, so it hands back no state.
-const returns = (block) => block?.statements.at(-1)?.kind === 'Return';
+const terminates = (statement) =>
+  statement?.kind === 'Return' ||
+  (statement?.kind === 'LoopControl' && statement.action === 'break');
+const returns = (block) => terminates(block?.statements.at(-1));
 
 // Whether every path through an if returns.
 function alwaysReturns(statement) {
@@ -673,88 +798,6 @@ function stateSpellings(variables) {
   const tuple = `(${variables.join(', ')})`;
   return { binder: `'${tuple} <- `, pattern: `'${tuple}`, value: tuple };
 }
-
-// Host actions produce values through monadic binds.
-const ioEmitter = (Base) =>
-  class RocqIOEmitter extends Base {
-    ioAction(expression) {
-      if (expression.kind === 'Call') {
-        return `HostIO.result ${this.expression(expression, 8)}`;
-      }
-      const values =
-        expression.kind === 'ProcessArguments'
-          ? [node('Boolean', { value: expression.includeProgram })]
-          : expression.arguments;
-      return this.application(ioBindings.get(expression.kind), values, 0);
-    }
-
-    bindInputs(statement) {
-      const bound = { ...statement };
-      const fields = ['index', 'value', 'expression', 'start', 'end', 'array'];
-      if (statement.kind === 'If') {
-        fields.push('condition');
-      }
-      for (const field of fields) {
-        if (bound[field]) {
-          bound[field] = this.bindExpression(
-            bound[field],
-            (line) => this.line(line),
-            statement.kind === 'Evaluate' && field === 'expression'
-          );
-        }
-      }
-      return bound;
-    }
-
-    // Bind host actions in evaluation order. A guarded operand owns its binds.
-    bindExpression(expression, line, directWrite = false) {
-      if (Array.isArray(expression)) {
-        return expression.map((item) => this.bindExpression(item, line));
-      }
-      if (!expression?.kind) {
-        return expression;
-      }
-      let action;
-      if (
-        expression.kind === 'Binary' &&
-        ['and', 'or'].includes(expression.operator) &&
-        hasHostIo(expression.right, this.ioFunctions)
-      ) {
-        action = `HostIO.${expression.operator}_values (${this.inputValue(expression.left)}) (${this.inputValue(expression.right)})`;
-      } else {
-        expression = Object.fromEntries(
-          Object.entries(expression).map(([field, value]) => [
-            field,
-            this.bindExpression(value, line),
-          ])
-        );
-        if (
-          (ioBindings.has(expression.kind) &&
-            (!directWrite || expression.kind !== 'WriteFile')) ||
-          (expression.kind === 'Call' &&
-            this.ioFunctions.has(expression.callee))
-        ) {
-          action = this.ioAction(expression);
-        }
-      }
-      if (!action) {
-        return expression;
-      }
-      let variable;
-      do {
-        variable = `${inputPrefix}${++this.inputCount}`;
-      } while (this.usedNames.has(variable));
-      line(`${variable} <- ${action} ;;`);
-      return node('RocqBoundValue', { name: variable, type: expression.type });
-    }
-
-    inputValue(expression) {
-      const lines = [];
-      const value = this.bindExpression(expression, (line) => lines.push(line));
-      lines.push(`pure (${this.expression(value)})`);
-      return lines.join(' ');
-    }
-  };
 
 // Control flow passes updated variables as action state.
 const controlEmitter = (Base) =>
@@ -790,21 +833,37 @@ const controlEmitter = (Base) =>
       this.append(') ;;');
     }
 
-    whileStatement({ condition, body }) {
+    whileStatement(statement) {
+      const { condition, body } = statement;
       const state = stateSpellings(assignedVariables(body));
+      const breaks = breaksWhile(statement);
       const effectful = this.hostIo && hasHostIo(condition, this.ioFunctions);
-      const loop = effectful ? 'HostIO.loop_while_io' : 'loop_while';
-      const check = effectful
-        ? this.inputValue(condition)
-        : this.expression(condition);
+      const loop = breaks
+        ? 'HostIO.loop_while_break'
+        : effectful
+          ? 'HostIO.loop_while_io'
+          : 'loop_while';
+      const check =
+        effectful || breaks
+          ? this.inputValue(condition)
+          : this.expression(condition);
       this.line(
         `${state.binder}${loop} (fun ${state.pattern} => ${check}) (fun ${state.pattern} =>`
       );
+      if (breaks) {
+        this.loopExits.push(state.value);
+      }
       this.action(body, state.value);
+      if (breaks) {
+        this.loopExits.pop();
+      }
       this.append(`) ${state.value} ;;`);
     }
 
     countingLoop({ variable, start, end, body }) {
+      if (currentLoopControl(body, 'break')) {
+        throw new Error('Cannot emit loop break in a Rocq counting loop');
+      }
       const state = stateSpellings(assignedVariables(body));
       this.line(
         `${state.binder}for_range ${this.expression(start, 8)} ${this.expression(end, 8)} (fun ${variable} ${state.pattern} =>`
@@ -814,6 +873,9 @@ const controlEmitter = (Base) =>
     }
 
     forEachLoop({ variable, array, body }) {
+      if (currentLoopControl(body, 'break')) {
+        throw new Error('Cannot emit loop break in a Rocq text iteration');
+      }
       const state = stateSpellings(assignedVariables(body));
       this.line(
         `${state.binder}HostIO.for_each_text ${this.expression(array, 8)} (fun ${variable} ${state.pattern} =>`
@@ -864,11 +926,17 @@ const statementEmitter = (Base) =>
     statements(statements) {
       statements.forEach((statement, index) =>
         this.statement(
-          index === statements.length - 1 && statement.kind === 'Return'
+          index === statements.length - 1 && terminates(statement)
             ? { ...statement, final: true }
             : statement
         )
       );
+    }
+
+    printAction({ kind, newline, value }) {
+      const printer = kind === 'PrintError' ? 'HostIO.print_error' : 'print';
+      const suffix = newline ? '_line' : '';
+      return this.line(`${printer}${suffix} ${this.printed(value)} ;;`);
     }
 
     statement(statement) {
@@ -877,15 +945,14 @@ const statementEmitter = (Base) =>
       }
       switch (statement.kind) {
         case 'Print':
-          return this.line(
-            `${statement.newline ? 'print_line' : 'print'} ${this.printed(statement.value)} ;;`
-          );
+        case 'PrintError':
+          return this.printAction(statement);
         case 'Evaluate':
           return this.evaluate(statement.expression);
         case 'Return':
-          return this.line(
-            `stop ${statement.value ? this.expression(realValue(statement.value, this.returnType, this.syntax), 8) : 'tt'}${statement.final ? '' : ' ;;'}`
-          );
+          return this.returnStatement(statement);
+        case 'LoopControl':
+          return this.loopControl(statement);
         case 'Declaration':
           return this.line(this.declaration(statement));
         case 'Assignment':
@@ -905,6 +972,28 @@ const statementEmitter = (Base) =>
         default:
           return super.statement(statement);
       }
+    }
+
+    returnStatement(statement) {
+      let value = statement.value
+        ? this.expression(
+            realValue(statement.value, this.returnType, this.syntax),
+            8
+          )
+        : 'tt';
+      for (let depth = this.loopExits.length; depth > 0; depth--) {
+        value = `(HostIO.return_from_loop ${value})`;
+      }
+      return this.line(`stop ${value}${statement.final ? '' : ' ;;'}`);
+    }
+
+    loopControl(statement) {
+      if (statement.action === 'break' && this.loopExits.length) {
+        return this.line(
+          `stop (HostIO.break_loop ${this.loopExits.at(-1)})${statement.final ? '' : ' ;;'}`
+        );
+      }
+      return super.statement(statement);
     }
 
     evaluate(expression) {
@@ -1224,6 +1313,10 @@ const emitter = (Base) =>
     // group; the functions after it stand on their own.
     program(program) {
       this.hostIo = hasHostIo(program);
+      this.loopExits = [];
+      walk(program, (part) => {
+        this.hostIo ||= Boolean(breaksWhile(part));
+      });
       this.ioFunctions = hostFunctions(program.functions);
       this.usedNames = new Set();
       this.inputCount = 0;

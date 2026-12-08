@@ -1,0 +1,486 @@
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+use super::emitter::Emitter;
+use super::languages::Syntax;
+use super::objpak_reader::LibrarySource;
+use super::versions::split_version;
+use crate::meta::runtime_operations::{OPERATIONS, Operation, operation, uses_native_byte_text};
+use crate::meta::{GrammarError, Node, number, rewrite, walk};
+
+const MARKER: &str = "Universal Translator Unicode scalar operation:";
+const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
+const UTF8_MARKER: &str = "Universal Translator UTF-8 operation:";
+const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
+const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
+const MARKERS: [&str; 5] = [
+    MARKER,
+    UTF16_MARKER,
+    UTF8_MARKER,
+    BINARY64_MARKER,
+    RANDOM_MARKER,
+];
+
+fn marker_for(kind: &str) -> &'static str {
+    match kind {
+        "RandomBelow" => RANDOM_MARKER,
+        "TextUtf16Length" => UTF16_MARKER,
+        "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
+        "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
+        _ => MARKER,
+    }
+}
+
+fn marker_suffix(syntax: &Syntax) -> &'static str {
+    if syntax.id == "rocq" { " *)" } else { "" }
+}
+
+static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../../data/runtime/runtime-operations.json"
+    ))
+    .expect("valid runtime operation data")
+});
+
+fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
+    let (id, _) = split_version(target);
+    RUNTIMES
+        .get(target)
+        .or_else(|| RUNTIMES.get(if id == "objc" { "c" } else { id }))
+}
+
+fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
+    if target == "swift@1" && kind == "RandomBelow" {
+        return None;
+    }
+    runtime(target)
+        .and_then(|operations| operations.get(kind))
+        .or_else(|| {
+            if target == "cpp" && kind == "RandomBelow" {
+                RUNTIMES.get("c")?.get(kind)
+            } else {
+                None
+            }
+        })
+        .map(String::as_str)
+}
+
+fn runtime_target(syntax: &Syntax) -> &'static str {
+    match (syntax.id, syntax.version) {
+        ("java", Some("1.4")) => "java@1.4",
+        ("python", Some("2")) => "python@2",
+        ("swift", Some("1")) => "swift@1",
+        _ => syntax.id,
+    }
+}
+
+pub(crate) fn supports(kind: &str, target: &str) -> bool {
+    if super::machine_io::supports(target) {
+        return super::machine_io::HostIo::for_target(kind, target).is_some();
+    }
+    if target == "sql" {
+        return matches!(kind, "TextLength" | "TextUtf8Length");
+    }
+    if target == "rocq" && kind == "RandomBelow" {
+        return true; // A HostIO action, supplied by the common library.
+    }
+    runtime_body(target, kind).is_some()
+        && !(target == "javascript@es5"
+            && matches!(
+                kind,
+                "TextCharacters"
+                    | "TextDecodeUtf8"
+                    | "TextUtf8Byte"
+                    | "DecodeFloat64LE"
+                    | "EncodeFloat64LE"
+            ))
+}
+
+fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Option<String> {
+    let body = runtime_body(target, kind)?;
+    if body.contains("@TEXT@") && text_builder.is_empty() {
+        return None;
+    }
+    Some(
+        body.replace("@NAME@", binding)
+            .replace("@TEXT@", text_builder),
+    )
+}
+
+fn binding_operation(binding: &str) -> Option<&'static Operation> {
+    OPERATIONS.iter().find(|operation| {
+        binding
+            .strip_prefix(operation.native)
+            .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))
+    })
+}
+
+pub(super) fn is_random_binding(binding: &str) -> bool {
+    binding_operation(binding).is_some_and(|operation| operation.kind == "RandomBelow")
+}
+
+pub(crate) fn prepare_source(
+    source: &str,
+    syntax: &Syntax,
+    text_builders: &[String],
+) -> LibrarySource {
+    let mut found = LibrarySource::default();
+    let target = runtime_target(syntax);
+    if !MARKERS.iter().any(|marker| source.contains(marker)) || runtime(target).is_none() {
+        return found;
+    }
+    let mut position = 0;
+    let lines: Vec<_> = source
+        .split_inclusive('\n')
+        .map(|line| {
+            let start = position;
+            position += line.len();
+            (start, line.trim_end())
+        })
+        .collect();
+    let prefixes = MARKERS.map(|marker| (marker, format!("{} {marker} ", syntax.line_comment)));
+    for (index, &(start, line)) in lines.iter().enumerate() {
+        let heading = line.trim_start();
+        let Some((marker, binding)) = prefixes.iter().find_map(|(marker, prefix)| {
+            heading
+                .strip_prefix(prefix)
+                .and_then(|binding| binding.strip_suffix(marker_suffix(syntax)))
+                .map(|binding| (*marker, binding))
+        }) else {
+            continue;
+        };
+        let Some(operation) =
+            binding_operation(binding).filter(|operation| marker_for(operation.kind) == marker)
+        else {
+            continue;
+        };
+        let indent = &line[..line.len() - heading.len()];
+        let body = std::iter::once("")
+            .chain(text_builders.iter().map(String::as_str))
+            .filter_map(|builder| definition(target, operation.kind, binding, builder))
+            .find(|body| {
+                body.lines().enumerate().all(|(offset, expected)| {
+                    lines.get(index + offset + 1).is_some_and(|&(_, line)| {
+                        if expected.is_empty() || (target == "fortran" && expected.starts_with('#'))
+                        {
+                            line == expected
+                        } else {
+                            line.strip_prefix(indent) == Some(expected)
+                        }
+                    })
+                })
+            });
+        if let Some(body) = body {
+            let (last, line) = lines[index + body.lines().count()];
+            found.bindings.push(binding.to_owned());
+            found.definitions.push((start, last + line.len()));
+        }
+    }
+    found
+}
+
+pub(crate) fn requires_complete_draws(target: &str) -> bool {
+    matches!(target, "ada" | "fortran" | "pascal")
+}
+
+// Ada has both eager and short-circuit operators. Fortran may omit operands,
+// and Pascal can change boolean evaluation with a compiler directive.
+// A draw used as a complete value executes once.
+pub(crate) fn assert_complete_draws(
+    program: &Node,
+    target: &str,
+    is_draw: impl Fn(&Node) -> bool,
+    source_draws: Option<usize>,
+) -> Result<(), GrammarError> {
+    let output: &[&str] = match target {
+        "fortran" => &["print", "write"],
+        "pascal" => &["write", "writeln"],
+        _ => &[],
+    };
+    let mut draws = 0;
+    let mut complete = 0;
+    walk(program, |current| {
+        draws += usize::from(is_draw(current));
+        let value = match current.kind.as_str() {
+            "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
+            "Evaluate" => current
+                .node("expression")
+                .filter(|expression| {
+                    expression.is("Call")
+                        && expression.str("callee").is_some_and(|callee| {
+                            let name = callee.to_ascii_lowercase();
+                            output.contains(&name.strip_prefix("system.").unwrap_or(&name))
+                        })
+                })
+                .and_then(
+                    |expression| match expression.nodes("arguments").as_slice() {
+                        [value] => Some(*value),
+                        _ => None,
+                    },
+                ),
+            _ => None,
+        };
+        complete += usize::from(value.is_some_and(&is_draw));
+    });
+    if draws != complete || source_draws.is_some_and(|count| count != complete) {
+        let language = format!("{}{}", target[..1].to_ascii_uppercase(), &target[1..]);
+        return Err(GrammarError::new(format!(
+            "{language} requires a bounded draw to be a complete value"
+        )));
+    }
+    Ok(())
+}
+
+pub(super) fn recognize(mut program: Node) -> Node {
+    let bindings = program.texts("textOperationBindings");
+    if bindings.is_empty() {
+        return program;
+    }
+    let ignore_case = program.str("language").is_some_and(requires_complete_draws);
+    program.fields.remove("textOperationBindings");
+    let bindings: HashMap<_, _> = bindings
+        .iter()
+        .filter_map(|binding| Some((binding.as_str(), binding_operation(binding)?)))
+        .collect();
+    rewrite(program, |node| {
+        if node.is("Call")
+            && let Some(binding) = node.str("callee")
+            && let Some(operation) = if ignore_case {
+                bindings.get(binding.to_ascii_lowercase().as_str())
+            } else {
+                bindings.get(binding)
+            }
+            && let Some(expression) = operation.expression(node.node_list("arguments"))
+        {
+            return expression;
+        }
+        node
+    })
+}
+
+fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<&'a Node> {
+    if target != "cpp" || !matches!(expression.kind.as_str(), "TextLength" | "TextUtf8Length") {
+        return None;
+    }
+    let receiver = *expression.nodes("arguments").first()?;
+    if !receiver.is("Name") {
+        return None;
+    }
+    let spelling = expression.str("sourceMember")?;
+    if expression.is("TextLength") {
+        return (spelling == ".from_bytes().size()").then_some(receiver);
+    }
+    (receiver.str("name") == Some(spelling.strip_suffix(".size")?)).then_some(receiver)
+}
+
+pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
+    let mut used = HashSet::new();
+    let mut taken = HashSet::new();
+    walk(program, |node| {
+        if let Some(operation) = operation(&node.kind)
+            && native_cpp_length_receiver(emitter.id(), node).is_none()
+            && !(emitter.id() == "rocq" && node.is("RandomBelow"))
+        {
+            used.insert(operation.kind);
+        }
+        for field in ["name", "callee", "variable"] {
+            if let Some(value) = node.str(field) {
+                taken.insert(value.to_ascii_lowercase());
+            }
+        }
+    });
+    if requires_complete_draws(emitter.id()) && used.contains("RandomBelow") {
+        assert_complete_draws(program, emitter.id(), |node| node.is("RandomBelow"), None)?;
+    }
+    for operation in &OPERATIONS {
+        if used.contains(operation.kind) {
+            let symbols: &[&str] = if emitter.id() == "ada" && operation.kind == "RandomBelow" {
+                &["", "_rng", "_state", "_seeded"]
+            } else {
+                &[""]
+            };
+            let mut binding = operation.native.to_owned();
+            let mut suffix = 2;
+            while symbols
+                .iter()
+                .any(|symbol| taken.contains(&format!("{binding}{symbol}")))
+            {
+                binding = format!("{}{suffix}", operation.native);
+                suffix += 1;
+            }
+            emitter.runtime_operations.push((operation.kind, binding));
+        }
+    }
+    if emitter.id() == "ada" && used.contains("TextLength") {
+        emitter.uses.insert("ada-utf8-encoding");
+    }
+    if emitter.id() == "ada" && used.contains("RandomBelow") {
+        emitter.uses.insert("ada-discrete-random");
+    }
+    if emitter.id() == "go" && used.contains("RandomBelow") {
+        emitter.uses.insert("math/rand");
+    }
+    if emitter.id() == "cpp" && !used.is_empty() {
+        emitter.uses.insert("string");
+    }
+    if emitter.id() == "pascal" && (used.contains("TextLength") || used.contains("TextUtf8Length"))
+    {
+        emitter.uses.insert("utf8-strings");
+    }
+    if matches!(emitter.id(), "c" | "objc")
+        && (used.contains("TextItem") || used.contains("TextSlice"))
+    {
+        emitter.uses.insert("text-building");
+    }
+    Ok(())
+}
+
+pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
+    let mut lines = Vec::new();
+    let target = runtime_target(&emitter.syntax);
+    for (kind, binding) in &emitter.runtime_operations {
+        if let Some(body) = definition(target, kind, binding, &emitter.text_builder) {
+            lines.push(format!(
+                "{} {} {binding}{}",
+                emitter.syntax.line_comment,
+                marker_for(kind),
+                marker_suffix(&emitter.syntax)
+            ));
+            lines.extend(body.lines().map(str::to_owned));
+            lines.push(String::new());
+        }
+    }
+    lines
+}
+
+pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
+    if let Some(receiver) = native_cpp_length_receiver(emitter.id(), expression) {
+        let text = emitter.expression(receiver)?;
+        return Ok(if expression.is("TextLength") {
+            format!(
+                "std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes({text}.data(), {text}.data() + {text}.size()).size()"
+            )
+        } else {
+            format!("{text}.size()")
+        });
+    }
+    let target = runtime_target(&emitter.syntax);
+    let binding = emitter
+        .runtime_operations
+        .iter()
+        .find_map(|(kind, name)| {
+            (expression.is(kind) && supports(kind, target)).then(|| name.clone())
+        })
+        .ok_or_else(|| {
+            GrammarError::new(format!(
+                "Cannot write {} in {}",
+                expression.kind, emitter.syntax.id
+            ))
+        })?;
+    if emitter.id() == "fortran" {
+        return emitter.expression(
+            &Node::new("Call")
+                .with("callee", binding)
+                .with("arguments", expression.node_list("arguments")),
+        );
+    }
+    if emitter.id() == "lean" {
+        if expression.is("RandomBelow") {
+            let written = super::dialects::lean::call(
+                emitter,
+                &binding,
+                &expression.nodes("arguments"),
+                0.0,
+            )?;
+            return Ok(format!("(← {written})"));
+        }
+        return super::dialects::lean::call(emitter, &binding, &expression.nodes("arguments"), 9.0);
+    }
+    if emitter.id() == "rocq" {
+        return super::dialects::rocq::call(emitter, &binding, &expression.nodes("arguments"), 8.0);
+    }
+    let mut args = Vec::new();
+    for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
+        let written = if emitter.id() == "rust"
+            && !expression.is("RandomBelow")
+            && (index == 0 || expression.is("TextCompare"))
+        {
+            let value = super::dialects::rust::borrowed(emitter, value);
+            emitter.expression(&value)?
+        } else {
+            emitter.expression(value)?
+        };
+        args.push(
+            if emitter.id() == "ada" && emitter.built_text && !expression.is("RandomBelow") {
+                format!("Ada.Strings.Unbounded.To_String ({written})")
+            } else {
+                written
+            },
+        );
+    }
+    Ok(format!("{binding}({})", args.join(", ")))
+}
+
+pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
+    if uses_native_byte_text(from) {
+        return program;
+    }
+    rewrite(program, |node| {
+        if node.is("Binary")
+            && matches!(
+                node.str("operator"),
+                Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
+            )
+            && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
+            && left.str("type") == Some("text")
+            && right.str("type") == Some("text")
+            && let Some(compare) = operation("TextCompare")
+                .and_then(|op| op.expression(vec![left.clone(), right.clone()]))
+        {
+            return node
+                .with("left", compare)
+                .with("right", number(0.0).with("type", "integer"));
+        }
+        let Some(array) = node
+            .node("array")
+            .filter(|value| value.str("type") == Some("text"))
+        else {
+            return node;
+        };
+        let (kind, args) = match node.kind.as_str() {
+            "Length" => ("TextLength", vec![array.clone()]),
+            "Index" => {
+                let Some(index) = node.node("index") else {
+                    return node;
+                };
+                ("TextItem", vec![array.clone(), index.clone()])
+            }
+            _ => return node,
+        };
+        operation(kind)
+            .and_then(|op| op.expression(args))
+            .unwrap_or(node)
+    })
+}
+
+// Lean and Rocq use native string equality. Machine runtimes intern text, so
+// their handle equality also compares the exact contents.
+pub(super) fn lower_equality(program: Node, to: &str) -> Node {
+    if !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
+        return program;
+    }
+    rewrite(program, |mut node| {
+        if node.is("Binary")
+            && matches!(node.str("operator"), Some("equal" | "notEqual"))
+            && let Some(compare) = node.node("left").filter(|left| left.is("TextCompare"))
+            && node
+                .node("right")
+                .is_some_and(|right| right.is("Number") && right.number("value") == Some(0.0))
+            && let Ok([left, right]) = <[Node; 2]>::try_from(compare.node_list("arguments"))
+        {
+            node.set("left", left);
+            node.set("right", right);
+        }
+        node
+    })
+}

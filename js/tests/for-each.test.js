@@ -6,6 +6,8 @@ import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import { naturalLanguageIds } from '../src/natural/catalog.js';
+import doors from '../../examples/rosetta/564.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 
@@ -24,6 +26,26 @@ const kinds = (meta) => {
 };
 
 describe('for-each loop', () => {
+  it('reads nested unbraced loops from the 100 doors task', () => {
+    for (const language of ['javascript', 'typescript']) {
+      const python = translator.translate(doors.source, language, 'python');
+      expect(python).toContain(
+        'for pass_ in range(1, 101):\n    door = pass_ - 1\n    while door < 100:\n        doors[door] = 1 - doors[door]\n        door += pass_\n'
+      );
+    }
+  });
+
+  it('reads exactly one for-of body despite its semicolon', () => {
+    const python = translator.translate(
+      'const values = [1, 2];\nfor (const value of values) /* keep */ console.log(value);\nconsole.log(3);\n',
+      'javascript',
+      'python'
+    );
+    expect(python).toContain(
+      'for value in values: # keep\n    print(value)\nprint(3)\n'
+    );
+  });
+
   it('reads for...of as a ForEach over the array', () => {
     const meta = translator.toMeta(source, 'javascript');
     const loop = meta.main.statements.find(({ kind }) => kind === 'ForEach');
@@ -149,5 +171,153 @@ for (let number of numbers) {
     expect(
       meaningDifference(meta, translator.toMeta(german, 'german'))
     ).toBeUndefined();
+  });
+});
+
+describe('Python stepped range', () => {
+  it('uses the direction of the stride to convert Lua inclusive limits', () => {
+    const source =
+      'for index in range(-4, 8, 3):\n    print(index)\n' +
+      'for index in range(7, 0, -2):\n    print(index)\n';
+    const meta = translator.toMeta(source, 'python');
+    for (const language of ['lua', 'lua@5.1']) {
+      const written = translator.fromMeta(meta, language);
+      expect(written).toContain('for index = -4, 7, 3 do');
+      expect(written).toContain('for index = 7, 1, -2 do');
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+  });
+
+  it('requires an exact nonzero integer stride and safe Lua loop arithmetic', () => {
+    for (const [python, lua] of [
+      ['1, 4, 0', '1, 3, 0'],
+      ['1, 4, stride', '1, 3, stride'],
+      ['1.5, 4, 2', '1.5, 3, 2'],
+      [
+        '9007199254740990, 9007199254740991, 2',
+        '9007199254740990, 9007199254740990, 2',
+      ],
+      [
+        '-9007199254740991, -9007199254740988, 3',
+        '-9007199254740991, -9007199254740989, 3',
+      ],
+    ]) {
+      for (const language of ['lua', 'lua@5.1']) {
+        expect(() =>
+          translator.translate(
+            `for index in range(${python}):\n    print(index)\n`,
+            'python',
+            language
+          )
+        ).toThrow('Lua stepped ranges require');
+        expect(() =>
+          translator.toMeta(
+            `for index = ${lua} do\n  print(index)\nend\n`,
+            language
+          )
+        ).toThrow('Lua stepped ranges require');
+      }
+    }
+  });
+
+  it('keeps the exclusive bounds and the step in controlled-language loops', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    for (const profile of naturalLanguageIds()) {
+      const written = translator.fromMeta(meta, profile);
+      expect(meaningDifference(meta, translator.toMeta(written, profile))).toBe(
+        undefined
+      );
+    }
+    const signed = translator.translate(
+      'for index in range(7, 0, -2):\n    print(index)\n',
+      'python',
+      'english'
+    );
+    expect(signed).toContain(
+      'For each index from 7 to 0 exclusive in steps of -2, repeat this:'
+    );
+    const japanese = translator.translate(
+      'for index in range(7, 0, -2):\n    print(index)\n',
+      'python',
+      'japanese'
+    );
+    expect(japanese).toContain('「range」 (7) (0) (-2)');
+  });
+
+  it('keeps the signed step in Python range loops and preserves it on read-back', () => {
+    const source =
+      'values = [0] * 6\nfor index in range(0, 6, 2,):\n    values[index] = 4\n' +
+      'for index in range(5, 0, -2):\n    print(values[index])\n';
+    const meta = translator.toMeta(source, 'python');
+    const loops = meta.main.statements.filter(
+      ({ kind }) => kind === 'CountingLoop'
+    );
+    expect(loops.map(({ step }) => step.value)).toEqual([2, -2]);
+    const written = translator.fromMeta(meta, 'python');
+    expect(written).toContain('range(0, 6, 2)');
+    expect(written).toContain('range(5, 0, -2)');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'python'))
+    ).toBeUndefined();
+    expect(() => translator.fromMeta(meta, 'go')).toThrow(
+      'does not support stepped-range'
+    );
+  });
+
+  it('reads the variable stride in the independent Python 100 doors program', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    const nestedLoop = meta.main.statements[1].body.statements[0];
+    expect(nestedLoop.step).toEqual({
+      kind: 'Name',
+      name: 'stride',
+      type: 'integer',
+    });
+    expect(translator.fromMeta(meta, 'python')).toContain(
+      'range(stride, 101, stride)'
+    );
+  });
+
+  it('writes and reads a lazy signed range in modern JavaScript and TypeScript', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    for (const language of ['javascript', 'typescript']) {
+      const written = translator.fromMeta(meta, language);
+      expect(written).toContain(
+        'for (let door of utIntegerRange(stride, 101, stride))'
+      );
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+    expect(() => translator.fromMeta(meta, 'javascript@es5')).toThrow(
+      'does not support stepped-range'
+    );
+  });
+
+  it('only treats the verified helper as a signed range in its own loop header', () => {
+    const source =
+      'ut_integer_range = 9\nfor index in range(5, 0, -2):\n    print(index)\nprint(ut_integer_range)\n';
+    const javascript = translator.translate(source, 'python', 'javascript');
+    expect(javascript).toContain('function* utIntegerRange2(');
+    expect(javascript).toContain('of utIntegerRange2(5, 0, -2)');
+    expect(
+      kinds(
+        translator.toMeta(
+          'let utIntegerRange = [0];\nfor (let number of utIntegerRange) console.log(number);\n',
+          'javascript'
+        )
+      )
+    ).toContain('ForEach');
+    for (const replacement of [
+      'utIntegerRange2(5, 0, -2).values',
+      'utIntegerRange2(5, 0)',
+    ]) {
+      const edited = javascript.replace(
+        'utIntegerRange2(5, 0, -2)',
+        replacement
+      );
+      expect(() => translator.toMeta(edited, 'javascript')).toThrow();
+    }
   });
 });

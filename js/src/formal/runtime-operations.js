@@ -1,0 +1,477 @@
+import runtimes from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
+import {
+  runtimeOperation,
+  runtimeOperations,
+  usesNativeByteText,
+} from '../meta/runtime-operations.js';
+import { node, number, rewrite, walk } from '../meta/tree.js';
+import { machineIoName } from './machine-io.js';
+import { machineTargetIds } from './machine-targets.js';
+import { splitVersion } from './versions.js';
+
+const marker = 'Universal Translator Unicode scalar operation:';
+const utf16Marker = 'Universal Translator UTF-16 operation:';
+const utf8Marker = 'Universal Translator UTF-8 operation:';
+const binary64Marker = 'Universal Translator binary64 operation:';
+const randomMarker = 'Universal Translator bounded random operation:';
+const markers = [marker, utf16Marker, utf8Marker, binary64Marker, randomMarker];
+const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
+const markerFor = (kind) =>
+  ({
+    RandomBelow: randomMarker,
+    TextUtf16Length: utf16Marker,
+    TextUtf8Length: utf8Marker,
+    TextUtf8Byte: utf8Marker,
+    DecodeFloat64LE: binary64Marker,
+    EncodeFloat64LE: binary64Marker,
+  })[kind] ?? marker;
+
+const nulEscapes = {
+  javascript: '\\u0000',
+  typescript: '\\u0000',
+  python: '\\u0000',
+  ruby: '\\u0000',
+  go: '\\u0000',
+  java: '\\u0000',
+  csharp: '\\u0000',
+  cpp: '\\000',
+  kotlin: '\\u0000',
+  dart: '\\u0000',
+  php: '\\x00',
+  perl: '\\x00',
+  lua: '\\000',
+  lean: '\\x00',
+  zig: '\\x00',
+  d: '\\x00',
+  nim: '\\x00',
+  rust: '\\u{0}',
+  swift: '\\u{0}',
+};
+export const escapeTextNul = (value, target) =>
+  nulEscapes[target] ? value.replaceAll('\0', nulEscapes[target]) : value;
+
+function runtime(target) {
+  const { id } = splitVersion(target);
+  return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
+}
+
+function runtimeBody(target, kind) {
+  if (target === 'swift@1' && kind === 'RandomBelow') {
+    return undefined;
+  }
+  return (
+    runtime(target)?.[kind] ??
+    (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
+  );
+}
+
+const runtimeTarget = ({ id, version }) => {
+  const edition = `${id}@${version}`;
+  return edition === 'swift@1' || Object.hasOwn(runtimes, edition)
+    ? edition
+    : id;
+};
+
+export function supportsRuntimeOperation(kind, target) {
+  if (machineTargetIds.includes(target)) {
+    return Boolean(machineIoName(kind, target));
+  }
+  if (target === 'sql') {
+    return kind === 'TextLength' || kind === 'TextUtf8Length';
+  }
+  if (target === 'rocq' && kind === 'RandomBelow') {
+    return true; // A HostIO action, supplied by the common library.
+  }
+  return (
+    Boolean(runtimeBody(target, kind)) &&
+    !(
+      target === 'javascript@es5' &&
+      [
+        'TextCharacters',
+        'TextDecodeUtf8',
+        'TextUtf8Byte',
+        'DecodeFloat64LE',
+        'EncodeFloat64LE',
+      ].includes(kind)
+    )
+  );
+}
+
+function definition(target, kind, binding, textBuilder = '') {
+  const body = runtimeBody(target, kind);
+  if (!body || (body.includes('@TEXT@') && !textBuilder)) {
+    return undefined;
+  }
+  return body
+    .replaceAll('@NAME@', binding)
+    .replaceAll('@TEXT@', textBuilder)
+    .split('\n');
+}
+
+function helperLineMatches(target, line, expected, indent) {
+  const columnOne = target === 'fortran' && expected.startsWith('#');
+  return (
+    line?.trimEnd() === (expected && !columnOne ? indent + expected : expected)
+  );
+}
+
+// Readers verify the entire helper body before giving a call its portable
+// meaning. An ordinary function using the same name is still an ordinary call.
+export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
+  const definitions = [];
+  const bindings = [];
+  const target = runtimeTarget(syntax);
+  const suffix = markerSuffix(syntax);
+  if (!markers.some((label) => source.includes(label)) || !runtime(target)) {
+    return { source, definitions, bindings };
+  }
+  const lines = [...source.matchAll(/[^\n]*\n|[^\n]+$/gu)];
+  for (const [index, [line]] of lines.entries()) {
+    const heading = line.trim();
+    const prefix = markers
+      .map((label) => `${syntax.lineComment} ${label} `)
+      .find((candidate) => heading.startsWith(candidate));
+    if (!prefix || !heading.endsWith(suffix)) {
+      continue;
+    }
+    const binding = heading.slice(
+      prefix.length,
+      heading.length - suffix.length
+    );
+    const kind = Object.keys(runtimeOperations).find(
+      (kind) =>
+        bindingIs(kind, binding) &&
+        prefix.includes(markerFor(kind)) &&
+        supportsRuntimeOperation(kind, target)
+    );
+    if (!kind) {
+      continue;
+    }
+    const indent = line.slice(0, line.indexOf(prefix));
+    const body = textBuilders
+      .map((builder) => definition(target, kind, binding, builder))
+      .find((body) =>
+        body?.every((expected, offset) =>
+          helperLineMatches(
+            target,
+            lines[index + offset + 1]?.[0],
+            expected,
+            indent
+          )
+        )
+      );
+    if (body) {
+      bindings.push(binding);
+      definitions.push([
+        lines[index].index,
+        lines[index + body.length].index +
+          lines[index + body.length][0].trimEnd().length,
+      ]);
+    }
+  }
+  let masked = source;
+  for (const [start, end] of definitions) {
+    masked =
+      masked.slice(0, start) +
+      source.slice(start, end).replace(/[^\r\n]/g, ' ') +
+      masked.slice(end);
+  }
+  return { source: masked, definitions, bindings };
+}
+
+function bindingIs(kind, binding) {
+  const base = runtimeOperations[kind].native;
+  return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
+}
+
+export const isRandomRuntimeBinding = (binding) =>
+  bindingIs('RandomBelow', binding);
+
+const completeDrawOutputs = new Map([
+  ['ada', []],
+  ['fortran', ['print', 'write']],
+  ['pascal', ['write', 'writeln']],
+]);
+export const completeDrawLanguages = new Set(completeDrawOutputs.keys());
+
+// Ada has both eager and short-circuit operators. Fortran may omit operands,
+// and Pascal can change boolean evaluation with a compiler directive.
+// A draw used as a complete value executes once.
+export function assertCompleteRandomDraws(
+  program,
+  target,
+  isDraw = (current) => current.kind === 'RandomBelow',
+  sourceDraws
+) {
+  if (!completeDrawLanguages.has(target)) {
+    return;
+  }
+  const output = completeDrawOutputs.get(target);
+  let draws = 0;
+  let complete = 0;
+  walk(program, (current) => {
+    if (isDraw(current)) {
+      draws += 1;
+    }
+    let value;
+    if (
+      ['Assignment', 'Declaration', 'Print', 'Return'].includes(current.kind)
+    ) {
+      value = current.value;
+    } else if (
+      current.kind === 'Evaluate' &&
+      current.expression.kind === 'Call' &&
+      output.includes(
+        current.expression.callee?.toLowerCase().replace(/^system\./u, '')
+      ) &&
+      current.expression.arguments.length === 1
+    ) {
+      [value] = current.expression.arguments;
+    }
+    if (value && isDraw(value)) {
+      complete += 1;
+    }
+  });
+  if (draws !== complete || (sourceDraws ?? complete) !== complete) {
+    const language = target[0].toUpperCase() + target.slice(1);
+    throw new Error(
+      `${language} requires a bounded draw to be a complete value`
+    );
+  }
+}
+
+export function recognizeRuntimeHelpers(program) {
+  const { textOperationBindings = [], ...rest } = program;
+  if (!textOperationBindings.length) {
+    return program;
+  }
+  const bindingName = (name) =>
+    completeDrawLanguages.has(program.language) ? name?.toLowerCase() : name;
+  const bindings = new Map(
+    textOperationBindings.map((binding) => [
+      binding,
+      Object.keys(runtimeOperations).find((kind) => bindingIs(kind, binding)),
+    ])
+  );
+  return rewrite(rest, (current) => {
+    const kind =
+      current.kind === 'Call' && bindings.get(bindingName(current.callee));
+    return kind
+      ? (runtimeOperation(kind, current.arguments) ?? current)
+      : current;
+  });
+}
+
+function nativeCppLengthReceiver(target, expression) {
+  if (
+    target !== 'cpp' ||
+    !['TextLength', 'TextUtf8Length'].includes(expression.kind)
+  ) {
+    return undefined;
+  }
+  const [receiver] = expression.arguments;
+  if (receiver?.kind !== 'Name') {
+    return undefined;
+  }
+  const spelling =
+    expression.kind === 'TextLength'
+      ? '.from_bytes().size()'
+      : `${receiver.name}.size`;
+  return expression.sourceMember === spelling ? receiver : undefined;
+}
+
+const operationImports = [
+  ['ada', 'TextLength', 'ada-utf8-encoding'],
+  ['ada', 'RandomBelow', 'ada-discrete-random'],
+  ['go', 'RandomBelow', 'math/rand'],
+];
+
+function operationBindings(language, used, taken) {
+  const bindings = new Map();
+  for (const [kind, { native: base }] of Object.entries(runtimeOperations)) {
+    if (!used.has(kind)) {
+      continue;
+    }
+    let binding = base;
+    const symbols =
+      language === 'ada' && kind === 'RandomBelow'
+        ? ['', '_rng', '_state', '_seeded']
+        : [''];
+    for (
+      let suffix = 2;
+      symbols.some((symbol) => taken.has(binding + symbol));
+      suffix += 1
+    ) {
+      binding = base + suffix;
+    }
+    bindings.set(kind, binding);
+  }
+  return bindings;
+}
+
+export function prepareRuntimeOperations(emitter, program) {
+  const used = new Set();
+  const taken = new Set();
+  walk(program, (current) => {
+    if (
+      runtimeOperations[current.kind] &&
+      !nativeCppLengthReceiver(emitter.id, current) &&
+      !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
+    ) {
+      used.add(current.kind);
+    }
+    for (const value of [current.name, current.callee, current.variable]) {
+      if (typeof value === 'string') {
+        taken.add(value.toLowerCase());
+      }
+    }
+  });
+  if (used.has('RandomBelow')) {
+    assertCompleteRandomDraws(program, emitter.id);
+  }
+  emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
+  for (const [language, operation, requiredImport] of operationImports) {
+    if (emitter.id === language && used.has(operation)) {
+      emitter.uses.add(requiredImport);
+    }
+  }
+  if (emitter.id === 'cpp' && used.size) {
+    emitter.uses.add('string');
+  }
+  if (
+    emitter.id === 'pascal' &&
+    (used.has('TextLength') || used.has('TextUtf8Length'))
+  ) {
+    emitter.uses.add('utf8-strings');
+  }
+  if (
+    ['c', 'objc'].includes(emitter.id) &&
+    (used.has('TextItem') || used.has('TextSlice'))
+  ) {
+    emitter.uses.add('text-building');
+  }
+}
+
+export function runtimeOperationDefinitions(emitter) {
+  const lines = [];
+  const { lineComment } = emitter.syntax;
+  const target = runtimeTarget(emitter.syntax);
+  for (const [kind, binding] of emitter.runtimeOperations) {
+    if (supportsRuntimeOperation(kind, target)) {
+      lines.push(
+        `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
+        ...definition(target, kind, binding, emitter.textBuilder),
+        ''
+      );
+    }
+  }
+  return lines;
+}
+
+export function writeRuntimeOperation(emitter, expression) {
+  const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
+  if (sizeReceiver) {
+    const text = emitter.expression(sizeReceiver);
+    return expression.kind === 'TextLength'
+      ? `std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes(${text}.data(), ${text}.data() + ${text}.size()).size()`
+      : `${text}.size()`;
+  }
+  const binding = emitter.runtimeOperations?.get(expression.kind);
+  if (
+    !binding ||
+    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
+  ) {
+    throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
+  }
+  if (emitter.id === 'fortran') {
+    return emitter.expression(
+      node('Call', { callee: binding, arguments: expression.arguments })
+    );
+  }
+  if (emitter.id === 'lean') {
+    return expression.kind === 'RandomBelow'
+      ? `(← ${emitter.application(binding, expression.arguments, 0)})`
+      : emitter.application(binding, expression.arguments, 9);
+  }
+  if (emitter.id === 'rocq') {
+    return emitter.application(binding, expression.arguments, 8);
+  }
+  const arguments_ = expression.arguments.map((value, index) => {
+    const written = emitter.expression(
+      emitter.id === 'rust' &&
+        expression.kind !== 'RandomBelow' &&
+        (index === 0 || expression.kind === 'TextCompare')
+        ? emitter.borrowed(value)
+        : value
+    );
+    return emitter.id === 'ada' &&
+      emitter.builtText &&
+      expression.kind !== 'RandomBelow'
+      ? emitter.asString(written)
+      : written;
+  });
+  return `${binding}(${arguments_.join(', ')})`;
+}
+
+// Legacy Length and Index nodes can carry a text receiver. Keep the array
+// forms for arrays and give typed text receivers their distinct meaning.
+const comparisons = new Set([
+  'equal',
+  'notEqual',
+  'less',
+  'lessOrEqual',
+  'greater',
+  'greaterOrEqual',
+]);
+
+export function recognizeTextReceivers(program, { from } = {}) {
+  if (from && usesNativeByteText(splitVersion(from).id)) {
+    return program;
+  }
+  return rewrite(program, (current) => {
+    if (
+      current.kind === 'Binary' &&
+      comparisons.has(current.operator) &&
+      current.left.type === 'text' &&
+      current.right.type === 'text'
+    ) {
+      return {
+        ...current,
+        left: runtimeOperation('TextCompare', [current.left, current.right]),
+        right: { ...number(0), type: 'integer' },
+      };
+    }
+    if (current.array?.type !== 'text') {
+      return current;
+    }
+    if (current.kind === 'Length') {
+      return runtimeOperation('TextLength', [current.array]);
+    }
+    if (current.kind === 'Index') {
+      return runtimeOperation('TextItem', [current.array, current.index]);
+    }
+    return current;
+  });
+}
+
+// Lean and Rocq use native string equality. Machine runtimes intern text, so
+// their handle equality also compares the exact contents.
+export function lowerTextEquality(program, { to }) {
+  if (to !== 'lean' && to !== 'rocq' && !machineTargetIds.includes(to)) {
+    return program;
+  }
+  return rewrite(program, (current) => {
+    if (
+      current.kind === 'Binary' &&
+      ['equal', 'notEqual'].includes(current.operator) &&
+      current.left.kind === 'TextCompare' &&
+      current.left.arguments?.length === 2 &&
+      current.right.kind === 'Number' &&
+      current.right.value === 0
+    ) {
+      const [left, right] = current.left.arguments;
+      return { ...current, left, right };
+    }
+    return current;
+  });
+}

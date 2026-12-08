@@ -3,7 +3,663 @@ use universal_translator::formal::{
 };
 use universal_translator::meta::{rewrite, same_meaning};
 use universal_translator::natural::{check_text, natural_language_ids};
-use universal_translator::{Mode, Translator, reconstruct_concrete};
+use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
+
+const COUNTDOWN: &str = include_str!("../../experiments/issue-57-session/sqlite-recursive-sum.js");
+const CONDITIONAL_RANGE: &str =
+    include_str!("../../experiments/issue-57-session/sqlite-conditional-range.js");
+const FIBONACCI: &str = include_str!("../../examples/rosetta/fibonacci/fibonacci.js");
+
+#[test]
+fn sqlite_counted_integer_function_keeps_sequential_scoped_updates() {
+    let translator = Translator::new();
+    let checked = check_equivalence(
+        &translator,
+        (FIBONACCI, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    assert!(checked.translation.contains("WITH RECURSIVE"));
+}
+
+#[test]
+fn sqlite_counted_integer_function_requires_scoped_and_safe_state() {
+    let translator = Translator::new();
+    for (before, after) in [
+        ("return previous;", "return next;"),
+        (
+            "const next = previous + current;",
+            "const next = next + current;",
+        ),
+        ("previous = current;", "index = index - 1;"),
+        (
+            "previous + current",
+            "previous * 9007199254740991 + current",
+        ),
+        ("previous + current", "previous % 0"),
+    ] {
+        let source = FIBONACCI.replace(before, after);
+        assert_ne!(source, FIBONACCI);
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_conditional_range_keeps_text_and_integer_rows() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (CONDITIONAL_RANGE, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains(" THEN 'it''s 🌍'"));
+    assert!(result.translation.contains("ORDER BY sqlite_index ASC"));
+    let unordered = result
+        .translation
+        .replace("sqlite_index ASC", "sqlite_index DESC");
+    assert!(translator.to_meta(&unordered, "sql").is_err());
+}
+
+#[test]
+fn sqlite_conditional_range_requires_safe_complete_lines() {
+    let translator = Translator::new();
+    for source in [
+        CONDITIONAL_RANGE.replace("item < 6", "item < 20001"),
+        CONDITIONAL_RANGE.replace("item * 2", "item % 0"),
+        CONDITIONAL_RANGE.replace("item * 2", "item / 2"),
+        CONDITIONAL_RANGE.replace("item * 2", "item * 9007199254740991"),
+        CONDITIONAL_RANGE.replace("console.log('');", "process.stdout.write('');"),
+    ] {
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_recursive_reduction_keeps_base_case_and_independent_arguments() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (COUNTDOWN, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE"));
+    assert!(result.translation.contains("sqlite_state1 + sqlite_state2"));
+}
+
+#[test]
+fn sqlite_recursive_reduction_rejects_unsafe_countdowns() {
+    let translator = Translator::new();
+    for source in [
+        COUNTDOWN.replace("score(value - 1)", "score(value + 1)"),
+        COUNTDOWN.replace("score(5)", "score(515)"),
+        COUNTDOWN.replace("return 7", "return 9007199254740991"),
+        COUNTDOWN.replace("return 7", "return -0"),
+        COUNTDOWN.replace("value <= 2", "value <= -2"),
+        COUNTDOWN.replace("value", "score"),
+    ] {
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
+const INDEXED: &str = include_str!("../../experiments/issue-57-session/sqlite-indexed-array.js");
+
+#[test]
+fn sqlite_indexed_recurrence_recovers_array_updates_and_ordered_selection() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (INDEXED, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("json_insert("));
+    assert!(result.translation.contains("json_set("));
+    for invalid in [
+        result
+            .translation
+            .replace("ORDER BY \"item\" ASC", "ORDER BY \"item\" DESC"),
+        result
+            .translation
+            .replacen("\"cell\" < 4", "\"cell\" < 3", 1),
+        format!("{}SELECT 99;", result.translation),
+    ] {
+        assert_ne!(invalid, result.translation);
+        assert!(
+            translator
+                .to_meta(&invalid, "sql")
+                .unwrap_err()
+                .to_string()
+                .to_lowercase()
+                .contains("indexed")
+        );
+    }
+}
+
+#[test]
+fn sqlite_indexed_recurrence_needs_safe_indices_values_and_termination() {
+    let translator = Translator::new();
+    for (old, new) in [
+        ("while (cell < 4)", "while (cell < 5)"),
+        ("cell = cell - 4 + pass", "cell = pass - 1"),
+        ("cell = cell + 1", "cell = cell + 0"),
+        ("cells[cell] * 2", "cells[cell] * 9007199254740991"),
+        ("cell = cell + 1", "cell = cells[cell]"),
+    ] {
+        let unsafe_source = INDEXED.replace(old, new);
+        assert!(
+            translator
+                .translate(&unsafe_source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_scalar_recurrences_keep_independent_state_and_script_order() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-for-step/progression.sql");
+    let source = "let term = -4;
+        while (term <= 7) {
+            console.log(term);
+            term = term + 3;
+        }
+        let multiple = 0;
+        while (multiple <= 10) {
+            console.log(multiple);
+            multiple = multiple + 5;
+        }";
+    let compare = |translation| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    for translation in [None, Some(sql)] {
+        let result = compare(translation);
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert_eq!(result.translation.matches("WITH RECURSIVE").count(), 2);
+    }
+    let (first, second) = sql.split_once(';').unwrap();
+    let reversed = format!("{second}\n{first};");
+    assert!(!compare(Some(&reversed)).equivalent);
+    let linked = source.replace("let multiple = 0;", "let multiple = term;");
+    assert!(
+        translator
+            .translate(&linked, "javascript", "sql", Mode::Literal)
+            .is_err()
+    );
+}
+
+#[test]
+fn sqlite_parallel_recurrence_reads_one_prior_row_and_partitions_bindings() {
+    let translator = Translator::new();
+    let source = "let a = 0;
+        let b = 1;
+        while (a < 3) {
+            console.log(b);
+            const nextA = b;
+            const nextB = a + b;
+            a = nextA;
+            b = nextB;
+        }
+        let remaining = 2;
+        while (remaining > 0) {
+            console.log(remaining);
+            remaining = remaining - 1;
+        }";
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for update in [
+        "SELECT ut_key + 1, sqlite_state2, (sqlite_state1 + sqlite_state2)",
+        "SELECT ut_key + 1, (sqlite_state3 - 1)",
+    ] {
+        assert!(
+            result.translation.contains(update),
+            "{}",
+            result.translation
+        );
+    }
+    let formatted = result.translation.replace(
+        "SELECT sqlite_state2 FROM ut_step WHERE (sqlite_state1 < 3) ORDER",
+        "SELECT sqlite_state2\nFROM ut_step\nWHERE (sqlite_state1 < 3)\nORDER",
+    );
+    assert_ne!(formatted, result.translation);
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&formatted), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+
+    for (before, after) in [
+        ("const nextB = a + b;", "const nextB = nextA + b;"),
+        ("const nextA = b;", "const a = b;"),
+        ("a = nextA;", "a = b;"),
+        ("let b = 1;", "let b = -0;"),
+    ] {
+        assert!(
+            translator
+                .translate(
+                    &source.replace(before, after),
+                    "javascript",
+                    "sql",
+                    Mode::Literal
+                )
+                .is_err(),
+            "expected rejection of {after}"
+        );
+    }
+}
+
+#[test]
+fn sqlite_counted_output_preserves_nested_loops_and_complete_rows() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-for/triangle.sql");
+    let source = "for (let width = 1; width < 6; width++) {
+        for (let position = 0; position < width; position++) {
+            process.stdout.write('*');
+        }
+        console.log('');
+    }";
+    let fixed = source.replace("position < width", "position < 3");
+    for (from, to, input, translation) in [
+        ("sql", "javascript", sql, Some(source)),
+        ("javascript", "sql", source, None),
+        ("javascript", "sql", fixed.as_str(), None),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (translation, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    for (before, after) in [
+        ("WHERE 1 < 6", "WHERE 2 < 6"),
+        ("WHERE width + 1 < 6", "WHERE width + 1 < 7"),
+        ("position + 1", "position + 2"),
+        ("WHERE position >= width", "WHERE position > width"),
+        ("ORDER BY width ASC", "ORDER BY width DESC"),
+        ("SELECT width, 0, ''", "SELECT width, 0, '*'"),
+    ] {
+        assert!(
+            translator
+                .to_meta(&sql.replace(before, after), "sql")
+                .is_err()
+        );
+    }
+    assert!(
+        translator
+            .to_meta(&sql.replace("< 6", "< 10000000"), "sql")
+            .is_err()
+    );
+    for changed in [
+        source.replace("width < 6", "width < 10000000"),
+        source.replace("console.log('');", ""),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_recursive_cte_preserves_simultaneous_updates_and_output_order() {
+    let translator = Translator::new();
+    let sql = include_str!("../../experiments/issue-57-session/sqlite-recursive-state.sql");
+    let result = check_equivalence(
+        &translator,
+        (sql, "sql"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let tree = translator.to_meta(sql, "sql").unwrap();
+    let body = tree.nodes("functions")[0].node("body").unwrap();
+    let loop_ = body.nodes("statements")[0];
+    assert!(loop_.is("While"));
+    let updates = loop_.node("body").unwrap().nodes("statements");
+    let kinds = updates
+        .iter()
+        .map(|item| item.kind.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        kinds,
+        ["Declaration", "Declaration", "Assignment", "Assignment"]
+    );
+    let statements = tree.node("main").unwrap().nodes("statements");
+    let first_arguments = statements
+        .iter()
+        .map(|item| {
+            item.node("value").unwrap().nodes("arguments")[0]
+                .number("value")
+                .unwrap()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(first_arguments, [1.0, 10.0]);
+}
+
+#[test]
+fn sqlite_recursive_cte_checks_order_cardinality_arithmetic_and_termination() {
+    let translator = Translator::new();
+    let sql = include_str!("../../experiments/issue-57-session/sqlite-recursive-state.sql");
+    for (old, value, reason) in [
+        ("(2, 1, 3)", "(7, 1, 3)", "distinct seed key"),
+        ("steps <= 0", "steps < 0", "complement"),
+        ("-value + steps", "value % 0", "zero divisor"),
+        (
+            "-value + steps",
+            "9007199254740991 + steps",
+            "integer overflow",
+        ),
+        ("steps - 1", "steps", "termination"),
+        ("-value + steps", "output_key", "over the recursion state"),
+    ] {
+        let error = translator
+            .to_meta(&sql.replace(old, value), "sql")
+            .unwrap_err();
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+}
+
+#[test]
+fn sqlite_recursive_cte_preserves_output_before_each_scalar_update() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-while/loops-while.sql");
+    let source = "let value = 1024; while (1 <= value) { \
+        console.log(value); value = Math.trunc(value / 2); }";
+    let lifted = check_equivalence(
+        &translator,
+        (sql, "sql"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(lifted.equivalent, "{:?}", lifted.differences);
+    let tree = translator.to_meta(sql, "sql").unwrap();
+    let statements = tree.node("main").unwrap().nodes("statements");
+    assert!(statements[1].is("While"));
+    let body = statements[1].node("body").unwrap().nodes("statements");
+    assert!(body[0].is("Print") && body[1].is("Assignment"));
+
+    let emitted = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(emitted.equivalent, "{:?}", emitted.differences);
+    assert!(emitted.translation.contains("SELECT ut_key + 1,"));
+    assert!(emitted.translation.contains("ORDER BY ut_key;"));
+
+    let changed = sql.replace("SELECT amount FROM", "SELECT amount + 1 FROM");
+    for (translation, equivalent) in [(sql, true), (changed.as_str(), false)] {
+        let read_back = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (Some(translation), "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            read_back.equivalent, equivalent,
+            "{:?}",
+            read_back.differences
+        );
+    }
+}
+
+#[test]
+fn sqlite_recursive_cte_checks_scalar_output_order_and_each_transition() {
+    let translator = Translator::new();
+    let sql = include_str!("../../examples/rosetta/loops-while/loops-while.sql");
+    for (before, after, reason) in [
+        ("(0, 1024)", "(0, 1024), (1, 16)", "one ordered seed"),
+        ("visit + 1", "visit + 2", "row key increment of one"),
+        (
+            "WHERE 1 <= amount ORDER BY",
+            "WHERE 0 <= amount ORDER BY",
+            "match the recursive guard",
+        ),
+        (
+            "ORDER BY visit",
+            "ORDER BY amount",
+            "ordered by the seed key",
+        ),
+        ("amount / 2", "amount / 0", "zero divisor"),
+        ("amount / 2", "amount / 2.0", "portable integer arithmetic"),
+        ("amount / 2", "amount", "termination"),
+    ] {
+        let error = translator
+            .to_meta(&sql.replace(before, after), "sql")
+            .unwrap_err();
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+    let real_division = "let value = 1024; while (1 <= value) { \
+        console.log(value); value = value / 2; }";
+    let error = translator
+        .translate(real_division, "javascript", "sql", Mode::Literal)
+        .unwrap_err();
+    assert!(error.to_string().contains("non-query-program"), "{error}");
+}
+
+const SQLITE_FUNCTION: &str =
+    include_str!("../../experiments/issue-57-session/sqlite-closed-integer-function.mjs");
+
+#[test]
+fn sqlite_recursive_compilation_preserves_order_loops_and_lazy_branches() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (SQLITE_FUNCTION, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE"));
+    assert!(result.translation.contains("CASE WHEN"));
+    let rewritten = check_equivalence(
+        &translator,
+        (&result.translation, "sql"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(rewritten.equivalent, "{:?}", rewritten.differences);
+    let altered = result
+        .translation
+        .replace("SELECT sqlite_state3 FROM", "SELECT sqlite_state3 + 1 FROM");
+    let changed = check_equivalence(
+        &translator,
+        (SQLITE_FUNCTION, "javascript"),
+        (Some(&altered), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!changed.equivalent);
+}
+
+#[test]
+fn sqlite_recursive_compilation_declines_unsafe_values_and_nontermination() {
+    let translator = Translator::new();
+    let plain = SQLITE_FUNCTION.replace("Math.abs(value)", "value");
+    for (before, after) in [
+        ("total(1, 2)", "total(1, 1)"),
+        ("5 % (steps - 1)", "9007199254740991 + steps"),
+        ("steps = steps - 1", "steps = steps"),
+        ("return value", "return -value * 0"),
+    ] {
+        let error = translator
+            .translate(
+                &plain.replace(before, after),
+                "javascript",
+                "sql",
+                Mode::Literal,
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("non-query-program"), "{error}");
+    }
+}
+
+#[test]
+fn sqlite_preserves_output_fragments_and_restores_line_endings() {
+    let translator = Translator::new();
+    let sql = r#".separator "|" ""
+SELECT 'café 😀';
+SELECT '';
+.separator "|" "\n"
+SELECT '!';
+"#;
+    let source = r#"process.stdout.write("café 😀"); process.stdout.write(""); console.log("!");"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(sql, "sql").unwrap()
+    ));
+    let written = translator
+        .translate(source, "javascript", "sql", Mode::Literal)
+        .unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(&written, "sql").unwrap()
+    ));
+    for invalid in [
+        sql.replace("SELECT '';", "SELECT '' -- no semicolon"),
+        sql.replace("SELECT '!';", "SELECT name FROM users;"),
+        sql.replace(r#".separator "|" """#, r#".separator "," "!""#),
+        format!(" {sql}"),
+    ] {
+        assert!(translator.to_meta(&invalid, "sql").is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn sqlite_round_trips_safe_integer_output_without_folding_arithmetic() {
+    let translator = Translator::new();
+    let source = "console.log(9007199254740991); console.log(-7 % 4); \
+        console.log((3 + 2) * (8 - 1)); console.log(-(9 - 3)); \
+        console.log(5 - (2 - 1)); console.log(0);";
+    let sql = include_str!("../../experiments/issue-57-session/sqlite-integer-output.sql");
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(sql, "sql").unwrap()
+    ));
+    let written = translator
+        .translate(source, "javascript", "sql", Mode::Literal)
+        .unwrap();
+    assert!(written.contains("-7 % 4"), "{written}");
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(&written, "sql").unwrap()
+    ));
+}
+
+#[test]
+fn sqlite_specializes_text_output_without_changing_the_length_units() {
+    let translator = Translator::new();
+    let source = r#"function report(sample) {
+        console.log(Array.from(sample).length);
+        console.log(new TextEncoder().encode(sample).length);
+    }
+    report("\uFEFF\0é😀 ");
+    report("it’s a test");"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let read = translator.to_meta(&result.translation, "sql").unwrap();
+    let statements = read.node("main").unwrap().nodes("statements");
+    let actual = statements
+        .iter()
+        .map(|statement| {
+            let value = statement.node("value").unwrap();
+            (
+                value.kind.as_str(),
+                value.nodes("arguments")[0].str("value").unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actual,
+        [
+            ("TextLength", "\u{feff}\0é😀 "),
+            ("TextUtf8Length", "\u{feff}\0é😀 "),
+            ("TextLength", "it’s a test"),
+            ("TextUtf8Length", "it’s a test"),
+        ]
+    );
+    let changed = result.translation.replacen(" AS BLOB", " AS TEXT", 1);
+    assert!(translator.to_meta(&changed, "sql").is_err());
+}
+
+#[test]
+fn sqlite_rejects_unproven_length_and_effectful_output_procedures() {
+    let translator = Translator::new();
+    for sql in [
+        "SELECT length(NULL);",
+        "SELECT length(12);",
+        "SELECT length(CAST(unhex('ff') AS TEXT));",
+        "SELECT length(CAST(unhex('00') AS TEXT));",
+        "SELECT length(hex('é')) / 2.0;",
+        "SELECT length(CAST(unhex(replace(hex('é'), '00', '80')) AS TEXT));",
+    ] {
+        assert!(translator.to_meta(sql, "sql").is_err(), "{sql}");
+    }
+    let source = r#"function report(sample) {
+        sample = "another value";
+        console.log(Array.from(sample).length);
+    }
+    report("original value");"#;
+    let error = translator
+        .translate(source, "javascript", "sql", Mode::Literal)
+        .unwrap_err();
+    assert!(error.to_string().contains("non-query-program"), "{error}");
+}
 
 #[test]
 fn nullable_operators_round_trip_all_query_grammars() {

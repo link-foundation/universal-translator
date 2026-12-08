@@ -15,7 +15,16 @@ import { functionSignature } from './callables.js';
 // vocabulary and one support contract.
 import { parseLinks } from './links.js';
 import { ontologySources } from './ontology-sources.js';
+import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
+import {
+  planSqliteCountedOutput,
+  planSqlitePeriodicOutput,
+  planSqliteProjection,
+  planSqliteRecurrences,
+} from './sql-recurrence.js';
+import { planIndexedArray } from './sqlite-indexed-array.js';
+import { planDrawLoop } from './sqlite-draw-loop.js';
 
 const sourceOf = (file) => {
   const source = ontologySources[file];
@@ -165,6 +174,8 @@ export function validateOntology() {
             'property',
             'format',
             'stream',
+            'stream-first',
+            'stream-last',
             'wrapper',
           ].includes(values[0])
         ) {
@@ -410,18 +421,35 @@ function hasFileScopeReferences({ main, functions }) {
 }
 
 // Shapes of nodes and fields in the typed program.
+const isNumericArray = (type) => type === 'array' || type === 'array<real>';
+
+function hasNumericArrayParameterLength({ parameters = [], body }) {
+  const arrays = new Set(
+    parameters
+      .filter(({ type }) => isNumericArray(type))
+      .map(({ name }) => name)
+  );
+  let found = false;
+  if (arrays.size) {
+    walk(body, (node) => {
+      found ||= node.kind === 'Length' && arrays.has(node.array?.name);
+    });
+  }
+  return found;
+}
+
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
-  'non-selection-program': ({ functions, main }) =>
-    Boolean(
+  'non-selection-program': ({ functions, main }) => {
+    const statements =
+      main?.statements?.filter(
+        ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+      ) ?? [];
+    return Boolean(
       functions?.length ||
-      main?.statements?.some(
-        ({ kind, expression }) =>
-          kind !== 'Comment' &&
-          kind !== 'Blank' &&
-          (kind !== 'Evaluate' || expression?.kind !== 'Query')
-      )
-    ),
+      (!statements.every(isSqlSelection) && !statements.every(isSqlOutput))
+    );
+  },
   deferred: (value) => value === false,
   'invalid-c-entry-signature': (parameters) =>
     Array.isArray(parameters) &&
@@ -429,6 +457,10 @@ const shapes = {
     (parameters.length !== 2 ||
       parameters[0]?.type !== 'integer' ||
       parameters[1]?.type !== 'array<text>'),
+  'has-numeric-array-parameter': (parameters) =>
+    Array.isArray(parameters) &&
+    parameters.some(({ type }) => isNumericArray(type)),
+  'has-numeric-array-parameter-length': hasNumericArrayParameterLength,
   'duplicate-record-names': (definitions) =>
     Array.isArray(definitions) &&
     new Set(definitions.map(({ name }) => name)).size !== definitions.length,
@@ -447,6 +479,7 @@ const shapes = {
       ({ kind, text }) => kind === 'Import' && /^using\s/u.test(text)
     ),
   enabled: (value) => value === true,
+  'explicit-step': (value) => typeof value?.kind === 'string',
   'file-scope-reference': hasFileScopeReferences,
   'library-binding': (word) => members().has(word),
   'contains-nul': (value) => typeof value === 'string' && value.includes('\0'),
@@ -571,9 +604,13 @@ export function termsOf(meta) {
 }
 
 let memberTermsByKind;
+const outputTerms = {
+  Print: ['library-print', 'library-print-line'],
+  PrintError: ['library-print-error', 'library-print-error-line'],
+};
 function libraryTerms(node) {
-  if (node.kind === 'Print') {
-    return [node.newline ? 'library-print-line' : 'library-print'];
+  if (Object.hasOwn(outputTerms, node.kind)) {
+    return [outputTerms[node.kind][Number(Boolean(node.newline))]];
   }
   if (node.kind === 'CollectionCall') {
     return [`library-${node.operation}`];
@@ -766,12 +803,37 @@ export function unsupportedReason(capability, target, route = {}) {
   return undefined;
 }
 
+function sqliteScriptCapabilities(meta, target, route, present) {
+  if (
+    target !== 'sql' ||
+    route.ways?.length ||
+    !present.has('non-query-program')
+  ) {
+    return [];
+  }
+  if (planDrawLoop(meta)) {
+    return ['non-query-program', 'random-below'];
+  }
+  const recurrence = [
+    planSqliteRecurrences,
+    planSqliteCountedOutput,
+    planSqlitePeriodicOutput,
+    planSqliteProjection,
+    planIndexedArray,
+  ].some((plan) => plan(meta));
+  return recurrence ? ['non-query-program', 'absolute-value'] : [];
+}
+
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
+  const supported = sqliteScriptCapabilities(meta, target, route, present);
   for (const term of present) {
+    if (supported.includes(term)) {
+      continue;
+    }
     const reason = unsupportedReason(term, target, route);
     if (reason !== undefined) {
       const spellings = memberSpellings.get(term);

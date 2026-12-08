@@ -5,6 +5,9 @@ import { parseArgs as parseWaitArgs } from '../../scripts/wait-for-npm.mjs';
 
 const releaseWorkflow = readWorkflow('.github/workflows/release.yml');
 const linksWorkflow = readWorkflow('.github/workflows/links.yml');
+const crossLanguageWorkflow = readWorkflow(
+  '.github/workflows/cross-language.yml'
+);
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 
 function readWorkflow(filePath) {
@@ -278,8 +281,10 @@ describe('CI timeout policy', () => {
       'changeset-check': 10,
       lint: 10,
       test: 20,
+      'rosetta-inventory': 5,
       translation: 35,
       'native-translation': 100,
+      'rosetta-conformance': 100,
       'validate-docs': 5,
       release: 65,
       'instant-release': 65,
@@ -293,7 +298,10 @@ describe('CI timeout policy', () => {
     };
 
     expect(listWorkflowJobs(releaseWorkflow).sort()).toEqual(
-      Object.keys(expectedTimeouts).sort()
+      [...Object.keys(expectedTimeouts), 'cross-language'].sort()
+    );
+    expect(getJobBlock(releaseWorkflow, 'cross-language')).toContain(
+      'uses: ./.github/workflows/cross-language.yml'
     );
 
     for (const [jobName, timeout] of Object.entries(expectedTimeouts)) {
@@ -351,6 +359,53 @@ describe('CI timeout policy', () => {
 const MAX_BUDGET_SHARE_PERCENT = 70;
 
 describe('CI execution budgets', () => {
+  it('keeps every cross-language matrix group within its runner backstop', () => {
+    const groups = crossLanguageWorkflow.matchAll(
+      /^ {10}- group: ([\w-]+)\n {12}budget: (\d+)$/gm
+    );
+    const backstop = getTimeoutMinutes(crossLanguageWorkflow, 'check');
+    expect(backstop).toBe(35);
+    const budgets = Array.from(groups, ([, group, seconds]) => {
+      const workflow = crossLanguageWorkflow.replace(
+        'CHECK_BUDGET: ${{ matrix.budget }}',
+        `CHECK_BUDGET: ${seconds}`
+      );
+      const steps = getStepBudgetSeconds(workflow, 'check');
+      expect(steps.length).toBe(2);
+      expect(
+        getConcurrentBudgetSeconds(steps) * 100 <=
+          backstop * 60 * MAX_BUDGET_SHARE_PERCENT
+      ).toBe(true);
+      return group;
+    });
+    expect(budgets).toEqual([
+      'rosetta-core',
+      'rosetta-binaries',
+      'rosetta-loops',
+      'rosetta-countdown',
+      'rosetta-cubes',
+      'rosetta-newline-omission',
+      'rosetta-standard-error',
+      'rosetta-loop-control',
+      'rosetta-loop-continue',
+      'rosetta-loop-break',
+      'rosetta-loop-break-jvm',
+      'rosetta-arithmetic',
+      'rosetta-sum-of-squares',
+      'controlled-length',
+      'controlled-gcd',
+      'controlled-arithmetic',
+      'controlled-sum-of-squares',
+      'controlled-loops-for',
+      'controlled-loop-variants',
+      'controlled-loop-continue',
+      'controlled-loop-break',
+      'file-io-sources',
+      'file-io-binaries',
+      'portable',
+    ]);
+  });
+
   it('lets publish and Docker waits complete their default propagation window', async () => {
     let publishWaitSeconds = 0;
     await waitForVersionOnRegistry({
@@ -380,13 +435,14 @@ describe('CI execution budgets', () => {
   });
 
   it('allows a cold dependency install before running native translations', () => {
-    const budget = getStepBudgetSeconds(
-      releaseWorkflow,
-      'native-translation'
-    ).find(
-      (entry) => entry.label === 'Native translation dependency installation'
+    const toolchains = readFileSync(
+      '.github/actions/setup-native-toolchains/action.yml',
+      'utf8'
     );
-    expect(budget?.seconds).toBeGreaterThan(60);
+    const budget = toolchains.match(
+      /run-with-budget-warning\.sh (\d+) "Native translation dependency installation"/
+    )?.[1];
+    expect(Number(budget)).toBeGreaterThan(60);
   });
 
   it('keeps every declared step budget under the job backstop', () => {
@@ -406,6 +462,8 @@ describe('CI execution budgets', () => {
       'instant-release',
       'native-translation',
       'release',
+      'rosetta-conformance',
+      'rosetta-inventory',
       'test',
       'translation',
     ]);

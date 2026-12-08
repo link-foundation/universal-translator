@@ -17,8 +17,10 @@ use super::machine_reader_shared::{
     Result, decode_bytes, group, integer, leading_comments, pattern_regex, procedure, program,
     read_error, trimmed_lines,
 };
-use super::machine_reader_shared::{machine_types, real_arithmetic, real_bits, typed_procedure};
-use super::machine_reals::native_source;
+use super::machine_reader_shared::{
+    machine_types, merge_slot_types, real_arithmetic, real_bits, typed_procedure,
+};
+use super::machine_reals::{native_source, opposite};
 use crate::emission_map::{
     Origins, active_origins, clone_source_line, current, line_origins, register_instructions,
 };
@@ -46,23 +48,38 @@ fn llvm_arithmetic(operation: &str) -> &'static str {
     }
 }
 
-/// The bytes of a constant string, without the zero byte that ends it.
-fn llvm_string(body: &str) -> String {
+const PUTS_DECLARATION: &str = "declare i32 @puts(ptr)";
+const PRINTF_DECLARATION: &str = "declare i32 @printf(ptr, ...)";
+const RANDOM_DECLARATION: &str = "declare i64 @ut_host_random_below(i64)";
+const STDERR_DECLARATION: &str = "declare void @ut_host_print_error_text(ptr, i64)";
+const GLOBAL_NAME: &str = r"[-A-Za-z$._][-A-Za-z0-9$._]*";
+
+fn llvm_string_bytes(body: &str) -> Option<Vec<u8>> {
     let source = body.as_bytes();
-    let mut bytes: Vec<u8> = Vec::new();
+    let mut bytes = Vec::new();
     let mut index = 0;
     while index < source.len() {
-        if source[index] == b'\\' {
-            let digits = body.get(index + 1..index + 3).unwrap_or("");
-            bytes.push(u8::from_str_radix(digits, 16).unwrap_or(0));
-            index += 3;
-        } else {
-            bytes.push(source[index]);
-            index += 1;
+        match source[index] {
+            b'\\' if source.get(index + 1) == Some(&b'\\') => {
+                bytes.push(b'\\');
+                index += 2;
+            }
+            b'\\' => {
+                let digits = body.get(index + 1..index + 3)?;
+                if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    return None;
+                }
+                bytes.push(u8::from_str_radix(digits, 16).ok()?);
+                index += 3;
+            }
+            byte if (b' '..=b'~').contains(&byte) && byte != b'"' => {
+                bytes.push(byte);
+                index += 1;
+            }
+            _ => return None,
         }
     }
-    bytes.pop();
-    decode_bytes(&bytes)
+    Some(bytes)
 }
 
 fn llvm_texts(lines: &[String]) -> HashMap<String, String> {
@@ -75,25 +92,73 @@ fn llvm_texts(lines: &[String]) -> HashMap<String, String> {
             let found = header.captures(line)?;
             let inner = line.strip_suffix('"')?;
             let start = inner.rfind(" c\"").filter(|&at| at >= found[0].len())?;
-            Some((
-                group(&found, 1).to_owned(),
-                llvm_string(&inner[start + 3..]),
-            ))
+            let mut bytes = llvm_string_bytes(&inner[start + 3..])?;
+            bytes.pop();
+            Some((group(&found, 1).to_owned(), decode_bytes(&bytes)))
         })
         .collect()
 }
 
+fn llvm_byte_constants(lines: &[String]) -> HashMap<String, Vec<u8>> {
+    let constant = pattern_regex(&format!(
+        r#"^@({GLOBAL_NAME}) = private (?:unnamed_addr )?constant \[(\d+) x i8\] c"(.*)"(?:, align [1-9]\d*)?$"#
+    ));
+    lines
+        .iter()
+        .filter_map(|line| {
+            let found = constant.captures(line)?;
+            let size = group(&found, 2).parse::<usize>().ok()?;
+            let bytes = llvm_string_bytes(group(&found, 3))?;
+            (size == bytes.len()).then(|| (group(&found, 1).to_owned(), bytes))
+        })
+        .collect()
+}
+
+struct LlvmConstants {
+    texts: HashMap<String, String>,
+    bytes: HashMap<String, Vec<u8>>,
+    puts: bool,
+    printf: bool,
+    random: bool,
+    stderr: bool,
+}
+
+impl LlvmConstants {
+    fn c_string(&self, label: &str) -> Option<&str> {
+        let bytes = self.bytes.get(label)?;
+        let end = bytes.iter().position(|&byte| byte == 0)?;
+        std::str::from_utf8(&bytes[..end]).ok()
+    }
+
+    fn error_text(&self, arguments: &str) -> Option<&str> {
+        let pattern = pattern_regex(&format!(r"^ptr @({GLOBAL_NAME}), i64 (\d+)$"));
+        let found = pattern.captures(arguments).filter(|_| self.stderr)?;
+        let length = group(&found, 2).parse::<usize>().ok()?;
+        let bytes = self.bytes.get(group(&found, 1))?.get(..length)?;
+        std::str::from_utf8(bytes).ok()
+    }
+}
+
+const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
+const BLOCK_LABEL: &str = r"^([-A-Za-z0-9$._]+):(?:\s*;.*)?$";
+const JUMP: &str = r"^br label %([-A-Za-z0-9$._]+)$";
+const CONDITIONAL_JUMP: &str =
+    r"^br i1 (\S+), label %([-A-Za-z0-9$._]+), label %([-A-Za-z0-9$._]+)$";
+
 /// How often each temporary is used.
 fn use_counts(lines: &[String]) -> HashMap<String, i64> {
-    let temporary = pattern_regex(r"%t\.\d+");
-    let definition = pattern_regex(r"^(%t\.\d+) = ");
+    let reference = pattern_regex(LOCAL_NAME);
+    let definition = pattern_regex(&format!("^{LOCAL_NAME} = "));
     let mut uses: HashMap<String, i64> = HashMap::new();
     for line in lines {
-        for found in temporary.find_iter(line) {
-            *uses.entry(found.as_str().to_owned()).or_insert(0) += 1;
+        if line.starts_with(';') {
+            continue;
         }
-        if let Some(found) = definition.captures(line) {
-            *uses.entry(group(&found, 1).to_owned()).or_insert(0) -= 1;
+        let operands = definition
+            .find(line)
+            .map_or(line.as_str(), |found| &line[found.end()..]);
+        for found in reference.find_iter(operands) {
+            *uses.entry(found.as_str().to_owned()).or_insert(0) += 1;
         }
     }
     uses
@@ -158,6 +223,7 @@ enum Line {
     Store,
     CallVoid,
     Print,
+    Puts,
     Branch,
     ConditionalBranch,
     ReturnNothing,
@@ -167,7 +233,7 @@ enum Line {
 }
 
 fn line_rules() -> Vec<(Line, Regex)> {
-    let named = |pattern: &str| pattern_regex(&format!(r"^(%t\.\d+) = {pattern}$"));
+    let named = |pattern: &str| pattern_regex(&format!("^({LOCAL_NAME}) = {pattern}$"));
     vec![
         (Line::ToReal, named(r"sitofp i64 (\S+) to double")),
         (Line::RealNegate, named(r"fneg double (\S+)")),
@@ -194,7 +260,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
         ),
         (
             Line::CallValue,
-            named(r"call (?:i64|double|ptr) @(\w+)\((.*)\)"),
+            named(r"call (i64|double|ptr) @(\w+)\((.*)\)"),
         ),
         (
             Line::Store,
@@ -205,24 +271,82 @@ fn line_rules() -> Vec<(Line, Regex)> {
             Line::Print,
             pattern_regex(r"^call i32 \(ptr, \.\.\.\) @printf\((.*)\)$"),
         ),
-        (Line::Branch, pattern_regex(r"^br label %(\S+)$")),
         (
-            Line::ConditionalBranch,
-            pattern_regex(r"^br i1 (\S+), label %(\S+), label %\S+$"),
+            Line::Puts,
+            pattern_regex(&format!(r"^call i32 @puts\(ptr @({GLOBAL_NAME})\)$")),
         ),
+        (Line::Branch, pattern_regex(JUMP)),
+        (Line::ConditionalBranch, pattern_regex(CONDITIONAL_JUMP)),
         (Line::ReturnNothing, pattern_regex(r"^ret (?:void|i32 0)$")),
         (
             Line::ReturnValue,
             pattern_regex(r"^ret (?:i64|double) (\S+)$"),
         ),
         (Line::Unreachable, pattern_regex(r"^unreachable$")),
-        (Line::Label, pattern_regex(r"^([\w.]+):$")),
+        (Line::Label, pattern_regex(BLOCK_LABEL)),
     ]
+}
+
+#[derive(Default)]
+struct BranchLayout<'a> {
+    branches: HashMap<usize, (&'a str, bool)>,
+    destinations: HashSet<&'a str>,
+    fallthroughs: HashSet<&'a str>,
+}
+
+fn branch_layout(lines: &[String]) -> Result<BranchLayout<'_>> {
+    let conditional_jump = pattern_regex(CONDITIONAL_JUMP);
+    let jump = pattern_regex(JUMP);
+    let label = pattern_regex(BLOCK_LABEL);
+    let mut layout = BranchLayout::default();
+    for (index, line) in lines.iter().enumerate() {
+        let Some(branch) = conditional_jump
+            .captures(line)
+            .or_else(|| jump.captures(line))
+        else {
+            continue;
+        };
+        let next = lines[index + 1..]
+            .iter()
+            .find(|line| !line.starts_with(';'))
+            .and_then(|line| label.captures(line))
+            .and_then(|found| found.get(1).map(|name| name.as_str()));
+        if branch.len() == 2 {
+            let target = branch.get(1).expect("jump target").as_str();
+            if next == Some(target) {
+                layout.fallthroughs.insert(target);
+            } else {
+                layout.destinations.insert(target);
+                layout.branches.insert(index, (target, false));
+            }
+            continue;
+        }
+        let when_true = branch.get(2).expect("true branch target").as_str();
+        let when_false = branch.get(3).expect("false branch target").as_str();
+        if when_true == when_false {
+            return Err(read_error("llvm", line, "both branch targets are the same"));
+        }
+        let (target, inverted, fallthrough) = match next {
+            Some(next) if next == when_true => (when_false, true, next),
+            Some(next) if next == when_false => (when_true, false, next),
+            _ => {
+                return Err(read_error(
+                    "llvm",
+                    line,
+                    "neither branch target immediately follows the comparison",
+                ));
+            }
+        };
+        layout.branches.insert(index, (target, inverted));
+        layout.destinations.insert(target);
+        layout.fallthroughs.insert(fallthrough);
+    }
+    Ok(layout)
 }
 
 struct LlvmBody<'a> {
     lines: &'a [String],
-    texts: &'a HashMap<String, String>,
+    constants: &'a LlvmConstants,
     slots: &'a HashMap<String, usize>,
     parameters: &'a HashSet<String>,
     uses: HashMap<String, i64>,
@@ -234,19 +358,21 @@ struct LlvmBody<'a> {
     code: Vec<Instruction>,
     code_origins: Vec<(usize, Origins)>,
     pending_origins: Origins,
+    layout: BranchLayout<'a>,
+    entry_line: Option<usize>,
     index: usize,
 }
 
 impl<'a> LlvmBody<'a> {
     fn new(
         lines: &'a [String],
-        texts: &'a HashMap<String, String>,
+        constants: &'a LlvmConstants,
         slots: &'a HashMap<String, usize>,
         parameters: &'a HashSet<String>,
-    ) -> Self {
-        LlvmBody {
+    ) -> Result<Self> {
+        Ok(LlvmBody {
             lines,
-            texts,
+            constants,
             slots,
             parameters,
             uses: use_counts(lines),
@@ -258,8 +384,10 @@ impl<'a> LlvmBody<'a> {
             code: Vec::new(),
             code_origins: Vec::new(),
             pending_origins: Vec::new(),
+            layout: branch_layout(lines)?,
+            entry_line: lines.iter().position(|line| !line.starts_with(';')),
             index: 0,
-        }
+        })
     }
 
     fn push(&mut self, instruction: Instruction) {
@@ -429,7 +557,50 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
+    fn call_value(&mut self, name: &str, ty: &str, callee: &str, args: &str) -> Result<()> {
+        if callee == "ut_host_random_below" {
+            if !self.constants.random
+                || ty != "i64"
+                || !pattern_regex(r"^i64 -?\d+$").is_match(args)
+            {
+                return Err(read_error(
+                    "llvm",
+                    args,
+                    "invalid native random draw signature",
+                ));
+            }
+            // Delaying the SSA value to its use must not move this draw
+            // across effects or control flow.
+            if let Some(&uses) = self.uses.get(name).filter(|&&uses| uses != 0) {
+                let consumer = pattern_regex(&format!(
+                    r"^(?:store i64 ({LOCAL_NAME}), ptr {LOCAL_NAME}\.addr|call i32 \(ptr, \.\.\.\) @printf\(ptr @{GLOBAL_NAME}, i64 ({LOCAL_NAME})\))$"
+                ));
+                let consumed = self
+                    .lines
+                    .get(self.index + 1)
+                    .and_then(|line| consumer.captures(line))
+                    .and_then(|found| found.get(1).or_else(|| found.get(2)));
+                if uses != 1 || consumed.map(|found| found.as_str()) != Some(name) {
+                    return Err(read_error(
+                        "llvm",
+                        name,
+                        "random draw needs an immediate consumer",
+                    ));
+                }
+            }
+        }
+        let node = self.call_node(callee, args)?;
+        self.define(name, node)
+    }
+
     fn call_node(&self, name: &str, arguments: &str) -> Result<Node> {
+        if name == "ut_host_print_error_text" {
+            return Err(read_error(
+                "llvm",
+                arguments,
+                "standard error host call returns void",
+            ));
+        }
         let args = argument_list(arguments);
         if name == "ut_host_text_value" {
             let constant = match args.as_slice() {
@@ -437,7 +608,7 @@ impl<'a> LlvmBody<'a> {
                     let label = argument_value(address).strip_prefix('@');
                     let bytes = argument_value(length).parse::<usize>().ok();
                     label
-                        .and_then(|label| self.texts.get(label))
+                        .and_then(|label| self.constants.texts.get(label))
                         .filter(|text| Some(text.len()) == bytes)
                 }
                 _ => None,
@@ -452,7 +623,9 @@ impl<'a> LlvmBody<'a> {
             .collect::<Result<Vec<_>>>()?;
         Ok(if name == "ut_host_print_text_value" && values.len() == 1 {
             Node::PrintTextValue(values.into_iter().next().expect("one argument"))
-        } else if let Some(operation) = name.strip_prefix("ut_host_").and_then(HostIo::from_name)
+        } else if let Some(operation) = name
+            .strip_prefix("ut_host_")
+            .and_then(HostIo::from_native_name)
             && operation.parameters() == values.len()
         {
             Node::HostIo(operation, values)
@@ -515,10 +688,9 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
-    fn branch(&mut self, target: &str) -> Result<()> {
+    fn branch(&mut self) -> Result<()> {
         self.flush_spills()?;
-        let next = format!("{target}:");
-        if self.lines.get(self.index + 1) != Some(&next) {
+        if let Some(&(target, _)) = self.layout.branches.get(&self.index) {
             self.push(Instruction::Jump(target.to_owned()));
         } else {
             self.pending_origins.extend(current());
@@ -526,7 +698,7 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
-    fn conditional_branch(&mut self, condition: &str, target: &str) -> Result<()> {
+    fn conditional_branch(&mut self, condition: &str) -> Result<()> {
         let mut origins = current();
         origins.extend(self.def_origins.get(condition).cloned().unwrap_or_default());
         let _origin = active_origins(origins);
@@ -537,24 +709,60 @@ impl<'a> LlvmBody<'a> {
         };
         self.emit_operand(&left)?;
         self.emit_operand(&right)?;
+        let (target, inverted) = self.layout.branches[&self.index];
         self.push(match when {
-            Some(when) => Instruction::CompareRealJump(relation, target.to_owned(), when),
-            None => Instruction::CompareJump(relation, target.to_owned()),
+            Some(when) => {
+                Instruction::CompareRealJump(relation, target.to_owned(), when ^ inverted)
+            }
+            None => Instruction::CompareJump(
+                if inverted {
+                    opposite(relation)
+                } else {
+                    relation
+                },
+                target.to_owned(),
+            ),
         });
         Ok(())
     }
 
-    fn print(&mut self, text: &str) -> Result<()> {
-        let parts: Vec<&str> = text.split(", ").collect();
-        if parts[0] == "ptr @integer_format" {
-            let operand = self.operand(argument_value(parts.get(1).copied().unwrap_or("")))?;
-            self.emit_operand(&operand)?;
-            self.push(Instruction::PrintInteger);
-        } else if parts[0] == "ptr @text_format" {
-            let key = parts.get(1).and_then(|part| part.get(5..)).unwrap_or("");
-            let text = self.texts.get(key).cloned().unwrap_or_default();
-            self.push(Instruction::PrintText(text));
-        } else {
+    fn c_string(&self, argument: &str) -> Option<&str> {
+        let label = argument.strip_prefix("ptr @")?;
+        self.constants.c_string(label)
+    }
+
+    fn print(&mut self, line: &str, arguments: &str) -> Result<()> {
+        let unsupported = || read_error("llvm", line, "unsupported printf format or arguments");
+        let arguments = argument_list(arguments);
+        let (address, args) = arguments.split_first().ok_or_else(unsupported)?;
+        let format = match self.constants.printf {
+            true => self.c_string(address).ok_or_else(unsupported)?,
+            false => return Err(unsupported()),
+        };
+        let trailing_newline = format.ends_with('\n');
+        let conversion = format.strip_suffix('\n').unwrap_or(format);
+        match (conversion, args) {
+            ("%lld", [value]) => {
+                let operand = self.operand(value.strip_prefix("i64 ").ok_or_else(unsupported)?)?;
+                self.emit_operand(&operand)?;
+                self.push(Instruction::PrintInteger);
+            }
+            ("%s", [value]) => {
+                let text = self.c_string(value).ok_or_else(unsupported)?.to_owned();
+                self.push(Instruction::PrintText(text));
+            }
+            (_, []) if !format.contains('%') => {
+                let instruction = if format == "\n" {
+                    Instruction::PrintNewline
+                } else {
+                    Instruction::PrintText(format.to_owned())
+                };
+                self.push(instruction);
+                return Ok(());
+            }
+            _ => return Err(unsupported()),
+        }
+        if trailing_newline {
             self.push(Instruction::PrintNewline);
         }
         Ok(())
@@ -623,10 +831,7 @@ impl<'a> LlvmBody<'a> {
                 let node = Node::LengthAddress(self.operand(at(2))?);
                 self.define(at(1), node)?;
             }
-            Line::CallValue => {
-                let node = self.call_node(at(2), at(3))?;
-                self.define(at(1), node)?;
-            }
+            Line::CallValue => self.call_value(at(1), at(2), at(3), at(4))?,
             Line::Store => self.store(at(1), at(2))?,
             Line::CallVoid if at(1) == "ut_print_real" => {
                 let value = self.operand(argument_value(at(2)))?;
@@ -634,12 +839,46 @@ impl<'a> LlvmBody<'a> {
                 self.push(Instruction::PrintReal);
             }
             Line::CallVoid => {
+                if at(1) == "ut_host_print_error_text" {
+                    let text = self.constants.error_text(at(2)).ok_or_else(|| {
+                        read_error(
+                            "llvm",
+                            at(0),
+                            "invalid standard error byte range or host declaration",
+                        )
+                    })?;
+                    self.push(Instruction::PrintErrorText(text.to_owned()));
+                    return Ok(());
+                }
+                if at(1) == "ut_host_random_below" {
+                    return Err(read_error(
+                        "llvm",
+                        at(0),
+                        "invalid native random draw signature",
+                    ));
+                }
                 let node = self.call_node(at(1), at(2))?;
                 self.emit(&node)?;
             }
-            Line::Print => self.print(at(1))?,
-            Line::Branch => self.branch(at(1))?,
-            Line::ConditionalBranch => self.conditional_branch(at(1), at(2))?,
+            Line::Print => self.print(at(0), at(1))?,
+            Line::Puts => {
+                let text = self
+                    .constants
+                    .c_string(at(1))
+                    .filter(|_| self.constants.puts)
+                    .map(str::to_owned)
+                    .ok_or_else(|| {
+                        read_error(
+                            "llvm",
+                            at(0),
+                            "puts requires a private UTF-8 constant and the external declaration",
+                        )
+                    })?;
+                self.push(Instruction::PrintText(text));
+                self.push(Instruction::PrintNewline);
+            }
+            Line::Branch => self.branch()?,
+            Line::ConditionalBranch => self.conditional_branch(at(1))?,
             Line::ReturnNothing => self.push(Instruction::ReturnNothing),
             Line::ReturnValue => {
                 let operand = self.operand(at(1))?;
@@ -648,8 +887,13 @@ impl<'a> LlvmBody<'a> {
             }
             Line::Unreachable => {}
             Line::Label => {
-                if !pattern_regex(r"^(entry|next|dead)\.\d+$").is_match(at(1)) {
-                    self.push(Instruction::Label(at(1).into()));
+                let label = at(1);
+                if self.entry_line != Some(self.index)
+                    && (self.layout.destinations.contains(label)
+                        || (!self.layout.fallthroughs.contains(label)
+                            && !pattern_regex(r"^(entry|next|dead)\.\d+$").is_match(label)))
+                {
+                    self.push(Instruction::Label(label.into()));
                 } else {
                     self.attach_last(current());
                 }
@@ -687,48 +931,61 @@ fn read_llvm_function(
     header: &Captures,
     comments: Vec<String>,
     lines: &[String],
-    texts: &HashMap<String, String>,
+    constants: &LlvmConstants,
 ) -> Result<Procedure> {
     let result = group(header, 1);
     let name = group(header, 2);
     let parameter_list = group(header, 3);
     let host_entry = name == "main" && parameter_list == "i32 %argc, ptr %argv";
-    let parameters: Vec<String> = argument_list(if host_entry { "" } else { parameter_list })
-        .into_iter()
+    let declarations = argument_list(if host_entry { "" } else { parameter_list });
+    let parameters: HashSet<String> = declarations
+        .iter()
         .map(|item| argument_value(item).to_owned())
         .collect();
-    let slot = pattern_regex(r"^%(.+)\.addr = alloca \w+$");
+    let array_parameters: HashSet<&str> = declarations
+        .iter()
+        .filter_map(|item| item.strip_prefix("ptr %"))
+        .collect();
+    let slot = pattern_regex(r"^%(.+)\.addr = alloca (\w+)$");
     let alloca = pattern_regex(r"^%\S+ = alloca \w+$");
     let mut slots: HashMap<String, usize> = HashMap::new();
     let mut slot_names: Vec<String> = Vec::new();
+    let mut slot_types = Vec::new();
     let mut body: Vec<String> = Vec::new();
     for line in lines {
         if let Some(found) = slot.captures(line) {
-            slots.insert(group(&found, 1).to_owned(), slots.len());
-            slot_names.push(group(&found, 1).to_owned());
-        } else if !alloca.is_match(line)
+            let binding = group(&found, 1);
+            slots.insert(binding.to_owned(), slots.len());
+            slot_names.push(binding.to_owned());
+            let kind = match group(&found, 2) {
+                "double" => "real",
+                "ptr" if array_parameters.contains(binding) => "array",
+                _ => "",
+            };
+            slot_types.push(kind.to_owned());
+        } else if !line.is_empty()
+            && !alloca.is_match(line)
             && !(host_entry && line == "call void @ut_host_start(i32 %argc, ptr %argv)")
         {
             body.push(clone_source_line(line));
         }
     }
-    let set: HashSet<String> = parameters.iter().cloned().collect();
     let (mut return_type, types) = machine_types(&mut body);
     if return_type.is_empty() && result == "double" {
         return_type = "real".into();
     }
-    let code = LlvmBody::new(&body, texts, &slots, &set).read()?;
+    let code = LlvmBody::new(&body, constants, &slots, &parameters)?.read()?;
     Ok(typed_procedure(
         procedure(
             name.to_owned(),
-            parameters.len(),
+            declarations.len(),
             slot_names,
             matches!(result, "i64" | "double"),
             comments,
             code,
         ),
         return_type,
-        types,
+        merge_slot_types(slot_types, types),
     ))
 }
 
@@ -736,8 +993,15 @@ fn read_llvm_function(
 pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
     let source = native_source(source, "llvm");
     let lines = trimmed_lines(&source);
-    let (comments, rest) = leading_comments(&lines, ";", r"^declare i32 @printf");
-    let texts = llvm_texts(&rest);
+    let (comments, rest) = leading_comments(&lines, ";", r"^(?:@|declare |define )");
+    let constants = LlvmConstants {
+        texts: llvm_texts(&rest),
+        bytes: llvm_byte_constants(&rest),
+        puts: rest.iter().any(|line| line == PUTS_DECLARATION),
+        printf: rest.iter().any(|line| line == PRINTF_DECLARATION),
+        random: rest.iter().any(|line| line == RANDOM_DECLARATION),
+        stderr: rest.iter().any(|line| line == STDERR_DECLARATION),
+    };
     let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
@@ -758,7 +1022,7 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
                 &found,
                 std::mem::take(&mut pending),
                 &rest[index + 1..end],
-                &texts,
+                &constants,
             )?);
             index = end;
         } else if !line.is_empty() {

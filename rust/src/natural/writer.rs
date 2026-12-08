@@ -302,10 +302,12 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
                 .with("arguments", expression.node_list("arguments")),
             language,
         ),
-        kind if let Some(operation) = crate::meta::text_operations::operation(kind) => write_call(
-            &expression.clone().with("callee", operation.natural),
-            language,
-        ),
+        kind if let Some(operation) = crate::meta::runtime_operations::operation(kind) => {
+            write_call(
+                &expression.clone().with("callee", operation.natural),
+                language,
+            )
+        }
         // An empty array is a new array of no zeros: no template lists nothing.
         "ArrayLiteral" => {
             let elements = expression.nodes("elements");
@@ -555,11 +557,15 @@ impl Writer<'_> {
                 ]);
                 self.sentence(depth, "set-element", &slots, false)
             }
-            "Print" => {
-                let key = if statement.flag("newline").unwrap_or(false) {
-                    "print-line"
-                } else {
-                    "print"
+            "Print" | "PrintError" => {
+                let key = match (
+                    statement.is("PrintError"),
+                    statement.flag("newline").unwrap_or(false),
+                ) {
+                    (true, true) => "print-error-line",
+                    (true, false) => "print-error",
+                    (false, true) => "print-line",
+                    (false, false) => "print",
                 };
                 let value = self.expression(statement.node("value"))?;
                 self.sentence(depth, key, &Slots::from([("value", value)]), false)
@@ -607,6 +613,12 @@ impl Writer<'_> {
                     false,
                 )
             }
+            "LoopControl" => self.sentence(
+                depth,
+                &format!("{}-loop", statement.str("action").unwrap_or_default()),
+                &Slots::new(),
+                false,
+            ),
             "If" => self.conditional(statement, depth, "if"),
             "While" => {
                 let condition = self.expression(statement.node("condition"))?;
@@ -619,15 +631,21 @@ impl Writer<'_> {
                 self.block(statement.node("body"), depth + 1)
             }
             "CountingLoop" => {
-                // Natural languages count up to the last value, not past it.
-                let end = child(statement, "end")?.clone();
-                let last = subtract(end, number(1.0));
-                let slots = Slots::from([
+                let end = child(statement, "end")?;
+                let mut slots = Slots::from([
                     ("variable", self.name(statement.str("variable"))),
                     ("start", self.expression(statement.node("start"))?),
-                    ("last", self.expression(Some(&last))?),
                 ]);
-                self.sentence(depth, "for", &slots, true)?;
+                let key = if let Some(step) = statement.node("step") {
+                    slots.insert("end", self.expression(Some(end))?);
+                    slots.insert("step", self.expression(Some(step))?);
+                    "for-stepped"
+                } else {
+                    let last = subtract(end.clone(), number(1.0));
+                    slots.insert("last", self.expression(Some(&last))?);
+                    "for"
+                };
+                self.sentence(depth, key, &slots, true)?;
                 self.block(statement.node("body"), depth + 1)
             }
             "ForEach" => {

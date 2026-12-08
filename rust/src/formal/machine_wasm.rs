@@ -21,12 +21,45 @@ const REAL_OPERANDS: [&str; 4] = [
     "f64.reinterpret_i64",
 ];
 use super::lowering::{Instruction, LoweredProgram, Procedure};
+use super::machine_io::HostIo;
 use super::machine_shared::{
     all_functions, comments, creates_arrays, label_names, printable, returns_by_name,
 };
 use crate::meta::{GrammarError, format_number};
 
 type Result<T> = std::result::Result<T, GrammarError>;
+
+// Private signatures carry a stack-neutral text annotation through plain wat2wasm.
+pub(super) const WASM_TEXT_SIGNATURE_MARKER: i64 = i64::MIN;
+
+pub(super) fn text_signature_lines(
+    parameter_count: usize,
+    return_type: &str,
+    slot_types: &[String],
+) -> Vec<String> {
+    let entries: Vec<_> = (return_type == "text")
+        .then_some(0)
+        .into_iter()
+        .chain(
+            slot_types
+                .iter()
+                .take(parameter_count)
+                .enumerate()
+                .filter_map(|(slot, name)| (name == "text").then_some(slot + 1)),
+        )
+        .collect();
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = vec![
+        format!("i64.const {WASM_TEXT_SIGNATURE_MARKER}"),
+        "drop".into(),
+    ];
+    for entry in std::iter::once(entries.len()).chain(entries) {
+        lines.extend([format!("i32.const {entry}"), "drop".into()]);
+    }
+    lines
+}
 
 fn wat_relation(relation: &str) -> &'static str {
     match relation {
@@ -357,8 +390,13 @@ impl<'a> WatFunction<'a> {
                     .to_vec()
             }
             Instruction::Return | Instruction::ReturnNothing => vec!["return".into()],
+            Instruction::Trap => vec!["unreachable".into()],
             Instruction::PrintText(text) => {
                 self.literal_text(text, "print_text");
+                Vec::new()
+            }
+            Instruction::PrintErrorText(text) => {
+                self.literal_text(text, "ut.print_error_text");
                 Vec::new()
             }
             Instruction::TextValue(text) => {
@@ -417,7 +455,7 @@ impl<'a> WatFunction<'a> {
         }
         if matches!(
             instruction,
-            Instruction::Return | Instruction::ReturnNothing
+            Instruction::Return | Instruction::ReturnNothing | Instruction::Trap
         ) {
             self.terminated = true;
         }
@@ -496,6 +534,11 @@ impl<'a> WatFunction<'a> {
                 .into_iter()
                 .map(|line| format!("    {line}")),
         );
+        lines.extend(
+            text_signature_lines(item.parameter_count, &item.return_type, &item.slot_types)
+                .into_iter()
+                .map(|line| format!("    {line}")),
+        );
         lines.extend(prologue.into_iter().map(|line| format!("    {line}")));
         lines.extend(self.body);
         if self.dispatch {
@@ -568,14 +611,11 @@ fn host_imports(program: &LoweredProgram) -> BTreeMap<&'static str, String> {
             Instruction::PrintTextValue => {
                 imports.insert("print_text_value", "(param i64)".to_owned());
             }
+            Instruction::PrintErrorText(_) => {
+                imports.insert("print_error_text", "(param i32 i32)".to_owned());
+            }
             Instruction::HostIo(op) => {
-                let parameters = op.parameters();
-                let arguments = if parameters == 0 {
-                    String::new()
-                } else {
-                    format!("(param{}) ", " i64".repeat(parameters))
-                };
-                imports.insert(op.name(), format!("{arguments}(result i64)"));
+                imports.insert(op.name(), op.wat_signature());
             }
             _ => {}
         }
@@ -590,9 +630,10 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         .map(|item| WatFunction::new(item, &calls, &mut texts).write())
         .collect();
     let imports = host_imports(program);
-    let text_arrays =
-        imports.contains_key("read_file_lines") || imports.contains_key("process_arguments");
-    let arrays = creates_arrays(program) || text_arrays;
+    let host_arrays = ["read_file_lines", "process_arguments", "read_file_bytes"]
+        .iter()
+        .any(|name| imports.contains_key(name));
+    let arrays = creates_arrays(program) || host_arrays;
     let heap = texts.size.div_ceil(8) * 8;
     let mut lines: SourceLines = comments(";;", &program.comments, "");
     if !program.comments.is_empty() {
@@ -611,8 +652,9 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         .map(String::from),
     );
     for (name, signature) in imports {
+        let external = HostIo::from_wat_name(name).map_or(name, HostIo::wat_import);
         lines.push(format!(
-            "  (import \"env\" \"{name}\" (func $ut.{name} {signature}))"
+            "  (import \"env\" \"{external}\" (func $ut.{name} {signature}))"
         ));
     }
     lines.push("  (memory (export \"memory\") 256)".into());
@@ -622,7 +664,7 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
     if arrays {
         lines.push(format!("  (global $heap (mut i32) (i32.const {heap}))"));
     }
-    if text_arrays {
+    if host_arrays {
         lines.push("  (export \"array_heap\" (global $heap))".into());
         lines.push("  (export \"allocate_array\" (func $new_array))".into());
     }

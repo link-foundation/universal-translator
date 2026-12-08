@@ -14,36 +14,42 @@ const names = {
   pascal: 'RealText',
   ada: 'Real_Text',
   lean: 'realText',
+  c: 'ut_real_text',
+  cpp: 'ut_real_text',
+  d: 'ut_real_text',
+  r: 'ut_real_text',
+  matlab: 'ut_real_text',
 };
+const binary64Name = 'ut_binary64';
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 
 // The routine in a source text: its comment line and its heading, at any
 // indentation, with the name it has there.
-function declarations(id) {
-  const [comment, heading] = routines[id].split('\n');
+function declarations(routine, name) {
+  const [comment, heading] = routine.split('\n');
   const [before] = heading.split('$TEXT$');
   return new RegExp(
-    `^[ \\t]*${escaped(comment)}\\r?\\n[ \\t]*${escaped(before)}(${names[id]}[0-9]*)\\b`,
+    `^[ \\t]*${escaped(comment)}\\r?\\n[ \\t]*${escaped(before)}(${name}[0-9]*)\\b`,
     'gmu'
   );
 }
 
 // Blank out each routine the writer emitted, so that the parser reads the
 // program alone, and tell which names call it.
-export function realPrintingSource(source, syntax) {
+function runtimeSource(source, syntax, routine, name) {
   const bindings = [];
   const definitions = [];
   let masked = source;
-  if (routines[syntax.id]) {
-    for (const match of source.matchAll(declarations(syntax.id))) {
+  if (routine) {
+    for (const match of source.matchAll(declarations(routine, name))) {
       if (!topLevel(source, match.index, syntax)) {
         continue;
       }
       const end = libraryEnd(
         source,
         match.index,
-        routines[syntax.id].replaceAll('$TEXT$', match[1]),
+        routine.replaceAll('$TEXT$', match[1]),
         syntax
       );
       if (end === undefined) {
@@ -62,12 +68,22 @@ export function realPrintingSource(source, syntax) {
   return { source: masked, bindings, definitions };
 }
 
+export function realPrintingSource(source, syntax) {
+  const id = syntax.family ?? syntax.id;
+  return runtimeSource(source, syntax, routines[id], names[id]);
+}
+
+export function binary64Source(source, syntax) {
+  const routine = syntax.id === 'd' ? routines['d-binary64'] : undefined;
+  return runtimeSource(source, syntax, routine, binary64Name);
+}
+
 // The names of a program as one spelling: Fortran, Pascal and Ada do not
 // tell a capital from a small letter.
 const spelling = (syntax) => (name) =>
   syntax?.caseInsensitive ? name.toLowerCase() : name;
 
-function namesOf(program, spelled) {
+export function namesOf(program, spelled) {
   const used = new Set();
   const add = (name) => used.add(spelled(name.split('.')[0]));
   walk(program, (current) => {
@@ -90,6 +106,36 @@ function namesOf(program, spelled) {
   return used;
 }
 
+export function recognizeBinary64(program) {
+  const { binary64Bindings, ...rest } = program;
+  if (!binary64Bindings?.length) {
+    return program;
+  }
+  const bindings = new Set(binary64Bindings);
+  const read = rewrite(rest, (current) =>
+    current.kind === 'Call' &&
+    bindings.has(current.callee) &&
+    current.arguments.length === 1
+      ? current.arguments[0]
+      : current
+  );
+  const used = namesOf(read, (name) => name);
+  if (binary64Bindings.some((name) => used.has(name))) {
+    throw new Error('D binary64 routine is redefined or used as a value');
+  }
+  return read;
+}
+
+const plain = (name) => name.toLowerCase().replaceAll('_', '');
+
+function unusedName(base, used) {
+  let name = base;
+  for (let count = 2; used.has(plain(name)); count += 1) {
+    name = `${base}${count}`;
+  }
+  return name;
+}
+
 // `print *, real_text(ratio)` prints the real `ratio`: the routine is how the
 // target spells the print, so the meta program holds the value alone.
 export function recognizeRealPrinting(program, { from } = {}) {
@@ -100,12 +146,19 @@ export function recognizeRealPrinting(program, { from } = {}) {
   const syntax = languageSyntax(from);
   const spelled = spelling(syntax);
   const bindings = new Set(realPrintingBindings.map(spelled));
-  const unwrap = (value) =>
-    value?.kind === 'Call' &&
-    bindings.has(spelled(value.callee)) &&
-    value.arguments.length === 1
-      ? value.arguments[0]
+  const c = (syntax.family ?? syntax.id) === 'c';
+  const unwrap = (value) => {
+    const call = c
+      ? value?.kind === 'Method' && value.name === 'text'
+        ? value.receiver
+        : undefined
       : value;
+    return call?.kind === 'Call' &&
+      bindings.has(spelled(call.callee)) &&
+      call.arguments.length === 1
+      ? call.arguments[0]
+      : value;
+  };
   // Pascal's WriteLn is still a call here; its arguments are what it prints.
   const printCalls = new Set(
     [
@@ -157,13 +210,11 @@ export const withRealPrinting = (Base) =>
       if (!base) {
         return;
       }
-      const plain = (name) => name.toLowerCase().replaceAll('_', '');
       const used = namesOf(program, plain);
-      let name = base;
-      for (let count = 2; used.has(plain(name)); count += 1) {
-        name = `${base}${count}`;
+      this.realPrinter = unusedName(base, used);
+      if (this.id === 'd') {
+        this.binary64Name = unusedName(binary64Name, used);
       }
-      this.realPrinter = name;
     }
 
     program(program) {
@@ -177,11 +228,23 @@ export const withRealPrinting = (Base) =>
         return this.expression(part, parent);
       }
       this.uses.add('real-printing');
+      if (this.id === 'cpp') {
+        this.uses.add('charconv');
+        this.uses.add('cmath');
+        this.uses.add('string');
+      } else if (this.id === 'c') {
+        this.uses.add('math.h');
+        this.uses.add('stdlib.h');
+        this.uses.add('string.h');
+      }
       const name = this.realPrinter ?? names[this.id];
       if (this.id === 'lean') {
         return this.application(name, [part], parent);
       }
       const written = this.expression(part);
+      if (this.id === 'c') {
+        return `${name}(${written}).text`;
+      }
       return this.id === 'ada' ? `${name} (${written})` : `${name}(${written})`;
     }
 
@@ -196,10 +259,24 @@ export const withRealPrinting = (Base) =>
         .split('\n');
     }
 
-    // Pascal and Lean define a routine before the functions that call it.
+    materializeBinary64(operand) {
+      this.uses.add('d-binary64');
+      return `${this.binary64Name ?? binary64Name}(${this.expression(operand)})`;
+    }
+
+    // These targets define a routine before the functions that call it.
     prelude(program) {
       const lines = super.prelude(program);
-      if (['pascal', 'lean'].includes(this.id)) {
+      if (this.uses.has('d-binary64')) {
+        lines.push(
+          ...routines['d-binary64']
+            .replaceAll('$TEXT$', this.binary64Name ?? binary64Name)
+            .trimEnd()
+            .split('\n'),
+          ''
+        );
+      }
+      if (['pascal', 'lean', 'c', 'cpp', 'd', 'r'].includes(this.id)) {
         const routine = this.realPrinterLines();
         if (routine.length) {
           lines.push(...routine, '');

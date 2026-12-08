@@ -1,15 +1,45 @@
-//! Reader for the straight-line i64 subset of the WebAssembly 1.0 binary format.
+//! Reader for a bounded numeric, control flow and static text WebAssembly subset.
 
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine_reader_shared::{Result, integer, procedure, program};
+use super::machine_io::HostIo;
+use super::machine_reader_shared::{
+    MAX_WASM_STATIC_TEXT_BYTES, Result, WASM_PAGE_BYTES, integer, procedure, program,
+    wasm_memory_text,
+};
 use crate::meta::GrammarError;
+
+#[path = "machine_reader_wasm_control.rs"]
+mod control;
+use control::StructuredControl;
+
+#[path = "machine_reader_wasm_dispatch.rs"]
+mod dispatch;
+use dispatch::{Dispatch, requires_zero};
+
+#[path = "machine_reader_wasm_memory.rs"]
+mod memory_operations;
+use memory_operations::{
+    WordMemory, mark_array, memory_initializers, read_copy_immediates, validate_memory,
+};
+
+#[path = "machine_reader_wasm_numeric.rs"]
+mod numeric_operations;
+use numeric_operations::NumericHelpers;
+
+#[path = "machine_reader_wasm_signature.rs"]
+mod signatures;
+use signatures::{Signature, local_slots, read_type, signature};
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
+const MAX_CONTROL_DEPTH: usize = 64;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
+const MAX_MEMORY_PAGES: u64 = 65_536;
 
+#[derive(Clone, Copy)]
 struct Reader<'a> {
     source: &'a [u8],
     offset: usize,
@@ -32,6 +62,14 @@ impl<'a> Reader<'a> {
         let byte = self.source[self.offset];
         self.offset += 1;
         Ok(byte)
+    }
+
+    fn take_if(&mut self, value: u8) -> bool {
+        if self.offset < self.end && self.source[self.offset] == value {
+            self.offset += 1;
+            return true;
+        }
+        false
     }
 
     fn leb(&mut self, bits: u32, signed: bool) -> Result<i128> {
@@ -64,6 +102,24 @@ impl<'a> Reader<'a> {
 
     fn uint(&mut self) -> Result<usize> {
         Ok(self.leb(32, false)? as usize)
+    }
+
+    fn address(&mut self) -> Result<u64> {
+        Ok(u64::from(self.leb(32, true)? as u32))
+    }
+
+    fn real(&mut self) -> Result<f64> {
+        if self.end - self.offset < 8 {
+            return Err(self.error("truncated f64 constant"));
+        }
+        let next = self.offset + 8;
+        let bytes = self.source[self.offset..next].try_into().unwrap();
+        self.offset = next;
+        let value = f64::from_le_bytes(bytes);
+        if !value.is_finite() {
+            return Err(self.error("non-finite f64 constant is unsupported"));
+        }
+        Ok(value)
     }
 
     fn expect(&mut self, value: u8, message: &str) -> Result<()> {
@@ -109,7 +165,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 11]> {
+fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 12]> {
     let mut result = std::array::from_fn(|_| None);
     let mut previous = 0;
     while reader.offset < reader.end {
@@ -119,7 +175,7 @@ fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 11]> {
             content.name()?;
             continue;
         }
-        if id <= previous || !matches!(id, 1 | 2 | 3 | 7 | 10) {
+        if id <= previous || !matches!(id, 1..=7 | 10 | 11) {
             return Err(content.error(format!("unsupported or out-of-order section {id}")));
         }
         result[usize::from(id)] = Some(content);
@@ -140,40 +196,240 @@ fn read_vector<'a, T>(
     Ok(values)
 }
 
-#[derive(Clone, Copy)]
-struct Signature {
-    params: usize,
-    results: usize,
-}
-
-fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
-    reader.expect(0x60, "expected a function type")?;
-    let i64_type =
-        |reader: &mut Reader<'_>| reader.expect(0x7e, "only i64 value types are supported");
-    let params = reader.vector(i64_type)?.len();
-    let results = reader.vector(i64_type)?.len();
-    if results > 1 {
-        return Err(reader.error("multiple function results are unsupported"));
+fn read_numeric_type(
+    reader: &mut Reader<'_>,
+    message: &str,
+    allow_real: bool,
+) -> Result<ValueKind> {
+    match reader.byte()? {
+        0x7f => Ok(Integer32),
+        0x7e => Ok(Integer),
+        0x7c if allow_real => Ok(Real),
+        _ => Err(reader.error(message)),
     }
-    Ok(Signature { params, results })
 }
 
-fn signature(reader: &mut Reader<'_>, types: &[Signature]) -> Result<Signature> {
-    types
-        .get(reader.uint()?)
-        .copied()
-        .ok_or_else(|| reader.error("unknown function type"))
+enum HostImport {
+    PrintInteger(ValueKind),
+    PrintReal,
+    PrintNewline,
+    PrintText,
+    PrintErrorText,
+    TextValue,
+    PrintTextValue,
+    Io(HostIo),
 }
 
-fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<(Signature, Instruction)> {
+fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImport> {
     let module = reader.name()?;
     let field = reader.name()?;
     reader.expect(0, "only function imports are supported")?;
     let signature = signature(reader, types)?;
-    match (module, field, signature.params, signature.results) {
-        ("env", "print_integer", 1, 0) => Ok((signature, Instruction::PrintInteger)),
-        ("env", "print_newline", 0, 0) => Ok((signature, Instruction::PrintNewline)),
+    match (module, field, signature.params.as_slice(), signature.result) {
+        ("env", "print_integer", [kind @ (Integer | Integer32)], None) => {
+            Ok(HostImport::PrintInteger(*kind))
+        }
+        ("env", "print_real", [Real], None) => Ok(HostImport::PrintReal),
+        ("env", "print_newline", [], None) => Ok(HostImport::PrintNewline),
+        ("env", "print_text", [Integer32, Integer32], None) => Ok(HostImport::PrintText),
+        ("env", "print_error_text", [Integer32, Integer32], None) => Ok(HostImport::PrintErrorText),
+        ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
+        ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
+        ("env", _, params, Some(Integer))
+            if let Some(operation) = HostIo::from_wat_name(field)
+                && operation.parameters() == params.len()
+                && params.iter().all(|&kind| kind == Integer) =>
+        {
+            Ok(HostImport::Io(operation))
+        }
         _ => Err(reader.error(format!("unsupported function import {module}.{field}"))),
+    }
+}
+
+fn read_table(reader: &mut Reader<'_>) -> Result<()> {
+    reader.expect(0x70, "only funcref tables are supported")?;
+    let limits = reader.byte()?;
+    if limits > 1 {
+        return Err(reader.error("only 32-bit table limits are supported"));
+    }
+    let minimum = reader.uint()?;
+    if limits == 1 && reader.uint()? < minimum {
+        return Err(reader.error("invalid table limits"));
+    }
+    if minimum > MAX_ITEMS {
+        return Err(reader.error("table exceeds the supported initial size"));
+    }
+    Ok(())
+}
+
+fn read_memory(reader: &mut Reader<'_>) -> Result<u64> {
+    let limits = reader.byte()?;
+    if limits > 1 {
+        return Err(reader.error("only 32-bit unshared memory is supported"));
+    }
+    let minimum = reader.leb(32, false)? as u64;
+    let maximum = if limits == 1 {
+        reader.leb(32, false)? as u64
+    } else {
+        MAX_MEMORY_PAGES
+    };
+    if minimum > maximum || maximum > MAX_MEMORY_PAGES {
+        return Err(reader.error("invalid memory limits"));
+    }
+    Ok(minimum * WASM_PAGE_BYTES)
+}
+
+struct Global {
+    kind: ValueKind,
+    mutable: bool,
+    initial: i128,
+}
+
+fn read_global(reader: &mut Reader<'_>) -> Result<Global> {
+    let kind = read_numeric_type(reader, "only i32 and i64 globals are supported", false)?;
+    let mutable = reader.byte()?;
+    if mutable > 1 {
+        return Err(reader.error("invalid global mutability"));
+    }
+    let wide = kind == Integer;
+    reader.expect(
+        if wide { 0x42 } else { 0x41 },
+        "expected a matching integer constant global initializer",
+    )?;
+    let initial = reader.leb(if wide { 64 } else { 32 }, true)?;
+    reader.expect(0x0b, "unexpected instruction in global initializer")?;
+    Ok(Global {
+        kind,
+        mutable: mutable == 1,
+        initial,
+    })
+}
+
+fn global_address(slot: usize, index: usize) -> [Instruction; 3] {
+    [
+        Instruction::Load(slot),
+        Instruction::Push(index as f64),
+        Instruction::ElementIndex,
+    ]
+}
+
+fn global_initializers(globals: &[Global], slot: usize, code: &mut Vec<Instruction>) -> Result<()> {
+    use Instruction::{NewArray, Push, Store, StoreElement};
+    code.extend([Push(globals.len() as f64), Push(0.0), NewArray, Store(slot)]);
+    for (index, global) in globals
+        .iter()
+        .enumerate()
+        .filter(|(_, global)| global.mutable)
+    {
+        code.extend(global_address(slot, index));
+        code.extend([Push(integer(&global.initial.to_string())?), StoreElement]);
+    }
+    Ok(())
+}
+
+fn global_operation(
+    reader: &mut Reader<'_>,
+    opcode: u8,
+    globals: &[Global],
+    slot: Option<usize>,
+    code: &mut Vec<Instruction>,
+    new_slot: impl FnOnce(&str) -> usize,
+) -> Result<Operation> {
+    use Instruction::{Load, LoadElement, Push, Store, StoreElement};
+    let index = reader.uint()?;
+    let Some(global) = globals.get(index) else {
+        return Err(reader.error("unknown global index"));
+    };
+    let loading = opcode == 0x23;
+    if !global.mutable {
+        if !loading {
+            return Err(reader.error("cannot write an immutable global"));
+        }
+        return Ok(Operation {
+            instruction: Push(integer(&global.initial.to_string())?),
+            consumed: 0,
+            result: Some(global.kind),
+            expects: None,
+        });
+    }
+    let slot = slot.ok_or_else(|| {
+        reader.error("shared mutable globals require main as the only function export")
+    })?;
+    if loading {
+        code.extend(global_address(slot, index));
+        Ok(Operation {
+            instruction: LoadElement,
+            consumed: 0,
+            result: Some(global.kind),
+            expects: None,
+        })
+    } else {
+        let saved = new_slot("wasm_global_value");
+        code.push(Store(saved));
+        code.extend(global_address(slot, index));
+        code.push(Load(saved));
+        Ok(Operation {
+            instruction: StoreElement,
+            consumed: 1,
+            result: None,
+            expects: Some(Operands::Uniform(global.kind)),
+        })
+    }
+}
+
+struct DataSegment<'a> {
+    start: u64,
+    bytes: &'a [u8],
+}
+
+fn read_data<'a>(reader: &mut Reader<'a>, memory_size: Option<u64>) -> Result<DataSegment<'a>> {
+    let mode = reader.uint()?;
+    if mode != 0 && (mode != 2 || reader.uint()? != 0) {
+        return Err(reader.error("only active data segments for memory 0 are supported"));
+    }
+    reader.expect(0x41, "expected a constant data segment offset")?;
+    let start = reader.address()?;
+    reader.expect(0x0b, "unexpected instruction in data segment offset")?;
+    let data = reader.slice()?;
+    let bytes = &data.source[data.offset..data.end];
+    if memory_size.is_none_or(|size| start + bytes.len() as u64 > size) {
+        return Err(data.error("data segment is outside the initial memory"));
+    }
+    Ok(DataSegment { start, bytes })
+}
+
+struct StaticMemory<'a> {
+    size: Option<u64>,
+    exported: bool,
+    remaining_text_bytes: Cell<u64>,
+    data: Vec<DataSegment<'a>>,
+}
+
+impl StaticMemory<'_> {
+    fn read_text(
+        &self,
+        reader: &Reader<'_>,
+        offset: u64,
+        length: u64,
+        operation: &str,
+    ) -> Result<String> {
+        let end = offset + length;
+        if !self.exported || offset > i32::MAX as u64 || self.size.is_none_or(|size| end > size) {
+            return Err(reader.error(format!("{operation} range is outside exported memory")));
+        }
+        self.remaining_text_bytes.set(
+            self.remaining_text_bytes
+                .get()
+                .checked_sub(length)
+                .ok_or_else(|| reader.error("static text exceeds the supported total size"))?,
+        );
+        Ok(wasm_memory_text(
+            self.data
+                .iter()
+                .map(|segment| (segment.start, segment.bytes)),
+            offset,
+            length,
+        ))
     }
 }
 
@@ -196,13 +452,29 @@ fn function_names(
     reader: Option<Reader<'_>>,
     imports: usize,
     functions: usize,
-) -> Result<Vec<String>> {
+    memory: &mut StaticMemory<'_>,
+) -> Result<(Vec<String>, Vec<bool>)> {
     let mut names = vec![None; functions];
     let mut used = HashSet::new();
     read_vector(reader, |entry| {
         let name = entry.name()?;
-        entry.expect(0, "only function exports are supported")?;
-        let index = entry.uint()?.checked_sub(imports);
+        let kind = entry.byte()?;
+        let exported_index = entry.uint()?;
+        if kind == 2 {
+            if name != "memory"
+                || exported_index != 0
+                || memory.size.is_none()
+                || !used.insert(name.to_owned())
+            {
+                return Err(entry.error(format!("unsupported or duplicate memory export {name}")));
+            }
+            memory.exported = true;
+            return Ok(());
+        }
+        if kind != 0 {
+            return Err(entry.error("only function and memory exports are supported"));
+        }
+        let index = exported_index.checked_sub(imports);
         let slot = index.and_then(|index| names.get_mut(index));
         match slot {
             Some(slot) if slot.is_none() && valid_name(name) && used.insert(name.to_owned()) => {
@@ -215,65 +487,351 @@ fn function_names(
     if !used.contains("main") {
         return Err(GrammarError::new("WebAssembly module must export main"));
     }
-    Ok(names
+    let exported = names.iter().map(Option::is_some).collect();
+    let names = names
         .into_iter()
         .enumerate()
         .map(|(index, name)| {
             name.unwrap_or_else(|| fresh_name(format!("wasm_internal{index}"), &mut used))
         })
-        .collect())
+        .collect();
+    Ok((names, exported))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ValueKind {
+    Integer,
+    Integer32,
+    Real,
+    Text,
+    FileBytes,
+}
+
+impl ValueKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Integer => "integer",
+            Self::Integer32 => "i32 integer",
+            Self::Real => "real",
+            Self::Text => "text",
+            Self::FileBytes => "file bytes",
+        }
+    }
+
+    fn is_handle(self) -> bool {
+        matches!(self, Self::Text | Self::FileBytes)
+    }
+}
+
+use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
+
+enum Operands {
+    Uniform(ValueKind),
+    Pair(ValueKind, ValueKind),
+}
+
+impl Operands {
+    fn validate(&self, reader: &Reader<'_>, actual: &[ValueKind]) -> Result<()> {
+        let expected = match *self {
+            Self::Uniform(kind) if actual.iter().any(|&item| item != kind) => kind.name().into(),
+            Self::Pair(first, second) if actual != [first, second] => {
+                format!("{} and {}", first.name(), second.name())
+            }
+            _ => return Ok(()),
+        };
+        Err(reader.error(format!(
+            "expected {expected} operands on the instruction stack"
+        )))
+    }
+}
+
+struct Operation {
+    instruction: Instruction,
+    consumed: usize,
+    result: Option<ValueKind>,
+    expects: Option<Operands>,
+}
+
+impl Operation {
+    fn integers(instruction: Instruction, consumed: usize, produces: bool) -> Self {
+        Self {
+            instruction,
+            consumed,
+            result: produces.then_some(Integer),
+            expects: Some(Operands::Uniform(Integer)),
+        }
+    }
+
+    fn reals(instruction: Instruction, consumed: usize, produces: bool) -> Self {
+        Self {
+            instruction,
+            consumed,
+            result: produces.then_some(Real),
+            expects: Some(Operands::Uniform(Real)),
+        }
+    }
+
+    fn host_io(operation: HostIo) -> Self {
+        let (expects, result) = match operation {
+            HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
+            HostIo::ShowInteger => (Operands::Uniform(Integer), Text),
+            HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
+            HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
+            HostIo::WriteFile => (Operands::Uniform(Text), Integer),
+            HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
+            HostIo::TextUtf16Length
+            | HostIo::TextUtf8Length
+            | HostIo::TextScalarLength
+            | HostIo::TextScalarCompare => (Operands::Uniform(Text), Integer),
+            _ => (Operands::Uniform(Text), Text),
+        };
+        Self {
+            instruction: Instruction::HostIo(operation),
+            consumed: operation.parameters(),
+            result: Some(result),
+            expects: Some(expects),
+        }
+    }
 }
 
 struct Calls<'a> {
-    imports: &'a [(Signature, Instruction)],
+    imports: &'a [HostImport],
     signatures: &'a [Signature],
     names: &'a [String],
+    memory: &'a StaticMemory<'a>,
+    globals: &'a [Global],
+    share_globals: bool,
+    share_memory: bool,
+    main_only: bool,
+    has_text_imports: bool,
+    needs_shared_memory: &'a Cell<bool>,
+    numeric_helpers: RefCell<NumericHelpers>,
 }
 
 impl Calls<'_> {
-    fn read(&self, reader: &mut Reader<'_>) -> Result<(Instruction, usize, usize)> {
+    fn state_slot_count(&self) -> usize {
+        usize::from(self.share_globals) + usize::from(self.share_memory)
+    }
+
+    fn require_shared_memory<T>(&self, reader: &Reader<'_>) -> Result<T> {
+        validate_memory(reader, self.memory)?;
+        if !self.main_only {
+            return Err(
+                reader.error("shared linear memory requires main as the only function export")
+            );
+        }
+        self.needs_shared_memory.set(true);
+        Err(reader.error("retry with shared linear memory"))
+    }
+
+    fn read(
+        &self,
+        reader: &mut Reader<'_>,
+        values: &BodyValues,
+        code: &mut Vec<Instruction>,
+    ) -> Result<Operation> {
         let index = reader.uint()?;
-        if let Some((signature, instruction)) = self.imports.get(index) {
-            return Ok((instruction.clone(), signature.params, signature.results));
+        if let Some(import) = self.imports.get(index) {
+            return match import {
+                HostImport::PrintInteger(kind) => Ok(Operation {
+                    instruction: Instruction::PrintInteger,
+                    consumed: 1,
+                    result: None,
+                    expects: Some(Operands::Uniform(*kind)),
+                }),
+                HostImport::PrintReal => Ok(Operation::reals(Instruction::PrintReal, 1, false)),
+                HostImport::PrintNewline => {
+                    Ok(Operation::integers(Instruction::PrintNewline, 0, false))
+                }
+                HostImport::PrintErrorText => {
+                    Err(reader.error("print_error_text requires static text"))
+                }
+                HostImport::PrintText | HostImport::TextValue => {
+                    if !self.memory.exported {
+                        return Err(reader.error("text calls require exported linear memory"));
+                    }
+                    let Some(slot) = values.memory_slot else {
+                        return self.require_shared_memory(reader);
+                    };
+                    code.push(Instruction::Load(slot));
+                    let decode = Instruction::HostIo(HostIo::DecodeUtf8Slice);
+                    let (instruction, result) = if matches!(import, HostImport::PrintText) {
+                        code.push(decode);
+                        (Instruction::PrintTextValue, None)
+                    } else {
+                        (decode, Some(Text))
+                    };
+                    Ok(Operation {
+                        instruction,
+                        consumed: 2,
+                        result,
+                        expects: Some(Operands::Uniform(Integer32)),
+                    })
+                }
+                HostImport::PrintTextValue => Ok(Operation {
+                    instruction: Instruction::PrintTextValue,
+                    consumed: 1,
+                    result: None,
+                    expects: Some(Operands::Uniform(Text)),
+                }),
+                HostImport::Io(operation) => Ok(Operation::host_io(*operation)),
+            };
         }
         let index = index - self.imports.len();
         if let Some(name) = self.names.get(index).filter(|name| *name != "main") {
-            let signature = self.signatures[index];
-            return Ok((
-                Instruction::Call(name.clone(), signature.params),
-                signature.params,
-                signature.results,
-            ));
+            let signature = &self.signatures[index];
+            let consumed = signature.params.len();
+            if values.stack.len() >= consumed && !values.stack.ends_with(&signature.params) {
+                return Err(reader.error("operand types do not match function parameters"));
+            }
+            return Ok(Operation {
+                instruction: Instruction::Call(name.clone(), consumed + self.state_slot_count()),
+                consumed,
+                result: signature.result,
+                expects: None,
+            });
         }
         Err(reader.error("unsupported call target"))
+    }
+
+    fn read_static_text(&self, reader: &mut Reader<'_>, address: i32) -> Result<Option<Operation>> {
+        let mut lookahead = *reader;
+        if !lookahead.take_if(0x41) {
+            return Ok(None);
+        }
+        let length = lookahead.address()?;
+        if !lookahead.take_if(0x10) {
+            return Ok(None);
+        }
+        let offset = u64::from(address as u32);
+        let (instruction, result) = match self.imports.get(lookahead.uint()?) {
+            Some(HostImport::PrintText) => (
+                Instruction::PrintText(self.memory.read_text(
+                    &lookahead,
+                    offset,
+                    length,
+                    "print_text",
+                )?),
+                None,
+            ),
+            Some(HostImport::PrintErrorText) => (
+                Instruction::PrintErrorText(self.memory.read_text(
+                    &lookahead,
+                    offset,
+                    length,
+                    "print_error_text",
+                )?),
+                None,
+            ),
+            Some(HostImport::TextValue) => (
+                Instruction::TextValue(self.memory.read_text(
+                    &lookahead,
+                    offset,
+                    length,
+                    "text_value",
+                )?),
+                Some(Text),
+            ),
+            _ => return Ok(None),
+        };
+        *reader = lookahead;
+        Ok(Some(Operation {
+            instruction,
+            consumed: 0,
+            result,
+            expects: None,
+        }))
     }
 }
 
 fn read_operation(
     reader: &mut Reader<'_>,
     opcode: u8,
-    slots: usize,
+    values: &mut BodyValues,
     calls: &Calls<'_>,
-) -> Result<(Instruction, usize, usize)> {
+    code: &mut Vec<Instruction>,
+    new_slot: impl FnOnce(&str) -> usize,
+) -> Result<Operation> {
     match opcode {
-        0x42 => Ok((
+        0x41 => {
+            let value = reader.leb(32, true)? as i32;
+            if !calls.share_memory
+                && let Some(operation) = calls.read_static_text(reader, value)?
+            {
+                return Ok(operation);
+            }
+            Ok(Operation {
+                instruction: Instruction::Push(f64::from(value)),
+                consumed: 0,
+                result: Some(Integer32),
+                expects: None,
+            })
+        }
+        0x42 => Ok(Operation::integers(
             Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
             0,
-            1,
+            true,
         )),
-        0x20 | 0x21 => {
-            let index = reader.uint()?;
-            if index >= slots {
+        0x44 => Ok(Operation::reals(
+            Instruction::PushReal(reader.real()?),
+            0,
+            true,
+        )),
+        0x9a => Ok(Operation::reals(Instruction::RealNegate, 1, true)),
+        0xa0..=0xa2 => {
+            let operator = ["add", "subtract", "multiply"][usize::from(opcode - 0xa0)];
+            Ok(Operation::reals(
+                Instruction::RealArithmetic(operator),
+                2,
+                true,
+            ))
+        }
+        0x20..=0x22 => {
+            let index = values.local_index(reader.uint()?);
+            let Some(local) = values.locals.get_mut(index) else {
                 return Err(reader.error("unknown local index"));
-            }
+            };
             if opcode == 0x20 {
-                Ok((Instruction::Load(index), 0, 1))
+                Ok(Operation {
+                    instruction: Instruction::Load(index),
+                    consumed: 0,
+                    result: Some(*local.get_or_insert(Integer)),
+                    expects: None,
+                })
             } else {
-                Ok((Instruction::Store(index), 1, 0))
+                Ok(Operation {
+                    instruction: Instruction::Store(index),
+                    consumed: 1,
+                    result: None,
+                    expects: None,
+                })
             }
         }
-        0x10 => calls.read(reader),
-        0x1a => Ok((Instruction::Pop, 1, 0)),
+        0x23 | 0x24 => global_operation(
+            reader,
+            opcode,
+            calls.globals,
+            values.global_slot,
+            code,
+            new_slot,
+        ),
+        0x10 => {
+            let operation = calls.read(reader, values, code)?;
+            if matches!(operation.instruction, Instruction::Call(_, _)) {
+                code.extend(values.state_slots().map(Instruction::Load));
+            }
+            Ok(operation)
+        }
+        0x1a => Ok(Operation {
+            instruction: Instruction::Pop,
+            consumed: 1,
+            result: None,
+            expects: None,
+        }),
+        0x45..=0x5a | 0x61..=0x66 | 0x6a..=0x6c | 0x6f | 0x71 => {
+            let text = matches!(opcode, 0x51 | 0x52) && values.stack.ends_with(&[Text, Text]);
+            Ok(calls.numeric_helpers.borrow_mut().operation(opcode, text))
+        }
         _ => {
             let operator = match opcode {
                 0x7c => "add",
@@ -283,86 +841,352 @@ fn read_operation(
                 0x81 => "remainder",
                 _ => return Err(reader.error(format!("unsupported opcode 0x{opcode:x}"))),
             };
-            Ok((Instruction::Arithmetic(operator), 2, 1))
+            Ok(Operation::integers(
+                Instruction::Arithmetic(operator),
+                2,
+                true,
+            ))
         }
     }
 }
 
-fn local_slots(reader: &mut Reader<'_>, params: usize) -> Result<usize> {
-    let locals = reader.vector(|reader| {
-        let count = reader.uint()?;
-        reader.expect(0x7e, "only i64 locals are supported")?;
-        if count > MAX_ITEMS {
-            return Err(reader.error("too many local slots"));
-        }
-        Ok(count)
-    })?;
-    let slots = params + locals.into_iter().sum::<usize>();
-    if slots > MAX_ITEMS {
-        return Err(reader.error("too many local slots"));
-    }
-    Ok(slots)
+struct BodyValues {
+    stack: Vec<ValueKind>,
+    locals: Vec<Option<ValueKind>>,
+    params: usize,
+    global_slot: Option<usize>,
+    memory_slot: Option<usize>,
 }
 
-fn read_body(mut reader: Reader<'_>, index: usize, calls: &Calls<'_>) -> Result<Procedure> {
+impl BodyValues {
+    fn state_slots(&self) -> impl Iterator<Item = usize> {
+        self.global_slot.into_iter().chain(self.memory_slot)
+    }
+
+    fn local_index(&self, index: usize) -> usize {
+        if index >= self.params {
+            index.saturating_add(self.state_slots().count())
+        } else {
+            index
+        }
+    }
+
+    fn widen_signed(&mut self, reader: &Reader<'_>) -> Result<()> {
+        let Some(value @ Integer32) = self.stack.last_mut() else {
+            return Err(reader.error("i64.extend_i32_s requires an i32 operand"));
+        };
+        // Machine i32 values already use their signed representation.
+        *value = Integer;
+        Ok(())
+    }
+
+    fn apply(&mut self, reader: &Reader<'_>, operation: &Operation, nested: bool) -> Result<()> {
+        let start = self
+            .stack
+            .len()
+            .checked_sub(operation.consumed)
+            .ok_or_else(|| reader.error("instruction stack underflow"))?;
+        let popped = &self.stack[start..];
+        if let Some(expects) = &operation.expects {
+            expects.validate(reader, popped)?;
+        }
+        if let Instruction::Store(slot) = operation.instruction {
+            let actual = popped[0];
+            if self.locals[slot].map_or(matches!(actual, Integer32 | Real), |kind| kind != actual) {
+                return Err(reader.error("unsupported reinterpretation of a local value"));
+            }
+            if nested && self.locals[slot].is_none() && actual.is_handle() {
+                return Err(reader.error(format!(
+                    "{} local must be initialized before a block or loop",
+                    actual.name()
+                )));
+            }
+            self.locals[slot] = Some(actual);
+        }
+        self.stack.truncate(start);
+        self.stack.extend(operation.result);
+        Ok(())
+    }
+
+    fn initializers<'a>(
+        &'a self,
+        params: usize,
+        initializes: impl Fn(usize) -> bool + 'a,
+    ) -> impl Iterator<Item = Instruction> + 'a {
+        // Handle locals are assigned before use. Numeric locals start at zero.
+        self.locals
+            .iter()
+            .enumerate()
+            .skip(params)
+            .filter(move |(slot, kind)| {
+                initializes(*slot) && !kind.is_some_and(ValueKind::is_handle)
+            })
+            .flat_map(|(slot, kind)| {
+                let zero = if *kind == Some(Real) {
+                    Instruction::PushReal(0.0)
+                } else {
+                    Instruction::Push(0.0)
+                };
+                [zero, Instruction::Store(slot)]
+            })
+    }
+}
+
+fn read_body(
+    mut reader: Reader<'_>,
+    index: usize,
+    calls: &Calls<'_>,
+    memory_procedures: &mut Vec<Procedure>,
+) -> Result<Procedure> {
     let name = &calls.names[index];
-    let Signature { params, results } = calls.signatures[index];
-    if name == "main" && (params != 0 || results != 0) {
+    let Signature {
+        params,
+        result,
+        instruction_offset,
+    } = &calls.signatures[index];
+    if name == "main" && (!params.is_empty() || result.is_some()) {
         return Err(reader.error("main must have no parameters or results"));
     }
-    let slots = local_slots(&mut reader, params)?;
+    let global_slot = calls.share_globals.then_some(params.len());
+    let shared_memory_slot = calls
+        .share_memory
+        .then_some(params.len() + usize::from(calls.share_globals));
+    let state_slots = calls.state_slot_count();
+    let locals = local_slots(&mut reader, params, state_slots)?;
+    reader.offset = instruction_offset.unwrap_or(reader.offset);
     let mut used = calls.names.iter().cloned().collect();
-    let mut slot_names = (0..slots)
-        .map(|slot| fresh_name(format!("wasm_local{slot}"), &mut used))
+    let mut slot_names = (0..locals.len())
+        .map(|slot| {
+            let base = if Some(slot) == global_slot {
+                "wasm_globals".to_owned()
+            } else if Some(slot) == shared_memory_slot {
+                "wasm_memory".to_owned()
+            } else {
+                format!("wasm_local{slot}")
+            };
+            fresh_name(base, &mut used)
+        })
         .collect::<Vec<_>>();
     let mut code = Vec::new();
-    // WebAssembly initializes declared locals to zero before entering the body.
-    for slot in params..slots {
-        code.extend([Instruction::Push(0.0), Instruction::Store(slot)]);
-    }
-    let mut depth = 0;
+    let mut values = BodyValues {
+        stack: Vec::new(),
+        locals,
+        params: params.len(),
+        global_slot,
+        memory_slot: shared_memory_slot,
+    };
+    let mut dispatch = Dispatch::open(&mut reader, &values)?;
+    let mut control = StructuredControl::default();
+    let mut memory = None;
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
-        if matches!(opcode, 0x0f | 0x0b) {
-            if opcode == 0x0f {
-                reader.expect(0x0b, "unsupported instructions after return")?;
+        if let Some(dispatch) = &mut dispatch
+            && dispatch.read(&mut reader, opcode, &mut values, &mut code, *result)?
+        {
+            continue;
+        }
+        match opcode {
+            0x02..=0x04 => {
+                let loop_slot = (opcode == 0x03).then(|| {
+                    let guard = slot_names.len();
+                    slot_names.push(fresh_name(format!("wasm_loop_guard{step}"), &mut used));
+                    (step, guard)
+                });
+                control.open(
+                    &mut reader,
+                    &mut values,
+                    &mut code,
+                    loop_slot,
+                    (opcode == 0x04).then_some(step),
+                )?;
+                continue;
+            }
+            0x05 => {
+                control.alternate(&reader, &values, &mut code)?;
+                continue;
+            }
+            0x0c => {
+                control.unconditional(&mut reader, &values, &mut code)?;
+                continue;
+            }
+            0x0d => {
+                control.branch(&mut reader, &mut values, &mut code, step)?;
+                continue;
+            }
+            0x0b if control.is_nested() => {
+                control.close(&reader, &values, &mut code)?;
+                continue;
+            }
+            0xac => {
+                values.widen_signed(&reader)?;
+                continue;
+            }
+            _ => {}
+        }
+        if matches!(opcode, 0x0f | 0x0b)
+            || (opcode == 0x00 && dispatch.is_some() && result.is_some())
+        {
+            if let Some(dispatch) = &dispatch
+                && result.is_some()
+            {
+                dispatch.finish_result(&mut reader, opcode, &code)?;
+            } else {
+                if opcode == 0x0f {
+                    if control.is_nested() {
+                        return Err(
+                            reader.error("return from inside a block or loop is unsupported")
+                        );
+                    }
+                    reader.expect(0x0b, "unsupported instructions after return")?;
+                }
+                if values.stack.len() > 1 || values.stack.first().copied() != *result {
+                    return Err(reader.error("unexpected values on the function stack"));
+                }
+                code.push(if result.is_some() {
+                    Instruction::Return
+                } else {
+                    Instruction::ReturnNothing
+                });
             }
             reader.finish()?;
-            if depth != results {
-                return Err(reader.error("unexpected values on the function stack"));
+            let mut initializers: Vec<_> = {
+                let requires_zero = dispatch.as_ref().map(|_| requires_zero(&code));
+                let first_local = params.len() + state_slots;
+                if let Some(needed) = &requires_zero
+                    && values
+                        .locals
+                        .iter()
+                        .enumerate()
+                        .skip(first_local)
+                        .any(|(slot, kind)| kind.is_some_and(ValueKind::is_handle) && needed(slot))
+                {
+                    return Err(reader.error("a dispatcher path reads an uninitialized handle"));
+                }
+                values
+                    .initializers(first_local, |slot| {
+                        requires_zero.as_ref().is_none_or(|needed| needed(slot))
+                    })
+                    .collect()
+            };
+            if name == "main"
+                && let Some(slot) = global_slot
+            {
+                global_initializers(calls.globals, slot, &mut initializers)?;
             }
-            code.push(if results == 0 {
-                Instruction::ReturnNothing
-            } else {
-                Instruction::Return
-            });
-            return Ok(procedure(
+            let memory_slot = shared_memory_slot
+                .or_else(|| memory.as_ref().map(|memory: &WordMemory| memory.slot));
+            if name == "main"
+                && let Some(slot) = memory_slot
+            {
+                memory_initializers(calls.memory, slot, &mut initializers);
+            }
+            if let Some(memory) = memory {
+                memory_procedures.extend(memory.helpers());
+            }
+            initializers.extend(code);
+            let mut body = procedure(
                 name.clone(),
-                params,
+                params.len() + if name == "main" { 0 } else { state_slots },
                 slot_names,
-                results != 0,
+                result.is_some(),
                 Vec::new(),
-                code,
-            ));
+                initializers,
+            );
+            for slot in global_slot.into_iter().chain(memory_slot) {
+                mark_array(&mut body, slot);
+            }
+            for (slot, kind) in values.locals.iter().enumerate() {
+                if let Some(kind @ (Real | Text)) = kind {
+                    if body.slot_types.len() <= slot {
+                        body.slot_types.resize(body.slot_count, String::new());
+                    }
+                    body.slot_types[slot] = kind.name().into();
+                }
+            }
+            if let Some(kind @ (Real | Text)) = result {
+                body.return_type = kind.name().into();
+            }
+            return Ok(body);
         }
-        let (instruction, consumed, produced) = read_operation(&mut reader, opcode, slots, calls)?;
-        if depth < consumed {
-            return Err(reader.error("instruction stack underflow"));
+        let mut operation = if matches!(opcode, 0x28 | 0x2b | 0x2d | 0x36 | 0x39 | 0xfc) {
+            if opcode == 0xfc {
+                read_copy_immediates(&mut reader)?;
+            }
+            let memory = match &mut memory {
+                Some(memory) => memory,
+                None => memory.insert(WordMemory::new(
+                    &reader,
+                    name,
+                    calls,
+                    shared_memory_slot,
+                    &mut slot_names,
+                    &mut used,
+                )?),
+            };
+            memory.operation(&mut reader, opcode, calls, &mut code)?
+        } else {
+            read_operation(&mut reader, opcode, &mut values, calls, &mut code, |base| {
+                let slot = slot_names.len();
+                slot_names.push(fresh_name(base.into(), &mut used));
+                slot
+            })?
+        };
+        let nested = control.is_nested();
+        values.apply(&reader, &operation, nested)?;
+        if let Some(dispatch) = &dispatch {
+            dispatch.check_operation(
+                &reader,
+                &operation.instruction,
+                &values,
+                operation.result.is_some(),
+            )?;
         }
-        depth = depth - consumed + produced;
+        if opcode == 0x22
+            && let Instruction::Store(slot) = operation.instruction
+        {
+            // local.tee writes the local and keeps that value on the operand stack.
+            code.push(Instruction::Store(slot));
+            operation = Operation {
+                instruction: Instruction::Load(slot),
+                consumed: 0,
+                result: values.locals[slot],
+                expects: None,
+            };
+            values.apply(&reader, &operation, nested)?;
+        }
+        let instruction = operation.instruction;
+        let writes_file = matches!(
+            &instruction,
+            Instruction::HostIo(HostIo::WriteFile | HostIo::WriteFileBytes)
+        );
+        let materialize = operation.result.is_some()
+            && (dispatch.is_none() || !Dispatch::is_deferred(&instruction))
+            && !matches!(
+                &instruction,
+                Instruction::Push(_) | Instruction::PushReal(_) | Instruction::TextValue(_)
+            );
         code.push(instruction);
         // Materialize values when the machine evaluates them, before changes
         // to locals or other calls that could affect the lifted expression.
-        if produced != 0 && opcode != 0x42 {
+        if writes_file {
+            // Emit the effect here. The native host returns the numeric constant zero.
+            code.push(Instruction::Pop);
+            if reader.offset < reader.end && reader.source[reader.offset] == 0x1a {
+                reader.byte()?;
+                values.stack.pop();
+            } else {
+                code.push(Instruction::Push(0.0));
+            }
+        } else if materialize {
             let slot = slot_names.len();
             slot_names.push(fresh_name(format!("wasm_value{step}"), &mut used));
             code.extend([Instruction::Store(slot), Instruction::Load(slot)]);
         }
     }
-    Err(reader.error("too many instructions in a straight-line function"))
+    Err(reader.error("too many instructions in a function"))
 }
 
-/// Decode a bounded version-1 module using the translator's i64 print ABI.
+/// Decode a bounded version-1 module using the translator's print ABI.
 pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut reader = Reader {
         source,
@@ -378,21 +1202,87 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut parts = sections(&mut reader)?;
     let types = read_vector(parts[1].take(), read_type)?;
     let imports = read_vector(parts[2].take(), |item| read_import(item, &types))?;
-    let signatures = read_vector(parts[3].take(), |item| signature(item, &types))?;
-    let names = function_names(parts[7].take(), imports.len(), signatures.len())?;
-    let calls = Calls {
-        imports: &imports,
-        signatures: &signatures,
-        names: &names,
+    let mut signatures = read_vector(parts[3].take(), |item| signature(item, &types).cloned())?;
+    // The supported imports, exports, sections and opcodes cannot expose or
+    // access a table. Validate its declaration without materializing it.
+    read_vector(parts[4].take(), read_table)?;
+    let memories = read_vector(parts[5].take(), read_memory)?;
+    if memories.len() > 1 {
+        return Err(reader.error("only one memory is supported"));
+    }
+    let size = memories.first().copied();
+    let mut memory = StaticMemory {
+        size,
+        exported: false,
+        remaining_text_bytes: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
+        data: read_vector(parts[11].take(), |item| read_data(item, size))?,
     };
+    let (names, exported) = function_names(
+        parts[7].take(),
+        imports.len(),
+        signatures.len(),
+        &mut memory,
+    )?;
+    let globals = read_vector(parts[6].take(), read_global)?;
     let bodies = read_vector(parts[10].take(), Reader::slice)?;
     if names.len() != bodies.len() {
         return Err(reader.error("function and code counts differ"));
     }
-    let procedures = bodies
-        .into_iter()
+    for ((signature, &body), &exported) in signatures.iter_mut().zip(&bodies).zip(&exported) {
+        signature.apply_annotation(body, exported)?;
+    }
+    let main_is_only_export = exported.into_iter().filter(|exported| *exported).count() == 1;
+    let needs_shared_memory = Cell::new(false);
+    let lift = |share_memory| {
+        lift_bodies(
+            &bodies,
+            Calls {
+                imports: &imports,
+                signatures: &signatures,
+                names: &names,
+                memory: &memory,
+                globals: &globals,
+                share_globals: main_is_only_export && globals.iter().any(|global| global.mutable),
+                share_memory,
+                main_only: main_is_only_export,
+                has_text_imports: imports.iter().any(|import| {
+                    matches!(
+                        import,
+                        HostImport::PrintText | HostImport::PrintErrorText | HostImport::TextValue
+                    )
+                }),
+                needs_shared_memory: &needs_shared_memory,
+                numeric_helpers: RefCell::new(NumericHelpers {
+                    used_names: names.iter().cloned().collect(),
+                    procedures: Vec::new(),
+                }),
+            },
+        )
+    };
+    let result = lift(false);
+    // Re-read when calls depend on the current byte array.
+    if needs_shared_memory.get() {
+        return lift(true);
+    }
+    result
+}
+
+fn lift_bodies(bodies: &[Reader<'_>], calls: Calls<'_>) -> Result<LoweredProgram> {
+    let mut memory_procedures = Vec::new();
+    let mut procedures = bodies
+        .iter()
+        .copied()
         .enumerate()
-        .map(|(index, body)| read_body(body, index, &calls))
+        .map(|(index, body)| read_body(body, index, &calls, &mut memory_procedures))
         .collect::<Result<Vec<_>>>()?;
+    procedures.extend(
+        calls
+            .numeric_helpers
+            .into_inner()
+            .procedures
+            .into_iter()
+            .map(|(_, procedure)| procedure),
+    );
+    procedures.extend(memory_procedures);
     program(Vec::new(), procedures)
 }

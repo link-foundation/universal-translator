@@ -25,6 +25,7 @@ natural:
       else: (literal: 'Zo niet, doe dit')
       while: (sequence: (literal: 'Wanneer ') (capture: condition) (literal: ', doe dit veel keren'))
       for: (sequence: (literal: 'Voor alle ') (capture: variable) (literal: ' van ') (capture: start) (literal: ' tot en met ') (capture: last) (literal: ', doe dit'))
+      for-stepped: (sequence: (literal: 'Voor alle ') (capture: variable) (literal: ' van ') (literal: '“range” (') (capture: start) (literal: ') (') (capture: end) (literal: ') (') (capture: step) (literal: '), doe dit'))
       call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
       join: (sequence: (capture: left) (literal: ' daarna ') (capture: right))
       equal: (sequence: (capture: left) (literal: ' is hetzelfde als ') (capture: right))
