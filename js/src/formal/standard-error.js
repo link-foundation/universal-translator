@@ -6,6 +6,81 @@ import { splitVersion } from './versions.js';
 const lineTerm = 'library-print-error-line';
 const fragmentTerm = 'library-print-error';
 
+function pythonFileArgument(call) {
+  return call.arguments.find(
+    (argument) => argument.kind === 'NamedArgument' && argument.name === 'file'
+  );
+}
+
+const pythonNone = (value) => value.kind === 'Name' && value.name === 'None';
+
+export function redirectsPythonPrint(call, syntax) {
+  if (syntax.id !== 'python' || call.callee !== 'print') {
+    return false;
+  }
+  const file = pythonFileArgument(call);
+  return file !== undefined && !pythonNone(file.value);
+}
+
+function streamOutput(kind, output, endsLine) {
+  const trailingLine = !endsLine && output.endsWith('\n');
+  return node(kind, {
+    value: text(trailingLine ? output.slice(0, -1) : output),
+    newline: endsLine || trailingLine,
+  });
+}
+
+function literalPythonPrintArguments(args) {
+  const values = [];
+  const options = new Map();
+  for (const arg of args) {
+    if (arg.kind === 'Text') {
+      values.push(arg.value);
+    } else if (arg.kind === 'NamedArgument' && !options.has(arg.name)) {
+      options.set(arg.name, arg.value);
+    } else {
+      return undefined;
+    }
+  }
+  return { values, options };
+}
+
+function pythonTextOption(value, fallback) {
+  if (value === undefined || pythonNone(value)) {
+    return fallback;
+  }
+  return value.kind === 'Text' ? value.value : undefined;
+}
+
+function pythonRedirectedOutput(call) {
+  if (call.callee !== 'print') {
+    return undefined;
+  }
+  const file = pythonFileArgument(call)?.value;
+  const kind = file?.kind === 'Name' && pythonStreams.get(file.name);
+  const parsed = kind && literalPythonPrintArguments(call.arguments);
+  if (!parsed) {
+    return undefined;
+  }
+  const { values, options } = parsed;
+  const separator = pythonTextOption(options.get('sep'), ' ');
+  const end = pythonTextOption(options.get('end'), '\n');
+  if (
+    separator === undefined ||
+    end === undefined ||
+    [...options.keys()].some((key) => !pythonPrintOptions.has(key))
+  ) {
+    return undefined;
+  }
+  return streamOutput(kind, `${values.join(separator)}${end}`, false);
+}
+
+const pythonStreams = new Map([
+  ['sys.stdout', 'Print'],
+  ['sys.stderr', 'PrintError'],
+]);
+const pythonPrintOptions = new Set(['file', 'sep', 'end']);
+
 function outputText(call) {
   const [value, ...rest] = call.arguments;
   if (value?.kind !== 'Text') {
@@ -20,7 +95,11 @@ function outputText(call) {
     : undefined;
 }
 
-function literalOutput(call, { line, fragment, declared }) {
+function literalOutput(call, { line, fragment, declared, pythonPrint }) {
+  const python = pythonPrint ? pythonRedirectedOutput(call) : undefined;
+  if (python) {
+    return python;
+  }
   const root = call.callee.split('.')[0];
   const endsLine = line.includes(call.callee);
   if (declared.has(root) || (!endsLine && !fragment.includes(call.callee))) {
@@ -30,11 +109,19 @@ function literalOutput(call, { line, fragment, declared }) {
   if (output === undefined) {
     return undefined;
   }
-  const trailingLine = !endsLine && output.endsWith('\n');
-  return node('PrintError', {
-    value: text(trailingLine ? output.slice(0, -1) : output),
-    newline: endsLine || trailingLine,
-  });
+  return streamOutput('PrintError', output, endsLine);
+}
+
+function pythonPrintUsesSystemStreams(program, from, declared) {
+  const { id, version } = splitVersion(from);
+  if (id !== 'python' || declared.has('print') || declared.has('sys')) {
+    return false;
+  }
+  const imports = new Set(program.imports);
+  return (
+    imports.has('import sys') &&
+    (version !== '2' || imports.has('from __future__ import print_function'))
+  );
 }
 
 export function recognizeStandardError(program, { from }) {
@@ -58,10 +145,15 @@ export function recognizeStandardError(program, { from }) {
       }
     }
   });
+  const streams = {
+    line,
+    fragment,
+    declared,
+    pythonPrint: pythonPrintUsesSystemStreams(program, from, declared),
+  };
   return rewrite(program, (current) =>
     current.kind === 'Evaluate' && current.expression.kind === 'Call'
-      ? (literalOutput(current.expression, { line, fragment, declared }) ??
-        current)
+      ? (literalOutput(current.expression, streams) ?? current)
       : current
   );
 }

@@ -76,6 +76,38 @@ fn ignores_stderr_names_bound_to_local_parameters() {
 }
 
 #[test]
+fn preserves_explicit_python_print_destinations() {
+    let translator = Translator::new();
+    let source = r#"import sys
+print("error", file=sys.stderr)
+print("café", "{raw}", sep=": ", end="", file=sys.stderr)
+print("out", file=sys.stdout)
+print("default", file=None)
+"#;
+    let translation = r#"console.error("error");
+process.stderr.write("café: {raw}");
+console.log("out");
+console.log("default");
+"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "python"),
+        (Some(translation), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for program in [
+        "print(\"elsewhere\", file=handle)\n",
+        "import sys\ndef f(sys):\n  print(\"custom\", file=sys.stderr)\n",
+    ] {
+        let terms = terms_of(&translator.to_meta(program, "python").unwrap());
+        assert!(!terms.contains("Print"), "{program}");
+        assert!(!terms.contains("PrintError"), "{program}");
+    }
+}
+
+#[test]
 fn distinguishes_kotlin_and_dart_writes_from_line_output() {
     let translator = Translator::new();
     let expected = "process.stdout.write(\"*\");\nconsole.log(\"\");\n";

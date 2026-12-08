@@ -89,6 +89,37 @@ it('keeps calls on a locally declared console or process out of the stderr conce
   }
 });
 
+it('preserves explicit Python print destinations', () => {
+  const source = [
+    'import sys',
+    'print("error", file=sys.stderr)',
+    'print("café", "{raw}", sep=": ", end="", file=sys.stderr)',
+    'print("out", file=sys.stdout)',
+    'print("default", file=None)',
+  ].join('\n');
+  const translation = [
+    'console.error("error");',
+    'process.stderr.write("café: {raw}");',
+    'console.log("out");',
+    'console.log("default");',
+  ].join('\n');
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'python',
+    to: 'javascript',
+    translation,
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  for (const program of [
+    'print("elsewhere", file=handle)',
+    'import sys\ndef f(sys):\n  print("custom", file=sys.stderr)',
+  ]) {
+    const terms = termsOf(translator.toMeta(`${program}\n`, 'python'));
+    assert.equal(terms.has('Print'), false, program);
+    assert.equal(terms.has('PrintError'), false, program);
+  }
+});
+
 it('preserves both GameMaker remainder spellings at native precedence', () => {
   const source = readFileSync(
     new URL(

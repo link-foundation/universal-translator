@@ -12,7 +12,7 @@
     "javascript@es5": "process.stderr.write(\"Goodbye, World!\\n\");\n",
     "kotlin": "fun main() {\n    System.err.println(\"Goodbye, World!\")\n}\n",
     "nim": "stderr.write(\"Goodbye, World!\\n\")\n",
-    "python": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "python": "import sys\n\nprint(\"Goodbye, World!\", file=sys.stderr)\n",
     "python@2": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
     "python@3.12": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
     "python@3.13": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
