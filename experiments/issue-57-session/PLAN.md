@@ -475,3 +475,12 @@ and inequality inside structured control and checks all six stdin cases with
 both readers. Mixed text and numeric operands and ordered handle comparisons
 are rejected. The pinned contract still needs a JVM class.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison-independent-wasm.log.gz)
+
+Palindrome detection checks eight stdin cases for exact Unicode scalar
+comparison. A native Ruby method returned its final expression, which both
+engines originally lowered to a discarded expression. Both readers now
+preserve that return value. The pinned contract verifies independent Python,
+Ruby and WebAssembly sources and its reproducible WebAssembly binary in both
+engines. JVM class inputs and the optional inexact comparison are open. The
+inventory reports 1,773 missing and 19 partial contracts.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/palindrome.log.gz)

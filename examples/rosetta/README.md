@@ -548,6 +548,17 @@ bun experiments/issue-57-session/integer-comparison.mjs target/debug/universal-t
 bun experiments/issue-57-session/integer-comparison-wasm.mjs target/debug/universal-translator
 ```
 
+## Palindrome detection
+
+The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends, the Ruby source scans every position and returns its final expression, and the WebAssembly source counts unequal pairs. Both engines verify those sources and the assembled WebAssembly binary. JVM classes, the remaining textual targets and the task's optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
+
+```sh
+mkdir -p .cache/rosetta-palindrome
+wat2wasm examples/rosetta/palindrome/compare.wat -o .cache/rosetta-palindrome/compare.wasm
+cmp .cache/rosetta-palindrome/compare.wasm examples/rosetta/palindrome/compare.wasm
+bun experiments/issue-57-session/palindrome.mjs target/debug/universal-translator
+```
+
 ## FizzBuzz
 
 The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420294) prints the numbers 1 through 100 with substitutions for multiples of 3, 5 and 15. The expected output in `563.json` follows a fixed 15-number cycle. The Java class contains nested conditions that share a forward join. The WebAssembly program uses nested conditions in a loop that checks its continuation after each iteration. [Java source](fizzbuzz/Main.java) · [WAT source](fizzbuzz/fizzbuzz.wat) · [Python source](fizzbuzz/fizzbuzz.py)

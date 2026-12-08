@@ -135,3 +135,5 @@ Read WebAssembly scalar calls in dispatcher expressions and forward branches tha
 Recognize direct single-member Rust common-library imports and verify the integer comparison task with independently authored Rust.
 
 Read equality comparisons of text handles in structured WebAssembly binaries. Verify independently authored WebAssembly text and binaries for Integer comparison.
+
+Read Ruby methods whose final expression returns a value. Verify exact Unicode palindrome detection through independent Python, Ruby and WebAssembly programs.

@@ -16,6 +16,7 @@ mod matlab;
 mod objc;
 mod pascal;
 pub(super) mod rocq;
+mod ruby;
 pub(crate) mod rust;
 pub(crate) mod shared;
 mod sql;
@@ -213,6 +214,7 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
+        "ruby" => &ruby::Ruby,
         "rust" => &rust::Rust,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,

@@ -28,6 +28,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/sqlite-integer-output.mjs "$translator"
   bun experiments/issue-57-session/sqlite-recursive-query.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
+  bun experiments/issue-57-session/palindrome.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]]; then
