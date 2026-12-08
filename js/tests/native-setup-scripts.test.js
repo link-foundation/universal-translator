@@ -85,12 +85,21 @@ function runWithStubs(script, stubs, { args = [], env = {}, home = {} } = {}) {
 
 describe('native translation setup scripts', () => {
   it('runs the scripts from the workflow steps', () => {
-    expect(step(workflow, 'Set up native translation toolchains')).toContain(
+    const nativeTools = step(workflow, 'Set up native translation toolchains');
+    expect(nativeTools).toContain(
       'uses: ./.github/actions/setup-native-toolchains'
     );
-    expect(
-      step(toolchains, 'Install Dart, Julia, Scala, Groovy and Zig')
-    ).toContain('bash scripts/install-native-archives.sh');
+    expect(nativeTools).toContain(
+      "scope: ${{ matrix.target-group == 'jvm-dotnet' && 'jvm-dotnet' || 'all' }}"
+    );
+    const archives = step(toolchains, 'Install native archives');
+    expect(archives).toContain(
+      'bash scripts/install-native-archives.sh "${args[@]}"'
+    );
+    expect(archives).toContain('args=(--jvm-dotnet-only)');
+    expect(step(toolchains, 'Install native tools')).toContain(
+      "if: inputs.scope == 'all'"
+    );
     expect(
       step(crossLanguage, 'Install Dart and Julia for native comparisons')
     ).toContain('bash scripts/install-native-archives.sh --file-io-only');
@@ -119,11 +128,21 @@ describe('native translation setup scripts', () => {
 });
 
 describe('native runtime archives', () => {
+  const downloads = {
+    curl: 'echo "curl $*" >> "$CALLS"; for last; do :; done; touch "$last"',
+    sha256sum: 'cat >/dev/null',
+    unzip: 'echo "unzip $*" >> "$CALLS"',
+    tar: 'echo "tar $*" >> "$CALLS"',
+  };
+
   it('pins a SHA-256 sum for every archive it downloads', () => {
     const script = readFileSync('scripts/install-native-archives.sh', 'utf8');
-    const fetches = script.match(/^fetch /gm) ?? [];
+    const fetches = script.match(/^[ \t]*fetch /gmu) ?? [];
     expect(fetches.length).toBe(5);
-    expect(script.match(/ [0-9a-f]{64}$/gm)?.length).toBe(5);
+    const pinned = script.match(
+      /^[ \t]*fetch (?:"[^"]+"|\S+) \\\r?\n[ \t]+\S+ [0-9a-f]{64}\r?$/gmu
+    );
+    expect(pinned?.length).toBe(fetches.length);
   });
 
   itUnless(sandboxed, noPosixShell)(
@@ -145,12 +164,7 @@ describe('native runtime archives', () => {
     () => {
       const result = runWithStubs(
         'scripts/install-native-archives.sh',
-        {
-          curl: 'echo "curl $*" >> "$CALLS"; for last; do :; done; touch "$last"',
-          sha256sum: 'cat >/dev/null',
-          unzip: 'echo "unzip $*" >> "$CALLS"',
-          tar: 'echo "tar $*" >> "$CALLS"',
-        },
+        downloads,
         { args: ['--file-io-only'] }
       );
       expect(result.status).toBe(0);
@@ -169,12 +183,7 @@ describe('native runtime archives', () => {
     () => {
       const result = runWithStubs(
         'scripts/install-native-archives.sh',
-        {
-          curl: 'echo "curl $*" >> "$CALLS"; for last; do :; done; touch "$last"',
-          sha256sum: 'cat >/dev/null',
-          unzip: 'echo "unzip $*" >> "$CALLS"',
-          tar: 'echo "tar $*" >> "$CALLS"',
-        },
+        downloads,
         { args: ['--rosetta-only'] }
       );
       expect(result.status).toBe(0);
@@ -183,6 +192,28 @@ describe('native runtime archives', () => {
       expect(result.githubPath).toContain('/julia-1.11.2/bin');
       expect(result.githubPath).toContain('/scala3-3.3.4/bin');
       expect(result.githubPath).toContain('/groovy-4.0.24/bin');
+      expect(result.githubEnv).toContain('GROOVY_HOME=');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'installs only JVM runtime archives',
+    () => {
+      const result = runWithStubs(
+        'scripts/install-native-archives.sh',
+        downloads,
+        {
+          args: ['--jvm-dotnet-only'],
+        }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls.match(/^curl /gm)?.length).toBe(2);
+      expect(result.calls).toContain('scala3-3.3.4.tar.gz');
+      expect(result.calls).toContain('groovy-binary-4.0.24.zip');
+      expect(result.githubPath.trim().split('\n')).toEqual([
+        `${result.root}/tools/scala3-3.3.4/bin`,
+        `${result.root}/tools/groovy-4.0.24/bin`,
+      ]);
       expect(result.githubEnv).toContain('GROOVY_HOME=');
     }
   );
