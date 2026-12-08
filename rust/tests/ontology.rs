@@ -1104,11 +1104,11 @@ fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
         .from_meta(&meta, "lean", Some("javascript"), Mode::default())
         .unwrap();
     assert!(
-        lean.contains("_root_.andM (do return shouldRead)"),
+        lean.contains("_root_.andM (do return (shouldRead : Bool))"),
         "{lean}"
     );
     assert!(
-        lean.contains("_root_.orM (do return !shouldRead)"),
+        lean.contains("_root_.orM (do return (!shouldRead : Bool))"),
         "{lean}"
     );
     let back = translator.to_meta(&lean, "lean").unwrap();
