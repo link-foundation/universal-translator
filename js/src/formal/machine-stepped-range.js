@@ -52,9 +52,10 @@ const isLocalUnitCursor = (span, index, exit) =>
   span?.first === index - 1 && span.last === exit - 2 && span.writes === 2;
 
 // Match initialization, test and update before looking at loop-local slots.
-export function readMachineRange(item, spans, index, exit) {
+export function readMachineRange(item, spans, index, guardEnd, exit) {
   const { code, parameterCount } = item;
-  if (index < 2 || exit < index + 9) {
+  // A range has a single comparison. A compound guard belongs to a while loop.
+  if (index < 2 || guardEnd !== index + 4 || exit < index + 9) {
     return undefined;
   }
   const initialization = code.slice(index - 2, index);

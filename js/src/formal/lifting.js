@@ -736,6 +736,7 @@ class FunctionLifting {
     const lifted = new BlockLifting(this, outer);
     let index = start;
     while (index < end) {
+      const current = index;
       lifted.origin = sourceOrigin(this.at(index));
       const [operation, ...operands] = this.at(index);
       if (operation === 'label') {
@@ -769,6 +770,11 @@ class FunctionLifting {
       } else {
         lifted.instruction(operation, operands, lifted.origin, loop);
         index += 1;
+      }
+      if (index <= current) {
+        throw liftError(
+          `expected forward progress after instruction ${current}`
+        );
       }
     }
     return lifted.finish();
@@ -840,7 +846,13 @@ class FunctionLifting {
     if (jump !== 'jump' || target !== top) {
       throw liftError(`the label "${top}" does not start a loop`);
     }
-    const range = readMachineRange(this.item, this.slotSpans, index, exit);
+    const range = readMachineRange(
+      this.item,
+      this.slotSpans,
+      index,
+      found.end,
+      exit
+    );
     const initialization = lifted.statements.at(-1);
     if (
       range &&

@@ -636,3 +636,11 @@ in both engines. The focused probe checks nearest-loop transfers and a Bash
 function with the same name as a builtin. Loops/Continue now verifies 111
 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-script-dialects.log.gz)
+
+The hosted Bun stall reproduced in the machine lifting test for nested
+conditions and loops. Both lifters now preserve the compound guard and
+enforce forward progress when reading a block. The focused Bun coverage and
+Rust lifting tests pass across all seven machine targets. The pinned Bash
+fixture also passes ShellCheck and the native matrix with its interpreter
+declared.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-compound-machine-guard.log.gz)

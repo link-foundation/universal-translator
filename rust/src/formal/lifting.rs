@@ -887,6 +887,7 @@ impl<'a> FunctionLifting<'a> {
         let mut lifted = BlockLifting::new(outer);
         let mut index = start;
         while index < end {
+            let previous = index;
             let Some(instruction) = self.at(index) else {
                 break;
             };
@@ -924,6 +925,11 @@ impl<'a> FunctionLifting<'a> {
                     lifted.instruction(self, other, targets)?;
                     index += 1;
                 }
+            }
+            if index <= previous {
+                return Err(lift_error(format!(
+                    "expected forward progress after instruction {previous}"
+                )));
             }
         }
         lifted.finish()
@@ -1006,7 +1012,7 @@ impl<'a> FunctionLifting<'a> {
             }
         }
         let (mut statement, origins) = if let Some(range) =
-            read_machine_range(self.item, &self.slot_spans, index, exit)
+            read_machine_range(self.item, &self.slot_spans, index, found.end, exit)
             && let Some(cursor) = self.names.get(range.cursor)
             && let Some(variable) = self.names.get(range.variable)
             && (range.cursor == range.variable || !lifted.scope.contains(variable))

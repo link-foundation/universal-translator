@@ -158,6 +158,7 @@ describe('lifting machine code into the meta language', () => {
       const lifted = translator.translate(machine, target, 'javascript');
       expect(run(lifted)).toBe(expected);
       expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
+      expect(lifted).toContain('while (index < 4 &&');
       expect(lifted).toContain('for (let step = 0; step < 3; step++)');
       expect(lifted).toContain('const small = index < 1 || index > 2;');
     }

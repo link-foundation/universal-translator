@@ -64,10 +64,12 @@ pub(super) fn read_machine_range<'a>(
     item: &'a Procedure,
     spans: &HashMap<usize, SlotSpan>,
     index: usize,
+    guard_end: usize,
     exit: usize,
 ) -> Option<MachineRange<'a>> {
     use Instruction::{Arithmetic, CompareJump, Jump, Label, Load, Push, Store};
-    if exit < index + 9 {
+    // A range has a single comparison. A compound guard belongs to a while loop.
+    if guard_end != index + 4 || exit < index + 9 {
         return None;
     }
     let [
