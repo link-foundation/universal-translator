@@ -52,6 +52,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bun experiments/issue-57-session/machine-stepped-jvm-binary.mjs "$translator"
   bun experiments/issue-57-session/jvm-stack-maps.mjs "$translator"
   bun experiments/issue-57-session/jvm-private-calls.mjs "$translator"
+  bun experiments/issue-57-session/jvm-text-host.mjs "$translator"
   bash experiments/issue-57-session/probe-greeting-editions.sh "$translator"
 fi
 

@@ -27,15 +27,19 @@ import {
   pushJvmLongBounds,
   readJvmLongAddition,
 } from './machine-reader-jvm-arithmetic.js';
+import { invokeJvmHostMethod } from './machine-reader-jvm-host.js';
 import {
   invokeJvmStringMethod,
   stringClass,
 } from './machine-reader-jvm-text.js';
 
 import {
+  argumentsClass,
   StackMaps,
   stackMapTable,
+  stringBuilder,
   validateTypes,
+  verificationKind,
   verificationSlots,
   verificationWidth,
 } from './machine-reader-jvm-verification.js';
@@ -50,13 +54,15 @@ import {
   text,
 } from './machine-reader-jvm-pool.js';
 
-export { jvmClassEntryPoint } from './machine-reader-jvm-pool.js';
+export {
+  jvmClassEntryPoint,
+  jvmClassLaunchInfo,
+} from './machine-reader-jvm-pool.js';
 
 const maxBytes = 4 * 1024 * 1024;
 const maxInstructions = 512;
 const maxBranchDepth = 32;
 const returned = Symbol('returned');
-const argumentsClass = 'class:[Ljava/lang/String;';
 const printStream = 'Ljava/io/PrintStream;';
 const printTypes = new Map([
   ['(I)V', 'int'],
@@ -66,37 +72,17 @@ const printTypes = new Map([
 ]);
 const padding = Symbol('second category 2 local slot');
 const machineType = (type) =>
-  type === 'double' ? 'real' : type === 'text' ? 'text' : undefined;
+  type === 'double'
+    ? 'real'
+    : type === 'text' || type === 'text-handle'
+      ? 'text'
+      : undefined;
 const stdout = { type: 'stdout', width: 1 };
-const stringBuilder = 'java/lang/StringBuilder';
 const addHelper = 'jvm_i32_add';
 const subtractHelper = 'jvm_i32_subtract';
 const multiplyHelper = 'jvm_i32_multiply';
 const divideHelper = 'jvm_i32_divide';
 const remainderHelper = 'jvm_i32_remainder';
-
-function verificationKind(value) {
-  switch (value?.type) {
-    case 'arguments':
-      return argumentsClass;
-    case 'stdout':
-      return 'class:java/io/PrintStream';
-    case 'text':
-      return `class:${stringClass}`;
-    case 'utf8-bytes':
-      return 'class:[B';
-    case 'array':
-      return `class:${value.array.descriptor}`;
-    case 'file-reference':
-      return `class:${value.descriptor}`;
-    case 'builder':
-      return value.initialized
-        ? `class:${stringBuilder}`
-        : `uninitialized:${value.offset}`;
-    default:
-      return value?.type ?? 'top';
-  }
-}
 
 function staticSignature(descriptor) {
   const [signature, parameters, result] =
@@ -201,6 +187,7 @@ function mergeLocal(first, second) {
     case 'text':
       return { type: 'text', width: 1 };
     case 'double':
+    case 'text-handle':
       return first;
     case 'int':
     case 'long':
@@ -411,6 +398,12 @@ class MethodBody {
 
   local([slot, type, write]) {
     const previous = this.locals[slot];
+    if (
+      type === 'long' &&
+      (write ? this.stack.at(-1) : previous)?.type === 'text-handle'
+    ) {
+      type = 'text-handle';
+    }
     if (type === 'reference') {
       type = (write ? this.stack.at(-1) : previous)?.type;
       if (!['array', 'builder', 'file-reference', 'text'].includes(type)) {
@@ -434,13 +427,23 @@ class MethodBody {
       }
       return;
     }
-    const mapped = this.slots[slot];
     if (write) {
-      this.storeLocal(slot, type, mapped, previous);
-    } else if (!previous) {
+      this.storeLocal(slot, type, this.slots[slot], previous);
+    } else {
+      this.loadLocal(slot, type, previous);
+    }
+  }
+
+  loadLocal(slot, type, previous) {
+    const mapped = this.slots[slot];
+    if (!previous) {
       throw this.reader.error('load before local initialization');
-    } else if (type === 'text') {
-      this.push({ type, width: 1, textLocal: `${slot}:${this.textRevision}` });
+    } else if (machineType(type) === 'text') {
+      this.push(
+        type === 'text'
+          ? { type, width: 1, textLocal: `${slot}:${this.textRevision}` }
+          : { type, width: 2 }
+      );
       this.code.push(['load', mapped]);
       this.materialize('text');
     } else if (type === 'double') {
@@ -466,7 +469,7 @@ class MethodBody {
 
   storeLocal(slot, type, mapped, previous) {
     if (this.branchDepth && !previous) {
-      if (type === 'text') {
+      if (machineType(type) === 'text') {
         throw this.reader.error(
           'text local must be initialized before a branch'
         );
@@ -928,7 +931,10 @@ class MethodBody {
 
   invokeStatic() {
     const [owner, name, descriptor] = member(this.reader, this.pool, 10);
-    if (invokeJvmFileMethod(this, owner, name, descriptor)) {
+    if (
+      invokeJvmFileMethod(this, owner, name, descriptor) ||
+      invokeJvmHostMethod(this, owner, name, descriptor)
+    ) {
       return;
     }
     const method = this.methods.find(

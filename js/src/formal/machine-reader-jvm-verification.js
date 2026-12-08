@@ -1,5 +1,9 @@
 // Read the JVM StackMapTable and validate verification types.
 import { className } from './machine-reader-jvm-pool.js';
+import { stringClass } from './machine-reader-jvm-text.js';
+
+export const argumentsClass = 'class:[Ljava/lang/String;';
+export const stringBuilder = 'java/lang/StringBuilder';
 
 const verificationKinds = [
   'top',
@@ -32,9 +36,34 @@ function verificationType(body, pool, code) {
 }
 
 export const verificationWidth = (type) =>
-  type === 'double' || type === 'long' ? 2 : 1;
+  type === 'double' || type === 'long' || type === 'text-handle' ? 2 : 1;
 export const verificationSlots = (types) =>
   types.reduce((width, type) => width + verificationWidth(type), 0);
+
+export function verificationKind(value) {
+  switch (value?.type) {
+    case 'arguments':
+      return argumentsClass;
+    case 'stdout':
+      return 'class:java/io/PrintStream';
+    case 'text':
+      return `class:${stringClass}`;
+    case 'text-handle':
+      return 'long';
+    case 'utf8-bytes':
+      return 'class:[B';
+    case 'array':
+      return `class:${value.array.descriptor}`;
+    case 'file-reference':
+      return `class:${value.descriptor}`;
+    case 'builder':
+      return value.initialized
+        ? `class:${stringBuilder}`
+        : `uninitialized:${value.offset}`;
+    default:
+      return value?.type ?? 'top';
+  }
+}
 
 function verificationTypes(body, pool, code, count, limit) {
   if (count > limit) {

@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
-import { jvmClassEntryPoint } from '../../js/src/formal/machine-reader-jvm-class.js';
+import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
   compareExecution,
@@ -221,6 +221,12 @@ const run = (command, args, options = {}) => {
   }
   return result.stdout;
 };
+
+export function assembleJvm(file, directory) {
+  return jasmin
+    ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', directory, file])
+    : run('jasmin', ['-d', directory, file]);
+}
 
 function machineHostSources(file) {
   const source = readFileSync(file, 'utf8');
@@ -768,9 +774,7 @@ export const runners = {
       if (source.includes('invokestatic MachineHostIO/')) {
         run('javac', ['-d', cwd, join(libraryFolder, 'MachineHostIO.java')]);
       }
-      jasmin
-        ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', cwd, file])
-        : run('jasmin', ['-d', cwd, file]);
+      assembleJvm(file, cwd);
       return execute('java', ['-cp', cwd, className.replaceAll('/', '.')], io);
     },
   },
@@ -915,9 +919,16 @@ const binaryRunners = {
   'jvm-class': {
     tool: 'java',
     prepare(source, directory) {
-      const name = jvmClassEntryPoint(source);
+      const { entryPoint: name, usesMachineHost } = jvmClassLaunchInfo(source);
       const file = `${join(directory, ...name)}.class`;
       mkdirSync(dirname(file), { recursive: true });
+      if (usesMachineHost) {
+        run('javac', [
+          '-d',
+          directory,
+          join(libraryFolder, 'MachineHostIO.java'),
+        ]);
+      }
       return {
         file,
         run: (execution) =>

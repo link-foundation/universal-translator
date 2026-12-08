@@ -160,8 +160,8 @@ export const text = (reader, pool, index) =>
 export const className = (reader, pool, index) =>
   text(reader, pool, constant(reader, pool, index, 7)[1]);
 
-// The native launcher needs only this_class and accepts code outside the
-// translator's instruction subset, so skip the values of other constants.
+// The native launcher needs class names and method owners. It accepts code
+// outside the translator's instruction subset and skips unrelated constants.
 const nativeConstantWidths = new Map([
   [3, 4], // Integer
   [4, 4], // Float
@@ -169,7 +169,6 @@ const nativeConstantWidths = new Map([
   [6, 8], // Double
   [8, 2], // String
   [9, 4], // Fieldref
-  [10, 4], // Methodref
   [11, 4], // InterfaceMethodref
   [12, 4], // NameAndType
   [15, 3], // MethodHandle
@@ -190,6 +189,9 @@ function nativeNamePool(reader) {
       reader.take(reader.u2());
     } else if (tag === 7) {
       pool[index] = [tag, reader.u2()];
+    } else if (tag === 10) {
+      pool[index] = [tag, reader.u2()];
+      reader.take(2); // name_and_type_index
     } else {
       const width = nativeConstantWidths.get(tag);
       if (!width) {
@@ -207,15 +209,19 @@ function nativeNamePool(reader) {
   return pool;
 }
 
-export function jvmClassEntryPoint(source) {
+function nativeClassName(reader, pool, classIndex) {
+  const [, nameIndex] = constant(reader, pool, classIndex, 7);
+  const [, offset] = constant(reader, pool, nameIndex, 1);
+  return modifiedUtf8(new Reader(reader.source, offset));
+}
+
+export function jvmClassLaunchInfo(source) {
   const reader = new Reader(source);
   reader.expect(reader.u4(), 0xcafebabe, 'invalid class file signature');
   reader.take(4); // minor_version and major_version
   const pool = nativeNamePool(reader);
   reader.take(2); // access_flags
-  const [, nameIndex] = constant(reader, pool, reader.u2(), 7);
-  const [, offset] = constant(reader, pool, nameIndex, 1);
-  const name = modifiedUtf8(new Reader(source, offset));
+  const name = nativeClassName(reader, pool, reader.u2());
   const segments = name.split('/');
   if (
     /^[-@]/u.test(name) ||
@@ -223,8 +229,19 @@ export function jvmClassEntryPoint(source) {
   ) {
     throw reader.error('invalid native class name');
   }
-  return segments;
+  const ownerIndices = new Set(
+    pool.filter((entry) => entry?.[0] === 10).map(([, owner]) => owner)
+  );
+  const usesMachineHost =
+    name !== 'MachineHostIO' &&
+    [...ownerIndices].some(
+      (owner) => nativeClassName(reader, pool, owner) === 'MachineHostIO'
+    );
+  return { entryPoint: segments, usesMachineHost };
 }
+
+export const jvmClassEntryPoint = (source) =>
+  jvmClassLaunchInfo(source).entryPoint;
 
 export function member(reader, pool, tag) {
   const [, owner, nameAndType] = constant(reader, pool, reader.u2(), tag);

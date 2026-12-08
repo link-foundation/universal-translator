@@ -484,3 +484,9 @@ Ruby and WebAssembly sources and its reproducible WebAssembly binary in both
 engines. JVM class inputs and the optional inexact comparison are open. The
 inventory reports 1,773 missing and 19 partial contracts.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/palindrome.log.gz)
+
+Both JVM class readers now identify two-slot text handles, lift scalar
+operations and read and write standard streams through MachineHostIO. The
+standalone class passes four input/output cases on the JVM and in both lifted
+programs. Two altered classes prove that numeric and text slots stay distinct.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jvm-text-host.log.gz)

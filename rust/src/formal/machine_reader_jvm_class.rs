@@ -17,6 +17,8 @@ mod arrays;
 mod files;
 #[path = "machine_reader_jvm_flow.rs"]
 mod flow;
+#[path = "machine_reader_jvm_host.rs"]
+mod host;
 #[path = "machine_reader_jvm_methods.rs"]
 mod methods;
 #[path = "machine_reader_jvm_text.rs"]
@@ -291,6 +293,7 @@ enum Kind {
     Builder,
     FileReference,
     Text,
+    TextHandle,
     Stdout,
 }
 
@@ -304,6 +307,7 @@ impl Kind {
             Self::Builder => "StringBuilder",
             Self::FileReference => "JVM file reference",
             Self::Text => "text",
+            Self::TextHandle => "text handle",
             Self::Stdout => "stdout",
         }
     }
@@ -315,7 +319,7 @@ impl Kind {
     fn verification(self) -> Verification<'static> {
         match self {
             Self::Int => Verification::Integer,
-            Self::Long => Verification::Long,
+            Self::Long | Self::TextHandle => Verification::Long,
             Self::Double => Verification::Double,
             Self::PrimitiveArray(descriptor) => Verification::Object(descriptor),
             Self::Text => Verification::Object(text::STRING_CLASS),
@@ -328,7 +332,7 @@ impl Kind {
     fn machine_type(self) -> Option<&'static str> {
         match self {
             Self::Double => Some("real"),
-            Self::Text => Some("text"),
+            Self::Text | Self::TextHandle => Some("text"),
             Self::PrimitiveArray("[D") => Some("array<real>"),
             Self::PrimitiveArray(_) => Some("array"),
             _ => None,
@@ -616,6 +620,15 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     fn local(&mut self, (slot, mut kind, write): (usize, Kind, bool)) -> Result<()> {
         let invalid = || self.reader.error("invalid or retyped local slot");
         let previous = self.locals.get(slot).copied().ok_or_else(invalid)?;
+        if kind == Kind::Long
+            && match (write, previous, self.stack.last()) {
+                (true, _, Some(value)) => value.kind() == Kind::TextHandle,
+                (false, Local::Integer(Kind::TextHandle, _), _) => true,
+                _ => false,
+            }
+        {
+            kind = Kind::TextHandle;
+        }
         if kind == Kind::Array {
             kind = match (write, previous, self.stack.last()) {
                 (true, _, Some(Value::Text(..))) | (false, Local::Text, _) => Kind::Text,
@@ -655,7 +668,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         let mapped = self.slots[slot];
         if write {
             if self.branch_depth > 0 && previous == Local::Empty {
-                if kind == Kind::Text {
+                if matches!(kind, Kind::Text | Kind::TextHandle) {
                     return Err(self
                         .reader
                         .error("text local must be initialized before a branch"));
@@ -671,6 +684,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.pop(kind)?;
                 self.locals[slot] = Local::Double;
                 self.set_slot_type(mapped, "real");
+            } else if kind == Kind::TextHandle {
+                self.pop(kind)?;
+                self.locals[slot] = Local::Integer(kind, None);
+                self.set_slot_type(mapped, "text");
             } else {
                 self.locals[slot] = Local::Integer(kind, self.number_bounds(kind)?);
             }
@@ -678,6 +695,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.locals[slot + 1] = Local::Reserved;
             }
             self.code.push(Instruction::Store(mapped));
+        } else if kind == Kind::TextHandle {
+            self.push(Value::Number(kind, None))?;
+            self.code.push(Instruction::Load(mapped));
+            self.materialize(Some("text"));
         } else if let Local::Integer(_, bounds) = previous {
             self.push_integer_bounds(kind, bounds, Instruction::Load(mapped), true)?;
         } else if previous == Local::Double {
@@ -871,6 +892,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
     fn invoke_static(&mut self) -> Result<()> {
         let (owner, name, descriptor) = self.pool.member(&mut self.reader, 10)?;
         if self.invoke_file_method(owner, name, descriptor)? {
+            return Ok(());
+        }
+        if self.invoke_host_method(owner, name, descriptor)? {
             return Ok(());
         }
         let method = self.methods.iter().find(|method| {

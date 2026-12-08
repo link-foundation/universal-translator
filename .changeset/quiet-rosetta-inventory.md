@@ -137,3 +137,5 @@ Recognize direct single-member Rust common-library imports and verify the intege
 Read equality comparisons of text handles in structured WebAssembly binaries. Verify independently authored WebAssembly text and binaries for Integer comparison.
 
 Read Ruby methods whose final expression returns a value. Verify exact Unicode palindrome detection through independent Python, Ruby and WebAssembly programs.
+
+Read JVM class files that pass typed text handles to the shared Unicode scalar and standard I/O operations.
