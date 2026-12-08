@@ -668,6 +668,8 @@ Both implementations now bind continue in Go, Kotlin, and Swift. The Go reader p
 
 The controlled-language writers originally rejected the loop-control node. The Links syntax now provides optional productions for break and continue. Both implementations derive a default by quoting the operation in the profile's own evaluation sentence and check that the transfer has an enclosing loop. The independent sources write each number before checking whether a newline is due. Both engines passed recursive and behavioral checks across all 71 controlled profiles, bringing the pinned task to 84 of 123 textual targets and two binary formats. [Controlled fixture builder](../../../experiments/issue-57-session/build-controlled-loops-continue.mjs) · [Nested-loop regression](../../../experiments/issue-57-session/controlled-loop-control.mjs) · [Before and after logs](data/2026-12-07-continuation/loop-control-controlled.log.gz)
 
+Groovy, Julia, PHP, and R previously read loop transfers as names. Both engines now recognize `continue` in the first three languages and `next` in R. The PHP regression rejects a numeric level that would transfer to an outer loop. The pinned programs pass native output and recursive read-back checks alongside eight edition targets, bringing the task to 96 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Before and after logs](data/2026-12-07-continuation/loop-control-editions.log.gz)
+
 ## Reproduction
 
 ```sh

@@ -97,6 +97,15 @@ for (const engine of engines) {
       ),
     /requires a loop update/u
   );
+  assert.throws(
+    () =>
+      engine.translate(
+        '<?php\nwhile (true) { while (true) { continue 2; } }\n',
+        'php',
+        'python'
+      ),
+    /Unexpected "2" after statement/u
+  );
   console.log(
     `PASS ${engine.name} nested transfers in JavaScript, Python and Ruby`
   );

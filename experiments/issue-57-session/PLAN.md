@@ -592,3 +592,10 @@ in English, ASD-STE100, and Arabic. The full controlled shard verifies sources
 and generated programs with both engines. The Loops/Continue contract covers
 84 of 123 textual targets and both binary formats.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-controlled.log.gz)
+
+Both implementations now read and write `continue` in Groovy, Julia, and
+PHP and `next` in R. The pinned source checks cover those dialects and eight
+edition targets. PHP rejects a numeric loop level until the ontology can
+represent its target. The task now verifies 96 textual targets and both
+binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-editions.log.gz)

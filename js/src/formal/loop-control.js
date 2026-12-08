@@ -6,13 +6,16 @@ const conventional = new Set([
   'cpp',
   'csharp',
   'go',
+  'groovy',
   'java',
   'javascript',
+  'julia',
   'kotlin',
-  'typescript',
+  'php',
   'python',
   'rust',
   'swift',
+  'typescript',
 ]);
 const loops = new Set(['While', 'CountingLoop', 'ForEach']);
 const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
@@ -21,7 +24,7 @@ export function loopControlWord(id, action) {
   if (action !== 'break' && action !== 'continue') {
     return undefined;
   }
-  if (id === 'ruby') {
+  if (id === 'r' || id === 'ruby') {
     return action === 'continue' ? 'next' : 'break';
   }
   return conventional.has(id) ? action : undefined;

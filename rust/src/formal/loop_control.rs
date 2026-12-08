@@ -2,23 +2,26 @@
 use crate::meta::{GrammarError, Node, Value};
 
 pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
-    let ruby = id == "ruby";
+    let uses_next = matches!(id, "r" | "ruby");
     let conventional = matches!(
         id,
         "c" | "cpp"
             | "csharp"
             | "go"
+            | "groovy"
             | "java"
             | "javascript"
+            | "julia"
             | "kotlin"
-            | "typescript"
+            | "php"
             | "python"
             | "rust"
             | "swift"
+            | "typescript"
     );
     match action {
-        "break" if ruby || conventional => Some("break"),
-        "continue" if ruby => Some("next"),
+        "break" if uses_next || conventional => Some("break"),
+        "continue" if uses_next => Some("next"),
         "continue" if conventional => Some("continue"),
         _ => None,
     }
