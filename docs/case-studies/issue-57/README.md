@@ -723,3 +723,14 @@ Loops/Continue covers 120 of 123 textual targets and two binary formats.
 [Fixture](../../../examples/rosetta/loops-continue/list.gml) ·
 [OpenGML report](https://github.com/maiple/opengml/issues/19) ·
 [Before and after logs](data/2026-12-07-continuation/loop-control-gml.log.gz)
+
+Both Rocq writers previously rejected a restart before the end of a loop
+body. Rocq now shares the existing conditional restart lowering with Ada,
+Lua and Scala. Its `for_range` action selects between writing a line and
+writing a number followed by the separator, then advances the counter.
+The standalone Rocq fixture uses the signed `Z.rem` operation. The nested
+loop probe verifies branch-local output and consecutive restarts. Both
+engines execute and recursively read back the independent fixture and the
+generated program. Loops/Continue covers 121 of 123 textual targets and two
+binary formats. [Fixture](../../../examples/rosetta/loops-continue/list.v) ·
+[Before and after logs](data/2026-12-07-continuation/loop-control-rocq.log.gz)

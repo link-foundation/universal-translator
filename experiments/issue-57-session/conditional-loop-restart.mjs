@@ -38,7 +38,7 @@ while (term < 8) {
 }
 `;
 const exitExpected = '1\n2\n4\n5\n';
-const targets = ['ada', 'lean', 'lua', 'lua@5.1', 'scala', 'scala@2.9'];
+const targets = ['ada', 'lean', 'lua', 'lua@5.1', 'rocq', 'scala', 'scala@2.9'];
 const [, , rust] = process.argv;
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
 assert.equal(observeProgram(source, 'javascript', {}).stdout, expected);

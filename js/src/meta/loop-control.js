@@ -91,7 +91,7 @@ export function updateBeforeContinue(branch, update) {
 }
 
 export const usesConditionalRestart = (language) =>
-  language === 'ada' || language === 'lua' || language === 'scala';
+  ['ada', 'lua', 'rocq', 'scala'].includes(language);
 
 const isContinue = (statement) =>
   statement?.kind === 'LoopControl' && statement.action === 'continue';

@@ -681,3 +681,8 @@ pinned OpenGML lexer rejects template strings, so the generated loop uses
 explicit native string conversion. Loops/Continue covers 120 of 123 textual
 targets and two binary formats. SQLite, Rocq and Swift 1 remain open for
 this task. [OpenGML issue](https://github.com/maiple/opengml/issues/19)
+
+Rocq now uses the shared conditional restart lowering. The independent
+`for_range` fixture and nested restart pass in both engines, along with the
+earlier stepped-range fixture. Loops/Continue covers 121 of 123 textual
+targets and two binary formats. SQLite and Swift 1 remain open for this task.
