@@ -297,8 +297,9 @@ console.log(countDown(-2));"#;
 #[test]
 fn sqlite_script_output_preserves_literal_lines() {
     let translator = Translator::new();
-    let sql = "SELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';";
-    let javascript = r#"console.log("it's café 🌍 | C:\\tmp");
+    let sql = ".separator \"|\" \"\"\nSELECT 'part';\n.separator \"|\" \"\\n\"\nSELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';";
+    let javascript = r#"process.stdout.write("part");
+console.log("it's café 🌍 | C:\\tmp");
 console.log("a\tb\nc");
 console.log("");"#;
     let expected = translator.to_meta(javascript, "javascript").unwrap();
@@ -325,7 +326,6 @@ console.log("");"#;
         assert!(translator.to_meta(sql, "sql").is_err(), "{sql}");
     }
     for javascript in [
-        r#"process.stdout.write("text");"#,
         r#"console.log("a\x00b");"#,
         r#"console.log("a\rb");"#,
         "console.log(1.5);",
