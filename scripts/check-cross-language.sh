@@ -75,6 +75,10 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
     ada,arm64,bash,cil,csharp,csharp@5,d,dart,fortran,gas,gml,groovy,java@1.4,javascript@es5,julia,jvm,kotlin,lean,llvm,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"
+  bun scripts/check-rosetta.mjs probe 563 \
+    ada,csharp,csharp@5,d,dart,gml,groovy,java@1.4,julia,kotlin,lean,matlab,nim,objc,pascal,rocq,scala,scala@2.9,sql,swift,vb,zig \
+    "$translator"
+  bun experiments/issue-57-session/sqlite-conditional-range.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled* ]]; then

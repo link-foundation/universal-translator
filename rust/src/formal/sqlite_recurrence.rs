@@ -2,9 +2,9 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use crate::meta::sqlite_recurrence::{
-    BRANCH_LIMIT, CountedOutput, Diagnostic, Plan, choice, condition, integer_expression,
-    integer_literal, lift_recursion, operator_complement, sql_binding, state_binding,
-    validate_transitions,
+    BRANCH_LIMIT, CountedOutput, Diagnostic, Plan, Projection, choice, condition,
+    integer_expression, integer_literal, lift_projection, lift_recursion, operator_complement,
+    read_projection, sql_binding, state_binding, validate_projection, validate_transitions,
 };
 use crate::meta::tree::MAX_SAFE_INTEGER;
 use crate::meta::{GrammarError, Node, block, name, number, text};
@@ -29,6 +29,7 @@ fn list<T>(parser: &mut Parser, mut item: impl FnMut(&mut Parser) -> Parsed<T>) 
 }
 
 fn update_expression(parser: &mut Parser, fail: Diagnostic, remaining: usize) -> Parsed {
+    parser.skip_newlines();
     if !parser.accept("case") {
         return parser.expression();
     }
@@ -41,6 +42,7 @@ fn update_expression(parser: &mut Parser, fail: Diagnostic, remaining: usize) ->
         let test = parser.expression()?;
         parser.expect("then")?;
         let then = update_expression(parser, fail, remaining - 1)?;
+        parser.skip_newlines();
         branches.push((test, then));
         if branches.len() > BRANCH_LIMIT {
             return Err(fail("too many SQLite CASE branches in one update"));
@@ -51,6 +53,7 @@ fn update_expression(parser: &mut Parser, fail: Diagnostic, remaining: usize) ->
     }
     parser.expect("else")?;
     let otherwise = update_expression(parser, fail, remaining - 1)?;
+    parser.skip_newlines();
     parser.expect("end")?;
     Ok(branches
         .into_iter()
@@ -318,9 +321,12 @@ fn print(value: String, newline: bool) -> Node {
         .with("newline", newline)
 }
 
-fn counted_output(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Parsed {
-    let (start, end) = range_query(parser, seed, fail)?;
-    parser.expect(",")?;
+fn counted_output(
+    parser: &mut Parser,
+    seed: &Relation,
+    (start, end): (u64, u64),
+    fail: Diagnostic,
+) -> Parsed {
     let state = cte(parser, fail)?;
     let (position, limit, value) = row_query(parser, seed, &state, fail)?;
     let (result, stop) = terminal_row(parser, &state, fail)?;
@@ -375,6 +381,31 @@ fn counted_output(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Par
 #[derive(Default)]
 struct ScalarQueries(usize);
 
+fn projected_output(
+    parser: &mut Parser,
+    seed: &Relation,
+    (start, end): (u64, u64),
+    fail: Diagnostic,
+) -> Parsed {
+    let column = &seed.columns[0];
+    parser.skip_newlines();
+    parser.expect("select")?;
+    let selection = update_expression(parser, fail, BRANCH_LIMIT)?;
+    parser.skip_newlines();
+    parser.expect("from")?;
+    expect_column(parser, &seed.table, fail)?;
+    parser.skip_newlines();
+    parser.expect("order")?;
+    parser.expect("by")?;
+    expect_column(parser, column, fail)?;
+    parser.accept("asc");
+    parser.end_statement()?;
+    let result = read_projection(&selection, column, fail)?;
+    let plan = Projection { start, end, result };
+    validate_projection(&plan, fail)?;
+    Ok(lift_projection(plan))
+}
+
 pub(super) fn read(parser: &mut Parser) -> Parsed {
     let line = parser.current().line;
     let fail = |message: &str| {
@@ -397,7 +428,13 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
         return super::sqlite_indexed_array::read(parser, seed.names[1].clone(), &fail);
     }
     if seed.columns.len() == 1 {
-        return counted_output(parser, &seed, &fail);
+        let bounds = range_query(parser, &seed, &fail)?;
+        parser.skip_newlines();
+        return if parser.accept(",") {
+            counted_output(parser, &seed, bounds, &fail)
+        } else {
+            projected_output(parser, &seed, bounds, &fail)
+        };
     }
     let rows = seed_rows(parser, &seed, &fail)?;
     parser.expect(",")?;
@@ -485,7 +522,23 @@ pub(crate) fn write_counted_output(
     )
 }
 
-fn write_choice(value: &Node) -> String {
+fn projected_sql(value: &Node, quote: &dyn Fn(&str) -> String) -> String {
+    match value.kind.as_str() {
+        "Text" => quote(value.str("value").expect("checked SQLite text")),
+        "Choice" => write_choice(value, |part| projected_sql(part, quote)),
+        _ => write_value(value),
+    }
+}
+
+pub(crate) fn write_projection(plan: Projection, quote: impl Fn(&str) -> String) -> String {
+    let Projection { start, end, result } = plan;
+    let result = projected_sql(&result, &quote);
+    format!(
+        "WITH RECURSIVE ut_range(sqlite_index) AS (\n  SELECT {start} WHERE {start} < {end}\n  UNION ALL\n  SELECT sqlite_index + 1 FROM ut_range WHERE sqlite_index + 1 < {end}\n)\nSELECT {result} FROM ut_range ORDER BY sqlite_index ASC;"
+    )
+}
+
+fn write_choice(value: &Node, render: impl Fn(&Node) -> String) -> String {
     let mut text = String::from("CASE");
     let mut branch = value;
     for _ in 0..BRANCH_LIMIT {
@@ -494,14 +547,10 @@ fn write_choice(value: &Node) -> String {
         }
         let test = branch.node("test").expect("checked SQLite condition");
         let then = branch.node("then").expect("checked SQLite branch");
-        text.push_str(&format!(
-            " WHEN {} THEN {}",
-            write_value(test),
-            write_value(then)
-        ));
+        text.push_str(&format!(" WHEN {} THEN {}", render(test), render(then)));
         branch = branch.node("otherwise").expect("checked SQLite branch");
     }
-    text.push_str(&format!(" ELSE {} END", write_value(branch)));
+    text.push_str(&format!(" ELSE {} END", render(branch)));
     text
 }
 
@@ -515,7 +564,7 @@ fn write_value(expression: &Node) -> String {
         "Name" => sql_binding(expression.str("name").expect("checked SQLite binding")),
         "Unary" => format!("(-({}))", write_value(field("operand"))),
         "AbsoluteValue" => format!("abs({})", write_value(expression.nodes("arguments")[0])),
-        "Choice" => write_choice(expression),
+        "Choice" => write_choice(expression, write_value),
         _ => {
             let operator = match expression.str("operator").expect("checked SQLite operator") {
                 "add" => "+",

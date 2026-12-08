@@ -41,6 +41,48 @@ const countdownSource = readFileSync(
   'utf8'
 );
 
+const conditionalRange = readFileSync(
+  new URL(
+    '../../experiments/issue-57-session/sqlite-conditional-range.js',
+    import.meta.url
+  ),
+  'utf8'
+);
+
+describe('SQLite conditional ranges', () => {
+  it('round trips indexed branches with text and integer rows', () => {
+    const result = checkEquivalence(translator, {
+      source: conditionalRange,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /CASE WHEN .* THEN 'it''s 🌍'/u);
+    assert.match(result.translation, /ORDER BY sqlite_index ASC/u);
+    assert.throws(() =>
+      translator.toMeta(
+        result.translation.replace(
+          'ORDER BY sqlite_index ASC',
+          'ORDER BY sqlite_index DESC'
+        ),
+        'sql'
+      )
+    );
+  });
+
+  it('requires safe evaluation and one complete line per branch', () => {
+    for (const source of [
+      conditionalRange.replace('item < 6', 'item < 20001'),
+      conditionalRange.replace('item * 2', 'item % 0'),
+      conditionalRange.replace('item * 2', 'item / 2'),
+      conditionalRange.replace('item * 2', 'item * 9007199254740991'),
+      conditionalRange.replace("console.log('');", "process.stdout.write('');"),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
 describe('SQLite recursive integer reductions', () => {
   it('preserves the base case and independent arguments in a countdown sum', () => {
     const result = checkEquivalence(translator, {

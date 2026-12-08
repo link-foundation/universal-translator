@@ -706,6 +706,11 @@ impl EmitterDialect for Sql {
                     self.quote(e, value)
                 });
             e.lines.push(query);
+        } else if let Some(plan) = crate::meta::sqlite_recurrence::plan_projection(program) {
+            let query = crate::formal::sqlite_recurrence::write_projection(plan, |value| {
+                self.quote(e, value)
+            });
+            e.lines.push(query);
         } else {
             for item in main.nodes("statements") {
                 e.statement(item)?;

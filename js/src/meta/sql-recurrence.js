@@ -1,7 +1,7 @@
 // Plan and normalize a closed recursive SQLite query through portable integer
 // expressions. Bounded evaluation proves numeric safety only.
 import { asciiLowercase } from './names.js';
-import { block, name, node, number } from './tree.js';
+import { block, name, node, number, text } from './tree.js';
 
 const arithmetic = new Map([
   ['add', (left, right) => left + right],
@@ -857,6 +857,156 @@ function countedOutputShape(program) {
 const nonnegativeBound = (part) =>
   portableInteger(part, false) && part.value >= 0 ? part.value : undefined;
 
+const projectionIndex = 'sqlite-index';
+const rejectProjection = (message) => {
+  throw new UnsupportedRecurrence(message);
+};
+
+function projectionBranch(branch) {
+  if (branch?.kind === 'If') {
+    return branch;
+  }
+  const statements = executable(branch?.statements);
+  return statements?.length === 1 ? statements[0] : undefined;
+}
+
+function projectedValue(statement, columns, depth) {
+  const fail = rejectProjection;
+  if (statement?.kind === 'Print' && statement.newline === true) {
+    return statement.value.kind === 'Text'
+      ? statement.value
+      : integerExpression(statement.value, columns, fail, false);
+  }
+  if (depth && statement?.kind === 'If') {
+    const yes = projectionBranch(statement.then);
+    const no = projectionBranch(statement.otherwise);
+    if (yes && no) {
+      return choice(
+        condition(statement.condition, columns, fail, false),
+        projectedValue(yes, columns, depth - 1),
+        projectedValue(no, columns, depth - 1)
+      );
+    }
+  }
+  return fail('expected one complete line in each branch of the range');
+}
+
+export function readProjection(expression, column, fail) {
+  const columns = new Map([[column, projectionIndex]]);
+  const convert = (value, depth) => {
+    if (value.kind === 'Choice') {
+      if (depth === 0) {
+        return fail('too many nested SQLite projection branches');
+      }
+      return choice(
+        condition(value.test, columns, fail),
+        convert(value.then, depth - 1),
+        convert(value.otherwise, depth - 1)
+      );
+    }
+    return value.kind === 'Text'
+      ? text(value.value)
+      : integerExpression(value, columns, fail);
+  };
+  return convert(expression, branchLimit);
+}
+
+export function validateProjection({ start, end, result }, fail) {
+  if (end - start > transitionLimit) {
+    fail('too many rows in the SQLite range');
+  }
+  let remaining = 128;
+  const pending = [result];
+  while (pending.length) {
+    const value = pending.pop();
+    if (--remaining < 0 || value.operator === 'divide') {
+      fail('expected a bounded SQLite projection without division');
+    }
+    if (value.kind === 'Text' && /[\0\uD800-\uDFFF]/u.test(value.value)) {
+      fail('SQLite cannot preserve the projected text');
+    }
+    pending.push(
+      ...[
+        value.left,
+        value.right,
+        value.operand,
+        value.test,
+        value.then,
+        value.otherwise,
+      ].filter(Boolean),
+      ...(value.arguments ?? [])
+    );
+  }
+  const values = new Map();
+  const evaluate = (value) => evaluateInteger(value, values, fail);
+  let outputBudget = 8_000_000;
+  for (let cursor = start; cursor < end; cursor++) {
+    values.set(projectionIndex, cursor);
+    let value = result;
+    while (value.kind === 'Choice') {
+      value = evaluateCondition(value.test, evaluate)
+        ? value.then
+        : value.otherwise;
+    }
+    const output = value.kind === 'Text' ? value.value : evaluate(value);
+    if (
+      Object.is(output, -0) ||
+      (outputBudget -= String(output).length + 1) < 0
+    ) {
+      fail('SQLite cannot preserve the projected output within its budget');
+    }
+  }
+}
+
+function outputStatement(value) {
+  if (value.kind === 'Choice') {
+    return node('If', {
+      condition: value.test,
+      then: block([outputStatement(value.then)]),
+      otherwise: block([outputStatement(value.otherwise)]),
+    });
+  }
+  return node('Print', { value, newline: true });
+}
+
+export function liftProjection({ start, end, result }) {
+  return node('CountingLoop', {
+    variable: projectionIndex,
+    start: number(start),
+    end: number(end),
+    body: block([outputStatement(result)]),
+  });
+}
+
+export function planSqliteProjection(program) {
+  const statements = executable(closedMain(program));
+  if (program.functions?.length || statements?.length !== 1) {
+    return undefined;
+  }
+  const [loop] = statements;
+  const body = unitLoopBody(loop);
+  if (body?.length !== 1) {
+    return undefined;
+  }
+  const start = nonnegativeBound(loop.start);
+  const end = nonnegativeBound(loop.end);
+  if (start === undefined || end === undefined) {
+    return undefined;
+  }
+  const columns = new Map([[loop.variable, projectionIndex]]);
+  try {
+    const result = projectedValue(body[0], columns, branchLimit);
+    const plan = { start, end, result };
+    validateProjection(plan, rejectProjection);
+    return plan;
+  } catch (error) {
+    if (!(error instanceof UnsupportedRecurrence)) {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
 export function planSqliteCountedOutput(program) {
   const shape = countedOutputShape(program);
   if (!shape) {
@@ -896,6 +1046,13 @@ export function planSqliteCountedOutput(program) {
 }
 
 export function normalizeSqliteRecurrence(program) {
+  const projection = planSqliteProjection(program);
+  if (projection) {
+    return {
+      ...program,
+      main: { ...program.main, statements: [liftProjection(projection)] },
+    };
+  }
   const plans = planSqliteRecurrences(program);
   if (!plans) {
     return program;

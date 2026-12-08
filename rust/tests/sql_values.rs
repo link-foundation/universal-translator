@@ -6,6 +6,45 @@ use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
 const COUNTDOWN: &str = include_str!("../../experiments/issue-57-session/sqlite-recursive-sum.js");
+const CONDITIONAL_RANGE: &str =
+    include_str!("../../experiments/issue-57-session/sqlite-conditional-range.js");
+
+#[test]
+fn sqlite_conditional_range_keeps_text_and_integer_rows() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (CONDITIONAL_RANGE, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains(" THEN 'it''s 🌍'"));
+    assert!(result.translation.contains("ORDER BY sqlite_index ASC"));
+    let unordered = result
+        .translation
+        .replace("sqlite_index ASC", "sqlite_index DESC");
+    assert!(translator.to_meta(&unordered, "sql").is_err());
+}
+
+#[test]
+fn sqlite_conditional_range_requires_safe_complete_lines() {
+    let translator = Translator::new();
+    for source in [
+        CONDITIONAL_RANGE.replace("item < 6", "item < 20001"),
+        CONDITIONAL_RANGE.replace("item * 2", "item % 0"),
+        CONDITIONAL_RANGE.replace("item * 2", "item / 2"),
+        CONDITIONAL_RANGE.replace("item * 2", "item * 9007199254740991"),
+        CONDITIONAL_RANGE.replace("console.log('');", "process.stdout.write('');"),
+    ] {
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
 
 #[test]
 fn sqlite_recursive_reduction_keeps_base_case_and_independent_arguments() {

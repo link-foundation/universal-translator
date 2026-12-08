@@ -1,6 +1,6 @@
 //! Plan, validate and normalize closed recursive SQLite queries over portable values.
 use super::tree::MAX_SAFE_INTEGER;
-use super::{GrammarError, Node, Value, binary, block, name, number};
+use super::{GrammarError, Node, Value, binary, block, name, number, text};
 use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, GrammarError>;
@@ -11,6 +11,7 @@ const INSTRUCTION_LIMIT: usize = 24;
 const RECURSIVE_CALL_LIMIT: f64 = 512.0;
 pub(crate) const BRANCH_LIMIT: usize = 32;
 const RECURRENCE_NAME: &str = "sqlite-recurrence";
+const PROJECTION_INDEX: &str = "sqlite-index";
 
 pub(crate) struct Plan {
     pub(crate) ordered: bool,
@@ -29,6 +30,12 @@ pub(crate) struct CountedOutput {
     pub(crate) position: u64,
     pub(crate) limit: Option<u64>,
     pub(crate) value: String,
+}
+
+pub(crate) struct Projection {
+    pub(crate) start: u64,
+    pub(crate) end: u64,
+    pub(crate) result: Node,
 }
 
 impl CountedOutput {
@@ -844,6 +851,175 @@ fn nonnegative_bound(node: &Node) -> Option<u64> {
     (!value.is_sign_negative()).then_some(value as u64)
 }
 
+fn branch_statement(branch: &Node) -> Option<&Node> {
+    if branch.is("If") {
+        return Some(branch);
+    }
+    let [statement] = executable_statements(branch).try_into().ok()?;
+    Some(statement)
+}
+
+fn projected_value(
+    statement: &Node,
+    columns: &BTreeMap<&str, &str>,
+    depth: usize,
+    fail: Diagnostic,
+) -> Option<Node> {
+    if statement.is("Print") && statement.flag("newline") == Some(true) {
+        let value = statement.node("value")?;
+        return if value.is("Text") {
+            Some(value.clone())
+        } else {
+            integer_expression(value, columns, fail, false).ok()
+        };
+    }
+    if depth == 0 || !statement.is("If") {
+        return None;
+    }
+    Some(choice(
+        condition(statement.node("condition")?, columns, fail, false).ok()?,
+        projected_value(
+            branch_statement(statement.node("then")?)?,
+            columns,
+            depth - 1,
+            fail,
+        )?,
+        projected_value(
+            branch_statement(statement.node("otherwise")?)?,
+            columns,
+            depth - 1,
+            fail,
+        )?,
+    ))
+}
+
+pub(crate) fn read_projection(expression: &Node, column: &str, fail: Diagnostic) -> Result<Node> {
+    fn convert(
+        expression: &Node,
+        columns: &BTreeMap<&str, &str>,
+        depth: usize,
+        fail: Diagnostic,
+    ) -> Result<Node> {
+        let missing = || fail("expected a complete projection branch");
+        match expression.kind.as_str() {
+            "Choice" if depth == 0 => Err(fail("too many nested SQLite projection branches")),
+            "Choice" => Ok(choice(
+                condition(
+                    expression.node("test").ok_or_else(missing)?,
+                    columns,
+                    fail,
+                    true,
+                )?,
+                convert(
+                    expression.node("then").ok_or_else(missing)?,
+                    columns,
+                    depth - 1,
+                    fail,
+                )?,
+                convert(
+                    expression.node("otherwise").ok_or_else(missing)?,
+                    columns,
+                    depth - 1,
+                    fail,
+                )?,
+            )),
+            "Text" => Ok(text(expression.str("value").ok_or_else(missing)?)),
+            _ => integer_expression(expression, columns, fail, true),
+        }
+    }
+    convert(
+        expression,
+        &BTreeMap::from([(column, PROJECTION_INDEX)]),
+        BRANCH_LIMIT,
+        fail,
+    )
+}
+
+fn projected_line_size(result: &Node, values: &BTreeMap<&str, f64>) -> Option<usize> {
+    let mut value = result;
+    while value.is("Choice") {
+        value = value.node(if evaluate_condition(value.node("test")?, values)? {
+            "then"
+        } else {
+            "otherwise"
+        })?;
+    }
+    if value.is("Text") {
+        return Some(value.str("value")?.encode_utf16().count() + 1);
+    }
+    let output = evaluate_integer(value, values)?;
+    if output == 0.0 && output.is_sign_negative() {
+        return None;
+    }
+    Some(output.to_string().len() + 1)
+}
+
+pub(crate) fn validate_projection(plan: &Projection, fail: Diagnostic) -> Result<()> {
+    if plan.end.saturating_sub(plan.start) > TRANSITION_LIMIT as u64 {
+        return Err(fail("too many rows in the SQLite range"));
+    }
+    let mut nodes = 0;
+    let mut supported = true;
+    super::tree::walk(&plan.result, |value| {
+        nodes += 1;
+        supported &= value.str("operator") != Some("divide")
+            && !(value.is("Text") && value.str("value").is_some_and(|text| text.contains('\0')));
+    });
+    if nodes > 128 || !supported {
+        return Err(fail(
+            "expected a bounded SQLite projection without division or NUL text",
+        ));
+    }
+    let mut budget = 8_000_000_usize;
+    let mut values = BTreeMap::new();
+    for cursor in plan.start..plan.end {
+        values.insert(PROJECTION_INDEX, cursor as f64);
+        budget = projected_line_size(&plan.result, &values)
+            .and_then(|size| budget.checked_sub(size))
+            .ok_or_else(|| fail("SQLite cannot preserve the projected output within its budget"))?;
+    }
+    Ok(())
+}
+
+pub(crate) fn lift_projection(plan: Projection) -> Node {
+    fn statement(result: &Node) -> Node {
+        let field = |key| result.node(key).expect("checked SQLite projection");
+        if result.is("Choice") {
+            return Node::new("If")
+                .with("condition", field("test").clone())
+                .with("then", block(vec![statement(field("then"))]))
+                .with("otherwise", block(vec![statement(field("otherwise"))]));
+        }
+        Node::new("Print")
+            .with("value", result.clone())
+            .with("newline", true)
+    }
+    Node::new("CountingLoop")
+        .with("variable", PROJECTION_INDEX)
+        .with("start", number(plan.start as f64))
+        .with("end", number(plan.end as f64))
+        .with("body", block(vec![statement(&plan.result)]))
+}
+
+pub(crate) fn plan_projection(program: &Node) -> Option<Projection> {
+    let [loop_] = executable_statements(closed_main(program)?)
+        .try_into()
+        .ok()?;
+    if !loop_.is("CountingLoop") || loop_.node("step").is_some() {
+        return None;
+    }
+    let [output] = executable_statements(loop_.node("body")?).try_into().ok()?;
+    let columns = BTreeMap::from([(loop_.str("variable")?, PROJECTION_INDEX)]);
+    let fail = |message: &str| GrammarError::new(message.to_owned());
+    let plan = Projection {
+        start: nonnegative_bound(loop_.node("start")?)?,
+        end: nonnegative_bound(loop_.node("end")?)?,
+        result: projected_value(output, &columns, BRANCH_LIMIT, &fail)?,
+    };
+    validate_projection(&plan, &fail).ok()?;
+    Some(plan)
+}
+
 pub(crate) fn plan_counted_output(program: &Node) -> Option<CountedOutput> {
     let [outer] = executable_statements(closed_main(program)?)
         .try_into()
@@ -930,6 +1106,10 @@ pub(crate) fn sql_binding(binding: &str) -> String {
 }
 
 pub(crate) fn normalize(program: Node) -> Node {
+    if let Some(plan) = plan_projection(&program) {
+        let main = program.node("main").expect("checked SQLite main").clone();
+        return program.with("main", main.with("statements", vec![lift_projection(plan)]));
+    }
     let Some(plans) = plans(&program) else {
         return program;
     };

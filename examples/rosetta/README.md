@@ -551,6 +551,20 @@ LUA=lua5.3 node scripts/check-rosetta.mjs probe 563 \
   javascript,javascript@es5,typescript,bash,c,cpp,fortran,go,java,lua,lua@5.1,perl,php,php@5,python,python@2,python@3.5,python@3.12,python@3.13,r,ruby,rust,wat
 ```
 
+The contract verifies 116 of 123 textual targets and both binary formats in
+JavaScript and Rust. The independent SQLite implementation checks the multiples
+of five first. Both translators lower the canonical counting loop to ordered
+SQLite rows with conditional text and integer values. The native regression also
+checks empty ranges and a remainder evaluated only on the selected branch.
+[SQLite source](fizzbuzz/fizzbuzz.sql)
+
+```sh
+bun scripts/check-rosetta.mjs probe 563 \
+  ada,csharp,csharp@5,d,dart,gml,groovy,java@1.4,julia,kotlin,lean,matlab,nim,objc,pascal,rocq,scala,scala@2.9,sql,swift,vb,zig \
+  target/debug/universal-translator
+bun experiments/issue-57-session/sqlite-conditional-range.mjs target/debug/universal-translator
+```
+
 ## Leap year and Even or odd
 
 The leap-year contract exercises the Gregorian rule at ordinary years and century boundaries. The parity contract includes zero, negative and positive operands, and both endpoints of the signed 32-bit range. Each has independently authored Java and WebAssembly sources with binary fixtures, and the Python source exercises a different control flow. [Pinned Leap year](https://rosettacode.org/wiki/Special:PermanentLink/420268) · [Pinned Even or odd](https://rosettacode.org/wiki/Special:PermanentLink/420419)

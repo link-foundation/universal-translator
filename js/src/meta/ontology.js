@@ -19,6 +19,7 @@ import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
 import {
   planSqliteCountedOutput,
+  planSqliteProjection,
   planSqliteRecurrences,
 } from './sql-recurrence.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
@@ -784,6 +785,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
     present.has('non-query-program') &&
     (planSqliteRecurrences(meta) ||
       planSqliteCountedOutput(meta) ||
+      planSqliteProjection(meta) ||
       planIndexedArray(meta));
   for (const term of present) {
     if (

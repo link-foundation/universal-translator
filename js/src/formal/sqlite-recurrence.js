@@ -6,10 +6,13 @@ import {
   choice,
   condition,
   integerExpression,
+  liftProjection,
   liftRecursion,
   operatorComplement,
+  readProjection,
   sqlBinding,
   stateBinding,
+  validateProjection,
   validateTransitions,
 } from '../meta/sql-recurrence.js';
 import { block, name, node, number, text } from '../meta/tree.js';
@@ -33,6 +36,7 @@ function list(parser, item) {
 }
 
 function updateExpression(parser, fail, remaining = branchLimit) {
+  skipNewlines(parser);
   if (!parser.accept('case')) {
     return parser.expression();
   }
@@ -45,6 +49,7 @@ function updateExpression(parser, fail, remaining = branchLimit) {
     const test = parser.expression();
     parser.expect('then');
     const then = updateExpression(parser, fail, remaining - 1);
+    skipNewlines(parser);
     branches.push({ test, then });
     if (branches.length > branchLimit) {
       return fail('too many SQLite CASE branches in one update');
@@ -52,6 +57,7 @@ function updateExpression(parser, fail, remaining = branchLimit) {
   } while (parser.is('when'));
   parser.expect('else');
   const otherwise = updateExpression(parser, fail, remaining - 1);
+  skipNewlines(parser);
   parser.expect('end');
   return branches.reduceRight(
     (fallback, { test, then }) => choice(test, then, fallback),
@@ -280,9 +286,7 @@ function rowQuery(parser, seed, state, fail) {
   return { position, limit, value };
 }
 
-function countedOutput(parser, seed, fail) {
-  const bounds = rangeQuery(parser, seed, fail);
-  parser.expect(',');
+function countedOutput(parser, seed, bounds, fail) {
   const state = cte(parser, fail);
   const row = rowQuery(parser, seed, state, fail);
   const [outside, inside, output] = state.columns;
@@ -325,6 +329,26 @@ function countedOutput(parser, seed, fail) {
   ]);
 }
 
+function projectedOutput(parser, seed, bounds, fail) {
+  const [column] = seed.columns;
+  skipNewlines(parser);
+  parser.expect('select');
+  const selection = updateExpression(parser, fail);
+  skipNewlines(parser);
+  parser.expect('from');
+  expectColumn(parser, seed.table, fail);
+  skipNewlines(parser);
+  parser.expect('order');
+  parser.expect('by');
+  expectColumn(parser, column, fail);
+  parser.accept('asc');
+  parser.endStatement();
+  const result = readProjection(selection, column, fail);
+  const plan = { ...bounds, result };
+  validateProjection(plan, fail);
+  return liftProjection(plan);
+}
+
 const countingLoop = (variable, start, end, statements) =>
   node('CountingLoop', {
     variable,
@@ -353,7 +377,11 @@ export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
     return readIndexedArray(parser, seed.names[1], fail);
   }
   if (seed.columns.length === 1) {
-    return countedOutput(parser, seed, fail);
+    const bounds = rangeQuery(parser, seed, fail);
+    skipNewlines(parser);
+    return parser.accept(',')
+      ? countedOutput(parser, seed, bounds, fail)
+      : projectedOutput(parser, seed, bounds, fail);
   }
   const rows = seedRows(parser, seed, fail);
   parser.expect(',');
@@ -389,6 +417,25 @@ export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
   const plan = { rows, bindings, guard, next, result, ordered };
   validateTransitions(plan, fail, ordered);
   return liftRecursion(plan);
+}
+
+export function writeSqliteProjection({ start, end, result }, quote) {
+  const render = (part) => {
+    if (part.kind === 'Text') {
+      return quote(part.value);
+    }
+    return part.kind === 'Choice'
+      ? writeChoice(part, render)
+      : writeValue(part);
+  };
+  return [
+    'WITH RECURSIVE ut_range(sqlite_index) AS (',
+    `  SELECT ${start} WHERE ${start} < ${end}`,
+    '  UNION ALL',
+    `  SELECT sqlite_index + 1 FROM ut_range WHERE sqlite_index + 1 < ${end}`,
+    ')',
+    `SELECT ${render(result)} FROM ut_range ORDER BY sqlite_index ASC;`,
+  ].join('\n');
 }
 
 // The first relation enumerates rows. The second retains one terminal text
@@ -434,16 +481,14 @@ const spellings = new Map([
   ['greaterOrEqual', '>='],
 ]);
 
-function writeChoice(value) {
+function writeChoice(value, render) {
   const cases = [];
   let branch = value;
   while (branch.kind === 'Choice' && cases.length < branchLimit) {
-    cases.push(
-      `WHEN ${writeValue(branch.test)} THEN ${writeValue(branch.then)}`
-    );
+    cases.push(`WHEN ${render(branch.test)} THEN ${render(branch.then)}`);
     branch = branch.otherwise;
   }
-  return `CASE ${cases.join(' ')} ELSE ${writeValue(branch)} END`;
+  return `CASE ${cases.join(' ')} ELSE ${render(branch)} END`;
 }
 
 function writeValue(expression) {
@@ -457,7 +502,7 @@ function writeValue(expression) {
     case 'AbsoluteValue':
       return `abs(${writeValue(expression.arguments[0])})`;
     case 'Choice':
-      return writeChoice(expression);
+      return writeChoice(expression, writeValue);
     default:
       return `(${writeValue(expression.left)} ${spellings.get(expression.operator)} ${writeValue(expression.right)})`;
   }

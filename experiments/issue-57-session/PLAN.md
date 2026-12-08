@@ -397,3 +397,9 @@ Factorial now verifies 122 of 123 textual targets and both binaries. The
 independently authored machine loops pass native comparison and recursive
 read-back in both engines, along with generated machine code. Swift 1 still
 needs a native toolchain. [Machine logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/factorial-machine-targets.log.gz)
+
+FizzBuzz now verifies 116 of 123 textual targets and both binaries. Both
+translators lower its counting loop to an ordered SQLite conditional query and
+recover equivalent branch semantics on read-back. The six remaining machine
+and managed targets need independent source checks. Swift 1 needs a native
+toolchain. [Fixture recipe](../../examples/rosetta/README.md#fizzbuzz)
