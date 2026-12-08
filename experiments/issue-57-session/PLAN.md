@@ -617,3 +617,10 @@ in counted machine loops. Both readers now map range setup and advance
 instructions to the loop header. The matrix budget tests include the two new
 loop-control groups. Twenty-four JavaScript and eight Rust tests passed.
 [Focused logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-source-mapping.log.gz)
+
+The pinned Fortran and Pascal programs now pass native and recursive checks
+in both implementations. The regression exercises the advance on a stepped
+Fortran `cycle`, a separate restart in an inner loop, and local Pascal
+procedures that share an intrinsic spelling. Loops/Continue now verifies
+108 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-fortran-pascal.log.gz)

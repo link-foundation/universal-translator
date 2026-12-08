@@ -24,6 +24,10 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
             | "typescript"
     );
     match action {
+        "break" if id == "fortran" => Some("exit"),
+        "continue" if id == "fortran" => Some("cycle"),
+        "break" if id == "pascal" => Some("System.Break"),
+        "continue" if id == "pascal" => Some("System.Continue"),
         "break" if uses_next || conventional => Some("break"),
         "continue" if uses_next => Some("next"),
         "continue" if conventional => Some("continue"),

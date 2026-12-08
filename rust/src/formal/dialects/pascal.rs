@@ -9,9 +9,15 @@ use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
 use crate::meta::names::neutral_name;
 use crate::meta::{Node, add, block, name, number, rewrite, walk};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub(crate) struct Pascal;
+
+#[derive(Default)]
+struct PascalScope {
+    loop_overrides: HashMap<String, String>,
+    has_imports: bool,
+}
 
 /// Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
 /// a comparison inside a logical operation keeps its parentheses.
@@ -57,6 +63,7 @@ impl ParserDialect for Pascal {
             if p.accept("uses") {
                 loop {
                     let unit = p.expect_name()?;
+                    p.state::<PascalScope>().has_imports |= !unit.eq_ignore_ascii_case("system");
                     items.push(Node::new("Import").with("text", format!("uses {unit}")));
                     if !p.accept(",") {
                         break;
@@ -82,7 +89,7 @@ impl ParserDialect for Pascal {
             .with("items", items))
     }
 
-    /// Statements: if, while, for, Exit, assignments and procedure calls.
+    /// Statements: if, while, for, loop transfers, Exit, assignments and calls.
     fn statement(&self, p: &mut Parser) -> Parsed {
         if p.accept("if") {
             return pascal_if(p);
@@ -118,9 +125,42 @@ impl ParserDialect for Pascal {
                 .with("operator", "=")
                 .with("value", p.expression()?));
         }
-        let expression = Parser::called(p.expression()?);
+        if let Some(transfer) = loop_transfer(p) {
+            return Ok(transfer);
+        }
+        let mut expression = Parser::called(p.expression()?);
+        if let Some(spelling) = expression.str("callee").and_then(|callee| {
+            p.state::<PascalScope>()
+                .loop_overrides
+                .get(&callee.to_ascii_lowercase())
+        }) {
+            expression.set("callee", spelling.as_str());
+        }
         Ok(Node::new("Evaluate").with("expression", expression))
     }
+}
+
+fn loop_transfer(p: &mut Parser) -> Option<Node> {
+    let qualified = p.is("system") && p.is_at(".", 1);
+    let offset = if qualified { 2 } else { 0 };
+    let action = p.peek(offset).value.to_ascii_lowercase();
+    let after = offset + 1;
+    if !matches!(action.as_str(), "break" | "continue")
+        || !(matches!(
+            p.kind(after),
+            TokenType::Newline | TokenType::Comment | TokenType::End
+        ) || [";", "else", "end"]
+            .iter()
+            .any(|token| p.is_at(token, after)))
+    {
+        return None;
+    }
+    let scope = p.state::<PascalScope>();
+    if !qualified && (scope.has_imports || scope.loop_overrides.contains_key(&action)) {
+        return None;
+    }
+    p.position += after;
+    Some(Node::new("LoopControl").with("action", action))
 }
 
 /// for I := First to Last do: the meta loop stops before its end.
@@ -244,6 +284,12 @@ fn function_body(body: Node, routine: &str, kind: Option<&str>, tokens: &[Token]
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let is_function = p.next()?.value.eq_ignore_ascii_case("function");
     let name = p.expect_name()?;
+    let binding = name.to_ascii_lowercase();
+    if matches!(binding.as_str(), "break" | "continue") {
+        p.state::<PascalScope>()
+            .loop_overrides
+            .insert(binding, name.clone());
+    }
     let mut parameters = Vec::new();
     if p.accept("(") {
         while !p.is(")") {

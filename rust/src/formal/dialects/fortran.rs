@@ -11,7 +11,7 @@ use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
 use crate::meta::runtime_operations::operation;
-use crate::meta::{GrammarError, Node, add, block, name, number, subtract, text, walk};
+use crate::meta::{GrammarError, Node, Value, add, block, name, number, subtract, text, walk};
 
 pub(crate) struct Fortran;
 
@@ -195,6 +195,29 @@ fn read_text_octet(p: &mut Parser, text: String) -> Option<Node> {
 }
 
 fn action_statement(p: &mut Parser, conditional: bool) -> Parsed {
+    if !p.is_at("=", 1) && !p.is_at("(", 1) {
+        let terminates = |p: &Parser, offset| {
+            p.is_at(";", offset)
+                || matches!(
+                    p.kind(offset),
+                    TokenType::Newline | TokenType::Comment | TokenType::End
+                )
+        };
+        let action = if p.is("cycle") { "continue" } else { "break" };
+        if p.accept("cycle") || p.accept("exit") {
+            if !terminates(p, 0) {
+                return Err(GrammarError::syntax(
+                    "Named Fortran loop transfers are unsupported",
+                    p.current().line,
+                ));
+            }
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
+        if p.is("continue") && terminates(p, 1) {
+            p.position += 1;
+            return Ok(Node::new("Blank").with("lines", 1.0));
+        }
+    }
     if p.accept("print") {
         p.position += 1;
         return output(p, "print", false);
@@ -471,6 +494,30 @@ fn exact_do_step(start: &Node, last: &Node, step: &Node) -> Option<i32> {
     i32::try_from(cursor).ok().map(|_| step)
 }
 
+/// A restart of this DO advances its cursor. Nested loops own their transfers.
+fn advance_before_cycle(branch: &mut Node, advance: &Node) {
+    if branch.is("If") {
+        for field in ["then", "otherwise"] {
+            if let Some(Value::Node(child)) = branch.fields.get_mut(field) {
+                advance_before_cycle(child, advance);
+            }
+        }
+    } else if let Some(Value::List(statements)) = branch.fields.get_mut("statements") {
+        let mut updated = Vec::new();
+        for mut statement in std::mem::take(statements) {
+            if let Value::Node(node) = &mut statement {
+                if node.is("LoopControl") && node.str("action") == Some("continue") {
+                    updated.push(Value::Node(advance.clone()));
+                } else if node.is("If") {
+                    advance_before_cycle(node, advance);
+                }
+            }
+            updated.push(statement);
+        }
+        *statements = updated;
+    }
+}
+
 fn stepped_do(
     p: &mut Parser,
     variable: String,
@@ -509,14 +556,18 @@ fn stepped_do(
         ));
     }
     p.state::<Result_>().text_scope.stepped_do.insert(binding);
-    let mut statements = until(p, "do")?.node_list("statements");
+    let mut body = until(p, "do")?;
     let assign = |value| {
         Node::new("Assignment")
             .with("name", variable.clone())
             .with("operator", "=")
             .with("value", value)
     };
-    statements.push(assign(add(name(&variable), step)));
+    let advance = assign(add(name(&variable), step));
+    advance_before_cycle(&mut body, &advance);
+    if let Some(Value::List(statements)) = body.fields.get_mut("statements") {
+        statements.push(Value::Node(advance));
+    }
     let operator = if stride > 0 {
         "lessOrEqual"
     } else {
@@ -534,7 +585,7 @@ fn stepped_do(
                         .with("left", name(&variable))
                         .with("right", last),
                 )
-                .with("body", block(statements)),
+                .with("body", body),
         ],
     ))
 }

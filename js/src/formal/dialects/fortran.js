@@ -122,6 +122,26 @@ function exactDoStep(start, last, step) {
   );
 }
 
+// A restart of this DO advances its cursor. Nested loops own their transfers.
+function advanceBeforeCycle(branch, advance) {
+  if (branch.kind === 'If') {
+    advanceBeforeCycle(branch.then, advance);
+    if (branch.otherwise) {
+      advanceBeforeCycle(branch.otherwise, advance);
+    }
+  } else {
+    branch.statements = branch.statements.flatMap((statement) => {
+      if (statement.kind === 'LoopControl' && statement.action === 'continue') {
+        return [advance(), statement];
+      }
+      if (statement.kind === 'If') {
+        advanceBeforeCycle(statement, advance);
+      }
+      return [statement];
+    });
+  }
+}
+
 function readSteppedDo(parser, variable, start, last) {
   const step = parser.expression();
   const scope = parser.fortranTextScope;
@@ -155,7 +175,9 @@ function readSteppedDo(parser, variable, start, last) {
   const body = parser.until('do');
   const assign = (value) =>
     node('Assignment', { name: variable, operator: '=', value });
-  body.statements.push(assign(add(name(variable), step)));
+  const advance = () => assign(add(name(variable), step));
+  advanceBeforeCycle(body, advance);
+  body.statements.push(advance());
   return node('Statements', {
     statements: [
       assign(start),
@@ -351,6 +373,30 @@ const output = (Base) =>
     }
   };
 
+function readControlStatement(parser) {
+  if (parser.is('=', 1) || parser.is('(', 1)) {
+    return undefined;
+  }
+  const terminates = (offset) =>
+    parser.is(';', offset) ||
+    ['newline', 'comment', 'end'].includes(parser.peek(offset).type);
+  const action = parser.is('cycle') ? 'continue' : 'break';
+  if (parser.accept('cycle') || parser.accept('exit')) {
+    if (!terminates(0)) {
+      throw new SyntaxError(
+        'Named Fortran loop transfers are unsupported',
+        parser.peek().line
+      );
+    }
+    return node('LoopControl', { action });
+  }
+  if (parser.is('continue') && terminates(1)) {
+    parser.next();
+    return node('Blank', { lines: 1 });
+  }
+  return undefined;
+}
+
 // Statements: if, do while, counted do, print, write, call and assignments.
 const statements = (Base) =>
   class FortranStatements extends output(Base) {
@@ -365,6 +411,10 @@ const statements = (Base) =>
     }
 
     actionStatement(conditional = false) {
+      const control = readControlStatement(this);
+      if (control) {
+        return control;
+      }
       if (this.accept('print')) {
         this.next();
         return this.output('print');

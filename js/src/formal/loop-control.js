@@ -31,6 +31,12 @@ export function loopControlWord(id, action) {
   if (id === 'r' || id === 'ruby') {
     return action === 'continue' ? 'next' : 'break';
   }
+  if (id === 'fortran') {
+    return action === 'continue' ? 'cycle' : 'exit';
+  }
+  if (id === 'pascal') {
+    return action === 'continue' ? 'System.Continue' : 'System.Break';
+  }
   return conventional.has(id) ? action : undefined;
 }
 

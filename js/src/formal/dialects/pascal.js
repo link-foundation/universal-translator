@@ -88,7 +88,7 @@ function functionBody(body, routine, type, tokens) {
   return block([result, ...statements]);
 }
 
-// Statements: if, while, for, Exit, assignments and procedure calls.
+// Statements: if, while, for, loop transfers, Exit, assignments and calls.
 const statements = (Base) =>
   class PascalStatements extends Base {
     statement() {
@@ -124,7 +124,36 @@ const statements = (Base) =>
           value: this.expression(),
         });
       }
-      return node('Evaluate', { expression: this.called(this.expression()) });
+      const transfer = this.loopTransfer();
+      if (transfer) {
+        return transfer;
+      }
+      const expression = this.called(this.expression());
+      const spelling = this.pascalLoopOverrides.get(
+        expression.callee?.toLowerCase()
+      );
+      if (spelling) {
+        expression.callee = spelling;
+      }
+      return node('Evaluate', { expression });
+    }
+
+    loopTransfer() {
+      const qualified = this.is('system') && this.is('.', 1);
+      const offset = qualified ? 2 : 0;
+      const action = this.peek(offset).value.toLowerCase();
+      const after = offset + 1;
+      if (
+        !['break', 'continue'].includes(action) ||
+        (!qualified &&
+          (this.hasPascalImports || this.pascalLoopOverrides.has(action))) ||
+        (!['newline', 'comment', 'end'].includes(this.peek(after).type) &&
+          ![';', 'else', 'end'].some((token) => this.is(token, after)))
+      ) {
+        return undefined;
+      }
+      this.position += after;
+      return node('LoopControl', { action });
     }
 
     // for I := First to Last do: the meta loop stops before its end.
@@ -186,7 +215,9 @@ const parser = (Base) =>
         if (this.is('uses')) {
           this.next();
           do {
-            items.push(node('Import', { text: `uses ${this.expectName()}` }));
+            const unit = this.expectName();
+            this.hasPascalImports ||= unit.toLowerCase() !== 'system';
+            items.push(node('Import', { text: `uses ${unit}` }));
           } while (this.accept(','));
         } else if (this.is('function') || this.is('procedure')) {
           const routine = this.routine();
@@ -225,6 +256,10 @@ const parser = (Base) =>
     routine() {
       const isFunction = this.next().value.toLowerCase() === 'function';
       const name = this.expectName();
+      const binding = name.toLowerCase();
+      if (binding === 'break' || binding === 'continue') {
+        this.pascalLoopOverrides.set(binding, name);
+      }
       const parameters = [];
       if (this.accept('(')) {
         while (!this.is(')')) {
@@ -269,6 +304,9 @@ const parser = (Base) =>
           : block(body),
       });
     }
+
+    pascalLoopOverrides = new Map();
+    hasPascalImports = false;
   };
 
 const emitter = (Base) =>
