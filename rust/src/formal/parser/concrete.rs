@@ -1,5 +1,9 @@
 use super::{Parsed, Parser};
-use crate::formal::{languages::Syntax, lexer::tokenize, objpak, objpak_reader, stepped_range};
+use crate::formal::{
+    languages::Syntax,
+    lexer::{TokenType, tokenize},
+    objpak, objpak_reader, stepped_range,
+};
 use crate::meta::Node;
 
 impl Parser {
@@ -85,12 +89,21 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             .filter(|binding| crate::formal::runtime_operations::is_random_binding(binding))
             .collect::<Vec<_>>();
         if !draws.is_empty() {
-            crate::formal::runtime_operations::assert_complete_draws(&tree, syntax.id, |node| {
-                node.is("Call")
-                    && node.str("callee").is_some_and(|callee| {
-                        draws.iter().any(|name| callee.eq_ignore_ascii_case(name))
-                    })
-            })?;
+            let is_draw_name =
+                |callee: &str| draws.iter().any(|name| callee.eq_ignore_ascii_case(name));
+            // The Ada reader discards output layout arguments.
+            let source_draws = (syntax.id == "ada").then(|| {
+                tokens
+                    .iter()
+                    .filter(|token| token.kind == TokenType::Name && is_draw_name(&token.value))
+                    .count()
+            });
+            crate::formal::runtime_operations::assert_complete_draws(
+                &tree,
+                syntax.id,
+                |node| node.is("Call") && node.str("callee").is_some_and(is_draw_name),
+                source_draws,
+            )?;
         }
     }
     crate::meta::loop_control::validate(&tree, false)?;

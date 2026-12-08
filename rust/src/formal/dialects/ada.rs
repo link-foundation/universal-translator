@@ -901,6 +901,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("ada-utf8-encoding") {
         needed.push("Ada.Strings.UTF_Encoding.Wide_Wide_Strings");
     }
+    if e.uses.contains("ada-discrete-random") {
+        needed.push("Ada.Numerics.Discrete_Random");
+    }
     for unit in &needed {
         if !units.iter().any(|used| used == unit) {
             e.line(&format!("with {unit};"));

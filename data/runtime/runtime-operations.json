@@ -179,6 +179,7 @@
     "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}"
   },
   "ada": {
+    "RandomBelow": "package @NAME@_Rng is new Ada.Numerics.Discrete_Random (Long_Long_Integer);\n#if UT_REPLAY_RANDOM then\npragma Unreferenced (@NAME@_Rng);\nfunction @NAME@ (Limit : Long_Long_Integer) return Long_Long_Integer\n    with Import, Convention => C, External_Name => \"ut_host_random_below\";\n#else\n@NAME@_State : @NAME@_Rng.Generator;\n@NAME@_Seeded : Boolean := False;\nfunction @NAME@ (Limit : Long_Long_Integer) return Long_Long_Integer is\nbegin\n    if Limit < 1 or else Limit > 2147483647 then\n        raise Constraint_Error with \"invalid bounded random draw\";\n    end if;\n    if not @NAME@_Seeded then\n        @NAME@_Rng.Reset (@NAME@_State);\n        @NAME@_Seeded := True;\n    end if;\n    return @NAME@_Rng.Random (@NAME@_State, 0, Limit - 1);\nend @NAME@;\n#end if;",
     "TextLength": "function @NAME@ (Text : String) return Long_Long_Integer is\nbegin\n    return Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (\" \" & Text)'Length - 1;\nend @NAME@;",
     "TextUtf8Length": "function @NAME@ (Text : String) return Long_Long_Integer is\nbegin\n    return Text'Length;\nend @NAME@;"
   },

@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDSource } from './d-source.mjs';
 import {
+  runAdaSource,
   runFortranSource,
   runPascalSource,
   runRustSource,
@@ -730,14 +731,8 @@ export const runners = {
   // GNAT finds Common_Library beside the main procedure in main.adb.
   ada: {
     tool: 'gnatmake',
-    run: (file) => (
-      run(
-        'gnatmake',
-        ['-q', '-gnat2022', '-gnatwa', '-gnatwe', '-o', `${file}.out`, file],
-        { cwd: dirname(file) }
-      ),
-      run(`${file}.out`, [])
-    ),
+    run: (file, _library, execution) =>
+      runAdaSource(file, execution, compiledReplay),
   },
   csharp: { tool: 'dotnet', run: dotnet },
   vb: { tool: 'dotnet', run: dotnet },
@@ -1194,6 +1189,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'rust',
       'fortran',
       'pascal',
+      'ada',
       'bash',
       'go',
       'perl',

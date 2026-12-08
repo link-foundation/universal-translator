@@ -1,6 +1,33 @@
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+export function runAdaSource(file, execution, dependencies) {
+  const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
+  const binary = `${file}.out`;
+  const replay = execution?.randomDraws;
+  const options = /^\s*#if UT_REPLAY_RANDOM then\s*$/mu.test(
+    readFileSync(file, 'utf8')
+  )
+    ? [`-gnateDUT_REPLAY_RANDOM=${replay ? 'True' : 'False'}`]
+    : [];
+  run(
+    'gnatmake',
+    [
+      '-q',
+      '-gnat2022',
+      '-gnatwa',
+      '-gnatwe',
+      ...options,
+      '-o',
+      binary,
+      file,
+      ...(replay ? ['-largs', compileNativeRandomDriver(file)] : []),
+    ],
+    { cwd: dirname(file) }
+  );
+  return executeNativeReplay(file, binary, [], execution);
+}
+
 export function runRustSource(file, execution, dependencies) {
   const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
   const binary = `${file}.out`;

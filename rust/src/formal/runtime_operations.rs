@@ -177,24 +177,27 @@ pub(crate) fn prepare_source(
 }
 
 pub(crate) fn requires_complete_draws(target: &str) -> bool {
-    matches!(target, "fortran" | "pascal")
+    matches!(target, "ada" | "fortran" | "pascal")
 }
 
-// Fortran may omit operands, and Pascal can change boolean evaluation with
-// a compiler directive. A draw used as a complete value executes once.
+// Ada has both eager and short-circuit operators. Fortran may omit operands,
+// and Pascal can change boolean evaluation with a compiler directive.
+// A draw used as a complete value executes once.
 pub(crate) fn assert_complete_draws(
     program: &Node,
     target: &str,
     is_draw: impl Fn(&Node) -> bool,
+    source_draws: Option<usize>,
 ) -> Result<(), GrammarError> {
-    let output = if target == "fortran" {
-        &["print", "write"]
-    } else {
-        &["write", "writeln"]
+    let output: &[&str] = match target {
+        "fortran" => &["print", "write"],
+        "pascal" => &["write", "writeln"],
+        _ => &[],
     };
-    let mut draws = 0_i64;
+    let mut draws = 0;
+    let mut complete = 0;
     walk(program, |current| {
-        draws += i64::from(is_draw(current));
+        draws += usize::from(is_draw(current));
         let value = match current.kind.as_str() {
             "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
             "Evaluate" => current
@@ -214,14 +217,10 @@ pub(crate) fn assert_complete_draws(
                 ),
             _ => None,
         };
-        draws -= i64::from(value.is_some_and(&is_draw));
+        complete += usize::from(value.is_some_and(&is_draw));
     });
-    if draws != 0 {
-        let language = if target == "fortran" {
-            "Fortran"
-        } else {
-            "Pascal"
-        };
+    if draws != complete || source_draws.is_some_and(|count| count != complete) {
+        let language = format!("{}{}", target[..1].to_ascii_uppercase(), &target[1..]);
         return Err(GrammarError::new(format!(
             "{language} requires a bounded draw to be a complete value"
         )));
@@ -287,13 +286,21 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         }
     });
     if requires_complete_draws(emitter.id()) && used.contains("RandomBelow") {
-        assert_complete_draws(program, emitter.id(), |node| node.is("RandomBelow"))?;
+        assert_complete_draws(program, emitter.id(), |node| node.is("RandomBelow"), None)?;
     }
     for operation in &OPERATIONS {
         if used.contains(operation.kind) {
+            let symbols: &[&str] = if emitter.id() == "ada" && operation.kind == "RandomBelow" {
+                &["", "_rng", "_state", "_seeded"]
+            } else {
+                &[""]
+            };
             let mut binding = operation.native.to_owned();
             let mut suffix = 2;
-            while taken.contains(&binding) {
+            while symbols
+                .iter()
+                .any(|symbol| taken.contains(&format!("{binding}{symbol}")))
+            {
                 binding = format!("{}{suffix}", operation.native);
                 suffix += 1;
             }
@@ -302,6 +309,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     }
     if emitter.id() == "ada" && used.contains("TextLength") {
         emitter.uses.insert("ada-utf8-encoding");
+    }
+    if emitter.id() == "ada" && used.contains("RandomBelow") {
+        emitter.uses.insert("ada-discrete-random");
     }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");
@@ -387,11 +397,13 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         } else {
             emitter.expression(value)?
         };
-        args.push(if emitter.id() == "ada" && emitter.built_text {
-            format!("Ada.Strings.Unbounded.To_String ({written})")
-        } else {
-            written
-        });
+        args.push(
+            if emitter.id() == "ada" && emitter.built_text && !expression.is("RandomBelow") {
+                format!("Ada.Strings.Unbounded.To_String ({written})")
+            } else {
+                written
+            },
+        );
     }
     Ok(format!("{binding}({})", args.join(", ")))
 }

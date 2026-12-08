@@ -47,11 +47,20 @@ export function parseSource(source, syntax, LanguageParser) {
       runtimeOperations.bindings.filter(isRandomRuntimeBinding)
     );
     if (draws.size) {
+      // The Ada reader discards output layout arguments.
+      const sourceDraws =
+        syntax.id === 'ada'
+          ? tokens.filter(
+              ({ type, value }) =>
+                type === 'name' && draws.has(value.toLowerCase())
+            ).length
+          : undefined;
       assertCompleteRandomDraws(
         tree,
         syntax.id,
         (current) =>
-          current.kind === 'Call' && draws.has(current.callee?.toLowerCase())
+          current.kind === 'Call' && draws.has(current.callee?.toLowerCase()),
+        sourceDraws
       );
     }
   }

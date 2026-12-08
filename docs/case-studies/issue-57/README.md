@@ -1097,3 +1097,13 @@ and generated programs. Loops/Break covers 115 of 123 textual targets and both
 binary formats.
 [Free Pascal Random API](https://www.freepascal.org/docs-html/rtl/system/random.html) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-pascal.log.gz)
+
+The Ada fixture uses GNAT's bounded `Ada.Numerics.Discrete_Random.Random`
+over `0 .. Limit - 1`. Its replay build imports the C driver with GNAT's
+preprocessor. A false conjunction consumed a draw with `and` and skipped
+it with `and then`. The reader also used to discard output-width arguments.
+Both engines reject a bounded draw in these positions so they cannot erase
+or reorder it. The independent program uses `exit when`. Both tapes and
+recursive read-back pass for it and the generated programs. Loops/Break
+covers 116 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-ada.log.gz)

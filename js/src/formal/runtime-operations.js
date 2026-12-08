@@ -184,21 +184,28 @@ function bindingIs(kind, binding) {
 export const isRandomRuntimeBinding = (binding) =>
   bindingIs('RandomBelow', binding);
 
-export const completeDrawLanguages = new Set(['fortran', 'pascal']);
+const completeDrawOutputs = new Map([
+  ['ada', []],
+  ['fortran', ['print', 'write']],
+  ['pascal', ['write', 'writeln']],
+]);
+export const completeDrawLanguages = new Set(completeDrawOutputs.keys());
 
-// Fortran may omit operands, and Pascal can change boolean evaluation with
-// a compiler directive. A draw used as a complete value executes once.
+// Ada has both eager and short-circuit operators. Fortran may omit operands,
+// and Pascal can change boolean evaluation with a compiler directive.
+// A draw used as a complete value executes once.
 export function assertCompleteRandomDraws(
   program,
   target,
-  isDraw = (current) => current.kind === 'RandomBelow'
+  isDraw = (current) => current.kind === 'RandomBelow',
+  sourceDraws
 ) {
   if (!completeDrawLanguages.has(target)) {
     return;
   }
-  const output =
-    target === 'fortran' ? ['print', 'write'] : ['write', 'writeln'];
+  const output = completeDrawOutputs.get(target);
   let draws = 0;
+  let complete = 0;
   walk(program, (current) => {
     if (isDraw(current)) {
       draws += 1;
@@ -219,11 +226,11 @@ export function assertCompleteRandomDraws(
       [value] = current.expression.arguments;
     }
     if (value && isDraw(value)) {
-      draws -= 1;
+      complete += 1;
     }
   });
-  if (draws) {
-    const language = target === 'fortran' ? 'Fortran' : 'Pascal';
+  if (draws !== complete || (sourceDraws ?? complete) !== complete) {
+    const language = target[0].toUpperCase() + target.slice(1);
     throw new Error(
       `${language} requires a bounded draw to be a complete value`
     );
@@ -270,10 +277,34 @@ function nativeCppLengthReceiver(target, expression) {
   return expression.sourceMember === spelling ? receiver : undefined;
 }
 
-const operationImports = {
-  ada: ['TextLength', 'ada-utf8-encoding'],
-  go: ['RandomBelow', 'math/rand'],
-};
+const operationImports = [
+  ['ada', 'TextLength', 'ada-utf8-encoding'],
+  ['ada', 'RandomBelow', 'ada-discrete-random'],
+  ['go', 'RandomBelow', 'math/rand'],
+];
+
+function operationBindings(language, used, taken) {
+  const bindings = new Map();
+  for (const [kind, { native: base }] of Object.entries(runtimeOperations)) {
+    if (!used.has(kind)) {
+      continue;
+    }
+    let binding = base;
+    const symbols =
+      language === 'ada' && kind === 'RandomBelow'
+        ? ['', '_rng', '_state', '_seeded']
+        : [''];
+    for (
+      let suffix = 2;
+      symbols.some((symbol) => taken.has(binding + symbol));
+      suffix += 1
+    ) {
+      binding = base + suffix;
+    }
+    bindings.set(kind, binding);
+  }
+  return bindings;
+}
 
 export function prepareRuntimeOperations(emitter, program) {
   const used = new Set();
@@ -294,20 +325,11 @@ export function prepareRuntimeOperations(emitter, program) {
   if (used.has('RandomBelow')) {
     assertCompleteRandomDraws(program, emitter.id);
   }
-  emitter.runtimeOperations = new Map();
-  for (const [kind, { native: base }] of Object.entries(runtimeOperations)) {
-    if (!used.has(kind)) {
-      continue;
+  emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
+  for (const [language, operation, requiredImport] of operationImports) {
+    if (emitter.id === language && used.has(operation)) {
+      emitter.uses.add(requiredImport);
     }
-    let binding = base;
-    for (let suffix = 2; taken.has(binding); suffix += 1) {
-      binding = base + suffix;
-    }
-    emitter.runtimeOperations.set(kind, binding);
-  }
-  const requiredImport = operationImports[emitter.id];
-  if (requiredImport && used.has(requiredImport[0])) {
-    emitter.uses.add(requiredImport[1]);
   }
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
@@ -376,7 +398,9 @@ export function writeRuntimeOperation(emitter, expression) {
         ? emitter.borrowed(value)
         : value
     );
-    return emitter.id === 'ada' && emitter.builtText
+    return emitter.id === 'ada' &&
+      emitter.builtText &&
+      expression.kind !== 'RandomBelow'
       ? emitter.asString(written)
       : written;
   });

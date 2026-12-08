@@ -690,7 +690,7 @@ const statementEmitter = (Base) =>
     }
   };
 
-function textPackages(uses, printsReal) {
+function runtimePackages(uses, printsReal) {
   return [
     ...(printsReal ? ['Ada.Numerics.Big_Numbers.Big_Integers'] : []),
     ...(printsReal || uses.has('text-fixed') ? ['Ada.Strings.Fixed'] : []),
@@ -698,6 +698,9 @@ function textPackages(uses, printsReal) {
     ...(uses.has('text-latin-1') ? ['Ada.Characters.Latin_1'] : []),
     ...(uses.has('ada-utf8-encoding')
       ? ['Ada.Strings.UTF_Encoding.Wide_Wide_Strings']
+      : []),
+    ...(uses.has('ada-discrete-random')
+      ? ['Ada.Numerics.Discrete_Random']
       : []),
   ];
 }
@@ -762,7 +765,7 @@ const emitter = (Base) =>
       }
       // The routine that writes a real names what it uses in full.
       const routine = this.realPrinterLines();
-      const needed = textPackages(this.uses, routine.length > 0);
+      const needed = runtimePackages(this.uses, routine.length > 0);
       for (const unit of needed.filter((unit) => !units.includes(unit))) {
         this.line(`with ${unit};`);
       }

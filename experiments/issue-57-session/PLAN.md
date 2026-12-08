@@ -864,3 +864,10 @@ read-back in both engines. The regression reproduces skipped C constructors
 and eager Boolean evaluation under `{$B+}`. Loops/Break covers 115 of 123
 textual targets and both binaries.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-pascal.log.gz)
+
+Ada passes recursive read-back and both native tapes with both translators.
+GNAT demonstrates distinct draw counts for eager and short-circuit
+conjunctions, and evaluates the output-width argument. Both translators
+reject draws in those positions. Loops/Break covers 116 of 123 textual
+targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-ada.log.gz)
