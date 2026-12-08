@@ -1,5 +1,9 @@
 name: Set up native translation toolchains
 description: Install the pinned toolchains and dependencies for native translation runs.
+inputs:
+  scope:
+    description: Install all native toolchains or only those used by jvm-dotnet.
+    default: all
 runs:
   using: composite
   steps:
@@ -22,12 +26,13 @@ runs:
         dotnet-version: '8.0.x'
 
     - name: Install native tools
+      if: inputs.scope == 'all'
       # Free Pascal, GNAT and Octave are the largest packages.
       shell: bash
       run: bash scripts/run-with-budget-warning.sh 420 "Native tool installation" bash scripts/install-native-tools.sh
 
     - name: Extract the pinned Rosetta Code runtimes
-      if: env.INSTALL_ROSETTA_LEGACY == 'true'
+      if: inputs.scope == 'all' && env.INSTALL_ROSETTA_LEGACY == 'true'
       shell: bash
       run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
@@ -35,14 +40,21 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/tools-archives
-        key: native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1
+        key: ${{ inputs.scope == 'jvm-dotnet' && 'native-tools-scala3.3.4-groovy4.0.24' || 'native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1' }}
 
-    - name: Install Dart, Julia, Scala, Groovy and Zig
+    - name: Install native archives
+      env:
+        TOOLCHAIN_SCOPE: ${{ inputs.scope }}
       shell: bash
-      run: bash scripts/run-with-budget-warning.sh 540 "Native archive installation" bash scripts/install-native-archives.sh
+      run: |
+        args=()
+        if [[ "$TOOLCHAIN_SCOPE" == jvm-dotnet ]]; then
+          args=(--jvm-dotnet-only)
+        fi
+        bash scripts/run-with-budget-warning.sh 540 "Native archive installation" bash scripts/install-native-archives.sh "${args[@]}"
 
     - name: Restore OpenGML
-      if: env.INSTALL_OPENGML != 'false'
+      if: inputs.scope == 'all' && env.INSTALL_OPENGML != 'false'
       id: opengml-cache
       uses: actions/cache/restore@v6
       with:
@@ -50,12 +62,12 @@ runs:
         key: native-opengml-noble-${{ runner.arch }}-${{ hashFiles('scripts/install-opengml.sh', 'experiments/issue-57-session/opengml-headless.patch') }}
 
     - name: Build OpenGML command-line runner
-      if: env.INSTALL_OPENGML != 'false' && steps.opengml-cache.outputs.cache-hit != 'true'
+      if: inputs.scope == 'all' && env.INSTALL_OPENGML != 'false' && steps.opengml-cache.outputs.cache-hit != 'true'
       shell: bash
       run: bash scripts/install-opengml.sh "$RUNNER_TEMP/opengml-bin"
 
     - name: Save OpenGML
-      if: env.INSTALL_OPENGML != 'false' && steps.opengml-cache.outputs.cache-hit != 'true'
+      if: inputs.scope == 'all' && env.INSTALL_OPENGML != 'false' && steps.opengml-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/opengml-bin
@@ -64,6 +76,7 @@ runs:
     # Saved right after the install, so a cold build is kept even when a
     # later step fails.
     - name: Restore Lean and Rocq
+      if: inputs.scope == 'all'
       id: provers-cache
       uses: actions/cache/restore@v6
       with:
@@ -73,6 +86,7 @@ runs:
         key: native-provers-lean4.35.0-rocq9.3.0-stdlib9.2.0-ocaml-system-noble
 
     - name: Install Lean and Rocq
+      if: inputs.scope == 'all'
       # A cached install takes seconds; a cold one builds Rocq and its
       # standard library from source in about ten minutes.
       env:
@@ -83,7 +97,7 @@ runs:
       run: bash scripts/run-with-budget-warning.sh 900 "Native prover installation" bash scripts/install-provers.sh
 
     - name: Save Lean and Rocq
-      if: steps.provers-cache.outputs.cache-hit != 'true'
+      if: inputs.scope == 'all' && steps.provers-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: |
