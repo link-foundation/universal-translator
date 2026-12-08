@@ -5,6 +5,7 @@ import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number } from '../../meta/tree.js';
 import { defaultValues, keywordParser } from './shared.js';
 import { offset } from '../arrays.js';
+import { SyntaxError } from '../lexer.js';
 import { realValue } from '../numbers.js';
 import {
   prepareRuntimeOperations,
@@ -20,6 +21,29 @@ const multiplicative = ['multiply', 'divide', 'realDivide', 'remainder'];
 const consoleCallees = { writeline: 'WriteLine', write: 'Write' };
 const consoleNames = Object.keys(consoleCallees);
 
+function inLoop(parser, kind, read) {
+  const previous = parser.loopKind;
+  parser.loopKind = kind;
+  try {
+    return read();
+  } finally {
+    parser.loopKind = previous;
+  }
+}
+
+function loopTransfer(parser) {
+  const action = parser.is('continue') ? 'continue' : 'break';
+  const { line } = parser.next();
+  if (!parser.loopKind || !parser.accept(parser.loopKind)) {
+    throw new SyntaxError(
+      'Visual Basic loop transfer requires the innermost For or While',
+      line
+    );
+  }
+  parser.endStatement();
+  return node('LoopControl', { action });
+}
+
 // Statements: Dim, If, While, For, Return, assignments and calls.
 const statements = (Base) =>
   class VisualBasicStatements extends Base {
@@ -32,10 +56,14 @@ const statements = (Base) =>
       }
       if (this.accept('while')) {
         const condition = this.expression();
-        return node('While', { condition, body: this.until('while') });
+        const body = inLoop(this, 'while', () => this.until('while'));
+        return node('While', { condition, body });
       }
       if (this.accept('for')) {
         return this.vbFor();
+      }
+      if (this.is('continue') || this.is('exit')) {
+        return loopTransfer(this);
       }
       if (this.accept('return')) {
         const value =
@@ -137,7 +165,9 @@ const statements = (Base) =>
       const start = this.expression();
       this.expect('to');
       const last = this.expression();
-      const body = block(this.statementsUntil(() => this.is('next')));
+      const body = inLoop(this, 'for', () =>
+        block(this.statementsUntil(() => this.is('next')))
+      );
       this.expect('next');
       if (this.peek().type === 'name') {
         this.next();
@@ -270,10 +300,26 @@ const statementEmitter = (Base) =>
       return `Dim ${name} As ${this.type(type ?? 'integer')} = ${initial}`;
     }
 
-    indented(body) {
+    indented(body, loopKind = this.loopKind) {
+      const previous = this.loopKind;
+      this.loopKind = loopKind;
       this.depth += 1;
-      this.body(body);
-      this.depth -= 1;
+      try {
+        this.body(body);
+      } finally {
+        this.depth -= 1;
+        this.loopKind = previous;
+      }
+    }
+
+    compoundStatement(statement, end) {
+      if (statement.kind === 'LoopControl' && this.loopKind) {
+        const verb = { continue: 'Continue', break: 'Exit' }[statement.action];
+        if (typeof verb === 'string') {
+          return this.line(`${verb} ${this.loopKind}`);
+        }
+      }
+      return super.compoundStatement(statement, end);
     }
 
     ifStatement(statement) {
@@ -294,7 +340,7 @@ const statementEmitter = (Base) =>
 
     whileStatement({ condition, body }) {
       this.line(`While ${this.expression(condition)}`);
-      this.indented(body);
+      this.indented(body, 'While');
       this.line('End While');
     }
 
@@ -304,7 +350,7 @@ const statementEmitter = (Base) =>
       this.line(
         `For ${variable} As ${type} = ${this.expression(start)} To ${last}`
       );
-      this.indented(body);
+      this.indented(body, 'For');
       this.line('Next');
     }
   };

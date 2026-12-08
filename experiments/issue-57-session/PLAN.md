@@ -650,3 +650,10 @@ and recursive probes for the independent Zig integer range. The shared
 update traversal also passes the existing Fortran and Pascal probes.
 Loops/Continue covers 112 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-zig.log.gz)
+
+The nested Visual Basic regression now reads and writes qualified transfers
+in both engines. The independent `Continue For` example passes native and
+recursive verification in both directions. Loops/Continue covers 113 of 123
+textual targets and both binary formats. Qualifiers selecting an outer loop
+or an unsupported `Do` loop remain outside the modeled subset.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-vb.log.gz)
