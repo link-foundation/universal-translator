@@ -22,6 +22,13 @@ export const machineTextLengths = new Map([
 for (const [name, kind] of machineTextLengths) {
   operations.set(name, { kind, parameters: 1 });
 }
+const scalarOperations = new Map([
+  ['text_scalar_at', 'TextItem'],
+  ['text_scalar_compare', 'TextCompare'],
+]);
+for (const [name, kind] of scalarOperations) {
+  operations.set(name, { kind, parameters: 2 });
+}
 
 const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
@@ -50,9 +57,10 @@ export function wasmIoSignature(name) {
 }
 
 export function liftMachineIo(name, args) {
-  const textLength = machineTextLengths.get(name);
-  if (textLength) {
-    return runtimeOperation(textLength, args);
+  const textOperation =
+    machineTextLengths.get(name) ?? scalarOperations.get(name);
+  if (textOperation) {
+    return runtimeOperation(textOperation, args);
   }
   if (name === 'decode_binary64_le') {
     return runtimeOperation('DecodeFloat64LE', args);

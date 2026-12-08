@@ -117,6 +117,34 @@ function hostOperations(exports, write, args, decoder) {
       }
       return BigInt(count);
     },
+    text_scalar_at(value, index) {
+      const input = text(value);
+      if (index >= 0n && index < BigInt(input.length)) {
+        let remaining = Number(index);
+        for (const scalar of input) {
+          if (remaining === 0) {
+            return intern(scalar);
+          }
+          remaining -= 1;
+        }
+      }
+      return intern('');
+    },
+    text_scalar_compare(left, right) {
+      const a = text(left);
+      const b = text(right)[Symbol.iterator]();
+      for (const scalar of a) {
+        const next = b.next();
+        if (next.done) {
+          return 1n;
+        }
+        const order = scalar.codePointAt(0) - next.value.codePointAt(0);
+        if (order !== 0) {
+          return order < 0 ? -1n : 1n;
+        }
+      }
+      return b.next().done ? 0n : -1n;
+    },
     ...(args && {
       read_line: () => intern(readLine()),
       read_file: (path) => intern(readFile(text(path))),

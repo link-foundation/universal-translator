@@ -36,6 +36,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bun experiments/issue-57-session/java-14-native.mjs "$translator"
   bun experiments/issue-57-session/repeat-a-string-binaries.mjs "$translator"
   bun experiments/issue-57-session/java-string-builders.mjs "$translator"
+  bun experiments/issue-57-session/machine-text-scalars.mjs "$translator"
   WASM_RUST_TRANSLATOR="$translator" bun experiments/issue-16-wasm-binary.mjs
   bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"
   bun scripts/check-rosetta.mjs probe 96 sql "$translator"

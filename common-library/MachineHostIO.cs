@@ -45,6 +45,30 @@ public static class MachineHostIO
         return count;
     }
 
+    public static long text_scalar_at(long handle, long index)
+    {
+        if (index < 0) return text_value("");
+        foreach (Rune scalar in Text(handle).EnumerateRunes())
+        {
+            if (index == 0) return text_value(scalar.ToString());
+            index--;
+        }
+        return text_value("");
+    }
+
+    public static long text_scalar_compare(long left, long right)
+    {
+        var a = Text(left).EnumerateRunes();
+        var b = Text(right).EnumerateRunes();
+        while (a.MoveNext())
+        {
+            if (!b.MoveNext()) return 1;
+            int order = a.Current.Value.CompareTo(b.Current.Value);
+            if (order != 0) return order;
+        }
+        return b.MoveNext() ? -1 : 0;
+    }
+
     public static long read_line()
     {
         Console.Out.Flush();

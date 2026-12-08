@@ -123,6 +123,30 @@ value ut_host_text_utf16_length(value handle) {
     return count;
 }
 
+value ut_host_text_scalar_at(value handle, int64_t index) {
+    const text *input = as_text(handle);
+    for (size_t start = 0; index >= 0 && start < input->length; --index) {
+        size_t end = start + 1;
+        while (end < input->length &&
+               ((unsigned char)input->bytes[end] & 0xc0) == 0x80) {
+            ++end;
+        }
+        if (index == 0) return ut_host_text_value(input->bytes + start, end - start);
+        start = end;
+    }
+    return ut_host_text_value("", 0);
+}
+
+int64_t ut_host_text_scalar_compare(value left, value right) {
+    const text *a = as_text(left);
+    const text *b = as_text(right);
+    const size_t common = a->length < b->length ? a->length : b->length;
+    // UTF-8 byte order preserves scalar order, including across widths.
+    const int order = memcmp(a->bytes, b->bytes, common);
+    if (order != 0) return (order > 0) - (order < 0);
+    return (a->length > b->length) - (a->length < b->length);
+}
+
 value ut_host_read_line(void) {
     if (fflush(stdout) == EOF) fail("flush standard output");
     char *line = NULL;

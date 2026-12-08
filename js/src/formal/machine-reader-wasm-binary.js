@@ -138,6 +138,24 @@ const hostImports = new Map([
       result: integerValue,
     },
   ]),
+  [
+    'text_scalar_at',
+    {
+      instruction: ['host-io', 'text_scalar_at'],
+      params: [integerValue, integerValue],
+      expects: [textValue, integerValue],
+      result: textValue,
+    },
+  ],
+  [
+    'text_scalar_compare',
+    {
+      instruction: ['host-io', 'text_scalar_compare'],
+      params: [integerValue, integerValue],
+      expects: textValue,
+      result: integerValue,
+    },
+  ],
 ]);
 const narrowPrint = {
   instruction: ['print-integer'],

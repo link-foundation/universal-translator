@@ -252,21 +252,10 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_text", [Integer32, Integer32], None) => Ok(HostImport::PrintText),
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
-        ("env", "read_file_bytes", [Integer], Some(Integer)) => {
-            Ok(HostImport::Io(HostIo::ReadFileBytes))
-        }
-        ("env", "write_file_bytes", [Integer, Integer], Some(Integer)) => {
-            Ok(HostImport::Io(HostIo::WriteFileBytes))
-        }
-        (
-            "env",
-            "read_line" | "read_file" | "write_file" | "join_text" | "show_integer"
-            | "text_utf16_length" | "text_utf8_length" | "text_scalar_length",
-            params,
-            Some(Integer),
-        ) if let Some(operation) = HostIo::from_name(field)
-            && operation.parameters() == params.len()
-            && params.iter().all(|&kind| kind == Integer) =>
+        ("env", _, params, Some(Integer))
+            if let Some(operation) = HostIo::from_wat_name(field)
+                && operation.parameters() == params.len()
+                && params.iter().all(|&kind| kind == Integer) =>
         {
             Ok(HostImport::Io(operation))
         }
@@ -605,9 +594,11 @@ impl Operation {
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
             HostIo::WriteFile => (Operands::Uniform(Text), Integer),
-            HostIo::TextUtf16Length | HostIo::TextUtf8Length | HostIo::TextScalarLength => {
-                (Operands::Uniform(Text), Integer)
-            }
+            HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
+            HostIo::TextUtf16Length
+            | HostIo::TextUtf8Length
+            | HostIo::TextScalarLength
+            | HostIo::TextScalarCompare => (Operands::Uniform(Text), Integer),
             _ => (Operands::Uniform(Text), Text),
         };
         Self {

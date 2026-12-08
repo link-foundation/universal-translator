@@ -57,6 +57,31 @@ public final class MachineHostIO {
         return input.codePointCount(0, input.length());
     }
 
+    public static long text_scalar_at(long handle, long index) {
+        String input = text(handle);
+        for (int offset = 0; index >= 0 && offset < input.length(); index--) {
+            int next = offset + Character.charCount(input.codePointAt(offset));
+            if (index == 0) return text_value(input.substring(offset, next));
+            offset = next;
+        }
+        return text_value("");
+    }
+
+    public static long text_scalar_compare(long left, long right) {
+        String a = text(left);
+        String b = text(right);
+        int i = 0;
+        int j = 0;
+        while (i < a.length() && j < b.length()) {
+            int x = a.codePointAt(i);
+            int y = b.codePointAt(j);
+            if (x != y) return Integer.compare(x, y);
+            i += Character.charCount(x);
+            j += Character.charCount(y);
+        }
+        return Boolean.compare(i < a.length(), j < b.length());
+    }
+
     public static void print_text_value(long value) {
         System.out.print(text(value));
     }

@@ -123,3 +123,5 @@ Translate bounded indexed array updates and ordered scans through recursive SQLi
 Translate closed recursive integer sums and products to SQLite when every reached step is safe and the original recursion depth is bounded.
 
 Translate single counted loops in closed integer functions to SQLite when scoped state, loop bounds and integer arithmetic can be verified.
+
+Read and write Unicode scalar indexing and ordering in the seven machine dialects, and lift these host operations from WebAssembly binaries in both translators.

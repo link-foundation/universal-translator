@@ -136,7 +136,6 @@ support:
   text-length:
     writer-text-length: 'The writer has no Unicode scalar length lowering'
   text-indexing:
-    machine: 'The machine writers have indexing for arrays only'
     writer-text-indexing: 'The writer has no scalar-to-text indexing lowering'
   text-substring:
     machine: 'The machine writers have no Unicode scalar substring lowering'
@@ -147,7 +146,6 @@ support:
     machine: 'The machine writers have no Unicode scalar iteration lowering'
     writer-text-character-iteration: 'The writer has no sequence of one-scalar text values'
   text-comparison:
-    machine: 'The machine writers have no Unicode scalar order comparison'
     writer-text-comparison: 'The writer has no Unicode scalar order comparison'
   text-embedded-nul:
     c: 'The C writer represents text as a NUL-terminated string'

@@ -442,3 +442,10 @@ standard input, including explicit signs and adjacent safe integers. Both
 engines emit a numeric Rust vector for the text digit table. The other targets
 and both binary formats remain open. The inventory reports 1,774 missing and 18
 partial contracts. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison.log.gz)
+
+Both engines verify Unicode scalar indexing and ordering in all seven machine
+dialects. Both WebAssembly binary readers lift the host operations in `main`
+and reject an integer where the scalar indexing import expects a text handle.
+The binary dispatcher used by the generated palindrome function still needs
+result and text-parameter support.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/machine-text-scalars.log.gz)

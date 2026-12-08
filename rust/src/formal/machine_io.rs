@@ -24,12 +24,14 @@ pub enum HostIo {
     TextUtf16Length,
     TextUtf8Length,
     TextScalarLength,
+    TextScalarAt,
+    TextScalarCompare,
     ReadFileBytes,
     WriteFileBytes,
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 10] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 12] = [
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
         ("read_file_lines", "ReadFileLines", Self::ReadFileLines),
@@ -48,6 +50,12 @@ impl HostIo {
         ),
         ("text_utf8_length", "TextUtf8Length", Self::TextUtf8Length),
         ("text_scalar_length", "TextLength", Self::TextScalarLength),
+        ("text_scalar_at", "TextItem", Self::TextScalarAt),
+        (
+            "text_scalar_compare",
+            "TextCompare",
+            Self::TextScalarCompare,
+        ),
     ];
 
     pub fn from_kind(kind: &str) -> Option<Self> {
@@ -124,23 +132,30 @@ impl HostIo {
     pub fn parameters(self) -> usize {
         match self {
             Self::ReadLine => 0,
-            Self::WriteFile | Self::WriteFileBytes | Self::JoinText | Self::DecodeFloat64LE => 2,
+            Self::WriteFile
+            | Self::WriteFileBytes
+            | Self::JoinText
+            | Self::DecodeFloat64LE
+            | Self::TextScalarAt
+            | Self::TextScalarCompare => 2,
             Self::DecodeUtf8Slice => 3,
             _ => 1,
         }
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
-        let text_length = match self {
+        let text_operation = match self {
             Self::TextUtf16Length => Some("TextUtf16Length"),
             Self::TextUtf8Length => Some("TextUtf8Length"),
             Self::TextScalarLength => Some("TextLength"),
+            Self::TextScalarAt => Some("TextItem"),
+            Self::TextScalarCompare => Some("TextCompare"),
             _ => None,
         };
-        if let Some(kind) = text_length {
+        if let Some(kind) = text_operation {
             return crate::meta::runtime_operations::operation(kind)
                 .and_then(|operation| operation.expression(args))
-                .ok_or_else(|| GrammarError::new("Text length needs a text value"));
+                .ok_or_else(|| GrammarError::new("Invalid machine text operation arguments"));
         }
         if self == Self::DecodeFloat64LE {
             return crate::meta::runtime_operations::operation("DecodeFloat64LE")
