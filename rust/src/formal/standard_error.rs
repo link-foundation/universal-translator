@@ -128,10 +128,11 @@ fn perl_packed_text(call: &Node) -> Option<String> {
         return None;
     }
     let hex = literal_text(bytes)?.as_bytes();
-    if !hex.len().is_multiple_of(2) || !hex.iter().all(u8::is_ascii_hexdigit) {
+    let (pairs, remainder) = hex.as_chunks::<2>();
+    if !remainder.is_empty() || !hex.iter().all(u8::is_ascii_hexdigit) {
         return None;
     }
-    let bytes = hex.chunks_exact(2).map(|pair| {
+    let bytes = pairs.iter().map(|pair| {
         let hex = std::str::from_utf8(pair).ok()?;
         u8::from_str_radix(hex, 16).ok()
     });
