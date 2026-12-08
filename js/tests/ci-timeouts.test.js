@@ -385,6 +385,7 @@ describe('CI execution budgets', () => {
       'rosetta-loop-control',
       'rosetta-loop-continue',
       'rosetta-loop-break',
+      'rosetta-loop-break-jvm',
       'rosetta-arithmetic',
       'controlled-length',
       'controlled-gcd',

@@ -991,3 +991,11 @@ The focused Scala comparison took about four minutes locally. JVM source
 replay now runs in its own 660-second job for Java, Kotlin, Groovy and both
 Scala editions. The original Loops/Break job keeps the binary and other
 native replay checks. The workflow regression checks both routes.
+
+The hosted Bun suite on `d00d344e` found a stale list of budgeted matrix
+groups at log line 9012. The budget regression now checks the new JVM
+group against the same runner backstop, and all 52 focused workflow and
+budget tests pass locally. The earlier checks-only run also passed the
+separate Loops/Break and Loops/Continue jobs.
+[Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/48025535309/job/147337884409) ·
+[Before and after logs](data/2026-12-07-continuation/scala-replay-budget.log.gz)
