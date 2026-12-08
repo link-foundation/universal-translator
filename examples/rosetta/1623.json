@@ -1,0 +1,27 @@
+{
+  "revision": 413243,
+  "source": "console.error(\"Goodbye, World!\");\n",
+  "sources": {
+    "csharp": "using System;\n\npublic static class Greeting {\n    public static void Main() {\n        Console.Error.WriteLine(\"Goodbye, World!\");\n    }\n}\n",
+    "csharp@5": "using System;\n\nclass Greeting {\n    public static void Main() {\n        Console.Error.WriteLine(\"Goodbye, World!\");\n    }\n}\n",
+    "d": "import std.stdio;\n\nvoid main() {\n    stderr.write(\"Goodbye, World!\\n\");\n}\n",
+    "dart": "import 'dart:io';\n\nvoid main() {\n  stderr.writeln('Goodbye, World!');\n}\n",
+    "groovy": "System.err.println('Goodbye, World!')\n",
+    "java": "public final class Main {\n    public static void main(String[] args) {\n        System.err.println(\"Goodbye, World!\");\n    }\n}\n",
+    "java@1.4": "public class Main {\n    public static void main(String[] args) {\n        System.err.println(\"Goodbye, World!\");\n    }\n}\n",
+    "javascript@es5": "process.stderr.write(\"Goodbye, World!\\n\");\n",
+    "kotlin": "fun main() {\n    System.err.println(\"Goodbye, World!\")\n}\n",
+    "nim": "stderr.write(\"Goodbye, World!\\n\")\n",
+    "python": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "python@2": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "python@3.12": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "python@3.13": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "python@3.5": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "rust": "fn main() {\n    eprintln!(\"{}\", \"Goodbye, World!\");\n}\n",
+    "scala": "object Main {\n    def main(args: Array[String]): Unit = {\n        System.err.println(\"Goodbye, World!\")\n    }\n}\n",
+    "scala@2.9": "object Main {\n    def main(args: Array[String]): Unit = {\n        System.err.println(\"Goodbye, World!\")\n    }\n}\n",
+    "typescript": "console.error('Goodbye, World!');\n",
+    "vb": "Module Greeting\n    Sub Main()\n        System.Console.Error.WriteLine(\"Goodbye, World!\")\n    End Sub\nEnd Module\n"
+  },
+  "runs": [{ "stdout": "", "stderr": "Goodbye, World!\n" }]
+}

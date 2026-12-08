@@ -518,6 +518,21 @@ node experiments/issue-57-session/build-hello-no-newline.mjs --check
 Run the builder without `--check` to regenerate the contract with `javac`
 and `wat2wasm`.
 
+## Hello world/Standard error
+
+The contract expects empty stdout and `Goodbye, World!` followed by one LF
+on stderr. The task leaves the line ending open. The fixture uses LF so the
+observer can compare both streams byte for byte. It exercises line and fragment
+writes through the target runtimes. The mixed-stream experiment also checks a
+fragment containing Unicode and literal Rust format braces.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
+[Contract](1623.json)
+
+```sh
+bun scripts/check-rosetta.mjs probe-text 1623 javascript,python,rust target/debug/universal-translator
+bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator javascript,python,rust
+```
+
 ## Loops/For with a specified step
 
 The contract runs one loop with stride 3 across zero and another with stride 5
