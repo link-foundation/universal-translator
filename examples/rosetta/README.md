@@ -308,6 +308,8 @@ hook supplies the tape while the fixture's original entry point runs.
 The C, C++ and Objective-C sources use a shared bounded helper. Its default
 implementation uses rejection sampling. The replay build links the same
 native fixture driver used by the assembly and LLVM IR sources.
+PHP and PHP 5 use the same source. The native interpreter prepends the
+replay driver, which counts draws even when the program exits explicitly.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -318,6 +320,7 @@ bun experiments/issue-57-session/loops-break-jvm.mjs target/debug/universal-tran
 bun experiments/issue-57-session/loops-break-native-machine.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-cil.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-c-family.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-php.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh controlled-loop-control
 ```

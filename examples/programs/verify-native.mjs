@@ -288,7 +288,7 @@ const execute = (command, args, execution, options) =>
       })
     : run(command, args, options);
 
-function executeNativeMachine(command, args, execution, replayEnv) {
+function executeWithRandomFixture(command, args, execution, replayEnv) {
   const fixture = execution?.randomDraws;
   const options = fixture
     ? {
@@ -301,6 +301,16 @@ function executeNativeMachine(command, args, execution, replayEnv) {
       }
     : undefined;
   return execute(command, args, execution, options);
+}
+
+function runPhp(tool, args, file, execution) {
+  const replay = execution?.randomDraws
+    ? [
+        '-d',
+        `auto_prepend_file=${join(folder, 'drivers', 'replay-random.php')}`,
+      ]
+    : [];
+  return executeWithRandomFixture(tool, [...args, ...replay, file], execution);
 }
 
 function runRandomReplay(tool, args, execution, driver, file, options) {
@@ -453,7 +463,7 @@ export const runners = {
   },
   php: {
     tool: 'php',
-    run: (file, _library, execution) => execute('php', [file], execution),
+    run: (file, _library, execution) => runPhp('php', [], file, execution),
   },
   c: {
     tool: 'gcc',
@@ -467,7 +477,7 @@ export const runners = {
         file,
         ...cRandomReplayArgs(execution),
       ]),
-      executeNativeMachine(`${file}.out`, [], execution)
+      executeWithRandomFixture(`${file}.out`, [], execution)
     ),
   },
   cpp: {
@@ -482,7 +492,7 @@ export const runners = {
         file,
         ...cRandomReplayArgs(execution),
       ]),
-      executeNativeMachine(`${file}.out`, [], execution)
+      executeWithRandomFixture(`${file}.out`, [], execution)
     ),
   },
   go: {
@@ -610,7 +620,7 @@ export const runners = {
           { cwd: dirname(file), env }
         );
         return execution?.randomDraws
-          ? executeNativeMachine(`${file}.out`, [], execution, env)
+          ? executeWithRandomFixture(`${file}.out`, [], execution, env)
           : execute(`${file}.out`, [], execution, { env });
       }
       run(objc, [
@@ -627,7 +637,7 @@ export const runners = {
         file,
         ...cRandomReplayArgs(execution),
       ]);
-      return executeNativeMachine(`${file}.out`, [], execution);
+      return executeWithRandomFixture(`${file}.out`, [], execution);
     },
   },
   // DC names another D compiler with GDC's options, such as LDC's ldc2
@@ -810,14 +820,14 @@ export const runners = {
         `${file}.o`,
         ...machineHostSources(file, io),
       ]),
-      executeNativeMachine(`${file}.out`, [], io)
+      executeWithRandomFixture(`${file}.out`, [], io)
     ),
   },
   gas: {
     tool: 'gcc',
     run: (file, _libraries, io) => (
       run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file, io)]),
-      executeNativeMachine(`${file}.out`, [], io)
+      executeWithRandomFixture(`${file}.out`, [], io)
     ),
   },
   arm64: {
@@ -835,8 +845,8 @@ export const runners = {
         ...machineHostSources(file, io),
       ]),
       arm64
-        ? executeNativeMachine(`${file}.out`, [], io)
-        : executeNativeMachine(arm64Run, [`${file}.out`], io)
+        ? executeWithRandomFixture(`${file}.out`, [], io)
+        : executeWithRandomFixture(arm64Run, [`${file}.out`], io)
     ),
   },
   cil: {
@@ -895,7 +905,7 @@ export const runners = {
           },
         })
       );
-      return executeNativeMachine('dotnet', [assembly], io, {
+      return executeWithRandomFixture('dotnet', [assembly], io, {
         DOTNET_STARTUP_HOOKS: host,
       });
     },
@@ -929,7 +939,7 @@ export const runners = {
       }
       const runtime = join(dirname(file), 'machine_host_io.so');
       run('gcc', ['-shared', '-fPIC', '-o', runtime, ...sources]);
-      return executeNativeMachine(lli, [`--dlopen=${runtime}`, file], io);
+      return executeWithRandomFixture(lli, [`--dlopen=${runtime}`, file], io);
     },
   },
   wat: {
@@ -1003,7 +1013,7 @@ const observationRunners = {
     '.php',
     ['-n', '-r', 'echo PHP_MAJOR_VERSION;'],
     '5',
-    (tool, file, execution) => execute(tool, ['-n', file], execution)
+    (tool, file, execution) => runPhp(tool, ['-n'], file, execution)
   ),
   'csharp@5': {
     tool: 'dotnet',
@@ -1150,6 +1160,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'javascript',
       'typescript',
       'python',
+      'php',
       'lua',
       'ruby',
       'wat',

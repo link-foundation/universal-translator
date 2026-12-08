@@ -858,3 +858,12 @@ standalone boolean literals in C and Objective-C, so both writers now
 select the existing headers when emitting a literal. Loops/Break covers
 92 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-c-family.log.gz)
+
+The PHP writers originally rejected bounded draws in both editions.
+The shared helper now reduces the full MT19937 output range by rejection
+sampling, so the two editions use the same bound semantics. The interpreter
+prepends a replay driver that checks the tape at shutdown, including when
+the program exits without making a draw. Both engines pass native
+execution and recursive read-back on PHP and PHP 5. Loops/Break covers
+94 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-php.log.gz)

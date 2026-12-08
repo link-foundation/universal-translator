@@ -738,3 +738,9 @@ Objective-C. The regression checks native defaults, tape validation in the
 stock and ObjPak compilers, and reader rejection of a modified helper.
 Loops/Break covers 92 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-c-family.log.gz)
+
+Both PHP editions now pass native replay and recursive read-back with
+both engines. A shutdown check detects unused draws even after an
+explicit program exit.
+Loops/Break covers 94 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-php.log.gz)

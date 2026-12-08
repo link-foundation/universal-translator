@@ -116,6 +116,7 @@
     "TextCompare": "func @NAME@(_ left: String, _ right: String) -> Int {\n    if left.unicodeScalars.lexicographicallyPrecedes(right.unicodeScalars) { return -1 }\n    if right.unicodeScalars.lexicographicallyPrecedes(left.unicodeScalars) { return 1 }\n    return 0\n}"
   },
   "php": {
+    "RandomBelow": "function @NAME@($limit) {\n    if ($limit < 1) {\n        throw new \\InvalidArgumentException(\"Invalid bounded random draw\");\n    }\n    if (\\defined('UT_RANDOM_REPLAY') && UT_RANDOM_REPLAY) {\n        return \\ut_host_random_below($limit);\n    }\n    $space = \\mt_getrandmax() + 1.0;\n    $accepted = $space - \\fmod($space, $limit);\n    do {\n        $draw = \\mt_rand();\n    } while ($draw >= $accepted);\n    return $draw % $limit;\n}",
     "TextUtf8Length": "function @NAME@($text) {\n    return strlen($text);\n}",
     "TextLength": "function @NAME@($text) {\n    return count(preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY));\n}",
     "TextItem": "function @NAME@($text, $index) {\n    $characters = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);\n    return isset($characters[$index]) ? $characters[$index] : \"\";\n}",
