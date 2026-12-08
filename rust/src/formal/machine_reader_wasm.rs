@@ -914,7 +914,9 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
             if let Some(name) = internal.strip_prefix("ut.") {
                 let expected = HostIo::from_wat_name(name);
                 let valid = match expected {
-                    Some(operation) if operation.wat_import() != name => {
+                    Some(operation)
+                        if operation.wat_import() != name || operation == HostIo::RandomBelow =>
+                    {
                         external == operation.wat_import()
                             && signature == format!(" {}", operation.wat_signature())
                     }

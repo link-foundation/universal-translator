@@ -571,6 +571,7 @@ impl Operation {
 
     fn host_io(operation: HostIo) -> Self {
         let (expects, result) = match operation {
+            HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
             HostIo::ShowInteger => (Operands::Uniform(Integer), Text),
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),

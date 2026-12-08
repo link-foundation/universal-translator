@@ -784,3 +784,17 @@ fixture starts at 0 as specified by the task. Lua output encloses each
 when they are unreachable. Both engines now cover 82 of 123 textual
 targets for Loops/Break.
 [Before and after logs](data/2026-12-07-continuation/loops-break-lua-ruby.log.gz)
+
+The WebAssembly readers initially rejected the bounded random import.
+After binding its exact `(i64) -> i64` signature, both text readers recovered
+the draw. The generated WebAssembly exposed two more differences. The stack
+machine expresses a literal Boolean loop guard as a comparison against zero,
+and its dispatcher places the enclosing conditional's join branch immediately
+after a loop exit. Both engines now recognize the guard in equivalence checks
+and accept consecutive dispatcher branches with an empty operand stack.
+The independent WAT uses a native block exit. Both engines' WAT and binary
+output pass the two native draw sequences and recursive read-back. The
+negative cases reject a mismatched signature, invalid bound, unexpected
+draw, unused draw and a non-branch instruction after a dispatcher jump.
+Loops/Break covers 83 textual targets and the WebAssembly binary.
+[Before and after logs](data/2026-12-07-continuation/loops-break-wasm.log.gz)

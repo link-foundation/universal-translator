@@ -56,6 +56,24 @@ fn value_effect(value: &Value) -> Value {
     }
 }
 
+// Machine branches encode literal Boolean loop guards as a test against zero.
+fn loop_guard(node: &Node) -> Option<Node> {
+    let operator = node.str("operator")?;
+    let left = node.node("left")?;
+    if node.is("Binary")
+        && matches!(operator, "equal" | "notEqual")
+        && (left.is_number(0.0) || left.is_number(1.0))
+        && node.node("right")?.is_number(0.0)
+    {
+        let value = left.is_number(0.0) == (operator == "equal");
+        return Some(crate::source_origins::inherit(
+            Node::new("Boolean").with("value", value),
+            node,
+        ));
+    }
+    None
+}
+
 /// The meta program without the parts that have no effect.
 pub fn effect_of(node: &Node) -> Node {
     if node.is("NewArray")
@@ -74,7 +92,16 @@ pub fn effect_of(node: &Node) -> Node {
             .fields
             .iter()
             .filter(|(field, _)| !WITHOUT_EFFECT.contains(&field.as_str()))
-            .map(|(field, value)| (field.clone(), value_effect(value)))
+            .map(|(field, value)| {
+                if field == "condition"
+                    && node.is("While")
+                    && let Value::Node(condition) = value
+                    && let Some(literal) = loop_guard(condition)
+                {
+                    return (field.clone(), Value::Node(literal));
+                }
+                (field.clone(), value_effect(value))
+            })
             .collect(),
     }
 }

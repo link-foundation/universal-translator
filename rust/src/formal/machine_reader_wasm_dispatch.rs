@@ -163,8 +163,10 @@ impl Dispatch {
         target: String,
     ) -> Result<()> {
         Self::require_empty(reader, values)?;
-        if reader.offset == reader.end || reader.source[reader.offset] != 0x0b {
-            return Err(reader.error("a dispatcher jump must precede the end of its section"));
+        // A terminal loop transfer can precede the enclosing if's join branch.
+        if reader.offset == reader.end || !matches!(reader.source[reader.offset], 0x0b | 0x0c) {
+            return Err(reader
+                .error("a dispatcher jump must precede another branch or the end of its section"));
         }
         code.push(Instruction::Jump(target));
         Ok(())

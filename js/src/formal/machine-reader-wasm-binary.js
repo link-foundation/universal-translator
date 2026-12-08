@@ -123,21 +123,21 @@ const hostImports = new Map([
       result: textValue,
     },
   ],
-  [
-    'show_integer',
-    {
-      instruction: ['host-io', 'show_integer'],
-      params: [integerValue],
-      result: textValue,
-    },
-  ],
-  ...[...machineTextLengths.keys()].map((name) => [
+  ...[
+    ['show_integer', integerValue, textValue],
+    ['random_below', integerValue, integerValue],
+    ...[...machineTextLengths.keys()].map((name) => [
+      name,
+      textValue,
+      integerValue,
+    ]),
+  ].map(([name, expects, result]) => [
     name,
     {
       instruction: ['host-io', name],
       params: [integerValue],
-      expects: textValue,
-      result: integerValue,
+      expects,
+      result,
     },
   ]),
   [

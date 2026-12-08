@@ -19,6 +19,7 @@ import {
   writeFile,
   writeFileBytes,
 } from '../../common-library/common-library.mjs';
+import { isRandomDrawFixture } from './io-fixtures.mjs';
 
 export function assembleWat(file) {
   const directory = mkdtempSync(join(tmpdir(), 'wat-'));
@@ -170,7 +171,36 @@ function hostOperations(exports, write, args, decoder) {
   };
 }
 
-export async function runWasm(bytes, { args, sink } = {}) {
+function randomHost(fixture) {
+  if (fixture !== undefined && !isRandomDrawFixture(fixture)) {
+    throw new Error('malformed random draw fixture');
+  }
+  let used = 0;
+  return {
+    draw(bound) {
+      if (bound < 1n || bound > 2_147_483_647n) {
+        throw new RangeError('Invalid WebAssembly random draw bound');
+      }
+      if (!fixture) {
+        return BigInt(Math.floor(Math.random() * Number(bound)));
+      }
+      if (bound !== BigInt(fixture.bound)) {
+        throw new Error('random draw bound differs from fixture');
+      }
+      if (used === fixture.values.length) {
+        throw new Error('random draw after fixture exhaustion');
+      }
+      return BigInt(fixture.values[used++]);
+    },
+    assertConsumed() {
+      if (fixture && used !== fixture.values.length) {
+        throw new Error('program stopped with unused random draws');
+      }
+    },
+  };
+}
+
+export async function runWasm(bytes, { args, sink, randomDraws } = {}) {
   let output = '';
   const exports = {};
   const write =
@@ -179,6 +209,7 @@ export async function runWasm(bytes, { args, sink } = {}) {
       output += text;
     });
   const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
+  const random = randomHost(randomDraws);
   const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
     env: {
       print_integer: (value) => write(String(value)),
@@ -190,11 +221,13 @@ export async function runWasm(bytes, { args, sink } = {}) {
           )
         ),
       print_newline: () => write('\n'),
+      random_below: random.draw,
       ...hostOperations(exports, write, args, decoder),
     },
   });
   exports.current = instance.exports;
   exports.current.main();
+  random.assertConsumed();
   return output;
 }
 

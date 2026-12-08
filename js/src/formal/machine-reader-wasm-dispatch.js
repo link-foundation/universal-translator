@@ -219,9 +219,10 @@ export class WasmDispatch {
 
   jump(target, cursor) {
     this.requireEmpty();
-    if (cursor.source[cursor.offset] !== 0x0b) {
+    // A terminal loop transfer can precede the enclosing if's join branch.
+    if (![0x0b, 0x0c].includes(cursor.source[cursor.offset])) {
       throw cursor.error(
-        'a dispatcher jump must precede the end of its section'
+        'a dispatcher jump must precede another branch or the end of its section'
       );
     }
     this.reader.offset = cursor.offset;

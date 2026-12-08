@@ -707,3 +707,9 @@ Both engines pass the two draw tapes with native Ruby, Lua 5.1 and Lua
 5.3 and preserve unrelated calls when the random binding or range differs.
 Loops/Break covers 82 of 123 textual targets.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-lua-ruby.log.gz)
+
+The Loops/Break WAT and WebAssembly fixtures exercise the typed random
+host import. Both engines preserve draw order in the emitted and independent
+WebAssembly and translate the assembled modules back to JavaScript. The
+task covers 83 of 123 textual targets and one of two binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-wasm.log.gz)

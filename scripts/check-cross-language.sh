@@ -69,6 +69,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-control
   bun experiments/issue-57-session/sqlite-periodic-lines.mjs "$translator"
   bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"
   LUA="${LUA:-lua5.3}" bun experiments/issue-57-session/loops-break-random.mjs "$translator"
+  bun experiments/issue-57-session/loops-break-wasm.mjs "$translator"
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe-text 2206 \
     javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.12,python@3.13,python@3.5,ruby,typescript \
     "$translator"

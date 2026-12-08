@@ -18,6 +18,7 @@ pub enum HostIo {
     ProcessArguments,
     JoinText,
     ShowInteger,
+    RandomBelow,
     DecodeUtf8Slice,
     DecodeFloat64LE,
     EncodeFloat64LE,
@@ -74,6 +75,7 @@ impl HostIo {
         match (target, kind) {
             ("wat", "ReadFileBytes") => Some(Self::ReadFileBytes),
             ("wat", "WriteFileBytes") => Some(Self::WriteFileBytes),
+            ("wat", "RandomBelow") => Some(Self::RandomBelow),
             _ => Self::from_kind(kind),
         }
     }
@@ -82,6 +84,7 @@ impl HostIo {
         match name {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
+            "random_below" => Some(Self::RandomBelow),
             _ => Self::from_name(name),
         }
     }
@@ -117,6 +120,7 @@ impl HostIo {
         match self {
             Self::ReadFileBytes => return ("read_file_bytes", "ReadFileBytes"),
             Self::WriteFileBytes => return ("write_file_bytes", "WriteFileBytes"),
+            Self::RandomBelow => return ("random_below", "RandomBelow"),
             _ => {}
         }
         Self::OPERATIONS
@@ -144,6 +148,13 @@ impl HostIo {
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        if self == Self::RandomBelow {
+            return crate::meta::runtime_operations::operation("RandomBelow")
+                .and_then(|operation| operation.expression(args))
+                .ok_or_else(|| {
+                    GrammarError::new("The machine random draw needs a positive literal bound")
+                });
+        }
         let text_operation = match self {
             Self::TextUtf16Length => Some("TextUtf16Length"),
             Self::TextUtf8Length => Some("TextUtf8Length"),

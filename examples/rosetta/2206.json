@@ -98,6 +98,13 @@
     "turkish": "Doğru olduğu sürece şunu tekrarla:\n  Candidate değişkenini random-below (20) değeriyle oluştur.\n  Candidate yaz ve satırı bitir.\n  Eğer candidate ile 10 eşit ise şunu yap:\n    “__break_loop__” () çalıştır.\n  Sonraki-draw değişkenini random-below (20) değeriyle oluştur.\n  Sonraki-draw yaz ve satırı bitir.\n",
     "ukrainian": "Поки істина, повторювати це:\n  Створити candidate зі значенням random-below від (20).\n  Написати candidate і завершити рядок.\n  Якщо candidate дорівнює 10, зробити це:\n    Виконати «__break_loop__» ().\n  Створити наступний-draw зі значенням random-below від (20).\n  Написати наступний-draw і завершити рядок.\n",
     "urdu": "جب تک سچ تب تک یہ دہرائیں:\n  Candidate کو قدر random-below (20) کے ساتھ بنائیں۔\n  Candidate لکھیں اور سطر ختم کریں۔\n  اگر candidate کی قدر 10 کے برابر ہے تو یہ کریں:\n    “__break_loop__” () چلائیں۔\n  اگلا-draw کو قدر random-below (20) کے ساتھ بنائیں۔\n  اگلا-draw لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Trong khi đúng, lặp lại điều này:\n  Tạo candidate với giá trị random-below của (20).\n  Viết candidate và xuống dòng.\n  Nếu candidate bằng 10, làm điều này:\n    Thực hiện “__break_loop__” ().\n  Tạo tiếp_theo-draw với giá trị random-below của (20).\n  Viết tiếp_theo-draw và xuống dòng.\n"
+    "vietnamese": "Trong khi đúng, lặp lại điều này:\n  Tạo candidate với giá trị random-below của (20).\n  Viết candidate và xuống dòng.\n  Nếu candidate bằng 10, làm điều này:\n    Thực hiện “__break_loop__” ().\n  Tạo tiếp_theo-draw với giá trị random-below của (20).\n  Viết tiếp_theo-draw và xuống dòng.\n",
+    "wat": "(module\n  (import \"env\" \"random_below\" (func $ut.random_below (param i64) (result i64)))\n  (import \"env\" \"print_integer\" (func $print_integer (param i64)))\n  (import \"env\" \"print_newline\" (func $print_newline))\n  (func (export \"main\")\n    (local $chosen i64)\n    block $done\n      loop $draw\n        i64.const 20\n        call $ut.random_below\n        local.set $chosen\n        local.get $chosen\n        call $print_integer\n        call $print_newline\n        local.get $chosen\n        i64.const 10\n        i64.eq\n        br_if $done\n        i64.const 20\n        call $ut.random_below\n        call $print_integer\n        call $print_newline\n        br $draw\n      end\n    end\n  )\n)\n"
+  },
+  "binaries": {
+    "wasm": [
+      "AGFzbQEAAAABDQNgAX4BfmABfgBgAAACPAMDZW52DHJhbmRvbV9iZWxvdwAAA2Vudg1wcmludF9pbnRlZ2VyAAEDZW52DXByaW50X25ld2xpbmUAAgMCAQIHCAEEbWFpbgADCikBJwEBfgJAA0BCFBAAIQAgABABEAIgAEIKUQ0BQhQQABABEAIMAAsLCw==",
+      "AGFzbQEAAAABDQNgAX4BfmABfgBgAAACPAMDZW52DHJhbmRvbV9iZWxvdwAAA2Vudg1wcmludF9pbnRlZ2VyAAEDZW52DXByaW50X25ld2xpbmUAAgMCAQIHCAEEbWFpbgADCikBJwEBfgJAA0BCFBAAIQAgABABEAIgAEIKUQ0BQhQQABABEAIMAAsLCw=="
+    ]
   }
 }

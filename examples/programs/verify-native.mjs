@@ -304,6 +304,25 @@ const runLua = (tool, file, execution) =>
     env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
   });
 
+function runWebAssembly(tool, file, execution, options) {
+  if (execution?.randomDraws) {
+    return runRandomReplay(
+      tool,
+      [],
+      execution,
+      'replay-random-wasm.mjs',
+      file,
+      options
+    );
+  }
+  return execute(
+    tool,
+    [join(folder, 'run-wasm.mjs'), file],
+    execution,
+    options
+  );
+}
+
 export function available(command) {
   if (command === 'jasmin' && jasmin) {
     return available('java');
@@ -836,8 +855,7 @@ export const runners = {
   },
   wat: {
     tool: wat2wasm,
-    run: (file, _libraries, io) =>
-      execute(javascriptRuntime, [join(folder, 'run-wasm.mjs'), file], io),
+    run: (file, _libraries, io) => runWebAssembly(javascriptRuntime, file, io),
   },
   sql: {
     tool: 'sqlite3',
@@ -956,7 +974,7 @@ const binaryRunners = {
       return {
         file,
         run: (execution) =>
-          execute('node', [join(folder, 'run-wasm.mjs'), file], execution, {
+          runWebAssembly('node', file, execution, {
             timeout: 30_000,
           }),
       };
@@ -1049,7 +1067,17 @@ function prepareContractExecution(binary, workdir, fixture, target) {
     throw new Error('malformed random draw fixture');
   }
   const [base] = target.split('@');
-  if (!['javascript', 'typescript', 'python', 'lua', 'ruby'].includes(base)) {
+  if (
+    ![
+      'javascript',
+      'typescript',
+      'python',
+      'lua',
+      'ruby',
+      'wat',
+      'wasm',
+    ].includes(base)
+  ) {
     throw new Error(`no native random replay for ${target}`);
   }
   return { ...prepareExecution(workdir, fixture), randomDraws };

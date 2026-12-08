@@ -14,6 +14,11 @@ operations.set('process_arguments', {
 });
 operations.set('join_text', { kind: 'JoinText', parameters: 2 });
 operations.set('show_integer', { kind: 'ShowInteger', parameters: 1 });
+operations.set('random_below', {
+  kind: 'RandomBelow',
+  parameters: 1,
+  machine: false,
+});
 export const machineTextLengths = new Map([
   ['text_utf16_length', 'TextUtf16Length'],
   ['text_utf8_length', 'TextUtf8Length'],
@@ -34,17 +39,19 @@ const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
   available.map(([name, { kind }]) => [kind, name])
 );
-const wasmFileArrayNames = new Map([
+const wasmOnlyIoNames = new Map([
   ['ReadFileBytes', 'read_file_bytes'],
   ['WriteFileBytes', 'write_file_bytes'],
+  ['RandomBelow', 'random_below'],
 ]);
-export const wasmFileArrayImports = new Map([
+export const wasmOnlyIoImports = new Map([
   ['read_file_bytes', 'read_file_bytes_into_array'],
   ['write_file_bytes', 'write_file_bytes_from_array'],
+  ['random_below', 'random_below'],
 ]);
 export const machineIoName = (kind, target) =>
   commonMachineIoNames.get(kind) ??
-  (target === 'wat' ? wasmFileArrayNames.get(kind) : undefined);
+  (target === 'wat' ? wasmOnlyIoNames.get(kind) : undefined);
 export const machineIoOperations = new Set(available.map(([name]) => name));
 export const machineIoParameters = (name) =>
   ({ decode_utf8_slice: 3, decode_binary64_le: 2, encode_binary64_le: 1 })[
@@ -57,6 +64,13 @@ export function wasmIoSignature(name) {
 }
 
 export function liftMachineIo(name, args) {
+  if (name === 'random_below') {
+    const draw = runtimeOperation('RandomBelow', args);
+    if (!draw) {
+      throw new Error('The machine random draw needs a positive literal bound');
+    }
+    return draw;
+  }
   const textOperation =
     machineTextLengths.get(name) ?? scalarOperations.get(name);
   if (textOperation) {
