@@ -49,6 +49,19 @@ fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
         .or_else(|| RUNTIMES.get(if id == "objc" { "c" } else { id }))
 }
 
+fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
+    runtime(target)
+        .and_then(|operations| operations.get(kind))
+        .or_else(|| {
+            if target == "cpp" && kind == "RandomBelow" {
+                RUNTIMES.get("c")?.get(kind)
+            } else {
+                None
+            }
+        })
+        .map(String::as_str)
+}
+
 fn runtime_target(syntax: &Syntax) -> &'static str {
     match (syntax.id, syntax.version) {
         ("java", Some("1.4")) => "java@1.4",
@@ -64,7 +77,7 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if target == "sql" {
         return matches!(kind, "TextLength" | "TextUtf8Length");
     }
-    runtime(target).is_some_and(|runtime| runtime.contains_key(kind))
+    runtime_body(target, kind).is_some()
         && !(target == "javascript@es5"
             && matches!(
                 kind,
@@ -77,7 +90,7 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
 }
 
 fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Option<String> {
-    let body = runtime(target)?.get(kind)?;
+    let body = runtime_body(target, kind)?;
     if body.contains("@TEXT@") && text_builder.is_empty() {
         return None;
     }

@@ -263,6 +263,10 @@ function runJvmClass(directory, className, execution, options) {
 }
 
 const nativeMachineTargets = ['nasm', 'gas', 'arm64', 'llvm'];
+const cFamilyTargets = ['c', 'cpp', 'objc'];
+const nativeRandomDriver = join(folder, 'drivers', 'replay-random-native.c');
+const cRandomReplayArgs = (execution) =>
+  execution?.randomDraws ? ['-DUT_REPLAY_RANDOM', nativeRandomDriver] : [];
 
 function machineHostSources(file, execution) {
   const source = readFileSync(file, 'utf8');
@@ -272,13 +276,7 @@ function machineHostSources(file, execution) {
     )
       ? [join(libraryFolder, 'machine_host_io.c')]
       : [];
-  return execution?.randomDraws
-    ? [
-        '-DUT_REPLAY_RANDOM',
-        ...sources,
-        join(folder, 'drivers', 'replay-random-native.c'),
-      ]
-    : sources;
+  return [...cRandomReplayArgs(execution), ...sources];
 }
 
 const execute = (command, args, execution, options) =>
@@ -460,15 +458,31 @@ export const runners = {
   c: {
     tool: 'gcc',
     run: (file, _library, execution) => (
-      run('gcc', ['-std=c11', '-Wall', '-Werror', '-o', `${file}.out`, file]),
-      execute(`${file}.out`, [], execution)
+      run('gcc', [
+        '-std=c11',
+        '-Wall',
+        '-Werror',
+        '-o',
+        `${file}.out`,
+        file,
+        ...cRandomReplayArgs(execution),
+      ]),
+      executeNativeMachine(`${file}.out`, [], execution)
     ),
   },
   cpp: {
     tool: 'g++',
     run: (file, _library, execution) => (
-      run('g++', ['-std=c++17', '-Wall', '-Werror', '-o', `${file}.out`, file]),
-      execute(`${file}.out`, [], execution)
+      run('g++', [
+        '-std=c++17',
+        '-Wall',
+        '-Werror',
+        '-o',
+        `${file}.out`,
+        file,
+        ...cRandomReplayArgs(execution),
+      ]),
+      executeNativeMachine(`${file}.out`, [], execution)
     ),
   },
   go: {
@@ -565,7 +579,7 @@ export const runners = {
     tool: objc,
     run: (file, _library, execution) => {
       if (
-        execution ||
+        (execution && !execution.randomDraws) ||
         /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
           readFileSync(file, 'utf8')
         )
@@ -575,6 +589,12 @@ export const runners = {
           ...process.env,
           PATH: `${prefix}/bin:${process.env.PATH}`,
         };
+        const replay = [];
+        if (execution?.randomDraws) {
+          const object = `${file}.replay.o`;
+          run('gcc', ['-std=c11', '-c', nativeRandomDriver, '-o', object]);
+          replay.push('-DUT_REPLAY_RANDOM', object);
+        }
         run(
           'objc',
           [
@@ -583,12 +603,15 @@ export const runners = {
             '-D_FORTIFY_SOURCE=0',
             '-O0',
             file,
+            ...replay,
             '-o',
             `${file}.out`,
           ],
           { cwd: dirname(file), env }
         );
-        return execute(`${file}.out`, [], execution, { env });
+        return execution?.randomDraws
+          ? executeNativeMachine(`${file}.out`, [], execution, env)
+          : execute(`${file}.out`, [], execution, { env });
       }
       run(objc, [
         ...objcFlags,
@@ -602,8 +625,9 @@ export const runners = {
         '-o',
         `${file}.out`,
         file,
+        ...cRandomReplayArgs(execution),
       ]);
-      return run(`${file}.out`, []);
+      return executeNativeMachine(`${file}.out`, [], execution);
     },
   },
   // DC names another D compiler with GDC's options, such as LDC's ldc2
@@ -1134,6 +1158,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'jvm-class',
       'cil',
       ...nativeMachineTargets,
+      ...cFamilyTargets,
     ].includes(base)
   ) {
     throw new Error(`no native random replay for ${target}`);

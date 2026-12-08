@@ -460,6 +460,7 @@ impl Emitter {
             }
             "Text" => Ok(self.text_expression(expression.str("value").unwrap_or_default())),
             "Boolean" => {
+                self.type_name("boolean");
                 let value = expression.flag("value").unwrap_or(false);
                 Ok(match self.syntax.words {
                     Some((yes, no)) => if value { yes } else { no }.to_owned(),

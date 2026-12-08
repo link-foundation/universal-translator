@@ -383,6 +383,7 @@ class BaseEmitter {
       case 'Text':
         return this.quote(expression.value);
       case 'Boolean':
+        this.type('boolean');
         return (
           (this.syntax.words ?? {})[String(expression.value)] ??
           String(expression.value)

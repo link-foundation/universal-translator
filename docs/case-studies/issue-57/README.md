@@ -848,3 +848,13 @@ The regression includes an executable with no host calls to verify it
 cannot silently leave the tape untouched. Loops/Break covers 89 of 123
 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-cil.log.gz)
+
+The C, C++ and Objective-C writers originally rejected bounded draws.
+They now share a rejection-sampling helper with a native replay build.
+The probe checks outputs, bounds, exact tape consumption, and reader
+rejection when the helper body changes. ObjPak sources also link the
+replay driver. Native compilation exposed missing declarations for
+standalone boolean literals in C and Objective-C, so both writers now
+select the existing headers when emitting a literal. Loops/Break covers
+92 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-c-family.log.gz)

@@ -55,6 +55,13 @@ function runtime(target) {
   return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
 }
 
+function runtimeBody(target, kind) {
+  return (
+    runtime(target)?.[kind] ??
+    (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
+  );
+}
+
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
   return Object.hasOwn(runtimes, edition) ? edition : id;
@@ -68,7 +75,7 @@ export function supportsRuntimeOperation(kind, target) {
     return kind === 'TextLength' || kind === 'TextUtf8Length';
   }
   return (
-    Boolean(runtime(target)?.[kind]) &&
+    Boolean(runtimeBody(target, kind)) &&
     !(
       target === 'javascript@es5' &&
       [
@@ -83,7 +90,7 @@ export function supportsRuntimeOperation(kind, target) {
 }
 
 function definition(target, kind, binding, textBuilder = '') {
-  const body = runtime(target)?.[kind];
+  const body = runtimeBody(target, kind);
   if (!body || (body.includes('@TEXT@') && !textBuilder)) {
     return undefined;
   }

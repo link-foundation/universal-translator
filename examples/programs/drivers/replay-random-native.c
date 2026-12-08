@@ -31,6 +31,9 @@ static void prepare_replay(void) {
     if (atexit(check_consumed) != 0) fail("could not register native random fixture");
 }
 
+#ifdef __cplusplus
+extern "C"
+#endif
 uint64_t ut_host_random_below(uint64_t limit) {
     if (limit != replay_bound) fail("random draw bound differs from fixture");
     if (!*next_draw) fail("random draw after fixture exhaustion");

@@ -732,3 +732,9 @@ native replay and recursive read-back. The native driver rejects extra
 or missing draws even when the program omits the host entirely.
 Loops/Break covers 89 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-cil.log.gz)
+
+Both engines pass native draws and recursive read-back for C, C++ and
+Objective-C. The regression checks native defaults, tape validation in the
+stock and ObjPak compilers, and reader rejection of a modified helper.
+Loops/Break covers 92 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-c-family.log.gz)
