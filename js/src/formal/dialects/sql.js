@@ -410,52 +410,73 @@ function reserveStateBindings(parser, count) {
   return offset;
 }
 
+const fragmentSeparator = '.separator "|" ""';
+const lineSeparator = '.separator "|" "\\n"';
+
+function validateScriptProgram(parser, program) {
+  if (
+    parser.separatorUsed &&
+    program.items.some(
+      ({ kind }) => !['Comment', 'Blank', 'Print'].includes(kind)
+    )
+  ) {
+    throw new SyntaxError(
+      'SQLite output separators require standalone scalar queries',
+      1
+    );
+  }
+  if (parser.separatorUsed && parser.unterminatedScalar) {
+    throw new SyntaxError(
+      'SQLite output separators require semicolon-terminated queries',
+      1
+    );
+  }
+  if (
+    parser.drawLoop &&
+    program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
+      .length !== 1
+  ) {
+    throw new SyntaxError(
+      'A bounded draw loop must be the only query in its script',
+      1
+    );
+  }
+  if (
+    parser.indexedArray &&
+    program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
+      .length !== 4
+  ) {
+    throw new SyntaxError(
+      'An indexed SQLite recurrence must be the only query in its script',
+      1
+    );
+  }
+  if (program.items.filter((item) => item.kind === 'Function').length > 1) {
+    throw new SyntaxError(
+      'SQL accepts one closed recursive query per script',
+      1
+    );
+  }
+  if (
+    program.items.some((item) => item.kind === 'Print') &&
+    program.items.some((item) => item.kind === 'Evaluate')
+  ) {
+    throw new SyntaxError('SQL mixes script output and relational queries', 1);
+  }
+  return program;
+}
+
 const parser = (Base) =>
   class SqlParser extends Base {
     recurrenceBindings = 0;
     indexedArray = false;
     drawLoop = false;
+    fragmentRows = false;
+    separatorUsed = false;
+    unterminatedScalar = false;
 
     program() {
-      const program = super.program();
-      if (
-        this.drawLoop &&
-        program.items.filter(
-          ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
-        ).length !== 1
-      ) {
-        throw new SyntaxError(
-          'A bounded draw loop must be the only query in its script',
-          1
-        );
-      }
-      if (
-        this.indexedArray &&
-        program.items.filter(
-          ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
-        ).length !== 4
-      ) {
-        throw new SyntaxError(
-          'An indexed SQLite recurrence must be the only query in its script',
-          1
-        );
-      }
-      if (program.items.filter((item) => item.kind === 'Function').length > 1) {
-        throw new SyntaxError(
-          'SQL accepts one closed recursive query per script',
-          1
-        );
-      }
-      if (
-        program.items.some((item) => item.kind === 'Print') &&
-        program.items.some((item) => item.kind === 'Evaluate')
-      ) {
-        throw new SyntaxError(
-          'SQL mixes script output and relational queries',
-          1
-        );
-      }
-      return program;
+      return validateScriptProgram(this, super.program());
     }
 
     expression() {
@@ -494,6 +515,15 @@ const parser = (Base) =>
       if (this.peek().type === 'comment') {
         return super.item();
       }
+      if (this.peek().type === 'directive') {
+        const { value, line } = this.next();
+        if (value !== fragmentSeparator && value !== lineSeparator) {
+          throw new SyntaxError('Unsupported SQLite output separator', line);
+        }
+        this.separatorUsed = true;
+        this.fragmentRows = value === fragmentSeparator;
+        return node('Statements', { statements: [] });
+      }
       if (this.is('with')) {
         return readSqliteRecurrence(
           this,
@@ -511,11 +541,12 @@ const parser = (Base) =>
       if (projection && !this.is('from')) {
         const output = node('Print', {
           value: scriptProjection(projection),
-          newline: true,
+          newline: !this.fragmentRows,
         });
         if (!isSqlOutput(output)) {
           throw new SyntaxError('Unsupported standalone SQL projection', line);
         }
+        this.unterminatedScalar ||= !this.is(';');
         this.endStatement();
         return output;
       }
@@ -569,6 +600,13 @@ const parser = (Base) =>
 const emitter = (Base) =>
   class SqlEmitter extends Base {
     print(statement) {
+      const query = this.printQuery(statement);
+      return statement.newline === false
+        ? `${fragmentSeparator}\n${query}\n${lineSeparator}`
+        : query;
+    }
+
+    printQuery(statement) {
       const length = sqlPrintedLength(statement);
       if (length) {
         return `SELECT ${writeTextLength(this, length)};`;

@@ -831,8 +831,21 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
-    /// Preprocessor lines such as `#include <stdio.h>`.
+    /// Preprocessor lines and supported SQLite shell commands.
     fn directive(&mut self) -> bool {
+        if self.syntax.id == "sql"
+            && self.column() == 0
+            && self.starts_with(".separator", self.index)
+        {
+            let stop = self.until_line_end();
+            let command = self.slice(self.index, stop);
+            self.push(
+                TokenType::Directive,
+                command.trim_end_matches([' ', '\t', '\r']),
+            );
+            self.index = stop;
+            return true;
+        }
         let runtime = super::dialects::OBJC_RUNTIME_HEADER;
         if self.syntax.id == "objc" && self.starts_with(runtime, self.index) {
             let end = self.index + runtime.chars().count();

@@ -25,6 +25,48 @@ import { declaredVariables, keywordParser } from './shared.js';
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
 
+function acceptGnatOutputWord(parser) {
+  const word = parser.peek(4).value.toLowerCase();
+  const prefix = [
+    'gnat',
+    '.',
+    'io',
+    '.',
+    word,
+    '(',
+    'gnat',
+    '.',
+    'io',
+    '.',
+    'standard_output',
+    ',',
+  ];
+  if (
+    parser.gnatIO &&
+    (word === 'put' || word === 'put_line') &&
+    prefix.every((token, index) => parser.is(token, index))
+  ) {
+    parser.position += prefix.length;
+    return word;
+  }
+  return undefined;
+}
+
+function literalOutputOnly(program) {
+  const statements = program.main.statements.filter(
+    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+  );
+  return (
+    !program.functions.length &&
+    !program.definitions?.length &&
+    !program.libraryImports?.length &&
+    statements.some(({ kind, newline }) => kind === 'Print' && !newline) &&
+    statements.every(
+      ({ kind, value }) => kind === 'Print' && value.kind === 'Text'
+    )
+  );
+}
+
 // for I in T range First .. Last loop: the meta loop stops before its end.
 function parseAdaFor(parser) {
   const variable = parser.expectName();
@@ -86,6 +128,13 @@ const statements = (Base) =>
       if (this.accept('return')) {
         const value = this.is(';') ? undefined : this.expression();
         return node('Return', { value });
+      }
+      const gnatWord = acceptGnatOutputWord(this);
+      if (gnatWord) {
+        const value = this.expression();
+        this.expect(')');
+        this.expect(';');
+        return node('Print', { value, newline: gnatWord === 'put_line' });
       }
       if (outputWords.has(this.peek().value.toLowerCase())) {
         return this.output();
@@ -331,7 +380,9 @@ const parser = (Base) =>
             while (this.accept('.')) {
               unit += `.${this.expectName()}`;
             }
-            items.push(node('Import', { text: `with ${unit.toLowerCase()}` }));
+            unit = unit.toLowerCase();
+            this.gnatIO ||= unit === 'gnat.io';
+            items.push(node('Import', { text: `with ${unit}` }));
           } while (this.accept(','));
           this.expect(';');
         } else {
@@ -454,6 +505,11 @@ const outputEmitter = (Base) =>
     }
 
     print({ value, newline }) {
+      if (this.rawTextOutput) {
+        this.uses.add('gnat_io');
+        const call = newline ? 'Put_Line' : 'Put';
+        return `GNAT.IO.${call} (GNAT.IO.Standard_Output, ${this.quote(value.value)});`;
+      }
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       if (newline && parts.length === 1 && parts[0].kind === 'Text') {
         this.uses.add('text_io');
@@ -719,6 +775,7 @@ function runtimePackages(uses, printsReal) {
     ...(uses.has('ada-discrete-random')
       ? ['Ada.Numerics.Discrete_Random']
       : []),
+    ...(uses.has('gnat_io') ? ['GNAT.IO'] : []),
   ];
 }
 
@@ -728,6 +785,8 @@ const emitter = (Base) =>
     // an earlier one calls them, then the variables of the main procedure.
     program(program) {
       this.nameRealPrinter(program);
+      // Ada.Text_IO may terminate an open line at program exit.
+      this.rawTextOutput = literalOutputOnly(program);
       this.builtText = buildsText(program);
       walk(program, ({ kind, type }) => {
         if (kind === 'Declaration' && type === 'text') {

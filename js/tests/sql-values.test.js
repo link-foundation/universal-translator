@@ -196,6 +196,29 @@ describe('SQLite script output', () => {
     assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
   });
 
+  it('preserves fragments and restores the normal row terminator', () => {
+    const sql = `.separator "|" ""
+SELECT 'café 😀';
+SELECT '';
+.separator "|" "\\n"
+SELECT '!';
+`;
+    const source =
+      'process.stdout.write("café 😀"); process.stdout.write(""); console.log("!");';
+    const expected = translator.toMeta(source, 'javascript');
+    assert.ok(sameMeaning(expected, translator.toMeta(sql, 'sql')));
+    const written = translator.translate(source, 'javascript', 'sql');
+    assert.ok(sameMeaning(expected, translator.toMeta(written, 'sql')));
+    for (const invalid of [
+      sql.replace("SELECT '';", "SELECT '' -- no semicolon"),
+      sql.replace("SELECT '!';", 'SELECT name FROM users;'),
+      sql.replace('.separator "|" ""', '.separator "," "!"'),
+      ` ${sql}`,
+    ]) {
+      assert.throws(() => translator.toMeta(invalid, 'sql'));
+    }
+  });
+
   it('round trips safe integer output without folding its arithmetic', () => {
     const source =
       'console.log(9007199254740991); console.log(-7 % 4); ' +
@@ -228,7 +251,6 @@ describe('SQLite script output', () => {
       assert.throws(() => translator.toMeta(sql, 'sql'), undefined, sql);
     }
     for (const javascript of [
-      'process.stdout.write("text");',
       'console.log("a\\x00b");',
       'console.log("a\\rb");',
       'console.log(1.5);',

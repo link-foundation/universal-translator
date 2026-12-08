@@ -14,6 +14,65 @@ use crate::meta::{GrammarError, Node, add, block, later_calls, number, text, wal
 
 pub(crate) struct Ada;
 
+#[derive(Default)]
+struct AdaImports {
+    gnat_io: bool,
+}
+
+fn accept_gnat_output_word(p: &mut Parser) -> Option<bool> {
+    if !p.state::<AdaImports>().gnat_io {
+        return None;
+    }
+    let word = if p.is_at("put", 4) {
+        "put"
+    } else if p.is_at("put_line", 4) {
+        "put_line"
+    } else {
+        return None;
+    };
+    let prefix = [
+        "gnat",
+        ".",
+        "io",
+        ".",
+        word,
+        "(",
+        "gnat",
+        ".",
+        "io",
+        ".",
+        "standard_output",
+        ",",
+    ];
+    if prefix
+        .iter()
+        .enumerate()
+        .all(|(index, token)| p.is_at(token, index))
+    {
+        p.position += prefix.len();
+        Some(word == "put_line")
+    } else {
+        None
+    }
+}
+
+fn literal_output_only(program: &Node) -> bool {
+    let Some(main) = program.node("main") else {
+        return false;
+    };
+    let statements = main.nodes("statements");
+    program.nodes("functions").is_empty()
+        && program.nodes("definitions").is_empty()
+        && program.texts("libraryImports").is_empty()
+        && statements
+            .iter()
+            .any(|item| item.is("Print") && item.flag("newline") == Some(false))
+        && statements.iter().all(|item| {
+            matches!(item.kind.as_str(), "Comment" | "Blank")
+                || (item.is("Print") && item.node("value").is_some_and(|value| value.is("Text")))
+        })
+}
+
 /// The output procedures of Ada.Text_IO and of an Integer_IO instance.
 fn is_output(word: &str) -> bool {
     ["put", "put_line", "new_line"]
@@ -54,6 +113,7 @@ impl ParserDialect for Ada {
                         unit.push('.');
                         unit.push_str(&p.expect_name()?);
                     }
+                    p.state::<AdaImports>().gnat_io |= unit.eq_ignore_ascii_case("gnat.io");
                     items.push(
                         Node::new("Import")
                             .with("text", format!("with {}", unit.to_ascii_lowercase())),
@@ -125,6 +185,14 @@ impl ParserDialect for Ada {
                 Some(p.expression()?)
             };
             return Ok(Node::new("Return").with_opt("value", value));
+        }
+        if let Some(newline) = accept_gnat_output_word(p) {
+            let value = p.expression()?;
+            p.expect(")")?;
+            p.expect(";")?;
+            return Ok(Node::new("Print")
+                .with("value", value)
+                .with("newline", newline));
         }
         if is_output(&p.current().value) {
             return output(p);
@@ -586,6 +654,13 @@ impl EmitterDialect for Ada {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
         let newline = statement.flag("newline") == Some(true);
+        if e.uses.contains("gnat_io") {
+            let call = if newline { "Put_Line" } else { "Put" };
+            let value = e.quote(value.str("value").unwrap_or_default());
+            return Ok(format!(
+                "GNAT.IO.{call} (GNAT.IO.Standard_Output, {value});"
+            ));
+        }
         let parts = if value.is("Interpolation") {
             value.node_list("parts")
         } else {
@@ -710,6 +785,10 @@ impl EmitterDialect for Ada {
     /// The subprograms come first, announced by their specifications when
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        // Ada.Text_IO may terminate an open line at program exit.
+        if literal_output_only(program) {
+            e.uses.insert("gnat_io");
+        }
         e.depth = 1;
         let functions = program.node_list("functions");
         let mut announced: Vec<String> = later_calls(&functions)
@@ -899,6 +978,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
     // The routine that writes a real names what it uses in full.
     let routine = routine_lines(e);
     let mut needed = Vec::new();
+    if e.uses.contains("gnat_io") {
+        needed.push("GNAT.IO");
+    }
     if !routine.is_empty() {
         needed.push("Ada.Numerics.Big_Numbers.Big_Integers");
     }

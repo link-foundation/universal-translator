@@ -527,8 +527,19 @@ class Lexer {
     return true;
   }
 
-  // Preprocessor lines such as #include <stdio.h>.
+  // Preprocessor lines and supported SQLite shell commands.
   directive() {
+    if (
+      this.syntax.id === 'sql' &&
+      this.column() === 0 &&
+      this.rest().startsWith('.separator')
+    ) {
+      const stop = this.untilLineEnd();
+      const command = this.source.slice(this.index, stop);
+      this.push('directive', command.replace(/[ \t\r]+$/u, ''));
+      this.index = stop;
+      return true;
+    }
     // This known header alternative defines the same scalar type on both
     // runtimes. Arbitrary conditional code still requires preprocessing.
     if (

@@ -107,6 +107,74 @@ for (let width = 1; width < 6; width++) {
   }
 });
 
+it('preserves GameMaker stdout fragments and leaves other file writes intact', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/hello-no-newline/greeting.gml',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const canonical = 'process.stdout.write("Goodbye, World!");';
+  const mixed =
+    'process.stdout.write("café"); console.log("😀"); process.stdout.write("end");';
+  for (const [input, from, to, translation] of [
+    [source, 'gml', 'javascript', canonical],
+    [mixed, 'javascript', 'gml', undefined],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source: input,
+      from,
+      to,
+      translation,
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.equivalent).toBe(true);
+  }
+  for (const other of [
+    source.replace('/dev/stdout', 'other.txt'),
+    source.replace(
+      'file_text_write_string(destination',
+      'file_text_write_string(other'
+    ),
+    source.replace('file_text_close(destination);', ''),
+  ]) {
+    expect(translator.translate(other, 'gml', 'javascript')).toContain(
+      'file_text_write_string'
+    );
+  }
+});
+
+it('round-trips Ada fragment output with an explicit standard output stream', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/hello-no-newline/main.adb',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const canonical = 'process.stdout.write("Goodbye, World!");';
+  const mixed =
+    'process.stdout.write("start"); console.log("middle"); process.stdout.write("end");';
+  for (const [input, from, to, translation] of [
+    [source, 'ada', 'javascript', canonical],
+    [mixed, 'javascript', 'ada', undefined],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source: input,
+      from,
+      to,
+      translation,
+    });
+    expect(result.equivalent).toBe(true);
+    expect(result.differences).toEqual([]);
+  }
+  const standardError = source.replace('Standard_Output', 'Standard_Error');
+  expect(translator.translate(standardError, 'ada', 'javascript')).toContain(
+    'Standard_Error'
+  );
+});
+
 it('reads pure conditional Rocq definitions and fixpoints', () => {
   const source = readFileSync(
     new URL(

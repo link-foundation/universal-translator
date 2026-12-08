@@ -542,6 +542,38 @@ fn sqlite_recursive_compilation_declines_unsafe_values_and_nontermination() {
 }
 
 #[test]
+fn sqlite_preserves_output_fragments_and_restores_line_endings() {
+    let translator = Translator::new();
+    let sql = r#".separator "|" ""
+SELECT 'café 😀';
+SELECT '';
+.separator "|" "\n"
+SELECT '!';
+"#;
+    let source = r#"process.stdout.write("café 😀"); process.stdout.write(""); console.log("!");"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(sql, "sql").unwrap()
+    ));
+    let written = translator
+        .translate(source, "javascript", "sql", Mode::Literal)
+        .unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(&written, "sql").unwrap()
+    ));
+    for invalid in [
+        sql.replace("SELECT '';", "SELECT '' -- no semicolon"),
+        sql.replace("SELECT '!';", "SELECT name FROM users;"),
+        sql.replace(r#".separator "|" """#, r#".separator "," "!""#),
+        format!(" {sql}"),
+    ] {
+        assert!(translator.to_meta(&invalid, "sql").is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn sqlite_round_trips_safe_integer_output_without_folding_arithmetic() {
     let translator = Translator::new();
     let source = "console.log(9007199254740991); console.log(-7 % 4); \

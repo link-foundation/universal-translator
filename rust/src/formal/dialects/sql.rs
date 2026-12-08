@@ -14,6 +14,9 @@ use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 pub(super) struct Sql;
 
+const FRAGMENT_SEPARATOR: &str = r#".separator "|" """#;
+const LINE_SEPARATOR: &str = r#".separator "|" "\n""#;
+
 fn script_projection(projection: Node) -> Node {
     if projection.is("Text") {
         return projection;
@@ -391,6 +394,22 @@ impl ParserDialect for Sql {
         let program = p.base_program()?;
         let items = program.nodes("items");
         let state = p.state::<SqliteQueries>();
+        if state.separator_used
+            && items
+                .iter()
+                .any(|item| !matches!(item.kind.as_str(), "Comment" | "Blank" | "Print"))
+        {
+            return Err(GrammarError::syntax(
+                "SQLite output separators require standalone scalar queries",
+                1,
+            ));
+        }
+        if state.separator_used && state.unterminated_scalar {
+            return Err(GrammarError::syntax(
+                "SQLite output separators require semicolon-terminated queries",
+                1,
+            ));
+        }
         let single_query = if state.draw_loop {
             Some((1, "A SQLite bounded draw loop"))
         } else if state.indexed_array {
@@ -434,6 +453,19 @@ impl ParserDialect for Sql {
         if p.kind(0) == TokenType::Comment {
             return p.base_item();
         }
+        if p.kind(0) == TokenType::Directive {
+            let token = p.next()?;
+            if !matches!(token.value.as_str(), FRAGMENT_SEPARATOR | LINE_SEPARATOR) {
+                return Err(GrammarError::syntax(
+                    "Unsupported SQLite output separator",
+                    token.line,
+                ));
+            }
+            let state = p.state::<SqliteQueries>();
+            state.separator_used = true;
+            state.fragment_rows = token.value == FRAGMENT_SEPARATOR;
+            return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
+        }
         if p.is("with") {
             return crate::formal::sqlite_recurrence::read(p);
         }
@@ -449,13 +481,15 @@ impl ParserDialect for Sql {
         {
             let output = Node::new("Print")
                 .with("value", script_projection(projection))
-                .with("newline", true);
+                .with("newline", !p.state::<SqliteQueries>().fragment_rows);
             if !is_output(&output) {
                 return Err(GrammarError::syntax(
                     "Unsupported standalone SQL projection",
                     line,
                 ));
             }
+            let terminated = p.is(";");
+            p.state::<SqliteQueries>().unterminated_scalar |= !terminated;
             p.end_statement()?;
             return Ok(output);
         }
@@ -532,22 +566,27 @@ impl ParserDialect for Sql {
 
 impl EmitterDialect for Sql {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
-        if let Some((kind, value)) = printed_length(statement) {
+        let query = if let Some((kind, value)) = printed_length(statement) {
             let expression = write_text_length(value, kind, |value| self.quote(e, value));
-            return Ok(format!("SELECT {expression};"));
-        }
-        if let Some(integer) = printed_integer(statement) {
+            format!("SELECT {expression};")
+        } else if let Some(integer) = printed_integer(statement) {
             let expression = rewrite(integer.clone(), |mut part| {
                 if matches!(part.kind.as_str(), "Binary" | "Unary") {
                     part.kind.insert_str(0, "Sql");
                 }
                 part
             });
-            return Ok(format!("SELECT {};", e.expression(&expression)?));
-        }
-        let literal = printed_literal(statement)
-            .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
-        Ok(format!("SELECT {};", self.quote(e, literal)))
+            format!("SELECT {};", e.expression(&expression)?)
+        } else {
+            let literal = printed_literal(statement)
+                .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
+            format!("SELECT {};", self.quote(e, literal))
+        };
+        Ok(if statement.flag("newline") == Some(false) {
+            format!("{FRAGMENT_SEPARATOR}\n{query}\n{LINE_SEPARATOR}")
+        } else {
+            query
+        })
     }
 
     fn unary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {

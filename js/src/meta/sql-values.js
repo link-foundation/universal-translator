@@ -46,7 +46,7 @@ export function sqlPrintedLiteral(statement) {
   const { kind, value, newline } = statement;
   if (
     kind === 'Print' &&
-    newline === true &&
+    typeof newline === 'boolean' &&
     value?.kind === 'Text' &&
     typeof value.value === 'string' &&
     sqliteWritesUnescaped(value.value)
@@ -83,7 +83,7 @@ export function isSqlText(value) {
 export function sqlPrintedLength(statement) {
   const { kind, value, newline } = statement;
   return kind === 'Print' &&
-    newline === true &&
+    typeof newline === 'boolean' &&
     value &&
     isTextLength(value) &&
     value.arguments?.length === 1 &&
@@ -131,7 +131,7 @@ function portableIntegerResult(expression) {
 
 export function sqlPrintedInteger({ kind, value, newline }) {
   return kind === 'Print' &&
-    newline === true &&
+    typeof newline === 'boolean' &&
     portableIntegerResult(value) !== undefined
     ? value
     : undefined;

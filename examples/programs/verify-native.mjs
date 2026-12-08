@@ -954,20 +954,31 @@ const pythonEdition = (version) =>
       runRandomReplay(tool, [], execution, 'replay-random.py', file)
   );
 
+function runOpenGml(file, _library, execution) {
+  const replay = {
+    env: {
+      // Each decimal draw occupies ten characters, including leading zeroes.
+      UT_NATIVE_RANDOM_VALUES: execution?.randomDraws?.values
+        .map((value) => String(value).padStart(10, '0'))
+        .join(''),
+    },
+  };
+  if (!readFileSync(file, 'utf8').includes('/dev/stdout')) {
+    return runScriptWithRandomProgress(ogm, file, execution, replay);
+  }
+  // OpenGML can reopen a POSIX pipe through /dev/stdout. Node's captured
+  // descriptor is a socket, so give the interpreter a pipe and relay its bytes.
+  const args = ['-c', 'exec "$@" > >(exec cat)', 'bash', ogm];
+  return runScriptWithRandomProgress('bash', file, execution, {
+    ...replay,
+    args,
+    defaultArgs: args,
+  });
+}
+
 const observationRunners = {
   // OpenGML's headless script profile writes directly to stdout.
-  gml: {
-    tool: ogm,
-    run: (file, _library, execution) =>
-      runScriptWithRandomProgress(ogm, file, execution, {
-        env: {
-          // Each decimal draw occupies ten characters, including leading zeroes.
-          UT_NATIVE_RANDOM_VALUES: execution?.randomDraws?.values
-            .map((value) => String(value).padStart(10, '0'))
-            .join(''),
-        },
-      }),
-  },
+  gml: { tool: ogm, run: runOpenGml },
   'javascript@es5': editionRunner(
     'node-es5',
     '.js',

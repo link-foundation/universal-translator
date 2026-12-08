@@ -39,7 +39,7 @@ pub(crate) fn writes_unescaped(value: &str) -> bool {
 }
 
 pub(crate) fn printed_literal(statement: &Node) -> Option<&str> {
-    if !statement.is("Print") || statement.flag("newline") != Some(true) {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
         return None;
     }
     let node = statement.node("value").filter(|value| value.is("Text"))?;
@@ -73,7 +73,7 @@ pub(crate) fn text_value(node: &Node) -> Option<&str> {
 }
 
 pub(crate) fn printed_length(statement: &Node) -> Option<(&str, &str)> {
-    if !statement.is("Print") || statement.flag("newline") != Some(true) {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
         return None;
     }
     let value = statement.node("value")?;
@@ -115,7 +115,7 @@ fn portable_integer_result(expression: &Node) -> Option<f64> {
 }
 
 pub(crate) fn printed_integer(statement: &Node) -> Option<&Node> {
-    if !statement.is("Print") || statement.flag("newline") != Some(true) {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
         return None;
     }
     let value = statement.node("value")?;

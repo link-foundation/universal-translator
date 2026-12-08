@@ -157,6 +157,67 @@ for (let width = 1; width < 6; width++) {
 }
 
 #[test]
+fn preserves_gamemaker_stdout_fragments_and_leaves_other_file_writes_intact() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/hello-no-newline/greeting.gml");
+    let canonical = r#"process.stdout.write("Goodbye, World!");"#;
+    let mixed = r#"process.stdout.write("café"); console.log("😀"); process.stdout.write("end");"#;
+    for (input, from, translation, to) in [
+        (source, "gml", Some(canonical), "javascript"),
+        (mixed, "javascript", None, "gml"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (translation, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    for other in [
+        source.replace("/dev/stdout", "other.txt"),
+        source.replace(
+            "file_text_write_string(destination",
+            "file_text_write_string(other",
+        ),
+        source.replace("file_text_close(destination);", ""),
+    ] {
+        let output = translator
+            .translate(&other, "gml", "javascript", Mode::Literal)
+            .unwrap();
+        assert!(output.contains("file_text_write_string"));
+    }
+}
+
+#[test]
+fn round_trips_ada_fragments_with_explicit_standard_output() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/hello-no-newline/main.adb");
+    let canonical = r#"process.stdout.write("Goodbye, World!");"#;
+    let mixed =
+        r#"process.stdout.write("start"); console.log("middle"); process.stdout.write("end");"#;
+    for (input, from, translation, to) in [
+        (source, "ada", Some(canonical), "javascript"),
+        (mixed, "javascript", None, "ada"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (translation, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let standard_error = source.replace("Standard_Output", "Standard_Error");
+    let output = translator
+        .translate(&standard_error, "ada", "javascript", Mode::Literal)
+        .unwrap();
+    assert!(output.contains("Standard_Error"));
+}
+
+#[test]
 fn reads_pure_conditional_rocq_definitions_and_fixpoints() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/rocq-conditional-result.v");
