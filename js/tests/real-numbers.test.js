@@ -251,6 +251,16 @@ it('carries numeric array lengths through C and Objective-C calls', () => {
     assert.match(written, /sizeof samples \/ sizeof samples\[0\]/u);
     assert.match(written, /forward\(\(double\[\]\)\{0\.0\}, 0\)/u);
     assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    assert.match(written, /double empty\[ut_empty_array\];/u);
+    assert.match(written, /sizeof empty\[0\]\) - 1/u);
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace('sizeof empty[0]) - 1', 'sizeof empty[0])'),
+          language
+        ),
+      /must exclude its storage element/u
+    );
     for (const invalid of [
       written.replace('sizeof samples[0]', 'sizeof samples'),
       written.replace(
@@ -273,6 +283,15 @@ it('carries numeric array lengths through C and Objective-C calls', () => {
     translate(collision, 'javascript', 'c'),
     /typedef int ut_array_length2;/u
   );
+});
+
+it('preserves a named empty array when no function requires a companion count', () => {
+  const source = 'const empty = Array(0).fill(3.0); console.log(empty.length);';
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+  }
 });
 
 it('round-trips an empty literal passed to a WebAssembly real array parameter', () => {

@@ -12,6 +12,7 @@ type Counts = HashMap<String, String>;
 
 const MARKER: &str = "/* Numeric arrays carry their logical lengths. */";
 const ALIAS: &str = "ut_array_length";
+const STORAGE: &str = "ut_empty_array";
 
 struct Slot {
     parameter: Node,
@@ -104,6 +105,70 @@ fn needs_lengths(program: &Node) -> bool {
     })
 }
 
+fn empty_storage(node: &Node, matches_bound: impl FnOnce(&Node) -> bool) -> bool {
+    node.is("Declaration")
+        && numeric(node.str("type"))
+        && node.node("value").is_some_and(|value| {
+            value.is("NewArray")
+                && value.node("fill").is_some_and(|fill| fill.is_number(0.0))
+                && value.node("length").is_some_and(matches_bound)
+        })
+}
+
+fn empty_bindings(
+    body: &Node,
+    local: &Bindings,
+    matches_bound: impl Fn(&Node) -> bool,
+) -> Result<HashSet<String>> {
+    let mut empty = HashSet::new();
+    walk(body, |node| {
+        if empty_storage(node, &matches_bound)
+            && let Some(binding) = node.str("name")
+        {
+            empty.insert(binding.to_owned());
+        }
+    });
+    if empty
+        .iter()
+        .any(|binding| !numeric(local.get(binding).map(String::as_str)))
+    {
+        return Err(invalid("an empty array is shadowed or reassigned"));
+    }
+    Ok(empty)
+}
+
+fn set_bound(declaration: &mut Node, bound: Node) {
+    let value = declaration
+        .node("value")
+        .expect("an empty array")
+        .clone()
+        .with("length", bound);
+    declaration.set("value", value);
+}
+
+fn write_empty_storage(body: Node, local: &Bindings, storage: &str) -> Result<Node> {
+    let empty = empty_bindings(&body, local, |bound| bound.is_number(0.0))?;
+    if empty.is_empty() {
+        return Ok(body);
+    }
+    Ok(rewrite(body, |mut node| {
+        if empty_storage(&node, |bound| bound.is_number(0.0)) {
+            set_bound(&mut node, name(storage));
+        } else if node.is("Length")
+            && node
+                .node("array")
+                .and_then(|array| array.str("name"))
+                .is_some_and(|name| empty.contains(name))
+        {
+            return Node::new("Binary")
+                .with("operator", "subtract")
+                .with("left", node)
+                .with("right", number(1.0));
+        }
+        node
+    }))
+}
+
 fn rewrite_checked(body: &Node, mut visit: impl FnMut(&mut Node) -> Result<()>) -> Result<Node> {
     let mut error = None;
     let tree = rewrite(body.clone(), |mut node| {
@@ -156,6 +221,7 @@ fn write_body(
     parameter_field: &str,
     signatures: &Signatures,
     signature: Option<&Signature>,
+    storage: Option<&str>,
 ) -> Result<Node> {
     let body = owner.node(body_field).expect("program block");
     let counts = counts_of(signature);
@@ -166,7 +232,7 @@ fn write_body(
     {
         return Err(invalid("an array parameter is shadowed or reassigned"));
     }
-    rewrite_checked(body, |node| {
+    let calls = rewrite_checked(body, |node| {
         if node.is("Length")
             && let Some(count) = node
                 .node("array")
@@ -204,18 +270,35 @@ fn write_body(
             node.set("arguments", arguments);
         }
         Ok(())
-    })
+    })?;
+    match storage {
+        Some(storage) => write_empty_storage(calls, &local, storage),
+        None => Ok(calls),
+    }
 }
 
 pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, String)>> {
-    if !family(syntax) || !needs_lengths(program) {
+    if !family(syntax) {
+        return Ok(None);
+    }
+    let needs_counts = needs_lengths(program);
+    let mut needs_empty = false;
+    walk(program, |node| {
+        needs_empty |= empty_storage(node, |bound| bound.is_number(0.0));
+    });
+    if !needs_counts && !needs_empty {
         return Ok(None);
     }
     let mut used = names_of(program, str::to_owned);
     let alias = fresh(ALIAS, &mut used);
+    let storage = needs_empty.then(|| fresh(STORAGE, &mut used));
     let alias_type = format!("source:{alias}");
     let mut signatures = Signatures::new();
-    for function in program.nodes("functions") {
+    for function in program
+        .nodes("functions")
+        .into_iter()
+        .filter(|_| needs_counts)
+    {
         let signature: Signature = function
             .nodes("parameters")
             .into_iter()
@@ -231,7 +314,14 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
     let mut functions = Vec::new();
     for function in program.nodes("functions") {
         let signature = function.str("name").and_then(|name| signatures.get(name));
-        let body = write_body(function, "body", "parameters", &signatures, signature)?;
+        let body = write_body(
+            function,
+            "body",
+            "parameters",
+            &signatures,
+            signature,
+            storage.as_deref(),
+        )?;
         let mut function = function.clone().with("body", body);
         if let Some(signature) = signature {
             let mut parameters = Vec::new();
@@ -249,13 +339,25 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
         }
         functions.push(function);
     }
-    let main = write_body(program, "main", "mainParameters", &signatures, None)?;
+    let main = write_body(
+        program,
+        "main",
+        "mainParameters",
+        &signatures,
+        None,
+        storage.as_deref(),
+    )?;
+    let mut prelude = format!("{MARKER}\ntypedef int {alias};\n");
+    if let Some(storage) = storage {
+        prelude.push_str(&format!("enum {{ {storage} = 1 }};\n"));
+    }
+    prelude.push('\n');
     Ok(Some((
         program
             .clone()
             .with("functions", functions)
             .with("main", main),
-        format!("{MARKER}\ntypedef int {alias};\n\n"),
+        prelude,
     )))
 }
 
@@ -263,20 +365,36 @@ pub(super) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
     let mut library = LibrarySource::default();
     if family(syntax)
         && let Some(rest) = source.strip_prefix(MARKER)
-        && let Some(declaration) = rest
-            .strip_prefix("\r\n")
-            .or_else(|| rest.strip_prefix('\n'))
+        && let Some(declaration) = next_line(rest)
         && let Some((alias, tail)) = declaration
             .strip_prefix("typedef int ")
             .and_then(|rest| rest.split_once(';'))
-        && alias
-            .strip_prefix(ALIAS)
-            .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))
+        && numbered_name(alias, ALIAS)
     {
         library.bindings.push(format!("source:{alias}"));
+        let tail = match next_line(tail)
+            .and_then(|line| line.strip_prefix("enum { "))
+            .and_then(|line| line.split_once(" = 1 };"))
+        {
+            Some((storage, after)) if numbered_name(storage, STORAGE) => {
+                library.bindings.push(storage.into());
+                after
+            }
+            _ => tail,
+        };
         library.definitions.push((0, source.len() - tail.len()));
     }
     library
+}
+
+fn next_line(rest: &str) -> Option<&str> {
+    rest.strip_prefix("\r\n")
+        .or_else(|| rest.strip_prefix('\n'))
+}
+
+fn numbered_name(name: &str, prefix: &str) -> bool {
+    name.strip_prefix(prefix)
+        .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))
 }
 
 fn read_signature(function: &Node, alias: &str) -> Result<Signature> {
@@ -323,21 +441,78 @@ fn reads_size_of(count: &Node, array: &str) -> bool {
             })
 }
 
-fn read_argument(
-    actual: &Node,
-    count: &Node,
-    kind: Option<&str>,
-    local: &Bindings,
-    counts: &Counts,
-    parameters: &HashSet<&str>,
-) -> Result<Node> {
+fn measured_empty<'a>(node: &'a Node, empty: &HashSet<String>) -> Option<&'a str> {
+    if !node.is("Binary")
+        || node.str("operator") != Some("subtract")
+        || !node.node("right").is_some_and(|right| right.is_number(1.0))
+    {
+        return None;
+    }
+    let measured = node.node("left")?;
+    let array = measured.node("left")?.node("operand")?.str("name")?;
+    (empty.contains(array) && reads_size_of(measured, array)).then_some(array)
+}
+
+fn read_empty_storage(body: &Node, empty: &HashSet<String>, storage: &str) -> Result<Node> {
+    let restored = rewrite(body.clone(), |mut node| {
+        if empty_storage(&node, |bound| bound.is_name(storage)) {
+            set_bound(&mut node, number(0.0));
+        } else if let Some(array) = measured_empty(&node, empty) {
+            return length(name(array));
+        }
+        node
+    });
+    rewrite_checked(&restored, |node| {
+        if ["name", "variable", "callee"]
+            .iter()
+            .any(|field| node.str(field) == Some(storage))
+        {
+            return Err(invalid(
+                "the empty storage constant is used outside an empty array bound",
+            ));
+        }
+        if node.is("SizeOf")
+            && let Some(operand) = node.node("operand")
+            && operand
+                .str("name")
+                .or_else(|| operand.node("array").and_then(|array| array.str("name")))
+                .is_some_and(|array| empty.contains(array))
+        {
+            return Err(invalid(
+                "the length of an empty array must exclude its storage element",
+            ));
+        }
+        Ok(())
+    })
+}
+
+struct Scope<'a> {
+    local: Bindings,
+    counts: Counts,
+    parameters: HashSet<&'a str>,
+    empty: HashSet<String>,
+}
+
+impl Scope<'_> {
+    fn reads_count(&self, count: &Node, array: &str) -> bool {
+        if let Some(hidden) = self.counts.get(array) {
+            return count.is_name(hidden);
+        }
+        if self.empty.contains(array) {
+            return count.is("Length")
+                && count
+                    .node("array")
+                    .is_some_and(|owner| owner.is_name(array));
+        }
+        !self.parameters.contains(array) && reads_size_of(count, array)
+    }
+}
+
+fn read_argument(actual: &Node, count: &Node, kind: Option<&str>, scope: &Scope) -> Result<Node> {
     if actual.is("Name")
         && let Some(binding) = actual.str("name")
-        && local.get(binding).map(String::as_str) == kind
-        && counts.get(binding).map_or_else(
-            || !parameters.contains(binding) && reads_size_of(count, binding),
-            |hidden| count.is_name(hidden),
-        )
+        && scope.local.get(binding).map(String::as_str) == kind
+        && scope.reads_count(count, binding)
     {
         return Ok(actual.clone());
     }
@@ -355,13 +530,7 @@ fn read_argument(
     ))
 }
 
-fn read_call(
-    call: &Node,
-    signature: &Signature,
-    local: &Bindings,
-    counts: &Counts,
-    parameters: &HashSet<&str>,
-) -> Result<Vec<Node>> {
+fn read_call(call: &Node, signature: &Signature, scope: &Scope) -> Result<Vec<Node>> {
     let mut physical = call.nodes("arguments").into_iter();
     let wrong_arity = || invalid("incorrect number of arguments for a counted array function");
     let mut logical = Vec::with_capacity(signature.len());
@@ -372,9 +541,7 @@ fn read_call(
                 actual,
                 physical.next().ok_or_else(wrong_arity)?,
                 slot.parameter.str("type"),
-                local,
-                counts,
-                parameters,
+                scope,
             )?
         } else {
             actual.clone()
@@ -388,6 +555,7 @@ fn read_call(
 
 struct Reader<'a> {
     alias: &'a str,
+    storage: Option<&'a str>,
     signatures: Signatures,
     used_counts: HashSet<String>,
 }
@@ -395,10 +563,6 @@ struct Reader<'a> {
 impl Reader<'_> {
     fn body(&self, body: &Node, owner: &Node, signature: Option<&Signature>) -> Result<Node> {
         let counts = counts_of(signature);
-        let arrays: HashMap<_, _> = counts
-            .iter()
-            .map(|(array, count)| (count.as_str(), array.as_str()))
-            .collect();
         let local = bindings_of(body, owner, "parameters");
         let parameters = owner
             .nodes("parameters")
@@ -413,16 +577,30 @@ impl Reader<'_> {
                 "an array parameter or its length is shadowed or reassigned",
             ));
         }
-        let calls = rewrite_checked(body, |node| {
+        let (body, empty) = if let Some(storage) = self.storage {
+            let empty = empty_bindings(body, &local, |bound| bound.is_name(storage))?;
+            (read_empty_storage(body, &empty, storage)?, empty)
+        } else {
+            (body.clone(), HashSet::new())
+        };
+        let scope = Scope {
+            local,
+            counts,
+            parameters,
+            empty,
+        };
+        let arrays: HashMap<_, _> = scope
+            .counts
+            .iter()
+            .map(|(array, count)| (count.as_str(), array.as_str()))
+            .collect();
+        let calls = rewrite_checked(&body, |node| {
             if node.is("Call")
                 && let Some(callee) = node
                     .str("callee")
                     .and_then(|name| self.signatures.get(name))
             {
-                node.set(
-                    "arguments",
-                    read_call(node, callee, &local, &counts, &parameters)?,
-                );
+                node.set("arguments", read_call(node, callee, &scope)?);
             }
             Ok(())
         })?;
@@ -461,10 +639,13 @@ impl Reader<'_> {
     }
 }
 
-pub(super) fn read(tree: Node, alias: Option<&str>) -> Result<Node> {
-    let Some(alias) = alias else { return Ok(tree) };
+pub(super) fn read(tree: Node, bindings: &[String]) -> Result<Node> {
+    let Some(alias) = bindings.first() else {
+        return Ok(tree);
+    };
     let mut reader = Reader {
         alias,
+        storage: bindings.get(1).map(String::as_str),
         signatures: Signatures::new(),
         used_counts: HashSet::new(),
     };
@@ -485,8 +666,17 @@ pub(super) fn read(tree: Node, alias: Option<&str>) -> Result<Node> {
                 .insert(function.str("name").unwrap_or_default().into(), signature);
         }
     }
-    if reader.signatures.is_empty() {
+    if reader.signatures.is_empty() && reader.storage.is_none() {
         return Err(invalid("the length declaration has no counted arrays"));
+    }
+    if let Some(storage) = reader.storage {
+        let mut found = false;
+        walk(&tree, |node| {
+            found |= empty_storage(node, |bound| bound.is_name(storage));
+        });
+        if !found {
+            return Err(invalid("the empty storage declaration has no empty arrays"));
+        }
     }
     let items = tree
         .nodes("items")

@@ -1,13 +1,17 @@
 // C and Objective-C arrays adjust to pointers in parameters. Carry the
 // length as an adjacent argument and reconstruct it only for a verified ABI.
-import { name, node, number, rewrite, walk } from '../meta/tree.js';
+import { name, node, number, rewrite, subtract, walk } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 const marker = '/* Numeric arrays carry their logical lengths. */';
 const countType = 'ut_array_length';
+const storageName = 'ut_empty_array';
 const numeric = (type) => type === 'array' || type === 'array<real>';
 const cFamily = (syntax) => (syntax.family ?? syntax.id) === 'c';
 const logicalLength = (array) => node('Length', { array, type: 'integer' });
+const zero = (value) => value?.kind === 'Number' && value.value === 0;
+const refersTo = (value, array) =>
+  value?.kind === 'Name' && value.name === array;
 const invalid = (detail) => {
   throw new Error(`Invalid C numeric array length: ${detail}`);
 };
@@ -50,6 +54,49 @@ function needsLengths(program) {
   });
 }
 
+function emptyStorage(current, match) {
+  return (
+    current.kind === 'Declaration' &&
+    numeric(current.type) &&
+    current.value?.kind === 'NewArray' &&
+    zero(current.value.fill) &&
+    match(current.value.length)
+  );
+}
+
+function emptyBindings(body, local, match) {
+  const empty = new Set();
+  walk(body, (current) => {
+    if (emptyStorage(current, match)) {
+      if (!numeric(local.get(current.name))) {
+        invalid('an empty array is shadowed or reassigned');
+      }
+      empty.add(current.name);
+    }
+  });
+  return empty;
+}
+
+function withBound(declaration, length) {
+  return { ...declaration, value: { ...declaration.value, length } };
+}
+
+function writeEmptyStorage(body, local, storage) {
+  const empty = emptyBindings(body, local, zero);
+  if (!empty.size) {
+    return body;
+  }
+  return rewrite(body, (current) => {
+    if (emptyStorage(current, zero)) {
+      return withBound(current, name(storage));
+    }
+    if (current.kind === 'Length' && empty.has(current.array.name)) {
+      return subtract(current, number(1));
+    }
+    return current;
+  });
+}
+
 function sizedArgument(actual, type, local, counts) {
   if (actual.kind === 'Name' && local.get(actual.name) === type) {
     const count = counts.get(actual.name);
@@ -71,14 +118,26 @@ function sizedArgument(actual, type, local, counts) {
 }
 
 export function carryCArrayLengths(program, syntax) {
-  if (!cFamily(syntax) || !needsLengths(program)) {
+  if (!cFamily(syntax)) {
+    return { program, prelude: '' };
+  }
+  const needsCounts = needsLengths(program);
+  let needsEmpty = false;
+  walk(program, (current) => {
+    needsEmpty ||= emptyStorage(current, zero);
+  });
+  if (!needsCounts && !needsEmpty) {
     return { program, prelude: '' };
   }
   const used = namesOf(program, (spelling) => spelling);
   const alias = fresh(countType, used);
+  const storage = needsEmpty && fresh(storageName, used);
   const signatures = new Map(
     program.functions
-      .filter(({ parameters }) => parameters.some(({ type }) => numeric(type)))
+      .filter(
+        ({ parameters }) =>
+          needsCounts && parameters.some(({ type }) => numeric(type))
+      )
       .map(({ name, parameters }) => [
         name,
         parameters.map((param) => ({
@@ -99,7 +158,7 @@ export function carryCArrayLengths(program, syntax) {
         invalid('an array parameter is shadowed or reassigned');
       }
     }
-    return rewrite(body, (current) => {
+    const calls = rewrite(body, (current) => {
       if (current.kind === 'Length' && counts.has(current.array.name)) {
         return { ...name(counts.get(current.array.name)), type: 'integer' };
       }
@@ -125,6 +184,7 @@ export function carryCArrayLengths(program, syntax) {
       });
       return { ...current, arguments: args };
     });
+    return storage ? writeEmptyStorage(calls, local, storage) : calls;
   }
   return {
     program: {
@@ -143,14 +203,20 @@ export function carryCArrayLengths(program, syntax) {
       })),
       main: bodyOf(program.main, program.mainParameters),
     },
-    prelude: `${marker}\ntypedef int ${alias};\n\n`,
+    prelude: [
+      marker,
+      `typedef int ${alias};`,
+      ...(storage ? [`enum { ${storage} = 1 };`] : []),
+      '',
+      '',
+    ].join('\n'),
   };
 }
 
 export function cArrayLengthSource(source, syntax) {
   const match =
     cFamily(syntax) &&
-    /^\/\* Numeric arrays carry their logical lengths\. \*\/\r?\ntypedef int (ut_array_length[0-9]*);/u.exec(
+    /^\/\* Numeric arrays carry their logical lengths\. \*\/\r?\ntypedef int (ut_array_length[0-9]*);(?:\r?\nenum \{ (ut_empty_array[0-9]*) = 1 \};)?/u.exec(
       source
     );
   if (!match) {
@@ -160,6 +226,7 @@ export function cArrayLengthSource(source, syntax) {
   return {
     source: match[0].replace(/[^\r\n]/gu, ' ') + source.slice(end),
     alias: `source:${match[1]}`,
+    storage: match[2],
     definitions: [[0, end]],
   };
 }
@@ -180,9 +247,6 @@ function readSignature(parameters, alias) {
   return logical;
 }
 
-const refersTo = (value, array) =>
-  value?.kind === 'Name' && value.name === array;
-
 function readsSizeOf(count, array) {
   if (
     count?.kind !== 'Binary' ||
@@ -200,6 +264,46 @@ function readsSizeOf(count, array) {
     index.index.kind === 'Number' &&
     index.index.value === 0
   );
+}
+
+function readEmptyStorage(body, empty, storage) {
+  if (!storage) {
+    return body;
+  }
+  const marked = (bound) => refersTo(bound, storage);
+  const normalized = rewrite(body, (current) => {
+    if (emptyStorage(current, marked)) {
+      return withBound(current, number(0));
+    }
+    if (
+      current.kind === 'Binary' &&
+      current.operator === 'subtract' &&
+      current.right.kind === 'Number' &&
+      current.right.value === 1
+    ) {
+      const array = current.left.left?.operand?.name;
+      if (empty.has(array) && readsSizeOf(current.left, array)) {
+        return logicalLength(name(array));
+      }
+    }
+    return current;
+  });
+  walk(normalized, (current) => {
+    if ([current.name, current.variable, current.callee].includes(storage)) {
+      invalid(
+        'the empty storage constant is used outside an empty array bound'
+      );
+    }
+    if (current.kind === 'SizeOf') {
+      const operand = current.operand;
+      if (empty.has(operand.name ?? operand.array?.name)) {
+        invalid(
+          'the length of an empty array must exclude its storage element'
+        );
+      }
+    }
+  });
+  return normalized;
 }
 
 function readLiteralArgument(actual, count) {
@@ -221,10 +325,7 @@ function readSizedArgument(actual, count, type, scope) {
   if (actual?.kind === 'Name' && scope.local.get(actual.name) === type) {
     const hidden = scope.counts.get(actual.name);
     if (
-      hidden
-        ? refersTo(count, hidden)
-        : !scope.parameterNames.has(actual.name) &&
-          readsSizeOf(count, actual.name)
+      hidden ? refersTo(count, hidden) : readsLocalLength(count, actual, scope)
     ) {
       return actual;
     }
@@ -242,6 +343,15 @@ function readSizedArgument(actual, count, type, scope) {
   return invalid('the call does not pass the length of its array argument');
 }
 
+function readsLocalLength(count, actual, scope) {
+  if (scope.empty.has(actual.name)) {
+    return count?.kind === 'Length' && refersTo(count.array, actual.name);
+  }
+  return (
+    !scope.parameterNames.has(actual.name) && readsSizeOf(count, actual.name)
+  );
+}
+
 function withoutCount(slot) {
   const parameter = { ...slot };
   delete parameter.count;
@@ -250,7 +360,7 @@ function withoutCount(slot) {
 
 // Keep the concrete parse of the physical signature. Only the semantic
 // tree loses the verified companion parameters and arguments.
-export function readCArrayLengths(tree, alias) {
+export function readCArrayLengths(tree, { alias, storage }) {
   if (!alias) {
     return tree;
   }
@@ -270,9 +380,10 @@ export function readCArrayLengths(tree, alias) {
       }
     }
   }
-  if (!signatures.size) {
+  if (!signatures.size && !storage) {
     invalid('the length declaration has no counted arrays');
   }
+  let seenEmpty = false;
   const read = (body, parameters, signature) => {
     const counts = new Map(
       (signature ?? [])
@@ -282,13 +393,18 @@ export function readCArrayLengths(tree, alias) {
     const arrays = new Map([...counts].map(([array, count]) => [count, array]));
     const local = bindingsOf(body, parameters);
     const parameterNames = new Set(parameters.map(({ name }) => name));
-    const scope = { local, counts, parameterNames };
+    const empty = storage
+      ? emptyBindings(body, local, (bound) => refersTo(bound, storage))
+      : new Set();
+    seenEmpty ||= empty.size > 0;
+    const scope = { local, counts, parameterNames, empty };
     for (const [array, count] of counts) {
       if (!numeric(local.get(array)) || local.get(count) !== alias) {
         invalid('an array parameter or its length is shadowed or reassigned');
       }
     }
-    const calls = rewrite(body, (current) => {
+    const arraysRestored = readEmptyStorage(body, empty, storage);
+    const calls = rewrite(arraysRestored, (current) => {
       const callee = current.kind === 'Call' && signatures.get(current.callee);
       if (!callee) {
         return current;
@@ -322,7 +438,7 @@ export function readCArrayLengths(tree, alias) {
       return current;
     });
   };
-  return {
+  const logical = {
     ...tree,
     items: tree.items.map((item) => {
       if (item.kind !== 'Function') {
@@ -336,4 +452,8 @@ export function readCArrayLengths(tree, alias) {
       };
     }),
   };
+  if (storage && !seenEmpty) {
+    invalid('the empty storage declaration has no empty arrays');
+  }
+  return logical;
 }

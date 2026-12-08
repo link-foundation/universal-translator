@@ -14,8 +14,11 @@ function longer(left, right) {
 }
 
 const samples = [1.5, 2.25];
+const empty = Array(0).fill(0.0);
 console.log(forward(samples));
 console.log(samples[0]);
 console.log(update([4.0]));
 console.log(forward([]));
 console.log(longer([2, 3], [4]));
+console.log(forward(empty));
+console.log(empty.length);

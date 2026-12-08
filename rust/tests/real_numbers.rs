@@ -137,6 +137,16 @@ fn carries_numeric_array_lengths_through_c_family_calls() {
         assert!(written.contains("return update(values, ut_count2);"));
         assert!(written.contains("sizeof samples / sizeof samples[0]"));
         assert!(written.contains("forward((double[]){0.0}, 0)"));
+        assert!(written.contains("double empty[ut_empty_array];"));
+        assert!(written.contains("sizeof empty[0]) - 1"));
+        let padded_count = written.replace("sizeof empty[0]) - 1", "sizeof empty[0])");
+        assert!(
+            translator
+                .to_meta(&padded_count, language)
+                .unwrap_err()
+                .to_string()
+                .contains("must exclude its storage element")
+        );
         read_back(&source, language);
         for invalid in [
             written.replace("sizeof samples[0]", "sizeof samples"),
@@ -157,6 +167,14 @@ fn carries_numeric_array_lengths_through_c_family_calls() {
         "function ut_array_length(value) { return value; } console.log(ut_array_length(samples[0]));",
     );
     assert!(translate(&collision, "javascript", "c").contains("typedef int ut_array_length2;"));
+}
+
+#[test]
+fn preserves_a_named_empty_array_without_a_companion_count() {
+    let source = "const empty = Array(0).fill(3.0); console.log(empty.length);";
+    for language in ["c", "objc"] {
+        read_back(source, language);
+    }
 }
 
 #[test]

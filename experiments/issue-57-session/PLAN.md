@@ -1041,3 +1041,11 @@ mutation and validation failures for fabricated counts. The identifier
 tests that failed in hosted CI pass locally. Named empty arrays still block
 the full Sum of squares contract in these targets.
 [Logical length regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)
+
+Both C and Objective-C writers now preserve the logical length of a named
+numeric array whose fill length is zero. GCC rejected the emitted `[0]`
+bound in strict C11 mode. The translators reserve one storage element and
+recover the logical bound during read-back. Native and recursive probes
+passed for the two independent programs and both translators' output.
+Sum of squares covers 110 textual targets and both binary formats.
+[Named empty array regression](../../docs/case-studies/issue-57/array-parameters.md#c-and-objective-c)

@@ -112,7 +112,7 @@ export function parseSource(source, syntax, LanguageParser) {
       )
   );
   return {
-    ...readCArrayLengths(tree, arrayLengths.alias),
+    ...readCArrayLengths(tree, arrayLengths),
     syntax: [
       [library, undefined],
       [arrayLengths, 'cArrayLengthLibrary'],

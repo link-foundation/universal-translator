@@ -161,17 +161,28 @@ parameter pass its companion length. Inline empty arrays use one physical
 element and a count of zero. Both readers validate these forms and recover
 the original parameters, calls and length operations. The C and Objective-C
 native tests cover forwarded parameters, multiple arrays, inline empties
-and element mutation after a call. Sum of squares also needs a representation
-for a named zero-length array.
+and element mutation after a call.
 [Hosted Bun regression](https://github.com/link-foundation/universal-translator/actions/runs/48125883116/job/147689424311)
 [Hosted Rust regression](https://github.com/link-foundation/universal-translator/actions/runs/48125883116/job/147689424269)
 [Verification log](data/2026-12-07-continuation/c-array-logical-length.log.gz)
+
+The named empty vector in Sum of squares exposed a separate C11 failure.
+The writers declared `double empty[0]`, which GCC rejects in strict mode.
+For a numeric array with a constant zero fill length, the writers reserve
+one storage element and subtract it when evaluating the logical length.
+Both readers validate that calculation and recover the original zero-length
+array and length operations. The independent C and Objective-C sources and
+both engines' generated programs passed all five native contract runs and
+recursive read-back. Sum of squares now covers 110 textual targets and two
+binary formats.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-c-objc.log.gz)
 
 ```sh
 cc -std=c11 -Wall -Werror -pedantic-errors experiments/issue-57-session/c-array-parameter.c -o /tmp/ut-array-parameter
 /tmp/ut-array-parameter
 bun test js/tests/real-numbers.test.js js/tests/identifiers.test.js
 cargo test --locked --test real_numbers --test identifiers
+bun scripts/check-rosetta.mjs probe 780 c,objc target/debug/universal-translator
 ```
 
 ## Machine targets

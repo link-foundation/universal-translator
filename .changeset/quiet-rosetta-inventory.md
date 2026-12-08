@@ -175,3 +175,5 @@ Preserve byte-counted standard error writes in NASM, GNU x86-64 assembly and AAr
 Preserve private array fill counters in ECMAScript 5 and resolve Scala array indexing from parameter types. Expand native and controlled-language Sum of squares coverage to 100 textual targets and two binary formats.
 
 Preserve shortest decimal output and binary64 arithmetic operands in D. Verify the independent D Sum of squares fixture against both translators and GDC.
+
+Preserve companion counts and named empty numeric arrays in C and Objective-C. Verify independent native Sum of squares programs and recursive read-back in both translators.

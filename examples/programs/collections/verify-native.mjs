@@ -74,7 +74,7 @@ const cases = extendedArrays
       ],
       [
         'numeric-array-lengths',
-        '2.25\n1.5\n4\n0\n1\n',
+        '2.25\n1.5\n4\n0\n1\n0\n0\n',
         ['c', 'objc'].filter((target) => available(runners[target].tool)),
         false,
       ],

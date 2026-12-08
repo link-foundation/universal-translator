@@ -162,6 +162,6 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             (&range_library, "steppedRangeLibrary"),
         ],
     );
-    let tree = c_array_lengths::read(tree, array_lengths.bindings.first().map(String::as_str))?;
+    let tree = c_array_lengths::read(tree, &array_lengths.bindings)?;
     Ok(tree.with("syntax", concrete))
 }
