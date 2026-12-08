@@ -60,7 +60,9 @@ describe('versions of popular languages', () => {
     );
     expect(es5).toContain('var half = ~~(n / 2);');
     expect(es5).toContain('var items = new Array(3);');
-    expect(es5).toContain('for (var index = 0; index < 3; index++) {');
+    expect(es5).toContain(
+      'for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {'
+    );
     expect(es5).not.toContain('.fill(');
     expect(es5).not.toContain('`');
   });
@@ -184,6 +186,26 @@ describe('versions of popular languages', () => {
     expect(es5).toContain('var item = list[index];');
     const check = { source, from: 'javascript', to: 'javascript@es5' };
     expect(checkEquivalence(createTranslator(), check).equivalent).toBe(true);
+  });
+});
+
+describe('ECMAScript 5 array fill counters', () => {
+  it('uses a private ES5 fill counter when another function uses index', () => {
+    const source = [
+      'function cursor() { const index = 3; return index; }',
+      'function external() { return arrayFillIndex(); }',
+      'const values = new Array(2).fill(-2.5);',
+      'console.log(cursor() + values[0]);',
+    ].join('\n');
+    const es5 = translate(source, 'javascript', 'javascript@es5');
+    expect(es5).toContain('for (var arrayFillIndex2 = 0;');
+    const { differences } = checkEquivalence(translator, {
+      source,
+      translation: es5,
+      from: 'javascript',
+      to: 'javascript@es5',
+    });
+    expect(differences).toEqual([]);
   });
 });
 

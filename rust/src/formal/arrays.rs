@@ -6,7 +6,8 @@
 use crate::meta::ontology::library_spellings;
 use std::collections::{HashMap, HashSet};
 
-use super::languages::{ArrayFill, Syntax, language_syntax};
+use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
+use super::names::spell_name;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
 use crate::meta::{Node, block, essence, name, number, rewrite, walk};
@@ -574,6 +575,33 @@ fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     )
 }
 
+fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
+    walk(program, |node| {
+        for value in ["name", "variable", "callee"]
+            .into_iter()
+            .filter_map(|field| node.str(field))
+        {
+            value.split('.').for_each(&mut visit);
+        }
+    });
+}
+
+fn fresh_es5_fill_counter(program: &Node) -> String {
+    let mut used = HashSet::new();
+    for_each_name_part(program, |part| {
+        used.insert(spell_name(part, Convention::Camel));
+    });
+    // Use a separate name from the counters introduced by for-each lowering.
+    let base = "array-fill-index";
+    let mut candidate = base.to_owned();
+    let mut suffix = 2;
+    while used.contains(&spell_name(&candidate, Convention::Camel)) {
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+    candidate
+}
+
 fn private_fill_counters(program: &Node) -> HashSet<String> {
     let mut remaining = HashMap::new();
     walk(program, |node| {
@@ -593,29 +621,15 @@ fn private_fill_counters(program: &Node) -> HashSet<String> {
         return HashSet::new();
     }
     let mut observable_globals = false;
-    walk(program, |node| {
-        for value in ["name", "variable", "callee"]
-            .into_iter()
-            .filter_map(|field| node.str(field))
-        {
-            for part in value.split('.') {
-                if matches!(
-                    part,
-                    "Array"
-                        | "eval"
-                        | "Function"
-                        | "this"
-                        | "window"
-                        | "global"
-                        | "globalThis"
-                        | "self"
-                ) {
-                    observable_globals = true;
-                }
-                if let Some(count) = remaining.get_mut(part) {
-                    *count -= 1;
-                }
-            }
+    for_each_name_part(program, |part| {
+        if matches!(
+            part,
+            "Array" | "eval" | "Function" | "this" | "window" | "global" | "globalThis" | "self"
+        ) {
+            observable_globals = true;
+        }
+        if let Some(count) = remaining.get_mut(part) {
+            *count -= 1;
         }
     });
     if observable_globals {
@@ -674,7 +688,9 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
     else {
         return program;
     };
-    let expand = |body: Node, parameters: &[&Node]| {
+    let es5 = settings.target == "javascript@es5";
+    let mut es5_counter = None;
+    let mut expand = |body: Node, parameters: &[&Node]| {
         let mut variable: Option<String> = None;
         let original = body.clone();
         rewrite(body, |mut current| {
@@ -696,7 +712,15 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     continue;
                 };
                 let variable = variable
-                    .get_or_insert_with(|| fresh_name(&used_names(&original, parameters)))
+                    .get_or_insert_with(|| {
+                        if es5 {
+                            es5_counter
+                                .get_or_insert_with(|| fresh_es5_fill_counter(&program))
+                                .clone()
+                        } else {
+                            fresh_name(&used_names(&original, parameters))
+                        }
+                    })
                     .clone();
                 let empty = style == ArrayFill::Empty;
                 let length = created
@@ -755,10 +779,10 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
             item.with("body", expanded)
         })
         .collect();
-    program.set("functions", functions);
     if let Some(main) = program.node("main").cloned() {
         let expanded = expand(main, &[]);
         program.set("main", expanded);
     }
+    program.set("functions", functions);
     program
 }

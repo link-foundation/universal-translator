@@ -4,6 +4,7 @@
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
+import { spellName } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
@@ -559,6 +560,29 @@ function sparseFill(declaration, loop) {
   };
 }
 
+function forEachNamePart(program, visit) {
+  walk(program, (current) => {
+    for (const field of ['name', 'variable', 'callee']) {
+      const value = current[field];
+      if (typeof value === 'string') {
+        value.split('.').forEach(visit);
+      }
+    }
+  });
+}
+
+function freshEs5FillCounter(program) {
+  const used = new Set();
+  forEachNamePart(program, (part) => used.add(spellName(part, 'camel')));
+  // Use a separate name from the counters introduced by for-each lowering.
+  const base = 'array-fill-index';
+  let candidate = base;
+  for (let suffix = 2; used.has(spellName(candidate, 'camel')); suffix += 1) {
+    candidate = `${base}-${suffix}`;
+  }
+  return candidate;
+}
+
 function privateFillCounters(program) {
   const remaining = new Map();
   walk(program, (current) => {
@@ -586,19 +610,12 @@ function privateFillCounters(program) {
     'self',
   ]);
   let observableGlobals = false;
-  walk(program, (current) => {
-    for (const field of ['name', 'variable', 'callee']) {
-      const value = current[field];
-      if (typeof value === 'string') {
-        for (const part of value.split('.')) {
-          if (observable.has(part)) {
-            observableGlobals = true;
-          }
-          if (remaining.has(part)) {
-            remaining.set(part, remaining.get(part) - 1);
-          }
-        }
-      }
+  forEachNamePart(program, (part) => {
+    if (observable.has(part)) {
+      observableGlobals = true;
+    }
+    if (remaining.has(part)) {
+      remaining.set(part, remaining.get(part) - 1);
     }
   });
   if (observableGlobals) {
@@ -653,6 +670,8 @@ export function expandArrayFills(program, { to, target = to }) {
   if (!style) {
     return program;
   }
+  const es5 = target === 'javascript@es5';
+  let es5Counter;
   const expand = (body, parameters) => {
     let variable;
     return rewrite(body, (current) => {
@@ -667,7 +686,9 @@ export function expandArrayFills(program, { to, target = to }) {
         ) {
           return [statement];
         }
-        variable ??= freshName(usedNames(body, parameters));
+        variable ??= es5
+          ? (es5Counter ??= freshEs5FillCounter(program))
+          : freshName(usedNames(body, parameters));
         const empty = style === 'empty';
         const declaration = {
           ...statement,

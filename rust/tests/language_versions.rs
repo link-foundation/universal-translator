@@ -65,7 +65,7 @@ fn writes_ecmascript_5_with_var_plus_and_a_fill_loop() {
     assert!(es5.contains("var half = ~~(n / 2);"), "{es5}");
     assert!(es5.contains("var items = new Array(3);"), "{es5}");
     assert!(
-        es5.contains("for (var index = 0; index < 3; index++) {"),
+        es5.contains("for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {"),
         "{es5}"
     );
 }
@@ -122,6 +122,24 @@ fn reads_complete_es5_array_fills_back_as_filled_arrays() {
                   const second = new Array(4).fill(2);\n\
                   console.log(first[1] + second[3]);\n";
     let es5 = written(source, "javascript@es5");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
+fn uses_a_private_es5_fill_counter_when_another_function_uses_index() {
+    let source = "function cursor() { const index = 3; return index; }\n\
+                  function external() { return arrayFillIndex(); }\n\
+                  const values = new Array(2).fill(-2.5);\n\
+                  console.log(cursor() + values[0]);";
+    let es5 = written(source, "javascript@es5");
+    assert!(es5.contains("for (var arrayFillIndex2 = 0;"), "{es5}");
     let check = check_equivalence(
         &Translator::new(),
         (source, "javascript"),
