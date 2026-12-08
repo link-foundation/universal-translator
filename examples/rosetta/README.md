@@ -452,6 +452,33 @@ profiles=$(bun --eval 'import { naturalLanguageIds } from "./js/src/natural/cata
 bun scripts/check-rosetta.mjs probe 1170 "$profiles" target/debug/universal-translator
 ```
 
+## Loops/Downward for
+
+The program prints the integers from 10 down to 0, including both endpoints.
+The independent Ada and Free Pascal sources use `reverse` and `downto`,
+respectively. Nim uses `system.countdown`, Rust reverses an inclusive range,
+and Visual Basic uses `Step -1`. The readers preserve the literal lower
+bound and handle empty descending ranges. The Java class and WebAssembly
+module come from the standalone Java and WAT sources.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420055) ·
+[Binary source programs](loops-downward/)
+
+Both translators verify 51 formal targets, 71 controlled profiles and two
+binary formats. Swift 1 still requires a native toolchain. The focused
+commands check the binary fixture and run the formal and controlled
+probes using the same native runtimes as cross-language CI.
+
+```sh
+node experiments/issue-57-session/build-loops-downward.mjs --check
+node experiments/issue-57-session/build-controlled-arithmetic.mjs --check
+bash scripts/check-cross-language.sh rosetta-countdown
+bash scripts/check-cross-language.sh controlled-loops
+```
+
+To regenerate the fixture, run the two builders in the same order without
+`--check`. The first builder uses Java's `javac --release 8` and WABT's
+`wat2wasm`. Set `JAVAC` or `WAT2WASM` to select an installed executable.
+
 ## Loops/For with a specified step
 
 The contract runs one loop with stride 3 across zero and another with stride 5

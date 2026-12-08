@@ -7,8 +7,9 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
+use crate::formal::stepped_range::{DESCENDING_RANGE_ERROR, literal_range_bound};
 use crate::meta::names::neutral_name;
-use crate::meta::{Node, add, block, name, number, rewrite, walk};
+use crate::meta::{GrammarError, Node, add, block, name, number, rewrite, walk};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct Pascal;
@@ -168,15 +169,27 @@ fn pascal_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect(":=")?;
     let start = p.expression()?;
-    p.expect("to")?;
+    let descending = p.accept("downto");
+    if !descending {
+        p.expect("to")?;
+    }
     let last = p.expression()?;
     p.expect("do")?;
-    let body = branch(p)?;
+    let step = descending.then(|| number(-1.0));
+    let end = if let Some(step) = &step {
+        number(
+            literal_range_bound(&start, &last, step, 1)
+                .ok_or_else(|| GrammarError::syntax(DESCENDING_RANGE_ERROR, p.current().line))?,
+        )
+    } else {
+        add(last, number(1.0))
+    };
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
         .with("start", start)
-        .with("end", add(last, number(1.0)))
-        .with("body", body))
+        .with("end", end)
+        .with_opt("step", step)
+        .with("body", branch(p)?))
 }
 
 fn pascal_if(p: &mut Parser) -> Parsed {

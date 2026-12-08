@@ -12,16 +12,51 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
+import { SyntaxError } from '../lexer.js';
 import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
 import { buildsText } from '../text-building.js';
 import { isReal, realValue } from '../numbers.js';
+import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { declaredVariables, keywordParser } from './shared.js';
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
+
+// for I in T range First .. Last loop: the meta loop stops before its end.
+function parseAdaFor(parser) {
+  const variable = parser.expectName();
+  parser.expect('in');
+  const reverse = parser.accept('reverse');
+  if (parser.is('range', 1)) {
+    parser.position += 2;
+  }
+  const first = parser.expression();
+  parser.expect('..');
+  const last = parser.expression();
+  if (reverse) {
+    const step = number(-1);
+    const end = literalRangeBound(last, first, step, 1);
+    if (end === undefined) {
+      throw new SyntaxError(descendingRangeError, parser.peek().line);
+    }
+    return node('CountingLoop', {
+      variable,
+      start: last,
+      end: number(end),
+      step,
+      body: parser.loopBody(),
+    });
+  }
+  return node('CountingLoop', {
+    variable,
+    start: first,
+    end: add(last, number(1)),
+    body: parser.loopBody(),
+  });
+}
 
 // Statements: if, while, for, return, null, assignments, calls and output.
 const statements = (Base) =>
@@ -35,7 +70,7 @@ const statements = (Base) =>
         return node('While', { condition, body: this.loopBody() });
       }
       if (this.accept('for')) {
-        return this.adaFor();
+        return parseAdaFor(this);
       }
       if (this.accept('exit')) {
         const transfer = node('LoopControl', { action: 'break' });
@@ -137,24 +172,6 @@ const statements = (Base) =>
       return parts.length === 1
         ? parts[0]
         : node('Interpolation', { parts, type: 'text' });
-    }
-
-    // for I in T range First .. Last loop: the meta loop stops before its end.
-    adaFor() {
-      const variable = this.expectName();
-      this.expect('in');
-      if (this.is('range', 1)) {
-        this.position += 2;
-      }
-      const start = this.expression();
-      this.expect('..');
-      const last = this.expression();
-      return node('CountingLoop', {
-        variable,
-        start,
-        end: add(last, number(1)),
-        body: this.loopBody(),
-      });
     }
 
     loopBody() {

@@ -159,3 +159,5 @@ Verify bounded draws and loop exits in GameMaker Language in both translators us
 Verify bounded draws and while-loop exits in Rocq through native OCaml extraction in both translators.
 
 Verify ordered SQLite loop output and bounded draws using a recursive query and a native SQLite extension in both translators.
+
+Read inclusive descending ranges in Ada, Free Pascal, Nim, Rust, and Visual Basic. Verify the pinned countdown through independent source and binary programs.

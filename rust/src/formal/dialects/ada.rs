@@ -9,7 +9,8 @@ use crate::formal::lexer::{Token, TokenType};
 use crate::formal::numbers::is_real;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
-use crate::meta::{Node, add, block, later_calls, number, text, walk};
+use crate::formal::stepped_range::{DESCENDING_RANGE_ERROR, literal_range_bound};
+use crate::meta::{GrammarError, Node, add, block, later_calls, number, text, walk};
 
 pub(crate) struct Ada;
 
@@ -317,15 +318,27 @@ fn print(mut parts: Vec<Node>, newline: bool) -> Node {
 fn ada_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect("in")?;
+    let reverse = p.accept("reverse");
     if p.is_at("range", 1) {
         p.position += 2;
     }
-    let start = p.expression()?;
+    let first = p.expression()?;
     p.expect("..")?;
     let last = p.expression()?;
+    if reverse {
+        let step = number(-1.0);
+        let end = literal_range_bound(&last, &first, &step, 1)
+            .ok_or_else(|| GrammarError::syntax(DESCENDING_RANGE_ERROR, p.current().line))?;
+        return Ok(Node::new("CountingLoop")
+            .with("variable", variable)
+            .with("start", last)
+            .with("end", number(end))
+            .with("step", step)
+            .with("body", loop_body(p)?));
+    }
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
-        .with("start", start)
+        .with("start", first)
         .with("end", add(last, number(1.0)))
         .with("body", loop_body(p)?))
 }

@@ -16,12 +16,14 @@ pub(super) const SWIFT_RANGE_ERROR: &str = "Swift stepped ranges require literal
 pub(super) const RUBY_RANGE_ERROR: &str = "Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive";
 pub(super) const RUST_RANGE_ERROR: &str = "Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295";
 pub(super) const R_RANGE_ERROR: &str = "R stepped sequences require integer controls between -2147483647 and 2147483647, a nonzero stride and a compatible direction";
+pub(super) const DESCENDING_RANGE_ERROR: &str =
+    "Descending ranges require literal integer bounds and a safe exclusive end";
 
 fn is_safe_integer(value: i64) -> bool {
     value.abs() <= MAX_SAFE_INTEGER as i64
 }
 
-fn integer_literal(node: &Node) -> Option<i64> {
+pub(super) fn integer_literal(node: &Node) -> Option<i64> {
     if !node.is("Number") || node.str("type") == Some("real") {
         return None;
     }

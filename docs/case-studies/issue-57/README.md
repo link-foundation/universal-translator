@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,792 incomplete contracts**. Of these, 1,769 lack a pinned contract. The 23 partial fixtures cover _Empty program_, _Hello world/Text_, _FizzBuzz_, _100 doors_, _Greatest common divisor_, _Factorial_, _Loops/For_, _Loops/For with a specified step_, _Loops/Foreach_, _Loops/While_, _Loops/Do-while_, _Loops/Continue_, _Loops/Break_, _Repeat a string_, _File input/output_, _Leap year_, _Even or odd_, _Sum of squares_, _String length_, _Fibonacci sequence_, _Sum digits of an integer_, _Integer comparison_ and _Palindrome detection_. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+The conformance inventory has **1,792 incomplete contracts**. Of these, 1,768 lack a pinned contract. The 24 partial fixtures cover _Empty program_, _Hello world/Text_, _FizzBuzz_, _100 doors_, _Greatest common divisor_, _Factorial_, _Loops/For_, _Loops/Downward for_, _Loops/For with a specified step_, _Loops/Foreach_, _Loops/While_, _Loops/Do-while_, _Loops/Continue_, _Loops/Break_, _Repeat a string_, _File input/output_, _Leap year_, _Even or odd_, _Sum of squares_, _String length_, _Fibonacci sequence_, _Sum digits of an integer_, _Integer comparison_ and _Palindrome detection_. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
 
 ## Timeline and archived evidence
 
@@ -1209,4 +1209,20 @@ query flag. That cleared the check for a second query before it could run.
 Both checks and the ordered-query binding counter now share a single object.
 Appending `SELECT 99;` to either special query exercises the guard.
 [Hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/48049891400/job/147421212889) ·
-[Archived job log](data/2026-12-07-continuation/48049891400-rust-parity.log.gz)
+[Archived job log](data/2026-12-07-continuation/48049891400-rust-parity.log.gz) ·
+[Local regression and native replay](data/2026-12-07-continuation/sqlite-query-guards.log.gz)
+
+The _Loops/Downward for_ task requires all eleven numbers from 10 down to
+0 in order. The independent Ada, Free Pascal, and Rust sources initially
+failed in both readers at `reverse`, `downto`, and `.rev()` without
+`.step_by()`, respectively. Nim treated `countdown` as a call and Visual
+Basic ignored the `Step` clause. Both readers now use the signed loop
+representation, with a negative step and an exclusive end for descending
+ranges. The Nim reader handles qualified `system.countdown` with literal
+controls. Visual Basic handles literal strides with a `Long` loop counter.
+The tests cover signed ranges, equal endpoints, empty ranges, a non-unit
+stride and unsafe controls. The independent Java and WAT sources produce the
+pinned JVM class and WebAssembly module.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420055) ·
+[Fixture instructions](../../../examples/rosetta/README.md#loopsdownward-for) ·
+[Before and after logs](data/2026-12-07-continuation/loops-downward.log.gz)

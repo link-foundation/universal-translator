@@ -122,6 +122,15 @@ function steppedProgressions({ block, line, name }) {
   ].join('\n');
 }
 
+function countdown({ block, line, name }) {
+  const term = name('term');
+  return [
+    block(0, 'for-stepped', { variable: term, start: 10, end: -1, step: -1 }),
+    line(1, 'print-line', { value: term }),
+    '',
+  ].join('\n');
+}
+
 function doors({ phrase, block, line, name }) {
   const door = name('door');
   const divisor = name('divisor');
@@ -155,6 +164,7 @@ for (const [page, program] of [
   [563, fizzBuzz],
   [1022, fibonacci],
   [2331, steppedProgressions],
+  [1181, countdown],
   [564, doors],
 ]) {
   const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);

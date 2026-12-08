@@ -7,6 +7,7 @@ import { defaultValues, keywordParser } from './shared.js';
 import { offset } from '../arrays.js';
 import { SyntaxError } from '../lexer.js';
 import { realValue } from '../numbers.js';
+import { literalRangeBound } from '../stepped-range.js';
 import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
@@ -44,6 +45,43 @@ function loopTransfer(parser) {
   return node('LoopControl', { action });
 }
 
+// For I As Long = First To Last ... Next: the meta loop stops before
+// its end.
+function parseVbFor(parser) {
+  const variable = parser.expectName();
+  const type = parser.accept('as') ? parser.expectName() : undefined;
+  parser.expect('=');
+  const start = parser.expression();
+  parser.expect('to');
+  const last = parser.expression();
+  const step = parser.accept('step') ? parser.expression() : undefined;
+  let end = add(last, number(1));
+  if (step) {
+    const bound = literalRangeBound(start, last, step, 1);
+    if (type?.toLowerCase() !== 'long' || bound === undefined) {
+      throw new SyntaxError(
+        'Visual Basic For Step requires an As Long counter, a safe literal range, and a nonzero literal integer stride',
+        parser.peek().line
+      );
+    }
+    end = number(bound);
+  }
+  const body = inLoop(parser, 'for', () =>
+    block(parser.statementsUntil(() => parser.is('next')))
+  );
+  parser.expect('next');
+  if (parser.peek().type === 'name') {
+    parser.next();
+  }
+  return node('CountingLoop', {
+    variable,
+    start,
+    end,
+    ...(step && { step }),
+    body,
+  });
+}
+
 // Statements: Dim, If, While, For, Return, assignments and calls.
 const statements = (Base) =>
   class VisualBasicStatements extends Base {
@@ -60,7 +98,7 @@ const statements = (Base) =>
         return node('While', { condition, body });
       }
       if (this.accept('for')) {
-        return this.vbFor();
+        return parseVbFor(this);
       }
       if (this.is('continue') || this.is('exit')) {
         return loopTransfer(this);
@@ -152,32 +190,6 @@ const statements = (Base) =>
         ? this.expression()
         : defaultValues[type ?? 'integer'];
       return node('Declaration', { name, value, mutable: true });
-    }
-
-    // For I As Long = First To Last ... Next: the meta loop stops before
-    // its end.
-    vbFor() {
-      const variable = this.expectName();
-      if (this.accept('as')) {
-        this.expectName();
-      }
-      this.expect('=');
-      const start = this.expression();
-      this.expect('to');
-      const last = this.expression();
-      const body = inLoop(this, 'for', () =>
-        block(this.statementsUntil(() => this.is('next')))
-      );
-      this.expect('next');
-      if (this.peek().type === 'name') {
-        this.next();
-      }
-      return node('CountingLoop', {
-        variable,
-        start,
-        end: add(last, number(1)),
-        body,
-      });
     }
 
     // The statements of a block up to End While, End If, End Sub, ...

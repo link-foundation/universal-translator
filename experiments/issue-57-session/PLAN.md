@@ -908,3 +908,16 @@ consumption. The regression checks altered phase, draw limits, exit predicate
 and output ordering. Loops/Break covers 122 of 123 textual targets and both
 binary formats. Swift 1 still requires a native runtime.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-sql.log.gz)
+
+The hosted Rust suite caught a Loops/Break regression in the previously
+verified indexed SQLite query. The two query flags and ordered-query
+binding counter now share one parser state, which preserves the
+single-query checks even when another query follows.
+[Hosted regression log](../../docs/case-studies/issue-57/data/2026-12-07-continuation/48049891400-rust-parity.log.gz)
+
+Loops/Downward for has a pinned contract and independent countdown sources.
+The Ada, Free Pascal, Nim, Rust and Visual Basic range readers cover signed
+and empty inputs. The regressions include Rust's default reverse step, Nim's
+qualified countdown with a non-unit stride, and Visual Basic's inclusive
+`For ... Step` with a `Long` counter.
+[Fixture instructions](../../examples/rosetta/README.md#loopsdownward-for)

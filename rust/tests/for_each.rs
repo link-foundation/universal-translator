@@ -273,6 +273,27 @@ fn keeps_the_exclusive_bounds_and_step_in_controlled_language_loops() {
 }
 
 #[test]
+fn reads_nim_countdown_and_visual_basic_step() {
+    let translator = Translator::new();
+    let python = translator
+        .to_meta("for term in range(7, -1, -2):\n    print(term)\n", "python")
+        .unwrap();
+    let nim = "for term in system.countdown(7, 0, 2):\n  echo term\n";
+    let vb = "Module Countdown\n    Sub Main()\n        For term As Long = 7 To 0 Step -2\n            Console.WriteLine(term)\n        Next\n    End Sub\nEnd Module\n";
+    for (language, source) in [("nim", nim), ("vb", vb)] {
+        let meta = translator.to_meta(source, language).unwrap();
+        assert_eq!(meaning_difference(&python, &meta), None, "{language}");
+    }
+    for (language, source) in [
+        ("nim", nim.replace(", 2)", ", 0)")),
+        ("vb", vb.replace("Step -2", "Step 0")),
+    ] {
+        let error = translator.to_meta(&source, language).unwrap_err();
+        assert!(error.to_string().contains("literal integer stride"));
+    }
+}
+
+#[test]
 fn reads_python_for_in_over_an_array() {
     let translator = Translator::new();
     let meta = translator

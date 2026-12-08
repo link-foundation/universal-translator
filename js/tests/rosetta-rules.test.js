@@ -150,3 +150,93 @@ for (0..2) |_| { out.print("{d}\\n", .{zig_unused0}) catch {}; }`;
     );
   });
 });
+
+describe('Inclusive counting loops', () => {
+  const vbStep = (first, last, step) => `Module Countdown
+    Sub Main()
+        For term As Long = ${first} To ${last} Step ${step}
+            Console.WriteLine(term)
+        Next
+    End Sub
+End Module`;
+
+  const nimCountdown = (first, last, step = '') =>
+    `for term in system.countdown(${first}, ${last}${step}):\n  echo term\n`;
+
+  const descendingLoops = {
+    ada: (first, last) => `procedure Main is
+begin
+  for Term in reverse Long_Long_Integer range ${last} .. ${first} loop
+    Put (Term, 0); New_Line;
+  end loop;
+end Main;`,
+    nim: nimCountdown,
+    pascal: (first, last) => `program Countdown;
+var Term: Int64;
+begin
+  for Term := ${first} downto ${last} do WriteLn(Term);
+end.`,
+    rust: (first, last) => `fn main() {
+  for term in (${last}..=${first}).rev() {
+    println!("{}", term);
+  }
+}`,
+    vb: (first, last) => vbStep(first, last, -1),
+  };
+  for (const [from, source] of Object.entries(descendingLoops)) {
+    it(`reads inclusive, signed and empty descending ranges in ${from}`, () => {
+      for (const [first, last] of [
+        [2, -2],
+        [0, 0],
+        [-4, -2],
+      ]) {
+        const { equivalent, differences } = checkEquivalence(translator, {
+          source: source(first, last),
+          from,
+          to: 'python',
+          translation: `for term in range(${first}, ${last - 1}, -1):\n    print(term)\n`,
+        });
+        expect(differences).toEqual([]);
+        expect(equivalent).toBe(true);
+      }
+    });
+
+    it(`rejects a descending ${from} range without a safe exclusive end`, () => {
+      expect(() =>
+        translator.translate(source(0, -9007199254740991), from, 'javascript', {
+          mode: 'literal',
+        })
+      ).toThrow(/descending ranges|Rust stepped ranges|safe literal range/iu);
+    });
+  }
+
+  it('reads Nim countdown strides and rejects invalid integer controls', () => {
+    const result = checkEquivalence(translator, {
+      source: nimCountdown(7, 0, ', 2'),
+      from: 'nim',
+      to: 'python',
+      translation: 'for term in range(7, -1, -2):\n    print(term)\n',
+    });
+    expect(result.differences).toEqual([]);
+    for (const step of ['0', '-1', '1.0', 'size()']) {
+      expect(() =>
+        translator.toMeta(nimCountdown(7, 0, `, ${step}`), 'nim')
+      ).toThrow(/positive literal integer stride/u);
+    }
+  });
+
+  it('reads ascending Visual Basic Step loops and rejects unsupported controls', () => {
+    const result = checkEquivalence(translator, {
+      source: vbStep(-2, 4, 2),
+      from: 'vb',
+      to: 'python',
+      translation: 'for term in range(-2, 5, 2):\n    print(term)\n',
+    });
+    expect(result.differences).toEqual([]);
+    for (const step of ['0', '1.0', 'Size()']) {
+      expect(() => translator.toMeta(vbStep(0, 4, step), 'vb')).toThrow(
+        /nonzero literal integer stride/u
+      );
+    }
+  });
+});

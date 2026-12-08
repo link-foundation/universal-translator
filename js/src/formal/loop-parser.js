@@ -8,6 +8,7 @@ import { neutralName } from '../meta/names.js';
 import { add, block, name, node, number } from '../meta/tree.js';
 import {
   emptyRRange,
+  isIntegerLiteral,
   juliaRangeError,
   isRustStride,
   kotlinRangeBound,
@@ -78,7 +79,7 @@ function rustStepDirection(parser) {
   if (parser.is('step_by', receiver + 2)) {
     return 1;
   }
-  return ['rev', '(', ')', '.', 'step_by'].every((value, i) =>
+  return ['rev', '(', ')'].every((value, i) =>
     parser.is(value, receiver + 2 + i)
   )
     ? -1
@@ -114,11 +115,14 @@ function rustSteppedRange(parser, direction) {
       parser.expect(token);
     }
   }
-  for (const token of ['.', 'step_by', '(']) {
-    parser.expect(token);
+  let magnitude = number(1);
+  if (direction > 0 || parser.is('.')) {
+    for (const token of ['.', 'step_by', '(']) {
+      parser.expect(token);
+    }
+    magnitude = number(rustRangeLiteral(parser, 'usize'));
+    parser.expect(')');
   }
-  const magnitude = number(rustRangeLiteral(parser, 'usize'));
-  parser.expect(')');
   const start = direction > 0 ? first : last - Number(!inclusive);
   const end = direction > 0 ? last + Number(inclusive) : first - 1;
   if (!isRustStride(magnitude) || ![start, end].every(Number.isSafeInteger)) {
@@ -137,6 +141,34 @@ function juliaSteppedRange(parser, start, step) {
     throw new SyntaxError(juliaRangeError, parser.peek().line);
   }
   return { start, end: number(bound), step };
+}
+
+const nimCountdownPrefix = ['system', '.', 'countdown', '('];
+
+function nimCountdown(parser) {
+  for (const token of nimCountdownPrefix) {
+    parser.expect(token);
+  }
+  const start = parser.expression();
+  parser.expect(',');
+  const last = parser.expression();
+  const stride = parser.accept(',') ? parser.expression() : number(1);
+  parser.expect(')');
+  if (!isIntegerLiteral(stride) || stride.value <= 0) {
+    throw new SyntaxError(
+      'Nim countdown requires a positive literal integer stride',
+      parser.peek().line
+    );
+  }
+  const step = number(-stride.value);
+  const end = literalRangeBound(start, last, step, 1);
+  if (end === undefined) {
+    throw new SyntaxError(
+      'Nim countdown requires a safe literal range',
+      parser.peek().line
+    );
+  }
+  return { start, end: number(end), step };
 }
 
 function isSwiftStride(parser) {
@@ -714,6 +746,12 @@ const withRanges = (Base) =>
       }
       if (isSwiftStride(this)) {
         return swiftStride(this);
+      }
+      if (
+        this.syntax.id === 'nim' &&
+        nimCountdownPrefix.every((token, index) => this.is(token, index))
+      ) {
+        return nimCountdown(this);
       }
       const direction = rustStepDirection(this);
       if (direction !== undefined) {

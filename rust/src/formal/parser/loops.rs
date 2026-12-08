@@ -7,8 +7,9 @@ use crate::formal::languages::Blocks;
 use crate::formal::lexer::TokenType;
 use crate::formal::stepped_range::{
     JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_RANGE_ERROR, RUBY_RANGE_ERROR,
-    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range, kotlin_range_bound,
-    literal_range_bound, lua_range_bound, r_range_bound, rust_stride, scala_range_end,
+    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range, integer_literal,
+    kotlin_range_bound, literal_range_bound, lua_range_bound, r_range_bound, rust_stride,
+    scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::names::neutral_name;
@@ -38,6 +39,7 @@ enum Over {
 
 const R_SEQUENCE: [&str; 6] = ["base", "::", "seq", ".", "int", "("];
 const R_EMPTY_GUARD: [&str; 4] = ["if", "(", "FALSE", ")"];
+const NIM_COUNTDOWN: [&str; 4] = ["system", ".", "countdown", "("];
 
 /// The word or symbol that stands between the loop variable and the array in
 /// the for-each template of a language, such as `of`, `in`, `:` and `<-`.
@@ -546,7 +548,7 @@ impl Parser {
         if self.is_at("step_by", receiver + 2) {
             return Some(false);
         }
-        ["rev", "(", ")", ".", "step_by"]
+        ["rev", "(", ")"]
             .into_iter()
             .enumerate()
             .all(|(offset, word)| self.is_at(word, receiver + 2 + offset))
@@ -582,17 +584,22 @@ impl Parser {
                 self.expect(word)?;
             }
         }
-        for word in [".", "step_by", "("] {
-            self.expect(word)?;
-        }
-        let magnitude = number(self.rust_range_literal("usize")? as f64);
-        self.expect(")")?;
+        let magnitude = if !reversed || self.is(".") {
+            for word in [".", "step_by", "("] {
+                self.expect(word)?;
+            }
+            let magnitude = self.rust_range_literal("usize")?;
+            self.expect(")")?;
+            magnitude
+        } else {
+            1
+        };
         let (start, end, direction) = if reversed {
             (last - i64::from(!inclusive), first - 1, -1)
         } else {
             (first, last + i64::from(inclusive), 1)
         };
-        let stride = rust_stride(&magnitude)
+        let stride = rust_stride(&number(magnitude as f64))
             .filter(|_| {
                 [start, end]
                     .into_iter()
@@ -603,6 +610,41 @@ impl Parser {
             start: number(start as f64),
             end: number(end as f64),
             step: Some(number((direction * stride) as f64)),
+        }))
+    }
+
+    fn nim_countdown(&mut self) -> Parsed<Over> {
+        for token in NIM_COUNTDOWN {
+            self.expect(token)?;
+        }
+        let start = self.expression()?;
+        self.expect(",")?;
+        let last = self.expression()?;
+        let stride = if self.accept(",") {
+            self.expression()?
+        } else {
+            number(1.0)
+        };
+        self.expect(")")?;
+        let magnitude = integer_literal(&stride)
+            .filter(|value| *value > 0)
+            .ok_or_else(|| {
+                GrammarError::syntax(
+                    "Nim countdown requires a positive literal integer stride",
+                    self.current().line,
+                )
+            })?;
+        let step = number(-magnitude as f64);
+        let end = literal_range_bound(&start, &last, &step, 1).ok_or_else(|| {
+            GrammarError::syntax(
+                "Nim countdown requires a safe literal range",
+                self.current().line,
+            )
+        })?;
+        Ok(Over::Range(Range {
+            start,
+            end: number(end),
+            step: Some(step),
         }))
     }
 
@@ -671,6 +713,14 @@ impl Parser {
             && self.is_at("stride", 2)
         {
             return self.swift_stride();
+        }
+        if self.syntax.id == "nim"
+            && NIM_COUNTDOWN
+                .iter()
+                .enumerate()
+                .all(|(index, token)| self.is_at(token, index))
+        {
+            return self.nim_countdown();
         }
         if let Some(reversed) = self.rust_step_reversed() {
             return self.rust_stepped_range(reversed);

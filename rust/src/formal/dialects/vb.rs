@@ -7,6 +7,7 @@ use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
+use crate::formal::stepped_range::literal_range_bound;
 use crate::meta::{GrammarError, Node, add, block, number};
 
 pub(crate) struct VisualBasic;
@@ -224,13 +225,23 @@ fn dim(p: &mut Parser) -> Parsed {
 /// end.
 fn vb_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
-    if p.accept("as") {
-        p.expect_name()?;
-    }
+    let counter_type = p.accept("as").then(|| p.expect_name()).transpose()?;
     p.expect("=")?;
     let start = p.expression()?;
     p.expect("to")?;
     let last = p.expression()?;
+    let step = p.accept("step").then(|| p.expression()).transpose()?;
+    let end = if let Some(step) = &step {
+        literal_range_bound(&start, &last, step, 1)
+            .filter(|_| counter_type.is_some_and(|kind| kind.eq_ignore_ascii_case("long")))
+            .map(number)
+            .ok_or_else(|| GrammarError::syntax(
+                "Visual Basic For Step requires an As Long counter, a safe literal range, and a nonzero literal integer stride",
+                p.current().line,
+            ))?
+    } else {
+        add(last, number(1.0))
+    };
     let body = in_loop(p, "for", |p| {
         Ok(block(p.statements_until(&|p| p.is("next"))?))
     })?;
@@ -241,7 +252,8 @@ fn vb_for(p: &mut Parser) -> Parsed {
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
         .with("start", start)
-        .with("end", add(last, number(1.0)))
+        .with("end", end)
+        .with_opt("step", step)
         .with("body", body))
 }
 

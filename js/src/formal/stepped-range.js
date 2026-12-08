@@ -27,8 +27,10 @@ export const rustRangeError =
   'Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295';
 export const rRangeError =
   'R stepped sequences require integer controls between -2147483647 and 2147483647, a nonzero stride and a compatible direction';
+export const descendingRangeError =
+  'Descending ranges require literal integer bounds and a safe exclusive end';
 
-const isIntegerLiteral = ({ kind, type, value }) =>
+export const isIntegerLiteral = ({ kind, type, value }) =>
   kind === 'Number' && type !== 'real' && Number.isSafeInteger(value);
 
 export const isRustStride = (step) =>

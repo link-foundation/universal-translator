@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-loops|controlled-loop-control|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -135,6 +135,17 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; th
     "$translator"
 fi
 
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-countdown ]]; then
+  bun experiments/issue-57-session/build-loops-downward.mjs --check
+  targets=$(bun --eval '
+    import contract from "./examples/rosetta/1181.json";
+    import { naturalLanguageIds } from "./js/src/natural/catalog.js";
+    const controlled = new Set(naturalLanguageIds());
+    console.log(["javascript", ...Object.keys(contract.sources).filter((id) => !controlled.has(id))].join(","));
+  ')
+  LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1181 "$targets" "$translator"
+fi
+
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
     ada,arm64,bash,cil,csharp,csharp@5,d,dart,fortran,gas,gml,groovy,java@1.4,javascript@es5,julia,jvm,kotlin,lean,llvm,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,swift,vb,zig \
@@ -177,6 +188,7 @@ if [[ "$phase" == all || "$phase" == controlled-loops ]]; then
   bun scripts/check-rosetta.mjs probe 1170 "$profiles" "$translator"
   PYTHON=python3 bun experiments/issue-57-session/python-stepped-range.mjs --natural
   bun scripts/check-rosetta.mjs probe 2331 "$profiles" "$translator"
+  bun scripts/check-rosetta.mjs probe-text 1181 "$profiles" "$translator"
   bun scripts/check-rosetta.mjs probe 564 "$profiles" "$translator"
 fi
 

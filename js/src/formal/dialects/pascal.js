@@ -3,6 +3,8 @@
 
 import { neutralName } from '../../meta/names.js';
 import { add, block, node, number, rewrite, walk } from '../../meta/tree.js';
+import { SyntaxError } from '../lexer.js';
+import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { buildsText } from '../text-building.js';
 import { declaredVariables, defaultValues, keywordParser } from './shared.js';
 
@@ -161,14 +163,29 @@ const statements = (Base) =>
       const variable = this.expectName();
       this.expect(':=');
       const start = this.expression();
-      this.expect('to');
+      const descending = this.accept('downto');
+      if (!descending) {
+        this.expect('to');
+      }
       const last = this.expression();
       this.expect('do');
+      const step = descending ? number(-1) : undefined;
+      let end;
+      if (step) {
+        const bound = literalRangeBound(start, last, step, 1);
+        if (bound === undefined) {
+          throw new SyntaxError(descendingRangeError, this.peek().line);
+        }
+        end = number(bound);
+      } else {
+        end = add(last, number(1));
+      }
       const body = this.branch();
       return node('CountingLoop', {
         variable,
         start,
-        end: add(last, number(1)),
+        end,
+        ...(step && { step }),
         body,
       });
     }
