@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 
 /* Text is an interned pointer. A text array shares the machine layout
    used for integers: a length word followed by 64-bit values. */
@@ -97,6 +99,33 @@ value ut_host_show_integer(int64_t number) {
     int length = snprintf(bytes, sizeof(bytes), "%" PRId64, number);
     return ut_host_text_value(bytes, (size_t)length);
 }
+
+#ifndef UT_REPLAY_RANDOM
+value ut_host_random_below(value limit) {
+    if (limit == 0 || limit > INT32_MAX) {
+        errno = EINVAL;
+        fail("machine random draw bound");
+    }
+    static int seeded;
+    if (!seeded) {
+        srand((unsigned)time(NULL) ^ (unsigned)getpid());
+        seeded = 1;
+    }
+
+    const uint64_t radix = (uint64_t)RAND_MAX + 1;
+    uint64_t space = radix;
+    while (space < limit) space *= radix;
+    const uint64_t accepted = space - space % limit;
+    uint64_t sample;
+    do {
+        sample = 0;
+        for (uint64_t weight = space; weight > 1; weight /= radix) {
+            sample = sample * radix + (unsigned)rand();
+        }
+    } while (sample >= accepted);
+    return sample % limit;
+}
+#endif
 
 value ut_host_text_utf8_length(value handle) {
     return as_text(handle)->length;

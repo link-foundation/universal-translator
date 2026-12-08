@@ -819,3 +819,18 @@ own 240-second step and runs the Fortran probe with the source examples.
 Both steps keep their existing toolchain setup.
 [Hosted job](https://github.com/link-foundation/universal-translator/actions/runs/48006740049/job/147275076869)
 · [Timing and failure excerpt](data/2026-12-07-continuation/147275076869-native-other.log.gz)
+
+Splitting the native checks increased the workflow past the 1,500-line
+limit. Its 27 source and binary probe commands now run from a shared shell
+script. The workflow retains the split and is 1,473 lines long.
+[Hosted line-limit check](https://github.com/link-foundation/universal-translator/actions/runs/48009538681/job/147284038902)
+
+The NASM, GNU x86-64, GNU AArch64 and LLVM IR writers originally rejected
+the bounded draw. Both engines now lower and read back calls through the
+native `ut_host_random_below` ABI. The replay driver verifies exact bound and
+draw consumption in independent and generated programs. Both LLVM readers
+accept an unused result or one immediately consumed by a local store or
+an integer print. Delayed or repeated uses can change the draw order during
+recursive read-back, so the readers reject them. Loops/Break covers 88 of
+123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-native-machine.log.gz)

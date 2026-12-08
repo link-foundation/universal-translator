@@ -7,7 +7,7 @@
 // but the last. A value saved in a "%stack.N" alloca around a jump or a label
 // is a value that stays on the stack.
 
-import { machineIoOperations, machineIoParameters } from './machine-io.js';
+import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
 import { utf8 } from './machine-shared.js';
 import {
   decodeBytes,
@@ -79,11 +79,17 @@ const conditionalJump =
   /^br i1 (\S+), label %([-A-Za-z0-9$._]+), label %([-A-Za-z0-9$._]+)$/;
 const putsDeclaration = 'declare i32 @puts(ptr)';
 const printfDeclaration = 'declare i32 @printf(ptr, ...)';
+const randomDeclaration = 'declare i64 @ut_host_random_below(i64)';
+const hostOperations = new Set(machineIoOperationsFor('llvm'));
 const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
 const constantString = new RegExp(
   `^@(${globalName}) = private (?:unnamed_addr )?constant \\[(\\d+) x i8\\] c"(.*)"(?:, align [1-9]\\d*)?$`
 );
 const putsCall = new RegExp(`^call i32 @puts\\(ptr @(${globalName})\\)$`);
+const drawUse = new RegExp(
+  `^(?:store i64 (${localName}), ptr ${localName}\\.addr` +
+    `|call i32 \\(ptr, \\.\\.\\.\\) @printf\\(ptr @${globalName}, i64 (${localName})\\))$`
+);
 
 function llvmStringBytes(body) {
   const bytes = [];
@@ -364,6 +370,39 @@ class LlvmBody {
     }
   }
 
+  callValue(name, type, callee, args) {
+    if (callee === 'ut_host_random_below') {
+      if (
+        !this.constants.random ||
+        type !== 'i64' ||
+        !/^i64 -?\d+$/.test(args)
+      ) {
+        throw readError('llvm', args, 'invalid native random draw signature');
+      }
+      // The stack reader otherwise evaluates SSA values at their use, which
+      // can move a draw across another effect or into a different branch.
+      const next = this.lines[this.index + 1]?.match(drawUse);
+      if (
+        this.uses.get(name) &&
+        (this.uses.get(name) !== 1 || (next?.[1] ?? next?.[2]) !== name)
+      ) {
+        throw readError(
+          'llvm',
+          name,
+          'random draw needs an immediate consumer'
+        );
+      }
+    }
+    this.define(name, this.callNode(callee, argumentList(args)));
+  }
+
+  callVoid(callee, args) {
+    if (callee === 'ut_host_random_below') {
+      throw readError('llvm', args, 'invalid native random draw signature');
+    }
+    this.emit(this.callNode(callee, argumentList(args)));
+  }
+
   callNode(name, args) {
     if (name === 'ut_host_text_value') {
       const label = argumentValue(args[0] ?? '').replace(/^@/, '');
@@ -385,7 +424,7 @@ class LlvmBody {
     }
     const operation = name.startsWith('ut_host_') && name.slice(8);
     if (
-      machineIoOperations.has(operation) &&
+      hostOperations.has(operation) &&
       values.length === machineIoParameters(operation)
     ) {
       return { kind: 'host-io', name: operation, args: values };
@@ -644,9 +683,9 @@ class LlvmBody {
           }),
       ],
       [
-        named('call (?:i64|double|ptr) @(\\w+)\\((.*)\\)'),
-        ([, name, callee, args]) =>
-          this.define(name, this.callNode(callee, argumentList(args))),
+        named('call (i64|double|ptr) @(\\w+)\\((.*)\\)'),
+        ([, name, type, callee, args]) =>
+          this.callValue(name, type, callee, args),
       ],
       [
         new RegExp(`^store (?:i64|double|ptr) ${value}, ptr ${value}$`),
@@ -654,10 +693,7 @@ class LlvmBody {
       ],
       [
         /^call void @(\w+)\((.*)\)$/,
-        ([, callee, args]) => {
-          const node = this.callNode(callee, argumentList(args));
-          this.emit(node);
-        },
+        ([, callee, args]) => this.callVoid(callee, args),
       ],
       [
         /^call i32 \(ptr, \.\.\.\) @printf\((.*)\)$/,
@@ -771,6 +807,7 @@ export function readLlvm(source) {
     cStrings: llvmCStrings(rest),
     puts: rest.includes(putsDeclaration),
     printf: rest.includes(printfDeclaration),
+    random: rest.includes(randomDeclaration),
   };
   const items = [];
   let pending = [];

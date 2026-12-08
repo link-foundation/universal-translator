@@ -298,6 +298,11 @@ The Jasmin source calls `MachineHostIO.random_below(J)J`. The JVM replay
 driver injects the draws into that host method while a native JVM runs the
 assembled class. The probe checks the pinned class and the classes
 assembled from both engines' generated Jasmin.
+The NASM, GNU x86-64, GNU AArch64 and LLVM IR sources call the native
+`ut_host_random_below` function. The native replay driver checks each requested
+bound and fails if a program draws too often or stops before using its tape.
+The LLVM readers also verify that a draw is consumed once and immediately,
+so recovering the expression preserves when the draw occurs.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -305,6 +310,7 @@ assembled from both engines' generated Jasmin.
 bun experiments/issue-57-session/loops-break-random.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-wasm.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-jvm.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-native-machine.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh controlled-loop-control
 ```

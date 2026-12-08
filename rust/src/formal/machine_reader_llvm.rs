@@ -48,6 +48,7 @@ fn llvm_arithmetic(operation: &str) -> &'static str {
 
 const PUTS_DECLARATION: &str = "declare i32 @puts(ptr)";
 const PRINTF_DECLARATION: &str = "declare i32 @printf(ptr, ...)";
+const RANDOM_DECLARATION: &str = "declare i64 @ut_host_random_below(i64)";
 const GLOBAL_NAME: &str = r"[-A-Za-z$._][-A-Za-z0-9$._]*";
 
 fn llvm_string_bytes(body: &str) -> Option<Vec<u8>> {
@@ -120,6 +121,7 @@ struct LlvmConstants {
     c_strings: HashMap<String, String>,
     puts: bool,
     printf: bool,
+    random: bool,
 }
 
 const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
@@ -243,7 +245,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
         ),
         (
             Line::CallValue,
-            named(r"call (?:i64|double|ptr) @(\w+)\((.*)\)"),
+            named(r"call (i64|double|ptr) @(\w+)\((.*)\)"),
         ),
         (
             Line::Store,
@@ -540,6 +542,42 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
+    fn call_value(&mut self, name: &str, ty: &str, callee: &str, args: &str) -> Result<()> {
+        if callee == "ut_host_random_below" {
+            if !self.constants.random
+                || ty != "i64"
+                || !pattern_regex(r"^i64 -?\d+$").is_match(args)
+            {
+                return Err(read_error(
+                    "llvm",
+                    args,
+                    "invalid native random draw signature",
+                ));
+            }
+            // Delaying the SSA value to its use must not move this draw
+            // across effects or control flow.
+            if let Some(&uses) = self.uses.get(name).filter(|&&uses| uses != 0) {
+                let consumer = pattern_regex(&format!(
+                    r"^(?:store i64 ({LOCAL_NAME}), ptr {LOCAL_NAME}\.addr|call i32 \(ptr, \.\.\.\) @printf\(ptr @{GLOBAL_NAME}, i64 ({LOCAL_NAME})\))$"
+                ));
+                let consumed = self
+                    .lines
+                    .get(self.index + 1)
+                    .and_then(|line| consumer.captures(line))
+                    .and_then(|found| found.get(1).or_else(|| found.get(2)));
+                if uses != 1 || consumed.map(|found| found.as_str()) != Some(name) {
+                    return Err(read_error(
+                        "llvm",
+                        name,
+                        "random draw needs an immediate consumer",
+                    ));
+                }
+            }
+        }
+        let node = self.call_node(callee, args)?;
+        self.define(name, node)
+    }
+
     fn call_node(&self, name: &str, arguments: &str) -> Result<Node> {
         let args = argument_list(arguments);
         if name == "ut_host_text_value" {
@@ -563,7 +601,9 @@ impl<'a> LlvmBody<'a> {
             .collect::<Result<Vec<_>>>()?;
         Ok(if name == "ut_host_print_text_value" && values.len() == 1 {
             Node::PrintTextValue(values.into_iter().next().expect("one argument"))
-        } else if let Some(operation) = name.strip_prefix("ut_host_").and_then(HostIo::from_name)
+        } else if let Some(operation) = name
+            .strip_prefix("ut_host_")
+            .and_then(HostIo::from_native_name)
             && operation.parameters() == values.len()
         {
             Node::HostIo(operation, values)
@@ -769,10 +809,7 @@ impl<'a> LlvmBody<'a> {
                 let node = Node::LengthAddress(self.operand(at(2))?);
                 self.define(at(1), node)?;
             }
-            Line::CallValue => {
-                let node = self.call_node(at(2), at(3))?;
-                self.define(at(1), node)?;
-            }
+            Line::CallValue => self.call_value(at(1), at(2), at(3), at(4))?,
             Line::Store => self.store(at(1), at(2))?,
             Line::CallVoid if at(1) == "ut_print_real" => {
                 let value = self.operand(argument_value(at(2)))?;
@@ -780,6 +817,13 @@ impl<'a> LlvmBody<'a> {
                 self.push(Instruction::PrintReal);
             }
             Line::CallVoid => {
+                if at(1) == "ut_host_random_below" {
+                    return Err(read_error(
+                        "llvm",
+                        at(0),
+                        "invalid native random draw signature",
+                    ));
+                }
                 let node = self.call_node(at(1), at(2))?;
                 self.emit(&node)?;
             }
@@ -911,6 +955,7 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
         c_strings: llvm_c_strings(&rest),
         puts: rest.iter().any(|line| line == PUTS_DECLARATION),
         printf: rest.iter().any(|line| line == PRINTF_DECLARATION),
+        random: rest.iter().any(|line| line == RANDOM_DECLARATION),
     };
     let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();

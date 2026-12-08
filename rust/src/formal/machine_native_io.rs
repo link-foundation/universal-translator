@@ -179,7 +179,7 @@ impl NativeAbi {
             Instruction::PrintTextValue,
         ));
         rules.extend(
-            HostIo::all()
+            HostIo::all_native()
                 .map(|op| operation(op.name(), op.parameters(), true, Instruction::HostIo(op))),
         );
         rules

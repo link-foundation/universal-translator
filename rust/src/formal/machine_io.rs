@@ -75,7 +75,9 @@ impl HostIo {
         match (target, kind) {
             ("wat", "ReadFileBytes") => Some(Self::ReadFileBytes),
             ("wat", "WriteFileBytes") => Some(Self::WriteFileBytes),
-            ("wat" | "jvm", "RandomBelow") => Some(Self::RandomBelow),
+            ("wat" | "jvm" | "nasm" | "gas" | "arm64" | "llvm", "RandomBelow") => {
+                Some(Self::RandomBelow)
+            }
             _ => Self::from_kind(kind),
         }
     }
@@ -84,6 +86,13 @@ impl HostIo {
         match name {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
+            "random_below" => Some(Self::RandomBelow),
+            _ => Self::from_name(name),
+        }
+    }
+
+    pub(super) fn from_native_name(name: &str) -> Option<Self> {
+        match name {
             "random_below" => Some(Self::RandomBelow),
             _ => Self::from_name(name),
         }
@@ -131,6 +140,10 @@ impl HostIo {
 
     pub(super) fn all() -> impl Iterator<Item = Self> {
         Self::OPERATIONS.iter().map(|(_, _, op)| *op)
+    }
+
+    pub(super) fn all_native() -> impl Iterator<Item = Self> {
+        Self::all().chain(std::iter::once(Self::RandomBelow))
     }
 
     pub fn parameters(self) -> usize {

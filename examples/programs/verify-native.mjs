@@ -262,13 +262,23 @@ function runJvmClass(directory, className, execution, options) {
   return execute('java', ['-cp', directory, ...target], execution, options);
 }
 
-function machineHostSources(file) {
+const nativeMachineTargets = ['nasm', 'gas', 'arm64', 'llvm'];
+
+function machineHostSources(file, execution) {
   const source = readFileSync(file, 'utf8');
-  return /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
-    source
-  )
-    ? [join(libraryFolder, 'machine_host_io.c')]
-    : [];
+  const sources =
+    /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
+      source
+    )
+      ? [join(libraryFolder, 'machine_host_io.c')]
+      : [];
+  return execution?.randomDraws
+    ? [
+        '-DUT_REPLAY_RANDOM',
+        ...sources,
+        join(folder, 'drivers', 'replay-random-native.c'),
+      ]
+    : sources;
 }
 
 const execute = (command, args, execution, options) =>
@@ -279,6 +289,20 @@ const execute = (command, args, execution, options) =>
         input: execution.input,
       })
     : run(command, args, options);
+
+function executeNativeMachine(command, args, execution) {
+  const fixture = execution?.randomDraws;
+  const options = fixture
+    ? {
+        env: {
+          ...process.env,
+          UT_NATIVE_RANDOM_BOUND: String(fixture.bound),
+          UT_NATIVE_RANDOM_VALUES: fixture.values.join(','),
+        },
+      }
+    : undefined;
+  return execute(command, args, execution, options);
+}
 
 function runRandomReplay(tool, args, execution, driver, file, options) {
   if (!execution?.randomDraws) {
@@ -759,16 +783,16 @@ export const runners = {
         '-o',
         `${file}.out`,
         `${file}.o`,
-        ...machineHostSources(file),
+        ...machineHostSources(file, io),
       ]),
-      execute(`${file}.out`, [], io)
+      executeNativeMachine(`${file}.out`, [], io)
     ),
   },
   gas: {
     tool: 'gcc',
     run: (file, _libraries, io) => (
-      run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file)]),
-      execute(`${file}.out`, [], io)
+      run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file, io)]),
+      executeNativeMachine(`${file}.out`, [], io)
     ),
   },
   arm64: {
@@ -783,11 +807,11 @@ export const runners = {
         file,
         '-x',
         'none',
-        ...machineHostSources(file),
+        ...machineHostSources(file, io),
       ]),
       arm64
-        ? execute(`${file}.out`, [], io)
-        : execute(arm64Run, [`${file}.out`], io)
+        ? executeNativeMachine(`${file}.out`, [], io)
+        : executeNativeMachine(arm64Run, [`${file}.out`], io)
     ),
   },
   cil: {
@@ -865,13 +889,13 @@ export const runners = {
   llvm: {
     tool: lli,
     run: (file, _libraries, io) => {
-      const sources = machineHostSources(file);
+      const sources = machineHostSources(file, io);
       if (sources.length === 0) {
         return execute(lli, [file], io);
       }
       const runtime = join(dirname(file), 'machine_host_io.so');
       run('gcc', ['-shared', '-fPIC', '-o', runtime, ...sources]);
-      return execute(lli, [`--dlopen=${runtime}`, file], io);
+      return executeNativeMachine(lli, [`--dlopen=${runtime}`, file], io);
     },
   },
   wat: {
@@ -1098,6 +1122,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'wasm',
       'jvm',
       'jvm-class',
+      ...nativeMachineTargets,
     ].includes(base)
   ) {
     throw new Error(`no native random replay for ${target}`);

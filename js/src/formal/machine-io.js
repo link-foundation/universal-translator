@@ -39,6 +39,7 @@ const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
   available.map(([name, { kind }]) => [kind, name])
 );
+const randomMachineIoNames = new Map([['RandomBelow', 'random_below']]);
 const extraMachineIoNames = new Map([
   [
     'wat',
@@ -48,7 +49,10 @@ const extraMachineIoNames = new Map([
       ['RandomBelow', 'random_below'],
     ]),
   ],
-  ['jvm', new Map([['RandomBelow', 'random_below']])],
+  ...['jvm', 'nasm', 'gas', 'arm64', 'llvm'].map((target) => [
+    target,
+    randomMachineIoNames,
+  ]),
 ]);
 export const typedWasmIoImports = new Map([
   ['read_file_bytes', 'read_file_bytes_into_array'],
