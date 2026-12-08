@@ -332,13 +332,7 @@ fn word(p: &mut Parser) -> Parsed {
 fn command(p: &mut Parser) -> Parsed {
     let callee = p.expect_name()?;
     let mut values = Vec::new();
-    while !p.is(")")
-        && !p.is(";")
-        && !matches!(
-            p.kind(0),
-            TokenType::Newline | TokenType::End | TokenType::Comment
-        )
-    {
+    while !p.is(")") && !at_command_end(p) {
         values.push(word(p)?);
     }
     Ok(Node::new("Call")
@@ -426,6 +420,54 @@ fn variable_reference(rest: &str) -> Option<(&str, usize)> {
 
 // ---- reading statements ----
 
+fn at_command_end(p: &Parser) -> bool {
+    p.is(";")
+        || matches!(
+            p.kind(0),
+            TokenType::Newline | TokenType::End | TokenType::Comment
+        )
+}
+
+fn adjacent(left: &Token, right: &Token) -> bool {
+    left.raw_span
+        .zip(right.raw_span)
+        .is_some_and(|((_, end), (start, _))| end == start)
+}
+
+// A shell function can override the bare builtin spelling.
+fn has_loop_override(p: &Parser, action: &str) -> bool {
+    p.tokens.windows(4).any(|tokens| {
+        tokens[0].kind == TokenType::Name
+            && tokens[0].value == action
+            && tokens[1].value == "("
+            && tokens[2].value == ")"
+            && tokens[3].value == "{"
+    })
+}
+
+fn loop_transfer(p: &mut Parser) -> Parsed<Option<Node>> {
+    let offset = usize::from(p.is("builtin"));
+    let action = match p.value(offset) {
+        "break" => "break",
+        "continue" => "continue",
+        _ => return Ok(None),
+    };
+    if p.kind(offset) != TokenType::Name || (offset == 0 && has_loop_override(p, action)) {
+        return Ok(None);
+    }
+    p.position += 1 + offset;
+    if p.kind(0) == TokenType::Number && p.value(0) == "1" {
+        p.next()?;
+    }
+    if !at_command_end(p) {
+        return Err(GrammarError::syntax(
+            "Bash loop transfers require the nearest loop",
+            p.current().line,
+        ));
+    }
+    Ok(Some(Node::new("LoopControl").with("action", action)))
+}
+
 /// `; return` on the line of the command that leaves the value.
 fn returns(p: &mut Parser) -> bool {
     if p.is(";") && p.is_at("return", 1) {
@@ -440,13 +482,9 @@ fn output(p: &mut Parser) -> Parsed {
     let format = if p.next()?.value == "printf" {
         output_format(p)?
     } else {
-        String::new()
+        echo_format(p).to_owned()
     };
-    let ends = p.is(";")
-        || matches!(
-            p.kind(0),
-            TokenType::Newline | TokenType::End | TokenType::Comment
-        );
+    let ends = at_command_end(p);
     if format == "\\n" && !ends {
         return Err(GrammarError::syntax(
             "Unexpected argument to a newline-only printf",
@@ -458,6 +496,14 @@ fn output(p: &mut Parser) -> Parsed {
     Ok(Node::new("Print")
         .with("value", value)
         .with("newline", newline))
+}
+
+fn echo_format(p: &mut Parser) -> &'static str {
+    if p.is("-") && p.is_at("n", 1) && adjacent(p.peek(0), p.peek(1)) {
+        p.position += 2;
+        return "%s";
+    }
+    ""
 }
 
 fn output_format(p: &mut Parser) -> Parsed<String> {
@@ -481,6 +527,50 @@ fn arithmetic(p: &mut Parser) -> Parsed {
     Ok(value)
 }
 
+fn numeric_test_operand(p: &mut Parser) -> Parsed {
+    let negative = p.is("-") && adjacent(p.peek(0), p.peek(1));
+    let offset = usize::from(negative);
+    let literal = p.kind(offset) == TokenType::Number
+        && p.value(offset).bytes().all(|byte| byte.is_ascii_digit());
+    if literal || (p.is("$") && p.is_at("(", 1) && p.is_at("(", 2)) {
+        return word(p);
+    }
+    Err(GrammarError::syntax(
+        "Expected a Bash integer test operand",
+        p.current().line,
+    ))
+}
+
+fn read_condition(p: &mut Parser) -> Parsed {
+    if !p.accept("[") {
+        return arithmetic(p);
+    }
+    let left = numeric_test_operand(p)?;
+    let joined = adjacent(p.peek(0), p.peek(1));
+    p.expect("-")?;
+    let token = p.next()?;
+    let operator = match (joined, token.kind, token.value.as_str()) {
+        (true, TokenType::Name, "eq") => "equal",
+        (true, TokenType::Name, "ne") => "notEqual",
+        (true, TokenType::Name, "lt") => "less",
+        (true, TokenType::Name, "le") => "lessOrEqual",
+        (true, TokenType::Name, "gt") => "greater",
+        (true, TokenType::Name, "ge") => "greaterOrEqual",
+        _ => {
+            return Err(GrammarError::syntax(
+                format!("Unsupported Bash test operator \"-{}\"", token.value),
+                token.line,
+            ));
+        }
+    };
+    let right = numeric_test_operand(p)?;
+    p.expect("]")?;
+    Ok(Node::new("Binary")
+        .with("operator", operator)
+        .with("left", left)
+        .with("right", right))
+}
+
 /// The statements of a block up to the word that ends it.
 fn up_to(p: &mut Parser, ends: &[&str]) -> Parsed {
     let found = p.statements_until(&|parser: &Parser| ends.iter().any(|end| parser.is(end)))?;
@@ -496,9 +586,9 @@ fn do_block(p: &mut Parser) -> Parsed {
     Ok(body)
 }
 
-/// if (( c )); then ... elif (( c )); then ... else ... fi
+/// if condition; then ... elif condition; then ... else ... fi
 fn bash_if(p: &mut Parser) -> Parsed {
-    let condition = arithmetic(p)?;
+    let condition = read_condition(p)?;
     p.skip_lines();
     p.expect("then")?;
     let then = up_to(p, &["elif", "else", "fi"])?;
@@ -637,7 +727,7 @@ impl ParserDialect for Bash {
             return bash_if(p);
         }
         if p.accept("while") {
-            let condition = arithmetic(p)?;
+            let condition = read_condition(p)?;
             return Ok(Node::new("While")
                 .with("condition", condition)
                 .with("body", do_block(p)?));
@@ -689,6 +779,9 @@ impl ParserDialect for Bash {
         }
         if p.is("echo") || p.is("printf") {
             return output(p);
+        }
+        if let Some(transfer) = loop_transfer(p)? {
+            return Ok(transfer);
         }
         // f arguments; return
         let call = command(p)?;

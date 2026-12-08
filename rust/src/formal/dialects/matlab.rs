@@ -10,6 +10,7 @@ use super::shared::each_statement;
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
+use crate::formal::loop_control;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::stepped_range::literal_range_bound;
 use crate::meta::GrammarError;
@@ -176,6 +177,13 @@ impl ParserDialect for Matlab {
 
     /// Statements: if, while, for, fprintf, return, assignments and calls.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.kind(0) == TokenType::Name
+            && let Some(action) = loop_control::action(p.syntax.id, p.value(0))
+        {
+            p.position += 1;
+            p.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
         if p.accept("if") {
             return matlab_if(p);
         }

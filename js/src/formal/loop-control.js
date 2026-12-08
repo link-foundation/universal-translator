@@ -16,6 +16,7 @@ const conventional = new Set([
   'javascript',
   'julia',
   'kotlin',
+  'matlab',
   'nim',
   'objc',
   'php',
@@ -32,6 +33,12 @@ export function loopControlWord(id, action) {
   if (id === 'r' || id === 'ruby') {
     return action === 'continue' ? 'next' : 'break';
   }
+  if (id === 'perl') {
+    return action === 'continue' ? 'next' : 'last';
+  }
+  if (id === 'bash') {
+    return `builtin ${action}`;
+  }
   if (id === 'fortran') {
     return action === 'continue' ? 'cycle' : 'exit';
   }
@@ -42,8 +49,9 @@ export function loopControlWord(id, action) {
 }
 
 export function loopControlAction(id, word) {
-  const action = word === 'next' ? 'continue' : word;
-  return loopControlWord(id, action) === word ? action : undefined;
+  return ['break', 'continue'].find(
+    (action) => loopControlWord(id, action) === word
+  );
 }
 
 export function rejectContinueBeforeUpdate(value) {

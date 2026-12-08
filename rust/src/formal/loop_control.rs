@@ -16,6 +16,7 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
             | "javascript"
             | "julia"
             | "kotlin"
+            | "matlab"
             | "nim"
             | "objc"
             | "php"
@@ -25,6 +26,10 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
             | "typescript"
     );
     match action {
+        "break" if id == "bash" => Some("builtin break"),
+        "continue" if id == "bash" => Some("builtin continue"),
+        "break" if id == "perl" => Some("last"),
+        "continue" if id == "perl" => Some("next"),
         "break" if id == "fortran" => Some("exit"),
         "continue" if id == "fortran" => Some("cycle"),
         "break" if id == "pascal" => Some("System.Break"),

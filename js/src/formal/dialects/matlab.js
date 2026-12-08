@@ -7,6 +7,7 @@
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { loopControlAction } from '../loop-control.js';
 import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
@@ -77,6 +78,14 @@ function formatParts(format, values, line) {
 const statements = (Base) =>
   class MatlabStatements extends Base {
     statement() {
+      const token = this.peek();
+      const action =
+        token.type === 'name' && loopControlAction(this.syntax.id, token.value);
+      if (action) {
+        this.next();
+        this.endStatement();
+        return node('LoopControl', { action });
+      }
       if (this.accept('if')) {
         return this.matlabIf();
       }

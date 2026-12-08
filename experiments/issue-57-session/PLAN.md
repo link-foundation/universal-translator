@@ -629,3 +629,10 @@ Hosted Rust caught a dependency from the natural readers to the formal
 loop validator. Moving lexical validation to the shared ontology restores
 the required dependency direction and preserves nested transfer checks.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-source-layout.log.gz)
+
+The pinned Bash program and independent Perl and MATLAB or Octave programs
+pass generated and independent native observations and recursive read-back
+in both engines. The focused probe checks nearest-loop transfers and a Bash
+function with the same name as a builtin. Loops/Continue now verifies 111
+of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-script-dialects.log.gz)

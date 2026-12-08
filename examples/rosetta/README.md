@@ -211,7 +211,7 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for 108 textual targets, including
+generated and independently written sources for 111 textual targets, including
 all 71 controlled profiles. Both also read the independent JVM and WebAssembly
 binaries. The Java compiler
 turns continue into a jump to the counter update. The WebAssembly source
@@ -222,11 +222,13 @@ portable JavaScript fixture writes each ordinary number and its separator
 together so the reference has the same output groups as the machine code.
 Independent task fixtures also verify the GNU assembler profiles for AArch64
 and x86-64, NASM, CIL, JVM assembly, and LLVM IR.
-The D, Fortran, Go, Groovy, Julia, Kotlin, Nim, Pascal, PHP, R, and Swift
+The Bash, D, Fortran, Go, Groovy, Julia, Kotlin, Nim, Pascal, PHP, R, and Swift
 programs come from the pinned revision. The Fortran source wraps the fragment
 in a main program. PHP has an opening tag so it can run as a native script.
 The D reader preserves a fresh value copy of the range iterator on each
 iteration. The Dart and Objective-C sources use counted loops.
+The Perl fixture uses an explicit lexical iterator. The MATLAB and Octave
+fixture writes the task's exact separators and line breaks with `fprintf`.
 Eight edition targets also run their own checked sources. The Go reader
 allows continue through an expressionless switch and break in a
 nested loop. A break from the switch itself still requires its own lowering.
@@ -240,6 +242,7 @@ recursive ontology and running the resulting JavaScript.
 ```sh
 bun experiments/issue-57-session/loop-control-probe.mjs target/debug/universal-translator
 bun experiments/issue-57-session/fortran-pascal-loop-control.mjs target/debug/universal-translator
+bun experiments/issue-57-session/script-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-control
 bash scripts/check-cross-language.sh controlled-loop-control

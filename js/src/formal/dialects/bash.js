@@ -283,11 +283,7 @@ const words = (Base) =>
     command() {
       const callee = this.expectName();
       const values = [];
-      while (
-        !this.is(')') &&
-        !this.is(';') &&
-        !['newline', 'end', 'comment'].includes(this.peek().type)
-      ) {
+      while (!this.is(')') && !atCommandEnd(this)) {
         values.push(this.word());
       }
       return node('Call', { callee, arguments: values });
@@ -338,8 +334,101 @@ const words = (Base) =>
     }
   };
 
-// Statements: assignments, local declarations, if, while, for, output,
-// returns and commands.
+function atCommandEnd(parser) {
+  return (
+    parser.is(';') || ['newline', 'end', 'comment'].includes(parser.peek().type)
+  );
+}
+
+function adjacent(left, right) {
+  return Boolean(
+    left.rawSpan && right.rawSpan && left.rawSpan[1] === right.rawSpan[0]
+  );
+}
+
+function readLoopTransfer(parser) {
+  const qualified = parser.is('builtin');
+  const token = parser.peek(Number(qualified));
+  if (
+    token.type !== 'name' ||
+    !['break', 'continue'].includes(token.value) ||
+    (!qualified && parser.hasLoopOverride(token.value))
+  ) {
+    return undefined;
+  }
+  parser.position += 1 + Number(qualified);
+  if (parser.peek().type === 'number' && parser.peek().value === '1') {
+    parser.next();
+  }
+  if (!atCommandEnd(parser)) {
+    throw new SyntaxError(
+      'Bash loop transfers require the nearest loop',
+      parser.peek().line
+    );
+  }
+  return node('LoopControl', { action: token.value });
+}
+
+const testOperators = new Map([
+  ['eq', 'equal'],
+  ['ne', 'notEqual'],
+  ['lt', 'less'],
+  ['le', 'lessOrEqual'],
+  ['gt', 'greater'],
+  ['ge', 'greaterOrEqual'],
+]);
+
+function numericTestOperand(parser) {
+  const negative = parser.is('-') && adjacent(parser.peek(), parser.peek(1));
+  const token = parser.peek(Number(negative));
+  const literal = token.type === 'number' && /^\d+$/.test(token.value);
+  if (literal || (parser.is('$') && parser.is('(', 1) && parser.is('(', 2))) {
+    return parser.word();
+  }
+  throw new SyntaxError(
+    'Expected a Bash integer test operand',
+    parser.peek().line
+  );
+}
+
+function readCondition(parser) {
+  if (!parser.accept('[')) {
+    return parser.arithmetic();
+  }
+  const left = numericTestOperand(parser);
+  const joined = adjacent(parser.peek(), parser.peek(1));
+  parser.expect('-');
+  const { value, line, type } = parser.next();
+  const operator = joined && type === 'name' && testOperators.get(value);
+  if (!operator) {
+    throw new SyntaxError(`Unsupported Bash test operator "-${value}"`, line);
+  }
+  const right = numericTestOperand(parser);
+  parser.expect(']');
+  return node('Binary', { operator, left, right });
+}
+
+function echoFormat(parser) {
+  if (
+    parser.is('-') &&
+    parser.is('n', 1) &&
+    adjacent(parser.peek(), parser.peek(1))
+  ) {
+    parser.position += 2;
+    return '%s';
+  }
+  return '';
+}
+
+function readCommandStatement(parser) {
+  // f arguments; return
+  const call = parser.command();
+  return parser.returns()
+    ? node('Return', { value: call })
+    : node('Evaluate', { expression: call });
+}
+
+// Statements: assignments, local declarations, loops, if, output and commands.
 const statements = (Base) =>
   class BashStatements extends Base {
     statement() {
@@ -347,7 +436,7 @@ const statements = (Base) =>
         return this.bashIf();
       }
       if (this.accept('while')) {
-        const condition = this.arithmetic();
+        const condition = readCondition(this);
         return node('While', { condition, body: this.doBlock() });
       }
       if (this.accept('for')) {
@@ -387,11 +476,7 @@ const statements = (Base) =>
       if (this.is('echo') || this.is('printf')) {
         return this.output();
       }
-      // f arguments; return
-      const call = this.command();
-      return this.returns()
-        ? node('Return', { value: call })
-        : node('Evaluate', { expression: call });
+      return readLoopTransfer(this) ?? readCommandStatement(this);
     }
 
     // `; return` on the line of the command that leaves the value.
@@ -405,10 +490,9 @@ const statements = (Base) =>
 
     // echo word, or printf with a single string conversion or line break.
     output() {
-      const format = this.next().value === 'printf' ? this.outputFormat() : '';
-      const ends =
-        this.is(';') ||
-        ['newline', 'end', 'comment'].includes(this.peek().type);
+      const format =
+        this.next().value === 'printf' ? this.outputFormat() : echoFormat(this);
+      const ends = atCommandEnd(this);
       if (format === '\\n' && !ends) {
         throw new SyntaxError(
           'Unexpected argument to a newline-only printf',
@@ -460,9 +544,9 @@ const statements = (Base) =>
       return body;
     }
 
-    // if (( c )); then ... elif (( c )); then ... else ... fi
+    // if condition; then ... elif condition; then ... else ... fi
     bashIf() {
-      const condition = this.arithmetic();
+      const condition = readCondition(this);
       this.skipLines();
       this.expect('then');
       const then = this.upTo('elif', 'else', 'fi');
@@ -497,6 +581,18 @@ const statements = (Base) =>
 
 const parser = (Base) =>
   class BashParser extends statements(words(keywordParser(Base))) {
+    // A shell function can override the bare builtin spelling.
+    hasLoopOverride(action) {
+      return this.tokens.some(
+        (token, index) =>
+          token.type === 'name' &&
+          token.value === action &&
+          this.tokens[index + 1]?.value === '(' &&
+          this.tokens[index + 2]?.value === ')' &&
+          this.tokens[index + 3]?.value === '{'
+      );
+    }
+
     // The script runs from top to bottom; `name() { ... }` defines a
     // function, and `source` loads the common library.
     program() {
