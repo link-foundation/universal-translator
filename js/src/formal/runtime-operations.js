@@ -385,7 +385,9 @@ export function writeRuntimeOperation(emitter, expression) {
     );
   }
   if (emitter.id === 'lean') {
-    return emitter.application(binding, expression.arguments, 9);
+    return expression.kind === 'RandomBelow'
+      ? `(← ${emitter.application(binding, expression.arguments, 0)})`
+      : emitter.application(binding, expression.arguments, 9);
   }
   if (emitter.id === 'rocq') {
     return emitter.application(binding, expression.arguments, 8);

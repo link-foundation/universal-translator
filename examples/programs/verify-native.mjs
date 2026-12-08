@@ -783,10 +783,12 @@ export const runners = {
       if (library.length > 0) {
         run(lean, ['-o', 'CommonLibrary.olean', 'CommonLibrary.lean'], options);
       }
-      return execute(
+      const args = ['-Dlinter.unusedVariables=false', '--run'];
+      return runScriptWithRandomProgress(
         lean,
-        ['-Dlinter.unusedVariables=false', '--run', file],
+        file,
         execution,
+        { defaultArgs: args, args },
         options
       );
     },
@@ -1195,6 +1197,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'ada',
       'zig',
       'matlab',
+      'lean',
       'bash',
       'go',
       'perl',

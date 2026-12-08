@@ -381,6 +381,15 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         );
     }
     if emitter.id() == "lean" {
+        if expression.is("RandomBelow") {
+            let written = super::dialects::lean::call(
+                emitter,
+                &binding,
+                &expression.nodes("arguments"),
+                0.0,
+            )?;
+            return Ok(format!("(← {written})"));
+        }
         return super::dialects::lean::call(emitter, &binding, &expression.nodes("arguments"), 9.0);
     }
     if emitter.id() == "rocq" {

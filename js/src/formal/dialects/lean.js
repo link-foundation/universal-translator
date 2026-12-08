@@ -703,6 +703,7 @@ function usesIo(expression, effects) {
     found ||=
       ioOperations.has(current.kind) ||
       current.kind === 'ProcessArguments' ||
+      current.kind === 'RandomBelow' ||
       (current.kind === 'Call' && effects?.has(current.callee));
   });
   return found;
@@ -816,9 +817,9 @@ const emitter = (Base) =>
         (operator === 'and' || operator === 'or') &&
         usesIo(right, this.ioFunctions)
       ) {
-        // A nested action would otherwise run before the pure boolean operator.
+        // Keep both lifts inside their actions and coerce propositions to Bool.
         const action = operator === 'and' ? 'andM' : 'orM';
-        return `(← _root_.${action} (do return ${this.expression(left)}) (do return ${this.expression(right)}))`;
+        return `(← _root_.${action} (do return (${this.expression(left)} : Bool)) (do return (${this.expression(right)} : Bool)))`;
       }
       const spelled = { divide: 'Int.tdiv', remainder: 'Int.tmod' }[operator];
       if (!spelled) {

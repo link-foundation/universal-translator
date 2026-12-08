@@ -883,3 +883,9 @@ read-back in both translators. The probe checks the default generator,
 short-circuit draws, and caught errors and early exit. Loops/Break covers
 118 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-matlab.log.gz)
+
+Lean passes both native tapes and recursive read-back in both translators.
+The probe checks effectful loop conditions, both short-circuit outcomes and
+exact tape consumption. Loops/Break covers 119 of 123 textual targets and
+both binaries.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-lean.log.gz)

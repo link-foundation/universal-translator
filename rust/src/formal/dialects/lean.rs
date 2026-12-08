@@ -635,6 +635,7 @@ fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
     let mut found = false;
     walk(expression, |node| {
         found |= io_expression(node)
+            || node.is("RandomBelow")
             || (node.is("Call")
                 && node
                     .str("callee")
@@ -822,12 +823,12 @@ impl EmitterDialect for Lean {
             Some(operator @ ("and" | "or")) => {
                 let right = field(expression, "right")?;
                 if uses_io(right, &e.state::<Writing>().io_functions) {
-                    // A nested action would otherwise run before the pure boolean operator.
+                    // Keep both lifts inside their actions and coerce propositions to Bool.
                     let action = if operator == "and" { "andM" } else { "orM" };
                     let left = e.expression(field(expression, "left")?)?;
                     let right = e.expression(right)?;
                     return Ok(format!(
-                        "(← _root_.{action} (do return {left}) (do return {right}))"
+                        "(← _root_.{action} (do return ({left} : Bool)) (do return ({right} : Bool)))"
                     ));
                 }
                 return e.base_binary(expression, parent);

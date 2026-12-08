@@ -1125,3 +1125,13 @@ independent script and both generated versions pass native replay and
 recursive read-back. Loops/Break covers 118 of 123 textual targets and both
 binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-matlab.log.gz)
+
+Lean uses rejection sampling over eight bytes from the system random source.
+Native replay checks each requested bound and records attempts that fail.
+The first short-circuit regression failed to elaborate because Lean inferred
+propositions for both monadic operands. Both writers now coerce those
+operands to `Bool` inside the delayed actions, preserving draw order. Lean
+4.36.0 executes the independent and generated programs on both tapes. Both
+translators recover their meaning. Loops/Break covers 119 of 123 textual
+targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-lean.log.gz)

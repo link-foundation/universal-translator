@@ -189,6 +189,7 @@
     "TextUtf8Length": "function @NAME@(text: UTF8String): Int64;\nbegin\n    Exit(System.Length(text));\nend;"
   },
   "lean": {
+    "RandomBelow": "private partial def @NAME@ (limit : Int) : IO Int := do\n  if limit < 1 || limit > 2147483647 then\n    throw (IO.userError \"invalid bounded random draw\")\n  let bound := limit.toNat\n  if let some progress ← IO.getEnv \"UT_NATIVE_RANDOM_PROGRESS\" then\n    let path := System.FilePath.mk progress\n    let expected := (← IO.getEnv \"UT_NATIVE_RANDOM_BOUND\").bind String.toNat?\n    if expected != some bound then\n      IO.FS.withFile path .append (fun file => file.putStr \"B\")\n      throw (IO.userError \"random draw bound differs from fixture\")\n    let tape := ((← IO.getEnv \"UT_NATIVE_RANDOM_VALUES\").getD \"\").splitOn \",\"\n    let position := (← IO.FS.readBinFile path).size\n    let some draw := tape[position]?.bind String.toNat?\n      | do\n          IO.FS.withFile path .append (fun file => file.putStr \"E\")\n          throw (IO.userError \"random draw after fixture exhaustion\")\n    IO.FS.withFile path .append (fun file => file.putStr \"+\")\n    return Int.ofNat draw\n  let size : Nat := 18446744073709551616\n  let cutoff := size - size % bound\n  let draw := (ByteArray.toUInt64LE! (← IO.getRandomBytes 8)).toNat\n  if draw < cutoff then\n    return Int.ofNat (draw % bound)\n  @NAME@ limit",
     "TextLength": "def @NAME@ (text : String) : Int := Int.ofNat (String.length text)",
     "TextUtf8Length": "def @NAME@ (text : String) : Int := Int.ofNat (String.utf8ByteSize text)"
   },
