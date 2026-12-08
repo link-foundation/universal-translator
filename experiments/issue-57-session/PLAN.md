@@ -505,3 +505,9 @@ rejection when narrowing would wrap. Both binary forms are now pinned for
 the exact comparison. Missing textual targets and inexact comparison still
 need verification.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jvm-palindrome.log.gz)
+
+Both Jasmin text readers accept short long constants. The independent palindrome
+source passes all eight native and recursive cases, and both JVM binary readers
+pass the independent integer comparison with six pinned cases and two
+additional negative-order cases. Other textual profiles remain open.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jasmin-palindrome.log.gz)

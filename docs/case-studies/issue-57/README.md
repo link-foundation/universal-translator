@@ -617,6 +617,10 @@ The _Palindrome detection_ JVM program uses integer indices for the scalar scan.
 
 Hosted Bun passed on `845f88c8`. The inventory still reports 1,792 incomplete contracts at line 22 of the downloaded failed-job log, and the aggregate reports `rosetta-inventory` as its sole failing job at line 136. [Hosted run](https://github.com/link-foundation/universal-translator/actions/runs/47975373526) · [Failed-job log](data/2026-12-07-continuation/47975373526-failures.log.gz)
 
+The independent Jasmin program for _Palindrome detection_ uses the JVM's short long-constant instructions. Both text readers originally failed on `lconst_0`. After adding `lconst_0` and `lconst_1`, both engines translate the source, execute the native Jasmin program and verify recursive read-back for all eight pinned inputs. [Regression](../../../experiments/issue-57-session/palindrome.mjs) · [Before and after logs](data/2026-12-07-continuation/jasmin-palindrome.log.gz)
+
+The independent JVM class for _Integer comparison_ compares signs, significant digit counts and digits directly. Both readers match native JVM execution on all six pinned stdin cases. Two additional regression inputs check negative order with leading zeros and a pair of adjacent negative numbers beyond JavaScript's safe integer range. The JVM and WebAssembly binaries now both have independent fixtures. [Regression](../../../experiments/issue-57-session/integer-comparison-jvm.mjs) · [Verification logs](data/2026-12-07-continuation/jasmin-palindrome.log.gz)
+
 ## Requirements, evidence and work remaining
 
 | Requirement                                                                           | Evidence in this PR                                                                                                                                                                                       | Acceptance still open                                                                                                                                                                                                     |

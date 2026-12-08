@@ -89,6 +89,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   LUA="${LUA:-lua5.3}" bun experiments/issue-57-session/fibonacci.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison-wasm.mjs "$translator"
+  bun experiments/issue-57-session/integer-comparison-jvm.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled* ]]; then

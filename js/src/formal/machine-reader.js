@@ -675,6 +675,7 @@ function jvmRules(slotOf) {
   return [
     ...managedHostRules('jvm', jvmString),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
+    [[/^lconst_([01])$/], ([, value]) => [['push', Number(value)]]],
     [[/^ldc2_w (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
       [/^ldc2_w (-?\d+(?:\.\d+)(?:e[+-]?\d+)?)$/i],

@@ -228,6 +228,18 @@ export function assembleJvm(file, directory) {
     : run('jasmin', ['-d', directory, file]);
 }
 
+export function compileJvmHostFixture(file, directory) {
+  return run('javac', [
+    '--release',
+    '11',
+    '-g:none',
+    '-d',
+    directory,
+    join(libraryFolder, 'MachineHostIO.java'),
+    file,
+  ]);
+}
+
 function machineHostSources(file) {
   const source = readFileSync(file, 'utf8');
   return /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(

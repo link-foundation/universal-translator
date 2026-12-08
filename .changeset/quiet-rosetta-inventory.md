@@ -143,3 +143,5 @@ Read JVM class files that pass typed text handles to the shared Unicode scalar a
 Preserve discarded final expressions when rendering Ruby methods and refresh the machine-language golden files for text operations.
 
 Lift signed JVM integer conversions that preserve the input value and verify the Palindrome detection class against eight native inputs, including supplementary Unicode scalars and embedded NUL.
+
+Read `lconst_0` and `lconst_1` from Jasmin text. Verify the independent Jasmin palindrome program and the JVM integer comparison class in both engines.

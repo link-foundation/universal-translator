@@ -930,6 +930,8 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
                 &m[0], 1,
             ))?))]))
         }),
+        fixed(&[r"^lconst_0$"], vec![Instruction::Push(0.0)]),
+        fixed(&[r"^lconst_1$"], vec![Instruction::Push(1.0)]),
         rule(&[r"^[lad]load (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Load(slot_of(group(
                 &m[0], 1,

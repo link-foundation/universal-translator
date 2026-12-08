@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pinned from '../../examples/rosetta/1541.json' with { type: 'json' };
 import { assembleWat } from '../../examples/programs/run-wasm.mjs';
-import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import {
+  compileJvmHostFixture,
+  observeProgram,
+} from '../../examples/programs/verify-native.mjs';
 import {
   assertBehavior,
   javascriptEngine,
@@ -39,22 +41,11 @@ for (const [format, bytes] of binaries) {
 }
 
 const javaSource = readFileSync(fixture('Palindrome.java'), 'utf8');
-const host = fileURLToPath(
-  new URL('../../common-library/MachineHostIO.java', import.meta.url)
-);
 const outputDirectory = mkdtempSync(join(tmpdir(), 'rosetta-palindrome-'));
 function compileJava(source) {
   const file = join(outputDirectory, 'Palindrome.java');
   writeFileSync(file, source);
-  execFileSync('javac', [
-    '--release',
-    '11',
-    '-g:none',
-    '-d',
-    outputDirectory,
-    host,
-    file,
-  ]);
+  compileJvmHostFixture(file, outputDirectory);
   return readFileSync(join(outputDirectory, 'Palindrome.class'));
 }
 
@@ -86,6 +77,7 @@ for (const [target, file, source] of [
   ['python', 'compare.py', pinned.sources.python],
   ['ruby', 'compare.rb', pinned.sources.ruby],
   ['wat', 'compare.wat', pinned.sources.wat],
+  ['jvm', 'compare.j', pinned.sources.jvm],
 ]) {
   assert.equal(readFileSync(fixture(file), 'utf8'), source);
   assertBehavior(observeProgram, source, target, pinned.runs);

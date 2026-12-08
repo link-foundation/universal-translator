@@ -538,19 +538,21 @@ Set `ROSETTA_VERBOSE=1` to print the name and outcome of each verification stage
 
 ## Integer comparison
 
-The JavaScript, Python, TypeScript, Ruby, Rust and WebAssembly programs read two signed decimal integers in the portable safe range on separate lines. The six cases include CRLF, a final line without a newline, explicit signs, leading zeroes, values whose numeric and lexical orders differ, and adjacent safe integers. Both engines verify all five independent sources and their generated counterparts. The WebAssembly program gets each digit by counting the smaller characters in the ASCII digit table. Its binary is assembled with plain `wat2wasm` and runs the same six input cases. Generated translations pass in all seven machine dialects. Both generated WebAssembly binaries pass native execution and recursive read-back with both readers. Independent sources for the other machine dialects and JVM class verification remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418199) · [Sources](integer-comparison/)
+The JavaScript, Python, TypeScript, Ruby, Rust and WebAssembly programs read two signed decimal integers in the portable safe range on separate lines. The six cases include CRLF, a final line without a newline, explicit signs, leading zeroes, values whose numeric and lexical orders differ, and adjacent safe integers. Both engines verify all five independent sources and their generated counterparts. The WebAssembly program gets each digit by counting the smaller characters in the ASCII digit table. The independent JVM program strips signs and leading zeroes, then compares digit counts and digits. Both independent binary fixtures pass native execution and recursive read-back with both readers. Generated translations pass in all seven machine dialects. The other machine dialects still need independent sources. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418199) · [Sources](integer-comparison/)
 
 ```sh
 mkdir -p .cache/rosetta-integer-comparison
 wat2wasm examples/rosetta/integer-comparison/compare.wat -o .cache/rosetta-integer-comparison/compare.wasm
 cmp .cache/rosetta-integer-comparison/compare.wasm examples/rosetta/integer-comparison/compare.wasm
+javac --release 11 -g:none -d .cache/rosetta-integer-comparison common-library/MachineHostIO.java examples/rosetta/integer-comparison/IntegerComparison.java
 bun experiments/issue-57-session/integer-comparison.mjs target/debug/universal-translator
 bun experiments/issue-57-session/integer-comparison-wasm.mjs target/debug/universal-translator
+bun experiments/issue-57-session/integer-comparison-jvm.mjs target/debug/universal-translator
 ```
 
 ## Palindrome detection
 
-The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends, the Ruby source scans every position and returns its final expression, and the WebAssembly source counts unequal pairs. The independent JVM program carries two signed indices and records whether any pair differs. Both engines verify the Python, Ruby and WebAssembly text sources and both binary fixtures. Other textual targets and the task's optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
+The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends and the Ruby source scans every position and returns its final expression. The WebAssembly and Jasmin sources count unequal pairs. The independent JVM class carries two signed indices and records whether any pair differs. Both engines verify the independent text sources and both binary fixtures. Other textual targets and the task's optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
 
 ```sh
 mkdir -p .cache/rosetta-palindrome

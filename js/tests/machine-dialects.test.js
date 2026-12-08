@@ -68,6 +68,15 @@ const withoutComments = (text) =>
     .filter((line) => !/^\s*(?:\/\/|;;?|#)/.test(line))
     .join('\n');
 
+it('reads the compact Jasmin long constants used by an independent palindrome', () => {
+  const source = readFileSync(
+    new URL('../../examples/rosetta/palindrome/compare.j', import.meta.url),
+    'utf8'
+  );
+  const expanded = source.replace(/lconst_([01])/gu, 'ldc2_w $1');
+  expect(readJvm(source).main.code).toEqual(readJvm(expanded).main.code);
+});
+
 it('lifts a machine conditional whose first arm returns directly', () => {
   const jasmin = readFileSync(
     new URL(
