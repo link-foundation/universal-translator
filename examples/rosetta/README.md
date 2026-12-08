@@ -275,6 +275,24 @@ javac --release 8 -g:none -d .cache/rosetta-loops-continue examples/rosetta/loop
 wat2wasm examples/rosetta/loops-continue/list.wat -o .cache/rosetta-loops-continue/list.wasm
 ```
 
+## Loops/Break
+
+The loop draws and prints an integer from 0 through 19. If that first
+draw is 10, it exits immediately. Otherwise it prints a second fresh
+draw and goes back to the first step, even if the second draw was 10.
+The native runners replay `[10]` and `[0, 10, 19, 0, 10]` through the
+language's random operation. They fail on an extra call or an unused
+draw, including calls with no visible output. The same fixtures check
+the independent source, the generated program, and the JavaScript
+read-back in both engines.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
+[Sources](loops-break/) · [Contract](2206.json)
+
+```sh
+bun experiments/issue-57-session/loops-break-random.mjs target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,python,python@2,python@3.5,python@3.12,python@3.13,typescript target/debug/universal-translator
+```
+
 ## Loops/For
 
 Each of the five lines has one more asterisk than the previous line. The outer

@@ -1,0 +1,29 @@
+{
+  "revision": 419994,
+  "source": "while (true) {\n  const first = Math.floor(Math.random() * 20);\n  console.log(first);\n  if (first === 10) {\n    break;\n  }\n  console.log(Math.floor(Math.random() * 20));\n}\n",
+  "runs": [
+    {
+      "randomDraws": {
+        "bound": 20,
+        "values": [10]
+      },
+      "stdout": "10\n"
+    },
+    {
+      "randomDraws": {
+        "bound": 20,
+        "values": [0, 10, 19, 0, 10]
+      },
+      "stdout": "0\n10\n19\n0\n10\n"
+    }
+  ],
+  "sources": {
+    "javascript@es5": "/* eslint-disable no-var -- This fixture runs on Node 0.10. */\n\nwhile (true) {\n  var first = Math.floor(Math.random() * 20);\n  console.log(first);\n  if (first === 10) {\n    break;\n  }\n  console.log(Math.floor(Math.random() * 20));\n}\n",
+    "python": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",
+    "python@2": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",
+    "python@3.5": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",
+    "python@3.12": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",
+    "python@3.13": "from random import randrange\n\nwhile True:\n    first = randrange(20)\n    print(first)\n    if first == 10:\n        break\n    print(randrange(20))\n",
+    "typescript": "while (true) {\n  const first: number = Math.floor(Math.random() * 20);\n  console.log(first);\n  if (first === 10) {\n    break;\n  }\n  console.log(Math.floor(Math.random() * 20));\n}\n"
+  }
+}

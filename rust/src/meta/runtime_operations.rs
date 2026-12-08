@@ -9,7 +9,15 @@ pub(crate) struct Operation {
     pub result: &'static str,
 }
 
-pub(crate) const OPERATIONS: [Operation; 11] = [
+pub(crate) const OPERATIONS: [Operation; 12] = [
+    Operation {
+        kind: "RandomBelow",
+        group: "writer-random-below",
+        natural: "random-below",
+        native: "ut_random_below",
+        arity: 1,
+        result: "integer",
+    },
     Operation {
         kind: "DecodeFloat64LE",
         group: "writer-binary64-decode",
@@ -108,9 +116,19 @@ pub(crate) fn uses_native_byte_text(language: &str) -> bool {
     matches!(language, "c" | "cpp" | "objc")
 }
 
+pub(crate) fn is_random_bound(value: &Node) -> bool {
+    value.is("Number")
+        && value.str("type") != Some("real")
+        && value.number("value").is_some_and(|number| {
+            number.fract() == 0.0 && (1.0..=f64::from(i32::MAX)).contains(&number)
+        })
+}
+
 impl Operation {
     pub fn expression(&self, arguments: Vec<Node>) -> Option<Node> {
-        (arguments.len() == self.arity).then(|| {
+        (arguments.len() == self.arity
+            && (self.kind != "RandomBelow" || is_random_bound(&arguments[0])))
+        .then(|| {
             Node::new(self.kind)
                 .with("arguments", arguments)
                 .with("type", self.result)

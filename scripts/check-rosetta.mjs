@@ -11,6 +11,7 @@ import {
   fixtureFileBytes,
   isFixtureFileValue,
   isFixturePath,
+  isRandomDrawFixture,
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { readCatalog } from './rosetta-catalog.mjs';
@@ -100,6 +101,25 @@ const fileValues = (value) =>
     ([name, contents]) => isFixturePath(name) && isFixtureFileValue(contents)
   );
 
+function malformedRun(run) {
+  if (!run || !isString(run.stdout)) {
+    return true;
+  }
+  if (
+    run.stdoutFormat !== undefined &&
+    (run.stdoutFormat !== 'decimal-lines' || decimalLines(run.stdout) === null)
+  ) {
+    return true;
+  }
+  return (
+    (run.input !== undefined && !isString(run.input)) ||
+    (run.args !== undefined &&
+      (!Array.isArray(run.args) || !run.args.every(isString))) ||
+    (run.files !== undefined && !fileValues(run.files)) ||
+    (run.written !== undefined && !fileValues(run.written))
+  );
+}
+
 export function caseProblems(test, task) {
   if (!test || test.revision !== task.revision) {
     return ['missing contract for the pinned revision'];
@@ -121,16 +141,8 @@ export function caseProblems(test, task) {
     !test.runs.length ||
     test.runs.some(
       (run) =>
-        !run ||
-        !isString(run.stdout) ||
-        (run.stdoutFormat !== undefined &&
-          (run.stdoutFormat !== 'decimal-lines' ||
-            decimalLines(run.stdout) === null)) ||
-        (run.input !== undefined && !isString(run.input)) ||
-        (run.args !== undefined &&
-          (!Array.isArray(run.args) || !run.args.every(isString))) ||
-        (run.files !== undefined && !fileValues(run.files)) ||
-        (run.written !== undefined && !fileValues(run.written))
+        malformedRun(run) ||
+        (run.randomDraws !== undefined && !isRandomDrawFixture(run.randomDraws))
     )
   ) {
     problems.push('missing or malformed behavioral expectations');

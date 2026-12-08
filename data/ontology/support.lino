@@ -192,6 +192,8 @@ support:
     writer-text-utf8-length: 'The writer has no UTF-8 byte length lowering for text'
   text-utf8-byte:
     writer-text-utf8-byte: 'The writer has no UTF-8 byte access lowering for text'
+  random-below:
+    writer-random-below: 'The writer has no bounded pseudo-random integer operation'
   absolute-value:
     writer-absolute-value: 'The writer has no numeric absolute value binding for Math.abs'
   documentation-write:

@@ -62,6 +62,7 @@ pub mod query_languages;
 pub(crate) mod query_writer;
 pub(crate) mod questions;
 mod quotes;
+mod random_integers;
 mod real_printing;
 mod record_instances;
 pub(crate) mod records;

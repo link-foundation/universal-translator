@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,792 incomplete contracts**. Of these, 1,770 lack a pinned contract. The 22 partial fixtures cover _Empty program_, _Hello world/Text_, _FizzBuzz_, _100 doors_, _Greatest common divisor_, _Factorial_, _Loops/For_, _Loops/For with a specified step_, _Loops/Foreach_, _Loops/While_, _Loops/Do-while_, _Loops/Continue_, _Repeat a string_, _File input/output_, _Leap year_, _Even or odd_, _Sum of squares_, _String length_, _Fibonacci sequence_, _Sum digits of an integer_, _Integer comparison_ and _Palindrome detection_. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+The conformance inventory has **1,792 incomplete contracts**. Of these, 1,769 lack a pinned contract. The 23 partial fixtures cover _Empty program_, _Hello world/Text_, _FizzBuzz_, _100 doors_, _Greatest common divisor_, _Factorial_, _Loops/For_, _Loops/For with a specified step_, _Loops/Foreach_, _Loops/While_, _Loops/Do-while_, _Loops/Continue_, _Loops/Break_, _Repeat a string_, _File input/output_, _Leap year_, _Even or odd_, _Sum of squares_, _String length_, _Fibonacci sequence_, _Sum digits of an integer_, _Integer comparison_ and _Palindrome detection_. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
 
 ## Timeline and archived evidence
 
@@ -754,3 +754,15 @@ The hosted run for the Rocq revision passed Bun. Its inventory job reported
 The live membership request encountered a Cloudflare challenge at line 253.
 [Hosted inventory job](https://github.com/link-foundation/universal-translator/actions/runs/47999667060/job/147251561176) ·
 [Saved log](data/2026-12-07-continuation/147251561176-inventory.log.gz)
+
+Both engines originally rejected the Loops/Break reference because
+`Math.floor` and `Math.random` had no portable meaning in the reader.
+The ontology now represents each bounded random draw as an effect.
+The native verification replays a terminating first draw and a second
+draw of 10 that must leave the loop running. It also checks for calls
+after termination and unused draws. The source probes cover reassigned
+or shadowed JavaScript names and unproven Python imports. Both engines pass
+recursive read-back and native replay for eight textual targets, including
+Node 0.10 and Python 2.
+[Task contract](../../../examples/rosetta/2206.json) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-random.log.gz)

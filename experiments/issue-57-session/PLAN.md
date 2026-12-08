@@ -691,3 +691,10 @@ Both engines verify SQLite's ordered grouping of complete counter lines and
 reject alternate partitions, mismatched flush tests, incomplete output and
 ranges that exceed the result budget. Loops/Continue covers 122 of 123 textual
 targets and both binary formats. Swift 1 remains open for native execution.
+
+Loops/Break now represents each bounded pseudorandom call in the recursive
+ontology. Both engines preserve the draw and exit order in JavaScript,
+TypeScript, Python and their supported editions, for eight textual
+targets. Controlled profiles, other formal targets and both binaries
+remain open for Loops/Break.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-random.log.gz)

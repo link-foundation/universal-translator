@@ -1155,6 +1155,13 @@ ontology:
     type: integer
     yields: integer
     gloss: 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
+  RandomBelow:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
   TextLength:
     is: expression
     carries: arguments type
@@ -1587,6 +1594,9 @@ ontology:
   text-utf8-byte:
     is: capability
     means: TextUtf8Byte
+  random-below:
+    is: capability
+    means: RandomBelow
   absolute-value:
     is: capability
     means: AbsoluteValue

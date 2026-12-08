@@ -42,6 +42,7 @@ import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
   compareExecution,
   ioFixtures,
+  isRandomDrawFixture,
   observeFiles,
   prepareExecution,
 } from './io-fixtures.mjs';
@@ -258,6 +259,46 @@ const execute = (command, args, execution, options) =>
       })
     : run(command, args, options);
 
+function runRandomReplay(tool, args, execution, driver, file) {
+  if (!execution?.randomDraws) {
+    return execute(tool, [...args, file], execution);
+  }
+  return execute(
+    tool,
+    [
+      ...args,
+      join(folder, 'drivers', driver),
+      file,
+      JSON.stringify(execution.randomDraws),
+    ],
+    execution,
+    { timeout: 10_000 }
+  );
+}
+
+function runTypeScript(file, _library, execution) {
+  if (bunRuntime) {
+    return runRandomReplay(
+      javascriptRuntime,
+      [],
+      execution,
+      'replay-random.mjs',
+      file
+    );
+  }
+  const args = ['run', '--quiet'];
+  if (execution) {
+    const readPaths = execution.randomDraws
+      ? [execution.cwd, dirname(file)]
+      : [execution.cwd];
+    args.push(
+      `--allow-read=${readPaths.join(',')}`,
+      `--allow-write=${execution.cwd}`
+    );
+  }
+  return runRandomReplay('deno', args, execution, 'replay-random.mjs', file);
+}
+
 const runLua = (tool, file, execution) =>
   execute(tool, [file], execution, {
     env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
@@ -320,32 +361,22 @@ export const runners = {
   javascript: {
     tool: javascriptRuntime,
     run: (file, _library, execution) =>
-      execute(javascriptRuntime, [file], execution),
+      runRandomReplay(
+        javascriptRuntime,
+        [],
+        execution,
+        'replay-random.mjs',
+        file
+      ),
   },
   typescript: {
     tool: bunRuntime ? 'bun' : 'deno',
-    run: (file, _library, execution) =>
-      bunRuntime
-        ? execute(javascriptRuntime, [file], execution)
-        : execute(
-            'deno',
-            [
-              'run',
-              '--quiet',
-              ...(execution
-                ? [
-                    `--allow-read=${execution.cwd}`,
-                    `--allow-write=${execution.cwd}`,
-                  ]
-                : []),
-              file,
-            ],
-            execution
-          ),
+    run: runTypeScript,
   },
   python: {
     tool: 'python3',
-    run: (file, _library, execution) => execute('python3', [file], execution),
+    run: (file, _library, execution) =>
+      runRandomReplay('python3', [], execution, 'replay-random.py', file),
   },
   ruby: {
     tool: 'ruby',
@@ -851,7 +882,8 @@ const pythonEdition = (version) =>
     '.py',
     ['-c', 'import sys; print("%d.%d" % sys.version_info[:2])'],
     version,
-    (tool, file, execution) => execute(tool, [file], execution)
+    (tool, file, execution) =>
+      runRandomReplay(tool, [], execution, 'replay-random.py', file)
   );
 
 const observationRunners = {
@@ -865,7 +897,8 @@ const observationRunners = {
     '.js',
     ['-p', 'process.version.split(".").slice(0, 2).join(".")'],
     'v0.10',
-    (tool, file, execution) => execute(tool, [file], execution)
+    (tool, file, execution) =>
+      runRandomReplay(tool, [], execution, 'replay-random.cjs', file)
   ),
   'php@5': editionRunner(
     'php5',
@@ -1004,6 +1037,23 @@ function runContractSource(runner, source, base, file, execution) {
   return runner.run(file, [], execution);
 }
 
+function prepareContractExecution(binary, workdir, fixture, target) {
+  const { randomDraws } = fixture;
+  if (randomDraws === undefined) {
+    return binary || hasFixtureIO(fixture)
+      ? prepareExecution(workdir, fixture)
+      : undefined;
+  }
+  if (!isRandomDrawFixture(randomDraws)) {
+    throw new Error('malformed random draw fixture');
+  }
+  const [base] = target.split('@');
+  if (!['javascript', 'typescript', 'python'].includes(base)) {
+    throw new Error(`no native random replay for ${target}`);
+  }
+  return { ...prepareExecution(workdir, fixture), randomDraws };
+}
+
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
@@ -1014,6 +1064,7 @@ export function observeProgram(source, target, fixture) {
       runner?.unavailable ?? `No available native runner for ${target}`
     );
   }
+  const [base] = target.split('@');
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
   try {
     const workdir = join(directory, 'files');
@@ -1021,14 +1072,15 @@ export function observeProgram(source, target, fixture) {
     const file =
       prepared?.file ?? join(directory, nativeSourceFile(target, runner));
     writeFileSync(file, source);
-    const [base] = target.split('@');
     if (adjacentLibraryModules.has(base)) {
       copyLibraries(directory, base);
     }
-    const execution =
-      binary || hasFixtureIO(fixture)
-        ? prepareExecution(workdir, fixture)
-        : undefined;
+    const execution = prepareContractExecution(
+      binary,
+      workdir,
+      fixture,
+      target
+    );
     const stdout = prepared
       ? prepared.run(execution)
       : runContractSource(runner, source, base, file, execution);

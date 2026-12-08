@@ -51,6 +51,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::runtime_operations::recognize(program)
         }),
         rule("recognizeSteppedRanges", super::stepped_range::recognize),
+        rule("recognizeRandomIntegers", super::random_integers::recognize),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
         rule("lowerJavaStringBuilders", |program, settings| {
             super::java_string_builders::lower(program, &settings.from)

@@ -11,6 +11,13 @@ const define = (capability, natural, native, arity, result) => ({
 // Positions are zero-based. Slice bounds clamp to [0, length]. An out-of-range
 // item and a slice with end <= start both return empty text.
 export const runtimeOperations = {
+  RandomBelow: define(
+    'random-below',
+    'random-below',
+    'ut_random_below',
+    1,
+    'integer'
+  ),
   DecodeFloat64LE: define(
     'binary64-decode',
     'decode-binary64-le',
@@ -93,10 +100,18 @@ const naturalOperations = new Map(
 
 export function runtimeOperation(kind, args) {
   const operation = runtimeOperations[kind];
-  return operation?.arity === args.length
+  return operation?.arity === args.length &&
+    (kind !== 'RandomBelow' || isRandomBound(args[0]))
     ? node(kind, { arguments: args, type: operation.result })
     : undefined;
 }
+
+export const isRandomBound = (value) =>
+  value?.kind === 'Number' &&
+  value.type !== 'real' &&
+  Number.isInteger(value.value) &&
+  value.value >= 1 &&
+  value.value <= 2_147_483_647;
 
 export const naturalRuntimeOperation = (callee, args) =>
   runtimeOperation(naturalOperations.get(callee), args);

@@ -28,6 +28,19 @@ export function isFixtureFileValue(value) {
   return typeof value === 'string' || decodeFixtureBase64(value) !== null;
 }
 
+export function isRandomDrawFixture(value) {
+  const { bound, values } = value ?? {};
+  return (
+    Number.isInteger(bound) &&
+    bound >= 1 &&
+    bound <= 2_147_483_647 &&
+    Array.isArray(values) &&
+    values.length >= 1 &&
+    values.length <= 1_000 &&
+    values.every((draw) => Number.isInteger(draw) && draw >= 0 && draw < bound)
+  );
+}
+
 export function fixtureFileBytes(value) {
   if (typeof value === 'string' || value instanceof Uint8Array) {
     return Buffer.from(value);

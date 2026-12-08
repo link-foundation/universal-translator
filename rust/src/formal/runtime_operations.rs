@@ -12,10 +12,18 @@ const MARKER: &str = "Universal Translator Unicode scalar operation:";
 const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
 const UTF8_MARKER: &str = "Universal Translator UTF-8 operation:";
 const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
-const MARKERS: [&str; 4] = [MARKER, UTF16_MARKER, UTF8_MARKER, BINARY64_MARKER];
+const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
+const MARKERS: [&str; 5] = [
+    MARKER,
+    UTF16_MARKER,
+    UTF8_MARKER,
+    BINARY64_MARKER,
+    RANDOM_MARKER,
+];
 
 fn marker_for(kind: &str) -> &'static str {
     match kind {
+        "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
