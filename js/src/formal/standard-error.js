@@ -5,6 +5,16 @@ import { splitVersion } from './versions.js';
 
 const lineTerm = 'library-print-error-line';
 const fragmentTerm = 'library-print-error';
+const forms = ['call', 'stream-first', 'stream-last', 'stream'];
+
+function bindings(term, language) {
+  return forms.flatMap((form) =>
+    librarySpellings(term, form, language).map((spelling) => {
+      const [callee, stream] = spelling.split(' ');
+      return { form, callee, stream };
+    })
+  );
+}
 
 function pythonFileArgument(call) {
   return call.arguments.find(
@@ -95,21 +105,64 @@ function outputText(call) {
     : undefined;
 }
 
-function literalOutput(call, { line, fragment, declared, pythonPrint }) {
-  const python = pythonPrint ? pythonRedirectedOutput(call) : undefined;
-  if (python) {
-    return python;
-  }
-  const root = call.callee.split('.')[0];
-  const endsLine = line.includes(call.callee);
-  if (declared.has(root) || (!endsLine && !fragment.includes(call.callee))) {
+function streamInsertionOutput(expression, callee) {
+  return expression.kind === 'Binary' &&
+    expression.operator === 'stream' &&
+    expression.left.kind === 'Name' &&
+    expression.left.name === callee &&
+    expression.right.kind === 'Text'
+    ? expression.right.value.split('\0', 1)[0]
+    : undefined;
+}
+
+function bindingOutput(expression, { form, callee, stream }, declared) {
+  if (
+    [callee, stream].some((name) => name && declared.has(name.split('.')[0]))
+  ) {
     return undefined;
   }
-  const output = outputText(call);
-  if (output === undefined) {
+  if (form === 'stream') {
+    return streamInsertionOutput(expression, callee);
+  }
+  if (expression.kind !== 'Call' || expression.callee !== callee) {
     return undefined;
   }
-  return streamOutput('PrintError', output, endsLine);
+  if (form === 'call') {
+    return outputText(expression);
+  }
+  const { arguments: args } = expression;
+  const [destination, value] =
+    form === 'stream-first' ? args : [args[1], args[0]];
+  if (
+    args.length !== 2 ||
+    destination.kind !== 'Name' ||
+    destination.name !== stream ||
+    value.kind !== 'Text'
+  ) {
+    return undefined;
+  }
+  return form === 'stream-last' ? value.value.split('\0', 1)[0] : value.value;
+}
+
+function literalOutput(expression, { line, fragment, declared, pythonPrint }) {
+  if (pythonPrint && expression.kind === 'Call') {
+    const python = pythonRedirectedOutput(expression);
+    if (python) {
+      return python;
+    }
+  }
+  for (const [choices, endsLine] of [
+    [line, true],
+    [fragment, false],
+  ]) {
+    for (const choice of choices) {
+      const output = bindingOutput(expression, choice, declared);
+      if (output !== undefined) {
+        return streamOutput('PrintError', output, endsLine);
+      }
+    }
+  }
+  return undefined;
 }
 
 function pythonPrintUsesSystemStreams(program, from, declared) {
@@ -129,9 +182,16 @@ export function recognizeStandardError(program, { from }) {
     return program;
   }
   const { id: base } = splitVersion(from);
-  const line = librarySpellings(lineTerm, 'call', base);
-  const fragment = librarySpellings(fragmentTerm, 'call', base);
-  if (line.length === 0 && fragment.length === 0) {
+  const line = bindings(lineTerm, base);
+  const fragment = bindings(fragmentTerm, base);
+  const imports = new Set(program.imports);
+  const nativeImports = requiredImports[base] ?? [];
+  if (
+    (line.length === 0 && fragment.length === 0) ||
+    !nativeImports.every((alternatives) =>
+      alternatives.some((item) => imports.has(item))
+    )
+  ) {
     return program;
   }
   const declared = new Set();
@@ -152,28 +212,49 @@ export function recognizeStandardError(program, { from }) {
     pythonPrint: pythonPrintUsesSystemStreams(program, from, declared),
   };
   return rewrite(program, (current) =>
-    current.kind === 'Evaluate' && current.expression.kind === 'Call'
+    current.kind === 'Evaluate'
       ? (literalOutput(current.expression, streams) ?? current)
       : current
   );
 }
 
-const imports = { python: 'sys', dart: 'dart:io' };
+const requiredImports = {
+  c: [['#include <stdio.h>']],
+  cpp: [['#include <iostream>']],
+  go: [['import "fmt"'], ['import "os"']],
+  objc: [['#include <stdio.h>', '#import <stdio.h>']],
+};
+const emitterImports = {
+  c: ['stdio'],
+  cpp: ['iostream'],
+  dart: ['dart:io'],
+  go: ['fmt', 'os'],
+  objc: ['stdio'],
+  python: ['sys'],
+};
 
 export function writeStandardError(emitter, { newline, value }) {
   const { id } = emitter;
-  const [line] = newline ? librarySpellings(lineTerm, 'call', id) : [];
-  const [fragment] = librarySpellings(fragmentTerm, 'call', id);
-  const callee = line ?? fragment;
-  if (!callee || value.kind !== 'Text') {
+  const [line] = newline ? bindings(lineTerm, id) : [];
+  const [fragment] = bindings(fragmentTerm, id);
+  const binding = line ?? fragment;
+  if (!binding || value.kind !== 'Text') {
     throw new Error(`Cannot emit standard error text in ${id}`);
   }
-  if (imports[id]) {
-    emitter.uses.add(imports[id]);
+  for (const key of emitterImports[id] ?? []) {
+    emitter.uses.add(key);
   }
+  const { callee, form, stream } = binding;
   const output = newline && !line ? `${value.value}\n` : value.value;
   const literal = callee.endsWith('!')
     ? output.replace(/[{}]/gu, '$&$&')
     : output;
-  return `${callee}(${emitter.expression(text(literal))})${emitter.terminator()}`;
+  const quoted = emitter.expression(text(literal));
+  const formats = {
+    call: `${callee}(${quoted})`,
+    stream: `${callee} << ${quoted}`,
+    'stream-first': `${callee}(${stream}, ${quoted})`,
+    'stream-last': `${callee}(${quoted}, ${stream})`,
+  };
+  return `${formats[form]}${emitter.terminator()}`;
 }

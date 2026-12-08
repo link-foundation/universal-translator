@@ -16,7 +16,7 @@ const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 8] = [
     ("dart:io", "import 'dart:io';"),
     ("utf8-strings", "{$codepage utf8}"),
 ];
-const IMPORTS_AFTER_LIBRARY: [(&str, &str); 10] = [
+const IMPORTS_AFTER_LIBRARY: [(&str, &str); 11] = [
     ("objc", super::dialects::OBJC_RUNTIME_HEADER),
     ("stdbool", "#include <stdbool.h>"),
     ("stdio", "#include <stdio.h>"),
@@ -27,6 +27,7 @@ const IMPORTS_AFTER_LIBRARY: [(&str, &str); 10] = [
     ("functional", "#include <functional>"),
     ("fmt", "import \"fmt\""),
     ("math/rand", "import \"math/rand\""),
+    ("os", "import \"os\""),
 ];
 
 impl Emitter {

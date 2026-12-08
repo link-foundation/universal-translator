@@ -218,6 +218,8 @@ impl Ontology {
                                 | "property"
                                 | "format"
                                 | "stream"
+                                | "stream-first"
+                                | "stream-last"
                                 | "wrapper"
                         )
                     {

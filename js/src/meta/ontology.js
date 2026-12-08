@@ -174,6 +174,8 @@ export function validateOntology() {
             'property',
             'format',
             'stream',
+            'stream-first',
+            'stream-last',
             'wrapper',
           ].includes(values[0])
         ) {

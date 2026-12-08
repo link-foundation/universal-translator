@@ -8,6 +8,45 @@ use crate::meta::{GrammarError, Node, Settings, rewrite, text, walk};
 const LINE_TERM: &str = "library-print-error-line";
 const FRAGMENT_TERM: &str = "library-print-error";
 
+#[derive(Clone, Copy)]
+enum Form {
+    Call,
+    StreamFirst,
+    StreamLast,
+    Stream,
+}
+
+struct Binding {
+    form: Form,
+    callee: &'static str,
+    stream: Option<&'static str>,
+}
+
+fn bindings(term: &str, language: &str) -> Vec<Binding> {
+    [
+        ("call", Form::Call),
+        ("stream-first", Form::StreamFirst),
+        ("stream-last", Form::StreamLast),
+        ("stream", Form::Stream),
+    ]
+    .into_iter()
+    .flat_map(|(role, form)| {
+        library_spellings(term, role, Some(language))
+            .into_iter()
+            .map(move |spelling| {
+                let (callee, stream) = spelling
+                    .split_once(' ')
+                    .map_or((spelling, None), |(callee, stream)| (callee, Some(stream)));
+                Binding {
+                    form,
+                    callee,
+                    stream,
+                }
+            })
+    })
+    .collect()
+}
+
 fn python_file_argument(call: &Node) -> Option<&Node> {
     call.nodes("arguments")
         .into_iter()
@@ -90,23 +129,58 @@ fn output_text(call: &Node, callee: &str) -> Option<String> {
     Some(output)
 }
 
-fn literal_output(
-    call: &Node,
-    line: &[&str],
-    fragment: &[&str],
+fn literal_text(value: &Node) -> Option<&str> {
+    value.is("Text").then(|| value.str("value")).flatten()
+}
+
+fn c_string(text: &str) -> &str {
+    text.split_once('\0').map_or(text, |(first, _)| first)
+}
+
+fn binding_output(
+    expression: &Node,
+    binding: &Binding,
     declared: &HashSet<String>,
-) -> Option<Node> {
-    let callee = call.str("callee")?;
-    let root = callee.split('.').next()?;
-    let ends_line = line.contains(&callee);
-    if declared.contains(root) || (!ends_line && !fragment.contains(&callee)) {
+) -> Option<String> {
+    if std::iter::once(binding.callee)
+        .chain(binding.stream)
+        .any(|name| declared.contains(name.split('.').next().unwrap_or(name)))
+    {
         return None;
     }
-    Some(stream_output(
-        "PrintError",
-        output_text(call, callee)?,
-        ends_line,
-    ))
+    if matches!(binding.form, Form::Stream) {
+        return (expression.is("Binary")
+            && expression.str("operator") == Some("stream")
+            && expression.node("left")?.is_name(binding.callee))
+        .then(|| {
+            literal_text(expression.node("right")?)
+                .map(c_string)
+                .map(str::to_owned)
+        })
+        .flatten();
+    }
+    if !expression.is("Call") || expression.str("callee") != Some(binding.callee) {
+        return None;
+    }
+    if matches!(binding.form, Form::Call) {
+        return output_text(expression, binding.callee);
+    }
+    let arguments = expression.nodes("arguments");
+    let [first, last] = arguments.as_slice() else {
+        return None;
+    };
+    let (destination, value) = match binding.form {
+        Form::StreamFirst => (*first, *last),
+        _ => (*last, *first),
+    };
+    if !destination.is_name(binding.stream?) {
+        return None;
+    }
+    let output = literal_text(value)?;
+    Some(match binding.form {
+        Form::StreamLast => c_string(output).to_owned(),
+        _ => output.to_owned(),
+    })
 }
 
 fn python_print_uses_system_streams(
@@ -128,9 +202,9 @@ fn python_print_uses_system_streams(
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let base = split_version(&settings.from).0;
-    let line = library_spellings(LINE_TERM, "call", Some(base));
-    let fragment = library_spellings(FRAGMENT_TERM, "call", Some(base));
-    if line.is_empty() && fragment.is_empty() {
+    let line = bindings(LINE_TERM, base);
+    let fragment = bindings(FRAGMENT_TERM, base);
+    if (line.is_empty() && fragment.is_empty()) || !has_required_imports(&program, base) {
         return program;
     }
     let mut declared = HashSet::new();
@@ -153,56 +227,81 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let python_print = python_print_uses_system_streams(&program, &settings.from, &declared);
     rewrite(program, |statement| {
         if statement.is("Evaluate")
-            && let Some(call) = statement.node("expression").filter(|call| call.is("Call"))
+            && let Some(expression) = statement.node("expression")
         {
-            let redirected = python_print
-                .then(|| python_redirected_output(call))
+            let redirected = (python_print && expression.is("Call"))
+                .then(|| python_redirected_output(expression))
                 .flatten();
             return redirected
-                .or_else(|| literal_output(call, &line, &fragment, &declared))
+                .or_else(|| {
+                    line.iter()
+                        .map(|binding| (binding, true))
+                        .chain(fragment.iter().map(|binding| (binding, false)))
+                        .find_map(|(binding, ends_line)| {
+                            binding_output(expression, binding, &declared)
+                                .map(|output| stream_output("PrintError", output, ends_line))
+                        })
+                })
                 .unwrap_or(statement);
         }
         statement
     })
 }
 
+fn has_required_imports(program: &Node, language: &str) -> bool {
+    let imports = program.texts("imports");
+    let contains = |item: &str| imports.iter().any(|import| import == item);
+    match language {
+        "c" => contains("#include <stdio.h>"),
+        "objc" => contains("#import <stdio.h>") || contains("#include <stdio.h>"),
+        "cpp" => contains("#include <iostream>"),
+        "go" => contains("import \"fmt\"") && contains("import \"os\""),
+        _ => true,
+    }
+}
+
 pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, GrammarError> {
     let id = emitter.id();
     let newline = statement.flag("newline") == Some(true);
     let line = newline
-        .then(|| {
-            library_spellings(LINE_TERM, "call", Some(id))
-                .first()
-                .copied()
-        })
+        .then(|| bindings(LINE_TERM, id).into_iter().next())
         .flatten();
-    let callee = line.or_else(|| {
-        library_spellings(FRAGMENT_TERM, "call", Some(id))
-            .first()
-            .copied()
-    });
+    let adds_newline = newline && line.is_none();
+    let binding = line.or_else(|| bindings(FRAGMENT_TERM, id).into_iter().next());
     let value = statement.node("value").filter(|value| value.is("Text"));
-    let (Some(callee), Some(value)) = (callee, value.and_then(|value| value.str("value"))) else {
+    let (Some(binding), Some(value)) = (binding, value.and_then(|value| value.str("value"))) else {
         return Err(GrammarError::new(format!(
             "Cannot emit standard error text in {id}"
         )));
     };
-    match id {
-        "python" => {
-            emitter.uses.insert("sys");
-        }
-        "dart" => {
-            emitter.uses.insert("dart:io");
-        }
-        _ => {}
-    }
+    let imports: &[&str] = match id {
+        "c" | "objc" => &["stdio"],
+        "cpp" => &["iostream"],
+        "dart" => &["dart:io"],
+        "go" => &["fmt", "os"],
+        "python" => &["sys"],
+        _ => &[],
+    };
+    emitter.uses.extend(imports.iter().copied());
     let mut output = value.to_owned();
-    if newline && line.is_none() {
+    if adds_newline {
         output.push('\n');
     }
+    let Binding {
+        form,
+        callee,
+        stream,
+    } = binding;
     if callee.ends_with('!') {
         output = output.replace('{', "{{").replace('}', "}}");
     }
     let literal = emitter.expression(&text(output))?;
-    Ok(format!("{callee}({literal}){}", emitter.terminator()))
+    let stream = stream.unwrap_or_default();
+    let call = match form {
+        Form::Call => format!("{callee}({literal})"),
+        Form::Stream => format!("{callee} << {literal}"),
+        Form::StreamFirst => format!("{callee}({stream}, {literal})"),
+        Form::StreamLast => format!("{callee}({literal}, {stream})"),
+    };
+    Ok(format!("{call}{}", emitter.terminator()))
 }

@@ -108,6 +108,30 @@ console.log("default");
 }
 
 #[test]
+fn preserves_literal_standard_error_through_native_stream_arguments() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = "console.log(\"out\");\nprocess.stderr.write(\"café {raw}\");\n";
+    for language in ["c", "cpp", "go", "julia", "lua", "objc", "php", "ruby"] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    let stdout = task["sources"]["c"]
+        .as_str()
+        .unwrap()
+        .replace("stderr", "stdout");
+    let meta = translator.to_meta(&stdout, "c").unwrap();
+    assert!(!terms_of(&meta).contains("PrintError"));
+}
+
+#[test]
 fn distinguishes_kotlin_and_dart_writes_from_line_output() {
     let translator = Translator::new();
     let expected = "process.stdout.write(\"*\");\nconsole.log(\"\");\n";

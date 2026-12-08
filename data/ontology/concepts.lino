@@ -155,6 +155,8 @@ ontology:
     binding: call Console.Error.WriteLine csharp vb
     binding: call stderr.writeln d dart
     binding: call eprintln! rust
+    binding: stream-first 'fmt.Fprintln os.Stderr' go
+    binding: stream-first 'println stderr' julia
   library-print-error:
     is: library-member
     means: PrintError
@@ -165,6 +167,13 @@ ontology:
     binding: call Console.Error.Write csharp vb
     binding: call stderr.write nim d dart
     binding: call eprint! rust
+    binding: call STDERR.write ruby
+    binding: stream-first 'fmt.Fprint os.Stderr' go
+    binding: stream-first 'print stderr' julia
+    binding: stream-first 'io.stderr.write io.stderr' lua
+    binding: stream-first 'fwrite STDERR' php
+    binding: stream-last 'fputs stderr' c objc
+    binding: stream 'std::cerr' cpp
   library-array-append:
     is: library-member
     means: ArrayAppend

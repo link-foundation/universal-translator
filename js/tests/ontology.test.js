@@ -120,6 +120,44 @@ it('preserves explicit Python print destinations', () => {
   }
 });
 
+it('preserves literal standard error written through native stream arguments', () => {
+  const { source: reference, sources } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
+  );
+  const mixed = 'console.log("out");\nprocess.stderr.write("café {raw}");\n';
+  for (const language of [
+    'c',
+    'cpp',
+    'go',
+    'julia',
+    'lua',
+    'objc',
+    'php',
+    'ruby',
+  ]) {
+    for (const input of [
+      {
+        from: language,
+        to: 'javascript',
+        source: sources[language],
+        translation: reference,
+      },
+      { from: 'javascript', to: language, source: mixed },
+    ]) {
+      const result = checkEquivalence(translator, input);
+      assert.ok(
+        result.equivalent,
+        `${language}: ${JSON.stringify(result.differences)}`
+      );
+    }
+  }
+  const output = sources.c.replace('stderr', 'stdout');
+  assert.equal(
+    termsOf(translator.toMeta(output, 'c')).has('PrintError'),
+    false
+  );
+});
+
 it('preserves both GameMaker remainder spellings at native precedence', () => {
   const source = readFileSync(
     new URL(
