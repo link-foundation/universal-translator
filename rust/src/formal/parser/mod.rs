@@ -830,6 +830,11 @@ impl Parser {
         } else {
             String::new()
         };
+        if let Some(action) = super::loop_control::action(self.syntax.id, &word) {
+            self.position += 1;
+            self.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
         match word.as_str() {
             "if" => return self.if_statement(),
             "while" => return self.while_statement(),

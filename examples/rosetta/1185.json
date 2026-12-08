@@ -1,0 +1,19 @@
+{
+  "revision": 418313,
+  "source": "for (let index = 1; index <= 10; index++) {\n  if (index % 5 === 0) {\n    console.log(index);\n    continue;\n  }\n  process.stdout.write(String(index));\n  process.stdout.write(', ');\n}\n",
+  "sources": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    for (int term = 1; term < 11; term++) {\n        if (term % 5 == 0) {\n            printf(\"%d\\n\", term);\n            continue;\n        }\n        printf(\"%d, \", term);\n    }\n}\n",
+    "cpp": "#include <iostream>\n\nint main() {\n    for (int value = 1; value <= 10; value++) {\n        if (value % 5 == 0) {\n            std::cout << value << std::endl;\n            continue;\n        }\n        std::cout << value << \", \";\n    }\n}\n",
+    "csharp": "using System;\n\nclass Program {\n    public static void Main() {\n        for (int index = 1; index <= 10; index++) {\n            if (index % 5 == 0) {\n                Console.WriteLine(index);\n                continue;\n            }\n            Console.Write(index);\n            Console.Write(\", \");\n        }\n    }\n}\n",
+    "java": "public final class Main {\n    public static void main(String[] args) {\n        for (int index = 1; index < 11; index++) {\n            if (index % 5 == 0) {\n                System.out.println(index);\n                continue;\n            }\n            System.out.print(index);\n            System.out.print(\", \");\n        }\n    }\n}\n",
+    "python": "for value in range(1, 11):\n    if value % 5 == 0:\n        print(value)\n        continue\n    print(value, end=', ')\n",
+    "ruby": "for number in 1..10\n  if number % 5 == 0\n    puts number\n    next\n  end\n  print number\n  print ', '\nend\n",
+    "rust": "fn main() {\n    for term in 1..11 {\n        if term % 5 == 0 {\n            println!(\"{}\", term);\n            continue;\n        }\n        print!(\"{}, \", term);\n    }\n}\n",
+    "typescript": "for (let counter: number = 1; counter < 11; counter++) {\n  if (counter % 5 === 0) {\n    console.log(counter);\n    continue;\n  }\n  process.stdout.write(String(counter));\n  process.stdout.write(', ');\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "1, 2, 3, 4, 5\n6, 7, 8, 9, 10\n"
+    }
+  ]
+}

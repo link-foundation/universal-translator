@@ -54,6 +54,7 @@ import {
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
+import { loopControlWord } from './loop-control.js';
 import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
 import {
@@ -844,6 +845,13 @@ class BaseEmitter {
 
   compoundStatement(statement, end) {
     switch (statement.kind) {
+      case 'LoopControl': {
+        const word = loopControlWord(this.id, statement.action);
+        if (!word) {
+          throw new Error(`Cannot emit loop ${statement.action} in ${this.id}`);
+        }
+        return this.line(`${word}${end}`);
+      }
       case 'ArrayAppend':
         return this.line(writeArrayAppend(this, statement));
       case 'RecordFieldWrite':

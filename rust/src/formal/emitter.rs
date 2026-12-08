@@ -914,6 +914,13 @@ impl Emitter {
                 self.line(&line);
             }
             "If" => self.if_statement(statement)?,
+            "LoopControl" => {
+                let action = statement.str("action").unwrap_or_default();
+                let word = super::loop_control::word(self.id(), action).ok_or_else(|| {
+                    GrammarError::new(format!("Cannot emit loop {action} in {}", self.id()))
+                })?;
+                self.line(&format!("{word}{end}"));
+            }
             "While" => self.while_statement(statement)?,
             "CountingLoop" => self.counting_loop(statement)?,
             "ForEach" => self.for_each_loop(statement)?,

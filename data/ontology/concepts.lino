@@ -869,6 +869,11 @@ ontology:
     array: expression
     body: block
     type: type
+  LoopControl:
+    is: statement
+    carries: action
+    action: word
+    gloss: 'break exits the nearest loop and continue begins its next iteration'
   Return:
     is: statement
     carries: value implicit

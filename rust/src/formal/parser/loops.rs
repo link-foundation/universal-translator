@@ -765,6 +765,7 @@ pub(in crate::formal) fn counting_loop(
         && update.value.is("Number")
         && update.value.number("value") == Some(1.0);
     if !counts {
+        crate::formal::loop_control::reject_continue_before_update(&body)?;
         let start = if initial.is("Declaration") {
             Node::new("Assignment")
                 .with("name", variable)

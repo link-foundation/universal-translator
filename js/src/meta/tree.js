@@ -20,6 +20,7 @@
 //   CountingLoop   { variable, start, end (exclusive), step (optional), body }
 //   ForEach        { variable, array, body }   the body runs once for each
 //                  element of the array, with the variable holding it
+//   LoopControl    { action }  break or continue for the nearest loop
 //   Return         { value }
 //   Print          { value, newline }
 //   Evaluate       { expression }

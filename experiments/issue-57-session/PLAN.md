@@ -553,3 +553,11 @@ immediately after the loop. The regression checks named and numeric labels,
 reassembles the pinned module byte for byte, and checks rejection when the
 exit would skip an operation beyond the loop body.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-pretested-loop.log.gz)
+
+The pinned Loops/Continue contract covers nine textual targets in both
+engines. Both readers bind plain break and continue to the enclosing loop.
+Ruby uses `next` for continue. The focused regression checks nested loops,
+transfers outside a loop, and the requirement to execute a non-counting
+for loop's update before restarting. The inventory reports 1,770 missing
+and 22 partial contracts and still requires the binary fixtures for this task.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control.log.gz)

@@ -323,13 +323,41 @@ export function rustEngine(path) {
   };
 }
 
+function verifyBinaryFixtures(
+  test,
+  { title, engines, formats, report, observe, check }
+) {
+  for (const format of formats) {
+    const bytes = test.binaries?.[format];
+    if (!Array.isArray(bytes) || bytes.length !== test.runs.length) {
+      report(`${title} / ${format} source: Missing ${format} source fixtures`);
+      continue;
+    }
+    const samples = bytes.map((sample) => Buffer.from(sample, 'base64'));
+    check(`native ${format} reference behavior`, () => {
+      for (const [index, sample] of samples.entries()) {
+        assertBehavior(observe, sample, format, [test.runs[index]]);
+      }
+    });
+    for (const engine of engines) {
+      check(`${engine.name} ${format} source`, () => {
+        for (const [index, sample] of samples.entries()) {
+          const output = engine.binary(sample, format);
+          engine.assertMeaning(sample, output, format);
+          assertBehavior(observe, output, 'javascript', [test.runs[index]]);
+        }
+      });
+    }
+  }
+}
+
 export function verifyContract(
   test,
   { title },
   engines,
   report,
   targets = rosettaTargets,
-  observe = observeProgram
+  { observe = observeProgram, formats = binaryFormats } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
   const check = (label, run) => {
@@ -357,28 +385,14 @@ export function verifyContract(
       );
     }
   }
-  for (const format of binaryFormats) {
-    const bytes = test.binaries?.[format];
-    if (!Array.isArray(bytes) || bytes.length !== test.runs.length) {
-      report(`${title} / ${format} source: Missing ${format} source fixtures`);
-      continue;
-    }
-    const samples = bytes.map((sample) => Buffer.from(sample, 'base64'));
-    check(`native ${format} reference behavior`, () => {
-      for (const [index, sample] of samples.entries()) {
-        assertBehavior(observe, sample, format, [test.runs[index]]);
-      }
-    });
-    for (const engine of engines) {
-      check(`${engine.name} ${format} source`, () => {
-        for (const [index, sample] of samples.entries()) {
-          const output = engine.binary(sample, format);
-          engine.assertMeaning(sample, output, format);
-          assertBehavior(observe, output, 'javascript', [test.runs[index]]);
-        }
-      });
-    }
-  }
+  verifyBinaryFixtures(test, {
+    title,
+    engines,
+    formats,
+    report,
+    observe,
+    check,
+  });
   for (const engine of engines) {
     for (const target of targets) {
       check(`${engine.name} → ${target}`, () =>
@@ -398,7 +412,7 @@ function reportFailure(problem) {
   process.exitCode = 1;
 }
 
-function probe(tasks, contracts, pageId, selection, binary) {
+function probe(tasks, contracts, pageId, selection, binary, { formats }) {
   const task = tasks.find(({ pageid }) => String(pageid) === pageId);
   const targets = [...new Set(selection?.split(','))];
   if (
@@ -423,7 +437,7 @@ function probe(tasks, contracts, pageId, selection, binary) {
   if (binary) {
     engines.push(rustEngine(binary));
   }
-  verifyContract(test, task, engines, reportFailure, targets);
+  verifyContract(test, task, engines, reportFailure, targets, { formats });
   if (!process.exitCode) {
     console.log(
       `Verified ${task.title} for ${targets.join(', ')} with ${engines.map(({ name }) => name).join(' and ')}`
@@ -446,14 +460,16 @@ function verifyTasks(tasks, contracts, binary, shard) {
 
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
-       node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]`;
+       node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]
+       node scripts/check-rosetta.mjs probe-text <page ID> <target[,target...]> [Rust translator]`;
 
 async function main(mode, ...args) {
+  const isProbe = mode === 'probe' || mode === 'probe-text';
   if (
     !(
       (mode === 'inventory' && args.length === 0) ||
       (mode === 'verify' && [1, 2].includes(args.length)) ||
-      (mode === 'probe' && [2, 3].includes(args.length))
+      (isProbe && [2, 3].includes(args.length))
     )
   ) {
     throw new Error(usage);
@@ -461,8 +477,10 @@ async function main(mode, ...args) {
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
   const contracts = await loadContracts(tasks);
-  if (mode === 'probe') {
-    probe(tasks, contracts, ...args);
+  if (isProbe) {
+    const [pageId, targets, binary] = args;
+    const formats = mode === 'probe-text' ? [] : binaryFormats;
+    probe(tasks, contracts, pageId, targets, binary, { formats });
     return;
   }
   const gaps = inventoryProblems(tasks, contracts);

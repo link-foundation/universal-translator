@@ -96,6 +96,7 @@ const statements = new Set([
   'Print',
   'Evaluate',
   'Return',
+  'LoopControl',
   'Throw',
   'Try',
   'Catch',

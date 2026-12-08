@@ -716,6 +716,21 @@ describe('Rosetta Code binary files', () => {
   });
 });
 
+it('requires both binary fixtures by default and supports an explicit text probe', () => {
+  const task = { title: 'Text coverage' };
+  const test = { source: 'source', runs: [{ stdout: 'expected' }] };
+  const observe = () => ({ stdout: 'expected', files: [] });
+  const problems = [];
+  const report = (problem) => problems.push(problem);
+  verifyContract(test, task, [], report, [], { observe, formats: [] });
+  expect(problems).toEqual([]);
+  verifyContract(test, task, [], report, [], { observe });
+  expect(problems).toEqual([
+    'Text coverage / wasm source: Missing wasm source fixtures',
+    'Text coverage / jvm-class source: Missing jvm-class source fixtures',
+  ]);
+});
+
 describe('Rosetta Code conformance', () => {
   it('requires current textual fixtures and a binary fixture per observation', () => {
     const task = { ...page(1, 11), revision: 11 };
@@ -806,7 +821,7 @@ describe('Rosetta Code conformance', () => {
       [engine, engine],
       (problem) => problems.push(problem),
       [],
-      observe
+      { observe }
     );
     expect(observed.filter(([target]) => target !== 'javascript')).toEqual([
       ['wasm', 'object'],
@@ -840,7 +855,7 @@ describe('Rosetta Code conformance', () => {
       [engine],
       (problem) => problems.push(problem),
       [],
-      observe
+      { observe }
     );
     expect(problems).toEqual([]);
   });

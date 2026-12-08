@@ -2,6 +2,7 @@
 // for loops, and Ruby's (first..last).each blocks. Counting loops become
 // CountingLoop nodes; every other C-style loop becomes a while loop.
 
+import { rejectContinueBeforeUpdate } from './loop-control.js';
 import { SyntaxError } from './lexer.js';
 import { neutralName } from '../meta/names.js';
 import { add, block, name, node, number } from '../meta/tree.js';
@@ -325,6 +326,7 @@ export function countingLoop(initial, condition, update, body) {
         : add(condition.right, number(1));
     return node('CountingLoop', { variable, start: initial.value, end, body });
   }
+  rejectContinueBeforeUpdate(body);
   const start =
     initial.kind === 'Declaration'
       ? node('Assignment', {
