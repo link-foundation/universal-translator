@@ -363,7 +363,7 @@ pub const TEMPLATE_KEYS: [&str; 38] = [
 /// as the counting loop it lowers to, and increase and decrease (everyday
 /// wordings of an assignment that adds to or subtracts from the variable)
 /// are written as the assignment.
-pub const OPTIONAL_TEMPLATE_KEYS: [&str; 19] = [
+pub const OPTIONAL_TEMPLATE_KEYS: [&str; 21] = [
     "note",
     "answer-query",
     "question-query",
@@ -374,6 +374,8 @@ pub const OPTIONAL_TEMPLATE_KEYS: [&str; 19] = [
     "decrease",
     "break-loop",
     "continue-loop",
+    "print-error",
+    "print-error-line",
     "documentation",
     "answer-type",
     "question-type",
@@ -730,23 +732,29 @@ fn reflection_templates(
 fn contextual_template(key: &str) -> bool {
     matches!(
         key,
-        "documentation" | "for-stepped" | "break-loop" | "continue-loop"
+        "documentation"
+            | "for-stepped"
+            | "break-loop"
+            | "continue-loop"
+            | "print-error"
+            | "print-error-line"
     ) || key.starts_with("question-")
         || key.starts_with("answer-")
 }
 
 /// Use the profile's evaluation sentence when it has no dedicated wording.
-fn derive_loop_control(language: &mut Language) {
-    for action in ["break", "continue"] {
-        let key = format!("{action}-loop");
-        if language.templates.get(&key).is_some() {
+fn derive_evaluation_templates(language: &mut Language) {
+    for (key, name, captures) in [
+        ("break-loop", "__break_loop__", [].as_slice()),
+        ("continue-loop", "__continue_loop__", [].as_slice()),
+        ("print-error", "__stderr__", ["value"].as_slice()),
+        ("print-error-line", "__stderr_line__", ["value"].as_slice()),
+    ] {
+        if language.templates.get(key).is_some() {
             continue;
         }
-        let operation = super::schema::technical(
-            (&language.quotes.0, &language.quotes.1),
-            &format!("__{action}_loop__"),
-            &[],
-        );
+        let operation =
+            super::schema::technical((&language.quotes.0, &language.quotes.1), name, captures);
         let variants = language
             .templates
             .get("evaluate")
@@ -754,7 +762,7 @@ fn derive_loop_control(language: &mut Language) {
             .flatten()
             .map(|sentence| sentence.replace("{expression}", &operation))
             .collect();
-        language.templates.insert(&key, variants);
+        language.templates.insert(key, variants);
     }
 }
 
@@ -801,7 +809,7 @@ fn compile(description: Description) -> Result<Language, String> {
     };
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
-    derive_loop_control(&mut language);
+    derive_evaluation_templates(&mut language);
     if language.templates.get("for-stepped").is_none() {
         // Keep the profile's loop wording and use the shared quoted operation
         // for the counting range, including its exclusive bound and stride.

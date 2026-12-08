@@ -24,7 +24,7 @@ use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, numbe
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
-const STATEMENT_KEYS: [&str; 20] = [
+const STATEMENT_KEYS: [&str; 22] = [
     "question-query",
     "question-deferred-query",
     "question-type",
@@ -32,6 +32,8 @@ const STATEMENT_KEYS: [&str; 20] = [
     "question-source",
     "question-details",
     "documentation",
+    "print-error-line",
+    "print-error",
     "print-line",
     "print",
     "set-element",
@@ -760,9 +762,15 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
     }
     let mut value = |name: &str| expression_slot(&mut slots, name);
     Some(match key {
-        "print-line" | "print" => Node::new("Print")
+        "print-line" | "print" | "print-error-line" | "print-error" => {
+            Node::new(if key.starts_with("print-error") {
+                "PrintError"
+            } else {
+                "Print"
+            })
             .with_opt("value", value("value"))
-            .with("newline", key == "print-line"),
+            .with("newline", key.ends_with("-line"))
+        }
         "declare" => Node::new("Declaration")
             .with("name", name_slot(&mut slots, "name"))
             .with_opt("value", expression_slot(&mut slots, "value"))

@@ -445,6 +445,8 @@ const statementKeys = [
   ...queryKeys.filter((key) => key.startsWith('question-')),
   ...questionAspects.map(questionKey),
   'documentation',
+  'print-error-line',
+  'print-error',
   'print-line',
   'print',
   'set-element',
@@ -469,8 +471,21 @@ const blockKeys = [
   'for-each',
 ];
 const functionKeys = ['function', 'function-without-parameters'];
+const outputKinds = new Map([
+  ['print', 'Print'],
+  ['print-line', 'Print'],
+  ['print-error', 'PrintError'],
+  ['print-error-line', 'PrintError'],
+]);
 
 function contextualStatement(key, slots) {
+  const outputKind = outputKinds.get(key);
+  if (outputKind) {
+    return node(outputKind, {
+      value: slots.value,
+      newline: key.endsWith('-line'),
+    });
+  }
   if (key === 'break-loop' || key === 'continue-loop') {
     return node('LoopControl', { action: key.slice(0, -5) });
   }
@@ -495,12 +510,6 @@ function statementFromSentence({ key, slots }) {
         throw new Error('Documentation must be a text value');
       }
       return node('Documentation', { value: slots.value });
-    case 'print-line':
-    case 'print':
-      return node('Print', {
-        value: slots.value,
-        newline: key === 'print-line',
-      });
     case 'declare':
       return node('Declaration', {
         name: slots.name,

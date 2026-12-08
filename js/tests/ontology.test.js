@@ -49,7 +49,14 @@ it('preserves literal writes to stdout and stderr independently', () => {
   ]) {
     assert.ok(terms.has(term), term);
   }
-  for (const target of ['python', 'rust', 'java', 'csharp', 'dart']) {
+  for (const target of [
+    'python',
+    'rust',
+    'java',
+    'csharp',
+    'dart',
+    ...naturalLanguageIds(),
+  ]) {
     const result = checkEquivalence(translator, {
       source,
       from: 'javascript',

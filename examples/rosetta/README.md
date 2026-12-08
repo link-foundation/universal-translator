@@ -522,9 +522,11 @@ and `wat2wasm`.
 
 The contract expects empty stdout and `Goodbye, World!` followed by one LF
 on stderr. The task leaves the line ending open. The fixture uses LF so the
-observer can compare both streams byte for byte. It exercises line and fragment
-writes through the target runtimes. The mixed-stream experiment also checks a
-fragment containing Unicode and literal Rust format braces.
+observer compares both streams byte for byte. The independent sources exercise
+line and fragment writes through the target runtimes. All 71 controlled profiles
+use their existing evaluation phrase with the quoted `__stderr_line__`
+operation. The mixed-stream experiment also checks a fragment containing
+Unicode and literal Rust format braces.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Contract](1623.json)
 

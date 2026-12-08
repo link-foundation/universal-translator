@@ -408,6 +408,7 @@ class Writer {
       case 'IndexAssignment':
         return this.binding(statement, depth);
       case 'Print':
+      case 'PrintError':
         return this.printing(statement, depth);
       case 'Return':
         return this.giveBack(statement, depth);
@@ -441,7 +442,8 @@ class Writer {
   }
 
   printing(statement, depth) {
-    const key = statement.newline ? 'print-line' : 'print';
+    const operation = statement.kind === 'PrintError' ? 'print-error' : 'print';
+    const key = statement.newline ? `${operation}-line` : operation;
     return this.sentence(depth, key, {
       value: this.expression(statement.value),
     });

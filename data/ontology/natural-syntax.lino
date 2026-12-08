@@ -200,6 +200,14 @@ natural-syntax:
       means: Print
       required: yes
       captures: (value: expression)
+    print-error-line:
+      means: PrintError
+      required: no
+      captures: (value: expression)
+    print-error:
+      means: PrintError
+      required: no
+      captures: (value: expression)
     print:
       means: Print
       required: yes

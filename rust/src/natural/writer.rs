@@ -557,11 +557,15 @@ impl Writer<'_> {
                 ]);
                 self.sentence(depth, "set-element", &slots, false)
             }
-            "Print" => {
-                let key = if statement.flag("newline").unwrap_or(false) {
-                    "print-line"
-                } else {
-                    "print"
+            "Print" | "PrintError" => {
+                let key = match (
+                    statement.is("PrintError"),
+                    statement.flag("newline").unwrap_or(false),
+                ) {
+                    (true, true) => "print-error-line",
+                    (true, false) => "print-error",
+                    (false, true) => "print-line",
+                    (false, false) => "print",
                 };
                 let value = self.expression(statement.node("value"))?;
                 self.sentence(depth, key, &Slots::from([("value", value)]), false)
