@@ -919,3 +919,15 @@ exit, including a program that calls `os.Exit` without drawing. Both
 engines pass native execution and recursive read-back. Loops/Break covers
 100 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-go.log.gz)
+
+Perl's writer spells a true guard as `1`. Its reader previously preserved
+the number in a `while` guard, which failed recursive comparison with
+the original boolean. Both engines now recover boolean literals in Perl
+`if` and `while` guards while preserving numbers printed by the program.
+Perl and R pass native replay and exact tape accounting on exit.
+The R startup profile preserves the original script arguments. Both
+drivers record invalid draws before raising an error, so a program that
+catches the error still fails verification.
+Loops/Break covers 102 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-perl-r.log.gz) ·
+[R startup documentation](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html)

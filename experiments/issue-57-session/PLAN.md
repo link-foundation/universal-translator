@@ -763,3 +763,9 @@ recursive read-back. The native verifier checks the draw tape after the
 program exits. Loops/Break covers 100 of 123 textual targets and both
 binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-go.log.gz)
+
+Both engines pass Perl and R native replay and recursive read-back.
+Perl now recovers boolean guard literals without changing numeric print
+values. Both replay drivers check tape consumption after explicit exit.
+Loops/Break covers 102 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-perl-r.log.gz)

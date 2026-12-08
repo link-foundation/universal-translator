@@ -211,6 +211,7 @@
     "TextCompare": "local function @NAME@(left, right)\n    for index = 1, math.min(#left, #right) do\n        local a, b = left:byte(index), right:byte(index)\n        if a < b then return -1 end\n        if a > b then return 1 end\n    end\n    if #left < #right then return -1 end\n    if #left > #right then return 1 end\n    return 0\nend"
   },
   "r": {
+    "RandomBelow": "@NAME@ <- function(limit) {\n    sample.int(limit, 1L) - 1L\n}",
     "TextUtf8Length": "@NAME@ <- function(text) {\n    nchar(enc2utf8(text), type = \"bytes\")\n}",
     "TextLength": "@NAME@ <- function(text) {\n    length(utf8ToInt(enc2utf8(text)))\n}",
     "TextItem": "@NAME@ <- function(text, index) {\n    values <- utf8ToInt(enc2utf8(text))\n    if (index < 0 || index >= length(values)) return(\"\")\n    intToUtf8(values[[index + 1L]])\n}",
@@ -219,6 +220,7 @@
     "TextCompare": "@NAME@ <- function(left, right) {\n    a <- utf8ToInt(enc2utf8(left))\n    b <- utf8ToInt(enc2utf8(right))\n    for (index in seq_len(min(length(a), length(b)))) {\n        if (a[[index]] < b[[index]]) return(-1L)\n        if (a[[index]] > b[[index]]) return(1L)\n    }\n    sign(length(a) - length(b))\n}"
   },
   "perl": {
+    "RandomBelow": "sub @NAME@ {\n    return int(rand($_[0]));\n}",
     "TextUtf8Length": "use utf8;\nuse Encode ();\nsub @NAME@ {\n    return length(Encode::encode(\"UTF-8\", $_[0]));\n}",
     "TextLength": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    return length($_[0]);\n}",
     "TextItem": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    my ($text, $index) = @_;\n    return '' if $index < 0 || $index >= length($text);\n    return substr($text, $index, 1);\n}",

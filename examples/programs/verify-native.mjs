@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
+import { withRandomProgress } from './random-progress.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -315,6 +316,20 @@ function runPhp(tool, args, file, execution) {
   return executeWithRandomFixture(tool, [...args, ...replay, file], execution);
 }
 
+function runScriptWithRandomProgress(tool, file, execution, replay, options) {
+  if (!execution?.randomDraws) {
+    return execute(tool, [file], execution, options);
+  }
+  const progress = join(dirname(file), 'random-progress');
+  return withRandomProgress(progress, execution.randomDraws, (env) =>
+    executeWithRandomFixture(tool, [...(replay.args ?? []), file], execution, {
+      ...options.env,
+      ...replay.env,
+      ...env,
+    })
+  );
+}
+
 function runJava(tool, file, library, execution) {
   const fixture = execution?.randomDraws;
   if (tool === 'java' && !library.length && !fixture) {
@@ -341,24 +356,9 @@ function runJava(tool, file, library, execution) {
       ]
     : ['Main'];
   const classPathFlag = tool === 'java' ? '-cp' : '-classpath';
-  const stdout = execute(
-    tool,
-    [classPathFlag, directory, ...target],
-    execution
-  );
-  if (fixture) {
-    const calls = readFileSync(progress, 'utf8');
-    if (calls.includes('B')) {
-      throw new Error('random draw bound differs from fixture');
-    }
-    if (calls.includes('E')) {
-      throw new Error('random draw after fixture exhaustion');
-    }
-    if (calls !== '+'.repeat(fixture.values.length)) {
-      throw new Error('program stopped with unused random draws');
-    }
-  }
-  return stdout;
+  const launch = () =>
+    execute(tool, [classPathFlag, directory, ...target], execution);
+  return fixture ? withRandomProgress(progress, fixture, launch) : launch();
 }
 
 function runRandomReplay(tool, args, execution, driver, file, options) {
@@ -573,7 +573,13 @@ export const runners = {
   perl: {
     tool: 'perl',
     run: (file, _library, execution) =>
-      execute('perl', [file], execution, { cwd: dirname(file) }),
+      runScriptWithRandomProgress(
+        'perl',
+        file,
+        execution,
+        { args: ['-I', join(folder, 'drivers'), '-MReplayPerlRandom'] },
+        { cwd: dirname(file) }
+      ),
   },
   dart: {
     tool: 'dart',
@@ -597,13 +603,19 @@ export const runners = {
   r: {
     tool: 'Rscript',
     run: (file, _library, execution) =>
-      execute('Rscript', [file], execution, {
-        cwd: dirname(file),
-        env: {
-          ...process.env,
-          [rCommonLibraryPath]: join(dirname(file), libraryFiles.r),
-        },
-      }),
+      runScriptWithRandomProgress(
+        'Rscript',
+        file,
+        execution,
+        { env: { R_PROFILE_USER: join(folder, 'drivers', 'replay-random.R') } },
+        {
+          cwd: dirname(file),
+          env: {
+            ...process.env,
+            [rCommonLibraryPath]: join(dirname(file), libraryFiles.r),
+          },
+        }
+      ),
   },
   groovy: {
     tool: 'groovy',
@@ -1187,6 +1199,8 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'python',
       'java',
       'go',
+      'perl',
+      'r',
       'php',
       'lua',
       'ruby',

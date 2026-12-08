@@ -84,6 +84,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-break ]
   bun experiments/issue-57-session/loops-break-java.mjs "$translator"
   bun experiments/issue-57-session/loops-break-dotnet.mjs "$translator"
   bun experiments/issue-57-session/loops-break-go.mjs "$translator"
+  bun experiments/issue-57-session/loops-break-perl-r.mjs "$translator"
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe-text 2206 \
     javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.12,python@3.13,python@3.5,ruby,typescript \
     "$translator"

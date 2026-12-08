@@ -317,6 +317,10 @@ C#, C# 5 and Visual Basic use `System.Random.Next(bound)`. A .NET
 startup hook supplies the replay instance before the program runs.
 Go uses the standard `math/rand.Intn` function. The replay build
 binds it to the tape and verifies exact consumption after program exit.
+Perl uses `int(rand(limit))` with a preloaded binding for replay. R uses
+`sample.int(limit, 1L) - 1L` with a replay binding in its startup profile.
+Both launch the program with its original arguments, verify the number of
+draws after exit, and report invalid draws even if the program catches them.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -331,6 +335,7 @@ bun experiments/issue-57-session/loops-break-php.mjs target/debug/universal-tran
 bun experiments/issue-57-session/loops-break-java.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-dotnet.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-go.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-perl-r.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

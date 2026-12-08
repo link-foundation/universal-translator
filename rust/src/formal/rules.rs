@@ -171,7 +171,17 @@ pub fn raise_truth_values(program: Node, settings: &Settings) -> Node {
         .ok()
         .and_then(|syntax| syntax.words);
     if words.is_some_and(|(truth, _)| truth == "1") {
-        raise_truth_functions(program)
+        rewrite(raise_truth_functions(program), |mut current| {
+            if matches!(current.kind.as_str(), "If" | "While")
+                && let Some(condition) = current.node("condition")
+                && (condition.is_number(0.0) || condition.is_number(1.0))
+            {
+                let mut value = Node::new("Boolean").with("value", condition.is_number(1.0));
+                value.origin = condition.origin.clone();
+                current.set("condition", value);
+            }
+            current
+        })
     } else {
         program
     }

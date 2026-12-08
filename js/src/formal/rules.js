@@ -966,7 +966,26 @@ export function raiseCountingLoops(program) {
 // Perl writes true and false as 1 and 0.
 export function raiseTruthValues(program, context = {}) {
   const words = context.from && languageSyntax(context.from).words;
-  return words?.true === '1' ? raiseTruthFunctions(program) : program;
+  if (words?.true !== '1') {
+    return program;
+  }
+  return rewrite(raiseTruthFunctions(program), (current) => {
+    const { condition } = current;
+    if (
+      ['If', 'While'].includes(current.kind) &&
+      condition?.kind === 'Number' &&
+      [0, 1].includes(condition.value)
+    ) {
+      return {
+        ...current,
+        condition: inheritOrigin(
+          node('Boolean', { value: condition.value === 1 }),
+          condition
+        ),
+      };
+    }
+    return current;
+  });
 }
 
 // The statement an indentation language writes into an empty block

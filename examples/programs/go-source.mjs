@@ -1,6 +1,7 @@
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withRandomProgress } from './random-progress.mjs';
 
 const driver = fileURLToPath(
   new URL('./drivers/replay-random.go', import.meta.url)
@@ -43,16 +44,8 @@ func init() {
 `
       : 'package main\n'
   );
-  writeFileSync(progress, '');
   run('go', ['build', '-o', binary, file, ...library, replay, bindings]);
-  const stdout = executeWithRandomFixture(binary, [], execution, {
-    UT_NATIVE_RANDOM_PROGRESS: progress,
-  });
-  if (
-    readFileSync(progress, 'utf8') !==
-    '+'.repeat(execution.randomDraws.values.length)
-  ) {
-    throw new Error('program stopped with unused random draws');
-  }
-  return stdout;
+  return withRandomProgress(progress, execution.randomDraws, (env) =>
+    executeWithRandomFixture(binary, [], execution, env)
+  );
 }
