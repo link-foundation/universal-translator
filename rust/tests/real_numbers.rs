@@ -234,15 +234,13 @@ fn round_trips_numeric_array_arguments_in_machine_code() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
     let original = translator.to_meta(source, "javascript").unwrap();
-    for language in ["cil", "jvm", "llvm", "wat"] {
+    for language in ["arm64", "cil", "gas", "jvm", "llvm", "nasm", "wat"] {
         let written = translate(source, "javascript", language);
         let reread = translator.to_meta(&written, language).unwrap();
         assert!(same_meaning(&original, &reread), "{language}");
         let formatted = format_meta(&reread);
         assert!(formatted.contains("parameter values (type array<real>)"));
-        if language != "wat" {
-            assert!(formatted.contains("parameter values (type array)"));
-        }
+        assert!(formatted.contains("parameter values (type array)"));
         if language == "jvm" {
             assert!(written.contains(".var 0 is values [J\n    .var 1 is index J"));
         }

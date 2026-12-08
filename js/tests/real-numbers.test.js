@@ -303,15 +303,21 @@ it('round-trips numeric array arguments in machine code', () => {
     'utf8'
   );
   const original = translator.toMeta(source, 'javascript');
-  for (const language of ['cil', 'jvm', 'llvm', 'wat']) {
+  for (const language of [
+    'arm64',
+    'cil',
+    'gas',
+    'jvm',
+    'llvm',
+    'nasm',
+    'wat',
+  ]) {
     const written = translate(source, 'javascript', language);
     const reread = translator.toMeta(written, language);
     assert.ok(sameMeaning(original, reread), language);
     const formatted = formatMeta(reread);
     assert.match(formatted, /parameter values \(type array<real>\)/u);
-    if (language !== 'wat') {
-      assert.match(formatted, /parameter values \(type array\)/u);
-    }
+    assert.match(formatted, /parameter values \(type array\)/u);
     if (language === 'jvm') {
       assert.match(written, /\.var 0 is values \[J\n\s+\.var 1 is index J/u);
     }
