@@ -69,7 +69,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r"^from\s+common_library\s+import\s+(.+)").expect("Python library import")
     });
     static RUST: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^use\s+common_library::\{([^}]*)\}").expect("Rust library import")
+        Regex::new(r"^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)")
+            .expect("Rust library import")
     });
     static PHP: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"^require_once\s+(?:__DIR__\s*\.\s*['"]/common_library\.php['"]|['"]common_library\.php['"]);?$"#)
@@ -118,9 +119,18 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         _ => return false,
     };
     imports.iter().any(|line| {
-        bindings
-            .captures(line)
-            .is_some_and(|captures| captures[1].split(',').any(|item| item.trim() == callee))
+        let Some(captures) = bindings.captures(line) else {
+            return false;
+        };
+        captures
+            .get(1)
+            .or_else(|| captures.get(2))
+            .is_some_and(|members| {
+                members
+                    .as_str()
+                    .split(',')
+                    .any(|item| item.trim() == callee)
+            })
     })
 }
 

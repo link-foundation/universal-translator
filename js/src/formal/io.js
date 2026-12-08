@@ -71,7 +71,7 @@ const bindings = {
   javascript:
     /^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/common-library\.(?:mjs|ts)['"]/u,
   python: /^from\s+common_library\s+import\s+(.+)/u,
-  rust: /^use\s+common_library::\{([^}]*)\}/u,
+  rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
 };
 
 const byteBindings = {
@@ -120,7 +120,8 @@ function importsOperation(program, language, callee) {
     }
     const match =
       bindings[language === 'typescript' ? 'javascript' : language]?.exec(line);
-    return match?.[1].split(',').some((item) => item.trim() === callee);
+    const members = match?.[1] ?? match?.[2];
+    return members?.split(',').some((item) => item.trim() === callee);
   });
 }
 

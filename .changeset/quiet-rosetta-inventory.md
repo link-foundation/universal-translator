@@ -127,3 +127,5 @@ Translate single counted loops in closed integer functions to SQLite when scoped
 Read and write Unicode scalar indexing and ordering in the seven machine dialects, and lift these host operations from WebAssembly binaries in both translators.
 
 Read result-bearing WebAssembly dispatchers with typed early returns and a verified final return in both translators.
+
+Recognize direct single-member Rust common-library imports and verify the integer comparison task with independently authored Rust.

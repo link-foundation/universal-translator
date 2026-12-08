@@ -443,6 +443,13 @@ engines emit a numeric Rust vector for the text digit table. The other targets
 and both binary formats remain open. The inventory reports 1,774 missing and 18
 partial contracts. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison.log.gz)
 
+The pinned integer comparison reference uses scalar operations for the ASCII
+digit table. Both engines verify the fourth independent source in Rust through
+its direct common-library import. Generated programs also execute and read back
+in all seven machine dialects. Independent machine sources and both binary
+formats remain open, as does the general Rust text-array case.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/integer-comparison-scalars.log.gz)
+
 Both engines verify Unicode scalar indexing and ordering in all seven machine
 dialects. Both WebAssembly binary readers lift the host operations in `main`
 and reject an integer where the scalar indexing import expects a text handle.
