@@ -36,7 +36,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDSource } from './d-source.mjs';
-import { runRustSource } from './rust-source.mjs';
+import { runFortranSource, runRustSource } from './compiled-source.mjs';
 import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
@@ -326,6 +326,7 @@ function executeNativeReplay(file, command, args, execution, replayEnv) {
     executeWithRandomFixture(command, args, execution, { ...replayEnv, ...env })
   );
 }
+const compiledReplay = { run, executeNativeReplay, compileNativeRandomDriver };
 
 function runPhp(tool, args, file, execution) {
   const replay = execution?.randomDraws
@@ -541,11 +542,7 @@ export const runners = {
   rust: {
     tool: 'rustc',
     run: (file, _library, execution) =>
-      runRustSource(file, execution, {
-        run,
-        executeNativeReplay,
-        compileNativeRandomDriver,
-      }),
+      runRustSource(file, execution, compiledReplay),
   },
   java: {
     tool: 'java',
@@ -727,22 +724,8 @@ export const runners = {
   // The common library module is compiled before the program that uses it.
   fortran: {
     tool: 'gfortran',
-    run: (file, library, execution) => (
-      run(
-        'gfortran',
-        [
-          '-std=f2018',
-          '-Wall',
-          '-Werror',
-          '-o',
-          `${file}.out`,
-          ...library,
-          file,
-        ],
-        { cwd: dirname(file) }
-      ),
-      execute(`${file}.out`, [], execution)
-    ),
+    run: (file, library, execution) =>
+      runFortranSource(file, library, execution, compiledReplay),
   },
   // GNAT finds Common_Library beside the main procedure in main.adb.
   ada: {
@@ -1209,6 +1192,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'nim',
       'd',
       'rust',
+      'fortran',
       'bash',
       'go',
       'perl',

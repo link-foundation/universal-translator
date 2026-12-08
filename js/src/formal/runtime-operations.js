@@ -105,6 +105,13 @@ function definition(target, kind, binding, textBuilder = '') {
     .split('\n');
 }
 
+function helperLineMatches(target, line, expected, indent) {
+  const columnOne = target === 'fortran' && expected.startsWith('#');
+  return (
+    line?.trimEnd() === (expected && !columnOne ? indent + expected : expected)
+  );
+}
+
 // Readers verify the entire helper body before giving a call its portable
 // meaning. An ordinary function using the same name is still an ordinary call.
 export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
@@ -141,10 +148,13 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
     const body = textBuilders
       .map((builder) => definition(target, kind, binding, builder))
       .find((body) =>
-        body?.every(
-          (expected, offset) =>
-            lines[index + offset + 1]?.[0].trimEnd() ===
-            (expected ? indent + expected : '')
+        body?.every((expected, offset) =>
+          helperLineMatches(
+            target,
+            lines[index + offset + 1]?.[0],
+            expected,
+            indent
+          )
         )
       );
     if (body) {
@@ -173,6 +183,39 @@ function bindingIs(kind, binding) {
 
 export const isRandomRuntimeBinding = (binding) =>
   bindingIs('RandomBelow', binding);
+
+// Fortran may omit or reorder operands during expression evaluation. A
+// complete assignment or a single output item evaluates the draw once.
+export function assertFortranRandomDraws(
+  program,
+  isDraw = (current) => current.kind === 'RandomBelow'
+) {
+  let draws = 0;
+  walk(program, (current) => {
+    if (isDraw(current)) {
+      draws += 1;
+    }
+    let value;
+    if (
+      ['Assignment', 'Declaration', 'Print', 'Return'].includes(current.kind)
+    ) {
+      value = current.value;
+    } else if (
+      current.kind === 'Evaluate' &&
+      current.expression.kind === 'Call' &&
+      ['print', 'write'].includes(current.expression.callee) &&
+      current.expression.arguments.length === 1
+    ) {
+      [value] = current.expression.arguments;
+    }
+    if (value && isDraw(value)) {
+      draws -= 1;
+    }
+  });
+  if (draws) {
+    throw new Error('Fortran requires a bounded draw to be a complete value');
+  }
+}
 
 export function recognizeRuntimeHelpers(program) {
   const { textOperationBindings = [], ...rest } = program;

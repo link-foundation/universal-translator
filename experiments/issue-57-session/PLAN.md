@@ -851,4 +851,9 @@ Loops/Break covers 112 of 123 textual targets and both binary formats.
 Rust independently executes both tapes and passes recursive read-back in
 both engines. The stock generator and exact post-exit consumption checks
 pass. Loops/Break covers 113 of 123 textual targets and both binary formats.
+
+Fortran independently executes both tapes and passes recursive read-back in
+both engines. A native conjunction still consumed its draw with GNU Fortran
+when JavaScript would skip it. Both engines now reject embedded draws for
+Fortran. Loops/Break covers 114 of 123 textual targets and both binaries.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-bash.log.gz)

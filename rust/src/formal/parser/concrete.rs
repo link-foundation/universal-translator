@@ -78,6 +78,21 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         );
     }
     let mut tree = parser.program()?;
+    if syntax.id == "fortran" {
+        let draws = runtime_operations
+            .bindings
+            .iter()
+            .filter(|binding| crate::formal::runtime_operations::is_random_binding(binding))
+            .collect::<Vec<_>>();
+        if !draws.is_empty() {
+            crate::formal::dialects::fortran::assert_random_draws(&tree, |node| {
+                node.is("Call")
+                    && node
+                        .str("callee")
+                        .is_some_and(|callee| draws.iter().any(|name| callee == *name))
+            })?;
+        }
+    }
     crate::meta::loop_control::validate(&tree, false)?;
     if !library.bindings.is_empty() {
         tree.set("objpakBindings", library.bindings.clone());

@@ -4,6 +4,7 @@ import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
 import {
+  assertFortranRandomDraws,
   isRandomRuntimeBinding,
   runtimeOperationSource,
 } from './runtime-operations.js';
@@ -37,6 +38,17 @@ export function parseSource(source, syntax, LanguageParser) {
     );
   }
   const tree = parser.program();
+  if (syntax.id === 'fortran' && runtimeOperations.bindings.length) {
+    const draws = new Set(
+      runtimeOperations.bindings.filter(isRandomRuntimeBinding)
+    );
+    if (draws.size) {
+      assertFortranRandomDraws(
+        tree,
+        (current) => current.kind === 'Call' && draws.has(current.callee)
+      );
+    }
+  }
   if (library.bindings.length) {
     tree.objpakBindings = library.bindings;
   }

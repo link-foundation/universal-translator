@@ -9,7 +9,7 @@
 mod ada;
 mod bash;
 pub(super) use bash::set_random_draw_bindings;
-mod fortran;
+pub(crate) mod fortran;
 mod gml;
 mod go;
 pub(super) mod lean;

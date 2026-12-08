@@ -158,8 +158,9 @@ pub(crate) fn prepare_source(
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
-                        if expected.is_empty() {
-                            line.is_empty()
+                        if expected.is_empty() || (target == "fortran" && expected.starts_with('#'))
+                        {
+                            line == expected
                         } else {
                             line.strip_prefix(indent) == Some(expected)
                         }

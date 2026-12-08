@@ -16,6 +16,7 @@ import {
 } from '../../meta/tree.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import {
+  assertFortranRandomDraws,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
@@ -915,6 +916,9 @@ const emitter = (Base) =>
       this.textBuilder = nameTextBuilder(program, this.id);
       this.nullAlias = nullAlias(program);
       prepareRuntimeOperations(this, program);
+      if (this.runtimeOperations.has('RandomBelow')) {
+        assertFortranRandomDraws(program);
+      }
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
@@ -961,7 +965,13 @@ const emitter = (Base) =>
         }
         if (unicodeRoutines.length) {
           this.line();
-          unicodeRoutines.slice(0, -1).forEach((line) => this.line(line));
+          for (const line of unicodeRoutines.slice(0, -1)) {
+            if (line.startsWith('#')) {
+              this.lines.push(line);
+            } else {
+              this.line(line);
+            }
+          }
         }
         const routine = this.realPrinterLines();
         if (routine.length) {

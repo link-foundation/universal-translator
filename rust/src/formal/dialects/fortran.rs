@@ -16,6 +16,38 @@ use crate::meta::{GrammarError, Node, Value, add, block, name, number, subtract,
 
 pub(crate) struct Fortran;
 
+// Fortran may omit or reorder operands during expression evaluation. A
+// complete assignment or a single output item evaluates the draw once.
+pub(crate) fn assert_random_draws(program: &Node, is_draw: impl Fn(&Node) -> bool) -> Result<()> {
+    let mut draws = 0_i64;
+    walk(program, |current| {
+        draws += i64::from(is_draw(current));
+        let value = match current.kind.as_str() {
+            "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
+            "Evaluate" => current
+                .node("expression")
+                .filter(|expression| {
+                    expression.is("Call")
+                        && matches!(expression.str("callee"), Some("print" | "write"))
+                })
+                .and_then(
+                    |expression| match expression.nodes("arguments").as_slice() {
+                        [value] => Some(*value),
+                        _ => None,
+                    },
+                ),
+            _ => None,
+        };
+        draws -= i64::from(value.is_some_and(&is_draw));
+    });
+    if draws != 0 {
+        return Err(GrammarError::new(
+            "Fortran requires a bounded draw to be a complete value",
+        ));
+    }
+    Ok(())
+}
+
 /// The meta type of a declaration's first word.
 fn type_word(word: &str) -> Option<&'static str> {
     match word.to_ascii_lowercase().as_str() {
@@ -1032,6 +1064,12 @@ impl EmitterDialect for Fortran {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        if e.runtime_operations
+            .iter()
+            .any(|(kind, _)| *kind == "RandomBelow")
+        {
+            assert_random_draws(program, |node| node.is("RandomBelow"))?;
+        }
         let comments = program.texts("comments");
         e.comments(program, "comments");
         if !comments.is_empty() {
@@ -1084,7 +1122,11 @@ impl EmitterDialect for Fortran {
             if !unicode_routines.is_empty() {
                 e.line("");
                 for line in &unicode_routines {
-                    e.line(line);
+                    if line.starts_with('#') {
+                        e.lines.push(line.clone());
+                    } else {
+                        e.line(line);
+                    }
                 }
             }
             let routine = routine_lines(e);

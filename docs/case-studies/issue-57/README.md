@@ -1057,6 +1057,12 @@ the independent and generated programs. Loops/Break covers 112 of 123
 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-bash.log.gz)
 
+Hosted Bun and the workflow ShellCheck job reported SC2148 for the Bash
+fixture and startup driver. The fixture declares Bash in its shebang, and
+the sourced driver declares it for ShellCheck. All 21 workflow lint tests
+and both engines' Bash replay probes pass locally.
+[Hosted ShellCheck job](https://github.com/link-foundation/universal-translator/actions/runs/48032985217)
+
 Rust now supports a bounded draw in both engines. The standalone runtime
 seeds SplitMix64 from Rust's randomized hash builder and rejects values
 below the threshold before reducing the draw modulo the bound. The native
@@ -1068,3 +1074,14 @@ binary formats.
 [SplitMix64 reference](https://prng.di.unimi.it/splitmix64.c) ·
 [Rust RandomState API](https://doc.rust-lang.org/std/hash/struct.RandomState.html) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-rust.log.gz)
+
+Fortran now draws with `random_number` and rejection sampling. The same
+source compiles for native replay with the C driver. GNU Fortran evaluated
+the draw inside the right operand of a false conjunction. The resulting
+JavaScript short-circuited it. The two engines require the draw to supply an
+entire assignment, return, or single print value when translating Fortran.
+Both tapes and recursive read-back pass for the independent source and both
+generated programs. Loops/Break covers 114 of 123 textual targets and both
+binary formats.
+[GNU Fortran random API](https://gcc.gnu.org/onlinedocs/gfortran/RANDOM_005fNUMBER.html) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-fortran.log.gz)
