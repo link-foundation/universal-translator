@@ -760,7 +760,7 @@ const withRanges = (Base) =>
       if (this.accept('range')) {
         return rangeCall(this);
       }
-      const start = this.additive();
+      const start = this.perlArrayReference() ?? this.additive();
       if (!this.isRangeOperator()) {
         return { array: start };
       }

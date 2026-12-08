@@ -998,3 +998,9 @@ vector and emit shortest round-tripping decimal output. The 866-value
 binary64 experiment and native verification pass. Sum of squares covers
 107 textual targets and two binary formats.
 [Octave regression](../../docs/case-studies/issue-57/array-parameters.md#gnu-octave)
+
+The Perl writers pass array references and both readers recover the reference
+operations and legacy lists. Perl passed the five native Sum of squares
+vectors and recursive read-back in both engines, bringing the task to 108
+textual targets and two binary formats.
+[Perl regression](../../docs/case-studies/issue-57/array-parameters.md#perl)

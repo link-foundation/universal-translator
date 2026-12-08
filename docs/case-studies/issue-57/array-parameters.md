@@ -93,3 +93,25 @@ cargo test --locked --test real_numbers octave
 bun experiments/issue-57-session/octave-real-printing.mjs
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 matlab target/debug/universal-translator
 ```
+
+## Perl
+
+The old writers declared a local array with `@` and passed the unrelated
+`$` binding when calling a function. Both engines now pass scalar array
+references and dereference them for traversal, indexing and length. The
+readers also preserve previously emitted array lists, including singleton
+lists that Perl interprets in list context.
+
+The independent Perl program sums the coordinates with a separate
+multiplication. Both translators check native execution and recursive
+read-back in both directions for all five vectors. The WebAssembly and JVM
+references pass as well, bringing the contract to 108 textual targets and
+both binary formats. This verification covers read-only traversal and
+indexed element updates. Mutation through a Perl loop alias and general
+shortest binary64 output remain open. [Before and after logs](data/2026-12-07-continuation/sum-of-squares-perl.log.gz)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern 'Perl references'
+cargo test --locked --test real_numbers round_trips_perl_array_references_with_length_iteration_and_element_updates
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 perl target/debug/universal-translator
+```

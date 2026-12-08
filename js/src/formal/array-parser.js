@@ -231,21 +231,34 @@ const withArrayConstructors = (Base) =>
     }
 
     // Perl: (a, b, c), and (v) x n for n copies of v.
-    perlList() {
+    perlList(listContext = false) {
       this.next();
       const elements = this.elementList(')');
       if (this.accept('x')) {
+        if (elements.length !== 1) {
+          throw new SyntaxError(
+            'Perl repetition needs a single fill value',
+            this.peek().line
+          );
+        }
         return node('NewArray', { length: this.unary(), fill: elements[0] });
       }
-      return elements.length === 1
+      return elements.length === 1 && !listContext
         ? elements[0]
         : node('ArrayLiteral', { elements });
     }
   };
 
-// Read the brackets that follow an array name. Zig's full slice views the
-// same elements as the original array.
+// Read the brackets that follow an array name, including Perl references.
 function indexAfterName(parser, expression) {
+  if (
+    parser.syntax.id === 'perl' &&
+    expression.kind === 'Name' &&
+    parser.is('->') &&
+    parser.is('[', 1)
+  ) {
+    parser.next();
+  }
   while (
     expression.kind === 'Name' &&
     parser.is('[') &&
@@ -270,6 +283,38 @@ function indexAfterName(parser, expression) {
     });
   }
   return expression;
+}
+
+function perlArrayPrimary(parser) {
+  if (parser.is('scalar') && parser.is('(', 1) && parser.is('@', 2)) {
+    parser.position += 2;
+    let array = parser.perlArrayReference();
+    if (!array) {
+      parser.expect('@');
+      array = name(parser.expectName());
+    }
+    parser.expect(')');
+    return node('Length', { array });
+  }
+  if (parser.is('\\') && parser.is('@', 1) && parser.peek(2).type === 'name') {
+    parser.position += 2;
+    return name(parser.next().value);
+  }
+  if (parser.is('@') && parser.peek(1).type === 'name') {
+    parser.next();
+    return name(parser.next().value);
+  }
+  return parser.is('(') ? parser.perlList() : undefined;
+}
+
+function perlBracket(parser) {
+  const close = parser.closingParenthesis(0);
+  if (close !== undefined && parser.is('x', close + 1)) {
+    const repeated = parser.perlList();
+    parser.expect(']');
+    return repeated;
+  }
+  return parser.literal(']');
 }
 
 // Array expressions: literals, indexing and the length operator.
@@ -336,7 +381,9 @@ const withArrayExpressions = (Base) =>
     }
 
     primary() {
-      const read = this.arrayPrimary();
+      const perl =
+        this.syntax.id === 'perl' ? perlArrayPrimary(this) : undefined;
+      const read = perl ?? this.arrayPrimary();
       return indexAfterName(this, read ?? super.primary());
     }
 
@@ -353,20 +400,27 @@ const withArrayExpressions = (Base) =>
         this.next();
         return this.literal('}');
       }
-      // Nim: @[a, b]. Perl: @name.
+      // Nim: @[a, b].
       if (this.is('@') && this.is('[', 1)) {
         this.next();
         this.next();
         return this.literal(']');
       }
-      if (this.is('@') && this.peek(1).type === 'name' && id === 'perl') {
-        this.next();
-        return name(this.next().value);
-      }
       if (token.type !== 'name') {
-        return id === 'perl' && this.is('(') ? this.perlList() : this.cast();
+        return this.cast();
       }
       return this.namedConstructor(token.value);
+    }
+
+    // @{$array} dereferences an array reference in list context.
+    perlArrayReference() {
+      if (this.syntax.id !== 'perl' || !this.is('@') || !this.is('{', 1)) {
+        return undefined;
+      }
+      this.position += 2;
+      const array = this.expression();
+      this.expect('}');
+      return array;
     }
 
     // [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
@@ -374,6 +428,9 @@ const withArrayExpressions = (Base) =>
       this.next();
       if (this.syntax.id === 'rust') {
         return this.rustArray(false);
+      }
+      if (this.syntax.id === 'perl') {
+        return perlBracket(this);
       }
       if (this.is(']') && this.peek(1).type === 'name') {
         this.next();
@@ -437,7 +494,7 @@ const withArrayStatements = (Base) =>
         this.next();
         const variable = this.expectName();
         this.expect('=');
-        const value = this.expression();
+        const value = this.is('(') ? this.perlList(true) : this.expression();
         this.endStatement();
         return node('Declaration', { name: variable, type: 'array', value });
       }
@@ -536,11 +593,12 @@ const withArrayStatements = (Base) =>
       const [open, close] = parenthesesIndex.has(this.syntax.id)
         ? ['(', ')']
         : ['[', ']'];
-      if (!this.is(open, 1)) {
+      const start = this.syntax.id === 'perl' && this.is('->', 1) ? 2 : 1;
+      if (!this.is(open, start)) {
         return undefined;
       }
       let depth = 0;
-      for (let index = 1; this.peek(index).type !== 'end'; index += 1) {
+      for (let index = start; this.peek(index).type !== 'end'; index += 1) {
         const { value } = this.peek(index);
         depth += value === open ? 1 : value === close ? -1 : 0;
         if (depth === 0) {
@@ -555,6 +613,9 @@ const withArrayStatements = (Base) =>
 
     elementAssignment(close) {
       const variable = this.next().value;
+      if (this.syntax.id === 'perl') {
+        this.accept('->');
+      }
       this.next();
       const written = this.expression();
       this.expect(close);

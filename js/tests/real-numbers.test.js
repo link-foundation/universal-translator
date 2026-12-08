@@ -146,6 +146,34 @@ console.log(utRealText(total));
   });
 });
 
+it('round-trips Perl references with real array arguments and element updates', () => {
+  const source = `function total(values) {
+let sum = 0.0;
+for (const value of values) sum += value;
+return sum;
+}
+const sample = new Array(1 + 1).fill(2.5);
+sample[0] += 1.0;
+console.log(sample.length);
+console.log(total(sample));
+console.log(total([1.5]));
+`;
+  const written = translate(source, 'javascript', 'perl');
+  assert.match(written, /for my \$value \(@\{\$values\}\)/u);
+  assert.match(written, /\$sample->\[0\] = \$sample->\[0\] \+ 1\.0;/u);
+  assert.match(written, /total\(\[1\.5\]\)/u);
+  assert.match(readBack(source, 'perl'), /for-each value/u);
+
+  const legacy = written.replace(
+    'print(total([1.5])',
+    'my @singleton = (1.5);\nprint(total(\\@singleton)'
+  );
+  assert.match(
+    translate(legacy, 'perl', 'javascript'),
+    /singleton = \[1\.5\]/u
+  );
+});
+
 describe('numeric array parameters', () => {
   it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
     const source = `function total(values) {

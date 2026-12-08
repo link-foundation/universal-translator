@@ -747,7 +747,7 @@ pub static LANGUAGES: [Syntax; 32] = [
     },
     Syntax {
         id: "perl",
-        for_each: Some("for my {variable} (@{array-name})"),
+        for_each: Some("for my {variable} (@{{array}})"),
         label: "Perl",
         naming: same(Convention::Snake),
         line_comment: "#",

@@ -430,6 +430,25 @@ ${vectors
   .join('\n')}
 `;
 
+const perl = `use strict;
+use warnings;
+
+sub squaredLength {
+    my ($coordinates) = @_;
+    my $answer = 0.0;
+    for my $coordinate (@{$coordinates}) {
+        my $square = $coordinate * $coordinate;
+        $answer = $square + $answer;
+    }
+    return $answer;
+}
+
+${calls(
+  (vector) => `[${vector}]`,
+  (value) => `print(${value} . "\\n");`
+)}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -441,6 +460,7 @@ const sources = {
   pascal,
   zig,
   matlab: octave,
+  perl,
   'java@1.4': java14,
   kotlin,
   swift,

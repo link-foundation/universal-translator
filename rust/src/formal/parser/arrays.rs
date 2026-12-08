@@ -141,6 +141,9 @@ impl Parser {
             Some(read) => read,
             None => self.plain_primary()?,
         };
+        if self.syntax.id == "perl" && expression.is("Name") && self.is_at("[", 1) {
+            self.accept("->");
+        }
         // a[i], counted from 1 in Lua, Julia and R.
         while expression.is("Name") && self.is("[") && !PARENTHESES_INDEX.contains(&self.syntax.id)
         {
@@ -166,6 +169,24 @@ impl Parser {
 
     fn array_primary(&mut self) -> Parsed<Option<Node>> {
         let family = self.family();
+        if family == "perl" {
+            if self.is("scalar") && self.is_at("(", 1) && self.is_at("@", 2) {
+                self.position += 2;
+                let array = match self.perl_array_reference()? {
+                    Some(array) => array,
+                    None => {
+                        self.expect("@")?;
+                        name(self.expect_name()?)
+                    }
+                };
+                self.expect(")")?;
+                return Ok(Some(Node::new("Length").with("array", array)));
+            }
+            if self.is("\\") && self.is_at("@", 1) && self.kind(2) == TokenType::Name {
+                self.position += 2;
+                return Ok(Some(name(self.next_value()?)));
+            }
+        }
         if self.is("[") {
             return self.bracket_primary().map(Some);
         }
@@ -184,7 +205,7 @@ impl Parser {
         }
         if self.kind(0) != TokenType::Name {
             if family == "perl" && self.is("(") {
-                return self.perl_list().map(Some);
+                return self.perl_list(false).map(Some);
             }
             return self.cast();
         }
@@ -192,11 +213,34 @@ impl Parser {
         self.named_constructor(&word)
     }
 
+    /// @{$array} dereferences an array reference in list context.
+    pub(super) fn perl_array_reference(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id != "perl" || !self.is("@") || !self.is_at("{", 1) {
+            return Ok(None);
+        }
+        self.position += 2;
+        let array = self.expression()?;
+        self.expect("}")?;
+        Ok(Some(array))
+    }
+
     /// [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
     fn bracket_primary(&mut self) -> Parsed {
         self.position += 1;
         if self.syntax.id == "rust" {
             return self.rust_array(false);
+        }
+        if self.syntax.id == "perl" {
+            if self.is("(")
+                && self
+                    .closing_parenthesis(0)
+                    .is_some_and(|close| self.is_at("x", close + 1))
+            {
+                let repeated = self.perl_list(false)?;
+                self.expect("]")?;
+                return Ok(repeated);
+            }
+            return self.array_literal("]");
         }
         if self.is("]") && self.kind(1) == TokenType::Name {
             self.position += 1;
@@ -384,14 +428,20 @@ impl Parser {
     }
 
     /// Perl: (a, b, c), and (v) x n for n copies of v.
-    fn perl_list(&mut self) -> Parsed {
+    fn perl_list(&mut self, list_context: bool) -> Parsed {
         self.position += 1;
         let mut elements = self.element_list(")")?;
         if self.accept("x") {
+            if elements.len() != 1 {
+                return Err(GrammarError::syntax(
+                    "Perl repetition needs a single fill value",
+                    self.current().line,
+                ));
+            }
             let length = self.unary()?;
-            return Ok(new_array(length, elements.swap_remove(0)));
+            return Ok(new_array(length, elements.remove(0)));
         }
-        if elements.len() == 1 {
+        if elements.len() == 1 && !list_context {
             return Ok(elements.remove(0));
         }
         Ok(Node::new("ArrayLiteral").with("elements", elements))
@@ -428,7 +478,11 @@ impl Parser {
             self.position += 2;
             let variable = self.expect_name()?;
             self.expect("=")?;
-            let value = self.expression()?;
+            let value = if self.is("(") {
+                self.perl_list(true)?
+            } else {
+                self.expression()?
+            };
             self.end_statement()?;
             return Ok(Node::new("Declaration")
                 .with("name", variable)
@@ -547,11 +601,16 @@ impl Parser {
         } else {
             ("[", "]")
         };
-        if !self.is_at(open, 1) {
+        let start = if self.syntax.id == "perl" && self.is_at("->", 1) {
+            2
+        } else {
+            1
+        };
+        if !self.is_at(open, start) {
             return None;
         }
         let mut depth = 0i64;
-        let mut index = 1;
+        let mut index = start;
         while self.kind(index) != TokenType::End {
             let value = self.value(index);
             if value == open {
@@ -574,6 +633,9 @@ impl Parser {
 
     pub(crate) fn element_assignment(&mut self, close: &str) -> Parsed {
         let variable = self.next_value()?;
+        if self.syntax.id == "perl" {
+            self.accept("->");
+        }
         self.position += 1;
         let written = self.expression()?;
         self.expect(close)?;

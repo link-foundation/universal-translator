@@ -770,7 +770,10 @@ impl Parser {
                 },
             }));
         }
-        let start = self.binary(ADDITIVE)?;
+        let start = match self.perl_array_reference()? {
+            Some(array) => array,
+            None => self.binary(ADDITIVE)?,
+        };
         if !self.is_range_operator() {
             return Ok(Over::Array(start));
         }

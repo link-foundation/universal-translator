@@ -363,7 +363,7 @@ export const languages = {
     naming: 'snake',
     label: 'Perl',
     blocks: 'braces',
-    forEach: 'for my {variable} (@{array-name})',
+    forEach: 'for my {variable} (@{{array}})',
     lineComment: '#',
     quotes: ['"', "'"],
     interpolation: [{ quote: '"', style: 'dollar' }],

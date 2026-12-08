@@ -138,6 +138,22 @@ fn round_trips_pascal_open_array_parameters_and_empty_real_vectors() {
 }
 
 #[test]
+fn round_trips_perl_array_references_with_length_iteration_and_element_updates() {
+    let source = "function total(values) { let sum = 0.0; for (const value of values) sum += value; return sum; }\nconst sample = new Array(1 + 1).fill(2.5);\nsample[0] += 1.0;\nconsole.log(sample.length);\nconsole.log(total(sample));\nconsole.log(total([1.5]));\n";
+    let written = translate(source, "javascript", "perl");
+    assert!(written.contains("for my $value (@{$values})"));
+    assert!(written.contains("$sample->[0] = $sample->[0] + 1.0;"));
+    assert!(written.contains("total([1.5])"));
+    assert!(read_back(source, "perl").contains("for-each value"));
+
+    let legacy = written.replace(
+        "print(total([1.5])",
+        "my @singleton = (1.5);\nprint(total(\\@singleton)",
+    );
+    assert!(translate(&legacy, "perl", "javascript").contains("singleton = [1.5]"));
+}
+
+#[test]
 fn round_trips_zig_numeric_slice_parameters_named_arrays_and_literals() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

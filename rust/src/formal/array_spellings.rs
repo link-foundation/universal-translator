@@ -1,7 +1,7 @@
 //! How the shared emitter writes arrays of integers in each language: the
 //! literal, the array of n equal values, an element, the length, the type
-//! and, where an array is declared differently from other values (C, C++,
-//! Perl), the declaration. Languages without a filled array constructor get
+//! and, where an array is declared differently from other values (C and C++),
+//! the declaration. Languages without a filled array constructor get
 //! the array and a fill loop from `expand_array_fills` (arrays.rs) instead,
 //! and languages that count from 1 add 1 to every index here.
 //!
@@ -30,7 +30,7 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         "rust" => format!("vec![{elements}]"),
         "kotlin" if real => format!("doubleArrayOf({elements})"),
         "kotlin" => format!("intArrayOf({elements})"),
-        "perl" => format!("({elements})"),
+        "perl" => format!("[{elements}]"),
         "scala" => format!("Array({elements})"),
         "r" => format!("c({elements})"),
         "nim" => format!("@[{elements}]"),
@@ -66,7 +66,7 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
         "rust" => format!("vec![{fill}; {length} as usize]"),
         "kotlin" => format!("IntArray({length}) {{ {fill} }}"),
         "swift" => format!("[Int](repeating: {fill}, count: {length})"),
-        "perl" => format!("({fill}) x {length}"),
+        "perl" => format!("[({fill}) x {length}]"),
         "dart" => format!("List.filled({length}, {fill})"),
         "scala" => format!("Array.fill({length}.toInt)({fill})"),
         "julia" => format!("fill({fill}, {length})"),
@@ -82,7 +82,7 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
 
 /// The binding of a created array that is an operation: `[0] * n`.
 fn create_parent(id: &str) -> Option<f64> {
-    matches!(id, "python" | "perl" | "groovy").then_some(7.0)
+    matches!(id, "python" | "groovy").then_some(7.0)
 }
 
 /// The binding the length takes inside a conversion: `n as usize`.
@@ -113,7 +113,7 @@ fn length(id: &str, array: &str) -> String {
         "rust" => format!("{array}.len() as i64"),
         "kotlin" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
-        "perl" => format!("scalar(@{})", &array[1..]),
+        "perl" => format!("scalar(@{{{array}}})"),
         "julia" | "r" => format!("length({array})"),
         "groovy" => format!("{array}.size()"),
         "nim" => format!("{array}.len"),
@@ -138,6 +138,7 @@ fn brackets(id: &str) -> (&'static str, &'static str) {
     match id {
         "scala" | "vb" | "fortran" | "matlab" => ("(", ")"),
         "ada" => (" (", ")"),
+        "perl" => ("->[", "]"),
         _ => ("[", "]"),
     }
 }
@@ -295,7 +296,11 @@ impl Emitter {
         if id == "nim" {
             self.uses.insert("sequtils");
         }
-        let binding = conversion_parent(id).or(create_parent(id)).unwrap_or(0.0);
+        let binding = if id == "perl" {
+            7.0
+        } else {
+            conversion_parent(id).or(create_parent(id)).unwrap_or(0.0)
+        };
         let length = self.expression_in(field(expression, "length")?, binding)?;
         let fill = self.array_value(field(expression, "fill")?, real)?;
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
@@ -427,7 +432,6 @@ impl Emitter {
                     self.type_name(if real { "real" } else { "integer" })
                 ));
             }
-            "perl" => return Ok(format!("my @{name} = {};", self.expression(value)?)),
             "rust" => {
                 return Ok(format!(
                     "let {}{name}: {} = {};",

@@ -114,10 +114,11 @@ const spellings = {
     length: (array) => `${array}.count`,
   },
   perl: {
-    literal: (elements) => `(${elements})`,
-    create: (length, fill) => `(${fill}) x ${length}`,
-    createParent: 7,
-    length: (array) => `scalar(@${array.slice(1)})`,
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `[(${fill}) x ${length}]`,
+    lengthParent: 7,
+    open: '->[',
+    length: (array) => `scalar(@{${array}})`,
   },
   dart: {
     literal: (elements) => `[${elements}]`,
@@ -356,8 +357,6 @@ function arrayDeclaration(emitter, statement) {
         ? `${element} ${name}[${emitter.expression(value.length)}];`
         : `${element} ${name}[] = ${emitter.expression(value)};`;
     }
-    case 'perl':
-      return `my @${name} = ${emitter.expression(value)};`;
     case 'rust':
       return `let ${mutable ? 'mut ' : ''}${name}: ${emitter.type(type)} = ${emitter.expression(value)};`;
     default:
