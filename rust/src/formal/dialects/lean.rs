@@ -15,6 +15,7 @@ use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
+use crate::formal::standard_error::standard_error_output;
 use crate::meta::{GrammarError, Node, block, later_calls, name, number, walk};
 
 pub(crate) struct Lean;
@@ -138,11 +139,31 @@ fn definition(p: &mut Parser) -> Parsed {
 }
 
 fn direct_unit_action(p: &mut Parser) -> Parsed<Option<Node>> {
-    if p.is("IO") && p.is_at(".", 1) && matches!(p.value(2), "println" | "print") {
-        let newline = p.value(2) == "println";
-        p.position += 3;
+    let start = if p.is("_root_") && p.is_at(".", 1) {
+        2
+    } else {
+        0
+    };
+    let method = p.value(start + 2);
+    if p.is_at("IO", start)
+        && p.is_at(".", start + 1)
+        && matches!(method, "println" | "print" | "eprintln" | "eprint")
+    {
+        let newline = method.ends_with("ln");
+        let error = method.starts_with('e');
+        let line = p.current().line;
+        p.position += start + 3;
         let value = atom(p)?;
         p.end_statement()?;
+        if error {
+            let output = value
+                .str("value")
+                .filter(|_| value.is("Text"))
+                .ok_or_else(|| {
+                    GrammarError::syntax("Lean standard error requires literal text", line)
+                })?;
+            return Ok(Some(standard_error_output(output.to_owned(), newline)));
+        }
         return Ok(Some(
             Node::new("Print")
                 .with("value", value)
@@ -866,6 +887,21 @@ impl EmitterDialect for Lean {
                 };
                 let value = printed(e, field(statement, "value")?, 8.0)?;
                 e.line(&format!("IO.{printer} {value}"));
+            }
+            "PrintError" => {
+                let value = field(statement, "value")?;
+                if !value.is("Text") {
+                    return Err(GrammarError::new(
+                        "Lean standard error requires literal text",
+                    ));
+                }
+                let method = if statement.flag("newline") == Some(true) {
+                    "eprintln"
+                } else {
+                    "eprint"
+                };
+                let value = e.expression(value)?;
+                e.line(&format!("_root_.IO.{method} {value}"));
             }
             "Evaluate" => {
                 // A value nobody reads is bound to _.

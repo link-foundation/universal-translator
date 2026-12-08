@@ -15,6 +15,7 @@ import {
   textRuntimeLines,
 } from '../text-building.js';
 import { realValue } from '../numbers.js';
+import { standardErrorOutput } from '../standard-error.js';
 
 // main opens the writer that every print uses; these lines are layout, not
 // part of the program.
@@ -34,6 +35,7 @@ const placeholders = {
 const builtins = { divTrunc: 'divide', rem: 'remainder' };
 // Arrays of n values live as long as the function, in pages of memory.
 const allocator = 'std.heap.page_allocator';
+const stderrCall = [')', '.', 'debug', '.', 'print'];
 
 // Zig's \x escapes supply individual bytes. Decode the whole literal so
 // escaped UTF-8 sequences and ordinary Unicode source text can be mixed.
@@ -320,6 +322,47 @@ const printParser = (Base) =>
       return this.formattedPrint(format, values);
     }
 
+    isErrorPrint() {
+      return (
+        this.is('@') &&
+        this.is('import', 1) &&
+        this.is('(', 2) &&
+        this.peek(3).type === 'text' &&
+        this.peek(3).value === 'std' &&
+        stderrCall.every((word, offset) => this.is(word, offset + 4))
+      );
+    }
+
+    errorPrintStatement() {
+      this.position += 4 + stderrCall.length;
+      this.expect('(');
+      const format = this.next();
+      this.expect(',');
+      const values = this.tuple();
+      this.expect(')');
+      this.endStatement();
+      if (format.type === 'text') {
+        const written = this.textLiteral(format).value;
+        if (
+          written === '{s}' &&
+          values.length === 1 &&
+          values[0].kind === 'Text'
+        ) {
+          return standardErrorOutput(values[0].value, false);
+        }
+        if (values.length === 0 && /^(?:[^{}]|\{\{|\}\})*$/u.test(written)) {
+          return standardErrorOutput(
+            written.replace(/\{\{|\}\}/gu, (pair) => pair[0]),
+            false
+          );
+        }
+      }
+      throw new SyntaxError(
+        'Zig standard error requires a literal text format and arguments',
+        format.line
+      );
+    }
+
     textLiteral(token) {
       try {
         return text(zigText(token.value));
@@ -436,6 +479,9 @@ const parser = (Base) =>
       }
       if (this.is('out') && this.is('.', 1) && this.is('print', 2)) {
         return this.printStatement();
+      }
+      if (this.isErrorPrint()) {
+        return this.errorPrintStatement();
       }
       const legacy = this.legacyPrintLength();
       if (legacy) {
@@ -602,8 +648,17 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
+      const { kind, expression, value, newline } = statement;
+      if (kind === 'PrintError') {
+        if (value.kind !== 'Text') {
+          throw new Error('Zig standard error requires literal text');
+        }
+        const output = value.value + (newline ? '\n' : '');
+        return this.line(
+          `@import("std").debug.print("{s}", .{"${this.escape(output)}"});`
+        );
+      }
       // A result the program does not use is discarded explicitly.
-      const { kind, expression } = statement;
       if (
         kind === 'Evaluate' &&
         expression.type &&

@@ -176,6 +176,40 @@ fn preserves_pascal_and_fortran_diagnostic_text_streams() {
 }
 
 #[test]
+fn preserves_literal_standard_error_in_lean_zig_and_cil() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let mixed = "console.log(\"out\");\nconsole.error(\"err\");\nprocess.stderr.write(\"café {raw} 😃\\0\");\n";
+    for language in ["lean", "zig", "cil"] {
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed, "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    for (language, original, replacement, expected) in [
+        (
+            "zig",
+            "Goodbye, World!",
+            "{d}",
+            "standard error requires a literal text format",
+        ),
+        ("cil", "get_Error", "get_Out", "unknown instruction"),
+    ] {
+        let source = task["sources"][language]
+            .as_str()
+            .unwrap()
+            .replace(original, replacement);
+        let error = translator.to_meta(&source, language).unwrap_err();
+        assert!(error.to_string().contains(expected), "{error}");
+    }
+}
+
+#[test]
 fn preserves_literal_standard_error_through_native_stream_arguments() {
     let translator = Translator::new();
     let task: serde_json::Value =

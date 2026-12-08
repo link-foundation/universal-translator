@@ -11,6 +11,7 @@ use crate::formal::array_spellings::is_array_declaration;
 use crate::formal::emitter::{Emitter, Format, Result, field};
 use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser, source_type};
+use crate::formal::standard_error::standard_error_output;
 use crate::meta::GrammarError;
 use crate::meta::loop_control::update_before_continue;
 use crate::meta::names::neutral_name;
@@ -27,6 +28,7 @@ const WRITER_SETUP: [&str; 4] = [
     "defer out.flush() catch {};",
 ];
 const WRITER_NAMES: [&str; 3] = ["out", "buffer", "writer"];
+const STDERR_CALL: [&str; 5] = [")", ".", "debug", ".", "print"];
 
 fn placeholder(kind: Option<&str>) -> &'static str {
     match kind {
@@ -275,6 +277,18 @@ impl ParserDialect for Zig {
         }
         if p.is("out") && p.is_at(".", 1) && p.is_at("print", 2) {
             return print_statement(p);
+        }
+        if p.is("@")
+            && p.is_at("import", 1)
+            && p.is_at("(", 2)
+            && p.kind(3) == TokenType::Text
+            && p.value(3) == "std"
+            && STDERR_CALL
+                .iter()
+                .enumerate()
+                .all(|(offset, word)| p.is_at(word, offset + 4))
+        {
+            return error_print_statement(p);
         }
         let legacy = legacy_print_length(p);
         if legacy > 0 {
@@ -562,6 +576,47 @@ fn print_statement(p: &mut Parser) -> Parsed {
     formatted_print(p, &format, values)
 }
 
+fn error_print_statement(p: &mut Parser) -> Parsed {
+    p.position += 4 + STDERR_CALL.len();
+    p.expect("(")?;
+    let format = p.next()?;
+    p.expect(",")?;
+    let values = tuple(p)?;
+    p.expect(")")?;
+    p.end_statement()?;
+    if format.kind == TokenType::Text {
+        let literal = p.text_literal(&format)?;
+        let written = literal.str("value").unwrap_or_default();
+        if written == "{s}"
+            && let [value] = values.as_slice()
+            && value.is("Text")
+        {
+            return Ok(standard_error_output(
+                value.str("value").unwrap_or_default().to_owned(),
+                false,
+            ));
+        }
+        if values.is_empty() {
+            let mut output = String::new();
+            let mut characters = written.chars();
+            while let Some(character) = characters.next() {
+                if matches!(character, '{' | '}') && characters.next() != Some(character) {
+                    return Err(GrammarError::syntax(
+                        "Zig standard error requires a literal text format and arguments",
+                        format.line,
+                    ));
+                }
+                output.push(character);
+            }
+            return Ok(standard_error_output(output, false));
+        }
+    }
+    Err(GrammarError::syntax(
+        "Zig standard error requires a literal text format and arguments",
+        format.line,
+    ))
+}
+
 /// The text a format token and its values print.
 fn formatted_print(p: &Parser, format: &Token, values: Vec<Node>) -> Parsed {
     if format.kind != TokenType::Text {
@@ -680,6 +735,23 @@ impl EmitterDialect for Zig {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("PrintError") {
+            let value = field(statement, "value")?;
+            if !value.is("Text") {
+                return Err(GrammarError::new(
+                    "Zig standard error requires literal text",
+                ));
+            }
+            let mut output = value.str("value").unwrap_or_default().to_owned();
+            if statement.flag("newline") == Some(true) {
+                output.push('\n');
+            }
+            let literal = e.escape(&output, Format::None);
+            e.line(&format!(
+                r#"@import("std").debug.print("{{s}}", .{{"{literal}"}});"#
+            ));
+            return Ok(());
+        }
         // A result the program does not use is discarded explicitly.
         if statement.is("Evaluate") {
             let expression = field(statement, "expression")?;

@@ -108,7 +108,7 @@ pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Res
         .flat_map(|procedure| &procedure.code)
         .any(|instruction| match instruction {
             Instruction::HostIo(HostIo::ReadFileBytes | HostIo::WriteFileBytes) => target != "wat",
-            Instruction::PrintErrorText(_) => !matches!(target, "wat" | "jvm"),
+            Instruction::PrintErrorText(_) => !matches!(target, "wat" | "jvm" | "cil"),
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 !super::machine_io::supports(target)
             }

@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine::jasmin_variable;
-use super::machine_managed_io::ManagedAbi;
+use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
 use super::machine_native_io::NativeAbi;
 use super::machine_reader_assembly::{read_arm64, read_gas};
 use super::machine_reader_llvm::read_llvm;
@@ -585,7 +585,24 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
     let write_text_line = format!(r"^{console}WriteLine\(string\)$");
+    let load_text = r#"^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#;
     let mut rules = ManagedAbi::Cil.rules(cil_string);
+    rules.extend(["Write", "WriteLine"].map(|method| {
+        rule(
+            &[
+                exact(CIL_ERROR_STREAM),
+                load_text.to_owned(),
+                exact(&cil_write_error(method)),
+            ],
+            move |m| {
+                let mut value = cil_string(group(&m[1], 1));
+                if method == "WriteLine" {
+                    value.push('\n');
+                }
+                Ok(Some(vec![Some(Instruction::PrintErrorText(value))]))
+            },
+        )
+    }));
     rules.extend(vec![
         rule(&[r"^ldc\.r8 (\S+)$"], |m| {
             Ok(Some(vec![Some(Instruction::PushReal(float(group(
@@ -670,18 +687,12 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
                 &m[0], 1,
             ))))]))
         }),
-        rule(
-            &[
-                r#"^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#,
-                &write_text_line,
-            ],
-            |m| {
-                Ok(Some(vec![
-                    Some(Instruction::PrintText(cil_string(group(&m[0], 1)))),
-                    Some(Instruction::PrintNewline),
-                ]))
-            },
-        ),
+        rule(&[load_text, &write_text_line], |m| {
+            Ok(Some(vec![
+                Some(Instruction::PrintText(cil_string(group(&m[0], 1)))),
+                Some(Instruction::PrintNewline),
+            ]))
+        }),
         fixed(&[&write_line], vec![Instruction::PrintNewline]),
         rule(
             &[r"^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$"],

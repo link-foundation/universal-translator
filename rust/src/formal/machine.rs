@@ -12,7 +12,7 @@ use super::lowering::{
 };
 use super::machine_assembly::{write_arm64, write_gas};
 use super::machine_llvm::write_llvm;
-use super::machine_managed_io::ManagedAbi;
+use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
 use super::machine_native_io::{self, NativeAbi};
 use super::machine_reals::{
     floating_operator, managed_runtime, native_runtime, opposite, real_bits, real_literal,
@@ -500,7 +500,16 @@ fn cil_method(
     if is_main {
         body.push(".entrypoint".into());
     }
-    body.push(format!(".maxstack {}", item.max_depth.max(1)));
+    let minimum_depth = if item
+        .code
+        .iter()
+        .any(|instruction| matches!(instruction, Instruction::PrintErrorText(_)))
+    {
+        2
+    } else {
+        1
+    };
+    body.push(format!(".maxstack {}", item.max_depth.max(minimum_depth)));
     if !locals.is_empty() {
         body.push(format!(".locals init ({})", locals.join(", ")));
     }
@@ -516,7 +525,11 @@ fn cil_method(
                 ManagedAbi::Cil.call("text_value"),
             ]),
             Instruction::PrintTextValue => body.push(ManagedAbi::Cil.call("print_text_value")),
-            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
+            Instruction::PrintErrorText(text) => body.extend([
+                CIL_ERROR_STREAM.into(),
+                format!("ldstr {}", cil_text(text)),
+                cil_write_error("Write"),
+            ]),
             Instruction::HostIo(operation) => body.push(ManagedAbi::Cil.call(operation.name())),
             Instruction::Trap => body.extend(["ldnull", "throw"].map(String::from)),
             Instruction::Comment(text) => {

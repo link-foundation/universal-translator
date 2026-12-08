@@ -70,6 +70,10 @@ fn stream_output(kind: &str, mut output: String, ends_line: bool) -> Node {
         .with("newline", ends_line || trailing_line)
 }
 
+pub(super) fn standard_error_output(output: String, ends_line: bool) -> Node {
+    stream_output("PrintError", output, ends_line)
+}
+
 fn python_text_option<'a>(value: Option<&'a Node>, fallback: &'a str) -> Option<&'a str> {
     match value {
         None => Some(fallback),

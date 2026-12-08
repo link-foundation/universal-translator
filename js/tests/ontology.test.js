@@ -196,6 +196,42 @@ it('preserves Pascal and Fortran diagnostic text streams', () => {
   );
 });
 
+it('preserves literal standard error text in Lean, Zig, and CIL', () => {
+  const { source: reference, sources } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))
+  );
+  const mixed =
+    'console.log("out");\nconsole.error("err");\nprocess.stderr.write("café {raw} 😃\\0");\n';
+  for (const language of ['lean', 'zig', 'cil']) {
+    const read = checkEquivalence(translator, {
+      source: sources[language],
+      from: language,
+      to: 'javascript',
+      translation: reference,
+    });
+    const write = checkEquivalence(translator, {
+      source: mixed,
+      from: 'javascript',
+      to: language,
+    });
+    for (const result of [read, write]) {
+      assert.ok(
+        result.equivalent,
+        `${language}: ${JSON.stringify(result.differences)}`
+      );
+    }
+  }
+  assert.throws(
+    () =>
+      translator.toMeta(sources.zig.replace('Goodbye, World!', '{d}'), 'zig'),
+    /standard error requires a literal text format/u
+  );
+  assert.throws(
+    () => translator.toMeta(sources.cil.replace('get_Error', 'get_Out'), 'cil'),
+    /unknown instruction/u
+  );
+});
+
 it('preserves literal standard error written through native stream arguments', () => {
   const { source: reference, sources } = JSON.parse(
     readFileSync(new URL('../../examples/rosetta/1623.json', import.meta.url))

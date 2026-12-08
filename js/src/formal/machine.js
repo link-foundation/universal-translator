@@ -19,7 +19,12 @@ import {
   nativeHostCalls,
   nativeIoEmitter,
 } from './machine-native-io.js';
-import { managedHostCall, managedHostEntry } from './machine-managed-io.js';
+import {
+  cilErrorStream,
+  cilWriteError,
+  managedHostCall,
+  managedHostEntry,
+} from './machine-managed-io.js';
 import { writeArm64, writeGas } from './machine-assembly.js';
 import { writeLlvm } from './machine-llvm.js';
 import {
@@ -473,6 +478,11 @@ function cilMethod(item, signatures, initializeArguments) {
       `ldstr ${cilText(text)}`,
       'call void [System.Console]System.Console::Write(string)',
     ],
+    'print-error-text': (text) => [
+      cilErrorStream,
+      `ldstr ${cilText(text)}`,
+      cilWriteError('Write'),
+    ],
     'text-value': (text) => [
       `ldstr ${cilText(text)}`,
       managedHostCall('cil', 'text_value'),
@@ -495,7 +505,7 @@ function cilMethod(item, signatures, initializeArguments) {
   };
   const body = [
     ...(isMain ? ['.entrypoint'] : []),
-    `.maxstack ${Math.max(item.maxDepth, 1)}`,
+    `.maxstack ${Math.max(item.maxDepth, item.code.some(([op]) => op === 'print-error-text') ? 2 : 1)}`,
     ...(locals.length ? [`.locals init (${locals.join(', ')})`] : []),
     ...machineTypeComment(item, '//', true),
     ...(hostEntry ? managedHostEntry('cil') : []),

@@ -1,6 +1,11 @@
 import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
 import { exact } from './machine-reader-shared.js';
 
+export const cilErrorStream =
+  'call class [System.Runtime]System.IO.TextWriter [System.Console]System.Console::get_Error()';
+export const cilWriteError = (method) =>
+  `callvirt instance void [System.Runtime]System.IO.TextWriter::${method}(string)`;
+
 export function managedHostCall(target, name) {
   const cil = target === 'cil';
   if (name === 'start') {

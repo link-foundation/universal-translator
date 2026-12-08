@@ -17,6 +17,7 @@ import {
 } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 import { loopControlAction } from '../loop-control.js';
+import { standardErrorOutput } from '../standard-error.js';
 import { commentNode, defaultValues } from './shared.js';
 import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
@@ -132,10 +133,13 @@ const statementParser = (Base) =>
     }
 
     isPrint() {
+      const start = this.is('_root_') && this.is('.', 1) ? 2 : 0;
       return (
-        this.is('IO') &&
-        this.is('.', 1) &&
-        ['println', 'print'].includes(this.peek(2).value)
+        this.is('IO', start) &&
+        this.is('.', start + 1) &&
+        ['println', 'print', 'eprintln', 'eprint'].includes(
+          this.peek(start + 2).value
+        )
       );
     }
 
@@ -143,12 +147,26 @@ const statementParser = (Base) =>
       return this.is('pure') && this.is('(', 1) && this.is(')', 2);
     }
 
-    // IO.println value and IO.print value.
+    // Lean writes literal diagnostics with IO.eprintln and IO.eprint.
     printStatement() {
-      const newline = this.peek(2).value === 'println';
+      if (this.is('_root_')) {
+        this.position += 2;
+      }
+      const token = this.peek(2);
+      const newline = token.value.endsWith('ln');
+      const error = token.value.startsWith('e');
       this.position += 3;
       const value = this.atom();
       this.endStatement();
+      if (error) {
+        if (value.kind !== 'Text') {
+          throw new SyntaxError(
+            'Lean standard error requires literal text',
+            token.line
+          );
+        }
+        return standardErrorOutput(value.value, newline);
+      }
       return node('Print', { value, newline });
     }
 
@@ -620,12 +638,22 @@ const statementEmitter = (Base) =>
       this.depth -= 1;
     }
 
+    errorOutput({ value, newline }) {
+      if (value.kind !== 'Text') {
+        throw new Error('Lean standard error requires literal text');
+      }
+      const method = newline ? 'eprintln' : 'eprint';
+      return this.line(`_root_.IO.${method} ${this.expression(value)}`);
+    }
+
     statement(statement) {
       switch (statement.kind) {
         case 'Print':
           return this.line(
             `IO.${statement.newline ? 'println' : 'print'} ${this.printed(statement.value, 8)}`
           );
+        case 'PrintError':
+          return this.errorOutput(statement);
         case 'Evaluate': {
           // A value nobody reads is bound to _.
           const { expression } = statement;

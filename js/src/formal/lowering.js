@@ -401,7 +401,7 @@ class FunctionLowering {
   }
 
   lowerPrintError({ value, newline }) {
-    if (!['wat', 'jvm'].includes(this.target) || value.kind !== 'Text') {
+    if (!['wat', 'jvm', 'cil'].includes(this.target) || value.kind !== 'Text') {
       throw unsupported('this write to standard error');
     }
     this.emit('print-error-text', value.value + (newline ? '\n' : ''));

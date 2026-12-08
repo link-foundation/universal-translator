@@ -30,7 +30,12 @@ import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
 
 import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
-import { managedHostEntry, managedHostRules } from './machine-managed-io.js';
+import {
+  cilErrorStream,
+  cilWriteError,
+  managedHostEntry,
+  managedHostRules,
+} from './machine-managed-io.js';
 
 import {
   floatingArithmetic,
@@ -496,8 +501,19 @@ function cilRules(parameterCount) {
   const access = (kind, index) =>
     kind.endsWith('arg') ? Number(index) : parameterCount + Number(index);
   const console = 'call void \\[System\\.Console\\]System\\.Console::';
+  const loadText =
+    /^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[\da-f]{2} [\da-f]{2} )*[\da-f]{2} [\da-f]{2}\))$/;
   return [
     ...managedHostRules('cil', cilString),
+    ...['Write', 'WriteLine'].map((method) => [
+      [exact(cilErrorStream), loadText, exact(cilWriteError(method))],
+      (_stream, [, literal]) => [
+        [
+          'print-error-text',
+          cilString(literal) + (method === 'WriteLine' ? '\n' : ''),
+        ],
+      ],
+    ]),
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc\.i8 (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [[/^ldc\.r8 (\S+)$/], ([, value]) => [['push-real', Number(value)]]],
@@ -564,10 +580,7 @@ function cilRules(parameterCount) {
       ([, literal]) => [['print-text', cilString(literal)]],
     ],
     [
-      [
-        /^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$/,
-        new RegExp(`^${console}WriteLine\\(string\\)$`),
-      ],
+      [loadText, new RegExp(`^${console}WriteLine\\(string\\)$`)],
       ([, literal]) => [['print-text', cilString(literal)], ['print-newline']],
     ],
     [[new RegExp(`^${console}WriteLine\\(\\)$`)], () => [['print-newline']]],

@@ -40,6 +40,9 @@ function streamOutput(kind, output, endsLine) {
   });
 }
 
+export const standardErrorOutput = (output, endsLine) =>
+  streamOutput('PrintError', output, endsLine);
+
 function literalPythonPrintArguments(args) {
   const values = [];
   const options = new Map();
