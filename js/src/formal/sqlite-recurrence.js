@@ -14,6 +14,7 @@ import {
 } from '../meta/sql-recurrence.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
+import { readIndexedArray } from './sqlite-indexed-array.js';
 
 const identifier = (parser) => asciiLowercase(parser.expectName());
 
@@ -332,7 +333,7 @@ const countingLoop = (variable, start, end, statements) =>
     body: block(statements),
   });
 
-export function readSqliteRecurrence(parser, nextScalarIndex) {
+export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
   const { line } = parser.expect('with');
   const fail = (message) => {
     throw new SyntaxError(
@@ -342,6 +343,15 @@ export function readSqliteRecurrence(parser, nextScalarIndex) {
   };
   parser.expect('recursive');
   const seed = cte(parser, fail);
+  if (
+    seed.table === 'ut_fill' &&
+    seed.columns.length === 2 &&
+    seed.columns[0] === 'ut_position' &&
+    parser.is('select')
+  ) {
+    markIndexed();
+    return readIndexedArray(parser, seed.names[1], fail);
+  }
   if (seed.columns.length === 1) {
     return countedOutput(parser, seed, fail);
   }

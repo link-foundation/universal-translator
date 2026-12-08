@@ -971,7 +971,8 @@ pub fn unsupported_concepts(
         && route.ways.is_empty()
         && present.contains("non-query-program")
         && (super::sqlite_recurrence::plans(meta).is_some()
-            || super::sqlite_recurrence::plan_counted_output(meta).is_some());
+            || super::sqlite_recurrence::plan_counted_output(meta).is_some()
+            || super::sqlite_indexed_array::plan(meta).is_some());
     present
         .into_iter()
         .filter_map(|term| {

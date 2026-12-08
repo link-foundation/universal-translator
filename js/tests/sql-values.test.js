@@ -33,6 +33,53 @@ const native = (command, source, input) =>
     })
   );
 
+const indexedSource = readFileSync(
+  new URL(
+    '../../experiments/issue-57-session/sqlite-indexed-array.js',
+    import.meta.url
+  ),
+  'utf8'
+);
+
+describe('SQLite indexed recurrences', () => {
+  it('recovers the array fill, scoped counters, updates and guarded scan from executable SQL', () => {
+    const result = checkEquivalence(translator, {
+      source: indexedSource,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /json_insert\(/u);
+    assert.match(result.translation, /json_set\(/u);
+    for (const invalid of [
+      result.translation.replace('ORDER BY "item" ASC', 'ORDER BY "item" DESC'),
+      result.translation.replace('"cell" < 4', '"cell" < 3'),
+      `${result.translation}SELECT 99;`,
+    ]) {
+      assert.notEqual(invalid, result.translation);
+      assert.throws(
+        () => translator.toMeta(invalid, 'sql'),
+        /indexed.*recurrence/iu
+      );
+    }
+  });
+
+  it('rejects unproven indices, unsafe arithmetic and nonterminating transitions', () => {
+    for (const source of [
+      indexedSource.replace('while (cell < 4)', 'while (cell < 5)'),
+      indexedSource.replace('cell = cell - 4 + pass', 'cell = pass - 1'),
+      indexedSource.replace('cell = cell + 1', 'cell = cell + 0'),
+      indexedSource.replace(
+        'cells[cell] * 2',
+        'cells[cell] * 9007199254740991'
+      ),
+      indexedSource.replace('cell = cell + 1', 'cell = cells[cell]'),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
 describe('SQLite script output', () => {
   it('round trips literal rows as line output and preserves their text', () => {
     const sql =

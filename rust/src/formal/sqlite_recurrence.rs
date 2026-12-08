@@ -386,6 +386,16 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("with")?;
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
+    if seed.table == "ut_fill"
+        && seed.columns.len() == 2
+        && seed.columns[0] == "ut_position"
+        && parser.is("select")
+    {
+        parser
+            .state::<super::sqlite_indexed_array::IndexedArrayRead>()
+            .0 = true;
+        return super::sqlite_indexed_array::read(parser, seed.names[1].clone(), &fail);
+    }
     if seed.columns.len() == 1 {
         return counted_output(parser, &seed, &fail);
     }

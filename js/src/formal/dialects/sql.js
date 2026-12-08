@@ -11,11 +11,13 @@ import {
   planSqliteCountedOutput,
   planSqliteRecurrences,
 } from '../../meta/sql-recurrence.js';
+import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
+import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import {
   readSqliteRecurrence,
   writeSqliteCountedOutput,
@@ -399,9 +401,21 @@ function scriptProjection(projection) {
 const parser = (Base) =>
   class SqlParser extends Base {
     scalarQueries = 0;
+    indexedArray = false;
 
     program() {
       const program = super.program();
+      if (
+        this.indexedArray &&
+        program.items.filter(
+          ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+        ).length !== 4
+      ) {
+        throw new SyntaxError(
+          'An indexed SQLite recurrence must be the only query in its script',
+          1
+        );
+      }
       if (program.items.filter((item) => item.kind === 'Function').length > 1) {
         throw new SyntaxError(
           'SQL accepts one closed recursive query per script',
@@ -457,7 +471,13 @@ const parser = (Base) =>
         return super.item();
       }
       if (this.is('with')) {
-        return readSqliteRecurrence(this, () => this.scalarQueries++);
+        return readSqliteRecurrence(
+          this,
+          () => this.scalarQueries++,
+          () => {
+            this.indexedArray = true;
+          }
+        );
       }
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();
@@ -580,6 +600,11 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
+      const indexedArray = planIndexedArray(program);
+      if (indexedArray) {
+        this.lines.push(writeIndexedArray(indexedArray, identifier));
+        return `${this.lines.join('\n')}\n`;
+      }
       const recurrences = planSqliteRecurrences(program);
       if (recurrences) {
         for (const recurrence of recurrences) {

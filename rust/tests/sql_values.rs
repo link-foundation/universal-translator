@@ -5,6 +5,61 @@ use universal_translator::meta::{rewrite, same_meaning};
 use universal_translator::natural::{check_text, natural_language_ids};
 use universal_translator::{Mode, Options, Translator, check_equivalence, reconstruct_concrete};
 
+const INDEXED: &str = include_str!("../../experiments/issue-57-session/sqlite-indexed-array.js");
+
+#[test]
+fn sqlite_indexed_recurrence_recovers_array_updates_and_ordered_selection() {
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (INDEXED, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("json_insert("));
+    assert!(result.translation.contains("json_set("));
+    for invalid in [
+        result
+            .translation
+            .replace("ORDER BY \"item\" ASC", "ORDER BY \"item\" DESC"),
+        result
+            .translation
+            .replacen("\"cell\" < 4", "\"cell\" < 3", 1),
+        format!("{}SELECT 99;", result.translation),
+    ] {
+        assert_ne!(invalid, result.translation);
+        assert!(
+            translator
+                .to_meta(&invalid, "sql")
+                .unwrap_err()
+                .to_string()
+                .to_lowercase()
+                .contains("indexed")
+        );
+    }
+}
+
+#[test]
+fn sqlite_indexed_recurrence_needs_safe_indices_values_and_termination() {
+    let translator = Translator::new();
+    for (old, new) in [
+        ("while (cell < 4)", "while (cell < 5)"),
+        ("cell = cell - 4 + pass", "cell = pass - 1"),
+        ("cell = cell + 1", "cell = cell + 0"),
+        ("cells[cell] * 2", "cells[cell] * 9007199254740991"),
+        ("cell = cell + 1", "cell = cells[cell]"),
+    ] {
+        let unsafe_source = INDEXED.replace(old, new);
+        assert!(
+            translator
+                .translate(&unsafe_source, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
+
 #[test]
 fn sqlite_scalar_recurrences_keep_independent_state_and_script_order() {
     let translator = Translator::new();

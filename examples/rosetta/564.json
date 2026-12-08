@@ -12,6 +12,7 @@
     "python": "opened = [0] * 101\nfor stride in range(1, 101):\n    for door in range(stride, 101, stride):\n        opened[door] = 1 - opened[door]\nfor door in range(1, 101):\n    if opened[door] == 1:\n        print(door)\n",
     "ruby": "for root in 1..10\n  puts root * root\nend\n",
     "rust": "fn main() {\n    let mut opened = [0; 101];\n    for pass in 1..101 {\n        let mut door = pass;\n        while door <= 100 {\n            opened[door] = 1 - opened[door];\n            door += pass;\n        }\n    }\n    for door in 1..101 {\n        if opened[door] == 1 {\n            println!(\"{}\", door);\n        }\n    }\n}\n",
+    "sql": "WITH RECURSIVE initial(ordinal, root) AS (\n  VALUES (0, 1)\n), roots(ordinal, root) AS (\n  SELECT ordinal, root FROM initial\n  UNION ALL\n  SELECT ordinal + 1, root + 1 FROM roots WHERE root <= 10\n)\nSELECT root * root FROM roots WHERE root <= 10 ORDER BY ordinal;\n",
     "swift": "for root in 1...10 {\n    print(root * root)\n}\n",
     "typescript": "for (let root: number = 1; root <= 10; ++root) {\n    console.log(root * root);\n}\n",
     "ada": "with Ada.Text_IO; use Ada.Text_IO;\n\nprocedure Main is\n   package Decimal_IO is new Integer_IO (Long_Long_Integer);\n   use Decimal_IO;\n   Root : Long_Long_Integer := 1;\nbegin\n   while Root <= 10 loop\n      Put (Root * Root, 0);\n      New_Line;\n      Root := Root + 1;\n   end loop;\nend Main;\n",

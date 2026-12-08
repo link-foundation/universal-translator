@@ -13,6 +13,7 @@ include = [
     "/examples/programs/**",
     "/examples/rosetta/fizzbuzz/**",
     "/examples/rosetta/564.json",
+    "/experiments/issue-57-session/sqlite-indexed-array.js",
     "/examples/texts/growing-text.js",
     "/examples/layout/**",
     "/examples/rules/**",

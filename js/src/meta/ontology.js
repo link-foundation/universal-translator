@@ -21,6 +21,7 @@ import {
   planSqliteCountedOutput,
   planSqliteRecurrences,
 } from './sql-recurrence.js';
+import { planIndexedArray } from './sqlite-indexed-array.js';
 
 const sourceOf = (file) => {
   const source = ontologySources[file];
@@ -781,7 +782,9 @@ export function unsupportedConcepts(meta, target, route = {}) {
     target === 'sql' &&
     !route.ways?.length &&
     present.has('non-query-program') &&
-    (planSqliteRecurrences(meta) || planSqliteCountedOutput(meta));
+    (planSqliteRecurrences(meta) ||
+      planSqliteCountedOutput(meta) ||
+      planIndexedArray(meta));
   for (const term of present) {
     if (
       sqliteRecurrence &&

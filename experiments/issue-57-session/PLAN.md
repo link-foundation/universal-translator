@@ -369,11 +369,13 @@ query-local state, script order and native output. Swift 1 still needs native
 verification.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-sequence.log.gz)
 
-The pinned 100 doors contract runs 121 of 123 textual targets and both
+The pinned 100 doors contract runs 122 of 123 textual targets and both
 binaries with JavaScript and Rust. Its additional targets have independent
-sources and full round-trip evidence in the native loop shard. SQLite still
-needs to emit the canonical simulation. Swift 1 needs native execution.
+sources and full round-trip evidence in the native loop shard. SQLite executes
+the indexed array updates and recovers the simulation from the query. Swift 1
+needs native execution.
 The complete catalog gate still has 1,792 incomplete tasks.
 [Formal targets](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-formal-targets.log.gz) ·
 [ECMAScript 5](../../docs/case-studies/issue-57/data/2026-12-07-continuation/es5-filled-arrays.log.gz) ·
-[Machine and managed targets](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-machine-targets.log.gz)
+[Machine and managed targets](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-machine-targets.log.gz) ·
+[SQLite](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-indexed-array.log.gz)
