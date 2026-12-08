@@ -10,8 +10,8 @@ use super::languages::{
     Blocks, EntryPoint, ForwardDeclarations, IntegerDivision, Syntax, language_syntax,
 };
 use super::numbers::{
-    GML_PRECEDENCE_STEP, approximate_number, gml_precedence, number_text, rust_type, symbol,
-    with_real_operands,
+    GML_PRECEDENCE_STEP, approximate_number, gml_precedence, needs_binary64_operands, number_text,
+    rust_type, symbol, with_binary64_operands, with_real_operands,
 };
 use super::power::write_power;
 use super::stepped_range::{
@@ -167,6 +167,7 @@ pub(crate) struct Emitter {
     pub(crate) sql_value_name: String,
     /// The name of the routine that writes a real as a text.
     pub(crate) real_printer: String,
+    pub(crate) binary64_name: String,
     pub(crate) text_builder: String,
     pub(crate) built_text: bool,
     pub(crate) runtime_operations: Vec<(&'static str, String)>,
@@ -236,6 +237,7 @@ impl Emitter {
             objpak_name: String::new(),
             sql_value_name: String::new(),
             real_printer: String::new(),
+            binary64_name: String::new(),
             text_builder: String::new(),
             built_text: false,
             runtime_operations: Vec::new(),
@@ -623,6 +625,8 @@ impl Emitter {
     }
 
     pub(crate) fn base_binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
+        let binary64 = with_binary64_operands(expression, &self.syntax);
+        let expression = binary64.as_ref().unwrap_or(expression);
         if expression.str("operator") == Some("power") {
             return write_power(self, expression, parent);
         }
@@ -1078,6 +1082,7 @@ impl Emitter {
         let plain_division = self.plain_division(value);
         if let Some(compound) = compound
             && plain_division
+            && !needs_binary64_operands(value, &self.syntax)
             && self.syntax.compound_assignment
             && value.is("Binary")
             && value

@@ -1,5 +1,12 @@
 const zero = 0.0;
 console.log(0.1 + 0.2);
+console.log(1.0e16 + 1.0 - 1.0e16);
+const equal = 0.1 + 0.2 === 0.3;
+if (equal) {
+  console.log(1);
+} else {
+  console.log(0);
+}
 console.log(1.0e-6);
 console.log(1.0e-7);
 console.log(1.0e20);

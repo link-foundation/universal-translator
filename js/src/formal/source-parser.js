@@ -2,7 +2,7 @@
 import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
-import { realPrintingSource } from './real-printing.js';
+import { binary64Source, realPrintingSource } from './real-printing.js';
 import {
   assertCompleteRandomDraws,
   completeDrawLanguages,
@@ -26,7 +26,8 @@ export function parseSource(source, syntax, LanguageParser) {
   ]);
   const sqlLibrary = sqlValueSource(runtimeOperations.source, syntax);
   const realLibrary = realPrintingSource(sqlLibrary.source, syntax);
-  const rangeLibrary = rangeRuntimeSource(realLibrary.source, syntax);
+  const binary64 = binary64Source(realLibrary.source, syntax);
+  const rangeLibrary = rangeRuntimeSource(binary64.source, syntax);
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
@@ -79,6 +80,9 @@ export function parseSource(source, syntax, LanguageParser) {
   if (realLibrary.bindings.length) {
     tree.realPrintingBindings = realLibrary.bindings;
   }
+  if (binary64.bindings.length) {
+    tree.binary64Bindings = binary64.bindings;
+  }
   if (textLibrary.bindings.length) {
     tree.textBuildingBindings = textLibrary.bindings;
   }
@@ -97,6 +101,7 @@ export function parseSource(source, syntax, LanguageParser) {
         ...runtimeOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
+        ...binary64.definitions,
         ...rangeLibrary.definitions,
         ...textLibrary.definitions,
       ].some(
@@ -109,6 +114,7 @@ export function parseSource(source, syntax, LanguageParser) {
       [library, undefined],
       [sqlLibrary, 'sqlValueLibrary'],
       [realLibrary, 'realPrintingLibrary'],
+      [binary64, 'binary64Library'],
       [textLibrary, 'textBuildingLibrary'],
       [runtimeOperations, 'textOperationLibrary'],
       [rangeLibrary, 'steppedRangeLibrary'],

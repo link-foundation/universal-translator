@@ -15,6 +15,9 @@ static ROUTINES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
         .expect("real printing runtime data")
 });
 
+const BINARY64_NAME: &str = "ut_binary64";
+const BINARY64_ROUTINE: &str = "d-binary64";
+
 /// The name the routine has unless the program has a name like it.
 fn base_name(id: &str) -> Option<&'static str> {
     match id {
@@ -22,7 +25,7 @@ fn base_name(id: &str) -> Option<&'static str> {
         "pascal" => Some("RealText"),
         "ada" => Some("Real_Text"),
         "lean" => Some("realText"),
-        "cpp" => Some("ut_real_text"),
+        "cpp" | "d" => Some("ut_real_text"),
         _ => None,
     }
 }
@@ -65,6 +68,13 @@ pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
         ROUTINES.get(syntax.id),
         base_name(syntax.id),
     )
+}
+
+pub(crate) fn prepare_binary64_source(source: &str, syntax: &Syntax) -> LibrarySource {
+    let routine = (syntax.id == "d")
+        .then(|| ROUTINES.get(BINARY64_ROUTINE))
+        .flatten();
+    find_runtime(source, syntax, routine, Some(BINARY64_NAME))
 }
 
 pub(super) fn find_runtime(
@@ -234,6 +244,11 @@ pub(crate) fn validate(tree: &Node, syntax: &Syntax) -> Result<()> {
 }
 
 pub(crate) fn recognize(mut program: Node, settings: &Settings) -> Node {
+    let binary64 = program.texts("binary64Bindings");
+    if !binary64.is_empty() {
+        program.remove("binary64Bindings");
+        program = unwrap_binary64(program, &binary64);
+    }
     let bindings = program.texts("realPrintingBindings");
     if bindings.is_empty() {
         return program;
@@ -245,6 +260,48 @@ pub(crate) fn recognize(mut program: Node, settings: &Settings) -> Node {
     }
 }
 
+fn unwrap_binary64(program: Node, bindings: &[String]) -> Node {
+    rewrite(program, |current| {
+        if current.is("Call")
+            && current
+                .str("callee")
+                .is_some_and(|callee| bindings.iter().any(|name| name == callee))
+            && current.nodes("arguments").len() == 1
+        {
+            return current.nodes("arguments")[0].clone();
+        }
+        current
+    })
+}
+
+pub(crate) fn validate_binary64(tree: &Node) -> Result<()> {
+    let bindings = tree.texts("binary64Bindings");
+    if bindings.is_empty() {
+        return Ok(());
+    }
+    let used = names_of(&unwrap_binary64(tree.clone(), &bindings), str::to_owned);
+    if bindings.iter().any(|binding| used.contains(binding)) {
+        return Err(GrammarError::new(
+            "D binary64 routine is redefined or used as a value",
+        ));
+    }
+    Ok(())
+}
+
+fn plain(name: &str) -> String {
+    name.to_lowercase().replace('_', "")
+}
+
+fn unused_name(base: &str, used: &HashSet<String>) -> String {
+    let mut name = base.to_owned();
+    let mut count = 2;
+    while used.contains(&plain(&name)) {
+        name = format!("{base}{count}");
+        count += 1;
+    }
+    name
+}
+
 /// The routine gets a name no name of the program is written as: a target
 /// spells `realText` in its own convention (real_text, Real_Text), so the
 /// names are compared without their capitals and underscores.
@@ -252,15 +309,11 @@ pub(crate) fn prepare_emitter(e: &mut Emitter, program: &Node) {
     let Some(base) = base_name(e.id()) else {
         return;
     };
-    let plain = |name: &str| name.to_lowercase().replace('_', "");
     let used = names_of(program, plain);
-    let mut name = base.to_owned();
-    let mut count = 2;
-    while used.contains(&plain(&name)) {
-        name = format!("{base}{count}");
-        count += 1;
+    e.real_printer = unused_name(base, &used);
+    if e.id() == "d" {
+        e.binary64_name = unused_name(BINARY64_NAME, &used);
     }
-    e.real_printer = name;
 }
 
 fn routine_name(e: &Emitter) -> Option<String> {
@@ -313,9 +366,20 @@ pub(crate) fn routine_lines(e: &Emitter) -> Vec<String> {
         .collect()
 }
 
+pub(crate) fn materialize_binary64(e: &mut Emitter, operand: &Node) -> Result<String> {
+    e.uses.insert(BINARY64_ROUTINE);
+    let written = e.expression(operand)?;
+    Ok(format!("{}({written})", e.binary64_name))
+}
+
 /// These targets define a routine before the functions that call it.
 pub(crate) fn prelude(e: &Emitter, lines: &mut Vec<String>) {
-    if !matches!(e.id(), "pascal" | "lean" | "cpp") {
+    if e.uses.contains(BINARY64_ROUTINE) {
+        let routine = ROUTINES[BINARY64_ROUTINE].replace("$TEXT$", &e.binary64_name);
+        lines.extend(routine.lines().map(str::to_owned));
+        lines.push(String::new());
+    }
+    if !matches!(e.id(), "pascal" | "lean" | "cpp" | "d") {
         return;
     }
     let routine = routine_lines(e);

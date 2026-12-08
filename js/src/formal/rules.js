@@ -38,7 +38,10 @@ import {
   recognizeNativeText,
 } from './text-building.js';
 import { recognizeSteppedRanges } from './stepped-range.js';
-import { recognizeRealPrinting as unwrapRealPrinting } from './real-printing.js';
+import {
+  recognizeBinary64,
+  recognizeRealPrinting as unwrapRealPrinting,
+} from './real-printing.js';
 import { lowerTextRepetition } from './text-repetition.js';
 import { raiseBufferedGmlLines } from './gml-output.js';
 import { lowerJavaStringBuilders } from './java-string-builders.js';
@@ -519,7 +522,7 @@ function recognizeRealPrinting(program, settings) {
     languageSyntax(settings.from).id === 'cpp'
       ? recognizePrint(program, settings)
       : program;
-  return unwrapRealPrinting(parsed, settings);
+  return unwrapRealPrinting(recognizeBinary64(parsed), settings);
 }
 
 // `str(total)` printed or joined to a text converts only what printing and

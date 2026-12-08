@@ -173,3 +173,5 @@ Preserve byte-counted LLVM standard error writes, including Unicode fragments wi
 Preserve byte-counted standard error writes in NASM, GNU x86-64 assembly and AArch64. Verify the static address, byte range and native host binding when lifting these programs.
 
 Preserve private array fill counters in ECMAScript 5 and resolve Scala array indexing from parameter types. Expand native and controlled-language Sum of squares coverage to 100 textual targets and two binary formats.
+
+Preserve shortest decimal output and binary64 arithmetic operands in D. Verify the independent D Sum of squares fixture against both translators and GDC.

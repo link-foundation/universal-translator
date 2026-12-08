@@ -15,36 +15,38 @@ const names = {
   ada: 'Real_Text',
   lean: 'realText',
   cpp: 'ut_real_text',
+  d: 'ut_real_text',
 };
+const binary64Name = 'ut_binary64';
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 
 // The routine in a source text: its comment line and its heading, at any
 // indentation, with the name it has there.
-function declarations(id) {
-  const [comment, heading] = routines[id].split('\n');
+function declarations(routine, name) {
+  const [comment, heading] = routine.split('\n');
   const [before] = heading.split('$TEXT$');
   return new RegExp(
-    `^[ \\t]*${escaped(comment)}\\r?\\n[ \\t]*${escaped(before)}(${names[id]}[0-9]*)\\b`,
+    `^[ \\t]*${escaped(comment)}\\r?\\n[ \\t]*${escaped(before)}(${name}[0-9]*)\\b`,
     'gmu'
   );
 }
 
 // Blank out each routine the writer emitted, so that the parser reads the
 // program alone, and tell which names call it.
-export function realPrintingSource(source, syntax) {
+function runtimeSource(source, syntax, routine, name) {
   const bindings = [];
   const definitions = [];
   let masked = source;
-  if (routines[syntax.id]) {
-    for (const match of source.matchAll(declarations(syntax.id))) {
+  if (routine) {
+    for (const match of source.matchAll(declarations(routine, name))) {
       if (!topLevel(source, match.index, syntax)) {
         continue;
       }
       const end = libraryEnd(
         source,
         match.index,
-        routines[syntax.id].replaceAll('$TEXT$', match[1]),
+        routine.replaceAll('$TEXT$', match[1]),
         syntax
       );
       if (end === undefined) {
@@ -61,6 +63,15 @@ export function realPrintingSource(source, syntax) {
     }
   }
   return { source: masked, bindings, definitions };
+}
+
+export function realPrintingSource(source, syntax) {
+  return runtimeSource(source, syntax, routines[syntax.id], names[syntax.id]);
+}
+
+export function binary64Source(source, syntax) {
+  const routine = syntax.id === 'd' ? routines['d-binary64'] : undefined;
+  return runtimeSource(source, syntax, routine, binary64Name);
 }
 
 // The names of a program as one spelling: Fortran, Pascal and Ada do not
@@ -89,6 +100,36 @@ export function namesOf(program, spelled) {
     }
   });
   return used;
+}
+
+export function recognizeBinary64(program) {
+  const { binary64Bindings, ...rest } = program;
+  if (!binary64Bindings?.length) {
+    return program;
+  }
+  const bindings = new Set(binary64Bindings);
+  const read = rewrite(rest, (current) =>
+    current.kind === 'Call' &&
+    bindings.has(current.callee) &&
+    current.arguments.length === 1
+      ? current.arguments[0]
+      : current
+  );
+  const used = namesOf(read, (name) => name);
+  if (binary64Bindings.some((name) => used.has(name))) {
+    throw new Error('D binary64 routine is redefined or used as a value');
+  }
+  return read;
+}
+
+const plain = (name) => name.toLowerCase().replaceAll('_', '');
+
+function unusedName(base, used) {
+  let name = base;
+  for (let count = 2; used.has(plain(name)); count += 1) {
+    name = `${base}${count}`;
+  }
+  return name;
 }
 
 // `print *, real_text(ratio)` prints the real `ratio`: the routine is how the
@@ -158,13 +199,11 @@ export const withRealPrinting = (Base) =>
       if (!base) {
         return;
       }
-      const plain = (name) => name.toLowerCase().replaceAll('_', '');
       const used = namesOf(program, plain);
-      let name = base;
-      for (let count = 2; used.has(plain(name)); count += 1) {
-        name = `${base}${count}`;
+      this.realPrinter = unusedName(base, used);
+      if (this.id === 'd') {
+        this.binary64Name = unusedName(binary64Name, used);
       }
-      this.realPrinter = name;
     }
 
     program(program) {
@@ -202,10 +241,24 @@ export const withRealPrinting = (Base) =>
         .split('\n');
     }
 
+    materializeBinary64(operand) {
+      this.uses.add('d-binary64');
+      return `${this.binary64Name ?? binary64Name}(${this.expression(operand)})`;
+    }
+
     // These targets define a routine before the functions that call it.
     prelude(program) {
       const lines = super.prelude(program);
-      if (['pascal', 'lean', 'cpp'].includes(this.id)) {
+      if (this.uses.has('d-binary64')) {
+        lines.push(
+          ...routines['d-binary64']
+            .replaceAll('$TEXT$', this.binary64Name ?? binary64Name)
+            .trimEnd()
+            .split('\n'),
+          ''
+        );
+      }
+      if (['pascal', 'lean', 'cpp', 'd'].includes(this.id)) {
         const routine = this.realPrinterLines();
         if (routine.length) {
           lines.push(...routine, '');

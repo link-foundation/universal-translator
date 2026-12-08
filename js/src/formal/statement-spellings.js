@@ -99,7 +99,7 @@ export const printers = {
 printers.nim = (emitter, { parts, newline }) =>
   `${newline ? 'echo ' : 'stdout.write('}${parts.map((part) => emitter.expression(part)).join(', ')}${newline ? '' : ')'}`;
 printers.d = (emitter, { parts, newline }) =>
-  `${newline ? 'writeln' : 'write'}(${parts.map((part) => emitter.expression(part)).join(', ')});`;
+  `${newline ? 'writeln' : 'write'}(${parts.map((part) => emitter.printed(part)).join(', ')});`;
 printers.typescript = printers.javascript;
 printers.scala = printers.kotlin;
 printers.groovy = printers.kotlin;

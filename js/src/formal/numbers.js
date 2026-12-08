@@ -270,6 +270,42 @@ export function withRealOperands(expression, syntax) {
   };
 }
 
+// D can evaluate constant operands and intermediate expressions at a higher
+// precision than double. Pass these operands through a double ABI boundary.
+const binary64Kinds = new Set(['Number', 'Unary', 'Binary', 'ToReal']);
+const binary64Operand = (operand) =>
+  binary64Kinds.has(operand.kind) && isReal(operand);
+
+export function needsBinary64Operands(expression, syntax) {
+  return (
+    syntax.id === 'd' &&
+    expression.kind === 'Binary' &&
+    (arithmetic.has(expression.operator) ||
+      comparisons.has(expression.operator) ||
+      expression.operator === 'power') &&
+    (binary64Operand(expression.left) || binary64Operand(expression.right))
+  );
+}
+
+function binary64Operands(expression, syntax) {
+  if (syntax.id !== 'd' || expression.kind !== 'Binary') {
+    return expression;
+  }
+  const converted = withRealOperands(expression, syntax);
+  if (!needsBinary64Operands(converted, syntax)) {
+    return converted;
+  }
+  const materialize = (operand) =>
+    binary64Operand(operand)
+      ? { kind: 'Binary64Operand', operand, type: 'real' }
+      : operand;
+  return {
+    ...converted,
+    left: materialize(converted.left),
+    right: materialize(converted.right),
+  };
+}
+
 // The first value of a real variable: an integer literal is written as a
 // real literal, and another integer expression is converted where the
 // language would otherwise give the variable an integer type.
@@ -304,7 +340,13 @@ export const withReals = (Base) =>
       if (expression.kind === 'ToReal') {
         return this.toReal(expression.operand, parent);
       }
-      return super.expression(expression, parent);
+      if (expression.kind === 'Binary64Operand') {
+        return this.materializeBinary64(expression.operand);
+      }
+      return super.expression(
+        binary64Operands(expression, this.syntax),
+        parent
+      );
     }
 
     number(expression, parent) {

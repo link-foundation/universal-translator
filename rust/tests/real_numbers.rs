@@ -57,6 +57,24 @@ fn round_trips_real_functions_comparisons_and_remainder() {
 }
 
 #[test]
+fn d_materializes_binary64_operands_before_the_next_operation() {
+    let source = include_str!("../../examples/printing/real-binary64-edges.js");
+    let written = translate(source, "javascript", "d");
+    assert!(written.contains("ut_real_text(ut_binary64(0.1) + ut_binary64(0.2))"));
+    assert!(written.contains("ut_binary64(ut_binary64(10000000000000000.0)"));
+    read_back(source, "d");
+
+    let source = "function utBinary64(value) { return value * 2.0; }
+let total = 0.1;
+total = total + 0.2;
+console.log(utBinary64(total));";
+    let written = translate(source, "javascript", "d");
+    assert!(written.contains("static double ut_binary642(double value)"));
+    assert!(written.contains("total = total + ut_binary642(0.2);"));
+    read_back(source, "d");
+}
+
+#[test]
 fn reads_real_elements_from_initializers_and_indexed_writes() {
     let example = include_str!("../../examples/programs/real-array.js");
     let filled = "const measurements = Array(3).fill(1.25);\nconsole.log(measurements[2]);\n";

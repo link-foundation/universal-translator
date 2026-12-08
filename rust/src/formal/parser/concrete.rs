@@ -57,6 +57,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let (sql_library, between_bindings, in_bindings) =
         crate::formal::sql_values::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
+    let binary64 = crate::formal::real_printing::prepare_binary64_source(source, syntax);
     let text_library = crate::formal::text_building::prepare_source(source, syntax);
     let runtime_operations =
         crate::formal::runtime_operations::prepare_source(source, syntax, &text_library.bindings);
@@ -67,6 +68,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .iter()
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
+        .chain(&binary64.definitions)
         .chain(&text_library.definitions)
         .chain(&runtime_operations.definitions)
         .chain(&range_library.definitions)
@@ -122,6 +124,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     if !real_library.bindings.is_empty() {
         tree.set("realPrintingBindings", real_library.bindings.clone());
     }
+    if !binary64.bindings.is_empty() {
+        tree.set("binary64Bindings", binary64.bindings.clone());
+    }
     if !text_library.bindings.is_empty() {
         tree.set("textBuildingBindings", text_library.bindings.clone());
     }
@@ -133,6 +138,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     }
     crate::formal::sql_values::validate_bindings(&tree)?;
     crate::formal::real_printing::validate(&tree, syntax)?;
+    crate::formal::real_printing::validate_binary64(&tree)?;
     if syntax.id == "objc" {
         objpak::validate_entries(&tree)?;
     }
@@ -146,6 +152,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             (&library, "objpakLibrary"),
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
+            (&binary64, "binary64Library"),
             (&text_library, "textBuildingLibrary"),
             (&runtime_operations, "textOperationLibrary"),
             (&range_library, "steppedRangeLibrary"),

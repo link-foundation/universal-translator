@@ -1407,3 +1407,25 @@ Both readers rejected an ECMAScript 5 array fill when another function used the 
 The contract applies the same five vectors to 29 native textual targets. Each engine compiles or interprets its generated programs, reads the independent programs back, and checks their output and recursive ontology. Native WebAssembly and JVM binary references also pass in both engines. Both engines also passed all 71 controlled profiles in both directions. The independent surface programs use a reverse traversal. Using one-word sample names preserves their bindings across controlled-language and JavaScript read-back. The inventory still lists 23 missing textual targets for this task. [Native matrix](data/2026-12-07-continuation/sum-of-squares-native.log.gz) · [Controlled matrix](data/2026-12-07-continuation/sum-of-squares-controlled.log.gz) · [Fixture instructions](../../../examples/rosetta/README.md#sum-of-squares)
 
 The hosted checks on `ba288030` rejected the stale parity fingerprint for `machine-native-io.js` in Rust at log lines 721–734 and in two Bun tests. The JVM and .NET job also spent its 420-second install budget unpacking unrelated packages and stopped at `r-base-core` at lines 662–668. The regenerated inventory passes locally. The JVM and .NET job now uses a Scala and Groovy archive mode and skips the system packages. The rerun on `a937813f` reached 3,080 passing Bun tests and identified two workflow assertions that still expected the old archive step name and unindented fetches. The repaired assertions check all five fetches and exercise the two-archive mode with stubs. [Archived failure excerpts](data/2026-12-07-continuation/48088259236-translation-checks.log.gz) · [Bun failure and local regression](data/2026-12-07-continuation/native-archives-ci.log.gz) · [Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/48091474253/job/147572894925)
+
+### D binary64 operands and decimal output
+
+GDC printed the D Sum of squares mixed vector as `17.8281` because `writeln`
+uses a shorter default format. The portable formatter searches for the shortest
+decimal that round-trips to the same binary64 value and uses the existing
+notation boundaries. It preserves negative zero, infinities and NaN. Both
+readers recognize the exact formatter as part of output and keep the original
+numbers in the recursive program.
+
+With the formatter alone, the D program still printed `0.3` for `0.1 + 0.2`.
+The D specification allows extra precision during constant evaluation. The
+GDC reproduction gives `0.29999999999999999` with decimal literals and with
+explicit double casts. It gives `0.30000000000000004` when each operand goes
+through a non-inlined double function. A nested addition and subtraction also
+needs the intermediate rounded to double. Both emitters use this boundary for
+real literals and nested real operands, and both readers remove it only after
+matching its definition. [D floating-point specification](https://dlang.org/spec/float.html#fp_const_folding) · [Native reproduction and tests](data/2026-12-07-continuation/d-binary64.log.gz)
+
+The independently written D traversal passed all five Sum of squares vectors
+against both translators and GDC. The contract now has 101 textual references
+and both binary formats. [Native D and binary verification](data/2026-12-07-continuation/sum-of-squares-d.log.gz)

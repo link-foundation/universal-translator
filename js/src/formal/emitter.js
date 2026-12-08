@@ -100,6 +100,7 @@ import {
   realValue,
   slashIsReal,
   withRealOperands,
+  needsBinary64Operands,
   withReals,
 } from './numbers.js';
 
@@ -930,6 +931,7 @@ class BaseEmitter {
     if (
       compound &&
       plainDivision &&
+      !needsBinary64Operands(value, this.syntax) &&
       this.syntax.compoundAssignment !== false &&
       value.kind === 'Binary' &&
       value.left.kind === 'Name' &&

@@ -356,7 +356,7 @@ impl Emitter {
             "nim" | "d" => {
                 let pieces = parts
                     .iter()
-                    .map(|part| self.expression(part))
+                    .map(|part| super::real_printing::printed(self, part, 0.0))
                     .collect::<Result<Vec<_>>>()?
                     .join(", ");
                 match (self.id(), newline) {

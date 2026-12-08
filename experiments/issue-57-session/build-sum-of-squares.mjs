@@ -239,6 +239,35 @@ ${calls(
 )}
 `;
 
+const realPrinting = JSON.parse(
+  await readFile(
+    new URL('../../data/runtime/real-printing.json', import.meta.url),
+    'utf8'
+  )
+);
+const d = `import std.stdio;
+
+${realPrinting.d.replaceAll('$TEXT$', 'ut_real_text')}
+double squaredLength(double[] vector) {
+    double result = 0.0;
+    auto offset = vector.length;
+    while (offset > 0) {
+        offset -= 1;
+        double coordinate = vector[offset];
+        result = coordinate * coordinate + result;
+    }
+    return result;
+}
+
+void main() {
+${calls(
+  (vector) => `[${vector}]`,
+  (value) => `    writeln(ut_real_text(${value}));`,
+  (name, literal) => `    double[] ${name} = ${literal};`
+)}
+}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -254,6 +283,7 @@ const sources = {
   nim,
   julia,
   groovy,
+  d,
 };
 
 for (const version of ['2', '3.5', '3.12', '3.13']) {

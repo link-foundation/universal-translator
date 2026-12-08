@@ -953,3 +953,9 @@ group checks 29 targets and the binaries. The controlled-language group checks
 71 profiles. Keep the 23 missing textual targets in the inventory until each
 has equivalent native and recursive verification in both engines.
 [Fixture instructions](../../examples/rosetta/README.md#sum-of-squares)
+
+D joins the Sum of squares contract after both translators preserved decimal
+output and binary64 arithmetic. The independent program uses reverse traversal
+and the portable formatter. The native probe verifies all five vectors and
+both directions with both engines. The task has 101 textual fixtures and two
+binary formats. [D binary64 evidence](../../docs/case-studies/issue-57/README.md#d-binary64-operands-and-decimal-output)

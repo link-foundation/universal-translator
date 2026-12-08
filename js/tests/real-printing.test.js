@@ -245,3 +245,31 @@ describe('C++ real output', () => {
     );
   });
 });
+
+describe('D binary64 output', () => {
+  const source = [
+    'let total = 0.1;',
+    'total = total + 0.2;',
+    'console.log(total);',
+    'console.log((1.0e16 + 1.0) - 1.0e16);',
+    'console.log(0.1 + 0.2 === 0.3);',
+  ].join('\n');
+
+  it('round-trips real operands and prints reals as shortest decimals', () => {
+    const written = write(source, 'd');
+    expect(written).toContain('total = total + ut_binary64(0.2);');
+    expect(written).toContain('ut_real_text(total)');
+    expect(written).toContain('ut_binary64(ut_binary64(10000000000000000.0)');
+    expect(read(written, 'd')).toEqual(read(source, 'javascript'));
+  });
+
+  it('keeps a program function whose name resembles the runtime routine', () => {
+    const collision = `function utBinary64(value) { return value * 2.0; }
+${source}
+console.log(utBinary64(total));`;
+    const written = write(collision, 'd');
+    expect(written).toContain('static double ut_binary642(double value)');
+    expect(read(written, 'd')).toContain('function utBinary64(value)');
+    expect(read(written, 'd')).toContain('console.log(utBinary64(total));');
+  });
+});
