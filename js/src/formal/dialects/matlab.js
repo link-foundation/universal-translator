@@ -32,6 +32,24 @@ function steppedBound(start, bound, step, inclusive) {
     : undefined;
 }
 
+// MATLAB assigns a whole column on each iteration. A row provides one scalar
+// per iteration, including when the original vector was a column or empty.
+function iterationVector(expression) {
+  if (expression.kind !== 'Call' || expression.callee !== 'builtin') {
+    return undefined;
+  }
+  const [callee, array, rows, columns] = expression.arguments;
+  return expression.arguments.length === 4 &&
+    callee.kind === 'Text' &&
+    callee.value === 'reshape' &&
+    rows.kind === 'Number' &&
+    rows.value === 1 &&
+    columns.kind === 'ArrayLiteral' &&
+    columns.elements.length === 0
+    ? array
+    : undefined;
+}
+
 // Escapes of a format: a line end, a tab, a backslash.
 const formatEscapes = { n: '\n', t: '\t', r: '\r', '\\': '\\' };
 
@@ -210,7 +228,16 @@ const statements = (Base) =>
       const variable = this.expectName();
       this.expect('=');
       const start = this.expression();
-      this.expect(':');
+      if (!this.accept(':')) {
+        const array = iterationVector(start);
+        if (!array) {
+          throw new SyntaxError(
+            'MATLAB iteration expects a scalar range or a row vector',
+            this.peek().line
+          );
+        }
+        return node('ForEach', { variable, array, body: this.untilEnd() });
+      }
       const control = this.expression();
       const range = this.accept(':')
         ? this.steppedRange(start, control)

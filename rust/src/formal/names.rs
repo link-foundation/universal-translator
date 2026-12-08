@@ -324,7 +324,7 @@ pub fn avoid_reserved(spelled: String, language: &str) -> String {
 const DECLARABLE_RESERVED: [(&str, &str); 8] = [
     ("bash", "echo printf dirname"),
     ("fortran", "print write"),
-    ("matlab", "disp fix fprintf rem sprintf"),
+    ("matlab", "builtin disp fix fprintf rem sprintf"),
     ("nim", "echo stdout int string bool"),
     ("pascal", "write writeln int64 boolean string"),
     ("perl", "print"),

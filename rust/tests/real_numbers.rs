@@ -38,6 +38,31 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn round_trips_an_octave_loop_over_scalar_elements_of_a_numeric_vector() {
+    let source = "function total(values) {
+  let sum = 0.0;
+  for (const value of values) sum += value;
+  return sum;
+}
+const sample = [1.5, 2.25];
+console.log(total(sample));
+";
+    let written = translate(source, "javascript", "matlab");
+    assert!(written.contains("for value = builtin('reshape', values, 1, [])"));
+    assert!(read_back(source, "matlab").contains("for-each value"));
+    let invalid_matrix = written.replace("values, 1, []", "values, 2, []");
+    let error = Translator::new()
+        .to_meta(&invalid_matrix, "matlab")
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("MATLAB iteration expects a scalar range or a row vector"),
+        "{error}"
+    );
+}
+
+#[test]
 fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

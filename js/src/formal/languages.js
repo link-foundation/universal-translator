@@ -772,9 +772,10 @@ export const languages = {
     naming: 'snake',
     label: 'MATLAB/Octave',
     arrayBase: 1,
+    forEach: "for {variable} = builtin('reshape', {array}, 1, [])",
     // Functions, fprintf formats and the script layout are in
     // dialects/matlab.js.
-    blocks: 'keywords',
+    blocks: 'end',
     lineComment: '%',
     quotes: ["'"],
     doubledQuotes: true,

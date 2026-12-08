@@ -127,6 +127,28 @@ function readBack(source, target) {
 }
 
 describe('numeric array parameters', () => {
+  it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
+    const source = `function total(values) {
+  let sum = 0.0;
+  for (const value of values) sum += value;
+  return sum;
+}
+const sample = [1.5, 2.25];
+console.log(total(sample));
+`;
+    const written = translate(source, 'javascript', 'matlab');
+    assert.match(written, /for value = builtin\('reshape', values, 1, \[\]\)/u);
+    assert.match(readBack(source, 'matlab'), /for-each value/u);
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace('values, 1, []', 'values, 2, []'),
+          'matlab'
+        ),
+      /MATLAB iteration expects a scalar range or a row vector/u
+    );
+  });
+
   it('round-trips Visual Basic real array parameters and zero-length arrays', () => {
     const { source } = JSON.parse(
       readFileSync(

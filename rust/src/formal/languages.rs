@@ -1266,13 +1266,13 @@ pub static LANGUAGES: [Syntax; 32] = [
     },
     Syntax {
         id: "matlab",
-        for_each: None,
+        for_each: Some("for {variable} = builtin('reshape', {array}, 1, [])"),
         array_base: 1,
         label: "MATLAB/Octave",
         naming: same(Convention::Snake),
         // Functions, fprintf formats and the script layout are in
         // dialects/matlab.rs.
-        blocks: Blocks::Keywords,
+        blocks: Blocks::End,
         line_comment: "%",
         block_comment: None,
         quotes: &['\''],

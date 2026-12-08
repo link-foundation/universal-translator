@@ -216,7 +216,7 @@ const declarableReserved = Object.fromEntries(
   Object.entries({
     bash: 'echo printf dirname',
     fortran: 'print write',
-    matlab: 'disp fix fprintf rem sprintf',
+    matlab: 'builtin disp fix fprintf rem sprintf',
     nim: 'echo stdout int string bool',
     pascal: 'write writeln int64 boolean string',
     perl: 'print',

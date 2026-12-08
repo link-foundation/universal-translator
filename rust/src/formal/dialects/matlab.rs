@@ -328,12 +328,41 @@ fn formatted(p: &mut Parser) -> Parsed<(String, Vec<Node>, usize)> {
     Ok((format.value, values, format.line))
 }
 
+/// Each MATLAB iteration reads a column. Reshape the vector into a row so
+/// each column is a scalar, including for a column vector or an empty array.
+fn iteration_vector(expression: &Node) -> Option<Node> {
+    if !expression.is("Call") || expression.str("callee") != Some("builtin") {
+        return None;
+    }
+    let args = expression.nodes("arguments");
+    let [callee, array, rows, columns] = args.as_slice() else {
+        return None;
+    };
+    (callee.is("Text")
+        && callee.str("value") == Some("reshape")
+        && rows.is_number(1.0)
+        && columns.is("ArrayLiteral")
+        && columns.nodes("elements").is_empty())
+    .then(|| (*array).clone())
+}
+
 /// The colon range includes its last bound when the stride reaches it.
 fn matlab_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect("=")?;
     let start = p.expression()?;
-    p.expect(":")?;
+    if !p.accept(":") {
+        let array = iteration_vector(&start).ok_or_else(|| {
+            GrammarError::syntax(
+                "MATLAB iteration expects a scalar range or a row vector",
+                p.current().line,
+            )
+        })?;
+        return Ok(Node::new("ForEach")
+            .with("variable", variable)
+            .with("array", array)
+            .with("body", until_end(p)?));
+    }
     let control = p.expression()?;
     let mut range = Node::new("CountingLoop").with("variable", variable);
     if p.accept(":") {
