@@ -171,6 +171,9 @@ function bindingIs(kind, binding) {
   return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
 }
 
+export const isRandomRuntimeBinding = (binding) =>
+  bindingIs('RandomBelow', binding);
+
 export function recognizeRuntimeHelpers(program) {
   const { textOperationBindings = [], ...rest } = program;
   if (!textOperationBindings.length) {

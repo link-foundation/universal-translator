@@ -3,7 +3,10 @@ import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { realPrintingSource } from './real-printing.js';
-import { runtimeOperationSource } from './runtime-operations.js';
+import {
+  isRandomRuntimeBinding,
+  runtimeOperationSource,
+} from './runtime-operations.js';
 import { textBuildingSource } from './text-building.js';
 import { sqlValueSource } from './sql-values.js';
 import { rangeRuntimeSource } from './stepped-range.js';
@@ -28,6 +31,11 @@ export function parseSource(source, syntax, LanguageParser) {
     new LanguageParser(tokens, syntax),
     source
   );
+  if (syntax.id === 'bash') {
+    parser.randomDrawBindings = new Set(
+      runtimeOperations.bindings.filter(isRandomRuntimeBinding)
+    );
+  }
   const tree = parser.program();
   if (library.bindings.length) {
     tree.objpakBindings = library.bindings;

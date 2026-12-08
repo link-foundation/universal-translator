@@ -45,6 +45,20 @@ const shellUpdates = new Set([
   'CountingLoop',
 ]);
 
+const lazyDrawError =
+  'Bash arithmetic expands a bounded draw before evaluating a short-circuit operand';
+
+function hasLazyDraw(term, isDraw) {
+  if (term.kind !== 'Binary' || !['and', 'or'].includes(term.operator)) {
+    return false;
+  }
+  let found = false;
+  walk(term.right, (operand) => {
+    found ||= isDraw(operand);
+  });
+  return found;
+}
+
 // The locale change and output are contained in the command substitution.
 function readScopedLength(parser) {
   const locale = parser.peek(2);
@@ -71,6 +85,30 @@ function readScopedLength(parser) {
   }
   parser.position += 9;
   return runtimeOperation(measure, [node('Name', { name: match[1] })]);
+}
+
+function readCommandSubstitution(parser) {
+  const measure = readScopedLength(parser);
+  if (measure) {
+    return measure;
+  }
+  const call = parser.command();
+  let output;
+  if (parser.accept(';')) {
+    parser.expect('echo');
+    output = parser.word();
+  }
+  if (
+    parser.randomDrawBindings?.has(call.callee) &&
+    (output?.kind !== 'Name' || output.name !== reply)
+  ) {
+    throw new SyntaxError(
+      'Bash bounded draws must return REPLY from command substitution',
+      parser.peek().line
+    );
+  }
+  parser.expect(')');
+  return call;
 }
 
 function validateLengthBindings(body, line) {
@@ -196,6 +234,7 @@ const words = (Base) =>
         this.syntax
       );
       parser.scalarParameters = this.scalarParameters;
+      parser.randomDrawBindings = this.randomDrawBindings;
       return parser;
     }
 
@@ -222,17 +261,7 @@ const words = (Base) =>
         return value;
       }
       if (this.accept('(')) {
-        const measure = readScopedLength(this);
-        if (measure) {
-          return measure;
-        }
-        const call = this.command();
-        if (this.accept(';')) {
-          this.expect('echo');
-          this.word();
-        }
-        this.expect(')');
-        return call;
+        return readCommandSubstitution(this);
       }
       if (this.accept('{')) {
         // ${#a[@]}: the length of the array a.
@@ -620,10 +649,22 @@ const parser = (Base) =>
       const program = joinReplies(items).filter(
         (item) => item.kind !== 'Comment' || !item.text.startsWith('!')
       );
-      return node('SourceProgram', {
+      const source = node('SourceProgram', {
         language: this.syntax.id,
         items: program,
       });
+      if (this.randomDrawBindings?.size) {
+        walk(source, (term) => {
+          if (
+            hasLazyDraw(term, (operand) =>
+              this.randomDrawBindings.has(operand.callee)
+            )
+          ) {
+            throw new SyntaxError(lazyDrawError, this.peek().line);
+          }
+        });
+      }
+      return source;
     }
 
     // The leading local commands bind the function's positional arguments.
@@ -732,7 +773,14 @@ const wordEmitter = (Base) =>
     // Arithmetic: names are bare. A call that cannot run before the
     // statement (in a loop condition) runs in a subshell that prints REPLY.
     expression(expression, parent = 0) {
+      if (
+        hasLazyDraw(expression, (operand) => operand.kind === 'RandomBelow')
+      ) {
+        throw new Error(lazyDrawError);
+      }
       switch (expression.kind) {
+        case 'RandomBelow':
+          return this.expression(this.randomCall(expression), parent);
         case 'Call':
           return `$(${this.command(expression, true)}; echo $${reply})`;
         case 'TextLength':
@@ -749,6 +797,13 @@ const wordEmitter = (Base) =>
         default:
           return super.expression(expression, parent);
       }
+    }
+
+    randomCall({ arguments: values }) {
+      return node('Call', {
+        callee: this.runtimeOperations.get('RandomBelow'),
+        arguments: values,
+      });
     }
 
     // A command with its arguments. Inside quotes or another command the
@@ -772,6 +827,7 @@ const wordEmitter = (Base) =>
         case 'Name':
           return quoted(`$${value.name}`);
         case 'Call':
+        case 'RandomBelow':
         case 'TextLength':
         case 'TextUtf8Length':
           return quoted(this.expression(value));
@@ -864,6 +920,11 @@ const statementEmitter = (Base) =>
       this.kept = 0;
       switch (statement.kind) {
         case 'Evaluate':
+          if (statement.expression.kind === 'RandomBelow') {
+            return this.line(
+              this.command(this.randomCall(statement.expression))
+            );
+          }
           if (statement.expression.kind !== 'Call') {
             break;
           }

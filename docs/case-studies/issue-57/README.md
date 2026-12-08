@@ -1046,3 +1046,13 @@ brings Loops/Break to 111 of 123 textual targets and both binary formats.
 [Nim random API](https://nim-lang.org/docs/random.html#initRand) ·
 [D random API](https://dlang.org/phobos/std_random.html#.uniform) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-nim-d.log.gz)
+
+Both translators now support bounded draws in Bash. The helper uses three
+`RANDOM` expansions and rejection sampling. Native replay records each draw
+in a file so the parent and command substitutions share the next fixture
+value. Bash expands command substitutions before evaluating arithmetic
+short-circuit operands. Both engines reject draws in the skipped operand and
+check that ordinary draw substitutions return `REPLY`. Both tapes pass for
+the independent and generated programs. Loops/Break covers 112 of 123
+textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-bash.log.gz)

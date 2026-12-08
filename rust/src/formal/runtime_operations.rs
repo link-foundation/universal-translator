@@ -112,6 +112,10 @@ fn binding_operation(binding: &str) -> Option<&'static Operation> {
     })
 }
 
+pub(super) fn is_random_binding(binding: &str) -> bool {
+    binding_operation(binding).is_some_and(|operation| operation.kind == "RandomBelow")
+}
+
 pub(crate) fn prepare_source(
     source: &str,
     syntax: &Syntax,

@@ -842,3 +842,9 @@ both engines. They reuse the compiled tape driver under a build flag. The
 regression exercises endpoint bounds, early exit and modified helpers.
 Loops/Break covers 111 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-nim-d.log.gz)
+
+Bash passes both native tapes and recursive read-back in both engines.
+The probe checks progress from subshells, early exit, bounds, original
+arguments and eager evaluation of arithmetic short-circuit operands.
+Loops/Break covers 112 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-bash.log.gz)

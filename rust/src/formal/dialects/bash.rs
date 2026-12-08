@@ -173,9 +173,32 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 
 // ---- reading words ----
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct ReadScope {
     scalar_parameters: HashSet<String>,
+    random_draw_bindings: HashSet<String>,
+}
+
+pub(crate) fn set_random_draw_bindings(p: &mut Parser, bindings: &[String]) {
+    p.state::<ReadScope>().random_draw_bindings = bindings
+        .iter()
+        .filter(|binding| crate::formal::runtime_operations::is_random_binding(binding))
+        .cloned()
+        .collect();
+}
+
+const LAZY_DRAW_ERROR: &str =
+    "Bash arithmetic expands a bounded draw before evaluating a short-circuit operand";
+
+fn has_lazy_draw(term: &Node, mut is_draw: impl FnMut(&Node) -> bool) -> bool {
+    if !term.is("Binary") || !matches!(term.str("operator"), Some("and" | "or")) {
+        return false;
+    }
+    let mut found = false;
+    if let Some(right) = term.node("right") {
+        walk(right, |operand| found = found || is_draw(operand));
+    }
+    found
 }
 
 /// The locale change and output are contained in the command substitution.
@@ -266,9 +289,22 @@ fn substitution(p: &mut Parser) -> Parsed {
             return Ok(measure);
         }
         let call = command(p)?;
-        if p.accept(";") {
+        let output = if p.accept(";") {
             p.expect("echo")?;
-            word(p)?;
+            Some(word(p)?)
+        } else {
+            None
+        };
+        if call.str("callee").is_some_and(|binding| {
+            p.state::<ReadScope>()
+                .random_draw_bindings
+                .contains(binding)
+        }) && !output.is_some_and(|term| term.is_name(REPLY))
+        {
+            return Err(GrammarError::syntax(
+                "Bash bounded draws must return REPLY from command substitution",
+                p.current().line,
+            ));
         }
         p.expect(")")?;
         return Ok(call);
@@ -372,8 +408,7 @@ fn quoted(p: &mut Parser, token: &Token) -> Parsed {
             flush(&mut literal, &mut parts);
             let syntax = p.syntax.clone();
             let mut inner = Parser::new(tokenize(&value[index..end], &syntax)?, syntax);
-            inner.state::<ReadScope>().scalar_parameters =
-                p.state::<ReadScope>().scalar_parameters.clone();
+            *inner.state::<ReadScope>() = p.state::<ReadScope>().clone();
             parts.push(substitution(&mut inner)?);
             index = end;
         } else if let Some((identifier, length)) = variable_reference(rest) {
@@ -658,9 +693,25 @@ impl ParserDialect for Bash {
                 !item.is("Comment") || !item.str("text").unwrap_or_default().starts_with('!')
             })
             .collect();
-        Ok(Node::new("SourceProgram")
+        let source = Node::new("SourceProgram")
             .with("language", p.syntax.id)
-            .with("items", items))
+            .with("items", items);
+        let bindings = &p.state::<ReadScope>().random_draw_bindings;
+        if !bindings.is_empty() {
+            let mut found = false;
+            walk(&source, |term| {
+                found = found
+                    || has_lazy_draw(term, |operand| {
+                        operand
+                            .str("callee")
+                            .is_some_and(|callee| bindings.contains(callee))
+                    });
+            });
+            if found {
+                return Err(GrammarError::syntax(LAZY_DRAW_ERROR, p.current().line));
+            }
+        }
+        Ok(source)
     }
 
     /// The leading local commands bind the function's positional arguments.
@@ -872,7 +923,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
             quoted(format!("${identifier}"))
         }
-        "Call" | "TextLength" | "TextUtf8Length" => quoted(e.expression(value)?),
+        "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
         "ArrayLiteral" => {
             let mut words = Vec::new();
@@ -892,6 +943,17 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             }
         }
     })
+}
+
+fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
+    let (_, binding) = e
+        .runtime_operations
+        .iter()
+        .find(|(kind, _)| *kind == "RandomBelow")
+        .ok_or_else(|| GrammarError::new("Missing Bash bounded random helper"))?;
+    Ok(Node::new("Call")
+        .with("callee", binding.clone())
+        .with("arguments", expression.node_list("arguments")))
 }
 
 /// Calls inside a value run first, innermost first; each leaves its value
@@ -1022,7 +1084,14 @@ impl EmitterDialect for Bash {
     /// Arithmetic: names are bare. A call that cannot run before the
     /// statement (in a loop condition) runs in a subshell that prints REPLY.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if has_lazy_draw(expression, |term| term.is("RandomBelow")) {
+            return Err(GrammarError::new(LAZY_DRAW_ERROR));
+        }
         match expression.kind.as_str() {
+            "RandomBelow" => {
+                let call = random_call(e, expression)?;
+                self.expression_in(e, &call, parent)
+            }
             "Call" => Ok(format!(
                 "$({}; echo ${REPLY})",
                 command_line(e, expression, true)?
@@ -1083,6 +1152,12 @@ impl EmitterDialect for Bash {
             state.kept = 0;
         }
         match statement.kind.as_str() {
+            "Evaluate" if field(statement, "expression")?.is("RandomBelow") => {
+                let call = random_call(e, field(statement, "expression")?)?;
+                let line = command_line(e, &call, false)?;
+                e.line(&line);
+                Ok(())
+            }
             "Evaluate" if field(statement, "expression")?.is("Call") => {
                 lift(e, field(statement, "expression")?)?;
                 e.state::<Script>().pending = None;

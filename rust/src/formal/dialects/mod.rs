@@ -8,6 +8,7 @@
 
 mod ada;
 mod bash;
+pub(super) use bash::set_random_draw_bindings;
 mod fortran;
 mod gml;
 mod go;

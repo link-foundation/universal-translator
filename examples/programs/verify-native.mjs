@@ -758,7 +758,10 @@ export const runners = {
   vb: { tool: 'dotnet', run: dotnet },
   bash: {
     tool: 'bash',
-    run: (file, _library, execution) => execute('bash', [file], execution),
+    run: (file, _library, execution) =>
+      runScriptWithRandomProgress('bash', file, execution, {
+        env: { BASH_ENV: join(folder, 'drivers', 'replay-random.sh') },
+      }),
   },
   // OCTAVE names the Octave interpreter when it is not on PATH; the common
   // library is sourced from the working folder.
@@ -1203,6 +1206,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'swift',
       'nim',
       'd',
+      'bash',
       'go',
       'perl',
       'r',

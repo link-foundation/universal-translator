@@ -71,6 +71,12 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
     let mut parser = Parser::new(tokens.clone(), syntax.clone()).with_source(source);
+    if syntax.id == "bash" {
+        crate::formal::dialects::set_random_draw_bindings(
+            &mut parser,
+            &runtime_operations.bindings,
+        );
+    }
     let mut tree = parser.program()?;
     crate::meta::loop_control::validate(&tree, false)?;
     if !library.bindings.is_empty() {
