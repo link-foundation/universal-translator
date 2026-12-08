@@ -125,3 +125,5 @@ Translate closed recursive integer sums and products to SQLite when every reache
 Translate single counted loops in closed integer functions to SQLite when scoped state, loop bounds and integer arithmetic can be verified.
 
 Read and write Unicode scalar indexing and ordering in the seven machine dialects, and lift these host operations from WebAssembly binaries in both translators.
+
+Read result-bearing WebAssembly dispatchers with typed early returns and a verified final return in both translators.

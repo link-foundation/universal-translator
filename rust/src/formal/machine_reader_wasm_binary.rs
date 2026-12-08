@@ -1198,17 +1198,13 @@ fn read_body(
         global_slot,
         memory_slot: shared_memory_slot,
     };
-    let mut dispatch = if result.is_none() {
-        Dispatch::open(&mut reader, &values)?
-    } else {
-        None
-    };
+    let mut dispatch = Dispatch::open(&mut reader, &values)?;
     let mut control = StructuredControl::default();
     let mut memory = None;
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
         if let Some(dispatch) = &mut dispatch
-            && dispatch.read(&mut reader, opcode, &mut values, &mut code)?
+            && dispatch.read(&mut reader, opcode, &mut values, &mut code, *result)?
         {
             continue;
         }
@@ -1246,22 +1242,32 @@ fn read_body(
             }
             _ => {}
         }
-        if matches!(opcode, 0x0f | 0x0b) {
-            if opcode == 0x0f {
-                if control.is_nested() {
-                    return Err(reader.error("return from inside a block or loop is unsupported"));
+        if matches!(opcode, 0x0f | 0x0b)
+            || (opcode == 0x00 && dispatch.is_some() && result.is_some())
+        {
+            if let Some(dispatch) = &dispatch
+                && result.is_some()
+            {
+                dispatch.finish_result(&mut reader, opcode, &code)?;
+            } else {
+                if opcode == 0x0f {
+                    if control.is_nested() {
+                        return Err(
+                            reader.error("return from inside a block or loop is unsupported")
+                        );
+                    }
+                    reader.expect(0x0b, "unsupported instructions after return")?;
                 }
-                reader.expect(0x0b, "unsupported instructions after return")?;
+                if values.stack.len() > 1 || values.stack.first().copied() != *result {
+                    return Err(reader.error("unexpected values on the function stack"));
+                }
+                code.push(if result.is_some() {
+                    Instruction::Return
+                } else {
+                    Instruction::ReturnNothing
+                });
             }
             reader.finish()?;
-            if values.stack.len() > 1 || values.stack.first().copied() != *result {
-                return Err(reader.error("unexpected values on the function stack"));
-            }
-            code.push(if result.is_some() {
-                Instruction::Return
-            } else {
-                Instruction::ReturnNothing
-            });
             let mut initializers: Vec<_> = {
                 let requires_zero = dispatch.as_ref().map(|_| requires_zero(&code));
                 values

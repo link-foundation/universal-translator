@@ -218,17 +218,32 @@ export class WasmDispatch {
     this.code.push(['jump', target]);
   }
 
-  close() {
+  close(result) {
     this.requireEmpty();
     if (this.remaining > 0) {
       this.section += 1;
       this.code.push(['label', label(this.section)]);
     } else {
+      if (result && this.reader.source[this.reader.offset] !== 0x00) {
+        throw this.reader.error('invalid result dispatcher epilogue');
+      }
       this.closed = true;
     }
   }
 
-  endReturn() {
+  endReturn(result) {
+    if (result) {
+      if (
+        this.stack.length !== 1 ||
+        this.stack[0] !== result ||
+        ![0x0b, 0x0c].includes(this.reader.source[this.reader.offset])
+      ) {
+        throw this.reader.error('invalid dispatcher return value or position');
+      }
+      this.stack.pop();
+      this.code.push(['return']);
+      return;
+    }
     this.requireEmpty();
     const { offset, end, source } = this.reader;
     if (
@@ -241,16 +256,24 @@ export class WasmDispatch {
     }
   }
 
-  read(opcode, integer) {
+  finishResult(opcode) {
+    // The final section must return before reaching the synthetic trap.
+    if (!this.closed || opcode !== 0x00 || this.code.at(-1)?.[0] !== 'return') {
+      throw this.reader.error('invalid result dispatcher epilogue');
+    }
+    this.reader.expect(0x0b, 'unsupported instructions after dispatcher');
+  }
+
+  read(opcode, integer, result) {
     if (this.closed) {
       return false;
     }
     if (opcode === 0x0b) {
-      this.close();
+      this.close(result);
       return true;
     }
     if (opcode === 0x0f) {
-      this.endReturn();
+      this.endReturn(result);
       return true;
     }
     if (opcode === 0x0c) {

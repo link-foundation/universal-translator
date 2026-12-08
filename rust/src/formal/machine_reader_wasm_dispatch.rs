@@ -166,12 +166,50 @@ impl Dispatch {
         Ok(())
     }
 
+    fn end_return(
+        &self,
+        reader: &Reader<'_>,
+        values: &mut BodyValues,
+        code: &mut Vec<Instruction>,
+        result: Option<ValueKind>,
+    ) -> Result<()> {
+        if let Some(result) = result {
+            if values.stack.as_slice() != [result]
+                || !matches!(reader.source.get(reader.offset), Some(0x0b | 0x0c))
+            {
+                return Err(reader.error("invalid dispatcher return value or position"));
+            }
+            values.stack.pop();
+            code.push(Instruction::Return);
+        } else {
+            Self::require_empty(reader, values)?;
+            if self.remaining() != 0 || reader.source[reader.offset..reader.end] != [0x0b, 0x0b] {
+                return Err(reader.error("unsupported early return in a dispatcher"));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn finish_result(
+        &self,
+        reader: &mut Reader<'_>,
+        opcode: u8,
+        code: &[Instruction],
+    ) -> Result<()> {
+        // The final section must return before reaching the synthetic trap.
+        if !self.closed || opcode != 0x00 || !matches!(code.last(), Some(Instruction::Return)) {
+            return Err(reader.error("invalid result dispatcher epilogue"));
+        }
+        reader.expect(0x0b, "unsupported instructions after dispatcher")
+    }
+
     pub(super) fn read(
         &mut self,
         reader: &mut Reader<'_>,
         opcode: u8,
         values: &mut BodyValues,
         code: &mut Vec<Instruction>,
+        result: Option<ValueKind>,
     ) -> Result<bool> {
         if self.closed {
             return Ok(false);
@@ -183,17 +221,15 @@ impl Dispatch {
                     self.section += 1;
                     code.push(Instruction::Label(label(self.section)));
                 } else {
+                    if result.is_some() && reader.source.get(reader.offset) != Some(&0x00) {
+                        return Err(reader.error("invalid result dispatcher epilogue"));
+                    }
                     self.closed = true;
                 }
                 return Ok(true);
             }
             0x0f => {
-                Self::require_empty(reader, values)?;
-                if self.remaining() != 0 || reader.source[reader.offset..reader.end] != [0x0b, 0x0b]
-                {
-                    return Err(reader.error("unsupported early return in a dispatcher"));
-                }
-                return Ok(true);
+                return self.end_return(reader, values, code, result).map(|()| true);
             }
             0x0c => {
                 let target = self.forward(reader)?;

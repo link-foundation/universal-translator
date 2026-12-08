@@ -446,6 +446,9 @@ partial contracts. [Verification logs](../../docs/case-studies/issue-57/data/202
 Both engines verify Unicode scalar indexing and ordering in all seven machine
 dialects. Both WebAssembly binary readers lift the host operations in `main`
 and reject an integer where the scalar indexing import expects a text handle.
-The binary dispatcher used by the generated palindrome function still needs
-result and text-parameter support.
+The binary dispatcher used by the generated palindrome function now supports
+typed numeric returns. A counted loop with early and final returns passes
+native execution and recursive verification with both writers and both binary
+readers. Palindrome still needs text handle types for binary function
+parameters. [Dispatcher logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-dispatch-returns.log.gz)
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/machine-text-scalars.log.gz)

@@ -1090,18 +1090,22 @@ function localSlots(reader, params, stateSlots) {
 
 function finishBody(reader, opcode, type, context, body) {
   const { name, params, result } = type;
-  const { values, control, code, slotNames, memoryAccess } = body;
-  if (opcode === 0x0f) {
-    if (control.frames.length) {
-      throw reader.error('return from inside a block or loop is unsupported');
+  const { values, control, code, slotNames, memoryAccess, dispatch } = body;
+  if (dispatch && result) {
+    dispatch.finishResult(opcode);
+  } else {
+    if (opcode === 0x0f) {
+      if (control.frames.length) {
+        throw reader.error('return from inside a block or loop is unsupported');
+      }
+      reader.expect(0x0b, 'unsupported instructions after return');
     }
-    reader.expect(0x0b, 'unsupported instructions after return');
+    if (values.stack.length > 1 || values.stack[0] !== result) {
+      throw reader.error('unexpected values on the function stack');
+    }
+    code.push([result ? 'return' : 'return-nothing']);
   }
   reader.finish();
-  if (values.stack.length > 1 || values.stack[0] !== result) {
-    throw reader.error('unexpected values on the function stack');
-  }
-  code.push([result ? 'return' : 'return-nothing']);
   context.memoryProcedures.push(...memoryAccess.helpers());
   const { globalSlot } = values;
   const stateSlots = values.stateSlots.length;
@@ -1125,7 +1129,7 @@ function finishBody(reader, opcode, type, context, body) {
     code: [
       ...values.initializers(
         params.length + stateSlots,
-        body.dispatch?.requiresZero()
+        dispatch?.requiresZero()
       ),
       ...(name === 'main' && globalSlot !== undefined
         ? globalInitializers(context.globals, globalSlot)
@@ -1146,6 +1150,14 @@ function requireSharedMemory(reader, context) {
     );
   }
   throw new SharedMemoryRequired();
+}
+
+function endsFunction(opcode, dispatch, result) {
+  return (
+    opcode === 0x0f ||
+    opcode === 0x0b ||
+    (opcode === 0x00 && dispatch && result)
+  );
 }
 
 function readBody(reader, type, context) {
@@ -1172,9 +1184,13 @@ function readBody(reader, type, context) {
   );
   const code = [];
   const values = new BodyValues(locals, params.length, globalSlot, memorySlot);
-  const dispatch = result
-    ? undefined
-    : WasmDispatch.open(reader, values, code, i32Value, maxControlDepth);
+  const dispatch = WasmDispatch.open(
+    reader,
+    values,
+    code,
+    i32Value,
+    maxControlDepth
+  );
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
   const memoryAccess = new WasmMemoryAccess(context.memory, {
     sharedSlot: memorySlot,
@@ -1218,10 +1234,13 @@ function readBody(reader, type, context) {
   };
   for (let step = 0; step < maxInstructions; step += 1) {
     const opcode = reader.byte();
-    if (dispatch?.read(opcode, integerValue) || control.read(opcode, step)) {
+    if (
+      dispatch?.read(opcode, integerValue, result) ||
+      control.read(opcode, step)
+    ) {
       continue;
     }
-    if (opcode === 0x0f || opcode === 0x0b) {
+    if (endsFunction(opcode, dispatch, result)) {
       return finishBody(reader, opcode, type, context, {
         values,
         control,
