@@ -80,6 +80,7 @@ const conditionalJump =
 const putsDeclaration = 'declare i32 @puts(ptr)';
 const printfDeclaration = 'declare i32 @printf(ptr, ...)';
 const randomDeclaration = 'declare i64 @ut_host_random_below(i64)';
+const stderrDeclaration = 'declare void @ut_host_print_error_text(ptr, i64)';
 const hostOperations = new Set(machineIoOperationsFor('llvm'));
 const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
 const constantString = new RegExp(
@@ -141,7 +142,7 @@ function llvmTexts(lines) {
   return texts;
 }
 
-function llvmCStrings(lines) {
+function llvmByteConstants(lines) {
   const constants = new Map();
   for (const line of lines) {
     const definition = line.match(constantString);
@@ -150,20 +151,20 @@ function llvmCStrings(lines) {
     }
     const [, name, size, body] = definition;
     const bytes = llvmStringBytes(body);
-    const terminator = bytes?.indexOf(0) ?? -1;
-    if (terminator < 0 || bytes.length !== Number(size)) {
-      continue;
-    }
-    const text = decodeBytes(bytes.slice(0, terminator));
-    const encoded = utf8(text);
-    if (
-      encoded.length === terminator &&
-      encoded.every((byte, index) => byte === bytes[index])
-    ) {
-      constants.set(name, text);
+    if (bytes && bytes.length === Number(size)) {
+      constants.set(name, bytes);
     }
   }
   return constants;
+}
+
+function validUtf8(bytes) {
+  const text = decodeBytes(bytes);
+  const encoded = utf8(text);
+  return encoded.length === bytes.length &&
+    encoded.every((byte, index) => byte === bytes[index])
+    ? text
+    : undefined;
 }
 
 // How often each temporary is used.
@@ -371,6 +372,9 @@ class LlvmBody {
   }
 
   callValue(name, type, callee, args) {
+    if (callee === 'ut_host_print_error_text') {
+      throw readError('llvm', args, 'standard error host call returns void');
+    }
     if (callee === 'ut_host_random_below') {
       if (
         !this.constants.random ||
@@ -397,6 +401,24 @@ class LlvmBody {
   }
 
   callVoid(callee, args) {
+    if (callee === 'ut_host_print_error_text') {
+      const call = args.match(new RegExp(`^ptr @(${globalName}), i64 (\\d+)$`));
+      const bytes = call && this.constants.bytes.get(call[1]);
+      const length = Number(call?.[2]);
+      const text =
+        this.constants.stderr && bytes && length <= bytes.length
+          ? validUtf8(bytes.slice(0, length))
+          : undefined;
+      if (text === undefined) {
+        throw readError(
+          'llvm',
+          args,
+          'invalid standard error byte range or host declaration'
+        );
+      }
+      this.code.push(['print-error-text', text]);
+      return;
+    }
     if (callee === 'ut_host_random_below') {
       throw readError('llvm', args, 'invalid native random draw signature');
     }
@@ -528,7 +550,9 @@ class LlvmBody {
 
   cString(argument) {
     if (argument?.startsWith('ptr @')) {
-      return this.constants.cStrings.get(argument.slice(5));
+      const bytes = this.constants.bytes.get(argument.slice(5));
+      const end = bytes?.indexOf(0) ?? -1;
+      return end < 0 ? undefined : validUtf8(bytes.slice(0, end));
     }
     return undefined;
   }
@@ -569,9 +593,7 @@ class LlvmBody {
   }
 
   printPuts(line, name) {
-    const text = this.constants.puts
-      ? this.constants.cStrings.get(name)
-      : undefined;
+    const text = this.constants.puts ? this.cString(`ptr @${name}`) : undefined;
     if (text === undefined) {
       throw readError(
         'llvm',
@@ -804,10 +826,11 @@ export function readLlvm(source) {
   );
   const constants = {
     texts: llvmTexts(rest),
-    cStrings: llvmCStrings(rest),
+    bytes: llvmByteConstants(rest),
     puts: rest.includes(putsDeclaration),
     printf: rest.includes(printfDeclaration),
     random: rest.includes(randomDeclaration),
+    stderr: rest.includes(stderrDeclaration),
   };
   const items = [];
   let pending = [];

@@ -21,6 +21,7 @@
     "julia": "println(stderr, \"Goodbye, World!\")\n",
     "kotlin": "fun main() {\n    System.err.println(\"Goodbye, World!\")\n}\n",
     "lean": "def main : IO Unit := _root_.IO.eprintln \"Goodbye, World!\"\n",
+    "llvm": "declare void @ut_host_print_error_text(ptr, i64)\n\n@farewell = private constant [16 x i8] c\"Goodbye, World!\\0A\"\n\ndefine i32 @main() {\nentry:\n  call void @ut_host_print_error_text(ptr @farewell, i64 16)\n  ret i32 0\n}\n",
     "lua": "io.stderr.write(io.stderr, \"Goodbye, World!\\n\")\n",
     "lua@5.1": "io.stderr.write(io.stderr, \"Goodbye, World!\\n\")\n",
     "matlab": "fprintf(2, 'Goodbye, World!\\n');\n",

@@ -1813,6 +1813,44 @@ fn lifts_llvm_printf_formats_from_their_private_constant_bytes() {
 }
 
 #[test]
+fn preserves_byte_counted_llvm_standard_error_writes() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    let source = contract["sources"]["llvm"].as_str().unwrap();
+    assert_eq!(
+        read_llvm(source).unwrap().main.code,
+        [
+            Instruction::PrintErrorText("Goodbye, World!\n".into()),
+            Instruction::ReturnNothing,
+        ]
+    );
+    let mixed = "console.log(\"out\");\nprocess.stderr.write(\"café\\0!\");\n";
+    let result = check_equivalence(
+        &Translator::new(),
+        (mixed, "javascript"),
+        (None, "llvm"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for (needle, value) in [
+        ("i64 16)", "i64 17)"),
+        ("i64 16)", "i32 16)"),
+        ("ptr @farewell", "ptr @unknown"),
+        ("Goodbye", "\\FFoodbye"),
+        ("declare void @ut_host_print_error_text(ptr, i64)", ""),
+    ] {
+        let error = read_llvm(&source.replace(needle, value)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("invalid standard error byte range or host declaration"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn lifts_independent_llvm_entry_points_and_utf8_puts_calls() {
     let hello = include_str!("../../examples/rosetta/hello-world/hello.ll");
     let puts = include_str!("../../experiments/issue-57-session/llvm-puts-unicode.ll");

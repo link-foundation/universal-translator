@@ -14,6 +14,7 @@ import { checkEquivalence } from '../src/translation/equivalence.js';
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import stepped from '../../examples/rosetta/2331.json' with { type: 'json' };
+import standardError from '../../examples/rosetta/1623.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 const programs = join(import.meta.dirname, '../../examples/programs');
@@ -473,6 +474,32 @@ it('lifts LLVM printf formats from their private constant bytes', () => {
   ]) {
     expect(() => readLlvm(source.replace(needle, replacement))).toThrow(
       'unsupported printf format or arguments'
+    );
+  }
+});
+
+it('preserves byte-counted LLVM standard error writes', () => {
+  const source = standardError.sources.llvm;
+  expect(readLlvm(source).main.code).toEqual([
+    ['print-error-text', 'Goodbye, World!\n'],
+    ['return-nothing'],
+  ]);
+  const mixed = 'console.log("out");\nprocess.stderr.write("café\\0!");\n';
+  const result = checkEquivalence(translator, {
+    source: mixed,
+    from: 'javascript',
+    to: 'llvm',
+  });
+  expect(result.equivalent).toBe(true);
+  for (const [needle, value] of [
+    ['i64 16)', 'i64 17)'],
+    ['i64 16)', 'i32 16)'],
+    ['ptr @farewell', 'ptr @unknown'],
+    ['Goodbye', '\\FFoodbye'],
+    ['declare void @ut_host_print_error_text(ptr, i64)', ''],
+  ]) {
+    expect(() => readLlvm(source.replace(needle, value))).toThrow(
+      'invalid standard error byte range or host declaration'
     );
   }
 });

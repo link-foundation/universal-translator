@@ -539,7 +539,8 @@ CIL calls `Console.Error`, Lean uses `IO.eprintln`, and Zig uses
 stderr connection to `cat`, and Swift writes through Foundation's error
 file handle. OpenGML uses guarded writes to `/dev/stderr`, and SQLite uses
 `.output stderr` for scalar output. Rocq extracts the host module's stderr
-actions to the OCaml stderr stream. The dialect experiment checks an unterminated stdout
+actions to the OCaml stderr stream. LLVM IR passes a static byte range to the
+native host, including any embedded NUL. The dialect experiment checks an unterminated stdout
 fragment and both stderr forms with Unicode, quoting, a percent sign and a
 literal backslash.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
@@ -551,11 +552,12 @@ bun scripts/check-rosetta.mjs probe 1623 wat,jvm target/debug/universal-translat
 bun scripts/check-rosetta.mjs probe 1623 cil,lean,zig target/debug/universal-translator
 bun scripts/check-rosetta.mjs probe 1623 perl,r,swift target/debug/universal-translator
 bun scripts/check-rosetta.mjs probe 1623 gml,sql target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe 1623 rocq target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 1623 rocq,llvm target/debug/universal-translator
 bun experiments/issue-57-session/build-standard-error-machine.mjs --check
 bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator javascript,python,rust
 bun experiments/issue-57-session/standard-error-dialects.mjs target/debug/universal-translator ada,bash,matlab,gml,sql
 bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator fortran,pascal,rocq
+bun experiments/issue-57-session/standard-error.mjs target/debug/universal-translator llvm --nul
 ```
 
 ## Loops/For with a specified step

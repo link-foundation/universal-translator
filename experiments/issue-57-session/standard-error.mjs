@@ -5,7 +5,8 @@ import {
   verifyPair,
 } from '../../scripts/check-rosetta.mjs';
 
-const [rust, requestedTargets] = process.argv.slice(2);
+const [rust, requestedTargets, option] = process.argv.slice(2);
+const fragment = option === '--nul' ? 'café {raw}\0!' : 'café {raw}';
 const targets = (
   requestedTargets ??
   'javascript,typescript,python,java,kotlin,scala,groovy,csharp,vb,nim,d,dart,rust'
@@ -14,9 +15,9 @@ const test = {
   source: [
     'console.log("out");',
     'console.error("Goodbye, World!");',
-    'process.stderr.write("café {raw}");',
+    `process.stderr.write(${JSON.stringify(fragment)});`,
   ].join('\n'),
-  runs: [{ stdout: 'out\n', stderr: 'Goodbye, World!\ncafé {raw}' }],
+  runs: [{ stdout: 'out\n', stderr: `Goodbye, World!\n${fragment}` }],
 };
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
 for (const engine of engines) {

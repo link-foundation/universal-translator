@@ -81,6 +81,7 @@ fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
     match name {
         "start" => ("void", vec!["i32", "ptr"]),
         "text_value" => ("i64", vec!["ptr", "i64"]),
+        "print_error_text" => ("void", vec!["ptr", "i64"]),
         "print_text_value" => ("void", vec!["i64"]),
         _ => {
             let operation = HostIo::from_native_name(name).expect("known host operation");
@@ -335,7 +336,13 @@ impl<'a> LlvmFunction<'a> {
                 );
             }
             Instruction::PrintTextValue => self.host_call("print_text_value", None),
-            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
+            Instruction::PrintErrorText(text) => {
+                let name = self.text_name(text);
+                self.host_call(
+                    "print_error_text",
+                    Some(vec![format!("@{name}"), text.len().to_string()]),
+                );
+            }
             Instruction::HostIo(operation) => self.host_call(operation.name(), None),
             Instruction::Trap => {
                 self.emit("call void @llvm.trap()", false);
@@ -588,7 +595,15 @@ pub fn write_llvm(program: &LoweredProgram) -> Result<String> {
         .iter()
         .map(|item| (item.name.as_str(), item))
         .collect();
-    let host = machine_native_io::calls(program);
+    let mut host = machine_native_io::calls(program);
+    if all_functions(program).any(|procedure| {
+        procedure
+            .code
+            .iter()
+            .any(|instruction| matches!(instruction, Instruction::PrintErrorText(_)))
+    }) {
+        host.insert("print_error_text");
+    }
     let mut functions = Vec::new();
     for item in all_functions(program) {
         functions.push(LlvmFunction::new(item, &calls, &mut texts, host.contains("start")).write());

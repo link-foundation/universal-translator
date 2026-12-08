@@ -167,3 +167,5 @@ Preserve simultaneous ordered SQLite state updates in both translators. Verify t
 Preserve literal output fragments in Ada and GameMaker and scalar row separators in SQLite shell scripts. Verify the pinned Hello world/Newline omission contract against independent native sources and binaries.
 
 Preserve standard error separately from standard output across the Rosetta Code console fixtures. Rocq extracts diagnostic writes to the OCaml stderr stream, and both translators verify exact bytes in the pinned native task and mixed-stream regression.
+
+Preserve byte-counted LLVM standard error writes, including Unicode fragments with embedded NUL. Validate literal bounds and the host declaration when reading the program back.

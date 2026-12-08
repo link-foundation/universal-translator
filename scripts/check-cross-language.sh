@@ -175,6 +175,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-standard-err
   check_rosetta_native_and_controlled 1623
   bun experiments/issue-57-session/standard-error-dialects.mjs "$translator" ada,bash,matlab,gml,sql
   bun experiments/issue-57-session/standard-error.mjs "$translator" fortran,pascal,cil,lean,zig,perl,r,swift,rocq
+  bun experiments/issue-57-session/standard-error.mjs "$translator" llvm --nul
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then

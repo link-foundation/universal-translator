@@ -1339,7 +1339,12 @@ queries whose output boundary cannot be established from the script.
 Rocq now recognizes the stderr actions of its explicitly loaded host module.
 The extracted OCaml code writes and flushes stderr, and both engines verify
 its separation from the standard output actions.
-The strict gate still requires five textual targets for this task.
+The LLVM reader previously treated the host stderr call's global byte pointer
+as an unsupported value. Both readers now check the external signature, the
+constant's bounds and UTF-8 before lifting the call. Both writers pass an
+explicit byte count and preserve embedded NUL. The independent program and
+mixed-stream regression passed natively on LLVM 18.1.3 in both engines.
+The strict gate still requires four textual targets for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
@@ -1351,6 +1356,7 @@ The strict gate still requires five textual targets for this task.
 [Perl, R and Swift regression logs](data/2026-12-07-continuation/standard-error-console-runtimes.log.gz) ·
 [OpenGML and SQLite regression logs](data/2026-12-07-continuation/standard-error-opengml-sqlite.log.gz) ·
 [Rocq regression logs](data/2026-12-07-continuation/standard-error-rocq.log.gz) ·
+[LLVM regression logs](data/2026-12-07-continuation/standard-error-llvm.log.gz) ·
 [OpenGML lexer](https://github.com/maiple/opengml/blob/8c128dcccb03beadfa0e5a11230adb2fd301594b/src/ast/Lexer.cpp#L242-L275) ·
 [SQLite CLI output documentation](https://sqlite.org/cli.html#writing_results_to_a_file) ·
 [Hosted release log on `37abb34d`](data/2026-12-07-continuation/ci-48073933520-release.log.gz)

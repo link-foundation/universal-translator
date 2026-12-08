@@ -49,6 +49,7 @@ fn llvm_arithmetic(operation: &str) -> &'static str {
 const PUTS_DECLARATION: &str = "declare i32 @puts(ptr)";
 const PRINTF_DECLARATION: &str = "declare i32 @printf(ptr, ...)";
 const RANDOM_DECLARATION: &str = "declare i64 @ut_host_random_below(i64)";
+const STDERR_DECLARATION: &str = "declare void @ut_host_print_error_text(ptr, i64)";
 const GLOBAL_NAME: &str = r"[-A-Za-z$._][-A-Za-z0-9$._]*";
 
 fn llvm_string_bytes(body: &str) -> Option<Vec<u8>> {
@@ -96,7 +97,7 @@ fn llvm_texts(lines: &[String]) -> HashMap<String, String> {
         .collect()
 }
 
-fn llvm_c_strings(lines: &[String]) -> HashMap<String, String> {
+fn llvm_byte_constants(lines: &[String]) -> HashMap<String, Vec<u8>> {
     let constant = pattern_regex(&format!(
         r#"^@({GLOBAL_NAME}) = private (?:unnamed_addr )?constant \[(\d+) x i8\] c"(.*)"(?:, align [1-9]\d*)?$"#
     ));
@@ -106,22 +107,34 @@ fn llvm_c_strings(lines: &[String]) -> HashMap<String, String> {
             let found = constant.captures(line)?;
             let size = group(&found, 2).parse::<usize>().ok()?;
             let bytes = llvm_string_bytes(group(&found, 3))?;
-            if size != bytes.len() {
-                return None;
-            }
-            let end = bytes.iter().position(|&byte| byte == 0)?;
-            let text = std::str::from_utf8(&bytes[..end]).ok()?;
-            Some((group(&found, 1).to_owned(), text.to_owned()))
+            (size == bytes.len()).then(|| (group(&found, 1).to_owned(), bytes))
         })
         .collect()
 }
 
 struct LlvmConstants {
     texts: HashMap<String, String>,
-    c_strings: HashMap<String, String>,
+    bytes: HashMap<String, Vec<u8>>,
     puts: bool,
     printf: bool,
     random: bool,
+    stderr: bool,
+}
+
+impl LlvmConstants {
+    fn c_string(&self, label: &str) -> Option<&str> {
+        let bytes = self.bytes.get(label)?;
+        let end = bytes.iter().position(|&byte| byte == 0)?;
+        std::str::from_utf8(&bytes[..end]).ok()
+    }
+
+    fn error_text(&self, arguments: &str) -> Option<&str> {
+        let pattern = pattern_regex(&format!(r"^ptr @({GLOBAL_NAME}), i64 (\d+)$"));
+        let found = pattern.captures(arguments).filter(|_| self.stderr)?;
+        let length = group(&found, 2).parse::<usize>().ok()?;
+        let bytes = self.bytes.get(group(&found, 1))?.get(..length)?;
+        std::str::from_utf8(bytes).ok()
+    }
 }
 
 const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
@@ -579,6 +592,13 @@ impl<'a> LlvmBody<'a> {
     }
 
     fn call_node(&self, name: &str, arguments: &str) -> Result<Node> {
+        if name == "ut_host_print_error_text" {
+            return Err(read_error(
+                "llvm",
+                arguments,
+                "standard error host call returns void",
+            ));
+        }
         let args = argument_list(arguments);
         if name == "ut_host_text_value" {
             let constant = match args.as_slice() {
@@ -706,7 +726,7 @@ impl<'a> LlvmBody<'a> {
 
     fn c_string(&self, argument: &str) -> Option<&str> {
         let label = argument.strip_prefix("ptr @")?;
-        self.constants.c_strings.get(label).map(String::as_str)
+        self.constants.c_string(label)
     }
 
     fn print(&mut self, line: &str, arguments: &str) -> Result<()> {
@@ -817,6 +837,17 @@ impl<'a> LlvmBody<'a> {
                 self.push(Instruction::PrintReal);
             }
             Line::CallVoid => {
+                if at(1) == "ut_host_print_error_text" {
+                    let text = self.constants.error_text(at(2)).ok_or_else(|| {
+                        read_error(
+                            "llvm",
+                            at(0),
+                            "invalid standard error byte range or host declaration",
+                        )
+                    })?;
+                    self.push(Instruction::PrintErrorText(text.to_owned()));
+                    return Ok(());
+                }
                 if at(1) == "ut_host_random_below" {
                     return Err(read_error(
                         "llvm",
@@ -831,10 +862,9 @@ impl<'a> LlvmBody<'a> {
             Line::Puts => {
                 let text = self
                     .constants
-                    .c_strings
-                    .get(at(1))
+                    .c_string(at(1))
                     .filter(|_| self.constants.puts)
-                    .cloned()
+                    .map(str::to_owned)
                     .ok_or_else(|| {
                         read_error(
                             "llvm",
@@ -952,10 +982,11 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
     let (comments, rest) = leading_comments(&lines, ";", r"^(?:@|declare |define )");
     let constants = LlvmConstants {
         texts: llvm_texts(&rest),
-        c_strings: llvm_c_strings(&rest),
+        bytes: llvm_byte_constants(&rest),
         puts: rest.iter().any(|line| line == PUTS_DECLARATION),
         printf: rest.iter().any(|line| line == PRINTF_DECLARATION),
         random: rest.iter().any(|line| line == RANDOM_DECLARATION),
+        stderr: rest.iter().any(|line| line == STDERR_DECLARATION),
     };
     let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();

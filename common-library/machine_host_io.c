@@ -78,6 +78,12 @@ void ut_host_print_text_value(value handle) {
     }
 }
 
+void ut_host_print_error_text(const char *bytes, size_t length) {
+    if (fwrite(bytes, 1, length, stderr) != length || fflush(stderr) == EOF) {
+        fail("write standard error");
+    }
+}
+
 value ut_host_join_text(value left, value right) {
     const text *a = as_text(left);
     const text *b = as_text(right);

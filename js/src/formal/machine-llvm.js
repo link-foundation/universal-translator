@@ -71,6 +71,9 @@ function hostSignature(name) {
   if (name === 'text_value') {
     return ['i64', ['ptr', 'i64']];
   }
+  if (name === 'print_error_text') {
+    return ['void', ['ptr', 'i64']];
+  }
   if (name === 'print_text_value') {
     return ['void', ['i64']];
   }
@@ -299,6 +302,11 @@ class LlvmFunction {
         this.emit(`${printf}(ptr @integer_format, i64 ${this.pop()})`),
       'print-text': ([text]) =>
         this.emit(`${printf}(ptr @text_format, ptr @${this.texts(text)})`),
+      'print-error-text': ([text]) =>
+        this.hostCall('print_error_text', [
+          `@${this.texts(text)}`,
+          utf8(text).length,
+        ]),
       'text-value': ([text]) =>
         this.hostCall('text_value', [
           `@${this.texts(text)}`,
@@ -430,6 +438,14 @@ export function writeLlvm(program) {
   };
   const calls = new Map(program.functions.map((item) => [item.name, item]));
   const host = nativeHostCalls(program);
+  if (
+    allFunctions(program).some((item) =>
+      item.code.some(([operation]) => operation === 'print-error-text')
+    )
+  ) {
+    host.push('print_error_text');
+    host.sort();
+  }
   const functions = allFunctions(program).map((item) =>
     new LlvmFunction(item, calls, textName, host.includes('start')).write()
   );
