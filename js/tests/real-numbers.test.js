@@ -294,7 +294,7 @@ it('preserves a named empty array when no function requires a companion count', 
   }
 });
 
-it('round-trips an empty literal passed to a WebAssembly real array parameter', () => {
+it('round-trips numeric array arguments in WebAssembly and LLVM IR', () => {
   const source = readFileSync(
     new URL(
       '../../examples/programs/collections/numeric-array-arguments.js',
@@ -302,13 +302,17 @@ it('round-trips an empty literal passed to a WebAssembly real array parameter', 
     ),
     'utf8'
   );
-  const written = translate(source, 'javascript', 'wat');
-  assert.ok(
-    sameMeaning(
-      translator.toMeta(source, 'javascript'),
-      translator.toMeta(written, 'wat')
-    )
-  );
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['wat', 'llvm']) {
+    const written = translate(source, 'javascript', language);
+    const reread = translator.toMeta(written, language);
+    assert.ok(sameMeaning(original, reread), language);
+    const formatted = formatMeta(reread);
+    assert.match(formatted, /parameter values \(type array<real>\)/u);
+    if (language === 'llvm') {
+      assert.match(formatted, /parameter values \(type array\)/u);
+    }
+  }
 });
 
 it('round-trips Fortran assumed-shape numeric array parameters', () => {

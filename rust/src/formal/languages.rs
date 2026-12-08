@@ -1403,6 +1403,10 @@ pub fn machine_target_ids() -> Vec<&'static str> {
     MACHINE_TARGETS.iter().map(|syntax| syntax.id).collect()
 }
 
+pub(crate) fn supports_machine_array_parameters(target: &str) -> bool {
+    matches!(target, "llvm" | "wat")
+}
+
 /// The description of a language by its identifier.
 ///
 /// A language id may name a version after "@": `python@2` is Python with

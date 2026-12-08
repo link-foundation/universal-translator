@@ -222,3 +222,27 @@ including an empty real array, in the same native and recursive checks.
 [Failing Bun check](https://github.com/link-foundation/universal-translator/actions/runs/48122793335/job/147678317119)
 [Failing Rust check](https://github.com/link-foundation/universal-translator/actions/runs/48122793335/job/147678316578)
 [Verification log](data/2026-12-07-continuation/machine-array-parameter.log.gz)
+
+## LLVM
+
+The numeric array parameter capability check refused LLVM even though the
+writer already stored array addresses in pointer slots and accessed lengths
+through the allocation header. Both lowerers now use that convention for
+numeric array parameters. Their readers recover integer arrays from pointer
+parameter slots and use the existing type annotation for real arrays because
+an LLVM `ptr` carries no element type. An empty literal takes its element
+type from the callee.
+
+The independent LLVM function takes an explicit count and walks backwards.
+It uses the shared native real formatter and prints a newline after each
+total. `lli` and recursive read-back passed on all five vectors in both
+engines, as did the WebAssembly and JVM binary references. The collections
+fixture also calls functions with inline integer and real arrays.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-llvm.log.gz)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern 'numeric array arguments in WebAssembly and LLVM IR'
+cargo test --locked --test real_numbers round_trips_numeric_array_arguments_in_webassembly_and_llvm_ir
+node experiments/issue-57-session/build-sum-of-squares.mjs --check
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 llvm target/debug/universal-translator
+```

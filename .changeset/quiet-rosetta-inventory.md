@@ -179,3 +179,5 @@ Preserve shortest decimal output and binary64 arithmetic operands in D. Verify t
 Preserve companion counts and named empty numeric arrays in C and Objective-C. Verify independent native Sum of squares programs and recursive read-back in both translators.
 
 Preserve Fortran assumed-shape numeric parameters and recover declared array subscripts. Verify the independent Fortran Sum of squares program with GNU Fortran and both translators.
+
+Preserve LLVM numeric array parameters and contextual types for empty arguments. Verify an independent LLVM Sum of squares program with `lli` and both translators.

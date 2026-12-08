@@ -27,7 +27,10 @@ import { number, walk } from '../meta/tree.js';
 import { currentLoopContinue } from '../meta/loop-control.js';
 import { machineIoName, machineIoParameters } from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
-import { machineTargetIds } from './machine-targets.js';
+import {
+  machineTargetIds,
+  supportsMachineArrayParameters,
+} from './machine-targets.js';
 import { neutralName } from './names.js';
 
 const relations = [
@@ -93,7 +96,7 @@ function unsupported(what) {
   return new Error(`Machine targets cannot lower ${what}`);
 }
 
-const isWasmArrayType = (type) => type === 'array' || type === 'array<real>';
+const isNumericArrayType = (type) => type === 'array' || type === 'array<real>';
 
 class FunctionLowering {
   constructor(name, parameters, returns, functions, target, body) {
@@ -549,10 +552,10 @@ class FunctionLowering {
       throw unsupported(`a call to the unknown function "${node.callee}"`);
     }
     const argumentsToLower = node.arguments.slice();
-    if (this.target === 'wat') {
+    if (supportsMachineArrayParameters(this.target)) {
       callee.parameters.forEach(({ type }, index) => {
         const argument = argumentsToLower[index];
-        if (!isWasmArrayType(type) || argument?.type === type) {
+        if (!isNumericArrayType(type) || argument?.type === type) {
           return;
         }
         if (
@@ -725,7 +728,10 @@ export function lowerProgram(program, { target } = {}) {
       if (
         parameter.type &&
         !supported.includes(parameter.type) &&
-        !(target === 'wat' && isWasmArrayType(parameter.type))
+        !(
+          supportsMachineArrayParameters(target) &&
+          isNumericArrayType(parameter.type)
+        )
       ) {
         throw unsupported(
           `the ${parameter.type} parameter "${parameter.name}"`

@@ -4,7 +4,10 @@ import {
   languageSyntax,
   queryLanguageIds,
 } from './languages.js';
-import { machineTargetIds } from './machine-targets.js';
+import {
+  machineTargetIds,
+  supportsMachineArrayParameters,
+} from './machine-targets.js';
 import { supportsRecords } from './record-model.js';
 import { splitVersion } from './versions.js';
 
@@ -34,7 +37,7 @@ defineSupportGroup('writer-c-entry', supportsNativeEntry);
 defineSupportGroup('writer-machine', machineTargetIds);
 defineSupportGroup(
   'writer-machine-without-array-parameters',
-  machineTargetIds.filter((target) => target !== 'wat')
+  machineTargetIds.filter((target) => !supportsMachineArrayParameters(target))
 );
 const usesCArrayParameters = (target) => ['c', 'objc'].includes(baseId(target));
 defineSupportGroup(

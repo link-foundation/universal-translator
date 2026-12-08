@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { realBits } from '../../js/src/formal/machine-reals.js';
 
 const path = new URL('../../examples/rosetta/780.json', import.meta.url);
 const original = await readFile(path, 'utf8');
@@ -449,6 +450,109 @@ ${calls(
 )}
 `;
 
+const nativeRealPrinting = JSON.parse(
+  await readFile(
+    new URL('../../data/runtime/native-real-printing.json', import.meta.url),
+    'utf8'
+  )
+);
+const llvm = `declare ptr @malloc(i64)
+declare i32 @printf(ptr, ...)
+
+@newline = private unnamed_addr constant [2 x i8] c"\\0A\\00"
+
+define double @square_and_sum(ptr %vector, i64 %count) {
+entry:
+  ; @types real array<real> _ real _ real
+  %vector.addr = alloca ptr
+  %count.addr = alloca i64
+  %sum.addr = alloca double
+  %offset.addr = alloca i64
+  %coordinate.addr = alloca double
+  store ptr %vector, ptr %vector.addr
+  store i64 %count, ptr %count.addr
+  store double ${realBits(0)}, ptr %sum.addr
+  %initial = load i64, ptr %count.addr
+  store i64 %initial, ptr %offset.addr
+  br label %more
+more:
+  %remaining = load i64, ptr %offset.addr
+  %has_next = icmp sgt i64 %remaining, 0
+  br i1 %has_next, label %add_square, label %done
+add_square:
+  %previous = load i64, ptr %offset.addr
+  %next = sub i64 %previous, 1
+  store i64 %next, ptr %offset.addr
+  %index = load i64, ptr %offset.addr
+  %coordinates = load ptr, ptr %vector.addr
+  %address = getelementptr double, ptr %coordinates, i64 %index
+  %coordinate = load double, ptr %address
+  store double %coordinate, ptr %coordinate.addr
+  %left = load double, ptr %coordinate.addr
+  %right = load double, ptr %coordinate.addr
+  %square = fmul double %left, %right
+  %so_far = load double, ptr %sum.addr
+  %total = fadd double %square, %so_far
+  store double %total, ptr %sum.addr
+  br label %more
+done:
+  %sum = load double, ptr %sum.addr
+  ret double %sum
+}
+
+define i32 @main() {
+entry:
+${names.map((name) => `  %${name}.addr = alloca ptr`).join('\n')}
+${vectors
+  .map((vector, index) => {
+    const name = names[index];
+    const elements = vector ? vector.split(', ') : [];
+    const values = elements.map(
+      (
+        value,
+        offset
+      ) => `  %${name}.base.${offset} = load ptr, ptr %${name}.addr
+  %${name}.at.${offset} = getelementptr double, ptr %${name}.base.${offset}, i64 ${offset}
+  store double ${realBits(Number(value))}, ptr %${name}.at.${offset}`
+    );
+    return [
+      `  %${name}.new = call ptr @new_real_array(i64 ${elements.length}, double ${realBits(0)})`,
+      `  store ptr %${name}.new, ptr %${name}.addr`,
+      ...values,
+      `  %${name}.values = load ptr, ptr %${name}.addr`,
+      `  %${name}.result = call double @square_and_sum(ptr %${name}.values, i64 ${elements.length})`,
+      `  call void @ut_print_real(double %${name}.result)`,
+      '  call i32 (ptr, ...) @printf(ptr @newline)',
+    ].join('\n');
+  })
+  .join('\n')}
+  ret i32 0
+}
+
+define private ptr @new_real_array(i64 %length, double %fill) {
+entry:
+  %bytes = mul i64 %length, 8
+  %size = add i64 %bytes, 8
+  %block = call ptr @malloc(i64 %size)
+  store i64 %length, ptr %block
+  %elements = getelementptr i64, ptr %block, i64 1
+  br label %test
+test:
+  %index = phi i64 [ 0, %entry ], [ %next, %initialize ]
+  %more = icmp slt i64 %index, %length
+  br i1 %more, label %initialize, label %done
+initialize:
+  %element = getelementptr double, ptr %elements, i64 %index
+  store double %fill, ptr %element
+  %next = add i64 %index, 1
+  br label %test
+done:
+  ret ptr %elements
+}
+
+${nativeRealPrinting.llvm}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -472,6 +576,7 @@ const sources = {
   groovy,
   d,
   r,
+  llvm,
 };
 
 for (const version of ['2', '3.5', '3.12', '3.13']) {

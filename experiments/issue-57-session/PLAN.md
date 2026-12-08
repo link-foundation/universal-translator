@@ -1055,3 +1055,9 @@ their subscripts against declared bindings. The independent program traverses
 the five vectors backwards. Sum of squares covers 111 textual targets and
 both binary formats.
 [Fortran evidence](../../docs/case-studies/issue-57/array-parameters.md#fortran)
+
+LLVM now passes typed numeric arrays through the existing allocation header
+convention. Both translators ran the five-vector independent LLVM program
+and checked recursive read-back in each direction. Sum of squares covers
+112 textual targets and both binary formats.
+[LLVM evidence](../../docs/case-studies/issue-57/array-parameters.md#llvm)

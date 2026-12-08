@@ -782,8 +782,10 @@ class LlvmBody {
 function readLlvmFunction(header, comments, lines, constants) {
   const [, result, name, parameterList] = header;
   const hostEntry = name === 'main' && parameterList === 'i32 %argc, ptr %argv';
-  const parameters = argumentList(hostEntry ? '' : parameterList).map((item) =>
-    item.replace(/^\S+ /, '')
+  const declarations = argumentList(hostEntry ? '' : parameterList);
+  const parameters = new Set(declarations.map(argumentValue));
+  const arrayParameters = new Set(
+    declarations.filter((item) => item.startsWith('ptr ')).map(argumentValue)
   );
   const slots = new Map();
   const slotTypes = [];
@@ -795,7 +797,13 @@ function readLlvmFunction(header, comments, lines, constants) {
     const slot = line.match(/^%(.+)\.addr = alloca (\w+)$/);
     if (slot) {
       slots.set(slot[1], slots.size);
-      slotTypes.push(slot[2] === 'double' ? 'real' : undefined);
+      slotTypes.push(
+        slot[2] === 'double'
+          ? 'real'
+          : slot[2] === 'ptr' && arrayParameters.has(`%${slot[1]}`)
+            ? 'array'
+            : undefined
+      );
       return false;
     }
     return (
@@ -803,12 +811,14 @@ function readLlvmFunction(header, comments, lines, constants) {
       !(hostEntry && line === 'call void @ut_host_start(i32 %argc, ptr %argv)')
     );
   });
-  const code = new LlvmBody(body, constants, slots, new Set(parameters)).read();
+  const code = new LlvmBody(body, constants, slots, parameters).read();
   return {
     name,
-    parameterCount: parameters.length,
+    parameterCount: declarations.length,
     slotNames: [...slots.keys()],
-    slotTypes: metadata.types.slotTypes ?? slotTypes,
+    slotTypes: slotTypes.map(
+      (type, slot) => metadata.types.slotTypes?.[slot] ?? type
+    ),
     returns: ['i64', 'double'].includes(result),
     returnType:
       metadata.types.returnType ?? (result === 'double' ? 'real' : 'integer'),

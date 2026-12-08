@@ -23,6 +23,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::languages::supports_machine_array_parameters;
 use super::machine_io::HostIo;
 use super::machine_stepped_range::{safe_range, slot_mentions};
 use super::names::neutral_name;
@@ -222,7 +223,7 @@ struct FunctionLowering<'a> {
     max_depth: i64,
 }
 
-fn is_wasm_array_type(kind: &str) -> bool {
+fn is_numeric_array_type(kind: &str) -> bool {
     matches!(kind, "array" | "array<real>")
 }
 
@@ -773,9 +774,9 @@ impl<'a> FunctionLowering<'a> {
                     )));
                 };
                 let arguments = node.nodes("arguments");
-                if self.target == "wat" {
+                if supports_machine_array_parameters(&self.target) {
                     for (index, kind) in signature.parameters.iter().enumerate() {
-                        if is_wasm_array_type(kind)
+                        if is_numeric_array_type(kind)
                             && arguments.get(index).is_none_or(|argument| {
                                 argument.str("type") != Some(kind.as_str())
                                     && !(argument.is("ArrayLiteral")
@@ -791,7 +792,7 @@ impl<'a> FunctionLowering<'a> {
                 }
                 for (index, argument) in arguments.iter().enumerate() {
                     let kind = signature.parameters.get(index).map(String::as_str);
-                    if self.target == "wat"
+                    if supports_machine_array_parameters(&self.target)
                         && kind == Some("array<real>")
                         && argument.is("ArrayLiteral")
                         && argument.nodes("elements").is_empty()
@@ -1038,7 +1039,7 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
                 && !(host_io && kind == "text")
-                && !(target == "wat" && is_wasm_array_type(kind))
+                && !(supports_machine_array_parameters(target) && is_numeric_array_type(kind))
             {
                 return Err(unsupported(&format!(
                     "the {kind} parameter \"{}\"",

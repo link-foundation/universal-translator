@@ -17,7 +17,9 @@ use super::machine_reader_shared::{
     Result, decode_bytes, group, integer, leading_comments, pattern_regex, procedure, program,
     read_error, trimmed_lines,
 };
-use super::machine_reader_shared::{machine_types, real_arithmetic, real_bits, typed_procedure};
+use super::machine_reader_shared::{
+    machine_types, merge_slot_types, real_arithmetic, real_bits, typed_procedure,
+};
 use super::machine_reals::{native_source, opposite};
 use crate::emission_map::{
     Origins, active_origins, clone_source_line, current, line_origins, register_instructions,
@@ -935,19 +937,32 @@ fn read_llvm_function(
     let name = group(header, 2);
     let parameter_list = group(header, 3);
     let host_entry = name == "main" && parameter_list == "i32 %argc, ptr %argv";
-    let parameters: Vec<String> = argument_list(if host_entry { "" } else { parameter_list })
-        .into_iter()
+    let declarations = argument_list(if host_entry { "" } else { parameter_list });
+    let parameters: HashSet<String> = declarations
+        .iter()
         .map(|item| argument_value(item).to_owned())
         .collect();
-    let slot = pattern_regex(r"^%(.+)\.addr = alloca \w+$");
+    let array_parameters: HashSet<&str> = declarations
+        .iter()
+        .filter_map(|item| item.strip_prefix("ptr %"))
+        .collect();
+    let slot = pattern_regex(r"^%(.+)\.addr = alloca (\w+)$");
     let alloca = pattern_regex(r"^%\S+ = alloca \w+$");
     let mut slots: HashMap<String, usize> = HashMap::new();
     let mut slot_names: Vec<String> = Vec::new();
+    let mut slot_types = Vec::new();
     let mut body: Vec<String> = Vec::new();
     for line in lines {
         if let Some(found) = slot.captures(line) {
-            slots.insert(group(&found, 1).to_owned(), slots.len());
-            slot_names.push(group(&found, 1).to_owned());
+            let binding = group(&found, 1);
+            slots.insert(binding.to_owned(), slots.len());
+            slot_names.push(binding.to_owned());
+            let kind = match group(&found, 2) {
+                "double" => "real",
+                "ptr" if array_parameters.contains(binding) => "array",
+                _ => "",
+            };
+            slot_types.push(kind.to_owned());
         } else if !line.is_empty()
             && !alloca.is_match(line)
             && !(host_entry && line == "call void @ut_host_start(i32 %argc, ptr %argv)")
@@ -955,23 +970,22 @@ fn read_llvm_function(
             body.push(clone_source_line(line));
         }
     }
-    let set: HashSet<String> = parameters.iter().cloned().collect();
     let (mut return_type, types) = machine_types(&mut body);
     if return_type.is_empty() && result == "double" {
         return_type = "real".into();
     }
-    let code = LlvmBody::new(&body, constants, &slots, &set)?.read()?;
+    let code = LlvmBody::new(&body, constants, &slots, &parameters)?.read()?;
     Ok(typed_procedure(
         procedure(
             name.to_owned(),
-            parameters.len(),
+            declarations.len(),
             slot_names,
             matches!(result, "i64" | "double"),
             comments,
             code,
         ),
         return_type,
-        types,
+        merge_slot_types(slot_types, types),
     ))
 }
 

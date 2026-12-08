@@ -1108,7 +1108,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 "writer-machine-without-array-parameters",
                 machine_target_ids()
                     .into_iter()
-                    .filter(|id| *id != "wat")
+                    .filter(|id| !languages::supports_machine_array_parameters(id))
                     .collect(),
             ),
             (
