@@ -545,3 +545,11 @@ corrupt JVM conditional branch. Both readers now require a header stack map
 when identifying a modern post-tested loop. The malformed branch again fails
 with the out-of-region diagnostic. All 71 focused Rust machine dialect tests pass.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jvm-backedge-frame.log.gz)
+
+The original sum-of-digits WebAssembly now passes in both engines, in text
+and binary form. The readers support a conditional exit to the surrounding
+block when the loop ends in an unconditional backedge and the block ends
+immediately after the loop. The regression checks named and numeric labels,
+reassembles the pinned module byte for byte, and checks rejection when the
+exit would skip an operation beyond the loop body.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-pretested-loop.log.gz)

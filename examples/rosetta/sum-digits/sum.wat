@@ -6,11 +6,12 @@
     (local $sum i64)
     i64.const 0
     local.set $sum
-    local.get $value
-    i64.const 0
-    i64.gt_s
-    if
+    block $done
       loop $digit
+        local.get $value
+        i64.const 0
+        i64.le_s
+        br_if $done
         local.get $sum
         local.get $value
         local.get $radix
@@ -21,10 +22,7 @@
         local.get $radix
         i64.div_s
         local.set $value
-        local.get $value
-        i64.const 0
-        i64.gt_s
-        br_if $digit
+        br $digit
       end
     end
     local.get $sum

@@ -656,6 +656,8 @@ The _Sum digits of an integer_ baseline executed correctly in Ruby and WebAssemb
 
 Hosted Rust verification found that a corrupted conditional jump within an integer branch was being interpreted as a loop candidate. JavaScript and Rust now require the header stack map for modern post-tested loops. The existing malformed-bytecode regression reports the jump outside its enclosing region again, and all 71 focused Rust machine dialect tests pass. [Hosted failure](https://github.com/link-foundation/universal-translator/actions/runs/47979709267/job/147186132587) · [Before and after logs](data/2026-12-07-continuation/jvm-backedge-frame.log.gz)
 
+The baseline sum-of-digits WebAssembly passes in both readers after adding support for a conditional exit from a loop to its immediately enclosing block. The loop needs no values on the operand stack at the branch boundary and ends in a backedge just before both frames close. The verification reassembles the pinned binary, checks named and numeric branches, and exercises the rejection path when an outer instruction could be skipped. Both engines pass every input through both WebAssembly formats and all targets claimed by the task contract. [Regression](../../../experiments/issue-57-session/wasm-pretested-loop.mjs) · [Before and after logs](data/2026-12-07-continuation/wasm-pretested-loop.log.gz)
+
 ## Reproduction
 
 ```sh

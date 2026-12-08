@@ -26,6 +26,7 @@ const HEADER: &str = r#"^\(func (?:\$(\S+?)(?: \(export "main"\))?|\(export "mai
 const STATIC_ADDRESS: &str = r"^i32\.const ([0-9]+)$";
 const NAMED_CALL: &str = r"^call \$(\S+)$";
 const LOOP_HEADER: &str = r"^loop(?: (\$\S+))?$";
+const BLOCK_HEADER: &str = r"^block(?: (\$\S+))?$";
 
 fn wat_relation(relation: &str) -> &'static str {
     match relation {
@@ -240,6 +241,10 @@ fn inverted_comparison(line: &str) -> Option<&'static str> {
 }
 
 enum WatControl<'a> {
+    Block {
+        label: Option<&'a str>,
+        loop_exit: bool,
+    },
     If {
         index: usize,
         has_else: bool,
@@ -249,6 +254,7 @@ enum WatControl<'a> {
         label: Option<&'a str>,
         guard: String,
         repeats: bool,
+        break_at: Option<usize>,
     },
 }
 
@@ -257,6 +263,7 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
     let mut used_slots: HashSet<_> = slots.iter().cloned().collect();
     let mut result = Vec::new();
     let loop_header = pattern_regex(LOOP_HEADER);
+    let block_header = pattern_regex(BLOCK_HEADER);
     for (index, line) in body.iter().enumerate() {
         let next = body.get(index + 1).map(String::as_str);
         let prior = index.checked_sub(1).map(|previous| body[previous].as_str());
@@ -265,10 +272,20 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
         });
         let error = |message| read_error("wat", line, message);
         let cycle = loop_header.captures(line);
-        if (line == "if" || cycle.is_some()) && frames.len() == 64 {
+        let block = block_header.captures(line);
+        if (line == "if" || cycle.is_some() || block.is_some()) && frames.len() == 64 {
             return Err(error("structured control is nested too deeply"));
         }
-        let lines = if let Some(cycle) = cycle {
+        let lines = if let Some(block) = block {
+            if !next.is_some_and(|next| loop_header.is_match(next)) {
+                return Err(error("a block must wrap a pre-tested loop"));
+            }
+            frames.push(WatControl::Block {
+                label: block.get(1).map(|label| label.as_str()),
+                loop_exit: false,
+            });
+            Vec::new()
+        } else if let Some(cycle) = cycle {
             let mut guard = format!("wat_loop_guard{index}");
             while !used_slots.insert(guard.clone()) {
                 guard.push('_');
@@ -279,6 +296,7 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
                 label: cycle.get(1).map(|label| label.as_str()),
                 guard: guard.clone(),
                 repeats: false,
+                break_at: None,
             });
             vec![
                 "i64.const 1".into(),
@@ -310,12 +328,31 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
                 format!("end ;; wat_else{index}"),
             ]
         } else if let Some(target) = line.strip_prefix("br_if ") {
+            if let [
+                ..,
+                WatControl::Block { label: outer, .. },
+                WatControl::Loop {
+                    label, break_at, ..
+                },
+            ] = frames.as_mut_slice()
+                && *label != Some(target)
+                && (target == "1" || *outer == Some(target))
+                && has_predicate
+                && break_at.is_none()
+            {
+                *break_at = Some(index);
+                result.push(map_source_line(line, |_| {
+                    format!("br_if $wat_exit_test{index}")
+                }));
+                continue;
+            }
             const BRANCH_ERROR: &str =
                 "expected a trailing integer comparison branch to the innermost loop";
             let Some(WatControl::Loop {
                 label,
                 guard,
                 repeats,
+                break_at: None,
                 ..
             }) = frames.last_mut()
             else {
@@ -333,8 +370,35 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
                 format!("end ;; wat_loop_again{index}"),
                 format!("end ;; wat_loop_test{index}"),
             ]
+        } else if let Some(target) = line.strip_prefix("br ")
+            && let [
+                ..,
+                WatControl::Block { loop_exit, .. },
+                WatControl::Loop {
+                    label,
+                    repeats,
+                    break_at: Some(_),
+                    ..
+                },
+            ] = frames.as_mut_slice()
+        {
+            if (target != "0" && *label != Some(target))
+                || next != Some("end")
+                || body.get(index + 2).is_none_or(|line| line != "end")
+            {
+                return Err(error("expected a loop backedge before both ends"));
+            }
+            *repeats = true;
+            *loop_exit = true;
+            Vec::new()
         } else if line == "end" {
             match frames.pop() {
+                Some(WatControl::Block {
+                    loop_exit: true, ..
+                }) => Vec::new(),
+                Some(WatControl::Block { .. }) => {
+                    return Err(error("a block must wrap a pre-tested loop"));
+                }
                 Some(WatControl::If { index, has_else }) => {
                     let mut lines = Vec::new();
                     if !has_else {
@@ -348,10 +412,22 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
                     index,
                     guard,
                     repeats,
+                    break_at,
                     ..
                 }) => {
                     let mut lines = Vec::new();
-                    if !repeats {
+                    if let Some(exit) = break_at {
+                        if !repeats {
+                            return Err(error("a pre-tested loop requires a backedge"));
+                        }
+                        lines.extend([
+                            format!("br $wat_exit_test{exit}_join"),
+                            format!("end ;; wat_exit_test{exit}"),
+                            "i64.const 0".into(),
+                            format!("local.set ${guard}"),
+                            format!("end ;; wat_exit_test{exit}_join"),
+                        ]);
+                    } else if !repeats {
                         lines.extend(["i64.const 0".into(), format!("local.set ${guard}")]);
                     }
                     lines.push(format!("br $wat_loop_top{index}"));
@@ -742,9 +818,12 @@ fn read_wat_function(
             || (body.iter().any(|line| line.starts_with("block $"))
                 && body.iter().any(|line| line.starts_with("end ;; "))));
     let loop_header = pattern_regex(LOOP_HEADER);
-    let direct_control = body
-        .iter()
-        .any(|line| matches!(line.as_str(), "if" | "else" | "end") || loop_header.is_match(line));
+    let block_header = pattern_regex(BLOCK_HEADER);
+    let direct_control = body.iter().any(|line| {
+        matches!(line.as_str(), "if" | "else" | "end")
+            || loop_header.is_match(line)
+            || block_header.is_match(line)
+    });
     let (labels, instructions) = if written_frame || (name.is_some() && !direct_control) {
         strip_frame(&body)
     } else if direct_control {

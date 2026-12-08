@@ -46,6 +46,7 @@ const watArithmetic = {
 };
 const relationPattern = /^(i64\.(?:eq|ne|lt_s|le_s|gt_s|ge_s))$/;
 const loopHeader = /^loop(?: (\$\S+))?$/;
+const blockHeader = /^block(?: (\$\S+))?$/;
 const invertedComparison = new Map([
   ['i64.eq', 'i64.ne'],
   ['i64.ne', 'i64.eq'],
@@ -206,6 +207,7 @@ function continueWatLoop(frame, line, index, next, hasPredicate) {
   const target = line.slice(6);
   if (
     !frame?.guard ||
+    frame.breakAt ||
     (target !== '0' && target !== frame.label) ||
     next !== 'end' ||
     !hasPredicate
@@ -242,6 +244,26 @@ function closeWatControl(frame) {
       `end ;; ${frame.done}`,
     ];
   }
+  if (frame.block) {
+    if (!frame.loopExit) {
+      throw readError('wat', 'end', 'a block must wrap a pre-tested loop');
+    }
+    return [];
+  }
+  if (frame.breakAt) {
+    if (!frame.repeats) {
+      throw readError('wat', 'end', 'a pre-tested loop requires a backedge');
+    }
+    return [
+      `br $${frame.breakAt}_join`,
+      `end ;; ${frame.breakAt}`,
+      'i64.const 0',
+      `local.set $${frame.guard}`,
+      `end ;; ${frame.breakAt}_join`,
+      `br $${frame.top}`,
+      `end ;; ${frame.exit}`,
+    ];
+  }
   return [
     ...(frame.repeats ? [] : ['i64.const 0', `local.set $${frame.guard}`]),
     `br $${frame.top}`,
@@ -249,39 +271,89 @@ function closeWatControl(frame) {
   ];
 }
 
+function openWatControl(body, index, frames, slotNames, usedSlots) {
+  const line = body[index];
+  if (frames.length === 64) {
+    throw readError('wat', line, 'structured control is nested too deeply');
+  }
+  const block = line.match(blockHeader);
+  if (block) {
+    if (!loopHeader.test(body[index + 1] ?? '')) {
+      throw readError('wat', line, 'a block must wrap a pre-tested loop');
+    }
+    frames.push({ block: true, label: block[1] });
+    return [];
+  }
+  if (line === 'if') {
+    if (!hasWatPredicate(body[index - 1])) {
+      throw readError('wat', line, 'if requires an integer comparison');
+    }
+    const otherwise = `wat_else${index}`;
+    frames.push({ otherwise, done: `wat_join${index}`, hasElse: false });
+    return [`br_if $${otherwise}`];
+  }
+  const cycle = openWatLoop(
+    line.match(loopHeader)[1],
+    index,
+    slotNames,
+    usedSlots
+  );
+  frames.push(cycle);
+  return [
+    'i64.const 1',
+    `local.set $${cycle.guard}`,
+    `end ;; ${cycle.top}`,
+    `local.get $${cycle.guard}`,
+    'i64.const 0',
+    'i64.eq',
+    `br_if $${cycle.exit}`,
+  ];
+}
+
+function hasWatPredicate(line) {
+  return line === 'i64.eqz' || invertedComparison.has(line);
+}
+
+function conditionalWatBranch(body, index, frame, outer) {
+  const line = body[index];
+  const target = line.slice(6);
+  const hasPredicate = hasWatPredicate(body[index - 1]);
+  if (
+    frame?.guard &&
+    outer?.block &&
+    target !== frame.label &&
+    (target === '1' || target === outer.label) &&
+    hasPredicate &&
+    !frame.breakAt
+  ) {
+    frame.breakAt = `wat_exit_test${index}`;
+    return [`br_if $${frame.breakAt}`];
+  }
+  return continueWatLoop(frame, line, index, body[index + 1], hasPredicate);
+}
+
+function closePretestedWatLoop(body, index, frame, outer) {
+  const line = body[index];
+  const target = line.slice(3);
+  if (
+    (target !== '0' && target !== frame.label) ||
+    body[index + 1] !== 'end' ||
+    body[index + 2] !== 'end'
+  ) {
+    throw readError('wat', line, 'expected a loop backedge before both ends');
+  }
+  frame.repeats = true;
+  outer.loopExit = true;
+  return [];
+}
+
 function lowerStructuredControl(body, slotNames) {
   const frames = [];
   const usedSlots = new Set(slotNames);
   const lines = expandLines(body, (line, index) => {
     const frame = frames.at(-1);
-    const loop = line.match(loopHeader);
-    const comparison = body[index - 1];
-    const hasPredicate =
-      comparison === 'i64.eqz' || invertedComparison.has(comparison);
-    const next = body[index + 1];
-    if ((line === 'if' || loop) && frames.length === 64) {
-      throw readError('wat', line, 'structured control is nested too deeply');
-    }
-    if (line === 'if') {
-      if (!hasPredicate) {
-        throw readError('wat', line, 'if requires an integer comparison');
-      }
-      const otherwise = `wat_else${index}`;
-      frames.push({ otherwise, done: `wat_join${index}`, hasElse: false });
-      return [`br_if $${otherwise}`];
-    }
-    if (loop) {
-      const cycle = openWatLoop(loop[1], index, slotNames, usedSlots);
-      frames.push(cycle);
-      return [
-        'i64.const 1',
-        `local.set $${cycle.guard}`,
-        `end ;; ${cycle.top}`,
-        `local.get $${cycle.guard}`,
-        'i64.const 0',
-        'i64.eq',
-        `br_if $${cycle.exit}`,
-      ];
+    if (line === 'if' || loopHeader.test(line) || blockHeader.test(line)) {
+      return openWatControl(body, index, frames, slotNames, usedSlots);
     }
     if (line === 'else') {
       if (!frame?.otherwise || frame.hasElse) {
@@ -291,12 +363,15 @@ function lowerStructuredControl(body, slotNames) {
       return [`br $${frame.done}`, `end ;; ${frame.otherwise}`];
     }
     if (line.startsWith('br_if ')) {
-      return continueWatLoop(frame, line, index, next, hasPredicate);
+      return conditionalWatBranch(body, index, frame, frames.at(-2));
+    }
+    if (line.startsWith('br ') && frame?.breakAt) {
+      return closePretestedWatLoop(body, index, frame, frames.at(-2));
     }
     if (line === 'end') {
       return closeWatControl(frames.pop());
     }
-    return lowerWatPredicate(line, next, frame);
+    return lowerWatPredicate(line, body[index + 1], frame);
   });
   if (frames.length) {
     throw readError('wat', body.at(-1), 'unclosed structured control');
@@ -581,7 +656,8 @@ function readWatFunction(match, comments, lines, module) {
       line === 'if' ||
       line === 'else' ||
       line === 'end' ||
-      loopHeader.test(line)
+      loopHeader.test(line) ||
+      blockHeader.test(line)
   );
   const { labels, lines: instructions } =
     writtenFrame || (name && !directControl)

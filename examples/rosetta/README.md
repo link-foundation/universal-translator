@@ -559,7 +559,7 @@ Set `ROSETTA_VERBOSE=1` to print the name and outcome of each verification stage
 
 ## Sum digits of an integer
 
-The contract verifies the four examples in bases 10 and 16, plus zero in base 7, a 31-bit value in base 2 and a three-digit value in base 36. Both engines exercise the JavaScript reference and six independent textual sources. The Java class and WebAssembly module are independently built. Ruby explicitly uses floor division, and TypeScript subtracts the current digit before dividing. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420382) · [Sources and binaries](sum-digits/)
+The contract verifies the four examples in bases 10 and 16, plus zero in base 7, a 31-bit value in base 2 and a three-digit value in base 36. Both engines exercise the JavaScript reference and six independent textual sources. The Java class and WebAssembly module are independently built. Ruby explicitly uses floor division, and TypeScript subtracts the current digit before dividing. The WebAssembly loop tests its exit with a conditional branch to the surrounding block and repeats with an unconditional backedge. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420382) · [Sources and binaries](sum-digits/)
 
 ```sh
 mkdir -p .cache/rosetta-sum-digits
@@ -568,6 +568,7 @@ wat2wasm examples/rosetta/sum-digits/sum.wat -o .cache/rosetta-sum-digits/sum.wa
 cmp .cache/rosetta-sum-digits/Main.class examples/rosetta/sum-digits/Main.class
 cmp .cache/rosetta-sum-digits/sum.wasm examples/rosetta/sum-digits/sum.wasm
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 8845 javascript,c,java,python,ruby,typescript,wat target/debug/universal-translator
+bun experiments/issue-57-session/wasm-pretested-loop.mjs target/debug/universal-translator
 ```
 
 ## Integer comparison

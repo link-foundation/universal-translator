@@ -92,6 +92,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   bun experiments/issue-57-session/integer-comparison-wasm.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison-jvm.mjs "$translator"
   bun scripts/check-rosetta.mjs probe 8845 javascript,c,java,python,ruby,typescript,wat "$translator"
+  bun experiments/issue-57-session/wasm-pretested-loop.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-arithmetic || "$phase" == controlled-loops ]]; then

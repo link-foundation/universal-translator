@@ -11,6 +11,10 @@ use super::machine_reader_shared::{
 };
 use crate::meta::GrammarError;
 
+#[path = "machine_reader_wasm_control.rs"]
+mod control;
+use control::StructuredControl;
+
 #[path = "machine_reader_wasm_dispatch.rs"]
 mod dispatch;
 use dispatch::{Dispatch, requires_zero};
@@ -913,226 +917,6 @@ impl BodyValues {
     }
 }
 
-enum ControlFrame {
-    Block(Vec<usize>),
-    If {
-        step: usize,
-        has_else: bool,
-    },
-    Loop {
-        step: usize,
-        guard: usize,
-        repeats: bool,
-    },
-}
-
-// Render empty-signature WebAssembly frames using the machine's standard
-// while and if shapes. A loop's trailing br_if sets its next-entry guard.
-#[derive(Default)]
-struct StructuredControl {
-    frames: Vec<ControlFrame>,
-    depth: usize,
-}
-
-impl StructuredControl {
-    fn is_nested(&self) -> bool {
-        !self.frames.is_empty()
-    }
-
-    fn empty_stack(reader: &Reader<'_>, values: &BodyValues) -> Result<()> {
-        if values.stack.is_empty() {
-            Ok(())
-        } else {
-            Err(reader.error("structured control requires an empty operand stack"))
-        }
-    }
-
-    fn enter(depth: &mut usize, reader: &Reader<'_>) -> Result<()> {
-        if *depth == MAX_CONTROL_DEPTH {
-            return Err(reader.error("structured control exceeds the supported nesting depth"));
-        }
-        *depth += 1;
-        Ok(())
-    }
-
-    fn open(
-        &mut self,
-        reader: &mut Reader<'_>,
-        values: &mut BodyValues,
-        code: &mut Vec<Instruction>,
-        loop_slot: Option<(usize, usize)>,
-        if_step: Option<usize>,
-    ) -> Result<()> {
-        reader.expect(
-            0x40,
-            "only empty structured control signatures are supported",
-        )?;
-        if if_step.is_some() && values.stack.pop() != Some(Integer32) {
-            return Err(reader.error("if requires an i32 operand"));
-        }
-        Self::empty_stack(reader, values)?;
-        Self::enter(&mut self.depth, reader)?;
-        let frame = if let Some((step, guard)) = loop_slot {
-            code.extend([
-                Instruction::Push(1.0),
-                Instruction::Store(guard),
-                Instruction::Label(format!("wasm_loop_top{step}")),
-                Instruction::Load(guard),
-                Instruction::Push(0.0),
-                Instruction::CompareJump("equal", format!("wasm_loop_exit{step}")),
-            ]);
-            ControlFrame::Loop {
-                step,
-                guard,
-                repeats: false,
-            }
-        } else if let Some(step) = if_step {
-            code.extend([
-                Instruction::Push(0.0),
-                Instruction::CompareJump("equal", format!("wasm_if_else{step}")),
-            ]);
-            ControlFrame::If {
-                step,
-                has_else: false,
-            }
-        } else {
-            ControlFrame::Block(Vec::new())
-        };
-        self.frames.push(frame);
-        Ok(())
-    }
-
-    fn branch(
-        &mut self,
-        reader: &mut Reader<'_>,
-        values: &mut BodyValues,
-        code: &mut Vec<Instruction>,
-        step: usize,
-    ) -> Result<()> {
-        let depth = reader.uint()?;
-        let Some(frame) = self.frames.last_mut().filter(|_| depth == 0) else {
-            return Err(reader.error("only branches to the innermost block or loop are supported"));
-        };
-        if values.stack.pop() != Some(Integer32) {
-            return Err(reader.error("br_if requires an i32 operand"));
-        }
-        Self::empty_stack(reader, values)?;
-        match frame {
-            ControlFrame::Block(exits) => {
-                Self::enter(&mut self.depth, reader)?;
-                exits.push(step);
-                code.extend([
-                    Instruction::Push(0.0),
-                    Instruction::CompareJump("notEqual", format!("wasm_block_skip{step}")),
-                ]);
-            }
-            ControlFrame::Loop { guard, repeats, .. } => {
-                if reader.offset == reader.end || reader.source[reader.offset] != 0x0b {
-                    return Err(reader.error("a loop branch must precede its end"));
-                }
-                code.push(Instruction::Store(*guard));
-                *repeats = true;
-            }
-            ControlFrame::If { .. } => {
-                return Err(
-                    reader.error("only branches to the innermost block or loop are supported")
-                );
-            }
-        }
-        Ok(())
-    }
-
-    fn branch_through_ends(&self, reader: &mut Reader<'_>, values: &BodyValues) -> Result<()> {
-        // The branch and fall-through agree when they cross only block ends.
-        let depth = reader.uint()?;
-        Self::empty_stack(reader, values)?;
-        let count = depth.saturating_add(1);
-        if count > self.frames.len()
-            || self
-                .frames
-                .iter()
-                .rev()
-                .take(count)
-                .any(|frame| !matches!(frame, ControlFrame::Block(_)))
-            || reader.offset + count > reader.end
-            || reader.source[reader.offset..reader.offset + count]
-                .iter()
-                .any(|&byte| byte != 0x0b)
-        {
-            return Err(reader.error("an unconditional branch must only skip block ends"));
-        }
-        Ok(())
-    }
-
-    fn alternate(
-        &mut self,
-        reader: &Reader<'_>,
-        values: &BodyValues,
-        code: &mut Vec<Instruction>,
-    ) -> Result<()> {
-        let Some(ControlFrame::If { step, has_else }) = self.frames.last_mut() else {
-            return Err(reader.error("unexpected else"));
-        };
-        if *has_else {
-            return Err(reader.error("unexpected else"));
-        }
-        Self::empty_stack(reader, values)?;
-        *has_else = true;
-        code.extend([
-            Instruction::Jump(format!("wasm_if_end{step}")),
-            Instruction::Label(format!("wasm_if_else{step}")),
-        ]);
-        Ok(())
-    }
-
-    fn close(
-        &mut self,
-        reader: &Reader<'_>,
-        values: &BodyValues,
-        code: &mut Vec<Instruction>,
-    ) -> Result<()> {
-        Self::empty_stack(reader, values)?;
-        self.depth -= 1;
-        match self.frames.pop().expect("an open control frame") {
-            ControlFrame::Block(exits) => {
-                self.depth -= exits.len();
-                for step in exits.into_iter().rev() {
-                    let done = format!("wasm_block_end{step}");
-                    code.extend([
-                        Instruction::Jump(done.clone()),
-                        Instruction::Label(format!("wasm_block_skip{step}")),
-                        Instruction::Label(done),
-                    ]);
-                }
-            }
-            ControlFrame::If { step, has_else } => {
-                let done = format!("wasm_if_end{step}");
-                if !has_else {
-                    code.extend([
-                        Instruction::Jump(done.clone()),
-                        Instruction::Label(format!("wasm_if_else{step}")),
-                    ]);
-                }
-                code.push(Instruction::Label(done));
-            }
-            ControlFrame::Loop {
-                step,
-                guard,
-                repeats,
-            } => {
-                if !repeats {
-                    code.extend([Instruction::Push(0.0), Instruction::Store(guard)]);
-                }
-                code.extend([
-                    Instruction::Jump(format!("wasm_loop_top{step}")),
-                    Instruction::Label(format!("wasm_loop_exit{step}")),
-                ]);
-            }
-        }
-        Ok(())
-    }
-}
-
 fn read_body(
     mut reader: Reader<'_>,
     index: usize,
@@ -1207,7 +991,7 @@ fn read_body(
                 continue;
             }
             0x0c => {
-                control.branch_through_ends(&mut reader, &values)?;
+                control.unconditional(&mut reader, &values)?;
                 continue;
             }
             0x0d => {

@@ -999,15 +999,20 @@ class StructuredControl {
   }
 
   branch(frame, step) {
-    if (this.reader.uint() !== 0 || !frame || frame.otherwise) {
+    const depth = this.reader.uint();
+    const outer = this.frames.at(-2);
+    if (depth === 1 && frame?.top && outer?.exits && !frame.breakAt) {
+      this.consumePredicate();
+      frame.breakAt = `wasm_exit_test${step}`;
+      this.code.push(['push', 0], ['compare-jump', 'notEqual', frame.breakAt]);
+      return;
+    }
+    if (depth !== 0 || !frame || frame.otherwise || frame.breakAt) {
       throw this.reader.error(
         'only branches to the innermost block or loop are supported'
       );
     }
-    if (this.values.stack.pop() !== i32Value) {
-      throw this.reader.error('br_if requires an i32 operand');
-    }
-    this.emptyStack();
+    this.consumePredicate();
     if (frame.exits) {
       this.enter();
       frame.exits.push(step);
@@ -1027,11 +1032,31 @@ class StructuredControl {
     }
   }
 
-  branchThroughEnds() {
-    // The branch and fall-through agree when they cross only block ends.
-    const count = this.reader.uint() + 1;
+  consumePredicate() {
+    if (this.values.stack.pop() !== i32Value) {
+      throw this.reader.error('br_if requires an i32 operand');
+    }
+    this.emptyStack();
+  }
+
+  unconditional(frame) {
+    const depth = this.reader.uint();
     this.emptyStack();
     const start = this.reader.offset;
+    if (frame?.breakAt) {
+      if (
+        depth !== 0 ||
+        start + 2 > this.reader.end ||
+        this.reader.source[start] !== 0x0b ||
+        this.reader.source[start + 1] !== 0x0b
+      ) {
+        throw this.reader.error('expected a loop backedge before both ends');
+      }
+      frame.repeats = true;
+      return;
+    }
+    // The branch and fall-through agree when they cross only block ends.
+    const count = depth + 1;
     const frames = this.frames.slice(-count);
     if (
       frames.length !== count ||
@@ -1075,7 +1100,19 @@ class StructuredControl {
       }
       this.code.push(['label', frame.done]);
     } else {
-      if (!frame.repeats) {
+      if (frame.breakAt) {
+        if (!frame.repeats) {
+          throw this.reader.error('a pre-tested loop requires a backedge');
+        }
+        const join = `${frame.breakAt}_join`;
+        this.code.push(
+          ['jump', join],
+          ['label', frame.breakAt],
+          ['push', 0],
+          ['store', frame.guard],
+          ['label', join]
+        );
+      } else if (!frame.repeats) {
         this.code.push(['push', 0], ['store', frame.guard]);
       }
       this.code.push(['jump', frame.top], ['label', frame.exit]);
@@ -1098,7 +1135,7 @@ class StructuredControl {
     } else if (opcode === 0x05) {
       this.alternate(frame);
     } else if (opcode === 0x0c) {
-      this.branchThroughEnds();
+      this.unconditional(frame);
     } else if (opcode === 0x0d) {
       this.branch(frame, step);
     } else if (opcode === 0x0b && frame) {
