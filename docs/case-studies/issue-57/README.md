@@ -1018,3 +1018,13 @@ asynchronous entry point. Both engines pass both tapes and reject the
 modified draw binding. Loops/Break covers 108 of 123 textual targets and
 both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-dart.log.gz)
+
+Both engines now write Swift's `Int.random(in:)` and recover the draw only
+after verifying the entire helper. Native replay selects the fixture binding
+at compile time. Both engines pass both tapes for independent and generated
+sources. The regression checks argument forwarding, default bounds, exact
+tape consumption, and a modified helper. The API was introduced in Swift 4.2,
+so the Swift 1 target still rejects the draw. Loops/Break covers 109 of 123
+textual targets and both binary formats.
+[Swift Evolution proposal](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0202-random-unification.md) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-swift.log.gz)

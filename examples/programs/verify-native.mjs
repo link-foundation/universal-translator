@@ -40,6 +40,7 @@ import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
 import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
+import { runSwiftSource } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -538,10 +539,12 @@ export const runners = {
   },
   swift: {
     tool: 'swiftc',
-    run: (file, library, execution) => (
-      run('swiftc', ['-o', `${file}.out`, file, ...library]),
-      execute(`${file}.out`, [], execution)
-    ),
+    run: (file, library, execution) =>
+      runSwiftSource(file, library, execution, {
+        run,
+        execute,
+        executeWithRandomFixture,
+      }),
   },
   // Perl and R find the library relative to the working folder.
   perl: {
@@ -1185,6 +1188,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'scala',
       'julia',
       'dart',
+      'swift',
       'go',
       'perl',
       'r',

@@ -334,6 +334,8 @@ Julia draws from `0:(bound - 1)` with `rand`. Its replay driver substitutes
 the fixture draw function when Julia loads the program's random binding.
 Dart binds the standard library's `Random.nextInt` method. The replay launcher
 substitutes the fixture function and calls the program with its original arguments.
+Modern Swift uses `Int.random(in: 0..<limit)`. The replay build selects a
+fixture implementation at compile time. Swift 1 predates this API.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -355,6 +357,7 @@ bun experiments/issue-57-session/scala-loop-exits.mjs target/debug/universal-tra
 bun experiments/issue-57-session/loops-break-scala.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-julia.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-dart.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-swift.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

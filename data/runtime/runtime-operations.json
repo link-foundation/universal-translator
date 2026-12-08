@@ -110,6 +110,7 @@
     "TextCompare": "static int @NAME@(String left, String right) {\n    int length = Math.min(left.length(), right.length());\n    for (int index = 0; index < length; index++) {\n        int a = left.charAt(index);\n        int b = right.charAt(index);\n        if (a == b) continue;\n        if (a >= 0xD800 && a <= 0xDBFF && b >= 0xE000) return 1;\n        if (b >= 0xD800 && b <= 0xDBFF && a >= 0xE000) return -1;\n        return a < b ? -1 : 1;\n    }\n    return left.length() == right.length() ? 0 : (left.length() < right.length() ? -1 : 1);\n}"
   },
   "swift": {
+    "RandomBelow": "func @NAME@(_ limit: Int) -> Int {\n    #if UT_RANDOM_REPLAY\n    return utHostRandomBelow(limit)\n    #else\n    return Swift.Int.random(in: 0..<limit)\n    #endif\n}",
     "TextUtf8Length": "func @NAME@(_ text: String) -> Int {\n    return text.utf8.count\n}",
     "TextUtf16Length": "func @NAME@(_ text: String) -> Int {\n    return text.utf16.count\n}",
     "TextLength": "func @NAME@(_ text: String) -> Int {\n    return text.unicodeScalars.count\n}",

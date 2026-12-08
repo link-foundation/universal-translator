@@ -56,6 +56,9 @@ function runtime(target) {
 }
 
 function runtimeBody(target, kind) {
+  if (target === 'swift@1' && kind === 'RandomBelow') {
+    return undefined;
+  }
   return (
     runtime(target)?.[kind] ??
     (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
@@ -64,7 +67,9 @@ function runtimeBody(target, kind) {
 
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
-  return Object.hasOwn(runtimes, edition) ? edition : id;
+  return edition === 'swift@1' || Object.hasOwn(runtimes, edition)
+    ? edition
+    : id;
 };
 
 export function supportsRuntimeOperation(kind, target) {

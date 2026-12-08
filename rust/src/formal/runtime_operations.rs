@@ -50,6 +50,9 @@ fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
 }
 
 fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
+    if target == "swift@1" && kind == "RandomBelow" {
+        return None;
+    }
     runtime(target)
         .and_then(|operations| operations.get(kind))
         .or_else(|| {
@@ -66,6 +69,7 @@ fn runtime_target(syntax: &Syntax) -> &'static str {
     match (syntax.id, syntax.version) {
         ("java", Some("1.4")) => "java@1.4",
         ("python", Some("2")) => "python@2",
+        ("swift", Some("1")) => "swift@1",
         _ => syntax.id,
     }
 }

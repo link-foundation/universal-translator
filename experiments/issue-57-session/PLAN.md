@@ -823,3 +823,10 @@ read-back in both engines. The replay launcher checks caught draw errors,
 asynchronous entry with original arguments, and the original script path.
 Loops/Break covers 108 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-dart.log.gz)
+
+Modern Swift passes both native tapes and recursive read-back in both
+engines. The probe verifies default bounds, original arguments, and exact
+tape consumption. Swift 1 still requires a native toolchain and a pre-4.2
+random implementation. Loops/Break covers 109 of 123 textual targets and
+both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-swift.log.gz)
