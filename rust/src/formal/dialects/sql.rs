@@ -389,6 +389,18 @@ impl ParserDialect for Sql {
     fn program(&self, p: &mut Parser) -> Parsed {
         let program = p.base_program()?;
         let items = program.nodes("items");
+        if p.state::<crate::formal::sqlite_draw_loop::DrawLoopRead>().0
+            && items
+                .iter()
+                .filter(|part| !matches!(part.kind.as_str(), "Comment" | "Blank"))
+                .count()
+                != 1
+        {
+            return Err(GrammarError::syntax(
+                "A SQLite bounded draw loop must be the only query in its script",
+                1,
+            ));
+        }
         if p.state::<crate::formal::sqlite_indexed_array::IndexedArrayRead>()
             .0
             && items
@@ -690,7 +702,10 @@ impl EmitterDialect for Sql {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
         e.comments(program, "comments");
-        if let Some(plan) = crate::meta::sqlite_indexed_array::plan(program) {
+        if let Some(plan) = crate::meta::sqlite_draw_loop::plan(program) {
+            e.lines
+                .push(crate::formal::sqlite_draw_loop::write(&plan, identifier));
+        } else if let Some(plan) = crate::meta::sqlite_indexed_array::plan(program) {
             e.lines.push(crate::formal::sqlite_indexed_array::write(
                 &plan, identifier,
             ));

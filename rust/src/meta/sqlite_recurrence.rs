@@ -931,7 +931,7 @@ fn recover_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<
 }
 
 // The ordinal tracks evaluation order separately from the mutable scalar.
-fn closed_main(program: &Node) -> Option<&Node> {
+pub(crate) fn closed_main(program: &Node) -> Option<&Node> {
     let main = program.node("main")?;
     if ["definitions", "imports", "functions", "mainParameters"]
         .iter()
@@ -1237,7 +1237,7 @@ pub(crate) fn lift_periodic_output(plan: PeriodicOutput) -> Node {
         )
 }
 
-fn executable_statements(body: &Node) -> Vec<&Node> {
+pub(crate) fn executable_statements(body: &Node) -> Vec<&Node> {
     body.nodes("statements")
         .into_iter()
         .filter(|statement| !matches!(statement.kind.as_str(), "Comment" | "Blank"))

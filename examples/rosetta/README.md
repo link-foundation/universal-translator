@@ -373,10 +373,18 @@ The Rocq program extracts its actions to OCaml and uses
 `Random.State.int64` for the requested interval. The native launcher stages
 the Rocq action prelude and checks the draw tape after running the extracted
 program. The focused probe requires Rocq 9 and `ocamlfind`.
+SQLite emits an ordered recursive query. Its phase column distinguishes the
+draw that can stop the loop from the draw that only prints another value.
+The [SQLite extension](../../common-library/sqlite_random.c) registers the
+bounded draw as a non-deterministic function. Build and load it with the
+commands below. The verifier can link the same native replay driver used by C.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
 ```sh
+mkdir -p .cache/rosetta-loops-break
+gcc -std=c11 -shared -fPIC common-library/sqlite_random.c -o .cache/rosetta-loops-break/ut_random.so
+sqlite3 -batch -bail -noheader -cmd '.load .cache/rosetta-loops-break/ut_random.so sqlite3_ut_random_init' :memory: < examples/rosetta/loops-break/draw_until_ten.sql
 bun experiments/issue-57-session/loops-break-random.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-wasm.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-jvm.mjs target/debug/universal-translator
@@ -406,6 +414,7 @@ bun experiments/issue-57-session/loops-break-matlab.mjs target/debug/universal-t
 bun experiments/issue-57-session/loops-break-lean.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-gml.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-rocq.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-sql.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-break
 bash scripts/check-cross-language.sh controlled-loop-control

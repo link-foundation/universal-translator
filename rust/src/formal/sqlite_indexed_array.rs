@@ -15,7 +15,7 @@ const MARKER: &str = "ut_template_";
 #[derive(Default)]
 pub(crate) struct IndexedArrayRead(pub(crate) bool);
 
-fn expand(template: &str, mut substitution: impl FnMut(&str) -> String) -> String {
+pub(super) fn expand(template: &str, mut substitution: impl FnMut(&str) -> String) -> String {
     let mut output = String::new();
     let mut rest = template;
     while let Some((before, after)) = rest.split_once('@') {
@@ -28,7 +28,7 @@ fn expand(template: &str, mut substitution: impl FnMut(&str) -> String) -> Strin
     output
 }
 
-fn layout(kind: TokenType) -> bool {
+pub(super) fn layout(kind: TokenType) -> bool {
     matches!(kind, TokenType::Newline | TokenType::Comment)
 }
 

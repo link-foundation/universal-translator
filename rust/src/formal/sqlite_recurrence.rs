@@ -491,6 +491,10 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("with")?;
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
+    if seed.columns.len() == 3 && parser.is("select") {
+        parser.state::<super::sqlite_draw_loop::DrawLoopRead>().0 = true;
+        return super::sqlite_draw_loop::read(parser, &seed.table, &seed.names, &fail);
+    }
     if seed.table == "ut_fill"
         && seed.columns.len() == 2
         && seed.columns[0] == "ut_position"

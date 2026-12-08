@@ -14,12 +14,14 @@ import {
   planSqliteRecurrences,
 } from '../../meta/sql-recurrence.js';
 import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
+import { planDrawLoop } from '../../meta/sqlite-draw-loop.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
+import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
   readSqliteRecurrence,
   writeSqliteCountedOutput,
@@ -406,9 +408,21 @@ const parser = (Base) =>
   class SqlParser extends Base {
     scalarQueries = 0;
     indexedArray = false;
+    drawLoop = false;
 
     program() {
       const program = super.program();
+      if (
+        this.drawLoop &&
+        program.items.filter(
+          ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+        ).length !== 1
+      ) {
+        throw new SyntaxError(
+          'A bounded draw loop must be the only query in its script',
+          1
+        );
+      }
       if (
         this.indexedArray &&
         program.items.filter(
@@ -480,6 +494,9 @@ const parser = (Base) =>
           () => this.scalarQueries++,
           () => {
             this.indexedArray = true;
+          },
+          () => {
+            this.drawLoop = true;
           }
         );
       }
@@ -604,6 +621,11 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
+      const drawLoop = planDrawLoop(program);
+      if (drawLoop) {
+        this.lines.push(writeDrawLoop(drawLoop, identifier));
+        return `${this.lines.join('\n')}\n`;
+      }
       const indexedArray = planIndexedArray(program);
       if (indexedArray) {
         this.lines.push(writeIndexedArray(indexedArray, identifier));

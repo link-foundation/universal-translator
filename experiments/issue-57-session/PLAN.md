@@ -901,3 +901,10 @@ The regression checks ordered draws, short-circuit evaluation, state at
 break and returns from nested loops. Loops/Break covers 121 of 123 textual
 targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-rocq.log.gz)
+
+Both translators pass the independent and generated SQLite queries on both
+Loops/Break tapes. The SQLite extension validates literal bounds and draw
+consumption. The regression checks altered phase, draw limits, exit predicate
+and output ordering. Loops/Break covers 122 of 123 textual targets and both
+binary formats. Swift 1 still requires a native runtime.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-sql.log.gz)

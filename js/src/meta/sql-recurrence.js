@@ -418,7 +418,7 @@ const plainIntegerFunction = (function_) =>
     ({ type, annotations }) => type === 'integer' && !annotations?.length
   );
 
-function closedMain(program) {
+export function closedMain(program) {
   const { main } = program;
   if (
     ['definitions', 'imports', 'mainParameters'].some(
@@ -831,7 +831,7 @@ function recoveredPlan(function_, inputs, fail) {
   };
 }
 
-const executable = (statements) =>
+export const executable = (statements) =>
   statements?.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank');
 
 function printedLoopPlans(program, fail) {

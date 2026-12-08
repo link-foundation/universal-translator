@@ -20,6 +20,7 @@ import {
 import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 import { readIndexedArray } from './sqlite-indexed-array.js';
+import { readDrawLoop } from './sqlite-draw-loop.js';
 
 const identifier = (parser) => asciiLowercase(parser.expectName());
 
@@ -418,7 +419,12 @@ const countingLoop = (variable, start, end, statements) =>
     body: block(statements),
   });
 
-export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
+export function readSqliteRecurrence(
+  parser,
+  nextScalarIndex,
+  markIndexed,
+  markDrawLoop
+) {
   const { line } = parser.expect('with');
   const fail = (message) => {
     throw new SyntaxError(
@@ -428,6 +434,26 @@ export function readSqliteRecurrence(parser, nextScalarIndex, markIndexed) {
   };
   parser.expect('recursive');
   const seed = cte(parser, fail);
+  if (seed.columns.length === 3 && parser.is('select')) {
+    markDrawLoop();
+    return readDrawLoop(parser, seed, fail);
+  }
+  return readDeterministicRecurrence(
+    parser,
+    seed,
+    fail,
+    nextScalarIndex,
+    markIndexed
+  );
+}
+
+function readDeterministicRecurrence(
+  parser,
+  seed,
+  fail,
+  nextScalarIndex,
+  markIndexed
+) {
   if (
     seed.table === 'ut_fill' &&
     seed.columns.length === 2 &&

@@ -157,3 +157,5 @@ Verify bounded draws and loop exits in Fortran, Free Pascal, Ada, Zig, Lean, and
 Verify bounded draws and loop exits in GameMaker Language in both translators using the pinned OpenGML headless runner.
 
 Verify bounded draws and while-loop exits in Rocq through native OCaml extraction in both translators.
+
+Verify ordered SQLite loop output and bounded draws using a recursive query and a native SQLite extension in both translators.

@@ -1163,3 +1163,41 @@ operands, and reordered or duplicated draw bindings. Loops/Break covers
 remain incomplete for this task.
 [Rocq source](../../../examples/rosetta/loops-break/draw_until_ten.v) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-rocq.log.gz)
+
+Both translators originally declined Loops/Break as a non-query program in
+SQLite. They now lower the closed loop to a recursive query whose seed issues
+the first draw. Each row emits one sample and carries the ordinal and phase.
+The recursive term advances from the first phase only when its sample differs
+from the stop value. The second phase always advances. The final query orders
+the rows by ordinal and can buffer them until the loop finishes. The readers
+check each bound, the phase transition, the stop condition and the output
+ordering before reconstructing the imperative loop.
+[SQLite recursive query evaluation](https://www.sqlite.org/lang_with.html)
+
+SQLite's extension registers the draw as a non-deterministic scalar function.
+It uses rejection sampling over SQLite's random bytes in ordinary execution.
+Replaying the independent query and both translations checks that a second
+draw of 10 leaves the loop running, a first draw of 10 stops it, and every
+bound and draw matches the supplied tape. Focused tests also exercise
+different bounds, quoted identifiers and queries with altered semantics.
+Loops/Break now covers 122 of 123 textual targets and both binary formats.
+Swift 1 still needs native execution.
+[Independent SQL](../../../examples/rosetta/loops-break/draw_until_ten.sql) ·
+[SQLite random bytes](https://www.sqlite.org/c3ref/randomness.html) ·
+[SQLite function registration](https://www.sqlite.org/c3ref/create_function.html) ·
+[Before and after logs](data/2026-12-07-continuation/loops-break-sql.log.gz)
+
+On the Rocq commit, hosted Bun passed all 3,033 tests it executed but failed
+the 94% line threshold with 93.81% at log line 4007. The regression suite now
+exercises the Rocq and SQLite readers without requiring native toolchains.
+It checks guarded draws, unused or reordered binds, loop state, nested
+returns and SQL predicates. The updated local Bun suite passed 3,042 tests
+with 94.08% line coverage and 97.42% function coverage. The cross-language job
+separately runs the native replay cases. The strict inventory still reported
+1,792 incomplete contracts at line 240 of its pull request log. The pipeline
+reported that inventory failure at line 289.
+[Hosted Bun job](https://github.com/link-foundation/universal-translator/actions/runs/48046420755/job/147410082603) ·
+[Hosted coverage log](data/2026-12-07-continuation/48046420755-bun.log.gz) ·
+[Local coverage log](data/2026-12-07-continuation/loops-break-sql-bun.log.gz) ·
+[Pull request inventory and pipeline logs](data/2026-12-07-continuation/48046421867-inventory-and-pipeline.log.gz) ·
+[Checks-only inventory log](data/2026-12-07-continuation/48046420755-inventory.log.gz)

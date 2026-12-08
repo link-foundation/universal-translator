@@ -30,7 +30,7 @@ import {
   mkdirSync,
   rmSync,
 } from 'node:fs';
-import { availableParallelism, devNull, tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
@@ -48,6 +48,7 @@ import { runGoSource } from './go-source.mjs';
 import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
 import { createRocqRunner } from './rocq-source.mjs';
+import { createSqliteRunner } from './sqlite-source.mjs';
 import { runSwiftSource } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
@@ -913,20 +914,12 @@ export const runners = {
     tool: wat2wasm,
     run: (file, _libraries, io) => runWebAssembly(javascriptRuntime, file, io),
   },
-  sql: {
-    tool: 'sqlite3',
-    extension: '.sql',
-    run: (file, _library, execution) => {
-      if (execution?.input || execution?.args.length) {
-        throw new Error('SQL scripts do not accept process input or arguments');
-      }
-      return run(
-        'sqlite3',
-        ['-batch', '-bail', '-init', devNull, '-noheader', '-list', ':memory:'],
-        { cwd: execution?.cwd, input: readFileSync(file) }
-      );
-    },
-  },
+  sql: createSqliteRunner({
+    run,
+    executeNativeReplay,
+    source: join(libraryFolder, 'sqlite_random.c'),
+    replayArgs: cRandomReplayArgs,
+  }),
 };
 
 function editionRunner(tool, extension, probe, version, runSource) {
@@ -1156,6 +1149,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'lean',
       'gml',
       'rocq',
+      'sql',
       'bash',
       'go',
       'perl',

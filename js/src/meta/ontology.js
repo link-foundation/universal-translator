@@ -24,6 +24,7 @@ import {
   planSqliteRecurrences,
 } from './sql-recurrence.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
+import { planDrawLoop } from './sqlite-draw-loop.js';
 
 const sourceOf = (file) => {
   const source = ontologySources[file];
@@ -775,27 +776,35 @@ export function unsupportedReason(capability, target, route = {}) {
   return undefined;
 }
 
+function sqliteScriptCapabilities(meta, target, route, present) {
+  if (
+    target !== 'sql' ||
+    route.ways?.length ||
+    !present.has('non-query-program')
+  ) {
+    return [];
+  }
+  if (planDrawLoop(meta)) {
+    return ['non-query-program', 'random-below'];
+  }
+  const recurrence = [
+    planSqliteRecurrences,
+    planSqliteCountedOutput,
+    planSqlitePeriodicOutput,
+    planSqliteProjection,
+    planIndexedArray,
+  ].some((plan) => plan(meta));
+  return recurrence ? ['non-query-program', 'absolute-value'] : [];
+}
+
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
-  const sqliteRecurrence =
-    target === 'sql' &&
-    !route.ways?.length &&
-    present.has('non-query-program') &&
-    [
-      planSqliteRecurrences,
-      planSqliteCountedOutput,
-      planSqlitePeriodicOutput,
-      planSqliteProjection,
-      planIndexedArray,
-    ].some((plan) => plan(meta));
+  const supported = sqliteScriptCapabilities(meta, target, route, present);
   for (const term of present) {
-    if (
-      sqliteRecurrence &&
-      (term === 'non-query-program' || term === 'absolute-value')
-    ) {
+    if (supported.includes(term)) {
       continue;
     }
     const reason = unsupportedReason(term, target, route);
