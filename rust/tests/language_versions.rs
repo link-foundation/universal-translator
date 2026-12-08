@@ -339,3 +339,28 @@ fn joins_text_with_plus_and_string_value_of_in_scala_2_9() {
     assert!(default.contains("println(s\"n is ${n}\")"), "{default}");
     assert_eq!(read(&scala, "scala@2.9"), source);
 }
+
+#[test]
+fn reads_scala_array_parameter_access_in_the_parameter_scope() {
+    let source = r#"object Main {
+    def coordinates(value: Double): Double = { return value * value }
+    def first(coordinates: Array[Double]): Double = { return coordinates(0) }
+    def main(args: Array[String]): Unit = {
+        val vector: Array[Double] = Array(2.5, 3.0)
+        println(first(vector))
+        println(coordinates(2.5))
+    }
+}
+"#;
+    for edition in ["scala", "scala@2.9"] {
+        let javascript = read(source, edition);
+        assert!(
+            javascript.contains("return coordinates[0];"),
+            "{javascript}"
+        );
+        assert!(
+            javascript.contains("console.log(coordinates(2.5));"),
+            "{javascript}"
+        );
+    }
+}

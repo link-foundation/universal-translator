@@ -209,6 +209,24 @@ describe('ECMAScript 5 array fill counters', () => {
   });
 });
 
+it('reads Scala array parameter access in the parameter scope', () => {
+  const source = `object Main {
+    def coordinates(value: Double): Double = { return value * value }
+    def first(coordinates: Array[Double]): Double = { return coordinates(0) }
+    def main(args: Array[String]): Unit = {
+        val vector: Array[Double] = Array(2.5, 3.0)
+        println(first(vector))
+        println(coordinates(2.5))
+    }
+}
+`;
+  for (const edition of ['scala', 'scala@2.9']) {
+    const javascript = translate(source, edition, 'javascript');
+    expect(javascript).toContain('return coordinates[0];');
+    expect(javascript).toContain('console.log(coordinates(2.5));');
+  }
+});
+
 describe('versions of Java, Swift and Python 3', () => {
   const loop =
     'const list = [1, 2, 3];\nfor (const item of list) {\n  console.log(item);\n}\n';

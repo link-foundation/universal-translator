@@ -1090,6 +1090,18 @@ pub(super) fn resolve_expression(
         }
     }
     let callee = current.str("callee").filter(|_| current.is("Call"))?;
+    // Scala's a(i) applies the Array in the current lexical scope.
+    if language == "scala"
+        && let [index] = current.nodes("arguments").as_slice()
+        && let receiver = name(callee)
+        && let Some(kind) = type_of(&receiver).filter(|kind| kind.starts_with("array"))
+    {
+        return Some(
+            Node::new("Index")
+                .with("array", receiver.with("type", kind))
+                .with("index", (*index).clone()),
+        );
+    }
     let root = callee.split(['.', ':']).next()?;
     let shadowed = |word: &str| shadowed(word) || source.lua_bindings.contains(word);
     let zig_count = language == "zig" && callee == "std.unicode.utf8CountCodepoints";

@@ -1048,6 +1048,23 @@ const binaryTextLengths = {
   vb: dotnetScalarLength,
 };
 
+function scalaArrayIndex(current, language, typeOf) {
+  // Scala's a(i) applies the Array in the current lexical scope.
+  if (
+    language === 'scala' &&
+    current.kind === 'Call' &&
+    current.arguments.length === 1
+  ) {
+    const [index] = current.arguments;
+    const receiver = name(current.callee);
+    const type = typeOf(receiver);
+    if (array(receiver, type)) {
+      return node('Index', { array: { ...receiver, type }, index });
+    }
+  }
+  return undefined;
+}
+
 function resolveCall(
   current,
   language,
@@ -1149,6 +1166,7 @@ export function resolveLibraryExpression(
   }
   return (
     resolveReceiver(current, id, typeOf, source, shadowed) ??
+    scalaArrayIndex(current, id, typeOf) ??
     (current.kind === 'Call'
       ? resolveCall(current, id, version, typeOf, shadowed, source)
       : current)
