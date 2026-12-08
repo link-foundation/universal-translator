@@ -240,6 +240,7 @@ const importsAfterLibrary = [
   ['string', '#include <string>'],
   ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
+  ['math/rand', 'import "math/rand"'],
 ];
 
 export function commentLines(syntax, id, text, { block: preferred } = {}) {

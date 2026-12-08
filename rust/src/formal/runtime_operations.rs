@@ -233,6 +233,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) {
     if emitter.id() == "ada" && used.contains("TextLength") {
         emitter.uses.insert("ada-utf8-encoding");
     }
+    if emitter.id() == "go" && used.contains("RandomBelow") {
+        emitter.uses.insert("math/rand");
+    }
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }

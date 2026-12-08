@@ -62,6 +62,7 @@
     "TextLength": "integer(8) function @NAME@(text) result(scalars)\n    character(len=*), intent(in) :: text\n    integer(8) :: index, octet\n    scalars = 0_8\n    do index = 1_8, len(text, kind=8)\n        octet = iachar(text(index:index), kind=8)\n        if (octet < 128_8 .or. octet >= 192_8) scalars = scalars + 1_8\n    end do\nend function @NAME@"
   },
   "go": {
+    "RandomBelow": "var @NAME@ = rand.Intn",
     "TextUtf8Length": "func @NAME@(text string) int {\n    return len(text)\n}",
     "TextUtf16Length": "func @NAME@(text string) int {\n    count := 0\n    for _, value := range text {\n        count++\n        if value > 0xFFFF {\n            count++\n        }\n    }\n    return count\n}",
     "TextLength": "func @NAME@(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}",

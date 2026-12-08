@@ -203,6 +203,11 @@ function nativeCppLengthReceiver(target, expression) {
   return expression.sourceMember === spelling ? receiver : undefined;
 }
 
+const operationImports = {
+  ada: ['TextLength', 'ada-utf8-encoding'],
+  go: ['RandomBelow', 'math/rand'],
+};
+
 export function prepareRuntimeOperations(emitter, program) {
   const used = new Set();
   const taken = new Set();
@@ -230,8 +235,9 @@ export function prepareRuntimeOperations(emitter, program) {
     }
     emitter.runtimeOperations.set(kind, binding);
   }
-  if (emitter.id === 'ada' && used.has('TextLength')) {
-    emitter.uses.add('ada-utf8-encoding');
+  const requiredImport = operationImports[emitter.id];
+  if (requiredImport && used.has(requiredImport[0])) {
+    emitter.uses.add(requiredImport[1]);
   }
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');

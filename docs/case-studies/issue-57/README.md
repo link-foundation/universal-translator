@@ -911,3 +911,11 @@ job still runs the post-test and loop-transfer probes and Loops/Continue.
 Both steps retain a 660-second budget.
 [Hosted timing](https://github.com/link-foundation/universal-translator/actions/runs/48010363958/job/147290504460) ·
 [Workflow regressions](data/2026-12-07-continuation/loops-break-ci-split.log.gz)
+
+Go's bounded draw uses `math/rand.Intn`. The library binding is emitted
+only for programs that draw random integers. The native verification build
+binds the fixture before `main` and checks the draw count after process
+exit, including a program that calls `os.Exit` without drawing. Both
+engines pass native execution and recursive read-back. Loops/Break covers
+100 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-go.log.gz)

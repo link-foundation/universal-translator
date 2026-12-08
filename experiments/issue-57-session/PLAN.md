@@ -757,3 +757,9 @@ exact tape consumption, including on explicit exit without a draw. The
 CIL verifier reuses the draw implementation. Loops/Break covers 99 of
 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-dotnet.log.gz)
+
+Go passes independent and generated execution with both engines, plus
+recursive read-back. The native verifier checks the draw tape after the
+program exits. Loops/Break covers 100 of 123 textual targets and both
+binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-go.log.gz)

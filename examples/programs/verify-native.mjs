@@ -36,6 +36,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
+import { runGoSource } from './go-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -529,15 +530,12 @@ export const runners = {
   },
   go: {
     tool: 'go',
-    run: (file, library, execution) => {
-      if (!execution) {
-        return run('go', ['run', file, ...library]);
-      }
-      const binary = `${file}.out`;
-      // go run interprets a leading .go argument as a compiler input.
-      run('go', ['build', '-o', binary, file, ...library]);
-      return execute(binary, [], execution);
-    },
+    run: (file, library, execution) =>
+      runGoSource(file, library, execution, {
+        run,
+        execute,
+        executeWithRandomFixture,
+      }),
   },
   rust: {
     tool: 'rustc',
@@ -1188,6 +1186,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'typescript',
       'python',
       'java',
+      'go',
       'php',
       'lua',
       'ruby',
