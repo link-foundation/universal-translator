@@ -26,6 +26,8 @@ jobs:
             budget: 1380
           - group: rosetta-binaries
             budget: 1380
+          - group: rosetta-loops
+            budget: 1380
           - group: controlled
             budget: 660
           - group: controlled-arithmetic

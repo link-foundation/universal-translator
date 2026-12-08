@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-binaries|rosetta-loops|controlled|controlled-arithmetic|controlled-loops|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -37,6 +37,21 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   bun experiments/issue-57-session/repeat-a-string-binaries.mjs "$translator"
   bun experiments/issue-57-session/java-string-builders.mjs "$translator"
   WASM_RUST_TRANSLATOR="$translator" bun experiments/issue-16-wasm-binary.mjs
+  bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"
+  bun scripts/check-rosetta.mjs probe 96 sql "$translator"
+  bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat "$translator"
+  bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish "$translator"
+  bun scripts/check-rosetta.mjs probe 19 arm64,gas,jvm,llvm,nasm,wat "$translator"
+  bun experiments/issue-57-session/arm64-puts.mjs "$translator"
+  bun experiments/issue-57-session/nasm-puts.mjs "$translator"
+  bun experiments/issue-57-session/jasmin-println.mjs "$translator"
+  bun experiments/issue-57-session/machine-stepped-jvm-binary.mjs "$translator"
+  bun experiments/issue-57-session/jvm-stack-maps.mjs "$translator"
+  bun experiments/issue-57-session/jvm-private-calls.mjs "$translator"
+  bash experiments/issue-57-session/probe-greeting-editions.sh "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then
   bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"
   bun experiments/issue-57-session/fortran-stepped-do.mjs "$translator"
   bun experiments/issue-57-session/julia-stepped-range.mjs "$translator"
@@ -50,18 +65,6 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 2331 \
     ada,arm64,bash,c,cil,cpp,csharp,csharp@5,d,dart,fortran,gas,gml,go,groovy,java,java@1.4,javascript,javascript@es5,julia,jvm,kotlin,lean,llvm,lua,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python,python@2,python@3.12,python@3.13,python@3.5,r,rocq,ruby,rust,scala,scala@2.9,sql,swift,typescript,vb,wat,zig \
     "$translator"
-  bun scripts/check-rosetta.mjs probe 96 python,arabic,english-ace,japanese,minimal-polish "$translator"
-  bun scripts/check-rosetta.mjs probe 96 sql "$translator"
-  bun scripts/check-rosetta.mjs probe 96 arm64,gas,jvm,llvm,nasm,wat "$translator"
-  bun scripts/check-rosetta.mjs probe 19 python,arabic,english-ace,japanese,minimal-polish "$translator"
-  bun scripts/check-rosetta.mjs probe 19 arm64,gas,jvm,llvm,nasm,wat "$translator"
-  bun experiments/issue-57-session/arm64-puts.mjs "$translator"
-  bun experiments/issue-57-session/nasm-puts.mjs "$translator"
-  bun experiments/issue-57-session/jasmin-println.mjs "$translator"
-  bun experiments/issue-57-session/machine-stepped-jvm-binary.mjs "$translator"
-  bun experiments/issue-57-session/jvm-stack-maps.mjs "$translator"
-  bun experiments/issue-57-session/jvm-private-calls.mjs "$translator"
-  bash experiments/issue-57-session/probe-greeting-editions.sh "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == controlled* ]]; then
