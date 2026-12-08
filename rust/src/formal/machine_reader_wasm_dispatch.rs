@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use super::{BodyValues, Instruction, MAX_CONTROL_DEPTH, Reader, Result, ValueKind};
-use ValueKind::{Integer, Integer32};
+use ValueKind::{Integer, Integer32, Text};
 
 pub(super) struct Dispatch {
     pc: usize,
@@ -135,7 +135,11 @@ impl Dispatch {
             return Ok(false);
         };
         let relation = if let Some(relation) = comparison(opcode) {
-            if values.stack.pop() != Some(Integer) || values.stack.pop() != Some(Integer) {
+            let right = values.stack.pop();
+            let left = values.stack.pop();
+            let integers = (left, right) == (Some(Integer), Some(Integer));
+            let text = matches!(opcode, 0x51 | 0x52) && (left, right) == (Some(Text), Some(Text));
+            if !integers && !text {
                 return Err(cursor.error("dispatcher comparison requires two i64 operands"));
             }
             relation

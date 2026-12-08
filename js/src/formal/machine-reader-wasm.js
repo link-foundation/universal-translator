@@ -20,6 +20,7 @@ import {
   wasmPageBytes,
 } from './machine-reader-shared.js';
 import { floatingArithmetic, readMachineTypes } from './machine-reals.js';
+import { stripWasmTextSignature } from './machine-wasm-abi.js';
 import { expandLines, includeLine, linesOrigin } from './machine-source.js';
 
 import {
@@ -553,7 +554,7 @@ function readWatFunction(match, comments, lines, module) {
   );
   const locals = [];
   const metadata = readMachineTypes(lines);
-  const body = metadata.lines.filter((line) => {
+  const declaredBody = metadata.lines.filter((line) => {
     const local = line.match(/^\(local \$(\S+) i64\)$/);
     if (local) {
       if (!local[1].startsWith('.')) {
@@ -564,6 +565,10 @@ function readWatFunction(match, comments, lines, module) {
     return (
       line && !/^\(local \$\.pc i32\)$|^\(local \$\.cond i32\)$/.test(line)
     );
+  });
+  const body = stripWasmTextSignature(declaredBody, {
+    parameterCount: parameters.length,
+    ...metadata.types,
   });
   const slotNames = [...parameters, ...locals];
   const writtenFrame =

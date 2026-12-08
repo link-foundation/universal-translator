@@ -17,6 +17,7 @@ use super::machine_reader_shared::{
     trimmed_lines, wasm_memory_text, without_results,
 };
 use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
+use super::machine_wasm::text_signature_lines;
 use crate::emission_map::{clone_source_line, include_source_line, map_source_line};
 use crate::meta::GrammarError;
 
@@ -732,6 +733,10 @@ fn read_wat_function(
         }
     }
     let (return_type, types) = machine_types(&mut body);
+    let prefix = text_signature_lines(parameters.len(), &return_type, &types);
+    if body.starts_with(&prefix) {
+        body.drain(..prefix.len());
+    }
     let written_frame = name.is_some()
         && (body.iter().any(|line| line.starts_with("br_table "))
             || (body.iter().any(|line| line.starts_with("block $"))

@@ -25,6 +25,10 @@ use memory_operations::{
 mod numeric_operations;
 use numeric_operations::NumericHelpers;
 
+#[path = "machine_reader_wasm_signature.rs"]
+mod signatures;
+use signatures::{Signature, read_type, signature};
+
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
 const MAX_CONTROL_DEPTH: usize = 64;
@@ -188,11 +192,6 @@ fn read_vector<'a, T>(
     Ok(values)
 }
 
-struct Signature {
-    params: Vec<ValueKind>,
-    result: Option<ValueKind>,
-}
-
 fn read_numeric_type(
     reader: &mut Reader<'_>,
     message: &str,
@@ -204,28 +203,6 @@ fn read_numeric_type(
         0x7c if allow_real => Ok(Real),
         _ => Err(reader.error(message)),
     }
-}
-
-fn read_type(reader: &mut Reader<'_>) -> Result<Signature> {
-    reader.expect(0x60, "expected a function type")?;
-    let params = reader
-        .vector(|item| read_numeric_type(item, "unsupported function parameter types", true))?;
-    let results = reader.vector(|item| {
-        read_numeric_type(item, "only i32, i64 and f64 results are supported", true)
-    })?;
-    if results.len() > 1 {
-        return Err(reader.error("multiple function results are unsupported"));
-    }
-    Ok(Signature {
-        params,
-        result: results.first().copied(),
-    })
-}
-
-fn signature<'a>(reader: &mut Reader<'_>, types: &'a [Signature]) -> Result<&'a Signature> {
-    types
-        .get(reader.uint()?)
-        .ok_or_else(|| reader.error("unknown function type"))
 }
 
 enum HostImport {
@@ -470,7 +447,7 @@ fn function_names(
     imports: usize,
     functions: usize,
     memory: &mut StaticMemory<'_>,
-) -> Result<(Vec<String>, bool)> {
+) -> Result<(Vec<String>, Vec<bool>)> {
     let mut names = vec![None; functions];
     let mut used = HashSet::new();
     read_vector(reader, |entry| {
@@ -504,7 +481,7 @@ fn function_names(
     if !used.contains("main") {
         return Err(GrammarError::new("WebAssembly module must export main"));
     }
-    let main_is_only_export = names.iter().filter(|name| name.is_some()).count() == 1;
+    let exported = names.iter().map(Option::is_some).collect();
     let names = names
         .into_iter()
         .enumerate()
@@ -512,7 +489,7 @@ fn function_names(
             name.unwrap_or_else(|| fresh_name(format!("wasm_internal{index}"), &mut used))
         })
         .collect();
-    Ok((names, main_is_only_export))
+    Ok((names, exported))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -612,7 +589,7 @@ impl Operation {
 
 struct Calls<'a> {
     imports: &'a [HostImport],
-    signatures: &'a [&'a Signature],
+    signatures: &'a [Signature],
     names: &'a [String],
     memory: &'a StaticMemory<'a>,
     globals: &'a [Global],
@@ -692,7 +669,7 @@ impl Calls<'_> {
         }
         let index = index - self.imports.len();
         if let Some(name) = self.names.get(index).filter(|name| *name != "main") {
-            let signature = self.signatures[index];
+            let signature = &self.signatures[index];
             let consumed = signature.params.len();
             if values.stack.len() >= consumed && !values.stack.ends_with(&signature.params) {
                 return Err(reader.error("operand types do not match function parameters"));
@@ -1167,7 +1144,11 @@ fn read_body(
     memory_procedures: &mut Vec<Procedure>,
 ) -> Result<Procedure> {
     let name = &calls.names[index];
-    let Signature { params, result } = calls.signatures[index];
+    let Signature {
+        params,
+        result,
+        instruction_offset,
+    } = &calls.signatures[index];
     if name == "main" && (!params.is_empty() || result.is_some()) {
         return Err(reader.error("main must have no parameters or results"));
     }
@@ -1177,6 +1158,7 @@ fn read_body(
         .then_some(params.len() + usize::from(calls.share_globals));
     let state_slots = calls.state_slot_count();
     let locals = local_slots(&mut reader, params, state_slots)?;
+    reader.offset = instruction_offset.unwrap_or(reader.offset);
     let mut used = calls.names.iter().cloned().collect();
     let mut slot_names = (0..locals.len())
         .map(|slot| {
@@ -1270,8 +1252,19 @@ fn read_body(
             reader.finish()?;
             let mut initializers: Vec<_> = {
                 let requires_zero = dispatch.as_ref().map(|_| requires_zero(&code));
+                let first_local = params.len() + state_slots;
+                if let Some(needed) = &requires_zero
+                    && values
+                        .locals
+                        .iter()
+                        .enumerate()
+                        .skip(first_local)
+                        .any(|(slot, kind)| kind.is_some_and(ValueKind::is_handle) && needed(slot))
+                {
+                    return Err(reader.error("a dispatcher path reads an uninitialized handle"));
+                }
                 values
-                    .initializers(params.len() + state_slots, |slot| {
+                    .initializers(first_local, |slot| {
                         requires_zero.as_ref().is_none_or(|needed| needed(slot))
                     })
                     .collect()
@@ -1304,15 +1297,15 @@ fn read_body(
                 mark_array(&mut body, slot);
             }
             for (slot, kind) in values.locals.iter().enumerate() {
-                if *kind == Some(Real) {
+                if let Some(kind @ (Real | Text)) = kind {
                     if body.slot_types.len() <= slot {
                         body.slot_types.resize(body.slot_count, String::new());
                     }
-                    body.slot_types[slot] = "real".into();
+                    body.slot_types[slot] = kind.name().into();
                 }
             }
-            if *result == Some(Real) {
-                body.return_type = "real".into();
+            if let Some(kind @ (Real | Text)) = result {
+                body.return_type = kind.name().into();
             }
             return Ok(body);
         }
@@ -1339,7 +1332,7 @@ fn read_body(
                 slot
             })?
         };
-        let nested = dispatch.is_some() || control.is_nested();
+        let nested = control.is_nested();
         values.apply(&reader, &operation, nested)?;
         if let Some(dispatch) = &dispatch {
             dispatch.check_operation(
@@ -1410,7 +1403,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut parts = sections(&mut reader)?;
     let types = read_vector(parts[1].take(), read_type)?;
     let imports = read_vector(parts[2].take(), |item| read_import(item, &types))?;
-    let signatures = read_vector(parts[3].take(), |item| signature(item, &types))?;
+    let mut signatures = read_vector(parts[3].take(), |item| signature(item, &types).cloned())?;
     // The supported imports, exports, sections and opcodes cannot expose or
     // access a table. Validate its declaration without materializing it.
     read_vector(parts[4].take(), read_table)?;
@@ -1425,7 +1418,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
         remaining_text_bytes: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
         data: read_vector(parts[11].take(), |item| read_data(item, size))?,
     };
-    let (names, main_is_only_export) = function_names(
+    let (names, exported) = function_names(
         parts[7].take(),
         imports.len(),
         signatures.len(),
@@ -1436,6 +1429,10 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     if names.len() != bodies.len() {
         return Err(reader.error("function and code counts differ"));
     }
+    for ((signature, &body), &exported) in signatures.iter_mut().zip(&bodies).zip(&exported) {
+        signature.apply_annotation(body, exported)?;
+    }
+    let main_is_only_export = exported.into_iter().filter(|exported| *exported).count() == 1;
     let needs_shared_memory = Cell::new(false);
     let lift = |share_memory| {
         lift_bodies(

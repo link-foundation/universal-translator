@@ -459,3 +459,8 @@ native execution and recursive verification with both writers and both binary
 readers. Palindrome still needs text handle types for binary function
 parameters. [Dispatcher logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-dispatch-returns.log.gz)
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/machine-text-scalars.log.gz)
+
+The generated palindrome now passes native WebAssembly execution and recursive
+read-back in all four writer–reader pairings. Both readers validate private
+text signatures and reject paths that can read a text local before its first
+write. [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-text-signatures.log.gz)

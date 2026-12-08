@@ -29,6 +29,38 @@ use crate::meta::{GrammarError, format_number};
 
 type Result<T> = std::result::Result<T, GrammarError>;
 
+// Private signatures carry a stack-neutral text annotation through plain wat2wasm.
+pub(super) const WASM_TEXT_SIGNATURE_MARKER: i64 = i64::MIN;
+
+pub(super) fn text_signature_lines(
+    parameter_count: usize,
+    return_type: &str,
+    slot_types: &[String],
+) -> Vec<String> {
+    let entries: Vec<_> = (return_type == "text")
+        .then_some(0)
+        .into_iter()
+        .chain(
+            slot_types
+                .iter()
+                .take(parameter_count)
+                .enumerate()
+                .filter_map(|(slot, name)| (name == "text").then_some(slot + 1)),
+        )
+        .collect();
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = vec![
+        format!("i64.const {WASM_TEXT_SIGNATURE_MARKER}"),
+        "drop".into(),
+    ];
+    for entry in std::iter::once(entries.len()).chain(entries) {
+        lines.extend([format!("i32.const {entry}"), "drop".into()]);
+    }
+    lines
+}
+
 fn wat_relation(relation: &str) -> &'static str {
     match relation {
         "equal" => "i64.eq",
@@ -495,6 +527,11 @@ impl<'a> WatFunction<'a> {
         lines.extend(type_comment(item, ";;", false).map(|line| format!("    {line}")));
         lines.extend(
             self.declarations()
+                .into_iter()
+                .map(|line| format!("    {line}")),
+        );
+        lines.extend(
+            text_signature_lines(item.parameter_count, &item.return_type, &item.slot_types)
                 .into_iter()
                 .map(|line| format!("    {line}")),
         );

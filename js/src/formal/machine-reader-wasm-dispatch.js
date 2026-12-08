@@ -167,7 +167,11 @@ export class WasmDispatch {
     }
     const relation = comparisons.get(opcode);
     if (relation) {
-      if (this.stack.pop() !== integer || this.stack.pop() !== integer) {
+      const right = this.stack.pop();
+      const left = this.stack.pop();
+      // The text host interns equal strings to the same i64 handle.
+      const textEquality = [0x51, 0x52].includes(opcode) && left === 'text';
+      if ((!textEquality && left !== integer) || right !== left) {
         throw cursor.error('dispatcher comparison requires two i64 operands');
       }
     } else {

@@ -20,6 +20,7 @@ import {
 } from './machine-reader-wasm-memory.js';
 import { machineTextLengths } from './machine-io.js';
 import { WasmDispatch } from './machine-reader-wasm-dispatch.js';
+import { wasmTextSignatureMarker } from './machine-wasm-abi.js';
 
 const maxItems = 256;
 const maxInstructions = 512;
@@ -904,13 +905,18 @@ class BodyValues {
     }
   }
 
-  initializers(params, initializes = () => true) {
+  initializers(reader, firstLocal, needsZero) {
     // Handle locals are assigned before use. Numeric locals start at zero.
     const code = [];
-    for (let index = params; index < this.locals.length; index += 1) {
-      if (initializes(index) && !isHandle(this.locals[index])) {
-        const push = this.locals[index] === realValue ? 'push-real' : 'push';
-        code.push([push, 0], ['store', index]);
+    for (let slot = firstLocal; slot < this.locals.length; slot += 1) {
+      const kind = this.locals[slot];
+      if (isHandle(kind)) {
+        if (needsZero?.(slot)) {
+          throw reader.error('a dispatcher path reads an uninitialized handle');
+        }
+      } else if (!needsZero || needsZero(slot)) {
+        const push = kind === realValue ? 'push-real' : 'push';
+        code.push([push, 0], ['store', slot]);
       }
     }
     return code;
@@ -1088,6 +1094,49 @@ function localSlots(reader, params, stateSlots) {
   return locals;
 }
 
+function signatureInteger(reader) {
+  reader.expect(0x41, 'invalid text signature entry');
+  const value = Number(reader.leb(32, true));
+  reader.expect(0x1a, 'invalid text signature entry');
+  return value;
+}
+
+function discoverTextSignature(body, type) {
+  const prefix = body.fork();
+  prefix.vector(() => {
+    prefix.uint();
+    prefix.byte();
+  });
+  if (
+    !prefix.takeIf(0x42) ||
+    prefix.leb(64, true) !== wasmTextSignatureMarker
+  ) {
+    return type;
+  }
+  prefix.expect(0x1a, 'invalid text signature marker');
+  const { params, result, exported } = type;
+  const count = signatureInteger(prefix);
+  if (exported || count < 1 || count > params.length + Number(!!result)) {
+    throw prefix.error('invalid private text signature count');
+  }
+  const kinds = [result, ...params];
+  let previous = -1;
+  for (let index = 0; index < count; index += 1) {
+    const slot = signatureInteger(prefix);
+    if (slot <= previous || kinds[slot] !== integerValue) {
+      throw prefix.error('invalid text signature slot');
+    }
+    previous = slot;
+    kinds[slot] = textValue;
+  }
+  return {
+    ...type,
+    result: kinds[0],
+    params: kinds.slice(1),
+    instructionOffset: prefix.offset,
+  };
+}
+
 function finishBody(reader, opcode, type, context, body) {
   const { name, params, result } = type;
   const { values, control, code, slotNames, memoryAccess, dispatch } = body;
@@ -1111,8 +1160,8 @@ function finishBody(reader, opcode, type, context, body) {
   const stateSlots = values.stateSlots.length;
   const slotTypes = memoryAccess.slotTypes();
   values.locals.forEach((kind, slot) => {
-    if (kind === realValue) {
-      slotTypes[slot] = realValue;
+    if (kind === realValue || kind === textValue) {
+      slotTypes[slot] = kind;
     }
   });
   if (globalSlot !== undefined) {
@@ -1123,11 +1172,12 @@ function finishBody(reader, opcode, type, context, body) {
     parameterCount: params.length + (name === 'main' ? 0 : stateSlots),
     slotNames,
     slotTypes,
-    returnType: result === realValue ? realValue : undefined,
+    returnType: [realValue, textValue].includes(result) ? result : undefined,
     returns: !!result,
     comments: [],
     code: [
       ...values.initializers(
+        reader,
         params.length + stateSlots,
         dispatch?.requiresZero()
       ),
@@ -1171,6 +1221,7 @@ function readBody(reader, type, context) {
     : undefined;
   const stateSlots = Number(context.shareGlobals) + Number(context.shareMemory);
   const locals = localSlots(reader, params, stateSlots);
+  reader.offset = type.instructionOffset ?? reader.offset;
   const used = new Set(context.functionNames);
   const slotNames = Array.from({ length: locals.length }, (_, i) =>
     freshName(
@@ -1204,7 +1255,7 @@ function readBody(reader, type, context) {
   });
   const control = new StructuredControl(reader, values, code, newSlot);
   const append = (operation, step) => {
-    values.apply(reader, operation, control.frames.length !== 0 || !!dispatch);
+    values.apply(reader, operation, control.frames.length !== 0);
     const [instruction, , produced, , prefix = []] = operation;
     if (dispatch) {
       dispatch.checkOperation(instruction, produced);
@@ -1319,9 +1370,16 @@ export function readWasmBinary(source) {
     remainingTextBytes: maxWasmStaticTextBytes,
     data: readVector(parts.get(11), (item) => readData(item, memories[0])),
   };
-  const named = exportNames(parts.get(7), imports, functions, memory);
-  const functionNames = named.map(({ name }) => name);
+  const declarations = exportNames(parts.get(7), imports, functions, memory);
   const globals = readVector(parts.get(6), readGlobal);
+  const bodies = readVector(parts.get(10), (item) => item.slice());
+  if (declarations.length !== bodies.length) {
+    throw reader.error('function and code counts differ');
+  }
+  const named = declarations.map((type, index) =>
+    discoverTextSignature(bodies[index], type)
+  );
+  const functionNames = named.map(({ name }) => name);
   const mainOnly = named.filter(({ exported }) => exported).length === 1;
   const context = {
     callable: [...imports, ...named],
@@ -1332,10 +1390,6 @@ export function readWasmBinary(source) {
     hasTextImports: imports.some(isStaticText),
     shareGlobals: mainOnly && globals.some(({ mutable }) => mutable),
   };
-  const bodies = readVector(parts.get(10), (item) => item.slice());
-  if (named.length !== bodies.length) {
-    throw reader.error('function and code counts differ');
-  }
   try {
     return liftBodies(bodies, named, context, false);
   } catch (error) {

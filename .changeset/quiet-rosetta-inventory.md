@@ -128,4 +128,6 @@ Read and write Unicode scalar indexing and ordering in the seven machine dialect
 
 Read result-bearing WebAssembly dispatchers with typed early returns and a verified final return in both translators.
 
+Preserve private WebAssembly text parameters and results through native assembly and recursive read-back in both translators.
+
 Recognize direct single-member Rust common-library imports and verify the integer comparison task with independently authored Rust.
