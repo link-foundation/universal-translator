@@ -1303,7 +1303,7 @@ literal Rust format braces. The Groovy runner had a separate native path for
 ordinary programs that bypassed stderr capture. It now uses the shared native
 executor for all fixture runs.
 
-The independent fixtures cover 41 formal targets and editions. Both engines
+The independent fixtures cover 44 formal targets and editions. Both engines
 recognize Python's explicit `file=sys.stderr` and preserve dynamic destinations
 as native calls. The fixtures also cover C and Objective-C's `fputs`, C++ stream
 insertion, Go's `fmt.Fprintln`, and the stream arguments in Julia, Lua, PHP and
@@ -1325,8 +1325,12 @@ on it. Lean uses `IO.eprint` and `IO.eprintln`. Zig uses `std.debug.print` with
 a literal format or a static string argument. Both engines pass the three pinned
 native sources and translate a program that writes to both streams. The
 recursive regression preserves Unicode, braces and a NUL in a fragment, and
-rejects an unsupported Zig format and an incorrect CIL writer.
-The strict gate still requires 11 textual targets for this task.
+rejects an unsupported Zig format and an incorrect CIL writer. Perl writes
+UTF-8 bytes with `CORE::print STDERR`. Base R's `cat` takes the stderr
+connection and leaves unknown file destinations as native calls. Swift uses
+Foundation's standard error file handle. All three pass the pinned task and
+the mixed-stream native probe in both engines.
+The strict gate still requires eight textual targets for this task.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/413243) ·
 [Fixture instructions](../../../examples/rosetta/README.md#hello-worldstandard-error) ·
 [Before and after logs](data/2026-12-07-continuation/standard-error.log.gz) ·
@@ -1335,6 +1339,7 @@ The strict gate still requires 11 textual targets for this task.
 [Ada, Bash and MATLAB regression logs](data/2026-12-07-continuation/standard-error-dialects.log.gz) ·
 [Fortran and Pascal regression logs](data/2026-12-07-continuation/standard-error-diagnostic.log.gz) ·
 [CIL, Lean and Zig regression logs](data/2026-12-07-continuation/standard-error-runtime-targets.log.gz) ·
+[Perl, R and Swift regression logs](data/2026-12-07-continuation/standard-error-console-runtimes.log.gz) ·
 [Hosted release log on `37abb34d`](data/2026-12-07-continuation/ci-48073933520-release.log.gz)
 
 The checks-only run on `22b364d7` completed the three controlled For and
