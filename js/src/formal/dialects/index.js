@@ -19,6 +19,7 @@ import { sql } from './sql.js';
 import { objc } from './objc.js';
 import { withCppLibrary } from '../cpp-library.js';
 import { withBorrows, withOwnedTexts } from '../rust-texts.js';
+import { withPerlStandardError } from '../standard-error.js';
 
 export const dialects = {
   sql,
@@ -26,6 +27,7 @@ export const dialects = {
   objc,
   cpp: { emitter: withCppLibrary },
   rust: { emitter: withOwnedTexts, parser: withBorrows },
+  perl: { parser: withPerlStandardError },
   ruby,
   scala,
   pascal,

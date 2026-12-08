@@ -816,6 +816,11 @@ impl Parser {
     }
 
     pub(crate) fn base_statement(&mut self) -> Parsed {
+        if self.syntax.id == "perl"
+            && let Some(output) = super::standard_error::read_perl_standard_error(self)
+        {
+            return output;
+        }
         if self.kind(0) == TokenType::InlineText {
             let token = self.next()?;
             return Ok(Node::new("Print")

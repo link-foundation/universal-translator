@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::emitter::Emitter;
+use super::lexer::{TokenType, decode_escapes_for};
+use super::parser::{Parsed, Parser};
 use super::versions::split_version;
 use crate::meta::ontology::library_spellings;
 use crate::meta::{GrammarError, Node, Settings, rewrite, text, walk};
@@ -47,17 +49,20 @@ fn bindings(term: &str, language: &str) -> Vec<Binding> {
     .collect()
 }
 
-fn python_file_argument(call: &Node) -> Option<&Node> {
+fn file_argument(call: &Node) -> Option<&Node> {
     call.nodes("arguments")
         .into_iter()
         .find(|argument| argument.is("NamedArgument") && argument.str("name") == Some("file"))?
         .node("value")
 }
 
-pub(super) fn redirects_python_print(call: &Node, language: Option<&str>) -> bool {
+pub(super) fn redirects_native_print(call: &Node, language: Option<&str>) -> bool {
+    if language == Some("r") && call.str("callee") == Some("cat") {
+        return file_argument(call).is_some();
+    }
     language == Some("python")
         && call.str("callee") == Some("print")
-        && python_file_argument(call).is_some_and(|file| !file.is_name("None"))
+        && file_argument(call).is_some_and(|file| !file.is_name("None"))
 }
 
 fn stream_output(kind: &str, mut output: String, ends_line: bool) -> Node {
@@ -74,6 +79,113 @@ pub(super) fn standard_error_output(output: String, ends_line: bool) -> Node {
     stream_output("PrintError", output, ends_line)
 }
 
+pub(super) fn read_perl_standard_error(parser: &mut Parser) -> Option<Parsed> {
+    let prefix = ["CORE", "::", "print", "STDERR"];
+    if !prefix
+        .iter()
+        .enumerate()
+        .all(|(at, token)| parser.is_at(token, at))
+    {
+        return None;
+    }
+    parser.position += prefix.len();
+    Some(read_perl_error_value(parser))
+}
+
+fn read_perl_error_value(parser: &mut Parser) -> Parsed {
+    let line = parser.current().line;
+    let output = if parser.kind(0) == TokenType::Text && parser.current().quote == Some('"') {
+        let token = parser.next()?;
+        perl_ascii_literal(&token.value).then(|| decode_escapes_for(&token.value, "perl"))
+    } else {
+        perl_packed_text(&parser.expression()?)
+    };
+    let output = output
+        .ok_or_else(|| GrammarError::syntax("Perl standard error requires literal UTF-8", line))?;
+    parser.end_statement()?;
+    Ok(standard_error_output(output, false))
+}
+
+fn perl_ascii_literal(raw: &str) -> bool {
+    let mut bytes = raw.bytes();
+    while let Some(byte) = bytes.next() {
+        match byte {
+            b'\\' if matches!(bytes.next(), Some(b'n' | b'r' | b't' | b'"' | b'\\')) => {}
+            b'"' | b'\\' | b'$' | b'@' => return false,
+            b' '..=b'~' => {}
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn perl_packed_text(call: &Node) -> Option<String> {
+    let args = call_arguments(call, "CORE::pack")?;
+    let [format, bytes] = args.as_slice() else {
+        return None;
+    };
+    if literal_text(format)? != "H*" {
+        return None;
+    }
+    let hex = literal_text(bytes)?.as_bytes();
+    if !hex.len().is_multiple_of(2) || !hex.iter().all(u8::is_ascii_hexdigit) {
+        return None;
+    }
+    let bytes = hex.chunks_exact(2).map(|pair| {
+        let hex = std::str::from_utf8(pair).ok()?;
+        u8::from_str_radix(hex, 16).ok()
+    });
+    String::from_utf8(bytes.collect::<Option<Vec<_>>>()?).ok()
+}
+
+fn call_arguments<'a>(call: &'a Node, callee: &str) -> Option<Vec<&'a Node>> {
+    (call.is("Call") && call.str("callee") == Some(callee)).then(|| call.nodes("arguments"))
+}
+
+fn r_standard_error(call: &Node, declared: &HashSet<String>) -> Option<String> {
+    let callee = call.str("callee")?;
+    if !call.is("Call")
+        || !(callee == "base::cat" || (callee == "cat" && !declared.contains("cat")))
+    {
+        return None;
+    }
+    let args = call.nodes("arguments");
+    let [value, options @ ..] = args.as_slice() else {
+        return None;
+    };
+    let value = literal_text(value)?;
+    let named = |name| {
+        options
+            .iter()
+            .find(|arg| arg.is("NamedArgument") && arg.str("name") == Some(name))?
+            .node("value")
+    };
+    let stream = named("file")?;
+    let stderr = |callee| call_arguments(stream, callee).is_some_and(|args| args.is_empty());
+    let is_stderr = stderr("base::stderr") || (!declared.contains("stderr") && stderr("stderr"));
+    let keeps_text = options.len() == 1
+        || (options.len() == 2 && named("sep").and_then(literal_text) == Some(""));
+    (!value.contains('\0') && is_stderr && keeps_text).then(|| value.to_owned())
+}
+
+fn swift_standard_error(call: &Node, declared: &HashSet<String>) -> Option<String> {
+    if declared.contains("Foundation") {
+        return None;
+    }
+    let args = call_arguments(call, "Foundation.FileHandle.standardError.write")?;
+    let [data] = args.as_slice() else {
+        return None;
+    };
+    let args = call_arguments(data, "Foundation.Data")?;
+    let [value] = args.as_slice() else {
+        return None;
+    };
+    if value.is("Method") && value.str("name") == Some("utf8") && value.get("arguments").is_none() {
+        return literal_text(value.node("receiver")?).map(str::to_owned);
+    }
+    None
+}
+
 fn python_text_option<'a>(value: Option<&'a Node>, fallback: &'a str) -> Option<&'a str> {
     match value {
         None => Some(fallback),
@@ -87,7 +199,7 @@ fn python_redirected_output(call: &Node) -> Option<Node> {
     if call.str("callee") != Some("print") {
         return None;
     }
-    let file = python_file_argument(call)?;
+    let file = file_argument(call)?;
     let kind = match file {
         file if file.is_name("sys.stdout") => "Print",
         file if file.is_name("sys.stderr") => "PrintError",
@@ -208,7 +320,9 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let base = split_version(&settings.from).0;
     let line = bindings(LINE_TERM, base);
     let fragment = bindings(FRAGMENT_TERM, base);
-    if (line.is_empty() && fragment.is_empty()) || !has_required_imports(&program, base) {
+    if (!matches!(base, "r" | "swift") && line.is_empty() && fragment.is_empty())
+        || !has_required_imports(&program, base)
+    {
         return program;
     }
     let mut declared = HashSet::new();
@@ -233,9 +347,17 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         if statement.is("Evaluate")
             && let Some(expression) = statement.node("expression")
         {
-            let redirected = (python_print && expression.is("Call"))
-                .then(|| python_redirected_output(expression))
-                .flatten();
+            let redirected = match base {
+                "r" => r_standard_error(expression, &declared),
+                "swift" => swift_standard_error(expression, &declared),
+                _ => None,
+            }
+            .map(|output| standard_error_output(output, false))
+            .or_else(|| {
+                (python_print && expression.is("Call"))
+                    .then(|| python_redirected_output(expression))
+                    .flatten()
+            });
             return redirected
                 .or_else(|| {
                     line.iter()
@@ -260,6 +382,7 @@ fn has_required_imports(program: &Node, language: &str) -> bool {
         "objc" => contains("#import <stdio.h>") || contains("#include <stdio.h>"),
         "cpp" => contains("#include <iostream>"),
         "go" => contains("import \"fmt\"") && contains("import \"os\""),
+        "swift" => contains("import Foundation"),
         _ => true,
     }
 }
@@ -267,13 +390,23 @@ fn has_required_imports(program: &Node, language: &str) -> bool {
 pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, GrammarError> {
     let id = emitter.id();
     let newline = statement.flag("newline") == Some(true);
+    let value = statement.node("value").and_then(literal_text);
+    if matches!(id, "perl" | "r" | "swift")
+        && let Some(value) = value
+    {
+        let output = if newline {
+            format!("{value}\n")
+        } else {
+            value.to_owned()
+        };
+        return write_native(emitter, id, output);
+    }
     let line = newline
         .then(|| bindings(LINE_TERM, id).into_iter().next())
         .flatten();
     let adds_newline = newline && line.is_none();
     let binding = line.or_else(|| bindings(FRAGMENT_TERM, id).into_iter().next());
-    let value = statement.node("value").filter(|value| value.is("Text"));
-    let (Some(binding), Some(value)) = (binding, value.and_then(|value| value.str("value"))) else {
+    let (Some(binding), Some(value)) = (binding, value) else {
         return Err(GrammarError::new(format!(
             "Cannot emit standard error text in {id}"
         )));
@@ -308,4 +441,32 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
         Form::StreamLast => format!("{callee}({literal}, {stream})"),
     };
     Ok(format!("{call}{}", emitter.terminator()))
+}
+
+fn write_native(emitter: &mut Emitter, id: &str, output: String) -> Result<String, GrammarError> {
+    match id {
+        "perl" => {
+            let hex: String = output.bytes().map(|byte| format!("{byte:02x}")).collect();
+            Ok(format!("CORE::print STDERR CORE::pack(\"H*\", \"{hex}\");"))
+        }
+        "r" => {
+            if output.contains('\0') {
+                return Err(GrammarError::new(
+                    "R standard error cannot represent NUL in a string",
+                ));
+            }
+            let literal = emitter.expression(&text(output))?;
+            Ok(format!(
+                "base::cat({literal}, file = base::stderr(), sep = \"\")"
+            ))
+        }
+        "swift" => {
+            emitter.uses.insert("Foundation");
+            let literal = emitter.expression(&text(output))?;
+            Ok(format!(
+                "Foundation.FileHandle.standardError.write(Foundation.Data({literal}.utf8))"
+            ))
+        }
+        _ => unreachable!("no native writer for {id}"),
+    }
 }

@@ -232,6 +232,7 @@ const importsBeforeLibrary = [
   ['utf8-strings', '{$codepage utf8}'],
 ];
 const importsAfterLibrary = [
+  ['Foundation', 'import Foundation'],
   ['objc', objectiveCRuntimeHeader],
   ['stdbool', '#include <stdbool.h>'],
   ['stdio', '#include <stdio.h>'],

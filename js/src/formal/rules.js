@@ -8,7 +8,7 @@ import { lexicalArrows } from '../meta/callables.js';
 import { recognizeRandomIntegers } from './random-integers.js';
 import {
   recognizeStandardError,
-  redirectsPythonPrint,
+  redirectsNativePrint,
 } from './standard-error.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
@@ -493,7 +493,7 @@ export function recognizePrint(program, { from } = {}) {
     }
     const expression = current.expression;
     if (expression.kind === 'Call') {
-      return redirectsPythonPrint(expression, syntax)
+      return redirectsNativePrint(expression, syntax)
         ? current
         : (printFromCall(expression, syntax) ?? current);
     }

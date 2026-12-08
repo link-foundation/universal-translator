@@ -647,7 +647,7 @@ fn print_line(values: Vec<Node>, named: &[Node]) -> Node {
 }
 
 fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
-    if super::standard_error::redirects_python_print(call, syntax.map(|syntax| syntax.id)) {
+    if super::standard_error::redirects_native_print(call, syntax.map(|syntax| syntax.id)) {
         return None;
     }
     let callee = call.str("callee").unwrap_or_default();

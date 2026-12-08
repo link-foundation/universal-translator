@@ -210,6 +210,45 @@ fn preserves_literal_standard_error_in_lean_zig_and_cil() {
 }
 
 #[test]
+fn preserves_literal_standard_error_in_perl_r_and_swift() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1623.json")).unwrap();
+    for language in ["perl", "r", "swift"] {
+        let fragment = if language == "r" {
+            "café {raw} 😃"
+        } else {
+            "café {raw} 😃\\0"
+        };
+        let mixed = format!(
+            "console.log(\"out\");\nconsole.error(\"err\");\nprocess.stderr.write(\"{fragment}\");\n"
+        );
+        let source = task["sources"][language].as_str().unwrap();
+        for (input, output) in [
+            ((source, language), (task["source"].as_str(), "javascript")),
+            ((mixed.as_str(), "javascript"), (None, language)),
+        ] {
+            let result = check_equivalence(&translator, input, output, Options::default()).unwrap();
+            assert!(result.equivalent, "{language}: {:?}", result.differences);
+        }
+    }
+    let r_file = translator
+        .to_meta("cat(\"file body\", file = dest)\n", "r")
+        .unwrap();
+    assert!(!terms_of(&r_file).contains("Print"));
+    assert!(!terms_of(&r_file).contains("PrintError"));
+    let error = translator
+        .to_meta("CORE::print STDERR CORE::pack(\"H*\", \"ff\");\n", "perl")
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("standard error requires literal UTF-8"),
+        "{error}"
+    );
+}
+
+#[test]
 fn preserves_literal_standard_error_through_native_stream_arguments() {
     let translator = Translator::new();
     let task: serde_json::Value =

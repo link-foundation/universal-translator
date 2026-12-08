@@ -1,5 +1,6 @@
 import { librarySpellings } from '../meta/ontology.js';
 import { node, rewrite, text, walk } from '../meta/tree.js';
+import { decodeEscapes, SyntaxError } from './lexer.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
 
@@ -16,7 +17,7 @@ function bindings(term, language) {
   );
 }
 
-function pythonFileArgument(call) {
+function fileArgument(call) {
   return call.arguments.find(
     (argument) => argument.kind === 'NamedArgument' && argument.name === 'file'
   );
@@ -24,11 +25,14 @@ function pythonFileArgument(call) {
 
 const pythonNone = (value) => value.kind === 'Name' && value.name === 'None';
 
-export function redirectsPythonPrint(call, syntax) {
+export function redirectsNativePrint(call, syntax) {
+  if (syntax.id === 'r' && call.callee === 'cat') {
+    return fileArgument(call) !== undefined;
+  }
   if (syntax.id !== 'python' || call.callee !== 'print') {
     return false;
   }
-  const file = pythonFileArgument(call);
+  const file = fileArgument(call);
   return file !== undefined && !pythonNone(file.value);
 }
 
@@ -42,6 +46,128 @@ function streamOutput(kind, output, endsLine) {
 
 export const standardErrorOutput = (output, endsLine) =>
   streamOutput('PrintError', output, endsLine);
+
+const perlErrorPrefix = ['CORE', '::', 'print', 'STDERR'];
+
+function readPerlStandardError(parser) {
+  if (!perlErrorPrefix.every((token, offset) => parser.is(token, offset))) {
+    return undefined;
+  }
+  parser.position += perlErrorPrefix.length;
+  const token = parser.peek();
+  let output;
+  if (token.type === 'text' && token.quote === '"') {
+    // Exclude interpolation and Perl-specific escape sequences.
+    const plain = token.value.replace(/\\[nrt"\\]/gu, '');
+    if (
+      [...plain].every((ch) => ch >= ' ' && ch <= '~' && !'"\\$@'.includes(ch))
+    ) {
+      output = decodeEscapes(parser.next().value, 'perl');
+    }
+  } else {
+    const call = parser.expression();
+    const [format, bytes] = call.arguments ?? [];
+    if (
+      literalCall(call, 'CORE::pack', 2) &&
+      literalText(format, 'H*') &&
+      bytes?.kind === 'Text' &&
+      bytes.value.length % 2 === 0 &&
+      !/[^\da-f]/iu.test(bytes.value)
+    ) {
+      const octets = Uint8Array.from(bytes.value.match(/../gu) ?? [], (hex) =>
+        Number.parseInt(hex, 16)
+      );
+      try {
+        output = new globalThis.TextDecoder('utf-8', {
+          fatal: true,
+          ignoreBOM: true,
+        }).decode(octets);
+      } catch {
+        // A byte string outside UTF-8 cannot become portable literal text.
+      }
+    }
+  }
+  if (output === undefined) {
+    throw new SyntaxError(
+      'Perl standard error requires literal UTF-8',
+      token.line
+    );
+  }
+  parser.endStatement();
+  return standardErrorOutput(output, false);
+}
+
+export const withPerlStandardError = (Base) =>
+  class PerlParser extends Base {
+    statement() {
+      return readPerlStandardError(this) ?? super.statement();
+    }
+  };
+
+const literalCall = (value, callee, arity) =>
+  value?.kind === 'Call' &&
+  value.callee === callee &&
+  value.arguments.length === arity;
+
+const literalText = (value, expected) =>
+  value?.kind === 'Text' && value.value === expected;
+
+function rStandardErrorStream(stream, declared) {
+  return (
+    literalCall(stream, 'base::stderr', 0) ||
+    (!declared.has('stderr') && literalCall(stream, 'stderr', 0))
+  );
+}
+
+function readRStandardError(call, declared) {
+  if (
+    call.kind !== 'Call' ||
+    (call.callee !== 'base::cat' &&
+      (call.callee !== 'cat' || declared.has('cat')))
+  ) {
+    return undefined;
+  }
+  const [value, ...options] = call.arguments;
+  const stream = fileArgument(call)?.value;
+  if (
+    value?.kind === 'Text' &&
+    !value.value.includes('\0') &&
+    rStandardErrorStream(stream, declared) &&
+    (options.length === 1 ||
+      (options.length === 2 &&
+        literalText(options.find((arg) => arg.name === 'sep')?.value, '')))
+  ) {
+    return value.value;
+  }
+  return undefined;
+}
+
+function readSwiftStandardError(call, declared) {
+  if (
+    declared.has('Foundation') ||
+    !literalCall(call, 'Foundation.FileHandle.standardError.write', 1)
+  ) {
+    return undefined;
+  }
+  const [data] = call.arguments;
+  if (literalCall(data, 'Foundation.Data', 1)) {
+    const [value] = data.arguments;
+    if (
+      value.kind === 'Method' &&
+      value.name === 'utf8' &&
+      value.arguments === undefined &&
+      value.receiver.kind === 'Text'
+    ) {
+      return value.receiver.value;
+    }
+  }
+  return undefined;
+}
+
+const nativeReaders = new Map([
+  ['r', readRStandardError],
+  ['swift', readSwiftStandardError],
+]);
 
 function literalPythonPrintArguments(args) {
   const values = [];
@@ -69,7 +195,7 @@ function pythonRedirectedOutput(call) {
   if (call.callee !== 'print') {
     return undefined;
   }
-  const file = pythonFileArgument(call)?.value;
+  const file = fileArgument(call)?.value;
   const kind = file?.kind === 'Name' && pythonStreams.get(file.name);
   const parsed = kind && literalPythonPrintArguments(call.arguments);
   if (!parsed) {
@@ -187,10 +313,11 @@ export function recognizeStandardError(program, { from }) {
   const { id: base } = splitVersion(from);
   const line = bindings(lineTerm, base);
   const fragment = bindings(fragmentTerm, base);
+  const readNative = nativeReaders.get(base);
   const imports = new Set(program.imports);
   const nativeImports = requiredImports[base] ?? [];
   if (
-    (line.length === 0 && fragment.length === 0) ||
+    (!readNative && line.length === 0 && fragment.length === 0) ||
     !nativeImports.every((alternatives) =>
       alternatives.some((item) => imports.has(item))
     )
@@ -214,11 +341,15 @@ export function recognizeStandardError(program, { from }) {
     declared,
     pythonPrint: pythonPrintUsesSystemStreams(program, from, declared),
   };
-  return rewrite(program, (current) =>
-    current.kind === 'Evaluate'
+  return rewrite(program, (current) => {
+    if (current.kind !== 'Evaluate') {
+      return current;
+    }
+    const output = readNative?.(current.expression, declared);
+    return output === undefined
       ? (literalOutput(current.expression, streams) ?? current)
-      : current
-  );
+      : standardErrorOutput(output, false);
+  });
 }
 
 const requiredImports = {
@@ -226,6 +357,7 @@ const requiredImports = {
   cpp: [['#include <iostream>']],
   go: [['import "fmt"'], ['import "os"']],
   objc: [['#include <stdio.h>', '#import <stdio.h>']],
+  swift: [['import Foundation']],
 };
 const emitterImports = {
   c: ['stdio'],
@@ -238,6 +370,9 @@ const emitterImports = {
 
 export function writeStandardError(emitter, { newline, value }) {
   const { id } = emitter;
+  if (value.kind === 'Text' && nativeWriters.has(id)) {
+    return nativeWriters.get(id)(emitter, value.value + (newline ? '\n' : ''));
+  }
   const [line] = newline ? bindings(lineTerm, id) : [];
   const [fragment] = bindings(fragmentTerm, id);
   const binding = line ?? fragment;
@@ -261,3 +396,32 @@ export function writeStandardError(emitter, { newline, value }) {
   };
   return `${formats[form]}${emitter.terminator()}`;
 }
+
+const nativeWriters = new Map([
+  [
+    'perl',
+    (_emitter, output) => {
+      const hex = Array.from(
+        new globalThis.TextEncoder().encode(output),
+        (byte) => byte.toString(16).padStart(2, '0')
+      ).join('');
+      return `CORE::print STDERR CORE::pack("H*", "${hex}");`;
+    },
+  ],
+  [
+    'r',
+    (emitter, output) => {
+      if (output.includes('\0')) {
+        throw new Error('R standard error cannot represent NUL in a string');
+      }
+      return `base::cat(${emitter.expression(text(output))}, file = base::stderr(), sep = "")`;
+    },
+  ],
+  [
+    'swift',
+    (emitter, output) => {
+      emitter.uses.add('Foundation');
+      return `Foundation.FileHandle.standardError.write(Foundation.Data(${emitter.expression(text(output))}.utf8))`;
+    },
+  ],
+]);

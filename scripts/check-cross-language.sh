@@ -171,7 +171,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-newline-omis
   bun experiments/issue-57-session/build-standard-error-machine.mjs --check
   check_rosetta_native_and_controlled 1623
   bun experiments/issue-57-session/standard-error-dialects.mjs "$translator"
-  bun experiments/issue-57-session/standard-error.mjs "$translator" fortran,pascal,cil,lean,zig
+  bun experiments/issue-57-session/standard-error.mjs "$translator" fortran,pascal,cil,lean,zig,perl,r,swift
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
