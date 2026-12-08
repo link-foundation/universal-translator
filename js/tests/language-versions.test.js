@@ -73,6 +73,38 @@ describe('versions of popular languages', () => {
     expect(to('javascript@es6')).toBe(es6);
   });
 
+  it('reads complete ES5 array fills back as filled arrays', () => {
+    const source =
+      'const first = new Array(3).fill(7);\n' +
+      'const second = new Array(4).fill(2);\n' +
+      'console.log(first[1] + second[3]);\n';
+    const es5 = translate(source, 'javascript', 'javascript@es5');
+    const { equivalent, differences } = checkEquivalence(translator, {
+      source,
+      translation: es5,
+      from: 'javascript',
+      to: 'javascript@es5',
+    });
+    expect(differences).toEqual([]);
+    expect(equivalent).toBe(true);
+  });
+
+  it('keeps sparse arrays and preserves visible fill cursors', () => {
+    const sparse = 'var values = new Array(3);\n';
+    const fill = 'for (var index = 0; index < 3; index++) values[index] = 7;\n';
+    for (const source of [
+      `${sparse}console.log(values[0]);\n`,
+      `${sparse + fill.replace('< 3', '< 2')}console.log(values[2]);\n`,
+      `${sparse + fill}console.log(index);\n`,
+      `var Array = constructor;\n${sparse}${fill}`,
+      `${sparse + fill.replace('= 7', '= valueAt()')}console.log(values[0]);\n`,
+    ]) {
+      expect(translate(source, 'javascript@es5', 'javascript')).toContain(
+        'new Array(3);'
+      );
+    }
+  });
+
   it('writes PHP 5 with (int) and array(...), PHP 7 with intdiv and []', () => {
     const php5 = to('php@5');
     expect(php5).toContain('$half = (int) ($n / 2);');

@@ -117,6 +117,44 @@ fn refuses_a_version_a_language_does_not_have() {
 }
 
 #[test]
+fn reads_complete_es5_array_fills_back_as_filled_arrays() {
+    let source = "const first = new Array(3).fill(7);\n\
+                  const second = new Array(4).fill(2);\n\
+                  console.log(first[1] + second[3]);\n";
+    let es5 = written(source, "javascript@es5");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
+fn keeps_sparse_es5_arrays_and_preserves_visible_fill_cursors() {
+    let sparse = "var values = new Array(3);\n";
+    let fill = "for (var index = 0; index < 3; index++) values[index] = 7;\n";
+    for source in [
+        format!("{sparse}console.log(values[0]);\n"),
+        format!(
+            "{sparse}{}console.log(values[2]);\n",
+            fill.replace("< 3", "< 2")
+        ),
+        format!("{sparse}{fill}console.log(index);\n"),
+        format!("var Array = constructor;\n{sparse}{fill}"),
+        format!(
+            "{sparse}{}console.log(values[0]);\n",
+            fill.replace("= 7", "= valueAt()")
+        ),
+    ] {
+        let output = read(&source, "javascript@es5");
+        assert!(output.contains("new Array(3);"), "{output}");
+    }
+}
+
+#[test]
 fn reads_every_version_back_as_the_same_program() {
     let source = "const list = [1, 2, 3];\nconsole.log(Math.trunc(7 / 2));\n";
     let python = written(source, "python");

@@ -88,7 +88,7 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("raiseCountingLoops", |program, _| {
             raise_counting_loops(program)
         }),
-        rule("raiseArrayFills", |program, _| raise_array_fills(program)),
+        rule("raiseArrayFills", raise_array_fills),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule("raiseTruthValues", raise_truth_values),
         rule("recognizeObjects", super::objects::recognize),

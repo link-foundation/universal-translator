@@ -528,14 +528,101 @@ function filledArray(declaration, loop) {
   };
 }
 
-export function raiseArrayFills(program) {
+// ES5's constructor leaves holes. Only a complete literal fill may turn
+// those holes into values, and the function-scoped counter must stay private.
+function sparseFill(declaration, loop) {
+  const created = declaration?.value;
+  if (
+    declaration?.kind !== 'Declaration' ||
+    !created ||
+    !call(created, 'new Array', 1) ||
+    !isFillLoop(loop)
+  ) {
+    return undefined;
+  }
+  const [length] = created.arguments;
+  const [store] = loop.body.statements;
+  if (
+    length.kind !== 'Number' ||
+    !Number.isInteger(length.value) ||
+    length.value < 0 ||
+    length.value > 0xffff_ffff ||
+    !isNumber(loop.end, length.value) ||
+    store.value?.kind !== 'Number' ||
+    !storesEachSlot(store, declaration.name, loop.variable)
+  ) {
+    return undefined;
+  }
+  return {
+    ...declaration,
+    value: node('NewArray', { length, fill: store.value }),
+  };
+}
+
+function privateFillCounters(program) {
+  const remaining = new Map();
+  walk(program, (current) => {
+    if (current.kind === 'Block') {
+      for (let index = 1; index < current.statements.length; index += 1) {
+        const loop = current.statements[index];
+        if (sparseFill(current.statements[index - 1], loop)) {
+          // The loop declares the counter and references it as the slot.
+          remaining.set(loop.variable, (remaining.get(loop.variable) ?? 0) + 2);
+        }
+      }
+    }
+  });
+  if (!remaining.size) {
+    return new Set();
+  }
+  const observable = new Set([
+    'Array',
+    'eval',
+    'Function',
+    'this',
+    'window',
+    'global',
+    'globalThis',
+    'self',
+  ]);
+  let observableGlobals = false;
+  walk(program, (current) => {
+    for (const field of ['name', 'variable', 'callee']) {
+      const value = current[field];
+      if (typeof value === 'string') {
+        for (const part of value.split('.')) {
+          if (observable.has(part)) {
+            observableGlobals = true;
+          }
+          if (remaining.has(part)) {
+            remaining.set(part, remaining.get(part) - 1);
+          }
+        }
+      }
+    }
+  });
+  if (observableGlobals) {
+    return new Set();
+  }
+  return new Set(
+    [...remaining].filter(([, count]) => count === 0).map(([name]) => name)
+  );
+}
+
+export function raiseArrayFills(program, { from } = {}) {
+  const counters =
+    from?.split('@')[0] === 'javascript' ? privateFillCounters(program) : null;
   return rewrite(program, (current) => {
     if (current.kind !== 'Block') {
       return current;
     }
     const statements = [];
     for (const statement of current.statements) {
-      const filled = filledArray(statements.at(-1), statement);
+      const previous = statements.at(-1);
+      const filled =
+        (counters?.has(statement.variable) &&
+          sparseFill(previous, statement)) ||
+        filledArray(previous, statement);
       if (filled) {
         statements[statements.length - 1] = filled;
       } else {

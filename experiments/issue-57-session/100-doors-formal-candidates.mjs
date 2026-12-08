@@ -10,7 +10,6 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const files = {
-  'javascript@es5': 'squares.js',
   sql: 'squares.sql',
 };
 
