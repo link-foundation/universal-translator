@@ -404,9 +404,15 @@ function scriptProjection(projection) {
   );
 }
 
+function reserveStateBindings(parser, count) {
+  const offset = parser.recurrenceBindings;
+  parser.recurrenceBindings += count;
+  return offset;
+}
+
 const parser = (Base) =>
   class SqlParser extends Base {
-    scalarQueries = 0;
+    recurrenceBindings = 0;
     indexedArray = false;
     drawLoop = false;
 
@@ -491,7 +497,7 @@ const parser = (Base) =>
       if (this.is('with')) {
         return readSqliteRecurrence(
           this,
-          () => this.scalarQueries++,
+          (count) => reserveStateBindings(this, count),
           () => {
             this.indexedArray = true;
           },

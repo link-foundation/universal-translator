@@ -139,12 +139,11 @@ function recursion(parser, seed, state, fail) {
   if (ordered) {
     const increment = parser.expression();
     if (
-      state.columns.length !== 2 ||
       increment.kind !== 'Number' ||
       increment.type === 'real' ||
       increment.value !== 1
     ) {
-      fail('expected a scalar state and a row key increment of one');
+      fail('expected a row key increment of one');
     }
   }
   parser.expect(',');
@@ -168,12 +167,15 @@ function terminalRow(parser, state, fail) {
   skipNewlines(parser);
   parser.expect('select');
   const result = parser.expression();
+  skipNewlines(parser);
   parser.expect('from');
   if (identifier(parser) !== state.table) {
     fail('expected the final selection to read the recursive table');
   }
+  skipNewlines(parser);
   parser.expect('where');
   const stop = parser.expression();
+  skipNewlines(parser);
   parser.expect('order');
   parser.expect('by');
   if (identifier(parser) !== state.columns[0]) {
@@ -421,7 +423,7 @@ const countingLoop = (variable, start, end, statements) =>
 
 export function readSqliteRecurrence(
   parser,
-  nextScalarIndex,
+  reserveStateBindings,
   markIndexed,
   markDrawLoop
 ) {
@@ -442,7 +444,7 @@ export function readSqliteRecurrence(
     parser,
     seed,
     fail,
-    nextScalarIndex,
+    reserveStateBindings,
     markIndexed
   );
 }
@@ -451,7 +453,7 @@ function readDeterministicRecurrence(
   parser,
   seed,
   fail,
-  nextScalarIndex,
+  reserveStateBindings,
   markIndexed
 ) {
   if (
@@ -483,7 +485,7 @@ function readDeterministicRecurrence(
   if (ordered && (rows.length !== 1 || rows[0].key !== 0)) {
     fail('expected one ordered seed with row key zero');
   }
-  const offset = ordered ? nextScalarIndex() : 0;
+  const offset = ordered ? reserveStateBindings(state.columns.length - 1) : 0;
   const entries = state.columns
     .slice(1)
     .map((column, index) => [column, stateBinding(offset + index)]);

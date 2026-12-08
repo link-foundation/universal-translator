@@ -461,6 +461,65 @@ describe('SQLite output from each scalar loop iteration', () => {
   });
 });
 
+describe('SQLite output from parallel loop state', () => {
+  it('updates several columns from one prior row and keeps later queries independent', () => {
+    const source = `let a = 0;
+      let b = 1;
+      while (a < 3) {
+        console.log(b);
+        const nextA = b;
+        const nextB = a + b;
+        a = nextA;
+        b = nextB;
+      }
+      let remaining = 2;
+      while (remaining > 0) {
+        console.log(remaining);
+        remaining = remaining - 1;
+      }`;
+    const emitted = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(emitted.equivalent, JSON.stringify(emitted.differences));
+    assert.match(
+      emitted.translation,
+      /SELECT ut_key \+ 1, sqlite_state2, \(sqlite_state1 \+ sqlite_state2\)/u
+    );
+    assert.match(
+      emitted.translation,
+      /SELECT ut_key \+ 1, \(sqlite_state3 - 1\)/u
+    );
+    const formatted = emitted.translation.replace(
+      'SELECT sqlite_state2 FROM ut_step WHERE (sqlite_state1 < 3) ORDER',
+      'SELECT sqlite_state2\nFROM ut_step\nWHERE (sqlite_state1 < 3)\nORDER'
+    );
+    assert.notEqual(formatted, emitted.translation);
+    assert.ok(
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'sql',
+        translation: formatted,
+      }).equivalent
+    );
+    for (const unsafe of [
+      source.replace('const nextB = a + b;', 'const nextB = nextA + b;'),
+      source
+        .replace('const nextA = b;', 'const a = b;')
+        .replace('a = nextA;', 'a = a;'),
+      source.replace('a = nextA;', 'a = b;'),
+      source.replace('let b = 1;', 'let b = -0;'),
+    ]) {
+      assert.throws(
+        () => translator.translate(unsafe, 'javascript', 'sql'),
+        /non-query-program/u
+      );
+    }
+  });
+});
+
 describe('SQLite output from nested counted loops', () => {
   const sql = readFileSync(
     new URL('../../examples/rosetta/loops-for/triangle.sql', import.meta.url),

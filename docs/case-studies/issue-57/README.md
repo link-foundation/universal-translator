@@ -1226,3 +1226,16 @@ pinned JVM class and WebAssembly module.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420055) ·
 [Fixture instructions](../../../examples/rosetta/README.md#loopsdownward-for) ·
 [Before and after logs](data/2026-12-07-continuation/loops-downward.log.gz)
+
+The _Sum of first n cubes_ draft task requires the 50 prefix sums for term
+indices 0 through 49. The SQLite writer previously rejected the reference's
+two-state loop at planning. The reader rejected a recursive query with three
+columns, including the ordinal. Both engines now carry several integer
+state values in one row. Each iteration computes the next values from
+that row before any assignment, and the final query orders its output by
+the separate ordinal. A second query uses a fresh set of bindings. The
+independent SQLite program squares a running triangular number and matches
+all 50 values, including 0 and 1500625, in native execution and recursive
+read-back from both engines.
+[Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420674) ·
+[Before and after logs](data/2026-12-07-continuation/sqlite-parallel-state.log.gz)

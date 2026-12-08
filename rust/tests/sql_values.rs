@@ -216,6 +216,75 @@ fn sqlite_scalar_recurrences_keep_independent_state_and_script_order() {
 }
 
 #[test]
+fn sqlite_parallel_recurrence_reads_one_prior_row_and_partitions_bindings() {
+    let translator = Translator::new();
+    let source = "let a = 0;
+        let b = 1;
+        while (a < 3) {
+            console.log(b);
+            const nextA = b;
+            const nextB = a + b;
+            a = nextA;
+            b = nextB;
+        }
+        let remaining = 2;
+        while (remaining > 0) {
+            console.log(remaining);
+            remaining = remaining - 1;
+        }";
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for update in [
+        "SELECT ut_key + 1, sqlite_state2, (sqlite_state1 + sqlite_state2)",
+        "SELECT ut_key + 1, (sqlite_state3 - 1)",
+    ] {
+        assert!(
+            result.translation.contains(update),
+            "{}",
+            result.translation
+        );
+    }
+    let formatted = result.translation.replace(
+        "SELECT sqlite_state2 FROM ut_step WHERE (sqlite_state1 < 3) ORDER",
+        "SELECT sqlite_state2\nFROM ut_step\nWHERE (sqlite_state1 < 3)\nORDER",
+    );
+    assert_ne!(formatted, result.translation);
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&formatted), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+
+    for (before, after) in [
+        ("const nextB = a + b;", "const nextB = nextA + b;"),
+        ("const nextA = b;", "const a = b;"),
+        ("a = nextA;", "a = b;"),
+        ("let b = 1;", "let b = -0;"),
+    ] {
+        assert!(
+            translator
+                .translate(
+                    &source.replace(before, after),
+                    "javascript",
+                    "sql",
+                    Mode::Literal
+                )
+                .is_err(),
+            "expected rejection of {after}"
+        );
+    }
+}
+
+#[test]
 fn sqlite_counted_output_preserves_nested_loops_and_complete_rows() {
     let translator = Translator::new();
     let sql = include_str!("../../examples/rosetta/loops-for/triangle.sql");

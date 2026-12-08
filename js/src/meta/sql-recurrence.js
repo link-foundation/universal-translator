@@ -240,46 +240,33 @@ export function liftRecursion({
   ordered,
 }) {
   if (ordered) {
-    const [binding] = bindings;
+    const initializations = bindings.map((binding, index) =>
+      node('Declaration', {
+        name: binding,
+        type: 'integer',
+        value: number(rows[0].row[index]),
+      })
+    );
+    const updates =
+      bindings.length === 1
+        ? [assignment(bindings[0], next[0])]
+        : simultaneousUpdates(bindings, next);
     return node('Statements', {
       statements: [
-        node('Declaration', {
-          name: binding,
-          type: 'integer',
-          value: number(rows[0].row[0]),
-        }),
+        ...initializations,
         node('While', {
           condition: guard,
           body: block([
             node('Print', { value: result, newline: true }),
-            assignment(binding, next[0]),
+            ...updates,
           ]),
         }),
       ],
     });
   }
-  const declarations = next.flatMap((value, index) => {
-    const binding = temporary(index);
-    const conditional = value.kind === 'Choice';
-    const declaration = node('Declaration', {
-      name: binding,
-      value: conditional ? number(0) : value,
-      type: 'integer',
-    });
-    return conditional
-      ? [declaration, updateStatement(binding, value)]
-      : [declaration];
-  });
-  const assignments = bindings.map((binding, index) =>
-    node('Assignment', {
-      name: binding,
-      operator: '=',
-      value: name(temporary(index)),
-    })
-  );
   const loop = node('While', {
     condition: guard,
-    body: block([...declarations, ...assignments]),
+    body: block(simultaneousUpdates(bindings, next)),
   });
   // SQLite outputs positive zero for integer results, including a signed
   // remainder with zero magnitude. The supported operations ignore its sign.
@@ -300,6 +287,26 @@ export function liftRecursion({
     })
   );
   return node('Statements', { statements: [function_, ...prints] });
+}
+
+function simultaneousUpdates(bindings, next) {
+  const declarations = next.flatMap((value, index) => {
+    const binding = temporary(index);
+    const conditional = value.kind === 'Choice';
+    const declaration = node('Declaration', {
+      name: binding,
+      value: conditional ? number(0) : value,
+      type: 'integer',
+    });
+    return conditional
+      ? [declaration, updateStatement(binding, value)]
+      : [declaration];
+  });
+  return declarations.concat(
+    bindings.map((binding, index) =>
+      assignment(binding, name(temporary(index)))
+    )
+  );
 }
 
 export const choice = (test, then, otherwise) => ({
@@ -839,60 +846,104 @@ function printedLoopPlans(program, fail) {
     return undefined;
   }
   const statements = executable(closedMain(program));
-  if (!statements?.length || statements.length % 2 !== 0) {
+  if (!statements?.length) {
     return undefined;
   }
   const plans = [];
-  for (let index = 0; index < statements.length; index += 2) {
-    const plan = printedLoopPlan(
-      statements[index],
-      statements[index + 1],
-      plans.length,
-      fail
-    );
+  let first = 0;
+  let offset = 0;
+  for (let index = 0; index < statements.length; index++) {
+    const loop = statements[index];
+    if (loop.kind === 'Declaration') {
+      continue;
+    }
+    const initials = statements.slice(first, index);
+    const plan = printedLoopPlan(initials, loop, offset, fail);
     if (!plan) {
       return undefined;
     }
     validateTransitions(plan, fail, true);
     plans.push(plan);
+    first = index + 1;
+    offset += initials.length;
   }
-  return plans;
+  return first === statements.length ? plans : undefined;
 }
 
-// Each query has its own initialized scalar and an independent output ordinal.
-function printedLoopPlan(initial, loop, index, fail) {
+// Each query reads one row per iteration, with every update based on that row.
+function printedLoopPlan(initials, loop, offset, fail) {
   if (
-    initial.kind !== 'Declaration' ||
-    initial.type !== 'integer' ||
-    !portableInteger(initial.value, false) ||
-    loop.kind !== 'While'
+    loop.kind !== 'While' ||
+    !initials.length ||
+    initials.some(
+      ({ type, value }) => type !== 'integer' || !portableInteger(value, false)
+    )
   ) {
     return undefined;
   }
   const body = executable(loop.body?.statements);
-  if (body?.length !== 2) {
+  const [output, ...updates] = body ?? [];
+  if (output?.kind !== 'Print' || output.newline !== true) {
     return undefined;
   }
-  const [output, update] = body;
-  if (
-    output.kind !== 'Print' ||
-    output.newline !== true ||
-    update.kind !== 'Assignment' ||
-    update.operator !== '=' ||
-    update.name !== initial.name
-  ) {
+  const names = initials.map(({ name: binding }) => binding);
+  const bindings = names.map((_, index) => stateBinding(offset + index));
+  const variables = new Map(
+    names.map((binding, index) => [binding, bindings[index]])
+  );
+  if (variables.size !== names.length) {
     return undefined;
   }
-  const binding = stateBinding(index);
-  const variables = new Map([[initial.name, binding]]);
+  const next = printedLoopUpdates(updates, names, variables, fail);
   return {
     ordered: true,
-    rows: [{ key: 0, row: [initial.value.value] }],
-    bindings: [binding],
+    rows: [{ key: 0, row: initials.map(({ value }) => value.value) }],
+    bindings,
     guard: condition(loop.condition, variables, fail, false),
-    next: [integerExpression(update.value, variables, fail, false)],
+    next,
     result: integerExpression(output.value, variables, fail, false),
   };
+}
+
+function printedLoopUpdates(updates, names, variables, fail) {
+  const assignedValue = (update, binding) => {
+    if (
+      update.kind !== 'Assignment' ||
+      update.operator !== '=' ||
+      update.name !== binding
+    ) {
+      fail('expected one assignment per state variable');
+    }
+    return update.value;
+  };
+  const integer = (expression) =>
+    integerExpression(expression, variables, fail, false);
+  if (names.length === 1 && updates.length === 1) {
+    return [integer(assignedValue(updates[0], names[0]))];
+  }
+  if (updates.length !== names.length * 2) {
+    return fail('expected simultaneous state updates');
+  }
+  const temporaries = new Set();
+  return names.map((binding, index) => {
+    const declaration = updates[index];
+    const assignmentValue = assignedValue(
+      updates[names.length + index],
+      binding
+    );
+    if (
+      declaration.kind !== 'Declaration' ||
+      declaration.type !== 'integer' ||
+      variables.has(declaration.name) ||
+      temporaries.has(declaration.name) ||
+      assignmentValue.kind !== 'Name' ||
+      assignmentValue.name !== declaration.name
+    ) {
+      return fail('expected simultaneous state updates');
+    }
+    temporaries.add(declaration.name);
+    return integer(declaration.value);
+  });
 }
 
 export function planSqliteRecurrences(program) {

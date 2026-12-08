@@ -147,10 +147,8 @@ fn recursion(
     let ordered = parser.accept("+");
     if ordered {
         let increment = parser.expression()?;
-        if state.columns.len() != 2 || integer_literal(&increment) != Some(1.0) {
-            return Err(fail(
-                "expected a scalar state and a row key increment of one",
-            ));
+        if integer_literal(&increment) != Some(1.0) {
+            return Err(fail("expected a row key increment of one"));
         }
     }
     parser.expect(",")?;
@@ -177,14 +175,17 @@ fn terminal_row(parser: &mut Parser, state: &Relation, fail: Diagnostic) -> Pars
     parser.skip_newlines();
     parser.expect("select")?;
     let result = parser.expression()?;
+    parser.skip_newlines();
     parser.expect("from")?;
     if identifier(parser)? != state.table {
         return Err(fail(
             "expected the final selection to read the recursive table",
         ));
     }
+    parser.skip_newlines();
     parser.expect("where")?;
     let stop = parser.expression()?;
+    parser.skip_newlines();
     parser.expect("order")?;
     parser.expect("by")?;
     if identifier(parser)? != state.columns[0] {
@@ -456,7 +457,7 @@ fn periodic_output(
 pub(super) struct SqliteQueries {
     pub(super) draw_loop: bool,
     pub(super) indexed_array: bool,
-    scalar_index: usize,
+    recurrence_bindings: usize,
 }
 
 fn projected_output(
@@ -529,9 +530,9 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
         return Err(fail("expected one ordered seed with row key zero"));
     }
     let offset = if ordered {
-        let index = &mut parser.state::<SqliteQueries>().scalar_index;
+        let index = &mut parser.state::<SqliteQueries>().recurrence_bindings;
         let offset = *index;
-        *index += 1;
+        *index += state.columns.len() - 1;
         offset
     } else {
         0

@@ -347,24 +347,62 @@ pub(crate) fn lift_recursion(
     }: Plan,
 ) -> Node {
     if ordered {
-        let binding = &bindings[0];
-        let initial = Node::new("Declaration")
-            .with("name", binding.as_str())
-            .with("type", "integer")
-            .with("value", number(rows[0][0]));
+        let mut statements = bindings
+            .iter()
+            .zip(&rows[0])
+            .map(|(binding, value)| {
+                Node::new("Declaration")
+                    .with("name", binding.as_str())
+                    .with("type", "integer")
+                    .with("value", number(*value))
+            })
+            .collect::<Vec<_>>();
         let output = Node::new("Print")
             .with("value", result)
             .with("newline", true);
-        let update = assignment(
-            binding,
-            next.into_iter().next().expect("checked scalar update"),
+        let mut body = vec![output];
+        if let [binding] = bindings.as_slice() {
+            let value = next.into_iter().next().expect("checked scalar update");
+            body.push(assignment(binding, value));
+        } else {
+            body.extend(simultaneous_updates(&bindings, next));
+        }
+        statements.push(
+            Node::new("While")
+                .with("condition", guard)
+                .with("body", block(body)),
         );
-        let loop_ = Node::new("While")
-            .with("condition", guard)
-            .with("body", block(vec![output, update]));
-        return Node::new("Statements").with("statements", vec![initial, loop_]);
+        return Node::new("Statements").with("statements", statements);
     }
-    let callee = RECURRENCE_NAME;
+    let loop_ = Node::new("While")
+        .with("condition", guard)
+        .with("body", block(simultaneous_updates(&bindings, next)));
+    // SQLite renders zero without a sign, including zero remainders.
+    let result = Node::new("Return").with("value", binary("add", result, number(0.0)));
+    let parameters = bindings
+        .into_iter()
+        .map(|binding| {
+            Node::new("Parameter")
+                .with("name", binding)
+                .with("type", "integer")
+        })
+        .collect::<Vec<_>>();
+    let function = Node::new("Function")
+        .with("name", RECURRENCE_NAME)
+        .with("parameters", parameters)
+        .with("returnType", "integer")
+        .with("body", block(vec![loop_, result]));
+    let mut statements = vec![function];
+    statements.extend(rows.into_iter().map(|row| {
+        let call = Node::new("Call")
+            .with("callee", RECURRENCE_NAME)
+            .with("arguments", row.into_iter().map(number).collect::<Vec<_>>());
+        Node::new("Print").with("value", call).with("newline", true)
+    }));
+    Node::new("Statements").with("statements", statements)
+}
+
+fn simultaneous_updates(bindings: &[String], next: Vec<Node>) -> Vec<Node> {
     let mut updates = Vec::new();
     for (index, value) in next.into_iter().enumerate() {
         let binding = temporary(index);
@@ -384,32 +422,7 @@ pub(crate) fn lift_recursion(
             .enumerate()
             .map(|(index, binding)| assignment(binding, name(temporary(index)))),
     );
-    let loop_ = Node::new("While")
-        .with("condition", guard)
-        .with("body", block(updates));
-    // SQLite renders zero without a sign, including zero remainders.
-    let result = Node::new("Return").with("value", binary("add", result, number(0.0)));
-    let parameters = bindings
-        .into_iter()
-        .map(|binding| {
-            Node::new("Parameter")
-                .with("name", binding)
-                .with("type", "integer")
-        })
-        .collect::<Vec<_>>();
-    let function = Node::new("Function")
-        .with("name", callee)
-        .with("parameters", parameters)
-        .with("returnType", "integer")
-        .with("body", block(vec![loop_, result]));
-    let mut statements = vec![function];
-    statements.extend(rows.into_iter().map(|row| {
-        let call = Node::new("Call")
-            .with("callee", callee)
-            .with("arguments", row.into_iter().map(number).collect::<Vec<_>>());
-        Node::new("Print").with("value", call).with("newline", true)
-    }));
-    Node::new("Statements").with("statements", statements)
+    updates
 }
 
 struct Instruction<'a> {
@@ -930,7 +943,6 @@ fn recover_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<
     })
 }
 
-// The ordinal tracks evaluation order separately from the mutable scalar.
 pub(crate) fn closed_main(program: &Node) -> Option<&Node> {
     let main = program.node("main")?;
     if ["definitions", "imports", "functions", "mainParameters"]
@@ -943,33 +955,88 @@ pub(crate) fn closed_main(program: &Node) -> Option<&Node> {
     Some(main)
 }
 
-fn printed_loop_plan(initial: &Node, loop_: &Node, index: usize, fail: Diagnostic) -> Option<Plan> {
-    if !initial.is("Declaration") || initial.str("type") != Some("integer") || !loop_.is("While") {
+// Each query reads one row per iteration, with every update based on that row.
+fn printed_loop_plan(
+    initials: &[&Node],
+    loop_: &Node,
+    offset: usize,
+    fail: Diagnostic,
+) -> Option<Plan> {
+    if initials.is_empty() || !loop_.is("While") {
         return None;
     }
-    let value = integer_literal(initial.node("value")?)?;
-    if value == 0.0 && value.is_sign_negative() {
-        return None;
+    let mut row = Vec::with_capacity(initials.len());
+    let mut names = Vec::with_capacity(initials.len());
+    for initial in initials {
+        if !initial.is("Declaration") || initial.str("type") != Some("integer") {
+            return None;
+        }
+        names.push(initial.str("name")?);
+        row.push(counted_literal(initial.node("value")?)?);
     }
-    let [output, update] = executable_statements(loop_.node("body")?).try_into().ok()?;
+    let body = executable_statements(loop_.node("body")?);
+    let (output, updates) = body.split_first()?;
     if !output.is("Print") || output.flag("newline") != Some(true) {
         return None;
     }
-    let variable = initial.str("name")?;
-    let binding = state_binding(index);
-    let variables = BTreeMap::from([(variable, binding.as_str())]);
+    let bindings = (offset..offset + names.len())
+        .map(state_binding)
+        .collect::<Vec<_>>();
+    let variables = names
+        .iter()
+        .copied()
+        .zip(bindings.iter().map(String::as_str))
+        .collect::<BTreeMap<_, _>>();
+    if variables.len() != names.len() {
+        return None;
+    }
     let guard = condition(loop_.node("condition")?, &variables, fail, false).ok()?;
     let result = integer_expression(output.node("value")?, &variables, fail, false).ok()?;
-    let next =
-        integer_expression(assigned_value(update, variable)?, &variables, fail, false).ok()?;
+    let next = printed_loop_updates(updates, &names, &variables, fail)?;
     Some(Plan {
         ordered: true,
-        rows: vec![vec![value]],
-        bindings: vec![binding],
+        rows: vec![row],
+        bindings,
         guard,
-        next: vec![next],
+        next,
         result,
     })
+}
+
+fn printed_loop_updates(
+    updates: &[&Node],
+    names: &[&str],
+    variables: &BTreeMap<&str, &str>,
+    fail: Diagnostic,
+) -> Option<Vec<Node>> {
+    let integer = |expression| integer_expression(expression, variables, fail, false).ok();
+    if let ([binding], [update]) = (names, updates) {
+        return Some(vec![integer(assigned_value(update, binding)?)?]);
+    }
+    if updates.len() != names.len() * 2 {
+        return None;
+    }
+    let (declarations, assignments) = updates.split_at(names.len());
+    let mut temporaries = BTreeSet::new();
+    declarations
+        .iter()
+        .zip(assignments)
+        .zip(names)
+        .map(|((declaration, update), binding)| {
+            let temporary = declaration.str("name")?;
+            let value = assigned_value(update, binding)?;
+            if !declaration.is("Declaration")
+                || declaration.str("type") != Some("integer")
+                || variables.contains_key(temporary)
+                || !temporaries.insert(temporary)
+                || !value.is("Name")
+                || value.str("name") != Some(temporary)
+            {
+                return None;
+            }
+            integer(declaration.node("value")?)
+        })
+        .collect()
 }
 
 fn nonnegative_bound(node: &Node) -> Option<u64> {
@@ -1261,16 +1328,17 @@ pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
     }
 
     let statements = executable_statements(closed_main(program)?);
-    let (pairs, remainder) = statements.as_chunks::<2>();
-    if pairs.is_empty() || !remainder.is_empty() {
+    if statements.is_empty() {
         return None;
     }
-    pairs
-        .iter()
-        .enumerate()
-        .map(|(index, pair)| {
-            let plan = printed_loop_plan(pair[0], pair[1], index, &fail)?;
+    let mut offset = 0;
+    statements
+        .split_inclusive(|statement| statement.is("While"))
+        .map(|group| {
+            let (loop_, initials) = group.split_last()?;
+            let plan = printed_loop_plan(initials, loop_, offset, &fail)?;
             validate_transitions(&plan, &fail, true).ok()?;
+            offset += initials.len();
             Some(plan)
         })
         .collect()
