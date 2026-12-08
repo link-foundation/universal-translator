@@ -798,3 +798,15 @@ negative cases reject a mismatched signature, invalid bound, unexpected
 draw, unused draw and a non-branch instruction after a dispatcher jump.
 Loops/Break covers 83 textual targets and the WebAssembly binary.
 [Before and after logs](data/2026-12-07-continuation/loops-break-wasm.log.gz)
+
+The independent Jasmin source and its assembled class call the typed
+`MachineHostIO.random_below(J)J` host method. Both class readers originally
+required a stack-map frame on the inner branch, while Jasmin emits a legacy
+class without stack maps. After both readers recognize the empty-stack
+conditional exit to the current loop boundary, the independent class and
+both generated classes retain the exit and draw order. The shared machine
+lifter now treats a jump to the enclosing loop's exit as a terminal arm.
+The independent source uses a single exit jump. The generated classes also
+exercise the unreachable join jump emitted after the exit. Loops/Break covers 84 of 123
+textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-jvm.log.gz)

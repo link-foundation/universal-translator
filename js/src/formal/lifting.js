@@ -798,21 +798,22 @@ class FunctionLifting {
   }
 
   // condition → O; then; jump D; label O; otherwise; label D
-  // A return at the end of the true arm needs no jump over the false label.
+  // A terminal true arm needs no jump over the false label.
   branch({ condition, end, falseLabel }, lifted, limit, loop) {
     const otherwise = this.labelIndex(falseLabel);
     const [jump, done] = this.at(otherwise - 1);
-    const returns =
+    const terminal =
       otherwise > end &&
       otherwise < limit &&
-      ['return', 'return-nothing'].includes(jump);
-    if (jump !== 'jump' && !returns) {
+      (['return', 'return-nothing'].includes(jump) ||
+        (jump === 'jump' && loop?.get(done) === 'break'));
+    if (jump !== 'jump' && !terminal) {
       throw liftError(`the "if" before "${falseLabel}" has no jump to its end`);
     }
-    const doneIndex = returns ? otherwise : this.labelIndex(done);
+    const doneIndex = terminal ? otherwise : this.labelIndex(done);
     const then = this.block(
       end,
-      returns ? otherwise : otherwise - 1,
+      terminal ? otherwise : otherwise - 1,
       lifted.scope,
       loop
     );
@@ -825,7 +826,7 @@ class FunctionLifting {
         ),
       ])
     );
-    if (!returns) {
+    if (!terminal) {
       const rest = this.block(otherwise + 1, doneIndex, lifted.scope, loop);
       if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
         statement.otherwise = rest.statements[0];

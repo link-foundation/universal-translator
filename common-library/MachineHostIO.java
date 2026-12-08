@@ -7,6 +7,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntUnaryOperator;
 
 /** Host bindings for programs emitted as Jasmin JVM bytecode. */
 public final class MachineHostIO {
@@ -15,11 +17,24 @@ public final class MachineHostIO {
     private static final BufferedReader input = new BufferedReader(
         new InputStreamReader(System.in, StandardCharsets.UTF_8));
     private static String[] arguments = new String[0];
+    private static IntUnaryOperator randomSource = limit ->
+        ThreadLocalRandom.current().nextInt(limit);
 
     private MachineHostIO() {}
 
     public static void start(String[] args) {
         arguments = args;
+    }
+
+    static void setRandomSource(IntUnaryOperator source) {
+        randomSource = source;
+    }
+
+    public static long random_below(long limit) {
+        if (limit < 1 || limit > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Invalid JVM random draw bound");
+        }
+        return randomSource.applyAsInt((int) limit);
     }
 
     public static long text_value(String value) {

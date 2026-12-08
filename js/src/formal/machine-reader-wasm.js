@@ -26,7 +26,7 @@ import { expandLines, includeLine, linesOrigin } from './machine-source.js';
 
 import {
   machineIoOperations,
-  wasmOnlyIoImports,
+  typedWasmIoImports,
   wasmIoSignature,
 } from './machine-io.js';
 
@@ -621,7 +621,7 @@ function watRules({ textAt, counts, io, prints }, slotOf, labels, returns) {
       [/^call \$ut\.(\w+)$/],
       ([, name]) =>
         io.has(name) &&
-        (machineIoOperations.has(name) || wasmOnlyIoImports.has(name))
+        (machineIoOperations.has(name) || typedWasmIoImports.has(name))
           ? [['host-io', name]]
           : null,
     ],
@@ -728,7 +728,7 @@ function watModule(lines) {
       const [, external, internal, signature] = imported;
       if (internal.startsWith('ut.')) {
         const name = internal.slice(3);
-        const wireName = wasmOnlyIoImports.get(name);
+        const wireName = typedWasmIoImports.get(name);
         if (
           wireName
             ? external === wireName && signature === ` ${wasmIoSignature(name)}`

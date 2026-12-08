@@ -213,6 +213,44 @@ fn validate_legacy_backedge(reader: &Reader<'_>, entry: &[Local], actual: &[Loca
 }
 
 impl MainBody<'_, '_, '_> {
+    pub(super) fn lift_legacy_break(
+        &mut self,
+        opcode: u8,
+        position: usize,
+        cycle: Loop,
+    ) -> Result<bool> {
+        use Instruction::{CompareJump, Jump, Label};
+        if !self.flow.infer_types || position + 6 > cycle.backedge {
+            return Ok(false);
+        }
+        let delta = isize::from(i16::from_be_bytes([
+            self.reader.source[position + 1],
+            self.reader.source[position + 2],
+        ]));
+        let Some(target) = position.checked_add_signed(delta) else {
+            return Ok(false);
+        };
+        // Jasmin may emit an unreachable second goto for the conditional join.
+        if self.flow.forward_jumps.get(&(position + 6)) != Some(&cycle.exit)
+            || (target != position + 6
+                && (target != position + 9
+                    || target > cycle.backedge
+                    || self.flow.forward_jumps.get(&target) != Some(&target)))
+        {
+            return Ok(false);
+        }
+        self.reader.take(target - self.reader.offset)?;
+        let relation = self.branch_condition(opcode)?;
+        self.require_empty_stack()?;
+        let otherwise = format!("jvm_else{position}");
+        self.code.extend([
+            CompareJump(relation, otherwise.clone()),
+            Jump(format!("jvm_loop_done{}", cycle.header)),
+            Label(otherwise),
+        ]);
+        Ok(true)
+    }
+
     fn long_literal(&self, position: usize) -> Option<i64> {
         let bytes = self.reader.source;
         match bytes[position] {
@@ -452,7 +490,7 @@ impl MainBody<'_, '_, '_> {
             Push(0.0),
             CompareJump("equal", done.clone()),
         ]);
-        let condition_exit = self.section(condition, None, Some(header), None)?;
+        let condition_exit = self.section(condition, None, Some(cycle), None)?;
         self.reader.expect(
             condition_exit == SectionExit::FallThrough,
             "loop must reach its condition",
@@ -482,7 +520,7 @@ impl MainBody<'_, '_, '_> {
             ]);
         } else {
             self.code.push(CompareJump(relation, stop.clone()));
-            let body_exit = self.section(backedge, None, None, None)?;
+            let body_exit = self.section(backedge, None, Some(cycle), None)?;
             self.reader.expect(
                 body_exit == SectionExit::FallThrough,
                 "loop body must reach the backedge",

@@ -1203,14 +1203,14 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         &mut self,
         end: usize,
         jump_limit: Option<usize>,
-        current_loop: Option<usize>,
+        current_loop: Option<flow::Loop>,
         shared_exit: Option<usize>,
     ) -> Result<SectionExit> {
         while self.reader.offset < end {
             self.validate_frame()?;
             let position = self.reader.offset;
             if let Some(cycle) = self.flow.loops.get(&position).copied()
-                && Some(position) != current_loop
+                && current_loop.is_none_or(|current| position != current.header)
             {
                 self.lift_loop(cycle, end)?;
                 continue;
@@ -1243,6 +1243,12 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                         .map(SectionExit::Jump);
                 }
                 0x99..=0xa4 => {
+                    if let Some(current) = current_loop
+                        && current.backedge == end
+                        && self.lift_legacy_break(opcode, position, current)?
+                    {
+                        continue;
+                    }
                     if let Some(exit) = self.branch(opcode, position, end, shared_exit)? {
                         return Ok(SectionExit::Jump(exit));
                     }

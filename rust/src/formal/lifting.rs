@@ -950,7 +950,7 @@ impl<'a> FunctionLifting<'a> {
     }
 
     /// condition → O; then; jump D; label O; otherwise; label D
-    /// A return at the end of the true arm needs no jump over the false label.
+    /// A terminal true arm needs no jump over the false label.
     fn branch(
         &self,
         found: Found,
@@ -960,6 +960,13 @@ impl<'a> FunctionLifting<'a> {
     ) -> Result<usize> {
         let otherwise = self.label_index(&found.false_label)?;
         let (then_end, done_index) = match otherwise.checked_sub(1).and_then(|at| self.at(at)) {
+            Some(Instruction::Jump(target))
+                if found.end < otherwise
+                    && otherwise < limit
+                    && targets.and_then(|scope| scope.action(target)) == Some("break") =>
+            {
+                (otherwise, otherwise)
+            }
             Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
             Some(Instruction::Return | Instruction::ReturnNothing)
                 if found.end < otherwise && otherwise < limit =>

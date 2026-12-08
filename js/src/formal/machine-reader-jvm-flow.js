@@ -179,6 +179,68 @@ export function jvmForwardTarget(body, position, limit, sharedExit) {
   return target;
 }
 
+export function requireEmptyJvmStack({ reader, stack }) {
+  if (stack.length) {
+    throw reader.error('conditional branches require an empty operand stack');
+  }
+}
+
+const returnTypes = new Map([
+  [0xac, 'int'],
+  [0xad, 'long'],
+  [0xaf, 'double'],
+  [0xb0, 'text'],
+]);
+
+export function readJvmReturn(body, opcode) {
+  const type = returnTypes.get(opcode);
+  if (type !== body.method.result || (!type && opcode !== 0xb1)) {
+    throw body.reader.error('return does not match the method descriptor');
+  }
+  if (type) {
+    body.pop(type);
+  }
+  body.code.push([type ? 'return' : 'return-nothing']);
+}
+
+function liftJvmLegacyBreak(body, opcode, position, loop) {
+  const { reader, flow, code } = body;
+  if (!flow.inferTypes || position + 6 > loop.backedge) {
+    return false;
+  }
+  const target = position + reader.view.getInt16(position + 1);
+  // Jasmin may emit an unreachable second goto for the conditional join.
+  if (
+    flow.forwardJumps.get(position + 6) !== loop.exit ||
+    (target !== position + 6 &&
+      (target !== position + 9 ||
+        target > loop.backedge ||
+        flow.forwardJumps.get(target) !== target))
+  ) {
+    return false;
+  }
+  reader.take(target - reader.offset);
+  const relation = body.branchCondition(opcode);
+  requireEmptyJvmStack(body);
+  const otherwise = `jvm_else${position}`;
+  code.push(
+    ['compare-jump', relation, otherwise],
+    ['jump', `jvm_loop_done${loop.header}`],
+    ['label', otherwise]
+  );
+  return true;
+}
+
+export function liftJvmBranch(body, opcode, position, limit, sharedExit, loop) {
+  if (
+    loop?.backedge === limit &&
+    liftJvmLegacyBreak(body, opcode, position, loop)
+  ) {
+    return;
+  }
+  return body.branch(opcode, position, limit, sharedExit);
+}
+
 function loopFrame(body, header, exit, limit) {
   const { frames, flow, reader } = body;
   const frame = frames.frameAt(header);
@@ -335,7 +397,7 @@ function liftJvmRange(body, range, header, exit, entry) {
   if (body.section(advance) !== undefined) {
     throw reader.error('range body must reach the cursor update');
   }
-  body.requireEmptyStack();
+  requireEmptyJvmStack(body);
   validateLoopBackedge(body, entry);
   reader.take(exit - reader.offset);
   body.locals = entry;
@@ -350,11 +412,8 @@ function liftJvmRange(body, range, header, exit, entry) {
   body.branchDepth -= 1;
 }
 
-export function liftJvmLoop(
-  body,
-  { header, condition, backedge, exit },
-  limit
-) {
+export function liftJvmLoop(body, loop, limit) {
+  const { header, condition, backedge, exit } = loop;
   const { reader, code } = body;
   const frame = loopFrame(body, header, exit, limit);
   const postTested = condition === backedge;
@@ -362,7 +421,7 @@ export function liftJvmLoop(
     frame || postTested
       ? undefined
       : rangeControls(body, header, condition, backedge);
-  body.requireEmptyStack();
+  requireEmptyJvmStack(body);
   body.enterRegion();
   const changedSlots = new Set(
     body.flow.localWrites
@@ -394,7 +453,7 @@ export function liftJvmLoop(
   const done = `jvm_loop_done${header}`;
   code.push(['push', 1], ['store', guard], ['label', top]);
   code.push(['load', guard], ['push', 0], ['compare-jump', 'equal', done]);
-  if (body.section(condition, undefined, header) !== undefined) {
+  if (body.section(condition, undefined, loop) !== undefined) {
     throw reader.error('loop must reach its condition');
   }
   body.validateFrame();
@@ -409,14 +468,14 @@ export function liftJvmLoop(
     reader.take(2);
   }
   const relation = body.branchCondition(opcode);
-  body.requireEmptyStack();
+  requireEmptyJvmStack(body);
   if (postTested) {
     // On fallthrough clear the next-entry guard. On the backedge it stays set.
     code.push(['compare-jump', relation, again], ['push', 0], ['store', guard]);
     code.push(['jump', stop], ['label', again], ['label', stop]);
   } else {
     code.push(['compare-jump', relation, stop]);
-    if (body.section(backedge) !== undefined) {
+    if (body.section(backedge, undefined, loop) !== undefined) {
       throw reader.error('loop body must reach the backedge');
     }
     body.validateFrame();
@@ -424,7 +483,7 @@ export function liftJvmLoop(
     code.push(['jump', again], ['label', stop], ['push', 0], ['store', guard]);
     code.push(['label', again]);
   }
-  body.requireEmptyStack();
+  requireEmptyJvmStack(body);
   validateLoopBackedge(body, entry, frame);
   if (
     entry.some(

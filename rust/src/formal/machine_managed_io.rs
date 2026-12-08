@@ -9,6 +9,10 @@ pub(super) enum ManagedAbi {
 }
 
 impl ManagedAbi {
+    fn operations(self) -> impl Iterator<Item = HostIo> {
+        HostIo::all().chain(matches!(self, Self::Jvm).then_some(HostIo::RandomBelow))
+    }
+
     pub(super) fn call(self, name: &str) -> String {
         match (self, name) {
             (Self::Cil, "start") => {
@@ -30,7 +34,8 @@ impl ManagedAbi {
         let arity = if print {
             1
         } else {
-            HostIo::from_name(name)
+            self.operations()
+                .find(|operation| operation.name() == name)
                 .expect("known host operation")
                 .parameters()
         };
@@ -89,7 +94,7 @@ impl ManagedAbi {
                 vec![Instruction::PrintTextValue],
             ),
         ];
-        rules.extend(HostIo::all().map(|operation| {
+        rules.extend(self.operations().map(|operation| {
             fixed(
                 &[exact(&self.call(operation.name()))],
                 vec![Instruction::HostIo(operation)],

@@ -241,6 +241,27 @@ export function compileJvmHostFixture(file, directory) {
   ]);
 }
 
+function compileMachineHost(directory, { replay = false } = {}) {
+  const sources = [join(libraryFolder, 'MachineHostIO.java')];
+  if (replay) {
+    sources.push(join(folder, 'drivers', 'ReplayJvmRandom.java'));
+  }
+  run('javac', ['-d', directory, ...sources]);
+}
+
+function runJvmClass(directory, className, execution, options) {
+  const fixture = execution?.randomDraws;
+  const target = fixture
+    ? [
+        'ReplayJvmRandom',
+        className,
+        String(fixture.bound),
+        fixture.values.join(','),
+      ]
+    : [className];
+  return execute('java', ['-cp', directory, ...target], execution, options);
+}
+
 function machineHostSources(file) {
   const source = readFileSync(file, 'utf8');
   return /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
@@ -834,11 +855,11 @@ export const runners = {
       if (!/^[\w$]+(?:\/[\w$]+)*$/.test(className ?? '')) {
         throw new Error('Expected a Jasmin .class directive with a class name');
       }
-      if (source.includes('invokestatic MachineHostIO/')) {
-        run('javac', ['-d', cwd, join(libraryFolder, 'MachineHostIO.java')]);
+      if (io?.randomDraws || source.includes('invokestatic MachineHostIO/')) {
+        compileMachineHost(cwd, { replay: Boolean(io?.randomDraws) });
       }
       assembleJvm(file, cwd);
-      return execute('java', ['-cp', cwd, className.replaceAll('/', '.')], io);
+      return runJvmClass(cwd, className.replaceAll('/', '.'), io);
     },
   },
   llvm: {
@@ -986,19 +1007,18 @@ const binaryRunners = {
       const { entryPoint: name, usesMachineHost } = jvmClassLaunchInfo(source);
       const file = `${join(directory, ...name)}.class`;
       mkdirSync(dirname(file), { recursive: true });
-      if (usesMachineHost) {
-        run('javac', [
-          '-d',
-          directory,
-          join(libraryFolder, 'MachineHostIO.java'),
-        ]);
-      }
       return {
         file,
-        run: (execution) =>
-          execute('java', ['-cp', directory, name.join('.')], execution, {
+        run(execution) {
+          if (usesMachineHost || execution?.randomDraws) {
+            compileMachineHost(directory, {
+              replay: Boolean(execution?.randomDraws),
+            });
+          }
+          return runJvmClass(directory, name.join('.'), execution, {
             timeout: 30_000,
-          }),
+          });
+        },
       };
     },
   },
@@ -1076,6 +1096,8 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'ruby',
       'wat',
       'wasm',
+      'jvm',
+      'jvm-class',
     ].includes(base)
   ) {
     throw new Error(`no native random replay for ${target}`);

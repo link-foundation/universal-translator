@@ -25,7 +25,7 @@ import {
 } from './machine-shared.js';
 import {
   machineIoParameters,
-  wasmOnlyIoImports,
+  typedWasmIoImports,
   wasmIoSignature,
 } from './machine-io.js';
 
@@ -482,7 +482,7 @@ export function writeWat(program) {
         .sort(([left], [right]) => left.localeCompare(right))
         .map(
           ([name, signature]) =>
-            `  (import "env" "${wasmOnlyIoImports.get(name) ?? name}" (func $ut.${name} ${signature}))`
+            `  (import "env" "${typedWasmIoImports.get(name) ?? name}" (func $ut.${name} ${signature}))`
         ),
       '  (memory (export "memory") 256)',
       ...[...texts].map(

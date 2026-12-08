@@ -39,20 +39,29 @@ const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
   available.map(([name, { kind }]) => [kind, name])
 );
-const wasmOnlyIoNames = new Map([
-  ['ReadFileBytes', 'read_file_bytes'],
-  ['WriteFileBytes', 'write_file_bytes'],
-  ['RandomBelow', 'random_below'],
+const extraMachineIoNames = new Map([
+  [
+    'wat',
+    new Map([
+      ['ReadFileBytes', 'read_file_bytes'],
+      ['WriteFileBytes', 'write_file_bytes'],
+      ['RandomBelow', 'random_below'],
+    ]),
+  ],
+  ['jvm', new Map([['RandomBelow', 'random_below']])],
 ]);
-export const wasmOnlyIoImports = new Map([
+export const typedWasmIoImports = new Map([
   ['read_file_bytes', 'read_file_bytes_into_array'],
   ['write_file_bytes', 'write_file_bytes_from_array'],
   ['random_below', 'random_below'],
 ]);
 export const machineIoName = (kind, target) =>
-  commonMachineIoNames.get(kind) ??
-  (target === 'wat' ? wasmOnlyIoNames.get(kind) : undefined);
+  commonMachineIoNames.get(kind) ?? extraMachineIoNames.get(target)?.get(kind);
 export const machineIoOperations = new Set(available.map(([name]) => name));
+export const machineIoOperationsFor = (target) => [
+  ...machineIoOperations,
+  ...(extraMachineIoNames.get(target)?.values() ?? []),
+];
 export const machineIoParameters = (name) =>
   ({ decode_utf8_slice: 3, decode_binary64_le: 2, encode_binary64_le: 1 })[
     name

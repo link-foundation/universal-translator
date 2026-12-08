@@ -1,4 +1,4 @@
-import { machineIoOperations, machineIoParameters } from './machine-io.js';
+import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
 import { exact } from './machine-reader-shared.js';
 
 export function managedHostCall(target, name) {
@@ -41,7 +41,7 @@ export function managedHostRules(target, decodeText) {
       [exact(managedHostCall(target, 'print_text_value'))],
       () => [['print-text-value']],
     ],
-    ...[...machineIoOperations].map((name) => [
+    ...machineIoOperationsFor(target).map((name) => [
       [exact(managedHostCall(target, name))],
       () => [['host-io', name]],
     ]),

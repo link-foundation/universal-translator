@@ -20,8 +20,11 @@ import {
   jvmBranchCondition,
   jvmFlow,
   jvmForwardTarget,
+  liftJvmBranch,
   liftJvmLoop,
   readJvmLongComparison,
+  readJvmReturn,
+  requireEmptyJvmStack,
 } from './machine-reader-jvm-flow.js';
 import {
   pushJvmLongBounds,
@@ -235,13 +238,6 @@ const primitiveArray = (descriptor, slot, length) => ({
   elements: new Map(),
   unknownElements: length === undefined,
 });
-const returnTypes = new Map([
-  [0xac, 'int'],
-  [0xad, 'long'],
-  [0xaf, 'double'],
-  [0xb0, 'text'],
-]);
-
 function localOperation(reader, opcode) {
   for (const [generic, compact, kind, write] of localOpcodes) {
     if (opcode === generic) {
@@ -1217,7 +1213,7 @@ class MethodBody {
       this.branchDepth -= 1;
       return;
     }
-    this.requireEmptyStack();
+    requireEmptyJvmStack(this);
     const otherwise = `jvm_else${position}`;
     const done = `jvm_join${position}`;
     this.code.push(['compare-jump', relation, otherwise]);
@@ -1229,7 +1225,7 @@ class MethodBody {
         ? trailingJump
         : sharedExit;
     const join = this.section(target, limit, undefined, thenExit);
-    this.requireEmptyStack();
+    requireEmptyJvmStack(this);
     const then = this.locals;
     this.locals = incoming;
     this.code.push(['jump', done], ['label', otherwise]);
@@ -1239,10 +1235,10 @@ class MethodBody {
       if (join !== sharedExit || (elseExit !== join && elseExit !== returned)) {
         throw this.reader.error('conditional arms must reach the shared join');
       }
-      this.requireEmptyStack();
+      requireEmptyJvmStack(this);
     } else if (typeof join === 'number') {
       elseExit = this.section(join);
-      this.requireEmptyStack();
+      requireEmptyJvmStack(this);
     }
     // A returning arm cannot supply locals to the surviving path.
     if (elseExit === returned) {
@@ -1255,32 +1251,13 @@ class MethodBody {
     return typeof join === 'number' && join > limit ? join : undefined;
   }
 
-  requireEmptyStack() {
-    if (this.stack.length) {
-      throw this.reader.error(
-        'conditional branches require an empty operand stack'
-      );
-    }
-  }
-
-  returnInstruction(opcode) {
-    const type = returnTypes.get(opcode);
-    if (type !== this.method.result || (!type && opcode !== 0xb1)) {
-      throw this.reader.error('return does not match the method descriptor');
-    }
-    if (type) {
-      this.pop(type);
-    }
-    this.code.push([type ? 'return' : 'return-nothing']);
-  }
-
   section(end, jumpLimit, currentLoop, sharedExit) {
     const { reader } = this;
     while (reader.offset < end) {
       this.validateFrame();
       const position = reader.offset;
       const loop = this.flow.loops.get(position);
-      if (loop && position !== currentLoop) {
+      if (loop && position !== currentLoop?.header) {
         liftJvmLoop(this, loop, end);
         continue;
       }
@@ -1289,14 +1266,21 @@ class MethodBody {
         if (reader.offset !== end) {
           throw reader.error('return must end the current region');
         }
-        this.returnInstruction(opcode);
+        readJvmReturn(this, opcode);
         return returned;
       }
       if (opcode === 0xa7 && jumpLimit !== undefined && position + 3 === end) {
         return jvmForwardTarget(this, position, jumpLimit, sharedExit);
       }
       if (isJvmIntegerBranch(opcode)) {
-        const exit = this.branch(opcode, position, end, sharedExit);
+        const exit = liftJvmBranch(
+          this,
+          opcode,
+          position,
+          end,
+          sharedExit,
+          currentLoop
+        );
         if (exit !== undefined) {
           return exit;
         }

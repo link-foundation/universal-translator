@@ -14,6 +14,7 @@ impl MainBody<'_, '_, '_> {
         }
         let (parameters, result, instruction): (&[Kind], _, _) = match (name, descriptor) {
             ("read_line", "()J") => (&[], Some(TextHandle), Some(HostIo::ReadLine)),
+            ("random_below", "(J)J") => (&[Long], Some(Long), Some(HostIo::RandomBelow)),
             ("text_scalar_length", "(J)J") => {
                 (&[TextHandle], Some(Long), Some(HostIo::TextScalarLength))
             }
@@ -44,6 +45,10 @@ impl MainBody<'_, '_, '_> {
                 "text_scalar_length" => Some(IntegerBounds {
                     lower: 0,
                     upper: i64::from(i32::MAX),
+                }),
+                "random_below" => Some(IntegerBounds {
+                    lower: 0,
+                    upper: i64::from(i32::MAX) - 1,
                 }),
                 "text_scalar_compare" => Some(IntegerBounds {
                     lower: -1,
