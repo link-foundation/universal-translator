@@ -775,3 +775,9 @@ read-back. Kotlin shares the Java tape driver, including exact accounting
 after explicit exit. Loops/Break covers 103 of 123 textual targets and both
 binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-kotlin.log.gz)
+
+The checks-only run on `17deee46` completed 22 jobs successfully.
+Its combined loop-control comparison passed the post-test and loop-transfer
+probes, then timed out in the pinned Loops/Continue matrix at log line 2178.
+`rosetta-loop-continue` gives the same matrix its own 660-second budget and
+per-target logs. A workflow regression checks that both phases still run.

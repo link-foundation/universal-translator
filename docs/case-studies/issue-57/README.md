@@ -906,9 +906,9 @@ Loops/Break covers 99 of 123 textual targets and both binary formats.
 
 The previous loop-control comparison used 527 of its 660 seconds for the
 then-current Loops/Break and Loops/Continue probes. The growing native
-replay matrix now has its own comparison job. The existing loop-control
-job still runs the post-test and loop-transfer probes and Loops/Continue.
-Both steps retain a 660-second budget.
+replay matrix moved into its own comparison job. At that point the
+loop-control job still ran the post-test and loop-transfer probes and
+Loops/Continue. Both steps retained a 660-second budget.
 [Hosted timing](https://github.com/link-foundation/universal-translator/actions/runs/48010363958/job/147290504460) ·
 [Workflow regressions](data/2026-12-07-continuation/loops-break-ci-split.log.gz)
 
@@ -943,3 +943,12 @@ Invoking the entry point through reflection initially hid the draw error
 on Java 1.4. The driver now rethrows the original exception, and the same
 native replay tests pass on Java and Java 1.4.
 [Before and after logs](data/2026-12-07-continuation/loops-break-kotlin.log.gz)
+
+In the checks-only run on `17deee46`, all other loop-control probes passed
+after 313 seconds, then the pinned Loops/Continue matrix ran until the
+660-second budget expired at log line 2178. Native Loops/Break replay passed
+in 361 seconds in its separate job. The pinned Loops/Continue matrix now
+has its own 660-second budget and logs each target during verification.
+Both groups retain their previous language coverage.
+[Hosted loop-control log](https://github.com/link-foundation/universal-translator/actions/runs/48016890098/job/147313448009) ·
+[Timeout and workflow regression logs](data/2026-12-07-continuation/loop-continue-ci.log.gz)

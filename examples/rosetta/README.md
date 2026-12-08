@@ -269,6 +269,7 @@ bun experiments/issue-57-session/gml-loop-transfers.mjs target/debug/universal-t
 bun experiments/issue-57-session/sqlite-periodic-lines.mjs target/debug/universal-translator
 bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-control
+bash scripts/check-cross-language.sh rosetta-loop-continue
 bash scripts/check-cross-language.sh controlled-loop-control
 mkdir -p .cache/rosetta-loops-continue
 javac --release 8 -g:none -d .cache/rosetta-loops-continue examples/rosetta/loops-continue/Main.java
