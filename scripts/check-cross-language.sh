@@ -58,6 +58,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]];
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then
+  bun experiments/issue-57-session/do-while.mjs "$translator"
   bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"
   bun experiments/issue-57-session/fortran-stepped-do.mjs "$translator"
   bun experiments/issue-57-session/julia-stepped-range.mjs "$translator"

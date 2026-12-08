@@ -11,7 +11,8 @@ use crate::formal::stepped_range::{
     literal_range_bound, lua_range_bound, r_range_bound, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
-use crate::meta::{MAX_SAFE_INTEGER, Node, add, block, number};
+use crate::meta::names::neutral_name;
+use crate::meta::{MAX_SAFE_INTEGER, Node, add, binary, block, name, number};
 
 /// `++` and `--` written as the compound assignment they stand for.
 pub(super) fn step_operator(symbol: &str) -> Option<&'static str> {
@@ -56,6 +57,58 @@ pub(crate) struct Update {
 }
 
 impl Parser {
+    pub(crate) fn do_while_statement(&mut self) -> Parsed {
+        // The private flag skips the first condition evaluation. Clear it
+        // before the body, so every path back to the condition tests it.
+        let first_token = self.position;
+        self.expect("do")?;
+        let mut statements = self.for_body()?.node_list("statements");
+        self.skip_newlines();
+        while self.kind(0) == TokenType::Comment {
+            statements.push(self.item()?);
+            self.skip_newlines();
+        }
+        self.expect("while")?;
+        self.expect("(")?;
+        let condition = self.expression()?;
+        self.expect(")")?;
+        if matches!(self.syntax.id, "javascript" | "typescript") {
+            self.accept(";");
+        } else {
+            self.expect(";")?;
+        }
+
+        let names = self.do_while_names.get_or_insert_with(|| {
+            self.tokens
+                .iter()
+                .filter(|token| token.kind == TokenType::Name)
+                .map(|token| neutral_name(&token.value))
+                .collect()
+        });
+        let mut flag = format!("utDoFirst{first_token}");
+        let mut suffix = 1;
+        while names.contains(&neutral_name(&flag)) {
+            flag = format!("utDoFirst{first_token}Guard{suffix}");
+            suffix += 1;
+        }
+        let initialize = Node::new("Declaration")
+            .with("name", flag.clone())
+            .with("value", number(1.0))
+            .with("mutable", true);
+        let clear = Node::new("Assignment")
+            .with("name", flag.clone())
+            .with("operator", "=")
+            .with("value", number(0.0));
+        statements.insert(0, clear);
+        let looped = Node::new("While")
+            .with(
+                "condition",
+                binary("or", binary("notEqual", name(flag), number(0.0)), condition),
+            )
+            .with("body", block(statements));
+        Ok(Node::new("Statements").with("statements", vec![initialize, looped]))
+    }
+
     pub(crate) fn for_statement(&mut self) -> Parsed {
         self.position += 1;
         let parenthesized = self.syntax.id != "go"

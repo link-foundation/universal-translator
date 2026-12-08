@@ -145,6 +145,7 @@ pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow
         position += size;
     }
     let mut loops = BTreeMap::new();
+    let unconditional_headers: BTreeSet<_> = backedges.iter().map(|&(header, _)| header).collect();
     for (header, backedge) in backedges {
         let exit = backedge + 3;
         let mut guards = branches
@@ -164,6 +165,24 @@ pub(super) fn read(reader: &Reader<'_>, infer_types: bool) -> Result<ControlFlow
                     condition,
                     backedge,
                     exit,
+                },
+            );
+        }
+    }
+    for (header, incoming) in branches {
+        let mut backward = incoming.into_iter().filter(|&position| position > header);
+        if let (Some(backedge), None) = (backward.next(), backward.next())
+            && starts.contains(&header)
+            && starts.contains(&(backedge + 3))
+            && !unconditional_headers.contains(&header)
+        {
+            loops.insert(
+                header,
+                Loop {
+                    header,
+                    condition: backedge,
+                    backedge,
+                    exit: backedge + 3,
                 },
             );
         }
@@ -374,6 +393,7 @@ impl MainBody<'_, '_, '_> {
             backedge,
             exit,
         } = cycle;
+        let post_tested = condition == backedge;
         let frame = self.frames.frame_at(header).cloned();
         self.reader.expect(
             exit <= limit && exit < self.reader.end && (frame.is_some() || self.flow.infer_types),
@@ -391,8 +411,7 @@ impl MainBody<'_, '_, '_> {
         )?;
         self.require_empty_stack()?;
         self.enter_region()?;
-        let range = frame
-            .is_none()
+        let range = (frame.is_none() && !post_tested)
             .then(|| self.range_controls(cycle))
             .flatten();
         let changed_slots: BTreeSet<_> = self
@@ -430,26 +449,48 @@ impl MainBody<'_, '_, '_> {
         let condition_exit = self.section(condition, None, Some(header), None)?;
         self.reader.expect(
             condition_exit == SectionExit::FallThrough,
-            "loop condition must reach the guard",
+            "loop must reach its condition",
         )?;
         self.validate_frame()?;
         let opcode = self.reader.u1()?;
         // The flow scan has already matched this guard to the instruction after the backedge.
-        if frame.is_some() {
+        if post_tested {
+            // The scan matched this conditional backedge to the loop header.
+            self.reader.take(2)?;
+        } else if frame.is_some() {
             self.forward_target(condition, exit, None)?;
         } else {
             self.reader.take(2)?;
         }
         let relation = self.branch_condition(opcode)?;
         self.require_empty_stack()?;
-        self.code.push(CompareJump(relation, stop.clone()));
-        let body_exit = self.section(backedge, None, None, None)?;
-        self.reader.expect(
-            body_exit == SectionExit::FallThrough,
-            "loop body must reach the backedge",
-        )?;
-        self.validate_frame()?;
-        self.reader.take(3)?;
+        if post_tested {
+            // On fallthrough clear the next-entry guard. On the backedge it stays set.
+            self.code.extend([
+                CompareJump(relation, again.clone()),
+                Push(0.0),
+                Store(guard),
+                Jump(stop.clone()),
+                Label(again),
+                Label(stop),
+            ]);
+        } else {
+            self.code.push(CompareJump(relation, stop.clone()));
+            let body_exit = self.section(backedge, None, None, None)?;
+            self.reader.expect(
+                body_exit == SectionExit::FallThrough,
+                "loop body must reach the backedge",
+            )?;
+            self.validate_frame()?;
+            self.reader.take(3)?;
+            self.code.extend([
+                Jump(again.clone()),
+                Label(stop),
+                Push(0.0),
+                Store(guard),
+                Label(again),
+            ]);
+        }
         self.require_empty_stack()?;
         if let Some(frame) = frame {
             self.validate_locals(&frame.locals)?;
@@ -471,15 +512,7 @@ impl MainBody<'_, '_, '_> {
             "loop reassigns a StringBuilder local across the backedge",
         )?;
         self.locals = entry;
-        self.code.extend([
-            Jump(again.clone()),
-            Label(stop),
-            Push(0.0),
-            Store(guard),
-            Label(again),
-            Jump(top),
-            Label(done),
-        ]);
+        self.code.extend([Jump(top), Label(done)]);
         self.branch_depth -= 1;
         Ok(())
     }

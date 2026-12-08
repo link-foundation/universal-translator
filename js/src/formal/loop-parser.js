@@ -3,7 +3,8 @@
 // CountingLoop nodes; every other C-style loop becomes a while loop.
 
 import { SyntaxError } from './lexer.js';
-import { add, block, node, number } from '../meta/tree.js';
+import { neutralName } from '../meta/names.js';
+import { add, block, name, node, number } from '../meta/tree.js';
 import {
   emptyRRange,
   juliaRangeError,
@@ -367,6 +368,63 @@ function forBody(parser) {
     statements.push(...(body.kind === 'Statements' ? body.statements : [body]));
   }
   return block(statements);
+}
+
+export function doWhileStatement(parser) {
+  // The private flag skips the first condition evaluation. Clear it
+  // before the body, so every path back to the condition tests it.
+  const firstToken = parser.position;
+  parser.next();
+  const { statements } = forBody(parser);
+  while (['comment', 'newline'].includes(parser.peek().type)) {
+    if (parser.peek().type === 'comment') {
+      statements.push(parser.item());
+    } else {
+      parser.next();
+    }
+  }
+  parser.expect('while');
+  parser.expect('(');
+  const condition = parser.expression();
+  parser.expect(')');
+  if (['javascript', 'typescript'].includes(parser.syntax.id)) {
+    parser.accept(';');
+  } else {
+    parser.expect(';');
+  }
+
+  const names = (parser.doWhileNames ??= new Set(
+    parser.tokens
+      .filter((token) => token.type === 'name')
+      .map((token) => neutralName(token.value))
+  ));
+  let flag = `utDoFirst${firstToken}`;
+  for (let suffix = 1; names.has(neutralName(flag)); suffix += 1) {
+    flag = `utDoFirst${firstToken}Guard${suffix}`;
+  }
+  const initialize = node('Declaration', {
+    name: flag,
+    value: number(1),
+    mutable: true,
+  });
+  const clear = node('Assignment', {
+    name: flag,
+    operator: '=',
+    value: number(0),
+  });
+  const loop = node('While', {
+    condition: node('Binary', {
+      operator: 'or',
+      left: node('Binary', {
+        operator: 'notEqual',
+        left: name(flag),
+        right: number(0),
+      }),
+      right: condition,
+    }),
+    body: block([clear, ...statements]),
+  });
+  return node('Statements', { statements: [initialize, loop] });
 }
 
 // While loops and for loops; the ranges they count over are read below.

@@ -63,6 +63,29 @@ function replaceBytes(original, replacement, source = fixture) {
   return modified;
 }
 
+it('lifts a javac post-test loop with a backward conditional branch', () => {
+  const source = readFileSync(
+    new URL('../../examples/rosetta/loops-do-while/Main.class', import.meta.url)
+  );
+  const translator = createTranslator();
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'jvm-class',
+      to: 'javascript',
+    }).differences
+  ).toEqual([]);
+
+  const insideIncrement = replaceBytes(
+    [0x70, 0x9a, 0xff, 0xf2],
+    [0x70, 0x9a, 0xff, 0xf3],
+    source
+  );
+  expect(() => readJvmClass(insideIncrement)).toThrow(
+    'outside the enclosing forward region'
+  );
+});
+
 it('joins nested javac branches at the same forward exit', () => {
   const source = readFileSync(
     new URL('../../examples/rosetta/fizzbuzz/Main.class', import.meta.url)

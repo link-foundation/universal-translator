@@ -511,3 +511,11 @@ source passes all eight native and recursive cases, and both JVM binary readers
 pass the independent integer comparison with six pinned cases and two
 additional negative-order cases. Other textual profiles remain open.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/jasmin-palindrome.log.gz)
+
+The pinned Loops/Do-while contract tests the initially false condition in the
+Rosetta Code statement. The two source readers exercise first-entry ordering,
+private flag names and nested loops. Both binary readers verify the standalone
+WebAssembly and JVM loop. An explicit integer comparison preserves the guard
+in emitted WebAssembly text. The inventory reports 1,772 missing and 20 partial
+contracts.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/do-while.log.gz)

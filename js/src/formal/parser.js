@@ -10,6 +10,7 @@ import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
 import {
   assignmentSymbols,
+  doWhileStatement,
   rubyLoopMethod,
   stepOperators,
   withLoops,
@@ -79,6 +80,14 @@ const typeWords = new Set([
 ]);
 // The languages whose arrow functions are read as named functions.
 const arrowLanguages = new Set(['javascript', 'typescript']);
+const doWhileLanguages = new Set([
+  'c',
+  'cpp',
+  'csharp',
+  'java',
+  'javascript',
+  'typescript',
+]);
 const modifiers = new Set([
   'public',
   'private',
@@ -788,6 +797,10 @@ class BaseParser {
     const keywords = {
       if: () => this.ifStatement(),
       while: () => this.whileStatement(),
+      do: () =>
+        doWhileLanguages.has(this.syntax.id)
+          ? doWhileStatement(this)
+          : this.simpleStatement(),
       for: () => this.forStatement(),
       return: () => this.returnStatement(),
       echo: () => this.echoStatement(),

@@ -4,7 +4,7 @@
 //! interpret. The parser never decides what a program means.
 
 use std::any::Any;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::dialects::shared::comment_node;
 use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
@@ -86,6 +86,7 @@ pub(crate) struct Parser {
     /// How many classes enclose the current item.
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
+    do_while_names: Option<HashSet<String>>,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
 }
@@ -153,6 +154,7 @@ impl Parser {
             state: Box::new(()),
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
+            do_while_names: None,
             productions: Vec::new(),
             source: None,
         }
@@ -831,6 +833,13 @@ impl Parser {
         match word.as_str() {
             "if" => return self.if_statement(),
             "while" => return self.while_statement(),
+            "do" if matches!(
+                self.syntax.id,
+                "c" | "cpp" | "csharp" | "java" | "javascript" | "typescript"
+            ) =>
+            {
+                return self.do_while_statement();
+            }
             "for" => return self.for_statement(),
             "foreach"
                 if self

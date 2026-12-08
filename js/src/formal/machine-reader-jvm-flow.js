@@ -1,4 +1,4 @@
-// Recognize the forward exit and trailing backedge of a pre-tested JVM loop.
+// Recognize a JVM loop's header, condition, backedge and exit.
 export const isJvmIntegerBranch = (opcode) => opcode >= 0x99 && opcode <= 0xa4;
 
 export function readJvmLongComparison(body) {
@@ -126,6 +126,7 @@ export function jvmFlow(reader, limit, inferTypes) {
 
 function loopCycles(starts, branches, backedges) {
   const loops = new Map();
+  const unconditionalHeaders = new Set(backedges.map(([header]) => header));
   for (const [header, backedge] of backedges) {
     const exit = backedge + 3;
     const guards = (branches.get(exit) ?? []).filter(
@@ -133,6 +134,21 @@ function loopCycles(starts, branches, backedges) {
     );
     if (starts.has(header) && guards.length === 1 && !loops.has(header)) {
       loops.set(header, { header, condition: guards[0], backedge, exit });
+    }
+  }
+  for (const [header, incoming] of branches) {
+    const backward = incoming.filter((position) => position > header);
+    if (
+      backward.length === 1 &&
+      starts.has(header) &&
+      !loops.has(header) &&
+      !unconditionalHeaders.has(header)
+    ) {
+      const [backedge] = backward;
+      const exit = backedge + 3;
+      if (starts.has(exit)) {
+        loops.set(header, { header, condition: backedge, backedge, exit });
+      }
     }
   }
   return loops;
@@ -335,9 +351,11 @@ export function liftJvmLoop(
 ) {
   const { reader, code } = body;
   const frame = loopFrame(body, header, exit, limit);
-  const range = frame
-    ? undefined
-    : rangeControls(body, header, condition, backedge);
+  const postTested = condition === backedge;
+  const range =
+    frame || postTested
+      ? undefined
+      : rangeControls(body, header, condition, backedge);
   body.requireEmptyStack();
   body.enterRegion();
   const changedSlots = new Set(
@@ -371,24 +389,35 @@ export function liftJvmLoop(
   code.push(['push', 1], ['store', guard], ['label', top]);
   code.push(['load', guard], ['push', 0], ['compare-jump', 'equal', done]);
   if (body.section(condition, undefined, header) !== undefined) {
-    throw reader.error('loop condition must reach the guard');
+    throw reader.error('loop must reach its condition');
   }
   body.validateFrame();
   const opcode = reader.u1();
   // The flow scan has already matched this guard to the instruction after the backedge.
-  if (frame) {
+  if (postTested) {
+    // The scan matched this conditional backedge to the loop header.
+    reader.take(2);
+  } else if (frame) {
     jvmForwardTarget(body, condition, exit);
   } else {
     reader.take(2);
   }
   const relation = body.branchCondition(opcode);
   body.requireEmptyStack();
-  code.push(['compare-jump', relation, stop]);
-  if (body.section(backedge) !== undefined) {
-    throw reader.error('loop body must reach the backedge');
+  if (postTested) {
+    // On fallthrough clear the next-entry guard. On the backedge it stays set.
+    code.push(['compare-jump', relation, again], ['push', 0], ['store', guard]);
+    code.push(['jump', stop], ['label', again], ['label', stop]);
+  } else {
+    code.push(['compare-jump', relation, stop]);
+    if (body.section(backedge) !== undefined) {
+      throw reader.error('loop body must reach the backedge');
+    }
+    body.validateFrame();
+    reader.take(3);
+    code.push(['jump', again], ['label', stop], ['push', 0], ['store', guard]);
+    code.push(['label', again]);
   }
-  body.validateFrame();
-  reader.take(3);
   body.requireEmptyStack();
   validateLoopBackedge(body, entry, frame);
   if (
@@ -409,7 +438,6 @@ export function liftJvmLoop(
     );
   }
   body.locals = entry;
-  code.push(['jump', again], ['label', stop], ['push', 0], ['store', guard]);
-  code.push(['label', again], ['jump', top], ['label', done]);
+  code.push(['jump', top], ['label', done]);
   body.branchDepth -= 1;
 }

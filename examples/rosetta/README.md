@@ -185,6 +185,27 @@ divided by negative one and a quotient that truncates to zero. The
 both with `javac --release 8 -g:none` from `examples/programs/binary` and run
 `node --test js/tests/jvm-class.test.js` to check binary read-back and execution.
 
+## Loops/Do-while
+
+The [pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419876)
+starts at zero, increments and prints before testing divisibility by six,
+and produces one through six. The independent Java and WebAssembly binaries
+use a conditional backedge after printing. The source probe also checks
+one-statement JavaScript bodies, nested loops and a condition that prints
+when evaluated.
+
+```sh
+mkdir -p .cache/rosetta-do-while
+javac --release 8 -g:none -d .cache/rosetta-do-while examples/rosetta/loops-do-while/Main.java
+wat2wasm examples/rosetta/loops-do-while/count.wat -o .cache/rosetta-do-while/count.wasm
+java -cp .cache/rosetta-do-while Main
+node examples/programs/run-wasm.mjs .cache/rosetta-do-while/count.wasm
+bun experiments/issue-57-session/do-while.mjs target/debug/universal-translator
+```
+
+The WebAssembly text round-trip preserves the short-circuit guard as an
+integer comparison. The other textual profiles are open.
+
 ## Loops/For
 
 Each of the five lines has one more asterisk than the previous line. The outer

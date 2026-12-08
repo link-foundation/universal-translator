@@ -145,3 +145,5 @@ Preserve discarded final expressions when rendering Ruby methods and refresh the
 Lift signed JVM integer conversions that preserve the input value and verify the Palindrome detection class against eight native inputs, including supplementary Unicode scalars and embedded NUL.
 
 Read `lconst_0` and `lconst_1` from Jasmin text. Verify the independent Jasmin palindrome program and the JVM integer comparison class in both engines.
+
+Pin the Rosetta Code post-tested loop and lift Java class files whose loop ends with a conditional backedge.
