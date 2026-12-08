@@ -310,6 +310,9 @@ implementation uses rejection sampling. The replay build links the same
 native fixture driver used by the assembly and LLVM IR sources.
 PHP and PHP 5 use the same source. The native interpreter prepends the
 replay driver, which counts draws even when the program exits explicitly.
+Java and Java 1.4 use `Random.nextInt(bound)`. The replay driver injects
+the fixture into the helper and records every draw for verification after
+the JVM exits.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/419994) ·
 [Sources](loops-break/) · [Contract](2206.json)
 
@@ -321,6 +324,7 @@ bun experiments/issue-57-session/loops-break-native-machine.mjs target/debug/uni
 bun experiments/issue-57-session/loops-break-cil.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-c-family.mjs target/debug/universal-translator
 bun experiments/issue-57-session/loops-break-php.mjs target/debug/universal-translator
+bun experiments/issue-57-session/loops-break-java.mjs target/debug/universal-translator
 LUA=lua5.3 bun scripts/check-rosetta.mjs probe-text 2206 javascript,javascript@es5,lua,lua@5.1,python,python@2,python@3.5,python@3.12,python@3.13,ruby,typescript target/debug/universal-translator
 bash scripts/check-cross-language.sh controlled-loop-control
 ```

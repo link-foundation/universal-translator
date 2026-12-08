@@ -744,3 +744,9 @@ both engines. A shutdown check detects unused draws even after an
 explicit program exit.
 Loops/Break covers 94 of 123 textual targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-php.log.gz)
+
+Both Java editions pass independent and generated execution with both
+engines, plus recursive read-back. The replay verifier checks draw records
+after exit because Kaffe 1.1.8 skips shutdown hooks when `main` returns.
+Loops/Break covers 96 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-java.log.gz)

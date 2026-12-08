@@ -867,3 +867,24 @@ the program exits without making a draw. Both engines pass native
 execution and recursive read-back on PHP and PHP 5. Loops/Break covers
 94 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-php.log.gz)
+
+The Java writers now emit a bounded draw through `Random.nextInt`. The
+same independent source and native driver pass with the current JVM and
+Java 1.4. The driver records draws directly and the verifier checks the
+record after process exit. This catches unused draws and forged helpers
+are rejected by recursive equivalence. Loops/Break covers 96 of 123
+textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-java.log.gz)
+
+The first Java replay driver relied on a shutdown hook. Kaffe 1.1.8
+skips the hook on return from `main`, exiting with status 0. The minimal
+reproducer exits with status 7 after running the hook on modern Java and
+when explicitly calling `System.exit(0)` on Kaffe. The Kaffe 1.1.8
+launcher returns through `DestroyJavaVM`, whose implementation calls
+`exitThread`. A VM fix should run the registered hooks when its last
+non-daemon thread finishes, using the same shutdown sequence as explicit
+exit. Kaffe's repository is archived. The independent replay record
+works for both exit paths without modifying the VM.
+[Reproducer](../../../experiments/issue-57-session/LegacyJavaShutdown.java) ·
+[Kaffe 1.1.8 launcher](https://github.com/kaffe/kaffe/blob/Release_1_1_8/kaffe/kaffe/main.c#L287-L302) ·
+[VM teardown](https://github.com/kaffe/kaffe/blob/Release_1_1_8/kaffe/kaffevm/jni/jni-base.c#L399-L420)

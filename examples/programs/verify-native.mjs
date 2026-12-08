@@ -313,6 +313,47 @@ function runPhp(tool, args, file, execution) {
   return executeWithRandomFixture(tool, [...args, ...replay, file], execution);
 }
 
+function runJava(tool, file, library, execution) {
+  const fixture = execution?.randomDraws;
+  if (tool === 'java' && !library.length && !fixture) {
+    return execute(tool, [file], execution);
+  }
+  const directory = dirname(file);
+  const progress = join(directory, 'random-progress');
+  const driver = fixture
+    ? [join(folder, 'drivers', 'ReplayJavaSourceRandom.java')]
+    : [];
+  run(tool === 'java' ? 'javac' : 'javac-1.4', [
+    '-d',
+    directory,
+    file,
+    ...library,
+    ...driver,
+  ]);
+  const target = fixture
+    ? [
+        'ReplayJavaSourceRandom',
+        String(fixture.bound),
+        fixture.values.join(','),
+        progress,
+      ]
+    : ['Main'];
+  const stdout = execute(tool, ['-classpath', directory, ...target], execution);
+  if (fixture) {
+    const calls = readFileSync(progress, 'utf8');
+    if (calls.includes('B')) {
+      throw new Error('random draw bound differs from fixture');
+    }
+    if (calls.includes('E')) {
+      throw new Error('random draw after fixture exhaustion');
+    }
+    if (calls !== '+'.repeat(fixture.values.length)) {
+      throw new Error('program stopped with unused random draws');
+    }
+  }
+  return stdout;
+}
+
 function runRandomReplay(tool, args, execution, driver, file, options) {
   if (!execution?.randomDraws) {
     return execute(tool, [...args, file], execution, options);
@@ -517,10 +558,7 @@ export const runners = {
   java: {
     tool: 'java',
     run: (file, library, execution) =>
-      library.length === 0
-        ? execute('java', [file], execution)
-        : (run('javac', ['-d', dirname(file), file, ...library]),
-          execute('java', ['-cp', dirname(file), 'Main'], execution)),
+      runJava('java', file, library, execution),
   },
   kotlin: {
     tool: 'kotlinc',
@@ -1025,11 +1063,7 @@ const observationRunners = {
     '.java',
     ['-version'],
     /Engine: Interpreter +Version: 1\.1\.8 +Java Version: 1\.4\b/u,
-    (tool, file, execution) => {
-      const directory = dirname(file);
-      run('javac-1.4', ['-d', directory, file]);
-      return execute(tool, ['-classpath', directory, 'Main'], execution);
-    }
+    (tool, file, execution) => runJava(tool, file, [], execution)
   ),
   'scala@2.9': editionRunner(
     'scalac-2.9',
@@ -1160,6 +1194,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'javascript',
       'typescript',
       'python',
+      'java',
       'php',
       'lua',
       'ruby',

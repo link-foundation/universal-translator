@@ -89,6 +89,7 @@
     "TextCompare": "static int @NAME@(const std::string& left, const std::string& right) {\n    const int order = left.compare(right);\n    return (order > 0) - (order < 0);\n}"
   },
   "java": {
+    "RandomBelow": "private static java.util.Random @NAME@_source = new java.util.Random();\nprivate static int @NAME@(int limit) {\n    return @NAME@_source.nextInt(limit);\n}",
     "TextUtf8Length": "static int @NAME@(String text) {\n    try {\n        return text.getBytes(\"UTF-8\").length;\n    } catch (java.io.UnsupportedEncodingException error) {\n        throw new RuntimeException(error);\n    }\n}",
     "TextUtf16Length": "static int @NAME@(String text) {\n    return text.length();\n}",
     "TextLength": "static int @NAME@(String text) {\n    return text.codePointCount(0, text.length());\n}",
@@ -98,6 +99,7 @@
     "TextCompare": "static int @NAME@(String left, String right) {\n    java.util.PrimitiveIterator.OfInt a = left.codePoints().iterator();\n    java.util.PrimitiveIterator.OfInt b = right.codePoints().iterator();\n    while (a.hasNext() && b.hasNext()) {\n        int order = Integer.compare(a.nextInt(), b.nextInt());\n        if (order != 0) return order;\n    }\n    return Boolean.compare(a.hasNext(), b.hasNext());\n}"
   },
   "java@1.4": {
+    "RandomBelow": "private static java.util.Random @NAME@_source = new java.util.Random();\nprivate static int @NAME@(int limit) {\n    return @NAME@_source.nextInt(limit);\n}",
     "TextUtf8Length": "static int @NAME@(String text) {\n    try {\n        return text.getBytes(\"UTF-8\").length;\n    } catch (java.io.UnsupportedEncodingException error) {\n        throw new RuntimeException(error);\n    }\n}",
     "TextUtf16Length": "static int @NAME@(String text) {\n    return text.length();\n}",
     "TextLength": "static int @NAME@(String text) {\n    int scalars = 0;\n    for (int offset = 0; offset < text.length(); offset++) {\n        char unit = text.charAt(offset);\n        if (unit >= 0xD800 && unit <= 0xDBFF && offset + 1 < text.length()) {\n            char next = text.charAt(offset + 1);\n            if (next >= 0xDC00 && next <= 0xDFFF) offset++;\n        }\n        scalars++;\n    }\n    return scalars;\n}",
